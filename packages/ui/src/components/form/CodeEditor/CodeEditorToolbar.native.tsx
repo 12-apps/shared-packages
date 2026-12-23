@@ -90,12 +90,14 @@ export interface EditorToolbarProps {
 function EditorBadges({ copy, language, readOnly, testId }: Pick<EditorToolbarProps, 'copy' | 'language' | 'readOnly' | 'testId'>) {
   const theme = useUiTheme();
   return (
-    <View style={[styles.side, { gap: theme.spacing(2) }]}>
-      <View testID={testId('language-badge')} style={badgeStyle(theme)}>
+    <View testID={testId('badges')} style={[styles.side, styles.giveWay, { gap: theme.spacing(2) }]}>
+      <View testID={testId('language-badge')} style={[badgeStyle(theme), styles.giveWay]}>
         <Icon glyph={Code} size={CODE_EDITOR_BADGE.glyph} color={theme.palette.primary.main} />
-        <Text style={badgeTextStyle(theme)}>{language}</Text>
+        <Text numberOfLines={1} style={[badgeTextStyle(theme), styles.giveWay]}>
+          {language}
+        </Text>
       </View>
-      {readOnly ? <Text style={captionStyle(theme)}>{copy.readOnly}</Text> : null}
+      {readOnly ? <Text style={[captionStyle(theme), styles.giveWay]}>{copy.readOnly}</Text> : null}
     </View>
   );
 }
@@ -150,5 +152,7 @@ const styles = StyleSheet.create({
   /** The drawn round and its focus ring, as on the web. */
   round: { padding: CODE_EDITOR_ACTION.padding, borderRadius: 9999, outlineStyle: 'solid', outlineOffset: 0 },
   /** No gap: the boxes' own reach already sets the rounds 10dp apart. The end box reaches into the toolbar's padding, so the last round stays where the web's is. */
-  actions: { gap: 0, marginEnd: -ACTION_REACH },
+  actions: { gap: 0, marginEnd: -ACTION_REACH, flexShrink: 0 },
+  /** On a narrow toolbar the badges wrap or truncate; the actions never shrink, so their last box stays inside the editor. */
+  giveWay: { flexShrink: 1, minWidth: 0 },
 });

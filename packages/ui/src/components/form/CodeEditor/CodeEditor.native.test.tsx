@@ -325,6 +325,23 @@ describe('CodeEditor (native)', () => {
     }
   });
 
+  it('rings the round, not the press box, on keyboard focus', () => {
+    render(editor());
+    const box = screen.getByTestId('code-editor-fullscreen-btn');
+    const round = box.firstElementChild as HTMLElement;
+    // A keyboard focus: the browser says it shows a ring.
+    Object.assign(box, { matches: (selector: string) => selector === ':focus-visible' });
+    fireEvent.focusIn(box);
+    expect(round).toHaveStyle({ outlineWidth: '2px' });
+    expect(box).toHaveStyle({ outlineWidth: '0px' });
+  });
+
+  it('lets the badges give way, never the actions', () => {
+    render(editor({ readOnly: true }));
+    expect(screen.getByTestId('code-editor-actions')).toHaveStyle({ flexShrink: '0' });
+    expect(screen.getByTestId('code-editor-badges')).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
+  });
+
   it('keeps neighbouring press boxes apart', () => {
     withClipboard(() => Promise.resolve());
     render(editor());
