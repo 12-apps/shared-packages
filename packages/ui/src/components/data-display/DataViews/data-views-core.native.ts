@@ -37,4 +37,21 @@ export {
   type DragItemProps,
 } from "./data-views-drag.native";
 export { DataViewsCopyProvider, useDataViewsCopy } from "./data-views-copy-context";
+export {
+  CollapsedSearch,
+  InlineKeyword,
+  type CollapsedSearchProps,
+  type InlineKeywordProps,
+} from "./data-views-search.native";
+export { SEARCH_DEBOUNCE_MS, useKeywordDraft } from "./data-views-search-draft";
+export { QuickChip, QuickRow, quickToneColor, type QuickFilterProps } from "./data-views-quick-chip.native";
+export type { QuickFilterConfig } from "./data-views-quick-types";
+export { NumberBoundInput } from "./data-views-number-input.native";
+export {
+  boundAsNumber,
+  formatPtBrNumber,
+  parsePtBrNumber,
+  useNumberBoundText,
+  type NumberBoundInputProps,
+} from "./data-views-number-text";
 export type { SaveViewPayload } from "./save-view-payload";
