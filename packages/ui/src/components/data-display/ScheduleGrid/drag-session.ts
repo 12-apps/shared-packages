@@ -65,6 +65,15 @@ export function useDragWindow(active: boolean, handlers: DragWindowHandlers): vo
   }, [active]);
 }
 
+/** `abandon`, once, when what a running drag holds is `refused`: its block or its row is gone, or the host takes it no more. */
+export function useAbandonWhen(refused: boolean, abandon: () => void): void {
+  const latest = useRef(abandon);
+  latest.current = abandon;
+  useEffect(() => {
+    if (refused) latest.current();
+  }, [refused]);
+}
+
 export interface TrailingClick {
   /**
    * Ignore the click this gesture leaves behind. `released`: the button is
