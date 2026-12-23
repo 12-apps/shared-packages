@@ -1,7 +1,9 @@
 import React from 'react';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { Pressable, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
+import { plainText, renderTextChildren } from '../../../platform/text-children';
+import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import type { BoxBackground, BoxTint } from '../../layout/Box/Box.base';
@@ -164,11 +166,28 @@ interface RowProps {
   testID: string;
 }
 
+/** The style a caller's bare text takes in a cell or a custom row: the cell's own type at the table's density. */
+export const cellTextStyle = (theme: UiTheme, density: TableDensity): TextStyle => ({
+  ...muiTypeStyle(theme, 'body2', dp(theme, TABLE_DENSITY_METRICS[density].fontSize)),
+  color: theme.palette.text.primary,
+});
+
+/**
+ * A caller's cell or row output, safe for a View: React Native throws on a bare string or
+ * number there, so text runs are wrapped in a Text and elements render as given.
+ */
+export const callerContent = (content: React.ReactNode, theme: UiTheme, density: TableDensity): React.ReactNode => {
+  if (content === null || content === undefined || typeof content === 'boolean') return null;
+  const text = plainText(content);
+  if (text !== null) return <Text size={TABLE_DENSITY_METRICS[density].fontSize}>{text}</Text>;
+  return renderTextChildren(content, cellTextStyle(theme, density));
+};
+
 /** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text. */
 const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => {
   const value = props.rowData[column.key];
-  if (props.renderCell) return props.renderCell(value, column, props.rowData, props.index);
-  if (column.render) return column.render(value, props.rowData);
+  if (props.renderCell) return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density);
+  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density);
   return (
     <Text size={TABLE_DENSITY_METRICS[props.density].fontSize}>
       {value === undefined || value === null ? '' : String(value as string)}

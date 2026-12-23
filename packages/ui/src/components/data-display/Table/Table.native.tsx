@@ -11,7 +11,7 @@ import { layoutColumns } from './Table.layout';
 import { TABLE_CHECKBOX_COLUMN_WIDTH } from './Table.metrics';
 import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
 import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
-import { BodyRow, HeaderRow } from './TableParts.native';
+import { BodyRow, callerContent, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
@@ -60,7 +60,7 @@ const rowAt = (props: TableProps, drawn: Drawn, rowData: Record<string, unknown>
   const { selectedRows = [], rowKeyExtractor, onSelectionChange, renderRow } = props;
   const key = rowKeyOf(rowData, index, rowKeyExtractor);
   const selected = selectedRows.includes(key);
-  if (renderRow) return renderRow(rowData, index, selected);
+  if (renderRow) return callerContent(renderRow(rowData, index, selected), drawn.theme, drawn.density);
   return (
     <BodyRow
       {...drawn}
@@ -80,9 +80,13 @@ const rowAt = (props: TableProps, drawn: Drawn, rowData: Record<string, unknown>
 
 /** The loading or empty state in place of the rows, or nothing when there are rows. */
 const rowsState = (props: TableProps, drawn: Drawn): React.ReactNode => {
-  if (props.loading) return props.loadingComponent ?? <LoadingRows {...drawn} />;
+  if (props.loading) {
+    // As the web: any falsy node falls back to the default state.
+    return props.loadingComponent ? callerContent(props.loadingComponent, drawn.theme, drawn.density) : <LoadingRows {...drawn} />;
+  }
   if ((props.data ?? []).length === 0) {
-    return props.emptyStateComponent ?? <EmptyState theme={drawn.theme} emptyText={props.emptyText} testID={drawn.testID} />;
+    if (props.emptyStateComponent) return callerContent(props.emptyStateComponent, drawn.theme, drawn.density);
+    return <EmptyState theme={drawn.theme} emptyText={props.emptyText} testID={drawn.testID} />;
   }
   return undefined;
 };
