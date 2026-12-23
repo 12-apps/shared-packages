@@ -1,19 +1,23 @@
 import React from 'react';
-import { Pressable, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
+import { webAria } from '../../../platform/aria';
+import { ariaSortOf, sortedLabel } from '../../../platform/sort-a11y';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import type { BoxBackground, BoxTint } from '../../layout/Box/Box.base';
 import { Box } from '../../layout/Box/Box.native';
+import { sortWordsOf } from '../DataGrid/DataGrid.sort-words';
 import { TEXT_NUMERIC_LINE_HEIGHT } from '../../typography/Text/Text.metrics';
 import { Text } from '../../typography/Text/Text.native';
 
 import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { nextSortDirection, selectAllState } from './Table.model';
+import { keepsWhole } from './TableFit.native';
 import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
@@ -36,8 +40,14 @@ const cellStyle = (
 });
 
 /** The checkbox column: the same width in the header and in every row. */
-const CheckCell: React.FC<{ width: number; children: React.ReactNode }> = ({ width, children }) => (
-  <View style={{ width, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
+const CheckCell: React.FC<{ width: number; role: 'columnheader' | 'cell'; children: React.ReactNode }> = ({
+  width,
+  role,
+  children,
+}) => (
+  <View role={role} style={{ width, alignItems: 'center', justifyContent: 'center' }}>
+    {children}
+  </View>
 );
 
 interface HeaderProps {
@@ -80,30 +90,33 @@ const HeaderCell: React.FC<{
   );
   if (!sortable || column.sortable === false) {
     return (
-      <View testID={testID} style={style}>
+      <View testID={testID} role="columnheader" style={style}>
         {label}
       </View>
     );
   }
   const sorted = sortConfig?.key === column.key ? sortConfig.direction : undefined;
+  // The button's name says the direction (FUT-8559): a device never hears the web's `aria-sort`.
   return (
-    <Pressable
-      testID={testID}
-      role="button"
-      aria-label={labels.sortBy(column.label)}
-      onPress={() => onSortChange?.(column.key, nextSortDirection(sortConfig, column.key))}
-      style={style}
-    >
-      {label}
-      {sorted && (
-        <Icon
-          name={sorted === 'asc' ? 'ArrowUpward' : 'ArrowDownward'}
-          size="sm"
-          color={TABLE_INK.sortIcon}
-          testID={`${testID}-sort-${sorted}`}
-        />
-      )}
-    </Pressable>
+    <View role="columnheader" {...webAria({ 'aria-sort': ariaSortOf(sorted) })}>
+      <Pressable
+        testID={testID}
+        role="button"
+        aria-label={sortedLabel(labels.sortBy(column.label), sorted, sortWordsOf(labels))}
+        onPress={() => onSortChange?.(column.key, nextSortDirection(sortConfig, column.key))}
+        style={style}
+      >
+        {label}
+        {sorted && (
+          <Icon
+            name={sorted === 'asc' ? 'ArrowUpward' : 'ArrowDownward'}
+            size="sm"
+            color={TABLE_INK.sortIcon}
+            testID={`${testID}-sort-${sorted}`}
+          />
+        )}
+      </Pressable>
+    </View>
   );
 };
 
@@ -113,6 +126,7 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
   return (
     <Box
       testID={testID}
+      role="row"
       direction="row"
       bg={ink.headerBg}
       tint={ink.headerTint}
@@ -120,7 +134,7 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
       borderColor={TABLE_INK.rule}
     >
       {selectable && (
-        <CheckCell width={leading}>
+        <CheckCell width={leading} role="columnheader">
           <Checkbox
             {...selectAllState(selectedCount, rowCount)}
             aria-label={props.labels.selectAllRows}
@@ -183,12 +197,13 @@ export const callerContent = (
   theme: UiTheme,
   density: TableDensity,
   lines?: number,
+  maxScale?: number,
 ): React.ReactNode => {
   if (content === null || content === undefined || typeof content === 'boolean') return null;
   const text = plainText(content);
   if (text !== null) {
     return (
-      <Text size={TABLE_DENSITY_METRICS[density].fontSize} lines={lines}>
+      <Text size={TABLE_DENSITY_METRICS[density].fontSize} lines={lines} maxFontSizeMultiplier={maxScale}>
         {text}
       </Text>
     );
@@ -196,17 +211,38 @@ export const callerContent = (
   return renderTextChildren(content, cellTextStyle(theme, density));
 };
 
+/** The room for text in a virtual row of `height` dp: inside the cell's padding and the row's bottom rule. */
+const textRoom = (theme: UiTheme, density: TableDensity, height: number): number =>
+  height - 2 * dp(theme, TABLE_DENSITY_METRICS[density].cellPadding[0]) - 1;
+
 /**
  * How many lines of a cell's text fit a virtual row's fixed height, inside the
- * cell's padding and the row's bottom rule; at least one. A row of no fixed
- * height wraps freely. The text ends its last line with an ellipsis instead
- * of being cut mid-glyph by the row's clip.
+ * cell's padding and the row's bottom rule, at the reader's font scale
+ * (FUT-8555); at least one. A row of no fixed height wraps freely. The text
+ * ends its last line with an ellipsis instead of being cut mid-glyph by the
+ * row's clip.
  */
-export const cellLines = (theme: UiTheme, density: TableDensity, height: number | undefined): number | undefined => {
+export const cellLines = (
+  theme: UiTheme,
+  density: TableDensity,
+  height: number | undefined,
+  fontScale = 1,
+): number | undefined => {
   if (height === undefined) return undefined;
-  const { cellPadding, fontSize } = TABLE_DENSITY_METRICS[density];
-  const room = height - 2 * dp(theme, cellPadding[0]) - 1;
-  return Math.max(1, Math.floor(room / (fontSize * TEXT_NUMERIC_LINE_HEIGHT)));
+  const { fontSize } = TABLE_DENSITY_METRICS[density];
+  return Math.max(1, Math.floor(textRoom(theme, density, height) / (fontSize * TEXT_NUMERIC_LINE_HEIGHT * fontScale)));
+};
+
+/**
+ * The largest font scale a virtual row's text may take (`maxFontSizeMultiplier`):
+ * the one at which one line still fits the row, never under 1 (FUT-8555). A
+ * virtual row cannot grow, every row sits at the same pitch, so a reader's
+ * larger text stops where one line would be cut by the row's clip.
+ */
+export const cellScaleCap = (theme: UiTheme, density: TableDensity, height: number | undefined): number | undefined => {
+  if (height === undefined) return undefined;
+  const { fontSize } = TABLE_DENSITY_METRICS[density];
+  return Math.max(1, textRoom(theme, density, height) / (fontSize * TEXT_NUMERIC_LINE_HEIGHT));
 };
 
 /**
@@ -214,19 +250,19 @@ export const cellLines = (theme: UiTheme, density: TableDensity, height: number 
  * or a right- or centre-aligned column's value (an amount, a count), is never
  * cut: it wraps within the row instead, as on the web, so the value stays whole.
  */
-const cellClamps = (column: ColumnConfig, value: unknown): boolean =>
-  typeof value !== 'number' && column.align !== 'right' && column.align !== 'center';
+const cellClamps = (column: ColumnConfig, value: unknown): boolean => !keepsWhole(column, value);
 
 /** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text. */
-const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => {
+const cellContent = (props: RowProps, column: ColumnConfig, fontScale: number): React.ReactNode => {
   const value = props.rowData[column.key];
-  const lines = cellClamps(column, value) ? cellLines(props.theme, props.density, props.height) : undefined;
+  const lines = cellClamps(column, value) ? cellLines(props.theme, props.density, props.height, fontScale) : undefined;
+  const cap = cellScaleCap(props.theme, props.density, props.height);
   if (props.renderCell) {
-    return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density, lines);
+    return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density, lines, cap);
   }
-  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density, lines);
+  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density, lines, cap);
   return (
-    <Text size={TABLE_DENSITY_METRICS[props.density].fontSize} lines={lines}>
+    <Text size={TABLE_DENSITY_METRICS[props.density].fontSize} lines={lines} maxFontSizeMultiplier={cap}>
       {value === undefined || value === null ? '' : String(value as string)}
     </Text>
   );
@@ -244,8 +280,22 @@ const rowSize = (props: RowProps): { overflow?: 'hidden'; style: ViewStyle } =>
     ? { style: { minHeight: dp(props.theme, TABLE_DENSITY_METRICS[props.density].rowHeight) } }
     : { overflow: 'hidden', style: { height: props.height } };
 
+/**
+ * A body cell's name on a device, which has no grid role to say its column
+ * (FUT-8553): `"<column>, <text>"` when the cell is plain text. The web's
+ * `<table>` roles already pair a cell with its header, so it gets none.
+ */
+const cellName = (column: ColumnConfig, content: React.ReactNode): string | undefined => {
+  if (Platform.OS === 'web') return undefined;
+  const text = React.isValidElement<{ children?: React.ReactNode }>(content)
+    ? plainText(content.props.children)
+    : plainText(content);
+  return text === null ? undefined : `${column.label}, ${text}`;
+};
+
 export const BodyRow: React.FC<RowProps> = props => {
   const { theme, columns, widths, leading, selectable, selected, index, testID } = props;
+  const { fontScale } = useWindowDimensions();
   const fill = rowFill(props);
   const size = rowSize(props);
   const cells = (
@@ -259,10 +309,11 @@ export const BodyRow: React.FC<RowProps> = props => {
       overflow={size.overflow}
       style={size.style}
       testID={testID}
+      role="row"
       aria-selected={selectable ? selected : undefined}
     >
       {selectable && (
-        <CheckCell width={leading}>
+        <CheckCell width={leading} role="cell">
           <Checkbox
             checked={selected}
             aria-label={props.labels.selectRow(index + 1)}
@@ -271,14 +322,25 @@ export const BodyRow: React.FC<RowProps> = props => {
           />
         </CheckCell>
       )}
-      {columns.map((column, at) => (
-        <View
-          key={column.key}
-          style={cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align)}
-        >
-          {cellContent(props, column)}
-        </View>
-      ))}
+      {columns.map((column, at) => {
+        const content = cellContent(props, column, fontScale);
+        const name = cellName(column, content);
+        return (
+          // The cell clips (FUT-8543): whatever it holds never paints over the next column.
+          <View
+            key={column.key}
+            role="cell"
+            accessible={name !== undefined ? true : undefined}
+            aria-label={name}
+            style={[
+              cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align),
+              { overflow: 'hidden' },
+            ]}
+          >
+            {content}
+          </View>
+        );
+      })}
     </Box>
   );
   if (!props.onRowClick) return cells;

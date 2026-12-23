@@ -45,12 +45,14 @@ export const layoutColumns = (
   const room = Math.max(0, available - leading);
   const fixed = columns.map(column => fixedWidth(column.width, factor, room));
   const floor = (index: number) => (columns[index]?.minWidth ?? TABLE_COLUMN_MIN_WIDTH) * factor;
-  const used = leading + fixed.reduce<number>((sum, width) => sum + (width ?? 0), 0);
-  const flexible = fixed.filter(width => width === undefined).length;
-  const share = flexible ? Math.max(0, available - used) / flexible : 0;
-  const widths = fixed.map((width, index) =>
-    width === undefined ? Math.max(share, floor(index)) : Math.max(width, columns[index]?.minWidth ? floor(index) : 0),
+  // A fixed column raised to its `minWidth` takes that width out of what the others share (FUT-8543).
+  const held = fixed.map((width, index) =>
+    width === undefined ? undefined : Math.max(width, columns[index]?.minWidth ? floor(index) : 0),
   );
+  const used = leading + held.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+  const flexible = held.filter(width => width === undefined).length;
+  const share = flexible ? Math.max(0, available - used) / flexible : 0;
+  const widths = held.map((width, index) => width ?? Math.max(share, floor(index)));
   const total = leading + widths.reduce((sum, width) => sum + width, 0);
   return { widths, total, scrolls: total > available + 0.5 };
 };

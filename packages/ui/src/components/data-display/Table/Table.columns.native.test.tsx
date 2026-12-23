@@ -3,7 +3,7 @@
  * window's width hides the lowest-priority columns by the web's rule, and on
  * a phone the menu shows them again.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,12 +14,23 @@ import { createUiTheme } from '../../../tokens/theme';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 
 const windowWidth = vi.hoisted(() => ({ value: 390 }));
+type Layout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
+/** The column bar's `onLayout` and the rows scroller's style, as the table drew them. */
+const drawn = vi.hoisted(() => ({ barLayout: undefined as Layout | undefined, rowsStyle: undefined as Record<string, unknown> | undefined }));
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   return {
     ...actual,
     useWindowDimensions: () => ({ width: windowWidth.value, height: 844, scale: 1, fontScale: 1 }),
+    View: React.forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
+      if (props.testID === 'table-column-bar') drawn.barLayout = props.onLayout as Layout;
+      return React.createElement(actual.View as React.ElementType, { ...props, ref });
+    }),
+    ScrollView: React.forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
+      if (props.testID === 'table-rows') drawn.rowsStyle = props.style as Record<string, unknown>;
+      return React.createElement(actual.ScrollView as React.ElementType, { ...props, ref });
+    }),
   };
 });
 
@@ -115,6 +126,34 @@ describe('native Table, column menu', () => {
     draw({}, 1000);
     expect(headerLabels()).toEqual(['Nome', 'Quantidade', 'Preço']);
     expect(screen.queryAllByRole('button', { name: 'Show or hide columns' })).toHaveLength(0);
+  });
+
+  it('keeps the column menu once the last hidden column is shown again, so it can hide one again (FUT-8634)', async () => {
+    draw();
+    await openMenu();
+    fireEvent.click(screen.getByTestId('table-column-price'));
+    fireEvent.click(screen.getByTestId('table-column-note'));
+    expect(headerLabels()).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Show or hide columns' })).toBeInTheDocument();
+    expect(screen.getByTestId('table-column-note-shown')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('table-column-note'));
+    expect(headerLabels()).toEqual(['Nome', 'Quantidade', 'Preço']);
+  });
+
+  it('holds the table to containerHeight with the column bar showing: the rows take what the bar leaves (FUT-8556)', () => {
+    const factor = createUiTheme().density.factor;
+    draw({ containerHeight: 400 });
+    expect(screen.getByTestId('table-column-bar')).toBeTruthy();
+    act(() => drawn.barLayout?.({ nativeEvent: { layout: { width: 390, height: 48 } } }));
+    expect(drawn.rowsStyle).toMatchObject({ height: 400 * factor - 48 });
+  });
+
+  it('gives the virtual window what the column bar leaves of containerHeight (FUT-8556)', () => {
+    const factor = createUiTheme().density.factor;
+    draw({ containerHeight: 400, virtualScrolling: true });
+    act(() => drawn.barLayout?.({ nativeEvent: { layout: { width: 390, height: 48 } } }));
+    const window = screen.getByTestId('table-rows').parentElement as HTMLElement;
+    expect(window).toHaveStyle({ height: `${400 * factor - 48}px` });
   });
 
   it('gives the toggle its own bar above the header, so no header label sits under it', () => {
