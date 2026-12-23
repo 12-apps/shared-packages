@@ -6,6 +6,7 @@ import { Separator } from '@12-apps/ui/layout/Separator';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
+import { ScrollView } from 'react-native';
 
 import { Section } from './Section';
 
@@ -13,6 +14,12 @@ import { Section } from './Section';
  * FUT-7236..7238's small pieces through the PUBLISHED native build.
  * `small-pieces.spec.ts` measures them at 320 and 390, light and dark.
  */
+const LABELLED_ABOVE_A_LIST = [
+  { id: 'sep-list-xs', size: 'xs', label: 'Sua conta' },
+  { id: 'sep-list-md', size: 'md', label: 'Sua conta' },
+  { id: 'sep-list-wrapped', size: 'md', label: 'Itens que ainda não foram enviados para a cozinha nem para o bar' },
+] as const;
+
 export function SeparatorSection(): React.JSX.Element {
   return (
     <Section title="Separator" testID="section-separator">
@@ -59,6 +66,20 @@ export function SeparatorSection(): React.JSX.Element {
         <Separator orientation="vertical" />
         <Text>Depois</Text>
       </Box>
+      {/* A list below takes the column's shrink: the labelled group keeps its label's height. */}
+      {LABELLED_ABOVE_A_LIST.map(({ id, size, label }) => (
+        <Box key={id} height={400} testID={id}>
+          <Text>Antes</Text>
+          <Separator size={size} data-testid={`${id}-rule`}>
+            {label}
+          </Separator>
+          <ScrollView>
+            {Array.from({ length: 60 }, (_, row) => (
+              <Text key={row}>{`Item ${row + 1}`}</Text>
+            ))}
+          </ScrollView>
+        </Box>
+      ))}
     </Section>
   );
 }

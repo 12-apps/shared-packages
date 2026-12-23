@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
@@ -16,6 +16,8 @@ function asDom(color: string): string {
   probe.style.color = color;
   return probe.style.color;
 }
+
+type LaidOut = Element & { __reactLayoutHandler?: (event: { nativeEvent: { layout: { height: number } } }) => void };
 
 const styleOf = (element: Element): CSSStyleDeclaration => window.getComputedStyle(element);
 const rule = (): HTMLElement => screen.getByTestId('rule');
@@ -177,6 +179,19 @@ describe('Separator (native)', () => {
     );
 
     expect(styleOf(rule()).flexShrink).toBe(shrink);
+  });
+
+  // Yoga shares a column's shrink with the group too: beside a list it squashed the label.
+  it('keeps a labelled group as tall as its label, however many lines it takes', () => {
+    render(<Separator data-testid="rule">ou</Separator>);
+    const label = rule().children[1] as LaidOut;
+
+    for (const height of [18, 54]) {
+      act(() => label.__reactLayoutHandler?.({ nativeEvent: { layout: { height } } }));
+
+      expect(styleOf(rule()).minHeight).toBe(`${height}px`);
+      expect(styleOf(rule()).flexShrink).toBe('1');
+    }
   });
 
   it('takes a line of its own beside fields', () => {

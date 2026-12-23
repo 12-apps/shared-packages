@@ -96,15 +96,20 @@ function labelledRule(isHorizontal: boolean, thickness: number, length: Separato
     : { ...across, height: along, flexShrink: 0 };
 }
 
-/** A rule on each side of the label. `box` is what the separator itself carries. */
-function labelled(
-  theme: UiTheme,
-  rule: RuleProps,
-  length: SeparatorProps['length'],
-  children: React.ReactNode,
-  box: React.ComponentProps<typeof View> & { ref: React.Ref<View> },
-  [crossMargin, style]: [ViewStyle, SeparatorProps['style']],
-): React.ReactElement {
+interface LabelledProps {
+  theme: UiTheme;
+  rule: RuleProps;
+  length: SeparatorProps['length'];
+  children: React.ReactNode;
+  /** What the separator itself carries. */
+  box: React.ComponentProps<typeof View> & { ref: React.Ref<View> };
+  crossMargin: ViewStyle;
+  style: SeparatorProps['style'];
+}
+
+/** A rule on each side of the label. */
+function Labelled({ theme, rule, length, children, box, crossMargin, style }: LabelledProps): React.ReactElement {
+  const [labelHeight, setLabelHeight] = React.useState(0);
   const { isHorizontal, thickness } = rule;
   const { fill, drawn } = lineFill(rule);
   const line = [fill, labelledRule(isHorizontal, thickness, length)];
@@ -120,12 +125,16 @@ function labelled(
         crossMargin,
         { flexDirection: isHorizontal ? 'row' : 'column', gap: theme.spacing(2) },
         stretched ? styles.stretch : null,
-        givesWay ? styles.givesWay : null,
+        // Only along a row: a column shares its shrink with the group too, so the label's height is its floor.
+        givesWay ? [styles.givesWay, { minHeight: labelHeight }] : null,
         style,
       ]}
     >
       <View style={line}>{drawn}</View>
-      <View style={{ flexShrink: 1, paddingHorizontal: theme.spacing(1) }}>
+      <View
+        style={{ flexShrink: 1, paddingHorizontal: theme.spacing(1) }}
+        onLayout={(event) => setLabelHeight(event.nativeEvent.layout.height)}
+      >
         <Text variant="body" size="sm" color="secondary" align="center">
           {children}
         </Text>
@@ -167,7 +176,13 @@ export const Separator = React.forwardRef<View, SeparatorProps>((props, ref) => 
     ...withoutTestIdProps(others),
   };
 
-  if (children) return labelled(theme, rule, length, children, shared, [crossMargin, style]);
+  if (children) {
+    return (
+      <Labelled theme={theme} rule={rule} length={length} box={shared} crossMargin={crossMargin} style={style}>
+        {children}
+      </Labelled>
+    );
+  }
 
   const along = ruleLength(length);
   // React Native does not shrink by default and the web does: the rule gives way, never below its own thickness.
