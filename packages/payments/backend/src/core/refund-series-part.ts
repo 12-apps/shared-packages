@@ -14,7 +14,7 @@ import type { RefundRetryStore, RefundSeriesKey, RefundSeriesRow } from './refun
 type PartRow = Pick<RefundSeriesRow, 'id' | 'providerChargeId' | 'amountCents' | 'refundedBeforeCents' | 'refundedBeforeAt'>;
 
 /** A baseline's instant in ms; NaN when there is none. */
-const baselineMs = (row: Pick<RefundSeriesRow, 'refundedBeforeAt'>): number => (row.refundedBeforeAt ? Date.parse(row.refundedBeforeAt) : Number.NaN);
+export const baselineMs = (row: Pick<RefundSeriesRow, 'refundedBeforeAt'>): number => (row.refundedBeforeAt ? Date.parse(row.refundedBeforeAt) : Number.NaN);
 
 /** A part series: one with an amount. */
 export const isPart = (row: Pick<RefundSeriesRow, 'amountCents'>): boolean => row.amountCents !== null;
