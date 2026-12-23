@@ -352,6 +352,7 @@ export const breakStyle = ({ at, share }: Span): ViewStyle => ({
 
 export function skeletonNameStyle({ theme, scale, compact }: RulerLook): ViewStyle {
   return {
+    alignSelf: 'flex-start',
     width: compact ? '60%' : scale(M.sideColumn * 0.6),
     marginRight: compact ? 0 : scale(M.sideColumn * 0.4),
     height: scale(M.name),
