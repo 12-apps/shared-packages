@@ -2,6 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "moduleResolution": "bundler",
-    "customConditions": ["react-native"]
+    "customConditions": ["react-native"],
+    "moduleSuffixes": [".native", ""]
   }
 }

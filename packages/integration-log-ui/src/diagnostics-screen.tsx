@@ -17,6 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 
 import { AttemptDetail, type DetailTab } from './attempt-detail';
 import type { IntegrationDiagnosticsClient, TenantOption } from './client';
+import { useEscapeBack } from './escape-back';
 import { FailureList } from './failure-list';
 import { groupKey, supportText, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
@@ -177,18 +178,6 @@ function useAttemptChoice(group: FailureGroup | null, opening: number, attempts:
   const attempt =
     attempts.status === 'ready' ? (attempts.attempts.find((item) => item.id === id) ?? attempts.attempts[0] ?? null) : null;
   return { attempt, pick: (next: IntegrationAttempt): void => setPicked({ key, id: next.id }) };
-}
-
-/** Escape closes the detail drawn over the list, as its back button does. */
-function useEscapeBack(back: (() => void) | undefined): void {
-  useEffect(() => {
-    if (!back) return undefined;
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !event.defaultPrevented) back();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [back]);
 }
 
 /** "Copy for support": one tap, and its outcome shown until another attempt is on screen. */
