@@ -18,6 +18,7 @@ import { CommandSection } from './CommandSection';
 import { DataGridSection } from './DataGridSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
+import { CodeEditorSection } from './CodeEditorSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { HtmlFrameSection } from './HtmlFrameSection';
@@ -35,6 +36,7 @@ import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
+import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
 import { CollapsibleSection, HeaderButtonSection, SeparatorSection } from './SmallPieceSections';
 import {
@@ -50,6 +52,7 @@ import {
 import { ContentToolbarLeadingSection, ContentToolbarSection, MultiSelectSection } from './ContentToolbarSections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { ScheduleDragSection } from './ScheduleDragSection';
 import { ScheduleGridSection } from './ScheduleSections';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
@@ -216,18 +219,6 @@ function IconSection(): React.JSX.Element {
   );
 }
 
-/** The fields a person types in. */
-function TypedFieldSections(): React.JSX.Element {
-  return (
-    <>
-      <InputSection />
-      <FormSection />
-      <CepFieldSection />
-      <TextareaSection />
-    </>
-  );
-}
-
 /** The data grid, the native menus and the table, kept in their gallery order. */
 function GridAndMenuSections(): React.JSX.Element {
   return (
@@ -291,6 +282,7 @@ export function Gallery(): React.JSX.Element {
       <DrawingSection />
       <StatCardSection />
       <ScheduleGridSection />
+      <ScheduleDragSection />
       <ChartSection />
       <ChartRoundSection />
       <ResizeAndScrollSection />
@@ -306,7 +298,21 @@ export function Gallery(): React.JSX.Element {
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
-      <TypedFieldSections />
+      <FormFieldSections onCount={onCount} />
+      <OverlaySections />
+    </Stack>
+  );
+}
+
+/** The form fields, from the plain input to the date range picker. */
+function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Element {
+  return (
+    <>
+      <InputSection />
+      <FormSection />
+      <CepFieldSection />
+      <TextareaSection />
+      <CodeEditorSection />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
@@ -314,8 +320,7 @@ export function Gallery(): React.JSX.Element {
       <UploadSection />
       <CalendarSection />
       <DateRangePickerSection />
-      <OverlaySections />
-    </Stack>
+    </>
   );
 }
 
@@ -336,6 +341,7 @@ export function OverlaySections(): React.JSX.Element {
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
+      <SheetSection />
     </>
   );
 }

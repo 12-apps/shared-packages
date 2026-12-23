@@ -21,6 +21,8 @@ import { sxRem } from "../../../tokens/relative";
 export interface GridFilterPanelProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
   search: string;
+  /** Draw no search box — see `DataViewsGrid`. */
+  hideSearch?: boolean;
   fields: FilterFieldConfig<T>[];
   rangeFields: RangeFieldConfig<T>[];
   pills: Record<string, string[]>;
@@ -84,6 +86,7 @@ function PillField<T extends Record<string, unknown>>({
 function FilterControls<T extends Record<string, unknown>>({
   testIdPrefix,
   search,
+  hideSearch,
   fields,
   rangeFields,
   pills,
@@ -96,13 +99,15 @@ function FilterControls<T extends Record<string, unknown>>({
   const copy = useDataViewsCopy();
   return (
     <>
-      <TableFilter.Keyword
-        value={search}
-        onChange={onSearchChange}
-        label={copy.search.allColumnsLabel}
-        placeholder={copy.search.keywordPlaceholder}
-        testId={`${testIdPrefix}-search-all`}
-      />
+      {!hideSearch && (
+        <TableFilter.Keyword
+          value={search}
+          onChange={onSearchChange}
+          label={copy.search.allColumnsLabel}
+          placeholder={copy.search.keywordPlaceholder}
+          testId={`${testIdPrefix}-search-all`}
+        />
+      )}
       {(fields.length > 0 || rangeFields.length > 0) && (
         <TableFilter.Section title={copy.filters.panelTitle}>
           {fields.map((field) => (

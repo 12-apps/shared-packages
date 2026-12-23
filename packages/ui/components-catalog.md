@@ -95,7 +95,7 @@ Components for displaying data, visualizations, and information to users.
 ### DataGrid
 **Purpose**: Advanced data table with sorting, filtering, pagination, and editing
 **Use Cases**: Complex data tables, admin panels, data management interfaces
-**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout)
+**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout), `hideSearch` (on both too) draws no search box for a screen that owns the search and drives the grid's through `syncState`
 **Types**: `GridSelectionMode`, `GridColumn`, `GridSort`, `GridFilter`
 **Location**: `src/components/data-display/DataGrid`
 **Docs**: `src/components/data-display/DataGrid/DataGrid.md`
@@ -266,7 +266,8 @@ Components for displaying data, visualizations, and information to users.
 ### Sheet
 **Purpose**: Display content in a slide-out panel
 **Use Cases**: Side panels, filters, details view, forms
-**Features**: Multiple positions (left, right, top, bottom), overlay, animations
+**Features**: Multiple positions (left, right, top, bottom), overlay, animations; native: bottom and right, `md`/`lg`/`xl`, pinned header and footer around one scroller, no gestures
+**Native**: yes
 **Location**: `src/components/data-display/Sheet`
 **Docs**: `src/components/data-display/Sheet/Sheet.md`
 
@@ -501,6 +502,7 @@ Components for user input and form interactions.
 **Use Cases**: Code input, configuration editing, JSON editing
 **Features**: Monaco Editor integration, syntax highlighting, themes, auto-completion
 **Location**: `src/components/form/CodeEditor`
+**Native**: yes — a monospace field over a numbered gutter, with the language badge, wrap, copy and fullscreen; no Monaco (no highlighting, minimap, autoFormat or onSave); gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/form/CodeEditor/CodeEditor.md`
 
 ### Command

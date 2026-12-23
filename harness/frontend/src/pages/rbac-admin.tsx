@@ -4,10 +4,14 @@ import { HashRouter, Route, Routes } from 'react-router-dom';
 import { PT_BR_RBAC_WEB_COPY } from '@12-apps/rbac/react';
 import { rbacManifest } from '@12-apps/rbac/manifest';
 import { rbacWebManifest } from '@12-apps/rbac/manifest/web';
+import CssBaseline from '@12-apps/ui/mui/CssBaseline';
+import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
 
 import { webWiringHost } from '../wiring-web';
 
 import { HARNESS_CATALOG } from '../../../backend/src/rbac-catalog';
+
+import { harnessStoreChain } from './rbac-admin-chain';
 
 /**
  * The whole wiring a frontend host performs for @12-apps/rbac (12-13).
@@ -38,6 +42,10 @@ import { HARNESS_CATALOG } from '../../../backend/src/rbac-catalog';
 
 /** The tenant these screens act inside — the slug `apiBase` is mounted under. */
 const TENANT_SLUG = 'harness';
+
+/** Read once, at load: `rede=1` puts the store in a network, `mode=dark` paints it dark. */
+const QUERY = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+const DARK = QUERY.get('mode') === 'dark' ? createTheme({ palette: { mode: 'dark' } }) : null;
 
 /**
  * The screens render two dates and format neither: presentation is a locale
@@ -94,6 +102,7 @@ const { surface } = webWiringHost.adoptWeb({
         catalog: HARNESS_CATALOG,
         // The screens' sentences are required host config; this host is pt-BR.
         copy: PT_BR_RBAC_WEB_COPY,
+        storeChain: harnessStoreChain(QUERY.get('rede') === '1'),
         formatters: {
           date: (iso: string) => DATE.format(new Date(iso)),
           dateTime: (iso: string) => DATE_TIME.format(new Date(iso)),
@@ -134,7 +143,7 @@ const bound = surface as {
  * manifest declares it as one and the roster's rows navigate to it.
  */
 export function RbacAdminPage(): JSX.Element {
-  return (
+  const page = (
     <div data-testid="page-rbac-admin">
       <HashRouter basename="/rbac-admin">
         <Routes>
@@ -143,5 +152,13 @@ export function RbacAdminPage(): JSX.Element {
         </Routes>
       </HashRouter>
     </div>
+  );
+  return DARK ? (
+    <ThemeProvider theme={DARK}>
+      <CssBaseline />
+      {page}
+    </ThemeProvider>
+  ) : (
+    page
   );
 }

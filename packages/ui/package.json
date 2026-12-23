@@ -389,6 +389,10 @@
       "default": "./dist/data-display/Progress.js"
     },
     "./data-display/Sheet": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Sheet/index.native.d.ts",
+        "default": "./dist/native/data-display/Sheet.js"
+      },
       "types": "./dist/types/components/data-display/Sheet/index.d.ts",
       "default": "./dist/data-display/Sheet.js"
     },
@@ -593,6 +597,10 @@
       "default": "./dist/form/Checkbox.js"
     },
     "./form/CodeEditor": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CodeEditor/index.native.d.ts",
+        "default": "./dist/native/form/CodeEditor.js"
+      },
       "types": "./dist/types/components/form/CodeEditor/index.d.ts",
       "default": "./dist/form/CodeEditor.js"
     },

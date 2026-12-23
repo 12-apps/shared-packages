@@ -116,6 +116,8 @@ export interface DataViewsTableBaseProps<T extends Record<string, unknown>> {
   inlineFilters?: boolean;
   /** Keep the inline search visible with no filter fields and no active search. */
   alwaysShowSearch?: boolean;
+  /** Draw no search box — see `DataViewsGrid`. */
+  hideSearch?: boolean;
   /** One-click toggle chips at the head of the toolbar — see `QuickFilterConfig`. */
   quickFilters?: QuickFilterConfig[];
   /** Pin the toolbar and the table header while the page scrolls — see `DataViewsGrid`. */
