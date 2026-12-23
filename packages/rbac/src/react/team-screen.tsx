@@ -252,7 +252,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
   return (
     // The grid, its toolbar and its saved-view dialogs read their words from
     // here: `@12-apps/ui` ships none and throws rather than falling back.
-    <DataViewsCopyProvider copy={copy.dataViews}>
+    <DataViewsCopyProvider copy={chain.gridCopy(copy.dataViews)}>
       <Dashboard testIdPrefix="team-dashboard">
         {props.breadcrumb && <Dashboard.Breadcrumb items={[...props.breadcrumb]} />}
         <Dashboard.Header title={copy.teamScreen.title}>
@@ -292,7 +292,6 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
             onOpenMember={props.onOpenMember}
             extraColumns={props.extraColumns}
             hideSearch={chain.ownsSearch}
-            emptyText={chain.emptyText}
           />
           {chain.after}
         </Dashboard.Body>

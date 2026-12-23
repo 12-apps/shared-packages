@@ -1,5 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 
+import type { DataViewsCopy } from '@12-apps/ui/data-display/DataViews';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { Input } from '@12-apps/ui/form/Input';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -20,8 +21,8 @@ interface StoreTeam {
   before: ReactNode;
   /** Under it: "Da rede". */
   after: ReactNode;
-  /** What an empty "Da loja" says while searching; undefined keeps the roster's words. */
-  emptyText: string | undefined;
+  /** The roster grid's words: a search with no match reads as in "Da rede" (C-Q8). */
+  gridCopy: (words: DataViewsCopy) => DataViewsCopy;
   inviteNote: ReactNode;
   /** The lines on "Editar" (T-Q7). */
   editNote: (userId: string | undefined) => ReactNode;
@@ -51,7 +52,7 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
     ownsSearch: false,
     before: null,
     after: null,
-    emptyText: undefined,
+    gridCopy: (words) => words,
     inviteNote: null,
     editNote: () => null,
   };
@@ -91,7 +92,13 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
       </Stack>
     ),
     after: <ChainPeople copy={copy} snapshot={snapshot} search={search} />,
-    emptyText: search.trim() ? copy.nobodyFound : undefined,
+    gridCopy: (words) =>
+      search.trim()
+        ? {
+            ...words,
+            grid: { ...words.grid, emptyFilteredTitle: copy.nobodyFound, emptyFilteredHint: '' },
+          }
+        : words,
     inviteNote: lines(copy.onlyHere(store)),
     editNote: (userId) =>
       userId === undefined

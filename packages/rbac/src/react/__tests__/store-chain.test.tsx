@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +12,6 @@ import { RbacProvider } from '../context';
 import { createRbacLabels } from '../labels';
 import type { NetworkRoleRecord, NetworkRoleWriteResult } from '../network-team/roles-types';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
-import { RolesScreen } from '../roles-screen';
 import type { StoreChainOptions } from '../store-chain/options';
 import { PT_BR_STORE_CHAIN_COPY } from '../store-chain/pt-BR';
 import { StoreRolesScreen } from '../store-chain/store-roles-screen';
@@ -26,7 +26,6 @@ afterEach(cleanup);
 const COPY = PT_BR_RBAC_WEB_COPY;
 const CHAIN = PT_BR_STORE_CHAIN_COPY;
 const PAGINATION = { total: 1, page: 1, pageSize: 20, pageCount: 1, hasNextPage: false };
-const PERMISSIONS = ['orders:read', 'orders:create', 'billing:manage'];
 const LABELS = createRbacLabels(labelsOf(DEMO_CATALOG));
 
 const holder = (key: string, label: string) => ({ key, label, placeId: 'savassi', invite: false });
@@ -108,10 +107,12 @@ const member = (userId: string, name: string, email: string) => ({
 
 function fakeApi(): RbacApiClient {
   return {
-    listTeam: vi.fn(async () => ({
-      data: [member('chef-1', 'Camila Barbosa', 'camila@example.com'), member('u-bia', 'Bia Souza', 'bia@example.com')],
-      pagination: { ...PAGINATION, total: 2 },
-    })),
+    listTeam: vi.fn(async (query: string) => {
+      const data = query.includes('zzz')
+        ? []
+        : [member('chef-1', 'Camila Barbosa', 'camila@example.com'), member('u-bia', 'Bia Souza', 'bia@example.com')];
+      return { data, pagination: { ...PAGINATION, total: data.length } };
+    }),
     teamContext: vi.fn(async () => ({
       customRolesByMember: [],
       assignableRoles: ['CLERK'],
@@ -216,11 +217,19 @@ describe('store Equipe in a network', () => {
     await waitFor(() => expect(vi.mocked(api.listTeam).mock.lastCall?.[0]).toContain('camila'));
   });
 
-  it('says "Ninguém encontrado." in a section with no match', async () => {
+  it('says "Ninguém encontrado." in a section with no match, and clears the one search', async () => {
     mountTeam(fakePort());
     await screen.findByTestId('store-chain-accesses');
+    await screen.findByTestId('team-actions-chef-1');
     searchFor('zzz');
     expect(screen.getByTestId('store-chain-nobody').textContent).toBe(CHAIN.nobodyFound);
+    const empty = await screen.findByTestId('team-empty-filtered');
+    expect(empty.textContent).toContain(CHAIN.nobodyFound);
+    expect(empty.textContent).not.toContain(COPY.dataViews.grid.emptyFilteredHint);
+    fireEvent.click(screen.getByTestId('team-empty-clear'));
+    await waitFor(() => expect(inputOf('store-chain-search').value).toBe(''));
+    expect(screen.getByTestId('query').textContent).not.toContain('q=');
+    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
   });
 
   it('says the invite holds only in this store (C-Q7)', async () => {

@@ -210,8 +210,6 @@ export function TeamBody(props: {
   extraColumns?: readonly TeamExtraColumn[];
   /** A store in a network draws one search above both of its sections. */
   hideSearch?: boolean;
-  /** What an empty roster says, when not the usual words. */
-  emptyText?: string;
 }): JSX.Element {
   const { copy, labels, canManage, rowActions } = props;
   const openProfile = props.onOpenMember
@@ -254,7 +252,7 @@ export function TeamBody(props: {
       server={props.server}
       emptyState={
         <Text variant="body" as="p">
-          {props.emptyText ?? copy.teamScreen.emptyState}
+          {copy.teamScreen.emptyState}
         </Text>
       }
     />
