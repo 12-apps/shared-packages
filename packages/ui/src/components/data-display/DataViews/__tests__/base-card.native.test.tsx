@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { AccessibilityInfo } from "react-native";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
@@ -23,10 +24,17 @@ function WithCopy({ children }: { children: ReactNode }): React.JSX.Element {
   return <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>{children}</DataViewsCopyProvider>;
 }
 
+/** The person's motion setting, as the device answers it. */
+const moveLess = (asked: boolean): void => void vi.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(asked);
+
 /** The tile's own surface: the box inside the press target. */
 const surfaceOf = (testId: string): HTMLElement => screen.getByTestId(testId).firstElementChild as HTMLElement;
 
 describe("BaseCard (native)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("renders the title, subtitle and body, and a press calls onClick", () => {
     const onClick = vi.fn();
     render(withUi(<BaseCard testId="card" title="Pão" subtitle="R$ 5,00" onClick={onClick}><span>corpo</span></BaseCard>));
@@ -109,5 +117,30 @@ describe("BaseCard (native)", () => {
 
   it("takes its own line in an inline form", () => {
     expect(lineOf(<BaseCard />)).toBe("line");
+  });
+  it("beats the attention ring for attention, and draws no ring for new", async () => {
+    moveLess(false);
+    const { rerender } = render(withUi(<BaseCard testId="card" emphasis="attention" />));
+    await act(async () => {});
+    expect(screen.getByTestId("card-ring")).toBeInTheDocument();
+    rerender(withUi(<BaseCard testId="card" emphasis="new" />));
+    expect(screen.queryAllByTestId("card-ring")).toHaveLength(0);
+  });
+
+  it("draws no ring, and a new card at rest, for a person who asked for less motion", async () => {
+    moveLess(true);
+    const { rerender } = render(withUi(<BaseCard testId="card" emphasis="attention" />));
+    await act(async () => {});
+    expect(screen.queryAllByTestId("card-ring")).toHaveLength(0);
+    rerender(withUi(<BaseCard testId="card" emphasis="new" />));
+    await act(async () => {});
+    const arrival = screen.getByTestId("card").parentElement as HTMLElement;
+    expect(arrival.style.opacity).toBe("1");
+    expect(arrival.style.transform).toBe("scale(1)");
+  });
+
+  it("gives the card its aria-label", () => {
+    render(withUi(<BaseCard testId="card" title="Pão" aria-label="Pão, R$ 5,00" onClick={() => undefined} />));
+    expect(screen.getByTestId("card")).toHaveAttribute("aria-label", "Pão, R$ 5,00");
   });
 });
