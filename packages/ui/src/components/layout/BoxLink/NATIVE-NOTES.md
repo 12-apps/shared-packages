@@ -2,8 +2,10 @@
 - `underline` reaches bare text alone: an element inside draws itself, so a `Text` there takes its own `underline`. The web has no such limit.
 - `to` moves through the bound navigator, with `replace` and `state`; a link to the current address replaces the entry, as on the web.
 - `href` is handed to the OS (`Linking`), with no provider. An address the OS refuses, a path among them, does nothing.
+- `href` does not ask the host's `openExternal` first, as the native `Link external` does: a host that binds one is passed by.
 - `target` and `rel` are read under react-native-web alone, where it is a real anchor and a modified click stays the browser's; a device has no tabs.
-- `onClick` gets the press event; `onPress` is accepted too, and both fire, before the move. `event.preventDefault()` stops it. With `href={undefined}` both still fire and nothing opens; for a `to` that leaves the app neither fires, as on the web. Under react-native-web neither is a tab stop, as an anchor with no address is not.
+- `onClick` gets the press event; `onPress` is accepted too, and both fire, before the move. `event.preventDefault()` stops it. With `href={undefined}` both still fire and nothing opens; for a `to` that leaves the app neither fires, as on the web.
+- Under react-native-web a link with no usable address is still announced as a link, as the native `Link` is, where the web build draws plain text. Unlike that `Link`, it is not a tab stop there.
 - `sx`, `className`, `title`, `columns`, `rows`, `autoRows`, `container` and `scroll` are refused by the type: a `Pressable` lays out no grid and scrolls nothing. Put a `Box` inside.
 - `style` is for existing code only: it goes when its count is zero, and never holds a colour.
 - A screen reader reads the whole link as one element, so it does not reach a button inside it: put that control beside the link, over a `position="relative"` `Box`.
