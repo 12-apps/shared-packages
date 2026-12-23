@@ -209,6 +209,21 @@ describe('ContextMenu (native), a browser', () => {
     await waitFor(() => expect(menus()).toHaveLength(0));
   });
 
+  it('takes the Escape pressed on a row itself, once, before the page hears it', async () => {
+    const onClose = vi.fn();
+    const behind = vi.fn();
+    document.addEventListener('keyup', behind);
+    render(draw({ onClose }));
+    rightClick(row());
+    const edit = await screen.findByRole('menuitem', { name: /Edit/ });
+    fireEvent.keyUp(edit, { key: 'a' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyUp(edit, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(behind).toHaveBeenCalledTimes(1);
+    document.removeEventListener('keyup', behind);
+  });
+
   it('gives the focus back to its trigger', async () => {
     render(draw());
     rightClick(row());

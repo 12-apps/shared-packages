@@ -58,9 +58,10 @@ interface PaperProps extends Pick<ContextMenuProps, 'items' | 'variant' | 'size'
   testID: string | undefined;
   onFocus: (event: FocusEvent) => void;
   onPick: (item: ContextMenuItem) => void;
+  onClose: () => void;
 }
 
-const Paper = React.forwardRef<View, PaperProps>(({ items, variant = 'default', size, panel, testID, onFocus, onPick }, ref) => {
+const Paper = React.forwardRef<View, PaperProps>(({ items, variant = 'default', size, panel, testID, onFocus, onPick, onClose }, ref) => {
   const theme = useUiTheme();
   const win = useWindowDimensions();
   const look = contextMenuLook(theme, variant);
@@ -68,6 +69,14 @@ const Paper = React.forwardRef<View, PaperProps>(({ items, variant = 'default', 
   const focusFirst = React.useCallback((node: View | null): void => {
     (node as FocusableNode | null)?.focus?.();
   }, []);
+  /** The `Modal` hears Escape only a moment after it is drawn; a row has the focus before that. */
+  const closeByEscape = {
+    onKeyUp: (event: { nativeEvent: { key?: string }; stopPropagation: () => void }) => {
+      if (event.nativeEvent.key !== 'Escape') return;
+      event.stopPropagation();
+      onClose();
+    },
+  };
   const firstId = items.find((item) => isLeaf(item) && !item.disabled)?.id;
   return (
     <View
@@ -76,6 +85,7 @@ const Paper = React.forwardRef<View, PaperProps>(({ items, variant = 'default', 
       testID={testID}
       onLayout={panel.onLayout}
       onFocus={onFocus}
+      {...closeByEscape}
       style={[
         contextMenuPaper(theme, variant),
         panel.style,
@@ -175,7 +185,7 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
             style={StyleSheet.absoluteFill}
             {...closeByRightClick}
           />
-          <Paper ref={ref} items={items} variant={variant} size={size} panel={panel} testID={testID} onFocus={onFocus} onPick={pick} />
+          <Paper ref={ref} items={items} variant={variant} size={size} panel={panel} testID={testID} onFocus={onFocus} onPick={pick} onClose={close} />
         </View>
       </Modal>
     </>
