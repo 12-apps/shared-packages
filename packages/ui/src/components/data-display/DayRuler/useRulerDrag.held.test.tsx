@@ -12,7 +12,7 @@ const BLOCK: DayRulerBlock = { id: 'b', start: 10, end: 14, label: '10h–14h', 
 
 function held() {
   const onMove = vi.fn();
-  const view = renderHook(() => useRulerDrag(SCALE, { onMove }));
+  const view = renderHook(() => useRulerDrag(SCALE, { onMove }, () => true));
   act(() => view.result.current.held.begin({ mode: 'move', rowId: 'r', block: BLOCK }, 250, BOX));
   return { onMove, api: () => view.result.current };
 }
@@ -49,7 +49,7 @@ describe('a drag that is not the pointer’s', () => {
 
   it('does not listen to the window’s pointer after a mouse drag either', () => {
     const onMove = vi.fn();
-    const view = renderHook(() => useRulerDrag(SCALE, { onMove }));
+    const view = renderHook(() => useRulerDrag(SCALE, { onMove }, () => true));
     const api = () => view.result.current;
     const track = { closest: () => ({ getBoundingClientRect: () => BOX }) };
     const press = { pointerType: 'mouse', button: 0, clientX: 250, currentTarget: track, stopPropagation: vi.fn() };

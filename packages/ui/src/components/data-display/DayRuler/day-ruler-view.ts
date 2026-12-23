@@ -96,6 +96,12 @@ export function reportersOf(props: DayRulerProps): RulerHandlers {
   return { onCreate: when(can.create, props.onCreate), onMove: when(can.move, props.onMove), onResize: when(can.resize, props.onResize) };
 }
 
+/** Whether what a drag holds is still on the ruler: its bar, or the row a new one is drawn on. */
+export function standsOn(rows: readonly DayRulerRow[], { rowId, blockId }: RulerDrag): boolean {
+  if (blockId === undefined) return rows.some(({ id }) => id === rowId);
+  return rows.some(({ blocks }) => blocks.some(({ id }) => id === blockId));
+}
+
 /** The points of a trend over the hours' centres, in a 100 × 40 box: the highest value near the top, `null` breaks nothing (it is skipped). */
 export function trendPoints(values: readonly (number | null)[], hours: number): string {
   const present = values.slice(0, hours).filter((value): value is number => value !== null);

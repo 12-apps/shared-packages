@@ -73,13 +73,15 @@ function trackBoxOf(target: unknown): TrackBox | null {
  * hour comes from the pointer's x over the track's box as it was when the drag
  * started. Escape, the window losing focus, or a move with no button down
  * abandons the drag and puts the block back. So does a handler that is gone
- * while the drag runs (read-only, loading): it stays abandoned if it returns.
+ * while the drag runs (read-only, loading), and a block or a row a live host
+ * took away (`stands` says no): it stays abandoned if it returns.
  */
-export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDragApi {
+export function useRulerDrag(scale: DragScale, handlers: RulerHandlers, stands: (drag: RulerDrag) => boolean): RulerDragApi {
   const [drag, setDrag] = useState<RulerDrag | null>(null);
   const live = useRef<LiveDrag | null>(null);
   // The window is listened to for a mouse or a pen only: a device has no window.
   const [byPointer, setByPointer] = useState(false);
+  const accepts = (value: RulerDrag): boolean => Boolean(reporterOf(value, handlers)) && stands(value);
   const latest = useRef({ scale, handlers });
   latest.current = { scale, handlers };
   const click = useTrailingClick();
@@ -115,7 +117,7 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     },
   });
 
-  useAbandonWhen(drag !== null && !reporterOf(drag, handlers), () => {
+  useAbandonWhen(drag !== null && !accepts(drag), () => {
     set(null);
     if (byPointer) click.arm(false);
   });

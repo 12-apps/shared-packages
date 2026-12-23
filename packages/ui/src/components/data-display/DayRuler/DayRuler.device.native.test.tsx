@@ -108,4 +108,20 @@ describe('DayRuler (native) on a device', () => {
     touch(layer, 'touchend', [xOf(12), 20], 1600);
     expect(on.onCreate).toHaveBeenCalledExactlyOnceWith('bia', 12, 16);
   });
+
+  it('does not open a bar held when the ruler turned read-only, and opens it at the next tap', () => {
+    const onBlockClick = vi.fn();
+    const { rerender } = render(tree({ touchDrag: 'always', onBlockClick }));
+    touch(at('block-p1'), 'touchstart', [xOf(10), 20], 1000);
+    act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+    rerender(tree({ touchDrag: 'always', onBlockClick, readOnly: true }));
+    touch(at('block-p1'), 'touchend', [xOf(10), 20], 1600);
+    // The press this lane hears as a click.
+    fireEvent.click(at('block-p1'));
+    expect(onBlockClick).not.toHaveBeenCalled();
+    touch(at('block-p1'), 'touchstart', [xOf(10), 20], 2000);
+    touch(at('block-p1'), 'touchend', [xOf(10), 20], 2100);
+    fireEvent.click(at('block-p1'));
+    expect(onBlockClick.mock.calls).toEqual([['p1']]);
+  });
 });
