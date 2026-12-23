@@ -544,6 +544,7 @@ Components for user input and form interactions.
 **Features**: Declared as a list rather than composed as JSX (so the count is knowable), priority order (index 0 keeps its button), falsy/`visible: false` entries dropped at the call site, test ids that survive an action moving into the overflow menu, required `moreLabel` (no shipped copy)
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### HeaderButton
 **Purpose**: A page-header action that adapts to width (web AND React Native)
@@ -1040,6 +1041,7 @@ Components for site and app navigation.
 **Types**: `AppHeaderProps`, `AppHeaderIdentityProps`, `AppHeaderBrandProps`, `AppHeaderStatusProps`, `AppHeaderDetailsProps`, `AppHeaderDetailRow`
 **Location**: `src/components/navigation/AppHeader`
 **Docs**: `src/components/navigation/AppHeader/AppHeader.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Breadcrumbs
 **Purpose**: Display navigation path

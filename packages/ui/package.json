@@ -657,6 +657,10 @@
       "default": "./dist/form/FormHold.js"
     },
     "./form/HeaderActions": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/HeaderActions/index.native.d.ts",
+        "default": "./dist/native/form/HeaderActions.js"
+      },
       "types": "./dist/types/components/form/HeaderActions/index.d.ts",
       "default": "./dist/form/HeaderActions.js"
     },
@@ -1061,6 +1065,10 @@
       "default": "./dist/layout/WidthQuery.js"
     },
     "./navigation/AppHeader": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/AppHeader/index.native.d.ts",
+        "default": "./dist/native/navigation/AppHeader.js"
+      },
       "types": "./dist/types/components/navigation/AppHeader/index.d.ts",
       "default": "./dist/navigation/AppHeader.js"
     },
