@@ -53,16 +53,21 @@ export function exportRequest(
 
 /**
  * Runs the host's export with the busy flag held until it settles, rejected
- * included: a failed export must not leave the trigger spinning.
+ * included: a failed export must not leave the trigger spinning. It never
+ * rejects: it resolves `false` when the host's export failed, so the menu can
+ * show its error line and a tap's handler leaves no rejection unhandled.
  */
 export async function runExport(
   onExport: DataViewExport["onExport"],
   request: DataViewExportRequest,
   setBusy: (busy: boolean) => void,
-): Promise<void> {
+): Promise<boolean> {
   setBusy(true);
   try {
     await onExport(request);
+    return true;
+  } catch {
+    return false;
   } finally {
     setBusy(false);
   }

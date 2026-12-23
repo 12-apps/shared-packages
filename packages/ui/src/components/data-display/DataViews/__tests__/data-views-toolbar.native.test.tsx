@@ -133,7 +133,31 @@ describe("DataViewsExportMenu (native)", () => {
     await waitFor(() => expect(screen.getByTestId("lista-export-trigger")).toHaveAttribute("aria-disabled", "true"));
     expect(onExport).toHaveBeenCalledWith(expect.objectContaining({ format: "json", selectedIds: [7] }));
     await act(async () => settle.finish());
-    await waitFor(() => expect(screen.getByTestId("lista-export-trigger")).not.toHaveAttribute("aria-disabled", "true"));
+    await waitFor(() =>
+      expect(screen.getByTestId("lista-export-trigger")).not.toHaveAttribute("aria-disabled", "true"),
+    );
+  });
+
+  it("reopens with its error line when the host's export fails, and leaves no rejection unhandled", async () => {
+    const onExport = vi.fn(() => Promise.reject(new Error("falhou")));
+    render(
+      <Host>
+        <DataViewsExportMenu
+          config={{ onExport }}
+          query={QUERY}
+          totalCount={3}
+          selectedIds={[]}
+          columns={[]}
+          testIdPrefix="lista"
+        />
+      </Host>,
+    );
+    fireEvent.click(screen.getByTestId("lista-export-trigger"));
+    fireEvent.click(await screen.findByTestId("lista-export-csv"));
+    await waitFor(() => expect(screen.getByTestId("lista-export-error")).toHaveTextContent(copy.export.failed));
+    expect(screen.getByTestId("lista-export-error")).toHaveAttribute("role", "alert");
+    expect(screen.getByTestId("lista-export-trigger")).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("lista-export-csv")).toBeTruthy();
   });
 });
 
@@ -142,13 +166,7 @@ describe("GridToolbar and ShellToolbar (native)", () => {
     const c = controller();
     render(
       <Host>
-        <ShellToolbar
-          c={c}
-          rows={[]}
-          testIdPrefix="lista"
-          showInline={false}
-          exportConfig={{ onExport: vi.fn() }}
-        />
+        <ShellToolbar c={c} rows={[]} testIdPrefix="lista" showInline={false} exportConfig={{ onExport: vi.fn() }} />
       </Host>,
     );
     expect(screen.getByTestId("lista-toolbar")).toBeTruthy();

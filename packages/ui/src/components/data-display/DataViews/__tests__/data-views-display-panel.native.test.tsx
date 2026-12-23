@@ -58,7 +58,17 @@ function controller(overrides: Partial<DataViewsController<Row>> = {}): DataView
 }
 
 const saved = (id: string, extra: Partial<SavedViewSummary> = {}): SavedViewSummary =>
-  ({ id, name: `Visão ${id}`, description: null, state: {}, shared: false, pinned: false, isDefault: false, isOwner: true, ...extra }) as SavedViewSummary;
+  ({
+    id,
+    name: `Visão ${id}`,
+    description: null,
+    state: {},
+    shared: false,
+    pinned: false,
+    isDefault: false,
+    isOwner: true,
+    ...extra,
+  }) as SavedViewSummary;
 
 function viewOf(extra: Partial<DisplayPanelView> = {}): DisplayPanelView {
   return {
@@ -203,10 +213,23 @@ describe("display and export cores", () => {
     expect(exportRequest("xlsx", query, 0, [4], []).selectedIds).toEqual([4]);
   });
 
-  it("lets go of the busy flag when the export fails", async () => {
+  it("lets go of the busy flag and resolves false, never rejecting, when the export fails", async () => {
     const busy: boolean[] = [];
     const request = exportRequest("json", {} as Parameters<typeof exportRequest>[1], 1, [], []);
-    await expect(runExport(() => Promise.reject(new Error("falhou")), request, (b) => busy.push(b))).rejects.toThrow("falhou");
+    await expect(
+      runExport(
+        () => Promise.reject(new Error("falhou")),
+        request,
+        (b) => busy.push(b),
+      ),
+    ).resolves.toBe(false);
     expect(busy).toEqual([true, false]);
+    await expect(
+      runExport(
+        () => Promise.resolve(),
+        request,
+        () => undefined,
+      ),
+    ).resolves.toBe(true);
   });
 });

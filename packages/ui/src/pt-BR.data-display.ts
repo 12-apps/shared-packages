@@ -199,6 +199,7 @@ export const PT_BR_DATA_VIEWS_COPY: DataViewsCopy = {
     visibleColumns: (columnCount) => `${columnCount} colunas visíveis, na ordem atual`,
     trigger: "Exportar",
     triggerLabel: "Exportar",
+    failed: "Não foi possível exportar. Tente de novo.",
   },
   tableFilter: PT_BR_TABLE_FILTER_COPY,
   grid: {

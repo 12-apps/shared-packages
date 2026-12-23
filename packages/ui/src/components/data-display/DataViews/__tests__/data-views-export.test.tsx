@@ -4,11 +4,8 @@ import { ThemeProvider, createTheme } from "../../../../mui/styles";
 
 import { DataViewsGrid } from "../DataViewsGrid";
 import type { DataViewExportRequest } from "../data-views-export";
-import type {
-  DataViewColumn,
-  DataViewServer,
-  FilterFieldConfig,
-} from "../data-views-types";
+import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import type { DataViewColumn, DataViewServer, FilterFieldConfig } from "../data-views-types";
 
 /**
  * EXPORT EXPORTS THE QUERY, NOT THE PAGE.
@@ -52,7 +49,12 @@ const fields: FilterFieldConfig<Row>[] = [
 
 /** A server-mode grid loading page 1 of 25 out of 214 matched records. */
 function serverOf(): DataViewServer {
-  return { totalCount: 214, page: 1, pageSize: 25, onQueryChange: () => undefined };
+  return {
+    totalCount: 214,
+    page: 1,
+    pageSize: 25,
+    onQueryChange: () => undefined,
+  };
 }
 
 function renderGrid(
@@ -210,9 +212,7 @@ describe("the Exportar control", () => {
     const toggle = (await screen.findByTestId("lista-column-toggle-valor")).querySelector("input");
     if (!toggle) throw new Error("column toggle input not found");
     fireEvent.click(toggle);
-    await waitFor(() =>
-      expect(screen.getByTestId("lista-columns-count").textContent).toContain("2 de 3"),
-    );
+    await waitFor(() => expect(screen.getByTestId("lista-columns-count").textContent).toContain("2 de 3"));
     closeTopPopover();
 
     await exportAs("xlsx");
@@ -258,5 +258,18 @@ describe("the Exportar control", () => {
 
     gate.release?.();
     await waitFor(() => expect(screen.getByTestId("lista-export-trigger")).not.toBeDisabled());
+  });
+
+  it("reopens with its error line when the host's export fails, and leaves no rejection unhandled", async () => {
+    const onExport = vi.fn(() => Promise.reject(new Error("falhou")));
+    renderGrid(onExport);
+
+    await exportAs("csv");
+    await waitFor(() =>
+      expect(screen.getByTestId("lista-export-error")).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.export.failed),
+    );
+    expect(screen.getByTestId("lista-export-error")).toHaveAttribute("role", "alert");
+    expect(screen.getByTestId("lista-export-trigger")).not.toBeDisabled();
+    expect(screen.getByTestId("lista-export-csv")).toBeInTheDocument();
   });
 });

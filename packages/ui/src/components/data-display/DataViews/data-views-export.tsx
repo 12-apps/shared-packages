@@ -5,7 +5,7 @@ import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownR
 import CircularProgress from "@mui/material/CircularProgress/index.js";
 import Popover from "@mui/material/Popover/index.js";
 import { useTheme, type Theme } from "@mui/material/styles/index.js";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { Button } from "../../form/Button";
@@ -142,6 +142,7 @@ function ExportPanel({
   totalCount,
   columnCount,
   onPick,
+  failed,
   testIdPrefix,
 }: {
   formats: DataViewExportFormat[];
@@ -149,6 +150,8 @@ function ExportPanel({
   totalCount: number;
   columnCount: number;
   onPick: (format: DataViewExportFormat) => void;
+  /** The host's last export failed: the panel reopened on its error line. */
+  failed: boolean;
   testIdPrefix: string;
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
@@ -165,14 +168,14 @@ function ExportPanel({
             {copy.export.visibleColumns(columnCount)}
           </Box>
         </Text>
+        {failed && (
+          <Text variant="caption" as="p" color="danger" role="alert" data-testid={`${testIdPrefix}-export-error`}>
+            {copy.export.failed}
+          </Text>
+        )}
       </Box>
       {formats.map((format) => (
-        <FormatRow
-          key={format}
-          format={format}
-          onPick={() => onPick(format)}
-          testIdPrefix={testIdPrefix}
-        />
+        <FormatRow key={format} format={format} onPick={() => onPick(format)} testIdPrefix={testIdPrefix} />
       ))}
     </Box>
   );
@@ -190,22 +193,47 @@ export function DataViewsExportMenu({
 }: ExportMenuProps): React.JSX.Element {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // The trigger the panel last opened from, so a failed export can reopen it there.
+  const lastAnchor = useRef<HTMLElement | null>(null);
 
-  const run = async (format: DataViewExportFormat): Promise<void> => {
+  const open = (el: HTMLElement | null): void => {
+    lastAnchor.current = el;
+    setAnchor(el);
+  };
+  const close = (): void => {
     setAnchor(null);
-    await runExport(config.onExport, exportRequest(format, query, totalCount, selectedIds, columns), setBusy);
+    setFailed(false);
+  };
+  const run = async (format: DataViewExportFormat): Promise<void> => {
+    close();
+    const ok = await runExport(
+      config.onExport,
+      exportRequest(format, query, totalCount, selectedIds, columns),
+      setBusy,
+    );
+    if (ok) return;
+    setFailed(true);
+    setAnchor(lastAnchor.current);
   };
 
   return (
     <>
-      <ExportTrigger busy={busy} onOpen={setAnchor} testIdPrefix={testIdPrefix} compact={compact} />
+      <ExportTrigger busy={busy} onOpen={open} testIdPrefix={testIdPrefix} compact={compact} />
       <Popover
         open={Boolean(anchor)}
         anchorEl={anchor}
-        onClose={() => setAnchor(null)}
+        onClose={close}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { width: sxRem(260), maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})` } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: sxRem(260),
+              maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})`,
+            },
+          },
+        }}
       >
         <ExportPanel
           formats={config.formats ?? ALL_FORMATS}
@@ -213,6 +241,7 @@ export function DataViewsExportMenu({
           totalCount={totalCount}
           columnCount={columns.length}
           onPick={(format) => void run(format)}
+          failed={failed}
           testIdPrefix={testIdPrefix}
         />
       </Popover>

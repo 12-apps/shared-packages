@@ -153,6 +153,8 @@ export interface DataViewsExportCopy {
    * it was a literal — so a host could set one and not the other.
    */
   triggerLabel: string;
+  /** The menu's line when the host's export failed; the menu reopens on it so the operator can try again. */
+  failed: string;
 }
 
 /**

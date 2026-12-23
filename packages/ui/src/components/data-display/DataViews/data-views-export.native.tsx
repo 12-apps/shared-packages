@@ -109,6 +109,7 @@ function ExportPanel({
   totalCount,
   columnCount,
   onPick,
+  failed,
   testIdPrefix,
 }: {
   formats: DataViewExportFormat[];
@@ -116,6 +117,8 @@ function ExportPanel({
   totalCount: number;
   columnCount: number;
   onPick: (format: DataViewExportFormat) => void;
+  /** The host's last export failed: the panel reopened on its error line. */
+  failed: boolean;
   testIdPrefix: string;
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
@@ -128,6 +131,11 @@ function ExportPanel({
         <Text variant="caption" color="secondary">
           {copy.export.visibleColumns(columnCount)}
         </Text>
+        {failed ? (
+          <Text variant="caption" color="danger" role="alert" testID={`${testIdPrefix}-export-error`}>
+            {copy.export.failed}
+          </Text>
+        ) : null}
       </Box>
       {formats.map((format) => (
         <FormatRow key={format} format={format} onPick={() => onPick(format)} testIdPrefix={testIdPrefix} />
@@ -150,10 +158,22 @@ export function DataViewsExportMenu({
   const anchorRef = React.useRef<View>(null);
   const { open, close, popoverProps } = useStillAnchor();
   const [busy, setBusy] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
 
-  const run = async (format: DataViewExportFormat): Promise<void> => {
+  const dismiss = (): void => {
     close();
-    await runExport(config.onExport, exportRequest(format, query, totalCount, selectedIds, columns), setBusy);
+    setFailed(false);
+  };
+  const run = async (format: DataViewExportFormat): Promise<void> => {
+    dismiss();
+    const ok = await runExport(
+      config.onExport,
+      exportRequest(format, query, totalCount, selectedIds, columns),
+      setBusy,
+    );
+    if (ok) return;
+    setFailed(true);
+    if (anchorRef.current) open(anchorRef.current);
   };
 
   return (
@@ -172,7 +192,7 @@ export function DataViewsExportMenu({
         {...popoverProps}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        onClose={close}
+        onClose={dismiss}
         maxWidth={MENU_WIDTH}
         aria-label={copy.export.trigger}
       >
@@ -182,6 +202,7 @@ export function DataViewsExportMenu({
           totalCount={totalCount}
           columnCount={columns.length}
           onPick={(format) => void run(format)}
+          failed={failed}
           testIdPrefix={testIdPrefix}
         />
       </Popover>
