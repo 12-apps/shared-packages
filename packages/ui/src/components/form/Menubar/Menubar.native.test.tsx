@@ -258,6 +258,13 @@ describe('Menubar (native), its shape', () => {
     expect(toolbar().firstElementChild).toHaveStyle({ paddingTop, paddingLeft });
   });
 
+  it('is medium when it is given no size', () => {
+    render(draw({ logo: 'Acme' }));
+    expect(toolbar().firstElementChild).toHaveStyle({ paddingTop: '8px', paddingLeft: '16px' });
+    expect(button('Help')).toHaveStyle({ minHeight: '56px' });
+    expect(screen.getByText('Acme').style.fontSize).toBe('16px');
+  });
+
   it('draws the logo first and the end content last, words in the ink of the bar', () => {
     render(draw({ color: 'primary', logo: 'Acme', endContent: 'v2', size: 'lg' }));
     expect(bar()).toHaveTextContent(/^Acme.*FileHelpv2$/);
@@ -387,6 +394,14 @@ describe('Menubar (native), its paint', () => {
     const fillOf = (testID: string): string => css(screen.getByTestId(testID).getAttribute('fill') ?? '');
     expect(new Set(['item', 'logo', 'end'].map(fillOf))).toEqual(new Set([css(palette.primary.contrastText)]));
     expect(bar()).toHaveStyle({ marginTop: '7px' });
+  });
+
+  it('stands still when nobody asks it to pulse', async () => {
+    const asked = vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    render(draw());
+    await act(async () => {});
+    expect(asked).toHaveBeenCalled();
+    expect(bar().style.opacity).toBe('');
   });
 
   it('fades while it pulses, and stands still for a person who asked for less motion', async () => {
