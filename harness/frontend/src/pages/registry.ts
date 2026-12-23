@@ -19,6 +19,7 @@ import { IntegrationDiagnosticsPage } from './integration-diagnostics';
 import { LifecycleAdminPage } from './lifecycle-admin';
 import { MARKETPLACE_PAGES } from './marketplace-pages';
 import { TENANT_NETWORK_PAGES } from './tenant-network-pages';
+import { TENANT_OVERVIEW_PAGES } from './tenant-overview-pages';
 import { NotificationsCenterPage } from './notifications-center';
 import { ObservabilityPage } from './observability';
 import { OnboardingGuidedPage } from './onboarding-guided';
@@ -144,7 +145,6 @@ export const NAV_GROUPS: readonly HarnessNavGroup[] = [
 
 export const PAGES: readonly HarnessPage[] = [
   // --- Storefront: what a BUYER sees --------------------------------------
-  //
   ...PAYMENTS_STOREFRONT_PAGES,
   ...AUTH_PAGES,
   // @12-apps/postal-code's web field (FUT-7334): the address form a buyer
@@ -369,10 +369,9 @@ export const PAGES: readonly HarnessPage[] = [
     Component: ProductResearchPage,
   },
   // The e-mail preview console — @12-apps/notifications' SECOND manifest.
-  // Backoffice rather than storefront: the
-  // thing it puts in front of a person is a platform-staff diagnostic — every
-  // message the product can send, rendered exactly as the vendor would receive
-  // it — and nothing here is reachable by a buyer.
+  // Backoffice rather than storefront: the thing it puts in front of a person is a
+  // platform-staff diagnostic — every message the product can send, rendered exactly
+  // as the vendor would receive it — and nothing here is reachable by a buyer.
   {
     slug: 'email-previews',
     title: 'E-mail previews',
@@ -391,4 +390,5 @@ export const PAGES: readonly HarnessPage[] = [
   },
   ...MARKETPLACE_PAGES,
   ...TENANT_NETWORK_PAGES,
+  ...TENANT_OVERVIEW_PAGES,
 ];

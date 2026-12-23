@@ -274,7 +274,7 @@ Card.displayName = 'Card';
 
 const styles = StyleSheet.create({
   spinner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     pointerEvents: 'none',

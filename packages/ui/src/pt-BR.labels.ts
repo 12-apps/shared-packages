@@ -52,6 +52,9 @@ export const PT_BR_UI_LABELS: UiLabels = {
     selectRow: (rowNumber) => `Selecionar a linha ${rowNumber}`,
     selectAllRows: "Selecionar todas as linhas",
     columnMenu: "Mostrar ou ocultar colunas",
+    sortedAscending: "ordem crescente",
+    sortedDescending: "ordem decrescente",
+    notSorted: "sem ordenação",
   },
   code: {
     copy: "Copiar código",

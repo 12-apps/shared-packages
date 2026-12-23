@@ -3,11 +3,13 @@ import { expect, userEvent, within } from 'storybook/test';
 
 import { Form, FormControl, FormField, FormLabel, FormMessage } from './index';
 import { Box } from '../../layout/Box/Box';
+import { BoxButton } from '../../layout/BoxButton/BoxButton';
 import { Stack } from '../../layout/Stack/Stack';
 import { Text } from '../../typography/Text/Text';
 import { Button } from '../Button/Button';
 import { Input } from '../Input/outlined';
 import { NumberField } from '../NumberField/NumberField';
+import { Textarea } from '../Textarea/Textarea';
 
 const LONG_LABEL = 'Nome do cliente que vai ficar responsável pelo pagamento da comanda';
 
@@ -196,5 +198,71 @@ export const DescribedField: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('cep')).toHaveAttribute('aria-describedby', canvas.getByTestId('status').id);
+  },
+};
+
+/** A `Textarea` takes its name, its message and the label's press as an `Input` does; a disabled one is not focused. */
+export const LabelledTextarea: Story = {
+  render: () => (
+    <Form>
+      <FormControl>
+        <FormLabel htmlFor="note" dataTestId="note-label">
+          Observações do pedido
+        </FormLabel>
+        <Textarea id="note" aria-describedby="note-status" placeholder="Sem cebola, ponto da carne" dataTestId="note" />
+        <FormMessage id="note-status" dataTestId="note-status">
+          Sai impresso na comanda da cozinha
+        </FormMessage>
+      </FormControl>
+      <FormControl>
+        <FormLabel htmlFor="closed-note" dataTestId="closed-label">
+          Observações da comanda fechada
+        </FormLabel>
+        <Textarea id="closed-note" disabled defaultValue="Mesa da janela" dataTestId="closed" />
+      </FormControl>
+    </Form>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // On native the label names the field in a render after the first one, so its name is waited for.
+    const note = await canvas.findByRole('textbox', { name: 'Observações do pedido' });
+    await expect(note).toHaveAttribute('aria-describedby', canvas.getByTestId('note-status').id);
+    await userEvent.click(canvas.getByTestId('note-label'));
+    await expect(note).toHaveFocus();
+    await userEvent.click(canvas.getByTestId('closed-label'));
+    await expect(await canvas.findByRole('textbox', { name: 'Observações da comanda fechada' })).not.toHaveFocus();
+  },
+};
+
+/** In an inline form a box shares its line by its `display`, until a flex prop or a grid gives it one of its own. */
+export const InlineBoxes: Story = {
+  render: () => (
+    <Form variant="inline">
+      <BoxButton bordered bg="paper" p={1} dataTestId="first">
+        <Text>Mesa 12</Text>
+      </BoxButton>
+      <BoxButton bordered bg="paper" p={1} dataTestId="beside">
+        <Text>Balcão</Text>
+      </BoxButton>
+      <BoxButton bordered bg="paper" p={1} direction="row" gap={1} dataTestId="laid-out">
+        <Text>Comanda 48</Text>
+        <Text>Aberta</Text>
+      </BoxButton>
+      <Box bordered p={1} display="inline-flex" columns={2} dataTestId="grid">
+        <Text>Subtotal</Text>
+        <Text>R$ 84,00</Text>
+      </Box>
+      <Box bordered p={1} display="inline-block" dataTestId="last">
+        <Text>Fim</Text>
+      </Box>
+    </Form>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxOf = (id: string): DOMRect => canvas.getByTestId(id).getBoundingClientRect();
+    await expect(boxOf('beside').left).toBeGreaterThanOrEqual(boxOf('first').right);
+    await expect(boxOf('laid-out').top).toBeGreaterThanOrEqual(boxOf('beside').bottom);
+    await expect(boxOf('grid').top).toBeGreaterThanOrEqual(boxOf('laid-out').bottom);
+    await expect(boxOf('last').top).toBeGreaterThanOrEqual(boxOf('grid').bottom);
   },
 };

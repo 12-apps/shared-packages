@@ -634,7 +634,7 @@ describe('round-1 review: the deadline, a part, a failed consult, the amount, th
     w.at(T0 + 5 * MIN);
     await w.retrier.runDue!();
     expect(w.gateway.refund).not.toHaveBeenCalled();
-    expect(await viewOf(w)).toMatchObject({ attempt: 2, refusal: 'UNKNOWN', exhausted: false });
+    expect(await viewOf(w)).toMatchObject({ attempt: 2, refusal: 'NOT_YET', exhausted: false });
     w.at(T0 + 15 * MIN);
     await w.retrier.runDue!();
     expect(w.gateway.refreshCharge).toHaveBeenCalledTimes(2);
