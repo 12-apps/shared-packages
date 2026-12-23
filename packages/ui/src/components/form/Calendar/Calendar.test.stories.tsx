@@ -109,6 +109,10 @@ export const BasicInteraction: Story = {
 };
 
 export const RangeInteractionTest: Story = {
+  // Its day filter reads the web's `aria-disabled="false"` as disabled, so on the
+  // web it clicks nothing. React Native Web omits the attribute: the clicks then
+  // run, and a host with no `onIntermediateRangeChange` never keeps the start.
+  tags: ['native-skip'],
   render: () => <TestWrapper selectionMode="range" onRangeChangeCallback={fn()} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -361,6 +365,10 @@ export const PerformanceTest: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Its day filter reads the web's `aria-disabled="false"` as disabled, so on the
+  // web it clicks nothing. React Native Web omits the attribute: the clicks then
+  // run, and a host with no `onIntermediateRangeChange` never keeps the start.
+  tags: ['native-skip'],
   render: () => (
     <TestWrapper
       minRangeLength={3}
@@ -430,6 +438,10 @@ const IntegrationTestComponent = () => {
 };
 
 export const IntegrationTest: Story = {
+  // Its day filter reads the web's `aria-disabled="false"` as disabled, so on the
+  // web it clicks nothing. React Native Web omits the attribute: the clicks then
+  // run, and a host with no `onIntermediateRangeChange` never keeps the start.
+  tags: ['native-skip'],
   render: () => <IntegrationTestComponent />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

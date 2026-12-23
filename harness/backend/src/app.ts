@@ -120,6 +120,7 @@ import { reseedBilling } from './billing-host';
 import { reseedChat } from './chat-host';
 import { reseedFiscal } from './fiscal-host';
 import { setOsrmDown } from './routing-host';
+import { reseedTenantNetwork } from './tenant-network-db';
 import { setTenantNetworkEnabled } from './tenant-network-host';
 import { provisionHosts, type Hosts } from './provision-hosts';
 
@@ -202,6 +203,7 @@ function mountReset(app: Hono, pg: PGlite, hosts: Hosts): void {
     hosts.appShell.reset();
     setOsrmDown(false);
     setTenantNetworkEnabled(true);
+    await reseedTenantNetwork(pg);
     hosts.impersonation.reset();
     // Back to NO DSN — the default, and the state every other page in this app
     // needs, since `startObservability` runs once for the whole bundle.
