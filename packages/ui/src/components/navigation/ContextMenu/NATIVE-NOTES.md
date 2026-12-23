@@ -1,0 +1,8 @@
+- A long press opens the menu at the finger (500 ms, a drift of up to 10 px, as React Native's own long press), and a right click does in a browser. It opens in a transparent `Modal` and stays inside the window, instead of MUI's popover; the MUI `MenuProps` and `triggerClassName` are web-only.
+- `onOpen` is given the point the menu was asked for, `{ x, y }` in the window, instead of a DOM mouse event.
+- The gestures are the trigger's touch events and leave its own `onPress` and `onLongPress` alone: a trigger with an `onLongPress` of its own runs that too. A single element must forward touch props and its `ref` to its host view, as every component here does; anything else is wrapped in a `View`.
+- The press that opened the menu does nothing else when it lifts. On a device a button nested inside the trigger loses that press at the finger's next movement, so one that never moves at all can still press it.
+- A screen reader opens the menu with an accessibility action on the trigger, under the trigger's bottom left corner. `openLabel` (native-only) is its spoken name. Without one TalkBack says its own words for a long press and VoiceOver reads the action's name, `longpress`, so give one on iOS.
+- Focus returns to what had it, or to the trigger, only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor.
+- A touch screen has no hover: the wash is drawn while the row is pressed. Arrow keys do not move between rows; Tab does.
+- `variant="glass"` draws a translucent bordered paper, not the web's blur and sheen.

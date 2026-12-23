@@ -86,6 +86,12 @@ const WEB: Record<string, Row[]> = {
   ],
   ConfirmActionDialog: shares,
   Container: line,
+  ContextMenu: [
+    [{ children: <Button /> }, 'shares'],
+    [{ children: <Button fullWidth /> }, 'line'],
+    [{ children: 'Mesa 4' }, 'line'],
+    [{ children: [<Button key="a" />, <Button key="b" />] }, 'line'],
+  ],
   Dashboard: line,
   'Dashboard.Action': asItHolds,
   'Dashboard.Body': line,
