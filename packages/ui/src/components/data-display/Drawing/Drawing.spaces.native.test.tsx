@@ -93,6 +93,21 @@ describe('Drawing (native) and the white space in a text', () => {
     expect(shown).toBe(drawn);
   });
 
+  it.each([
+    [
+      'the space before a preserved run',
+      '<text><tspan>a</tspan> <tspan xml:space="preserve">b</tspan></text>',
+      `<text><tspan>a</tspan>${SPACE}<tspan xml:space="preserve">b</tspan></text>`,
+    ],
+    ['a > in single quotes', "<text><tspan x='>'> a  b</tspan></text>", "<text><tspan x='>'>a b</tspan></text>"],
+    ['a processing instruction', '<text>a<?p <text> ?> b</text>', '<text>a<?p <text> ?> b</text>'],
+    ['a bare slash in a tag', '<text x=a/b> a  b </text>', '<text x=a/b>a b</text>'],
+    ['an open CDATA', '<text>a <![CDATA[ b', '<text>a <![CDATA[ b'],
+    ['a text after a text', '<text>a</text><text> b</text>', '<text>a</text><text>b</text>'],
+  ])('reads %s', (_case, body, kept) => {
+    expect(keptSpaces(doc(body))).toBe(doc(kept));
+  });
+
   it('starts the next text without the space the last one ended on', () => {
     expect(keptSpaces(doc('<text><a>A</a> </text><text><a>B</a></text>'))).toBe(
       doc('<text><a>A</a></text><text><a>B</a></text>'),

@@ -563,6 +563,41 @@ describe('a style with an attribute beside it', () => {
     expect(handed('rect', 'style="fill:green;fill:junk"').style).toStrictEqual({ fill: 'green' });
   });
 
+  const D = '1'.repeat(100);
+  it('keeps the attribute beside a long run of digits, at once', { timeout: 2000 }, () => {
+    expect(handed('rect', `fill="red" style="fill:rgb(${D} ${D} ${D} / ${D}%)"`)).toHaveProperty('fill', 'red');
+  });
+
+  it('reads sixteen digits and no more', () => {
+    expect(handed('rect', 'opacity="1" style="opacity:0.12345678901234567"')).toHaveProperty('opacity', 1);
+    expect(handed('rect', 'opacity="1" style="opacity:0.1234567890123456"')).not.toHaveProperty('opacity');
+  });
+
+  it.each([
+    ['fill="lime"', 'fill:rgb(12 7 3)'],
+    ['fill="lime"', 'fill:rgba(1,2,3,.5)'],
+    ['fill="lime"', 'fill:#ABCDEF'],
+    ['fill="lime"', 'fill:hwb(120 60% 60%)'],
+    ['clip-path="url(#q)"', 'clip-path:none'],
+  ])('gives way: %s beside %s', (attribute, style) => {
+    const given = handed('rect', `${attribute} style="${style}"`);
+    expect(given).not.toHaveProperty(camel(attribute.split('=')[0] as string));
+    expect(given.style).toHaveProperty(camel(style.split(':')[0] as string));
+  });
+
+  it.each([
+    ['transform="scale(2)"', 'transform:matrix(1,0,0,1,5)'],
+    ['fill="lime"', 'fill:red;}stroke:blue'],
+    ['fill="lime"', 'fill:red !imp'],
+  ])('stays: %s beside %s', (attribute, style) => {
+    const given = handed('rect', `${attribute} style="${style}"`);
+    expect({ ...given, style: {} }).toStrictEqual({ ...handed('rect', attribute), style: {} });
+  });
+
+  it('leaves no transform at all for a style of none', () => {
+    expect(handed('rect', 'transform="scale(2)" style="transform:none"')).toStrictEqual({ style: {} });
+  });
+
   it.each(['use', 'clipPath'])('gives way on a %s', (tag) => {
     expect(handed(tag, 'fill="red" style="fill:blue"')).toStrictEqual({
       style: { fill: 'blue' },
