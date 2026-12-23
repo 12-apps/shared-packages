@@ -171,6 +171,7 @@ export function useFocusState(
  * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
  * A `FormLabel` or a `FormMessage` that points at the field by id reaches it the
  * same way; the field's own `label`, name and hint win over theirs.
+ * `inputRef` is a second handle on the same field, for a caller that also takes `ref`.
  */
 export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
@@ -184,6 +185,7 @@ export function useLabelledField(
 } {
   const field = React.useRef<RNTextInput>(null);
   React.useImperativeHandle(ref, () => field.current as RNTextInput, []);
+  React.useImperativeHandle(props.inputRef, () => field.current as RNTextInput, []);
   const focus = React.useCallback(() => field.current?.focus(), []);
   const pressLabel = inactive ? undefined : focus;
   const around = useLabelledBy({ id: props.id, describedBy: props['aria-describedby'], focus: pressLabel });
@@ -209,7 +211,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
-    style, inputStyle, onClick, onPress, onFocus, onBlur, onChange, ...others
+    style, inputStyle, inputRef: _inputRef, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();

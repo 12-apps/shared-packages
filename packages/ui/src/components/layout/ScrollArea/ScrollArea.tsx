@@ -13,6 +13,7 @@ import { rem, remPx, sxRem } from '../../../tokens/relative';
 
 import type { ResolvedScrollAreaProps } from './ScrollArea.helpers';
 import { resolveScrollAreaProps } from './ScrollArea.helpers';
+import { SCROLL_AREA } from './ScrollArea.metrics';
 import { sizeCss } from './ScrollArea.styles';
 import type { ScrollAreaProps } from './ScrollArea.types';
 import { ScrollAreaContent } from './ScrollAreaContent';
@@ -123,8 +124,8 @@ const useScrollArea = (
       noteScroll();
 
       if (scrollToTopButton && scrollRef.current) {
-        // 100 design px unless the caller says, in the px `scrollTop` is measured in.
-        setShowScrollToTop(scrollRef.current.scrollTop > remPx(theme, scrollToTopThreshold ?? 100));
+        // The default, in design px, unless the caller says, in the px `scrollTop` is measured in.
+        setShowScrollToTop(scrollRef.current.scrollTop > remPx(theme, scrollToTopThreshold ?? SCROLL_AREA.threshold));
       }
 
       onScroll?.(event);
@@ -182,18 +183,18 @@ const ScrollToTopFab: FC<{
         onClick={onClick}
         sx={{
           position: 'absolute',
-          bottom: sxRem(16),
-          right: sxRem(16),
+          bottom: sxRem(SCROLL_AREA.buttonInset),
+          right: sxRem(SCROLL_AREA.buttonInset),
           zIndex: 1,
           backgroundColor: glass
-            ? alpha(theme.palette.primary.main, 0.2)
+            ? alpha(theme.palette.primary.main, SCROLL_AREA.glass.rest)
             : theme.palette.primary.main,
           // The Fab's own ink is solved against its grey, not against this fill.
           ...(glass ? {} : { color: theme.palette.primary.contrastText }),
           backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
           '&:hover': {
             backgroundColor: glass
-              ? alpha(theme.palette.primary.main, 0.3)
+              ? alpha(theme.palette.primary.main, SCROLL_AREA.glass.hover)
               : themeHoverFill(theme, theme.palette.primary) } }}
       >
         <KeyboardArrowUp />

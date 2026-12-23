@@ -79,7 +79,7 @@ function Label({
   /** The label sits on a brand fill, so a `Text` among the children writes in the label's ink. */
   onFill: boolean;
   testID: string | undefined;
-  /** A stacked option of a `ChoiceRow`: the label may take a second line. Elsewhere it is one line. */
+  /** A stacked option of a `ChoiceRow`, or a caller's `wrapLabel`: the label may take more lines. Elsewhere it is one line. */
   wrap?: boolean;
   children: React.ReactNode;
 }): React.ReactNode {
@@ -107,6 +107,7 @@ export function ButtonContent({
   label,
   onFill,
   testID,
+  wrap,
   children,
 }: {
   icon: React.ReactNode;
@@ -115,6 +116,8 @@ export function ButtonContent({
   label: TextStyle;
   onFill: boolean;
   testID?: string;
+  /** The caller's `wrapLabel`: the label breaks into lines inside the button. */
+  wrap?: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
   const slot = useOptionSlot();
@@ -127,7 +130,7 @@ export function ButtonContent({
   return (
     <>
       {iconPosition === 'left' ? iconNode : null}
-      <Label loading={loading} label={label} onFill={onFill} testID={idFor('busy-label')} wrap={slot?.wrap}>
+      <Label loading={loading} label={label} onFill={onFill} testID={idFor('busy-label')} wrap={Boolean(wrap) || slot?.wrap}>
         {children}
       </Label>
       {iconPosition === 'right' ? iconNode : null}

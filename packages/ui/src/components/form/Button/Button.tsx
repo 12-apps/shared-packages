@@ -183,6 +183,17 @@ function ButtonLabel({
   );
 }
 
+/** What the button holds: its progress while one runs, else its label. */
+function ButtonContent({
+  progress,
+  ...label
+}: React.ComponentProps<typeof ButtonLabel> & {
+  progress: ButtonProps['progress'];
+}): React.ReactElement {
+  if (progress) return <ButtonProgressContent progress={progress} testId={label.testId} />;
+  return <ButtonLabel {...label} />;
+}
+
 interface KeepFocusProps {
   keepFocus?: boolean;
   onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
@@ -291,6 +302,8 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
+      // The web label already wraps: nothing to do, and it never reaches the element.
+      wrapLabel: _wrapLabel,
       children,
       disabled,
       progress,
@@ -346,13 +359,9 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
         className={buttonClassName(active, press.busy, props.className)}
       >
-        {progress ? (
-          <ButtonProgressContent progress={progress} testId={testId} />
-        ) : (
-          <ButtonLabel loading={loading} theme={theme} testId={testId}>
-            {children}
-          </ButtonLabel>
-        )}
+        <ButtonContent progress={progress} loading={loading} theme={theme} testId={testId}>
+          {children}
+        </ButtonContent>
       </StyledButton>
     );
   },
