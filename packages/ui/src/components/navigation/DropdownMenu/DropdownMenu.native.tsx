@@ -10,6 +10,7 @@ import {
 
 import type { DropdownMenuItem, DropdownMenuProps } from './DropdownMenu.types.native';
 import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } from './DropdownMenu.metrics';
+import { useOpensOnSelected } from './DropdownMenu.scroll.native';
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
@@ -119,6 +120,12 @@ function levelOf(items: DropdownMenuItem[], trail: DropdownMenuItem[]): Dropdown
   return [{ id: BACK_ID, label: `\u2039 ${parent.label}` }, ...(parent.children ?? [])];
 }
 
+/** The item the focus goes to: the selected one, as in MUI's menu, or the first that can be pressed. */
+function firstFocus(items: DropdownMenuItem[]): string | undefined {
+  const pressable = items.filter((item) => isLeaf(item) && !item.disabled);
+  return (pressable.find((item) => item.selected) ?? pressable[0])?.id;
+}
+
 function wrapTrigger(
   trigger: React.ReactNode,
   toggle: () => void,
@@ -152,7 +159,9 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const rowSize = menuRowSize(size);
   const look = menuLook(theme);
   const wrapped = wrapTrigger(trigger, toggle, triggerRef, { color: theme.palette.text.primary, fontSize: MENU_ITEM_FONT_SIZE[rowSize] });
-  const firstId = levelOf(items, trail).find((it) => isLeaf(it) && !it.disabled)?.id;
+  const level = levelOf(items, trail);
+  const firstId = firstFocus(level);
+  const { scroll, onRow, onView, onContent } = useOpensOnSelected(open);
   // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here.
   const maxW = win.width - 2 * MENU_EDGE_GAP;
   const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - 2 * MENU_EDGE_GAP);
@@ -174,8 +183,8 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
               { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
             ]}
           >
-            <ScrollView>
-              {levelOf(items, trail).map((item) => (
+            <ScrollView ref={scroll} onLayout={onView} onContentSizeChange={onContent}>
+              {level.map((item) => (
                 <MenuEntry
                   key={item.id}
                   item={item}
@@ -186,6 +195,8 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
                   ink={inkOf(theme, item.color)}
                   onPick={() => pick(item)}
                   itemRef={item.id === firstId ? focusFirst : undefined}
+                  // Only the first list: a submenu opens at its top.
+                  onLayout={item.selected && trail.length === 0 ? onRow : undefined}
                 />
               ))}
             </ScrollView>

@@ -4,7 +4,7 @@ import Box from '@mui/material/Box/index.js';
 import React, { useRef } from 'react';
 
 import { resolveLabels } from '../../../utils/resolve-labels';
-import { abilitiesOf } from './schedule-grid-drag';
+import { abilitiesOf, standsOn } from './schedule-grid-drag';
 import { EN_US_SCHEDULE_GRID_LABELS } from './ScheduleGrid.en-US';
 import { handleGridKey } from './ScheduleGrid.keyboard';
 import { GridBody, GridHeader } from './ScheduleGrid.parts';
@@ -41,7 +41,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   const { text: announcement, say } = useAnnouncer();
   const focus = useFollowFocus(rootRef);
   const can = abilitiesOf(props);
-  const dragApi = useGridDrag(rootRef, { cell, can, onCreate, onCopy, onMove });
+  const dragApi = useGridDrag(rootRef, { cell, can, stands: (drag) => standsOn(props, drag), onCreate, onCopy, onMove });
   const rows = groups.flatMap((group) => group.rows);
   const hasTotal = props.totalLabel !== undefined || rows.some((row) => row.total !== undefined);
   const rowSx = rowGridSx(columns.length, hasTotal);

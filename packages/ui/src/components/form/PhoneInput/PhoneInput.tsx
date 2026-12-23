@@ -14,9 +14,10 @@ import React, { useMemo } from 'react';
 
 import { countriesByDisplayName, countryDisplayName } from './countries';
 import { usePhoneInput } from './PhoneInput.hooks';
+import { resolvePhoneInputProps, resolveValidation } from './PhoneInput.logic';
+import { PHONE_INPUT_MENU, PHONE_INPUT_TEXT } from './PhoneInput.metrics';
 import type { CountryData,PhoneInputProps } from './PhoneInput.types';
 import type { PhoneInputCopy } from '../../../copy';
-import { EN_US_PHONE_INPUT_COPY } from '../../../en-US.form';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -67,7 +68,7 @@ const CountryMenu = styled(Menu)(({ theme }) => ({
     backdropFilter: `blur(${rem(theme, 20)})`,
     WebkitBackdropFilter: `blur(${rem(theme, 20)})`,
     border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
-    maxHeight: rem(theme, 400) } }));
+    maxHeight: rem(theme, PHONE_INPUT_MENU.maxHeight) } }));
 
 // Helper functions with enhanced validation
 // The text field itself with its two adornments. Split out so PhoneInput is
@@ -140,35 +141,9 @@ const PhoneField: React.FC<{
           endAdornment: <ValidityAdornment icon={icon} isValid={isValid} /> }}
         sx={{
           '& input': {
-            letterSpacing: sxRem(0.5) } }}
+            letterSpacing: sxRem(PHONE_INPUT_TEXT.letterSpacing) } }}
       />
 );
-
-const PHONE_INPUT_DEFAULTS = {
-  variant: 'outlined',
-  icon: <PhoneIcon />,
-  defaultValue: '',
-  // The owner's market: a host that names no country starts at Brazil.
-  countryCode: 'BR',
-  floating: false,
-  error: false,
-  disabled: false,
-  required: false,
-  fullWidth: true } satisfies Partial<PhoneInputProps>;
-
-// Drops explicitly-undefined props before the merge, so `prop={undefined}` falls
-// back to the default exactly as a destructuring default would. Eleven separate
-// destructuring defaults were most of this component's branch count.
-const definedProps = (props: PhoneInputProps): Partial<PhoneInputProps> =>
-  Object.fromEntries(
-    Object.entries(props).filter(([, value]) => value !== undefined),
-  ) as Partial<PhoneInputProps>;
-
-// The label and placeholder a host passes as props win; then the copy pack's;
-// then the English the field has always shown.
-const copyDefaults = (copy: PhoneInputCopy): Pick<PhoneInputProps, 'label' | 'placeholder'> => ({
-  label: copy.label ?? EN_US_PHONE_INPUT_COPY.label,
-  placeholder: copy.placeholder ?? EN_US_PHONE_INPUT_COPY.placeholder });
 
 const CountryAdornment: React.FC<{
   country?: CountryData;
@@ -279,35 +254,6 @@ const CountryPicker: React.FC<{
   );
 };
 
-// The field shows an error either because the caller says so, or because what
-// has been typed does not validate and the user has moved on.
-const resolveValidation = ({
-  error,
-  errorMessage,
-  isValid,
-  value,
-  isFocused,
-  helper,
-  countryName,
-  copy }: {
-  error: boolean;
-  errorMessage?: string;
-  isValid: boolean;
-  value: string;
-  isFocused: boolean;
-  helper?: React.ReactNode;
-  countryName?: string;
-  copy: PhoneInputCopy;
-}) => {
-  const looksInvalid = !isValid && value !== '' && !isFocused;
-
-  return {
-    hasError: error || looksInvalid,
-    helperText:
-      errorMessage ||
-      (looksInvalid ? copy.invalidNumber(countryName || copy.unknownCountry) : helper) };
-};
-
 export const PhoneInput: FC<PhoneInputProps> = (props) => {
   const { copy } = props;
   const {
@@ -325,9 +271,8 @@ export const PhoneInput: FC<PhoneInputProps> = (props) => {
     disabled,
     required,
     fullWidth } = {
-    ...PHONE_INPUT_DEFAULTS,
-    ...copyDefaults(copy),
-    ...definedProps(props) };
+    icon: <PhoneIcon />,
+    ...resolvePhoneInputProps(props) };
   const {
     value,
     selectedCountry,
