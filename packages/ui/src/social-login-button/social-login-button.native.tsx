@@ -85,7 +85,11 @@ function logoColour(provider: SocialProvider, ink: string, inactive: boolean): s
   return provider === 'google' && !inactive ? undefined : ink;
 }
 
-/** The label in a `lg` Button's type, in the provider's ink (or the disabled ink). */
+/**
+ * The label in a `lg` Button's type, in the provider's ink (or the disabled
+ * ink). It wraps, as the web's does, and never cuts: at 320 a one-line
+ * label lost the provider's name ("Continuar com o G…").
+ */
 function labelStyle(theme: UiTheme, ink: string): TextStyle {
   const { fontSize } = BUTTON_SIZES.lg;
   return {
@@ -94,6 +98,7 @@ function labelStyle(theme: UiTheme, ink: string): TextStyle {
     lineHeight: fontSize * BUTTON_LINE_HEIGHT,
     fontWeight: String(BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
     color: ink,
+    flexShrink: 1,
   };
 }
 
@@ -152,7 +157,7 @@ export const SocialLoginButton = React.forwardRef<View, SocialLoginButtonProps>(
         style={boxStyle(theme, paint, iconOnly, inactive)}
       >
         {iconOnly ? undefined : (
-          <RNText style={labelStyle(theme, ink)} numberOfLines={1}>
+          <RNText style={labelStyle(theme, ink)}>
             {label}
           </RNText>
         )}

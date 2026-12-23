@@ -51,6 +51,14 @@ describe('SocialLoginButton (native)', () => {
     expect(screen.getByText(EN_US_SOCIAL_LOGIN_COPY[provider])).toHaveStyle({ color: ink });
   });
 
+  it('wraps a long label rather than cutting off the provider name', () => {
+    render(<SocialLoginButton provider="facebook" copy={PT} />);
+    const label = getComputedStyle(screen.getByText(PT.facebook));
+    expect(label.whiteSpace).not.toBe('nowrap');
+    expect(label.textOverflow).not.toBe('ellipsis');
+    expect(label.flexShrink).toBe('1');
+  });
+
   it('draws Google outlined in its border, and its G in four colours', () => {
     render(<SocialLoginButton provider="google" dataTestId="g" />);
     expect(screen.getByTestId('g')).toHaveStyle({ borderTopColor: SOCIAL_BRAND.google.border });
