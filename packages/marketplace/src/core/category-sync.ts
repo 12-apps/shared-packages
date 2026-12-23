@@ -1,5 +1,5 @@
 import { renamesOwed, storedCategories, type Rename, type StoredCategory } from "./category-behind";
-import { categorySyncHost, categoryUpdateOf, type CategorySyncHost } from "./category-updates";
+import { categorySyncHost, categoryUpdateOf, renamesInPlace, type CategorySyncHost } from "./category-updates";
 import { claimIsLive, unclaimed } from "./catalogue-category";
 import { catalogueConnection, truncateReason } from "./catalogue-store";
 import { liveConnections } from "./opening-hours";
@@ -132,6 +132,30 @@ async function syncCategories(ctx: EngineContext, input: { clientId: string; pro
   }
   if (marketplaces.some(({ outcome }) => outcome === "queued" || outcome === "not-queued")) ctx.ports.publishChanged(input.clientId);
   return { marketplaces };
+}
+
+/**
+ * Ask for the names when a category's name on the marketplace is not the one
+ * the host has NOW: `hostCategoryId`'s, which a publish just met, or any (a
+ * connection that came on). Read after the caller's own write, so whichever of
+ * the write and the store's rename came last sees the other. An ask no run
+ * holds yet covers it: its run reads both later than this. Never throws: what
+ * it follows (a publish, a connection saved) has already happened.
+ */
+export async function askIfBehind(ctx: EngineContext, connection: { clientId: string; provider: MarketplaceProvider }, hostCategoryId?: string): Promise<void> {
+  const { clientId, provider } = connection;
+  try {
+    const db = await ctx.ports.db();
+    const host = renamesInPlace(ctx, db, provider) ? categorySyncHost(ctx, db) : null;
+    if (!host) return;
+    const stored = await storedCategories(host.rows, connection);
+    const there = stored.filter((row) => row.externalId !== null && (hostCategoryId === undefined || row.hostCategoryId === hostCategoryId));
+    if (there.length === 0 || renamesOwed(await host.port.list(clientId), there).length === 0) return;
+    if (await host.asks.findFirst({ where: { clientId, provider, state: "SENDING", claimedAt: null } })) return;
+    await syncCategories(ctx, { clientId, provider });
+  } catch (error) {
+    ctx.ports.logger.error(`${MARKETPLACE_CATEGORIES_JOB}: ${provider} of ${clientId}: whether its names are behind could not be read`, error);
+  }
 }
 
 /** One run's hold on its ask: what it writes goes through here. */

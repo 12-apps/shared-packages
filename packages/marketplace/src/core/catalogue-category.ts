@@ -26,9 +26,17 @@ import type { MarketplaceProvider } from "./types";
  */
 const CLAIM_STALE_MS = 3 * 60_000;
 
-/** What one publish learnt about the category claims it met: whether another held one. */
+/** What one publish learnt about its category, for the job to act on once the call is over. */
 export interface CategoryRunState {
+  /** Another publish held the creation. */
   waited: boolean;
+  /**
+   * The host category whose name on the marketplace may not be the host's
+   * CURRENT one (FUT-7684): this publish stored its id, under the name the
+   * item had when it was read, or found it under another or an unconfirmed
+   * name. Only where categories are renamed in place.
+   */
+  unsure?: string;
 }
 
 type CategoryTable = NonNullable<MarketplaceDb["marketplaceCatalogueCategory"]>;
@@ -37,6 +45,8 @@ type CategoryKey = ReturnType<typeof keyOf>;
 interface CategoryRow {
   externalId: string | null;
   name: string;
+  /** Read only where categories are renamed in place: the host may not have the column. */
+  renameSentAt?: Date | null;
 }
 
 /**
@@ -120,7 +130,8 @@ async function storedRow(
   now: Date,
   keepsId: boolean,
 ): Promise<CategoryRow | null | typeof RENAMED_MEANWHILE> {
-  const read = async () => (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
+  const select = { externalId: true, name: true, ...(keepsId ? { renameSentAt: true } : {}) };
+  const read = async () => (await table.findFirst({ where: key, select })) as CategoryRow | null;
   const row = await read();
   if (!row || row.name === name || (keepsId && row.externalId)) return row;
   // A row read with no id may have got one since: kept ids are never dropped here.
@@ -184,7 +195,11 @@ export async function resolveCategory(
     state.waited = true;
     return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
   }
-  if (row?.externalId) return { id: row.externalId };
+  const askable = keepsId && hostCategoryId ? hostCategoryId : undefined;
+  if (row?.externalId) {
+    if (row.name !== trimmed || row.renameSentAt) state.unsure = askable;
+    return { id: row.externalId };
+  }
   if (!(await claim(table, key, trimmed, row, now))) {
     state.waited = true;
     return { kind: "retry", reason: `another publish is creating the category "${trimmed}"` };
@@ -200,6 +215,7 @@ export async function resolveCategory(
     // publish's or another's) goes on at once instead of waiting it out.
     await release(table, key, { name: trimmed, claimedAt: now, keepsId }, "id" in result ? result.id : null);
   }
+  if ("id" in result) state.unsure = askable;
   return result;
 }
 

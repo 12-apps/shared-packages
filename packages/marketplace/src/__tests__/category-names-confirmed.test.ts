@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CatalogueItem } from "../core/catalogue-port";
-import { BURGER, FIRST, LAST, MERCHANT, ask, categoryRows, mount, publish, run, stored } from "./category-sync-fixture";
+import { BURGER, FIRST, LAST, MERCHANT, ask, asks, categoryRows, mount, publish, run, stored } from "./category-sync-fixture";
 import { NOW } from "./harness";
 
 /**
@@ -90,6 +90,55 @@ describe("a rename whose answer was lost", () => {
     await ask(h);
     expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
     expect(ifood.patches()).toHaveLength(3);
+  });
+});
+
+describe("a publish that ends up holding a name the host no longer has", () => {
+  it.each([
+    ["creates the category", false],
+    ["finds the row there with no id", true],
+  ])("asks for the sync when it %s and the store renamed it meanwhile", async (_label, rowThere) => {
+    const host = [{ id: "hc-1", name: "Burgers" }];
+    const { h, ifood, items, during } = await mount({ host, held: [] });
+    if (rowThere) stored(h, { hostCategoryId: "hc-1", name: "Burgers" });
+    during.itemsRead = async () => {
+      host[0] = { id: "hc-1", name: "Lanches" };
+      items["p-1"] = LANCHES;
+      await ask(h);
+      await run(h);
+      h.clock.at = new Date(NOW.getTime() + 1000);
+    };
+
+    expect(await publish(h)).toMatchObject({ kind: "done" });
+    expect(ifood.merchants[MERCHANT]).toMatchObject([{ name: "Burgers" }]);
+    expect(asks(h)).toHaveLength(2);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toMatchObject([{ name: "Lanches" }]);
+    expect(ifood.posts()).toHaveLength(1);
+  });
+
+  it("asks once while the ask is still in the queue", async () => {
+    const host = [{ id: "hc-1", name: "Lanches" }];
+    const { h, items } = await mount({ host, held: [{ id: "cat-1", name: "Burgers" }] });
+    items["p-1"] = LANCHES;
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+
+    await publish(h);
+    h.clock.at = new Date(NOW.getTime() + 1000);
+    await publish(h);
+
+    expect(asks(h)).toHaveLength(1);
+  });
+
+  it("is published all the same when the host's categories cannot be read", async () => {
+    const host = { list: () => Promise.reject(new Error("the host is down")) };
+    const { h, items } = await mount({ host: [], held: [{ id: "cat-1", name: "Burgers" }], options: { categories: host } });
+    items["p-1"] = LANCHES;
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+
+    expect(await publish(h)).toEqual({ kind: "done", action: "publish" });
+    expect(asks(h)).toEqual([]);
   });
 });
 
