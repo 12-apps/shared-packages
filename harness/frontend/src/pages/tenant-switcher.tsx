@@ -93,6 +93,11 @@ const FEW: readonly TenantNetworkTreePlace[] = [
 /** A grant on "Belo Horizonte" only: the read answers that group and what is under it. */
 const GROUP = DEMO.filter((place) => ['bh', 'centro', 'savassi', 'pampulha', 'zona-sul', 'lourdes', 'sion'].includes(place.id));
 
+const TWO_OUTSIDE: readonly TenantSwitcherPlace[] = [
+  { id: 'cafe', name: 'Café da Praça' },
+  { id: 'doceria', name: 'Doceria Aurora' },
+];
+
 const OUTSIDE: Record<string, readonly TenantSwitcherPlace[]> = {
   '': [{ id: 'cafe', name: 'Café da Praça' }],
   outside: [
@@ -101,11 +106,11 @@ const OUTSIDE: Record<string, readonly TenantSwitcherPlace[]> = {
     { id: 'pizzaria', name: 'Pizzaria do Bairro' },
   ],
   'empty-one': [{ id: 'cafe', name: 'Café da Praça' }],
+  /** Two places outside, so the trigger still shows when the read fails (with one or none it hides). */
+  failed: TWO_OUTSIDE,
+  lost: TWO_OUTSIDE,
   /** More than one place outside, so the trigger shows while the slow read is on its way. */
-  slow: [
-    { id: 'cafe', name: 'Café da Praça' },
-    { id: 'doceria', name: 'Doceria Aurora' },
-  ],
+  slow: TWO_OUTSIDE,
 };
 
 const START: Record<string, TenantSwitcherPlace> = {
