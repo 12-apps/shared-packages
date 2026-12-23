@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+
+import type { MarketplaceHttpRequest } from "../core/adapter";
+import type { CatalogueItem, CatalogueSentItem } from "../core/catalogue-port";
+import type { HostCategory } from "../core/category-sync-port";
+import { BURGER, LAST, MERCHANT, ask, categoryRows, mount, publish, run } from "./category-sync-fixture";
+import { TENANT, createHarness } from "./harness";
+
+/**
+ * FUT-7684, round 4: "p-2" was last sent with no category id. Whatever the
+ * store does next, an id the sync writes on it is the category iFood holds it
+ * in, and what the list shows on a host without the port is still shown with
+ * it, unless the item is settled: in its own category, under the store's name
+ * or with the sync about to send it.
+ */
+
+type Store = Awaited<ReturnType<typeof open>>;
+type Step = (store: Store) => Promise<unknown>;
+
+const NAMES = ["Burgers", "Lanches", "Snacks", "Combos"];
+const MINUTE = 60_000;
+
+const STARTS = ["found at once", "found by a second attempt, minutes later", "renamed under an older release, the item left behind"] as const;
+
+async function open(start: (typeof STARTS)[number]) {
+  const host: HostCategory[] = [{ id: "hc-1", name: "Burgers" }, { id: "hc-2", name: "Drinks" }];
+  const items: Record<string, CatalogueItem> = { "p-1": { ...BURGER }, "p-2": { ...BURGER }, "p-3": { ...BURGER, categoryName: "Drinks", hostCategoryId: "hc-2" } };
+  /** The iFood category each item is in, by the last `PUT /items`. */
+  const isIn: Record<string, string> = {};
+  /** What happens inside the next call that is a price's or a category's name. */
+  const inside: { price: (() => Promise<unknown>) | null; refuse: boolean } = { price: null, refuse: false };
+  const { h, ifood } = await mount({
+    host,
+    items,
+    held: [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }],
+    answer: async (request: MarketplaceHttpRequest) => {
+      if (request.method === "PUT" && request.url.endsWith("/items")) {
+        const { item } = JSON.parse(request.body!) as { item: { categoryId: string; externalCode: string } };
+        isIn[item.externalCode] = item.categoryId;
+      }
+      if (request.method !== "PATCH") return null;
+      if (request.url.includes("/categories/")) return inside.refuse ? { status: 400, body: '{"message":"no"}' } : null;
+      const late = inside.price;
+      inside.price = null;
+      await late?.();
+      return null;
+    },
+  });
+  const tick = (ms: number) => {
+    h.clock.at = new Date(h.clock.at.getTime() + ms);
+  };
+  for (const productId of Object.keys(items)) await publish(h, productId);
+  const sent = () => (h.memory.tables.marketplaceCataloguePublication.rows as { productId: string; sentItem: CatalogueSentItem }[]).find(({ productId }) => productId === "p-2")!.sentItem;
+  delete sent().categoryId;
+  const [row] = categoryRows(h);
+  if (start !== STARTS[0]) row!.updatedAt = new Date(h.clock.at.getTime() + 4 * MINUTE);
+  if (start === STARTS[2]) {
+    // That release made "Lanches" for the row, and "p-2" stayed in "Burgers".
+    ifood.merchants[MERCHANT]!.push({ id: "cat-3", name: "Lanches" });
+    Object.assign(row!, { name: "Lanches", externalId: "cat-3" });
+    host[0]!.name = "Lanches";
+    for (const id of ["p-1", "p-2"]) items[id]!.categoryName = "Lanches";
+  }
+  tick(10 * MINUTE);
+  // The same store and the same rows, on a host that binds no categories port: what main shows.
+  const unbound = createHarness({ store: h.memory, catalogue: { items: async (_client, ids) => new Map(ids.map((id) => [id, { ...items[id]! }])), image: async () => null } });
+  return { h, ifood, host, items, isIn, inside, sent, tick, unbound };
+}
+
+const freeName = (host: HostCategory[], names = NAMES) => names.find((name) => host.every((category) => category.name !== name));
+
+/** The store renames the category and its sync runs; `ends` false: the run is left for the next one. */
+async function renameTo(store: Store, id: string, name: string | undefined, ends = true) {
+  const category = store.host.find((entry) => entry.id === id);
+  if (!category || name === undefined) return;
+  category.name = name;
+  for (const item of Object.values(store.items)) if (item.hostCategoryId === id) item.categoryName = name;
+  await ask(store.h);
+  if (ends) await run(store.h, LAST);
+}
+
+const putIn = ({ items }: Store, productId: string, { id, name }: HostCategory) => Object.assign(items[productId]!, { hostCategoryId: id, categoryName: name });
+const own = ({ items }: Store) => items["p-2"]!.hostCategoryId!;
+
+const STEPS: Record<string, Step> = {
+  rename: (store) => renameTo(store, own(store), freeName(store.host, NAMES.slice(1))),
+  "rename back": (store) => renameTo(store, own(store), freeName(store.host, ["Burgers"])),
+  "rename, the sync still to run": (store) => renameTo(store, own(store), freeName(store.host, NAMES.slice(1)), false),
+  "rename refused": async (store) => {
+    store.inside.refuse = true;
+    await renameTo(store, own(store), freeName(store.host, NAMES.slice(1)));
+    store.inside.refuse = false;
+  },
+  "another category takes the freed name": (store) => renameTo(store, "hc-2", freeName(store.host, ["Burgers"])),
+  "a new category takes the freed name, and the item moves into it unsent": async (store) => {
+    const name = freeName(store.host, ["Burgers"]);
+    if (name === undefined) return;
+    const category = { id: `hc-${Object.keys(store.items).length}`, name };
+    store.host.push(category);
+    store.items[category.id] = { ...BURGER, hostCategoryId: category.id };
+    await publish(store.h, category.id);
+    putIn(store, "p-2", category);
+  },
+  "moved to another category, unsent": async (store) => putIn(store, "p-2", store.host.find(({ id }) => id !== own(store)) ?? store.host[0]!),
+  "a price that lands after a rename": async (store) => {
+    store.items["p-2"]!.priceCents += 100;
+    store.inside.price = async () => {
+      store.tick(4 * MINUTE);
+      await STEPS.rename!(store);
+    };
+    await publish(store.h, "p-2");
+    store.inside.price = null;
+  },
+  publish: (store) => publish(store.h, "p-2"),
+  "the first category is deleted in the store": async (store) => {
+    if (own(store) === "hc-1" || !store.host.some(({ id }) => id === "hc-1")) return;
+    store.host.splice(0, 1);
+    putIn(store, "p-1", store.host[0]!);
+    // The host's foreign key takes the row with it.
+    const rows = categoryRows(store.h);
+    rows.splice(rows.findIndex(({ hostCategoryId }) => hostCategoryId === "hc-1"), 1);
+  },
+};
+
+const saysMoved = async (h: Store["h"]) => (await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-2"] })).some(({ changes }) => changes.some(({ kind }) => kind === "category"));
+
+/** What is wrong with "p-2" right now, or null. */
+async function wrongIn(store: Store): Promise<string | null> {
+  const { h, ifood, items, isIn, sent, unbound } = store;
+  const kept = sent().categoryId;
+  if (kept !== undefined && kept !== isIn["p-2"]) return `kept ${kept}, iFood holds it in ${isIn["p-2"]}`;
+  const row = categoryRows(h).find(({ hostCategoryId }) => hostCategoryId === own(store));
+  const there = ifood.merchants[MERCHANT]!.find(({ id }) => id === isIn["p-2"]);
+  const named = there?.name === items["p-2"]!.categoryName || h.memory.tables.marketplaceCatalogueCategorySync.rows[0]?.state === "SENDING";
+  const settled = row?.externalId === there?.id && named;
+  return !settled && (await saysMoved(unbound)) && !(await saysMoved(h)) ? `main shows the change, the list does not (kept ${kept})` : null;
+}
+
+async function afterSteps(start: (typeof STARTS)[number], steps: readonly string[]): Promise<string | null> {
+  const store = await open(start);
+  for (const name of steps) {
+    store.tick(1000);
+    await STEPS[name]!(store);
+    const wrong = await wrongIn(store);
+    if (wrong) return `${steps.join(" > ")}: after "${name}", ${wrong}`;
+  }
+  return null;
+}
+
+const NAMED = Object.keys(STEPS);
+const TRIPLES = NAMED.flatMap((a) => NAMED.flatMap((b) => NAMED.map((c) => [a, b, c])));
+
+/** The same 1,000 sequences of five steps on every run: a fixed linear congruential draw. */
+function sampleOfFive(): string[][] {
+  let seed = 7684;
+  const draw = () => {
+    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+    return NAMED[Math.floor((seed / 2_147_483_648) * NAMED.length)]!;
+  };
+  return Array.from({ length: 1000 }, () => Array.from({ length: 5 }, draw));
+}
+
+describe.each(STARTS)("an item sent with no category id, its category %s", (start) => {
+  it.each([["every three steps", TRIPLES], ["a sample of five steps", sampleOfFive()]])("is in the category of its id, and hides nothing main shows, after %s", async (_which, sequences) => {
+    const wrong: string[] = [];
+    for (const steps of sequences) wrong.push(...[await afterSteps(start, steps)].filter((found) => found !== null));
+
+    expect(wrong).toEqual([]);
+  }, 60_000);
+});

@@ -32,8 +32,9 @@ async function mounted(answer?: Parameters<typeof fakeIfood>[1]) {
   await h.connect("IFOOD");
   await pg.query(
     `INSERT INTO marketplace_catalogue_categories (id, client_id, provider, host_category_id, name, external_id, updated_at)
-     VALUES ('row-1', $1, 'IFOOD', 'hc-1', 'Burgers', 'cat-1', now())`,
-    [TENANT],
+     VALUES ('row-1', $1, 'IFOOD', 'hc-1', 'Burgers', 'cat-1', $2)`,
+    // Stored before the store's first ask, on the engine's clock.
+    [TENANT, new Date(NOW.getTime() - 60_000)],
   );
   const runLatest = (attempt = { attempt: 3, maxAttempts: 3 }) =>
     h.engine.runCategorySync(h.enqueued.filter((job) => job.name === "marketplace.categories").at(-1)?.payload as unknown as CategorySyncJobPayload, attempt);
@@ -82,6 +83,10 @@ describe("the category sync on real Postgres", () => {
     expect(await runLatest()).toEqual({ kind: "done", renamed: 1 });
 
     expect(await kept()).toEqual([{ id: "cat-1", items: 500, names: 500 }]);
+    // The date it goes by: the first ask's, and no later ask moves it.
+    h.setNow(new Date(NOW.getTime() + 60_000));
+    await h.engine.syncCategories({ clientId: TENANT });
+    expect((await pg.query("SELECT created_at, requested_at FROM marketplace_catalogue_category_syncs")).rows).toEqual([{ created_at: NOW, requested_at: new Date(NOW.getTime() + 60_000) }]);
   });
 
   // PGlite serves one connection, so this shows the claim's SQL and its millisecond stamps, not two backends racing on a row lock.
