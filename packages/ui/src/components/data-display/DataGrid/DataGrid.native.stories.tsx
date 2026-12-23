@@ -125,6 +125,31 @@ export const WiderThanTheScreen: Story = {
   render: () => <Orders columns={WIDE} />,
 };
 
+/** A narrow amount column and a long name, both set narrower than what they hold. */
+const TIGHT: GridColumn<Order>[] = [
+  { id: 'cliente', header: 'Cliente', accessor: 'cliente', width: 120 },
+  { id: 'total', header: 'Total', accessor: 'total', type: 'currency', width: 72, cell: ({ value }) => brl.format(Number(value)) },
+  { id: 'status', header: 'Status', accessor: 'status' },
+];
+
+const BIG_ORDERS: Order[] = ORDERS.map((order, index) => ({ ...order, total: index === 0 ? 1234567890.12 : order.total }));
+
+/**
+ * A long amount and a long name in columns set too narrow for them (FUT-8673):
+ * the amount column widens to its amount, the name is clipped inside its
+ * column, and nothing paints over the next one.
+ */
+export const LongAmountAndText: Story = {
+  render: () => <Orders rows={BIG_ORDERS} columns={TIGHT} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const amount = canvas.getByTestId('datagrid-cell-0-total');
+    await expect(amount).toHaveTextContent(/1\.234\.567\.890,12/);
+    await expect(amount).toHaveStyle({ overflowX: 'hidden' });
+    await expect(canvas.getByTestId('datagrid-cell-0-cliente')).toHaveStyle({ overflowX: 'hidden' });
+  },
+};
+
 export const Loading: Story = { render: () => <Orders loading /> };
 
 export const Failed: Story = { render: () => <Orders error="Não foi possível carregar os pedidos" /> };

@@ -111,7 +111,7 @@ for (const [person, bar] of [['alice', 'late'], ['bruno', 'plan']] as const) {
 test('a mouse moves a bar by its thin band, and the next click opens it', async ({ page }) => {
   await open(page, 390);
   const { x, y } = middleOf(await boxOf(at(page, 'block-one')));
-  // Off the bar itself, whose ends are all of it at this width.
+  // Off the bar itself, most of which is its two ends at this width.
   await dragBy(page, { x: x + 18, y }, 2 * (await hourOf(page)));
   await expect(last(page)).toHaveText('one 14-15');
   const moved = middleOf(await boxOf(at(page, 'block-one')));

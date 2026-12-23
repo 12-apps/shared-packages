@@ -661,6 +661,10 @@
       "default": "./dist/form/FormHold.js"
     },
     "./form/HeaderActions": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/HeaderActions/index.native.d.ts",
+        "default": "./dist/native/form/HeaderActions.js"
+      },
       "types": "./dist/types/components/form/HeaderActions/index.d.ts",
       "default": "./dist/form/HeaderActions.js"
     },
@@ -737,6 +741,10 @@
       "default": "./dist/form/PasswordStrength.js"
     },
     "./form/PhoneInput": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/PhoneInput/index.native.d.ts",
+        "default": "./dist/native/form/PhoneInput.js"
+      },
       "types": "./dist/types/components/form/PhoneInput/index.d.ts",
       "default": "./dist/form/PhoneInput.js"
     },
@@ -1065,6 +1073,10 @@
       "default": "./dist/layout/WidthQuery.js"
     },
     "./navigation/AppHeader": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/AppHeader/index.native.d.ts",
+        "default": "./dist/native/navigation/AppHeader.js"
+      },
       "types": "./dist/types/components/navigation/AppHeader/index.d.ts",
       "default": "./dist/navigation/AppHeader.js"
     },
@@ -1169,6 +1181,10 @@
       "default": "./dist/typography/Text.js"
     },
     "./utility/AnimatedIcon": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/AnimatedIcon/index.native.d.ts",
+        "default": "./dist/native/utility/AnimatedIcon.js"
+      },
       "types": "./dist/types/components/utility/AnimatedIcon/index.d.ts",
       "default": "./dist/utility/AnimatedIcon.js"
     },
@@ -1217,6 +1233,10 @@
       "default": "./dist/utility/PullRefresh.js"
     },
     "./utility/Transition": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Transition/index.native.d.ts",
+        "default": "./dist/native/utility/Transition.js"
+      },
       "types": "./dist/types/components/utility/Transition/index.d.ts",
       "default": "./dist/utility/Transition.js"
     },

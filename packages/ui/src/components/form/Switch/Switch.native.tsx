@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   trackLabels: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

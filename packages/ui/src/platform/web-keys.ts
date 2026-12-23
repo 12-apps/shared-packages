@@ -52,27 +52,31 @@ type Listened = Record<'addEventListener' | 'removeEventListener', ListenerCall>
 const page = globalThis as unknown as Listened & { document: { body: Listened } };
 
 /**
- * Keeps the release of the Escape that is down now from the document, where
- * react-native-web's `Modal` closes on it. It is stopped at the body, so what
- * holds the focus still hears it and shows its ring. A release that went to
- * another window never comes, so the next press ends the wait too.
+ * Keeps the rest of the Escape that is down now from a dialog around: the web's
+ * closes at each press a held key repeats, and react-native-web's `Modal` at its
+ * release, on the document. That one is stopped at the body, so what holds the
+ * focus still hears it and shows its ring. A release that went to another window
+ * never comes, so the next press ends the wait too.
  */
-function keepEscapeRelease(): void {
+function keepRestOfEscape(): void {
   const { body } = page.document;
   const leave = (): void => {
     body.removeEventListener('keyup', onUp, false);
-    page.removeEventListener('keydown', onNextPress, true);
+    page.removeEventListener('keydown', onPress, true);
   };
   const onUp = (event: WebKeyEvent): void => {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
     leave();
   };
-  const onNextPress = (event: WebKeyEvent): void => {
-    if (event.key === 'Escape' && event.repeat !== true) leave();
+  const onPress = (event: WebKeyEvent): void => {
+    if (event.key !== 'Escape') return;
+    if (event.repeat !== true) return leave();
+    event.preventDefault();
+    event.stopPropagation();
   };
   body.addEventListener('keyup', onUp, false);
-  page.addEventListener('keydown', onNextPress, true);
+  page.addEventListener('keydown', onPress, true);
 }
 
 /** Escape while a drag runs in a browser: heard before anything else and kept from it, so a dialog around the drag stays open. */
@@ -82,7 +86,7 @@ export function hearEscape(run: () => void): () => void {
     event.preventDefault();
     event.stopPropagation();
     // Outlives the drag, which is over by the time the key comes up.
-    keepEscapeRelease();
+    keepRestOfEscape();
     run();
   };
   page.addEventListener('keydown', onKey, true);

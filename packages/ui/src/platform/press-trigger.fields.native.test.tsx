@@ -21,6 +21,7 @@ import { Input as OutlinedInput } from '../components/form/Input/outlined/index.
 import { InputOTP } from '../components/form/InputOTP/index.native';
 import { NativeSelect } from '../components/form/NativeSelect/index.native';
 import { NumberField } from '../components/form/NumberField/index.native';
+import { PhoneInput } from '../components/form/PhoneInput/index.native';
 import { SearchPalette } from '../components/form/SearchPalette/index.native';
 import { Select } from '../components/form/Select/index.native';
 import { MenuSelect } from '../components/form/Select/menu.native';
@@ -34,6 +35,7 @@ import {
   PT_BR_AUTOCOMPLETE_COPY,
   PT_BR_CATEGORY_SELECT_COPY,
   PT_BR_CEP_FIELD_COPY,
+  PT_BR_PHONE_INPUT_COPY,
   PT_BR_TABLE_FILTER_COPY,
   PT_BR_UPLOAD_BUTTON_COPY,
 } from '../pt-BR';
@@ -97,6 +99,7 @@ const FIELDS: [name: string, field: React.ReactElement][] = [
   ['Autocomplete', <Autocomplete key="u" copy={PT_BR_AUTOCOMPLETE_COPY} value="" onChange={none} suggestions={[]} />],
   ['CepField', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="" onChange={none} />],
   ['CepField with onChange', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="01310-100" onChange={vi.fn()} />],
+  ['PhoneInput', <PhoneInput key="h" copy={PT_BR_PHONE_INPUT_COPY} />],
   ['TableFilter.Keyword', <TableFilter.Keyword key="k" value="" onChange={none} />],
   ['TableFilter.RangeField', <TableFilter.RangeField key="r" label="Total" value={{}} onChange={none} />],
   [

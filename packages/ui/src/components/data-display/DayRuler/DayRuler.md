@@ -97,7 +97,8 @@ Tones are `ScheduleGrid`'s; on the ruler a `plan` block is a dashed outline over
   bars that touch or overlap give each other nothing past their own edges, and no band reaches
   past the track's ends. A press in the band is a press on the block: a tap opens it, a mouse drag
   moves it (a drag-create starts only on track the bands leave free). The end handles sit above
-  the band, so a press on a bar's end still resizes it.
+  the band, so a press on a bar's end still resizes it; on a bar too thin for both, each takes a third, so the
+  middle still opens and moves it.
 
 The native build has the same props and one of its own, `touchDrag` (`false`, `'wide'` or `'always'`),
 which lets a long press drag; its `labels` also name the screen reader's actions. See `NATIVE-NOTES.md`.

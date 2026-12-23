@@ -552,6 +552,7 @@ Components for user input and form interactions.
 **Features**: Declared as a list rather than composed as JSX (so the count is knowable), priority order (index 0 keeps its button), falsy/`visible: false` entries dropped at the call site, test ids that survive an action moving into the overflow menu, required `moreLabel` (no shipped copy)
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### HeaderButton
 **Purpose**: A page-header action that adapts to width (web AND React Native)
@@ -620,6 +621,7 @@ Components for user input and form interactions.
 **Features**: Country selection, validation, formatting
 **Location**: `src/components/form/PhoneInput`
 **Docs**: `src/components/form/PhoneInput/PhoneInput.md`
+**Native**: yes — `@12-apps/ui/form/PhoneInput` resolves to `PhoneInput.native.tsx` under Metro: the same props, the phone keypad, and the countries in the native `DropdownMenu`, which opens at the chosen one; gaps in `NATIVE-NOTES.md`.
 
 ### PickerSheet
 **Purpose**: Searchable pick-or-create sheet — one picker pattern for an editor's "choose one, or add it" fields
@@ -1048,6 +1050,7 @@ Components for site and app navigation.
 **Types**: `AppHeaderProps`, `AppHeaderIdentityProps`, `AppHeaderBrandProps`, `AppHeaderStatusProps`, `AppHeaderDetailsProps`, `AppHeaderDetailRow`
 **Location**: `src/components/navigation/AppHeader`
 **Docs**: `src/components/navigation/AppHeader/AppHeader.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Breadcrumbs
 **Purpose**: Display navigation path
@@ -1221,6 +1224,7 @@ General-purpose utility components.
 **Purpose**: Icons with animations
 **Use Cases**: Interactive icons, loading indicators, state transitions
 **Features**: Multiple animation types, customizable timing, trigger controls
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/AnimatedIcon`
 **Docs**: `src/components/utility/AnimatedIcon/AnimatedIcon.md`
 
@@ -1299,6 +1303,7 @@ General-purpose utility components.
 **Purpose**: Animated transitions for component state
 **Use Cases**: Show/hide animations, route transitions, state changes
 **Features**: Multiple animation types, timing control, callbacks
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/Transition`
 **Docs**: `src/components/utility/Transition/Transition.md`
 
