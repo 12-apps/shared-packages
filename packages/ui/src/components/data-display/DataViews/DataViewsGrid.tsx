@@ -186,6 +186,11 @@ interface DataViewsGridProps<T extends Record<string, unknown>> {
   /** Keep the inline search visible with no filter fields and no active search. */
   alwaysShowSearch?: boolean;
   /**
+   * Draw no search box, for a screen that owns the search itself and drives this
+   * grid's through `syncState`. Default false.
+   */
+  hideSearch?: boolean;
+  /**
    * One-click filters drawn as toggle chips at the head of the toolbar, each
    * applying one value of a declared pill field. See {@link QuickFilterConfig}.
    */

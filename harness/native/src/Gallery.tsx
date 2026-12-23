@@ -18,6 +18,7 @@ import { DataGridSection } from './DataGridSection';
 import { DayRulerSection } from './DayRulerSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
+import { CodeEditorSection } from './CodeEditorSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { HtmlFrameSection } from './HtmlFrameSection';
@@ -29,11 +30,13 @@ import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { PullRefreshSection } from './PullRefreshSection';
 import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
+import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
 import { CollapsibleSection, HeaderButtonSection, SeparatorSection } from './SmallPieceSections';
 import {
@@ -207,6 +210,11 @@ function IconSection(): React.JSX.Element {
         ))}
       </Stack>
       <Icon name="Warning" label="Atenção" testID="icon-labelled" />
+      {(['xs', 'md', 'xl'] as const).map((size) => (
+        <Text key={size} size={size}>
+          Toque em <Icon name="Home" size="text" testID={`icon-text-${size}`} /> para voltar
+        </Text>
+      ))}
     </Section>
   );
 }
@@ -294,14 +302,26 @@ export function Gallery(): React.JSX.Element {
       <CommandSection />
       <NavigationMenuSection />
       <VirtualListSection />
+      <PullRefreshSection />
       <GridAndMenuSections />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
+      <FormFieldSections onCount={onCount} />
+      <OverlaySections />
+    </Stack>
+  );
+}
+
+/** The form fields, from the plain input to the date range picker. */
+function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Element {
+  return (
+    <>
       <InputSection />
       <FormSection />
       <TextareaSection />
+      <CodeEditorSection />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
@@ -309,8 +329,7 @@ export function Gallery(): React.JSX.Element {
       <UploadSection />
       <CalendarSection />
       <DateRangePickerSection />
-      <OverlaySections />
-    </Stack>
+    </>
   );
 }
 
@@ -331,6 +350,7 @@ export function OverlaySections(): React.JSX.Element {
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
+      <SheetSection />
     </>
   );
 }
