@@ -13,6 +13,7 @@ import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -90,7 +91,7 @@ const BUTTON_VARIANT = { default: 'solid', outline: 'outline', ghost: 'text' } a
 
 const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typeof BUTTON_VARIANT }>(
   function UploadTrigger({ copy, label, icon, disabled, isUploading, describedBy, hint, testID, style, onOpen, variant }, ref) {
-    const theme = useUiTheme();
+    const theme = useHeldTheme();
     const look = BUTTON_VARIANT[variant];
     const ink = disabled
       ? theme.palette.action.disabled

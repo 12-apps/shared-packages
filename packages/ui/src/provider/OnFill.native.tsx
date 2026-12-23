@@ -31,7 +31,7 @@ const Inherited = ({ ink, children }: { ink: string; children: React.ReactNode }
 export function OnFill({ ink, children }: { ink: string; children: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
   const value = React.useMemo(
-    () => ({ ...theme, palette: { ...theme.palette, text: { ...theme.palette.text, primary: ink } } }),
+    () => ({ ...theme, fillInk: ink, palette: { ...theme.palette, text: { ...theme.palette.text, primary: ink } } }),
     [theme, ink],
   );
   const isBare = typeof children === 'string' || typeof children === 'number';

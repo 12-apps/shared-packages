@@ -107,3 +107,21 @@ describe.each(['light', 'dark'] as const)('ink="onFill" on a filled Box, %s', (m
     expect(read(<Card variant="gradient">{node}</Card>)).toBeGreaterThanOrEqual(getContrastRatio(typed.contrastText, typed.main));
   });
 });
+
+describe('ink="onFill" in a filled Button on a gradient Card', () => {
+  it.each(['light', 'dark'] as const)('%s: takes the ink held on the button\'s own fill, and keeps the role\'s in a disabled one', (mode) => {
+    const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+    const label = (id: string) => <Text color="primary" ink="onFill" data-testid={id}>12</Text>;
+    render(
+      <ThemeProvider theme={page}>
+        <Card variant="gradient">
+          <Button variant="solid" data-testid="button">{label('text')}</Button>
+          <Button variant="solid" disabled data-testid="off">{label('muted')}</Button>
+        </Card>
+      </ThemeProvider>,
+    );
+    expect(inkOf('text')).toBe(inkOf('button'));
+    expect(getContrastRatio(inkOf('text'), getComputedStyle(screen.getByTestId('button')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    expect(inkOf('muted')).not.toBe(inkOf('off'));
+  });
+});

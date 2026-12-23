@@ -161,6 +161,8 @@ export interface UiTheme {
   heldOn?: readonly string[];
   /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
   pageTheme?: UiTheme;
+  /** Inside a filled Button, Chip or Badge on native, the ink held on its fill: what `Text`'s `onFill` writes in there. */
+  fillInk?: string;
   typography: UiTypography;
   zIndex: { appBar: number; drawer: number; modal: number; snackbar: number; tooltip: number };
   /** MUI's `breakpoints.values`, in px (see `./breakpoints`). */

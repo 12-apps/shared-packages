@@ -187,6 +187,10 @@ function writtenSize(style: TextProps['style'], own: TextStyle, size: TextSize):
   return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
 }
 
+/** `onFill` inside a filled Button or Badge: the ink held on that fill, not the role's own. */
+const inkOfFill = (theme: UiTheme, ink: TextProps['ink']): TextStyle | undefined =>
+  ink === 'onFill' && theme.fillInk ? { color: theme.fillInk } : undefined;
+
 export const Text = React.forwardRef<RNText, TextProps>(
   (
     {
@@ -225,8 +229,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
     // `onFill` is written on a Box of the role, and on a gradient Card that Box paints the role as typed.
     const theme = ink === 'onFill' ? own : held;
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
-      [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
+      () => ({ ...textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }), ...inkOfFill(own, ink) }),
+      [theme, own, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
     const drawnSize = useTextDrawnSize(writtenSize(style, resolved, size), rest.allowFontScaling, rest.maxFontSizeMultiplier);
 

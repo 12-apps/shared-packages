@@ -86,3 +86,13 @@ describe.each(['light', 'dark'] as const)('ink="onFill" on a filled Box, %s (nat
     expect(read(<Card variant="gradient">{node}</Card>)).toBeGreaterThanOrEqual(getContrastRatio(typed.contrastText, typed.main));
   });
 });
+
+it.each(['light', 'dark'] as const)('ink="onFill" in a filled Button on a gradient Card, %s (native): takes the ink held on the button\'s fill', (mode) => {
+  const ui = createUiTheme({ mode });
+  render(
+    <UiProvider theme={ui}>
+      <Card variant="gradient"><Button variant="solid" testID="button"><Text color="primary" ink="onFill" testID="text">12</Text></Button></Card>
+    </UiProvider>,
+  );
+  expect(getContrastRatio(inkOf('text'), getComputedStyle(screen.getByTestId('button')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
+});
