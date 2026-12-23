@@ -32,8 +32,8 @@ const settle = async () => {
 };
 const basis = () => (screen.getByTestId('a').parentElement as HTMLElement).style.flexBasis;
 const Grid = (props: Partial<React.ComponentProps<typeof Box>>) => <Box columns={2} {...props}><i data-testid="a" /><i /></Box>;
-const Container = ({ scroll }: { scroll: boolean }) => (
-  <Box container="k" scroll={scroll}><Box dataTestId="in" direction="column" below={{ container: 'k', width: 500, direction: 'row' }} /></Box>
+const Container = ({ scroll, style }: { scroll: boolean; style?: React.ComponentProps<typeof Box>['style'] }) => (
+  <Box container="k" scroll={scroll} style={style}><Box dataTestId="in" direction="column" below={{ container: 'k', width: 500, direction: 'row' }} /></Box>
 );
 
 beforeEach(() => {
@@ -103,8 +103,21 @@ it('keeps its first frame at the drawn width after on, off, resize, on', async (
   expect(getComputedStyle(screen.getByTestId('in')).flexDirection).toBe('row');
 });
 
+it('keeps no width from the last scroll for a padding it cannot count', async () => {
+  const style = { padding: '0' };
+  const { rerender } = render(<Container scroll style={style} />);
+  await settle();
+  rerender(<Container scroll={false} style={style} />);
+  await settle();
+  resize(400);
+  await settle();
+  rerender(<Container scroll style={style} />);
+  expect(getComputedStyle(screen.getByTestId('in')).flexDirection).toBe('row');
+});
+
 it.each([
   ['a style padding', { style: { paddingHorizontal: 100 } }],
+  ['a logical style padding', { style: { paddingStart: 100 } }],
   ['a p', { p: 25 }],
   ['a border', { bordered: true }],
 ])('draws the new width on the first frame %s changes a scrolling grid', async (_name, change) => {
@@ -118,4 +131,30 @@ it.each([
   expect(basis()).not.toBe(drawn);
   rerender(<Grid scroll gap={2} {...change} />);
   expect(basis()).toBe(drawn);
+});
+
+const Sometimes = ({ named, onLayout }: { named: boolean; onLayout?: () => void }) => (
+  <Box scroll container={named ? 'k' : undefined} onLayout={onLayout}><Box dataTestId="in" direction="column" below={{ container: 'k', width: 500, direction: 'row' }} /></Box>
+);
+
+it('reads its width of today when it gets its container back after a resize', async () => {
+  const onLayout = () => undefined;
+  const { rerender } = render(<Sometimes named onLayout={onLayout} />);
+  await settle();
+  rerender(<Sometimes named={false} onLayout={onLayout} />);
+  await settle();
+  resize(400);
+  await settle();
+  rerender(<Sometimes named onLayout={onLayout} />);
+  await settle();
+  expect(getComputedStyle(screen.getByTestId('in')).flexDirection).toBe('row');
+});
+
+it('is measured when a scroller that mounted plain gets a container', async () => {
+  resize(400);
+  const { rerender } = render(<Sometimes named={false} />);
+  await settle();
+  rerender(<Sometimes named />);
+  await settle();
+  expect(getComputedStyle(screen.getByTestId('in')).flexDirection).toBe('row');
 });
