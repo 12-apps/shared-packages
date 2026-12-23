@@ -3,6 +3,7 @@
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - There is no hover: a submenu of a `horizontal` menu opens by a press on its row and closes by a second press, a press outside, Escape or the hardware back button, where the web opens it under the pointer and closes it 150ms after it leaves.
+- The flyout of a `horizontal` menu is `Popover`, not `DropdownMenu`: a `DropdownMenu` item has no `description`, `badge`, `href` or `active`, and its `children` replace the list behind a back row, where this menu opens them in place under their parent. `Popover` holds the menu's own rows, so an item looks and acts the same in a flyout as in a column.
 - A press on an item with no children closes the flyout it is in, at any depth, on purpose: on the web a nested one leaves it open.
 - The gradients of the active row, the logo bar, the collapse control and the badge are one flat tint each, their middle, and nothing is blurred behind the menu.
 - A submenu, the collapsed width and a `mega` section appear at once: there is no entrance, slide or width animation.
