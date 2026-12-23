@@ -120,12 +120,13 @@ function magnifierGround(active: boolean, pressed: boolean): 'hover' | 'selected
 
 /**
  * An applied magnifier under the finger goes heavier than its selected ground, as the library's selected controls do
- * (a neutral filled Chip, an enclosed tab): the body ink at the theme's selected alpha plus its hover alpha, so it
- * stays a step above `selected` in either mode (0.12 over 0.08 by day, 0.24 over 0.16 at night).
+ * (a neutral filled Chip, an enclosed tab): the body ink at the theme's selected alpha plus half its hover step. Half,
+ * not the whole step, so the primary glyph keeps 3:1 on it at night (0.20 over 0.16 is 3.42:1, where the whole step's
+ * 0.24 fell to 2.97:1); by day it is 0.10 over 0.08. Either way a step above `selected`, never below it.
  */
 export function pressedSelectedTint(theme: UiTheme): { color: 'text'; alpha: number } {
   const alphaOf = (colour: string): number => decomposeColor(colour).values[3] ?? 1;
-  return { color: 'text', alpha: alphaOf(theme.palette.action.selected) + alphaOf(theme.palette.action.hover) };
+  return { color: 'text', alpha: alphaOf(theme.palette.action.selected) + alphaOf(theme.palette.action.hover) / 2 };
 }
 
 /** The search as a magnifier, a field-height square, carrying a dot while a search is applied. */
