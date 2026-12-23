@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native';
 import Svg from 'react-native-svg';
 
-import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, gradientFace, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
+import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, gradientFace, metallicGreys, primaryOn, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
 import { Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
@@ -26,6 +26,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { tapReach } from '../../../platform/tap-reach';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { useRoleFill } from '../../../provider/role-fill-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -205,7 +206,9 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
-  const color = ownColor || theme.palette.primary.main;
+  const fill = useRoleFill(theme);
+  const mark = primaryOn(theme, flags.gradient || flags.metallic || flags.holographic ? null : fill);
+  const color = ownColor || mark;
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);
@@ -219,7 +222,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
       {flags.glow && <Glow color={glowColor || color} ring={ring} durationMs={durationMs} moving={moving} />}
       {surfaces(theme, flags, ring)}
       {/* Its own view, so it is drawn over the surfaces before it. */}
-      <View style={styles.glyph}>{inkedGlyph(children, edge, theme, flags, ownColor)}</View>
+      <View style={styles.glyph}>{inkedGlyph(children, edge, theme, flags, ownColor ?? (mark === theme.palette.primary.main ? undefined : mark))}</View>
       {flags.ripple && moving && <Ripple color={color} ring={ring} durationMs={durationMs} moving={moving} />}
     </Animated.View>
   );

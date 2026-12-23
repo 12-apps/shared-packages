@@ -83,6 +83,11 @@ describe('a see-through seed is painted opaque under an ink', () => {
     expect(primary.hover).not.toBe(primary.main);
   });
 
+  it.each(cases)('$mode, $seed at $text: the hover the role carries reads under the ink it carries', ({ mode, text, seed }) => {
+    const { contrastText, hover } = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } }).palette.primary;
+    expect(exactSeen(contrastText, String(hover))).toBeGreaterThanOrEqual(text);
+  });
+
   it('as text, a border or a tint it stays as typed, its other shades as they show on the paper', () => {
     const seed = 'rgba(21, 101, 192, 0.6)';
     const theme = createUiTheme({ palette: { primary: seed } });

@@ -47,7 +47,11 @@ describe('the theme of a gradient Card (FUT-8028)', () => {
     for (const key of ROLES) {
       const { main, contrastText, hover } = solidRole(inside, inside.palette[key]);
       const was = solidRole(page, page.palette[key]);
-      expect({ main, contrastText, hover }, key).toEqual({ main: was.main, contrastText: was.contrastText, hover: was.hover });
+      expect({ main, contrastText }, key).toEqual({ main: was.main, contrastText: was.contrastText });
+      // The hover handed down reads under the ink as typed, so it may lie a step further than the page's.
+      const { text, nonText } = page.contrast;
+      expect(worstRatio(contrastText, [hover], text), key).toBeGreaterThanOrEqual(text - 0.01);
+      expect(worstRatio(hover, [page.palette.background.default, page.palette.background.paper], nonText), key).toBeGreaterThanOrEqual(nonText - 0.01);
     }
   });
 
@@ -120,6 +124,22 @@ describe('the theme of a gradient Card (FUT-8028)', () => {
       keeps('web field on its surface', fieldEdge(web, paper), fieldEdge(muiPage, paper), nonText);
       keeps('web setting', groundFieldEdge(web), groundFieldEdge(muiPage), nonText);
       expect(worstRatio(controlEdge(native, nonText), [paper], nonText)).toBeGreaterThanOrEqual(nonText - 0.01);
+    }
+  });
+
+  it.each(Object.entries(THEMES))('%s: the hover handed down reads under the ink handed down, and one that already does is kept', (_name, options) => {
+    const page = createUiTheme(options);
+    const { text } = page.contrast;
+    for (const interactive of [false, true]) {
+      const { grounds, typed } = cardGradient(page, [page.palette.primary, page.palette.secondary], interactive);
+      const { palette } = themeOnGrounds(page, grounds, typed);
+      for (const key of ROLES) {
+        const { contrastText, hover } = palette[key];
+        expect(worstRatio(contrastText, [hover as string], text), `${key} ${contrastText} on ${hover}`).toBeGreaterThanOrEqual(text - 0.01);
+        const { hover: stated, declared } = page.palette[key];
+        // A role that kept its ink kept its hover.
+        if (!declared && contrastText === page.palette[key].contrastText && palette[key].main === page.palette[key].main) expect(hover, key).toBe(stated);
+      }
     }
   });
 

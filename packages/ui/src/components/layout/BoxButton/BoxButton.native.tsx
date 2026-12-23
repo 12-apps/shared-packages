@@ -27,7 +27,7 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
  * colour, so bare text takes the theme's, not React Native's fixed black.
  */
 export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, ...props }, ref) => {
-  const { style, rest, common, inert, paper } = useFixedElement(props);
+  const { style, rest, common, inert, ground } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
   const submit = React.useContext(FormSubmitContext);
   const { text } = useUiTheme().palette;
@@ -39,7 +39,7 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
   };
   const off = disabled === true || inert;
   return (
-    <OnPageTheme paper={paper}>
+    <OnPageTheme {...ground}>
       <Pressable
         ref={ref}
         {...roleProps({ role, accessibilityRole })}

@@ -1,4 +1,4 @@
-import { alpha, darken, lighten } from './color';
+import { alpha, blend, darken, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { declaredPair, tintOf } from './declared-role';
 import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio } from './hold-contrast';
@@ -88,6 +88,16 @@ export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T 
  */
 export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: string, ends = themeEnds(theme)): HeldStops =>
   heldStops(stops.map((stop) => inkOn(stop, theme.palette.background.paper)), ink, pageGrounds(theme), resolveContrast(theme.contrast), ends);
+
+/** `from`, then its steps to each of `to`, the nearest first. */
+const stepsOf = (from: string, to: readonly string[]): string[] => [from, ...Array.from({ length: 25 }, (_, i) => to.map((end) => blend(from, end, (i + 1) / 25))).flat()];
+
+/** A hover for `ink`: the first of `shades` it reads on at `text`, else the nearest step of the last one that does. */
+export const hoverUnder = (ink: string, shades: readonly string[], text: number, ends: Absolutes): string => {
+  const last = shades[shades.length - 1] as string;
+  const end = absoluteAway(inkOn(ink, last), ends);
+  return [...shades, ...stepsOf(last, [end])].find((shade) => worstRatio(ink, [shade], text) >= text) ?? end;
+};
 
 export const isRole = (value: unknown): value is SolidShades =>
   typeof value === 'object' && value !== null && 'main' in value && 'contrastText' in value;
@@ -194,7 +204,7 @@ export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | u
   const held = solidRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
   if (isTranslucent(declared.main)) {
     const ink = seeThroughInk(paintedOver([declared.main], [page, paper]), declared.contrastText, resolved.text);
-    return { ...typed, main: declared.main, contrastText: ink, hover: held.hover, declared };
+    return { ...typed, main: declared.main, contrastText: ink, hover: hoverUnder(ink, [held.hover, inkOn(typed.dark, paper)], resolved.text, ABSOLUTE_INK), declared };
   }
   const moved = held.main !== declared.main || held.contrastText !== declared.contrastText;
   return { ...typed, main: held.main, contrastText: held.contrastText, hover: held.hover, ...(moved ? { declared } : {}) };

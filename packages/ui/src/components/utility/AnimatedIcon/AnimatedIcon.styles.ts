@@ -21,9 +21,11 @@ import {
   translateAnimation,
   wobbleAnimation,
 } from './AnimatedIcon.animations';
+import { primaryOn } from './AnimatedIcon.base';
 import type { AnimationVariant } from './AnimatedIcon.types';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import type { RoleFill } from '../../../tokens/role-fill';
 
 /**
  * Every variant produces the same shorthand — keyframes, duration, easing,
@@ -88,6 +90,8 @@ export interface IconStyleFlags {
   $ripple?: boolean;
   $neon?: boolean;
   $holographic?: boolean;
+  /** The role a Box around is filled with. */
+  $fill?: RoleFill | null;
 }
 
 /**
@@ -170,10 +174,10 @@ const effectStyles = (
 export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   const {
     $size, $fontSize, $animationVariant, $duration, $delay, $loop,
-    $glow, $glowColor, $customColor, $shadow, $ripple, $neon,
+    $glow, $glowColor, $customColor, $shadow, $ripple, $neon, $gradient, $metallic, $fill,
   } = flags;
 
-  const color = $customColor || theme.palette.primary.main;
+  const color = $customColor || primaryOn(theme, $gradient || $metallic ? null : $fill);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
 

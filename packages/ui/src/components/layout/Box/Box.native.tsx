@@ -9,7 +9,7 @@ import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
-import { paintsPaper } from './box-paper';
+import { paintedRole, paintsPaper } from './box-paper';
 import { useMaxHeight } from './box-max-height.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
@@ -377,7 +377,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 BoxElementView.displayName = 'BoxView';
 
 const BoxOnPaper = React.forwardRef<View, BoxProps & { component?: unknown }>((props, ref) => (
-  <OnPageTheme paper={paintsPaper(props)}>
+  <OnPageTheme paper={paintsPaper(props)} fill={paintedRole(props)}>
     <BoxElementView ref={ref} {...props} />
   </OnPageTheme>
 ));

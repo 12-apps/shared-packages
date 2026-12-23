@@ -4,7 +4,7 @@ import { absoluteAway, type Absolutes, holdContrast, inkOn, keptOn, losesOn, typ
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
 import { handedDown } from './page-around';
-import { isRole, type SolidShades, type SolidTheme, themeEnds } from './palette-role';
+import { hoverUnder, isRole, type SolidShades, type SolidTheme, themeEnds } from './palette-role';
 
 /**
  * WHAT A FILLED SURFACE (a gradient Card) HANDS DOWN (FUT-8028).
@@ -54,7 +54,11 @@ const handedRole = (page: Page, role: SolidShades, { stops, seen, text, ends }: 
   const light = role.light !== undefined && losesOn(role.light, seen, text) ? { light: keptOn(shown(role.light), away, seen, text) } : {};
   // `main` and `dark` are one solid and its hover, under one ink: they move together.
   const was = [typed.main, role.dark ?? typed.main];
-  if (!was.some((shade) => losesOn(shade, seen, text))) return { ...typed, ...light };
+  if (!was.some((shade) => losesOn(shade, seen, text))) {
+    // `hover` was found for the page's ink: under the typed one it is found again, unless it already reads.
+    const hover = role.hover === undefined ? {} : { hover: hoverUnder(typed.contrastText, [role.hover, role.dark ?? typed.main].map(shown), text, ends) };
+    return { ...typed, ...light, ...hover };
+  }
   const from = shown(typed.main);
   const held = holdContrast(from, stops.grounds, text, ends);
   // The bare stops come first; a shade that also loses nothing on their washes is taken where there is one.

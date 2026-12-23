@@ -31,7 +31,7 @@ function anchorProps(href: string | undefined, target: string | undefined, rel: 
 
 /** The pressable both kinds of link draw. */
 function PressableLink({ children, style: own, target, rel, underline, address, go, linkRef, ...props }: PressableLinkProps): React.JSX.Element {
-  const { style, rest, common, inert, paper } = useFixedElement(props);
+  const { style, rest, common, inert, ground } = useFixedElement(props);
   const { onClick, onPress, ...others } = rest;
   const { text } = useUiTheme().palette;
   const press = (event: GestureResponderEvent): void => {
@@ -40,7 +40,7 @@ function PressableLink({ children, style: own, target, rel, underline, address, 
     go?.(event);
   };
   return (
-    <OnPageTheme paper={paper}>
+    <OnPageTheme {...ground}>
       <Pressable
         ref={linkRef}
         role="link"
