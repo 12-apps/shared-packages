@@ -182,27 +182,30 @@ describe('cut', () => {
     );
   });
 
-  it('refuses a decompression bomb from the HEADER, before anything is decoded', async () => {
-    // The regression for an adversarial finding. `process` enforced the ceiling and
-    // the writer runs the two halves under one `Promise.all`, so the refusal arrived
-    // AFTER this path had read the corner pixel, trimmed the full image and encoded
-    // five crops — a probe on a 30000×30000 declared source reached `extract`, `trim`
-    // and five `webp`s before the 413. The ceiling bounded the status code, not the
-    // memory.
-    const stub = sharpStub({ metadata: { width: 30_000, height: 30_000, pages: 1 } });
+  it.each([undefined, 6])(
+    'refuses a decompression bomb (tag %s) from the HEADER, before anything is decoded',
+    async (orientation) => {
+      // The regression for an adversarial finding. `process` enforced the ceiling and
+      // the writer runs the two halves under one `Promise.all`, so the refusal arrived
+      // AFTER this path had read the corner pixel, trimmed the full image and encoded
+      // five crops — a probe on a 30000×30000 declared source reached `extract`, `trim`
+      // and five `webp`s before the 413. The ceiling bounded the status code, not the
+      // memory.
+      const stub = sharpStub({ metadata: { width: 30_000, height: 30_000, pages: 1, orientation } });
 
-    const outputs = await createSharpImagePipeline({ sharp: stub.sharp }).cut(
-      SOURCE,
-      CATALOG_RENDITIONS,
-    );
+      const outputs = await createSharpImagePipeline({ sharp: stub.sharp }).cut(
+        SOURCE,
+        CATALOG_RENDITIONS,
+      );
 
-    expect(outputs).toEqual([]);
-    const ops = stub.calls.map((call) => call.op);
-    expect(ops).toEqual(['metadata']);
-    for (const forbidden of ['extract', 'trim', 'resize', 'webp']) {
-      expect(ops, forbidden).not.toContain(forbidden);
-    }
-  });
+      expect(outputs).toEqual([]);
+      const ops = stub.calls.map((call) => call.op);
+      expect(ops).toEqual(['metadata']);
+      for (const forbidden of ['extract', 'trim', 'resize', 'webp']) {
+        expect(ops, forbidden).not.toContain(forbidden);
+      }
+    },
+  );
 
   it('measures the budget against the ceiling it was handed, not a constant', async () => {
     const stub = sharpStub({ metadata: { width: 8_000, height: 8_000, pages: 1 } });
@@ -379,7 +382,8 @@ describe('EXIF orientation', () => {
   });
 
   it('never turns an animation, and keeps its original when that is smaller', async () => {
-    const stub = sharpStub({ metadata: ANIMATED, outputLength: SOURCE.byteLength });
+    // Longer than SOURCE, so a re-encode could not pass for the original.
+    const stub = sharpStub({ metadata: ANIMATED, outputLength: SOURCE.byteLength + 1 });
     const pipeline = createSharpImagePipeline({ sharp: stub.sharp });
 
     expect(await pipeline.process(SOURCE, 'image/webp')).toEqual({
