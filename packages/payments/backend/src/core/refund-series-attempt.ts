@@ -3,7 +3,7 @@ import { CredentialsError, UnsupportedOperationError } from './errors';
 import { isProviderEndpointFailure, reportProviderFailure } from './provider-failure';
 import { afterRefusal, isNothingToRefund, REFUND_ATTEMPT_DEADLINE_MS, REFUND_CLAIM_TTL_MS, refundRefusalOf, type RefundRefusal, type RefundRetryState } from './refund-retry';
 import type { RefundRetrierDeps } from './refund-series';
-import { askedBefore, baselineOf, deferredPart, fencedOff, inDoubt, instantAfter, isPart, NO_BASELINE, sentUnanswered, siblingsOf, weighPart, type PartTurn } from './refund-series-part';
+import { answeredLate, askedBefore, baselineOf, deferredPart, fencedOff, inDoubt, instantAfter, isPart, NO_BASELINE, sentUnanswered, siblingsOf, weighPart, type PartTurn } from './refund-series-part';
 import type { RefundSeriesRow, RefundSeriesSettlement } from './refund-series-store';
 import type { RefundInput } from './refund-input';
 import type { RefundSnapshot } from './types';
@@ -111,21 +111,40 @@ const neverSent = (error: unknown): boolean => error instanceof CredentialsError
 /**
  * Write a refused attempt's state behind its claim; report a give-up once per series. `pending`
  * ends the series for a person: a part sent with no read-back that got no answer is never sent
- * again blind (B2); one with a baseline stays on the schedule, read back first (FUT-4951).
+ * again blind (B2); one with a baseline stays on the schedule, read back first (FUT-4951). False when
+ * another writer came first (an undo), and nothing was written.
  */
-async function refusedAttempt(ctx: SeriesContext, claimed: RefundSeriesRow, refusal: RefundRefusal, error: unknown, pending = false, left: Said = {}): Promise<void> {
+async function refusedAttempt(ctx: SeriesContext, claimed: RefundSeriesRow, refusal: RefundRefusal, error: unknown, pending = false, left: Said = {}): Promise<boolean> {
   const after = afterRefusal(claimed, refusal, ctx.clock());
   const next = pending ? { ...after, nextAt: null, exhausted: true } : after;
   const reportNow = next.exhausted && !next.reported;
   const saved = await ctx.store.saveIf({ ...withState(claimed, reportNow ? { ...next, reported: true } : next), ...left }, claimed.version);
-  if (!saved) return;
+  if (!saved) return false;
   await ctx.host.attempted(saved, refusal, error);
   if (reportNow) report(ctx, saved, refusal, error);
+  return true;
+}
+
+/**
+ * The send of `marked` proved that nothing left, and another writer came before its answer: the part's row still
+ * says it may have, so what was answered is written over it, where that mark is provably this send's (FUT-5306).
+ */
+async function tellLate(ctx: SeriesContext, marked: RefundSeriesRow, said: Said): Promise<void> {
+  if (!isPart(marked)) return;
+  const row = await ctx.store.find(marked.provider, marked.providerChargeId, marked.subject);
+  const told = row && answeredLate(row, marked, said);
+  if (told) await ctx.store.saveIf(told, told.version);
+}
+
+/** The provider said "no" or "not yet" to the send of `marked`: written even when an undo came first. */
+async function answeredNo(ctx: SeriesContext, marked: RefundSeriesRow, refusal: Exclude<RefundRefusal, 'UNKNOWN'>, error: unknown): Promise<void> {
+  if (!(await refusedAttempt(ctx, marked, refusal, error))) await tellLate(ctx, marked, { refusal });
 }
 
 /** An attempt that sent nothing: spent as a no-answer is, and the row says of the part's asks what it `said` before. */
-const unsent = (ctx: SeriesContext, claimed: RefundSeriesRow, error: unknown, said: Said): Promise<void> =>
-  refusedAttempt(ctx, claimed, 'UNKNOWN', error, false, said);
+async function unsent(ctx: SeriesContext, marked: RefundSeriesRow, error: unknown, said: Said): Promise<void> {
+  if (!(await refusedAttempt(ctx, marked, 'UNKNOWN', error, false, said))) await tellLate(ctx, marked, said);
+}
 
 /** A part sent with no baseline: nothing can prove later whether it went back (B2). */
 const blindPart = (row: RefundSeriesRow): boolean => isPart(row) && baselineOf(row) === null;
@@ -138,17 +157,18 @@ interface Sending {
 }
 
 /** The cancel threw: adopted when nothing was left to refund, else a refusal (a blind part's no answer is final). */
-function sendFailed(ctx: SeriesContext, claimed: RefundSeriesRow, error: unknown, said: Said): Promise<void> {
+async function sendFailed(ctx: SeriesContext, claimed: RefundSeriesRow, error: unknown, said: Said): Promise<void> {
   if (isNothingToRefund(error)) return adopt(ctx, claimed, claimed.amountCents);
   if (neverSent(error)) return unsent(ctx, claimed, error, said);
   const refusal = isRequestTimeout(error) || !isProviderEndpointFailure(error) ? 'UNKNOWN' : refundRefusalOf(error);
-  return refusedAttempt(ctx, claimed, refusal, error, refusal === 'UNKNOWN' && blindPart(claimed));
+  if (refusal !== 'UNKNOWN') return answeredNo(ctx, claimed, refusal, error);
+  await refusedAttempt(ctx, claimed, refusal, error, blindPart(claimed));
 }
 
 /** The provider answered FAILED: a part read back takes it as no answer (read back next time); otherwise final. */
-function answeredFailed(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
-  if (!isPart(claimed) || blindPart(claimed)) return refusedAttempt(ctx, claimed, 'REFUSED', null);
-  return refusedAttempt(ctx, claimed, 'UNKNOWN', new Error(`the provider answered the refund of ${claimed.providerChargeId} FAILED`));
+async function answeredFailed(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
+  if (!isPart(claimed) || blindPart(claimed)) return answeredNo(ctx, claimed, 'REFUSED', null);
+  await refusedAttempt(ctx, claimed, 'UNKNOWN', new Error(`the provider answered the refund of ${claimed.providerChargeId} FAILED`));
 }
 
 /**
@@ -173,12 +193,13 @@ async function sendOne(ctx: SeriesContext, claimed: RefundSeriesRow, signal: Abo
 }
 
 /** The attempt read nothing it can act on: pending, for a person, nothing sent. */
-const leaveForAPerson = (ctx: SeriesContext, claimed: RefundSeriesRow, why: string, left: Said = {}): Promise<void> =>
-  refusedAttempt(ctx, claimed, 'UNKNOWN', new Error(why), true, left);
+async function leaveForAPerson(ctx: SeriesContext, claimed: RefundSeriesRow, why: string, left: Said = {}): Promise<void> {
+  await refusedAttempt(ctx, claimed, 'UNKNOWN', new Error(why), true, left);
+}
 
-/** Give the attempt back: a sibling may have moved money since the first check, so what was read proves nothing (FUT-5306). */
-async function defer(ctx: SeriesContext, claimed: RefundSeriesRow, blockers: readonly RefundSeriesRow[], turn: PartTurn, nothingLanded: boolean): Promise<void> {
-  await ctx.store.saveIf(deferredPart(claimed, blockers, turn, nothingLanded, ctx.clock()), claimed.version);
+/** Give the attempt back: a sibling may have moved money since the first check, so what was read proves nothing (FUT-5306). False when an undo came first. */
+async function defer(ctx: SeriesContext, claimed: RefundSeriesRow, blockers: readonly RefundSeriesRow[], turn: PartTurn, nothingLanded: boolean): Promise<boolean> {
+  return (await ctx.store.saveIf(deferredPart(claimed, blockers, turn, nothingLanded, ctx.clock()), claimed.version)) !== null;
 }
 
 /**
@@ -202,7 +223,7 @@ async function sendBlind(ctx: SeriesContext, claimed: RefundSeriesRow, signal: A
 async function sendPart(ctx: SeriesContext, claimed: RefundSeriesRow, signal: AbortSignal, seen: { readBack: number; readAt: string }, turn: PartTurn): Promise<void> {
   const siblings = await siblingsOf(ctx.store, claimed);
   const crossed = fencedOff(turn, siblings);
-  if (crossed.length > 0) return defer(ctx, claimed, crossed, turn, false);
+  if (crossed.length > 0) return void (await defer(ctx, claimed, crossed, turn, false));
   const owed = weighPart(claimed, seen.readBack, siblings, turn);
   // An ask of another claim that may have left: its baseline proves nothing for this one from now on.
   if (typeof owed === 'string') return leaveForAPerson(ctx, claimed, owed, askedBefore(turn) ? NO_BASELINE : {});
@@ -214,7 +235,10 @@ async function sendPart(ctx: SeriesContext, claimed: RefundSeriesRow, signal: Ab
   if (!based) return;
   const latest = await siblingsOf(ctx.store, based);
   const blockers = fencedOff(turn, latest);
-  if (blockers.length > 0) return defer(ctx, { ...based, ...saidBy(claimed) }, blockers, turn, nothingLanded);
+  if (blockers.length > 0) {
+    if (!(await defer(ctx, { ...based, ...saidBy(claimed) }, blockers, turn, nothingLanded))) await tellLate(ctx, based, saidBy(claimed));
+    return;
+  }
   return sendOne(ctx, based, signal, { cents: owed, said: saidBy(claimed), siblings: latest });
 }
 
@@ -223,12 +247,12 @@ async function unread(ctx: SeriesContext, claimed: RefundSeriesRow, error: unkno
   if (baselineOf(claimed) !== null) {
     // Back on the schedule the part reads "in doubt": never beside a sibling that crossed it.
     const blockers = fencedOff(turn, await siblingsOf(ctx.store, claimed));
-    if (blockers.length > 0) return defer(ctx, claimed, blockers, turn, false);
+    if (blockers.length > 0) return void (await defer(ctx, claimed, blockers, turn, false));
   }
   // A blind part may have been sent before, by a claimant that died or with no answer: never resent unread (B2).
   // This attempt sent nothing, so the row keeps what it said: a part never sent still goes when pressed.
   const maybeSent = turn.before?.claimedAt != null || sentUnanswered(turn.stored);
-  return refusedAttempt(ctx, claimed, 'UNKNOWN', error, blindPart(claimed) && maybeSent, saidBy(claimed));
+  await refusedAttempt(ctx, claimed, 'UNKNOWN', error, blindPart(claimed) && maybeSent, saidBy(claimed));
 }
 
 /** ONE claimed attempt: still owed? consult, then one cancel (I2, I3); a part's `turn` for its siblings. */

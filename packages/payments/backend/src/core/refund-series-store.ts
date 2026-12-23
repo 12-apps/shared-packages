@@ -61,8 +61,10 @@ export interface RefundSeriesRow extends RefundRetryState {
   refundedBeforeAt?: string | null;
   /**
    * What the part's last send asked (the part, or what was still owed) (FUT-4951), written with the mark of
-   * that send. Zero: no send was made through this row for its claim (FUT-5306); a baseline beside it is that
-   * of an ask made under another claim. Null: a release that wrote it only on a part settled REFUNDED.
+   * that send. Zero (`NEVER_SENT`): no send was marked through this row for its claim (FUT-5306); a baseline
+   * beside it was written by a release that marks none, and is this claim's own. Minus one (`KEPT_ASK`): the last
+   * ask was made by a series before this one and is still open, and the baseline beside it, if any, is of that ask;
+   * nothing was sent since. Null: a release that wrote it only on a part settled REFUNDED.
    */
   lastSentCents?: number | null;
   /** The compare-and-set counter: every write asks for the version it read. */
