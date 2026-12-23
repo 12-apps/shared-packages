@@ -30,7 +30,8 @@ screens of its `./react`, `@12-apps/notifications` for its mail preview page
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `entitlements/react/plan-compare`, `observability-frontend/report`,
 `payments-frontend/hosted-return`, `payments-frontend/locales`,
-`rbac/react/labels`), and no other (its `harnessPackages` in
+`rbac/react/labels`; `payments-frontend/tender-split` is a screen, drawn by its
+own native build), and no other (its `harnessPackages` in
 `package.base.json`): a React Native consumer has none of the other packages'
 peers. (`payments-frontend` does bring its web peers, MUI and emotion, into the
 install; `check-bundle.mjs` proves none reaches the bundle.) `harness/backend`'s

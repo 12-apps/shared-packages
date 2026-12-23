@@ -13,7 +13,9 @@ import { useTenderSplit } from './use-tender-split';
 export type { TenderSplitProps };
 
 /** Under this width the pinned actions stack, the confirm on top. */
-const NARROW_ACTIONS = 400;
+const NARROW_PINNED_ACTIONS = 400;
+/** The same for the actions in the flow: beside the cancel, a figure would break across two lines. */
+const NARROW_ACTIONS = 300;
 
 /**
  * "How was it paid?" on a device: the web panel's cards, words and cents (the
@@ -37,31 +39,32 @@ export function TenderSplit<T extends string>({
     <Box direction="column" gap={2}>
       <Progress state={state} copy={copy} money={money} testId={dataTestId} />
       <Box columns={2} gap={1.25}>
-        {cards.map((card) =>
-          card.picked ? (
-            <PickedTender
-              key={card.tender.id}
-              tender={card.tender}
-              value={card.value}
-              shared={card.shared}
-              currencySign={money.sign}
-              copy={copy}
-              testId={`${dataTestId}-picked-${card.tender.id}`}
-              autoFocus={card.autoFocus}
-              onType={card.onType}
-              onRemove={card.onRemove}
-            />
-          ) : (
-            <TenderChoice
-              key={card.tender.id}
-              tender={card.tender}
-              price={card.price}
-              testId={`${dataTestId}-option-${card.tender.id}`}
-              autoFocus={card.autoFocus}
-              onPick={card.onPick}
-            />
-          ),
-        )}
+        {cards.map((card) => (
+          // The grid stretches a `Box`, so a card is as tall as the one beside it.
+          <Box key={card.tender.id} direction="column" minWidth={0}>
+            {card.picked ? (
+              <PickedTender
+                tender={card.tender}
+                value={card.value}
+                shared={card.shared}
+                currencySign={money.sign}
+                copy={copy}
+                testId={`${dataTestId}-picked-${card.tender.id}`}
+                autoFocus={card.autoFocus}
+                onType={card.onType}
+                onRemove={card.onRemove}
+              />
+            ) : (
+              <TenderChoice
+                tender={card.tender}
+                price={card.price}
+                testId={`${dataTestId}-option-${card.tender.id}`}
+                autoFocus={card.autoFocus}
+                onPick={card.onPick}
+              />
+            )}
+          </Box>
+        ))}
       </Box>
       {state.changeCents > 0 ? (
         <ChangeLine cents={state.changeCents} copy={copy} money={money} testId={dataTestId} />
@@ -213,21 +216,32 @@ function Actions({
       direction="row"
       justify={onCancel ? 'between' : 'end'}
       gap={1}
-      {...(pinned ? { below: { width: NARROW_ACTIONS, container: 'tender-actions', direction: 'column-reverse' as const } } : {})}
+      below={{ width: pinned ? NARROW_PINNED_ACTIONS : NARROW_ACTIONS, container: 'tender-actions', direction: 'column-reverse' }}
     >
       {onCancel ? (
-        <Button variant="text" color="neutral" onClick={onCancel} testID={`${testId}-cancel`}>
-          {copy.cancel}
-        </Button>
+        <Box direction="column" justify="center" shrink={0}>
+          <Button variant="text" color="neutral" fullWidth onClick={onCancel} testID={`${testId}-cancel`}>
+            {copy.cancel}
+          </Button>
+        </Box>
       ) : null}
-      <Button variant="solid" color="primary" wrapLabel disabled={onConfirm === null} onClick={onConfirm ?? undefined} testID={`${testId}-confirm`}>
-        {label}
-      </Button>
+      <Box shrink={1} minWidth={0}>
+        <Button
+          variant="solid"
+          color="primary"
+          fullWidth
+          wrapLabel
+          disabled={onConfirm === null}
+          onClick={onConfirm ?? undefined}
+          testID={`${testId}-confirm`}
+        >
+          {label}
+        </Button>
+      </Box>
     </Box>
   );
-  if (!pinned) return row;
   return (
-    <Box container="tender-actions" bg="paper" py={1} shrink={0}>
+    <Box container="tender-actions" {...(pinned ? { bg: 'paper' as const, py: 1, shrink: 0 } : {})}>
       {row}
     </Box>
   );

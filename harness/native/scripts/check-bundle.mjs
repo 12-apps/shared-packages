@@ -59,6 +59,8 @@ const MUST_CONTAIN = [
   // The default test id of the wait's screen: the charge screens of
   // `@12-apps/card-terminal/react` were bundled, from their one set of files.
   ['the charge screens of @12-apps/card-terminal/react', 'terminal-wait'],
+  // The panel's default test id (FUT-7240).
+  ['the native tender split of @12-apps/payments-frontend/tender-split', 'tender-split'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],

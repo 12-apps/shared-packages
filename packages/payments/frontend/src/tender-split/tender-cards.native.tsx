@@ -48,6 +48,7 @@ export function TenderChoice<T extends string>({
       justify="start"
       gap={0.75}
       p={1.5}
+      grow={1}
       minHeight={CARD_MIN_HEIGHT}
       minWidth={0}
       radius={CARD_RADIUS}
@@ -94,6 +95,7 @@ export function PickedTender<T extends string>({
       direction="column"
       gap={1}
       p={1.5}
+      grow={1}
       minWidth={0}
       radius={CARD_RADIUS}
       bordered
@@ -113,7 +115,7 @@ export function PickedTender<T extends string>({
         onClick={onRemove}
         testID={`${testId}-remove`}
       >
-        <Icon name="Close" size="sm" color="secondary" />
+        <Icon name="Close" size="sm" color="neutral" />
       </BoxButton>
       <Input
         value={value}
