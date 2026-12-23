@@ -99,7 +99,7 @@ export interface PushSubscriptionStore extends WebPushSubscriptionSource {
    * `(userId, endpoint)` would push user A's notifications to a browser now used
    * by B with B's own keys — which decrypt. Re-owning costs A their channel;
    * keeping both rows costs A their privacy. What re-owning must NOT do is
-   * happen unrecorded, hence the warning.
+   * happen unrecorded, hence the log line: `info`, because it is expected.
    */
   save(userId: string, input: PushSubscriptionInput): Promise<void>;
   /** Remove one browser's subscription (owner-scoped; unknown = no-op). */
@@ -174,7 +174,8 @@ export function createPushSubscriptionStore(
         // No endpoint in the message: a push endpoint is a bearer capability for
         // that browser and must not reach logs. The two user ids are what makes
         // "user X stopped getting web push on a shared machine" answerable.
-        logger?.error(
+        // `info`: the re-own is by design, and an error would page the host.
+        logger?.info(
           `[notifications] push endpoint re-owned: user ${existing.userId} lost this ` +
             `browser's subscription to user ${userId}`,
         );

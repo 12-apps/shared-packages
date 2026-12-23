@@ -6,10 +6,12 @@ import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import type { BoxBackground, BoxTint } from '../../layout/Box/Box.base';
 import { Box } from '../../layout/Box/Box.native';
+import { TEXT_NUMERIC_LINE_HEIGHT } from '../../typography/Text/Text.metrics';
 import { Text } from '../../typography/Text/Text.native';
 
-import { TABLE_INK } from './Table.ink';
+import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { nextSortDirection, selectAllState } from './Table.model';
 import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
@@ -52,6 +54,8 @@ interface HeaderProps {
   selectedCount: number;
   rowCount: number;
   onSelectAll: (selected: boolean) => void;
+  /** The variant's header fill; part A's when unset. */
+  ink?: TableVariantInk;
   testID: string;
 }
 
@@ -67,7 +71,8 @@ const HeaderCell: React.FC<{
   onSortChange?: TableProps['onSortChange'];
   testID: string;
 }> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, testID }) => {
-  const style = cellStyle(theme, width, TABLE_DENSITY_METRICS[density].headerPadding, column.align);
+  const padding = TABLE_DENSITY_METRICS[density].headerPadding;
+  const style: ViewStyle = cellStyle(theme, width, padding, column.align);
   const label = (
     <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
       {column.label}
@@ -104,11 +109,13 @@ const HeaderCell: React.FC<{
 
 export const HeaderRow: React.FC<HeaderProps> = props => {
   const { theme, columns, widths, leading, selectable, selectedCount, rowCount, testID } = props;
+  const ink = props.ink ?? TABLE_VARIANT_INK.default;
   return (
     <Box
       testID={testID}
       direction="row"
-      bg={TABLE_INK.headerBg}
+      bg={ink.headerBg}
+      tint={ink.headerTint}
       bordered="bottom"
       borderColor={TABLE_INK.rule}
     >
@@ -154,6 +161,10 @@ interface RowProps {
   onSelect: (selected: boolean) => void;
   onRowClick?: TableProps['onRowClick'];
   renderCell?: TableProps['renderCell'];
+  /** An even row's stripe (`variant="striped"`); a selected row keeps its own fill. */
+  stripeFill?: { bg?: BoxBackground; tint?: BoxTint };
+  /** A virtual row's fixed height in dp, in place of the density's minimum. */
+  height?: number;
   testID: string;
 }
 
@@ -167,36 +178,86 @@ export const cellTextStyle = (theme: UiTheme, density: TableDensity): TextStyle 
  * A caller's cell or row output, safe for a View: React Native throws on a bare string or
  * number there, so text runs are wrapped in a Text and elements render as given.
  */
-export const callerContent = (content: React.ReactNode, theme: UiTheme, density: TableDensity): React.ReactNode => {
+export const callerContent = (
+  content: React.ReactNode,
+  theme: UiTheme,
+  density: TableDensity,
+  lines?: number,
+): React.ReactNode => {
   if (content === null || content === undefined || typeof content === 'boolean') return null;
   const text = plainText(content);
-  if (text !== null) return <Text size={TABLE_DENSITY_METRICS[density].fontSize}>{text}</Text>;
+  if (text !== null) {
+    return (
+      <Text size={TABLE_DENSITY_METRICS[density].fontSize} lines={lines}>
+        {text}
+      </Text>
+    );
+  }
   return renderTextChildren(content, cellTextStyle(theme, density));
 };
+
+/**
+ * How many lines of a cell's text fit a virtual row's fixed height, inside the
+ * cell's padding and the row's bottom rule; at least one. A row of no fixed
+ * height wraps freely. The text ends its last line with an ellipsis instead
+ * of being cut mid-glyph by the row's clip.
+ */
+export const cellLines = (theme: UiTheme, density: TableDensity, height: number | undefined): number | undefined => {
+  if (height === undefined) return undefined;
+  const { cellPadding, fontSize } = TABLE_DENSITY_METRICS[density];
+  const room = height - 2 * dp(theme, cellPadding[0]) - 1;
+  return Math.max(1, Math.floor(room / (fontSize * TEXT_NUMERIC_LINE_HEIGHT)));
+};
+
+/**
+ * Whether a cell's text may end in an ellipsis: a text column's may. A number,
+ * or a right- or centre-aligned column's value (an amount, a count), is never
+ * cut: it wraps within the row instead, as on the web, so the value stays whole.
+ */
+const cellClamps = (column: ColumnConfig, value: unknown): boolean =>
+  typeof value !== 'number' && column.align !== 'right' && column.align !== 'center';
 
 /** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text. */
 const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => {
   const value = props.rowData[column.key];
-  if (props.renderCell) return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density);
-  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density);
+  const lines = cellClamps(column, value) ? cellLines(props.theme, props.density, props.height) : undefined;
+  if (props.renderCell) {
+    return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density, lines);
+  }
+  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density, lines);
   return (
-    <Text size={TABLE_DENSITY_METRICS[props.density].fontSize}>
+    <Text size={TABLE_DENSITY_METRICS[props.density].fontSize} lines={lines}>
       {value === undefined || value === null ? '' : String(value as string)}
     </Text>
   );
 };
 
+/** A row's fill: the selected ink, else its stripe, else the plain row ink. */
+const rowFill = (props: RowProps): { bg: BoxBackground; tint?: BoxTint } => {
+  if (props.selected) return { bg: TABLE_INK.selectedRowBg };
+  return { bg: props.stripeFill?.bg ?? TABLE_INK.rowBg, tint: props.stripeFill?.tint };
+};
+
+/** A row's height: a virtual row is held to its fixed height and clips; any other grows from the density's minimum. */
+const rowSize = (props: RowProps): { overflow?: 'hidden'; style: ViewStyle } =>
+  props.height === undefined
+    ? { style: { minHeight: dp(props.theme, TABLE_DENSITY_METRICS[props.density].rowHeight) } }
+    : { overflow: 'hidden', style: { height: props.height } };
+
 export const BodyRow: React.FC<RowProps> = props => {
   const { theme, columns, widths, leading, selectable, selected, index, testID } = props;
-  const minHeight = dp(theme, TABLE_DENSITY_METRICS[props.density].rowHeight);
+  const fill = rowFill(props);
+  const size = rowSize(props);
   const cells = (
     <Box
       direction="row"
       align="center"
-      bg={selected ? TABLE_INK.selectedRowBg : TABLE_INK.rowBg}
+      bg={fill.bg}
+      tint={fill.tint}
       bordered="bottom"
       borderColor={TABLE_INK.rule}
-      style={{ minHeight }}
+      overflow={size.overflow}
+      style={size.style}
       testID={testID}
       aria-selected={selectable ? selected : undefined}
     >
