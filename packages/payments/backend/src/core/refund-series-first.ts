@@ -118,6 +118,9 @@ async function firstPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstI
   const seen = await lookAt(ctx, key);
   if (seen.settled) return { kind: 'ADOPTED', refundedCents: key.amountCents ?? null };
   if (seen.running) return { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row: seen.current };
+  // An undo ends its series before a new claim opens one: a live row of another claim is a newer claim's, or one
+  // an undo failed to end. Never sent over from here; a press still can (FUT-5306).
+  if (seen.stored?.settledAt === null && !seen.current) return { kind: 'UNKNOWN', error: new Error('another refund of this part has an open series'), row: null };
   const start = await startOf(ctx, key, seen);
   const refusal = lastAnswer(seen.stored, null);
   if (start.blockers.length > 0) return waited(ctx, await waitForSiblings(ctx, key, start, refusal));

@@ -348,6 +348,74 @@ describe('a first attempt that comes to a sibling late', () => {
   });
 });
 
+describe('a first attempt that finds the live series of another claim', () => {
+  const nothingSaid = { kind: 'UNKNOWN', error: expect.any(Error), row: null };
+  /** The late first attempt of B: it sends nothing, tells the host of no series, and leaves the row as it is. */
+  async function leftAlone(w: World): Promise<void> {
+    const [row, sent, told] = [await w.row(B), [...w.provider.sent], w.host.attempted.mock.calls.length];
+    expect(row).toMatchObject({ boundTo: 'claim-2', settledAt: null });
+    expect(await w.retrier.firstAttempt(B)).toEqual(nothingSaid);
+    expect(await w.row(B)).toEqual(row);
+    expect(w.provider.sent).toEqual(sent);
+    expect(w.host.attempted).toHaveBeenCalledTimes(told);
+  }
+  const due = (w: World) => w.retrier.openDue(AGAIN);
+  const retried = async (w: World): Promise<void> => {
+    w.provider.script = ['NOT_YET'];
+    await w.retrier.firstAttempt(AGAIN);
+  };
+  const waiting = async (w: World): Promise<void> => {
+    await w.store.insert({ ...inDoubtRow(A, w.clock.at), claimedAt: new Date(w.clock.at).toISOString() });
+    await w.retrier.press(AGAIN);
+  };
+  const newer = [{ name: 'due', run: due }, { name: 'to be retried', run: retried }, { name: 'waiting for a sibling', run: waiting }];
+  const shapes = cross(...newer.flatMap((one) => [true, false].map((readBack) => ({ ...one, readBack }))));
+
+  it.each(shapes)('$name: it is left alone, and that claim pays once (read back: $readBack, $kept)', async ({ kept, run, readBack }) => {
+    const w = world({ readBack, kept });
+    await run(w);
+    await leftAlone(w);
+    await w.sweepFor(60);
+    await insist(w, AGAIN);
+    expect(w.provider.landed.filter((cents) => cents === 700)).toEqual([700]);
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', settledHow: 'REFUNDED' });
+  });
+
+  it.each(cross({}))('pressed, sent with no answer, no refunded total: still held, never sent again ($kept)', async ({ kept }) => {
+    const w = world({ readBack: false, kept });
+    w.provider.script = ['LOST'];
+    await w.retrier.press(AGAIN);
+    await leftAlone(w);
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(cross({ write: 'insert' as const }, { write: 'saveIf' as const }))('stored just before its own claim is written ($write): left alone, and paid once ($kept)', async ({ kept, write }) => {
+    const w = world({ kept });
+    if (write === 'saveIf') {
+      // The row of an earlier claim, undone.
+      await w.retrier.openDue(THIRD);
+      await w.retrier.end(THIRD);
+    }
+    w.before(write, 1, () => retried(w));
+    expect(await w.retrier.firstAttempt(B)).toEqual(nothingSaid);
+    expect(w.provider.landed).toEqual([]);
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', refusal: 'NOT_YET', settledAt: null });
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(cross({ readBack: true }, { readBack: false }))('one its undo failed to end: nothing is sent until a press, which sends it once (read back: $readBack, $kept)', async ({ kept, readBack }) => {
+    const w = world({ readBack, kept });
+    await retried(w);
+    // "claim-2" is undone and its series stays open: B is the claim that follows it.
+    await leftAlone(w);
+    await insist(w, B);
+    expect(w.provider.landed).toEqual([700]);
+    expect(await w.row(B)).toMatchObject({ boundTo: B.boundTo, settledHow: 'REFUNDED' });
+  });
+});
+
 describe('a part stored by this release and sent by one that marks no send', () => {
   /** B's row as that release leaves it: its baseline and its answer written, "never sent" untouched. */
   const sentUnmarked = (over: Partial<RefundSeriesRow>) => ({ ...inDoubtRow(B, T0), nextAt: new Date(T0 + MIN).toISOString(), lastSentCents: 0, ...over });
