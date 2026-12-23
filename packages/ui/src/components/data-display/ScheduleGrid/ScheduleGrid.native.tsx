@@ -96,6 +96,12 @@ function useGridHands(props: ScheduleGridProps, { rows, windowWidth, look, track
     root,
     frame,
     handlers: { cell, can, onCreate, onCopy, onMove },
+    onTap: (drag) => {
+      if (drag.mode === 'move') props.onBlockClick?.(drag.blockId);
+      if (drag.mode !== 'create') return;
+      focus.created(null, drag.rowId, drag.day);
+      onCreate?.(drag.rowId, [drag.day]);
+    },
     touchOn: touchDrags(props.touchDrag, windowWidth) && (can.create || can.copy || can.move),
     places,
     tracks,

@@ -9,7 +9,8 @@ import { copyDrag, createDrag, dragOver, finishDrag, moveDrag, type DragHandlers
 export interface HeldDrag {
   begin: (drag: GridDrag) => void;
   over: (under: { rowId: string; day: number }) => void;
-  drop: () => void;
+  /** Returns the drag when it was only a press: nothing is reported of it, and no click may follow. */
+  drop: () => GridDrag | null;
   abort: () => void;
 }
 
@@ -104,7 +105,10 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
       set(next);
     },
     over,
-    drop: () => void drop(),
+    drop: () => {
+      const pressed = live.current;
+      return !drop() && pressed && latest.current.can[pressed.mode] ? pressed : null;
+    },
     abort: () => set(null),
   };
 

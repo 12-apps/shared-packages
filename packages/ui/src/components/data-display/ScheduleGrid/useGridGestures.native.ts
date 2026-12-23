@@ -29,6 +29,8 @@ interface GridGesturesOptions {
   /** The days that show, for a finger. */
   frame: React.RefObject<View | null>;
   handlers: DragHandlers;
+  /** A finger held it, drifted inside its cell and lifted: a tap, but the platform sends no press after a drag. */
+  onTap: (drag: GridDrag) => void;
   touchOn: boolean;
   places: RowPlaces;
   tracks: DayTracks;
@@ -47,7 +49,7 @@ function startByMouse(api: GridDragApi, event: MouseEvent, drag: GridDrag): void
  * The grid's one drag, from a mouse (the web's own, at once) or from a finger
  * (after a long press, where the host turned it on).
  */
-export function useGridGestures({ root, frame, handlers, touchOn, places, tracks }: GridGesturesOptions): GridGestures {
+export function useGridGestures({ root, frame, handlers, onTap, touchOn, places, tracks }: GridGesturesOptions): GridGestures {
   const api = useGridDrag(root, handlers);
   const touch = useLongPressDrag<GridDrag>({
     enabled: touchOn,
@@ -57,7 +59,10 @@ export function useGridGestures({ root, frame, handlers, touchOn, places, tracks
       const under = places.at(point, frame.current, tracks);
       if (under) api.held.over(under);
     },
-    onDrop: api.held.drop,
+    onDrop: () => {
+      const tapped = api.held.drop();
+      if (tapped) onTap(tapped);
+    },
     onCancel: api.held.abort,
   });
   return {

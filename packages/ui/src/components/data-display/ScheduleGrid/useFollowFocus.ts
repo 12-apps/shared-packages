@@ -55,6 +55,10 @@ export function useFollowFocus(rootRef: React.RefObject<unknown>) {
       if (event.detail === 0 || !plus) return;
       pending.current = { kind: 'create', ...plus, pointer: true };
     },
+    /** A finger's press on an empty day's "+" that the browser made no click of. */
+    followTapCreate: (row: string, day: number): void => {
+      pending.current = { kind: 'create', row, day, pointer: true };
+    },
     forget: (): void => {
       pending.current = null;
     },

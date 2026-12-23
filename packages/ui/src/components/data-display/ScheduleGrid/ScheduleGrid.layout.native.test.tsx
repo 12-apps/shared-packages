@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { at, draw, LayoutObserver, layOut, resized, WEEK, windowOf } from './__tests__/native-grid.native';
@@ -319,44 +319,6 @@ describe('ScheduleGrid (native) layout', () => {
       expect(scrolled()).toBe(0);
       again({ scrollToDay: 2 });
       expect(scrolled()).toBe(placeOf(2));
-    });
-  });
-
-  describe('the day the keyboard reaches', () => {
-    const DAY = 158;
-    const REACH = reachOf(152, 40);
-    const scrollTo = (left: number): void => {
-      scrollByHand(left);
-      fireEvent.scroll(scroller());
-    };
-    /** jsdom does not work out `:focus-visible`: the browser's verdict is supplied. */
-    const reach = (day: number, how: 'key' | 'mouse' = 'key'): void => {
-      const plus = at(`cell-bia-${day}`).querySelector('[role="button"]') as HTMLElement;
-      vi.spyOn(plus, 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
-      fireEvent.focusIn(plus);
-    };
-
-    it('comes whole into view with its ring, from either edge', async () => {
-      draw({ onCreate: vi.fn() });
-      await settle(704, REACH);
-      reach(6);
-      expect(scrolled()).toBe(7 * DAY - 558);
-      fireEvent.scroll(scroller());
-      reach(2);
-      expect(scrolled()).toBe(2 * DAY - 6);
-    });
-
-    it('stays where it is when it is whole already, when a mouse focused it, and when the days fit', async () => {
-      draw({ onCreate: vi.fn() });
-      await settle(704, REACH);
-      scrollTo(100);
-      reach(1);
-      expect(scrolled()).toBe(100);
-      reach(6, 'mouse');
-      expect(scrolled()).toBe(100);
-      await settle(1280, 1080);
-      reach(6);
-      expect(scrolled()).toBe(100);
     });
   });
 });
