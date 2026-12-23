@@ -56,6 +56,7 @@ const WEB: Record<string, Row[]> = {
   AvatarGroup: line,
   Badge: [[{ children: <Box /> }, 'shares']],
   Banner: line,
+  Blockquote: line,
   BodyHeading: line,
   Box: [...line, ...inTheFlow, [{ position: 'sticky', component: 'span' }, 'shares'], [{ position: 'absolute' }, 'shares'], [{ position: 'fixed' }, 'shares'], [{ component: 'span' }, 'shares'], [{ display: 'inline-flex' }, 'shares'], [{ display: 'inline-flex', flex: 1 }, 'shares'], [{ component: 'span', display: 'flex' }, 'line']],
   BoxButton: shares,
@@ -81,6 +82,7 @@ const WEB: Record<string, Row[]> = {
   Checkbox: [[{}, 'shares'], [{ label: '' }, 'shares'], [{ label: null }, 'shares'], [{ label: 'Pago' }, 'line']],
   Chip: shares,
   ChoiceRow: [[{}, 'shares'], [{ children: <Button /> }, 'line']],
+  Code: [[{}, 'shares'], [{ variant: 'inline' }, 'shares'], [{ variant: 'block' }, 'line'], [{ variant: 'highlight' }, 'line']],
   Columns: line,
   ConfirmAction: [
     [{ children: () => <Button /> }, 'shares'],
