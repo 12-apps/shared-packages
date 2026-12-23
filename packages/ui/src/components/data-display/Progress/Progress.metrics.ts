@@ -1,4 +1,5 @@
-import type { ProgressSize } from './Progress.base';
+import type { ProgressBaseProps, ProgressSize, ProgressTrackColor } from './Progress.base';
+import { progressFraction } from './Progress.helpers';
 import { contrastText, GREY, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -67,12 +68,29 @@ export const TRANSITION_MS = 300;
 export const CIRCULAR_VIEWBOX = 44;
 /** MUI puts the determinate arc's start at twelve o'clock. */
 export const CIRCULAR_ROTATION_DEG = -90;
+/** The radius a `thickness` leaves room for: the arc's, and the track's behind it. */
+export const circularRadius = (thickness: number): number => (CIRCULAR_VIEWBOX - thickness) / 2;
 /** The circumference of the circle a `thickness` leaves room for. */
 export const circularCircumference = (thickness: number): number =>
-  2 * Math.PI * ((CIRCULAR_VIEWBOX - thickness) / 2);
+  2 * Math.PI * circularRadius(thickness);
 /** MUI's `strokeDashoffset`: the share of the circumference still to run. */
 export const circularDashOffset = (value: number, thickness: number): number =>
   ((100 - value) / 100) * circularCircumference(thickness);
+
+/** The colour the `track` prop asks for, or undefined when there is no track to draw. */
+export const circularTrackColor = (
+  track: ProgressBaseProps['track'],
+): ProgressTrackColor | undefined => (track === true ? 'divider' : track || undefined);
+
+/**
+ * The arc's line cap, or undefined to leave the renderer's own. A round cap on
+ * a zero-length dash is a dot in some SVG engines, so an arc at 0 takes none.
+ */
+export const circularLineCap = (
+  roundCap: boolean | undefined,
+  value: number | undefined,
+): 'round' | undefined =>
+  roundCap && (value === undefined || progressFraction(value) > 0) ? 'round' : undefined;
 
 /**
  * MUI's indeterminate `CircularProgress` never closes the ring: it draws
