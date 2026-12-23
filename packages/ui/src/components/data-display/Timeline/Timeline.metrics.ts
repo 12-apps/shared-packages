@@ -6,7 +6,8 @@ export const TIMELINE_METRICS = {
   gapUnits: 2,
   /** The least an entry is wide when they stand side by side. */
   itemMinWidth: 280,
-  slide: { fromX: -20, durationMs: 500, staggerMs: 100 },
+  /** Each entry waits `staggerMs` more than the one before, up to `maxDelayMs`, so the last one is in place within a second. */
+  slide: { fromX: -20, durationMs: 500, staggerMs: 100, maxDelayMs: 400 },
   dot: { size: 40, borderWidth: 2, iconSize: 19.2, plainIconSize: 12.8, shadow: { offsetY: 4, blurRadius: 12, alpha: 0.3 } },
   pulse: { scale: 1.1, opacity: 0.8, durationMs: 2000 },
   /** `inset` centres the line on the dot; `length` is the horizontal line's. */

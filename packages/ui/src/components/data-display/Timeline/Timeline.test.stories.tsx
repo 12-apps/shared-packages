@@ -3,6 +3,7 @@ import ErrorIcon from '@mui/icons-material/Error';
 import Info from '@mui/icons-material/Info';
 import Warning from '@mui/icons-material/Warning';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import React from 'react';
 import { expect, fn,Mock,userEvent, waitFor, within } from 'storybook/test';
 
 import { Timeline } from './Timeline';
@@ -953,5 +954,78 @@ export const Integration: Story = {
     if (container.scrollWidth > container.clientWidth) {
       expect(container.scrollWidth).toBeGreaterThan(container.clientWidth);
     }
+  },
+};
+const bareReceipt = fn();
+
+/** What an entry holds besides its description hides behind a toggle too, or nobody could reach it. */
+export const DetailsWithNoDescription: Story = {
+  args: {
+    items: [
+      { id: 'action', title: 'Invoice sent', timestamp: '10:00', action: { label: 'Open receipt', onClick: bareReceipt } },
+      { id: 'metadata', title: 'Payment taken', timestamp: '10:05', metadata: { Method: 'Card' } },
+      { id: 'both', title: 'Parcel sent', timestamp: '10:10', metadata: { Carrier: 'Correios' }, action: { label: 'Track', onClick: fn() } },
+      { id: 'nothing', title: 'Parcel delivered', timestamp: '10:15', metadata: {} },
+    ],
+    variant: 'default',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    bareReceipt.mockClear();
+    const [action, metadata, both] = canvas.getAllByRole('button', { name: 'Expand item details' });
+    // The last entry has nothing to show.
+    await expect(canvas.getAllByRole('button', { name: 'Expand item details' })).toHaveLength(3);
+
+    await userEvent.click(action!);
+    const receipt = await canvas.findByRole('button', { name: 'Open receipt' });
+    await waitFor(() => expect(receipt).toBeVisible());
+    await userEvent.click(receipt);
+    await expect(bareReceipt).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(metadata!);
+    await waitFor(() => expect(canvas.getByText('Method: Card')).toBeVisible());
+    await userEvent.click(both!);
+    await waitFor(() => expect(canvas.getByText('Carrier: Correios')).toBeVisible());
+    await expect(canvas.getByRole('button', { name: 'Track' })).toBeVisible();
+  },
+};
+
+const GrowingTimeline = () => {
+  const [count, setCount] = React.useState(12);
+  return (
+    <>
+      <button type="button" onClick={() => setCount(100)}>
+        Load more
+      </button>
+      <Timeline
+        animated
+        items={Array.from({ length: count }, (_, i) => ({ id: `${i}`, title: `Event ${i + 1}`, timestamp: `Step ${i + 1}` }))}
+      />
+    </>
+  );
+};
+
+export const LongEntrance: Story = {
+  // It reads the CSS animation; `Timeline.motion.native.test.tsx` holds the same waits natively:
+  // - 'brings the last of %i entries in within a second'
+  // - 'brings in within a second what a list gains after it is shown'
+  tags: ['native-skip'],
+  render: () => <GrowingTimeline />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const arrivals = () =>
+      canvas.getAllByTestId('timeline-item-container').map((row) => {
+        const { animationDelay, animationDuration } = getComputedStyle(row);
+        return { wait: parseFloat(animationDelay) * 1000, end: (parseFloat(animationDelay) + parseFloat(animationDuration)) * 1000 };
+      });
+    const untilLast = () => Math.max(...arrivals().map(({ end }) => end));
+
+    await expect(arrivals()).toHaveLength(12);
+    await expect(arrivals().slice(0, 3).map(({ wait }) => wait)).toEqual([0, 100, 200]);
+    await expect(untilLast()).toBeLessThanOrEqual(1000);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Load more' }));
+    await expect(arrivals()).toHaveLength(100);
+    await expect(untilLast()).toBeLessThanOrEqual(1000);
   },
 };

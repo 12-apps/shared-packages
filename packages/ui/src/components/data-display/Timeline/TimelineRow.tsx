@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { areDetailsOpen, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
+import { areDetailsOpen, entranceDelayMs, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import type { TimelineItem } from './Timeline.types';
 import { onMedia, uiInk } from '../../../tokens/ink';
@@ -36,7 +36,7 @@ const TimelineItemContainer = styled(Box, {
   gap: theme.spacing(M.gapUnits),
   position: 'relative',
   ...(animated && {
-    animation: `${slideInAnimation(theme)} ${M.slide.durationMs / 1000}s ease ${(index * M.slide.staggerMs) / 1000}s both`,
+    animation: `${slideInAnimation(theme)} ${M.slide.durationMs / 1000}s ease ${entranceDelayMs(index) / 1000}s both`,
   }),
   ...(orientation === 'vertical' &&
     alternating && {
@@ -307,7 +307,7 @@ export const TimelineRow: React.FC<{
     
   // Determine if item should be clickable:
   // - Has onItemClick callback, OR
-  // - Has description and variant is not compact (so it can be expanded)
+  // - Has a toggle (so it can be expanded)
   const isClickable = !!onItemClick || hasToggle(item, variant);
 
   return (
