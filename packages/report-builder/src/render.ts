@@ -176,6 +176,7 @@ function toChartSpec(
   presentation: Extract<ReportPresentation, { kind: 'chart' }>,
   catalog: FieldCatalog,
   copy: RenderLabelCopy,
+  drawnRows: number,
 ): ReportChartSpec {
   const entity = requireEntityForRender(catalog, query.entity);
   const dimension = query.dimensions[0];
@@ -208,8 +209,9 @@ function toChartSpec(
     // sentence directly above it, and costs a row of the chart's height to do
     // it (FUT-755). It earns its place only once there is something to tell
     // apart: several measures, or the slices of a pie, which have no axis to
-    // name them.
-    legend: categorical,
+    // name them. A pie past the palette's length (averages, or refunds beside
+    // the slices) has none: its lines would be written on the slices.
+    legend: query.measures.length > 1 || (isRound(presentation) && drawnRows <= MAX_COLOURED_PARTS),
     colorScheme: categorical ? MULTI_SERIES_SCHEME : SINGLE_SERIES_SCHEME,
     numberFormat: chartNumberFormat(presentation, firstFormat),
   };
@@ -323,12 +325,13 @@ export function renderReport(
     }
     const entity = requireEntityForRender(catalog, query.entity);
     const plotted = withoutSuppressedCells(rows);
+    const drawn = chartRowsFor(plotted, query, entity, copy, isRound(drawable) ? MAX_COLOURED_PARTS : undefined);
     return {
       kind: 'chart',
-      chartSpec: toChartSpec(query, drawable, catalog, copy),
+      chartSpec: toChartSpec(query, drawable, catalog, copy, (drawn.chartRows ?? plotted).length),
       tableColumns: tableColumnsFor(query, catalog, copy),
       rows: plotted,
-      ...chartRowsFor(plotted, query, entity, copy, isRound(drawable) ? MAX_COLOURED_PARTS : undefined),
+      ...drawn,
     };
   }
   if (presentation.kind === 'kpi') {

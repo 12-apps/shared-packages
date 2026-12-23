@@ -215,6 +215,18 @@ describe('chart legend — a round chart names its slices', () => {
     expect(chart(chartType, loans().slice(0, 1)).model.chartSpec.legend).toBe(true);
   });
 
+  it.each<ChartType>(['pie', 'donut'])('shows one on a %s of eight values, folded to six', (chartType) => {
+    expect(chart(chartType).model.chartSpec.legend).toBe(true);
+  });
+
+  it('shows none past six entries, where its lines would cover the slices', () => {
+    const refund = { genre: 'ZZZ', copies: -5, days: 1, shelf: 'A' };
+    const average = { measures: [{ field: 'copies', aggregation: 'avg' as const, alias: 'total' }] };
+    expect(chart('donut', [...loans(), refund]).model.chartSpec.legend).toBe(false);
+    expect(chart('pie', loans(), average).model.chartSpec.legend).toBe(false);
+    expect(chart('pie', loans().slice(0, 6), average).model.chartSpec.legend).toBe(true);
+  });
+
   it.each<ChartType>(['bar', 'line', 'area'])('shows none on a one-measure %s, whose axis names the values', (chartType) => {
     expect(chart(chartType).model.chartSpec.legend).toBe(false);
   });
