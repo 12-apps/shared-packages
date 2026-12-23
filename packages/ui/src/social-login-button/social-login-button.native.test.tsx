@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cardMaxWidth, SocialLoginButton, SocialLoginContainer } from './social-login-button.native';
 import { SOCIAL_BUTTON_MIN_HEIGHT, SOCIAL_CARD_MAX_WIDTH, SOCIAL_DIVIDER_RULE } from './social-login-button.metrics';
 import { GoogleIcon } from './social-login-logos.native';
+import { Button } from '../components/form/Button/Button.native';
 import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
 import { EN_US_UI_LABELS } from '../en-US.labels';
 import { UiProvider } from '../provider/UiProvider.native';
@@ -58,6 +59,21 @@ describe('SocialLoginButton (native)', () => {
     expect(label.whiteSpace).not.toBe('nowrap');
     expect(label.textOverflow).not.toBe('ellipsis');
     expect(label.flexShrink).toBe('1');
+  });
+
+  it("sets the label in the lg Button's own type, centred as the Button's is", () => {
+    render(
+      <>
+        <SocialLoginButton provider="facebook" copy={PT} />
+        <Button size="lg">Entrar</Button>
+      </>,
+    );
+    const social = getComputedStyle(screen.getByText(PT.facebook));
+    const own = getComputedStyle(screen.getByText('Entrar'));
+    expect(social.textAlign).toBe('center');
+    for (const key of ['fontFamily', 'fontSize', 'lineHeight', 'fontWeight', 'textAlign'] as const) {
+      expect(social[key]).toBe(own[key]);
+    }
   });
 
   it('draws Google outlined in its border, and its G in four colours', () => {

@@ -30,8 +30,8 @@ import type {
   SocialLogoProps,
 } from './social-login-button.types.native';
 import { AppleIcon, FacebookIcon, GoogleIcon } from './social-login-logos.native';
-import { Button } from '../components/form/Button/Button.native';
-import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, BUTTON_SIZES } from '../components/form/Button/Button.metrics';
+import { Button, buttonLabelType } from '../components/form/Button/Button.native';
+import { BUTTON_LABEL_WRAP } from '../components/form/Button/Button.native.loading';
 import { Card } from '../components/layout/Card/Card.native';
 import { CardContent } from '../components/layout/Card/CardParts.native';
 import { Stack } from '../components/layout/Stack/Stack.native';
@@ -86,20 +86,13 @@ function logoColour(provider: SocialProvider, ink: string, inactive: boolean): s
 }
 
 /**
- * The label in a `lg` Button's type, in the provider's ink (or the disabled
- * ink). It wraps, as the web's does, and never cuts: at 320 a one-line
- * label lost the provider's name ("Continuar com o G…").
+ * The label: the `lg` Button's own type (`buttonLabelType`, centred), in the
+ * provider's ink (or the disabled ink), wrapping as the Button's `wrapLabel`
+ * does and never cut: at 320 a one-line label lost the provider's name
+ * ("Continuar com o G…"). The ink is the one thing the Button cannot set.
  */
 function labelStyle(theme: UiTheme, ink: string): TextStyle {
-  const { fontSize } = BUTTON_SIZES.lg;
-  return {
-    fontFamily: theme.typography.fontFamily,
-    fontSize,
-    lineHeight: fontSize * BUTTON_LINE_HEIGHT,
-    fontWeight: String(BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
-    color: ink,
-    flexShrink: 1,
-  };
+  return { ...buttonLabelType(theme, 'lg'), ...BUTTON_LABEL_WRAP, color: ink };
 }
 
 /**
