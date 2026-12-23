@@ -21,6 +21,7 @@ const WRAPPING: OptionSlot = {
 interface FooterFocus {
   /** Which button opens with the focus. */
   wanted: AlertDialogButton;
+  /** The buttons that cannot hold the focus: off, or not drawn. */
   inactive: Record<AlertDialogButton, boolean>;
   /**
    * The window is up. Before that a device cannot move its screen reader, and
@@ -163,7 +164,7 @@ export function AlertDialogFooter({
 }: AlertDialogFooterProps): React.JSX.Element {
   const theme = useUiTheme();
   const emphasis = effectiveEmphasis(asked, showCancel);
-  const inactive = { cancel: loading, confirm: confirmDisabled || loading };
+  const inactive = { cancel: loading || !showCancel, confirm: confirmDisabled || loading };
   const wanted = openingButton(initialFocus, emphasis);
   const focusProps = useFooterFocus({ wanted, inactive, shown, focusDialog });
   const shared = { emphasis, variant, grows: showCancel && (narrow || emphasis === 'cancel'), testID };
