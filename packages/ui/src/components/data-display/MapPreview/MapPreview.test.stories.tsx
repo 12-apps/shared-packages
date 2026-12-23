@@ -342,7 +342,7 @@ export const ScaleClearOfTheControls: Story = {
       const scale = within(map).getByTestId('map-scale').getBoundingClientRect();
       const control = within(map).getByTestId('map-type-button').getBoundingClientRect();
       // A finger's column is taller: on native the scale is beside it on all four.
-      const native = within(map).queryByTestId('map-chrome') !== null;
+      const native = within(map).queryAllByTestId('map-chrome').length > 0;
       const beside = scale.right <= control.left;
       expect({ width, height, beside }).toEqual({ width, height, beside: native || height < 260 });
     }

@@ -226,7 +226,7 @@ describe('a press on the bare MapPreview', () => {
       expect(onMapClick).toHaveBeenCalledTimes(1);
     });
 
-    const jitters = [[1, 0], [0, -1], [2, 2], [7, 0], [8, 0], [-5, 5]].flatMap(([x, y]) => [
+    const jitters = ([[1, 0], [0, -1], [2, 2], [7, 0], [8, 0], [-5, 5]] as const).flatMap(([x, y]) => [
       { x, y, shift: false },
       { x, y, shift: true },
     ]);
