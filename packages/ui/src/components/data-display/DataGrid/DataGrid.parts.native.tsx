@@ -21,7 +21,8 @@ import { Text } from '../../typography/Text/Text.native';
 import type { TableDensity } from '../Table/Table.base';
 import { TABLE_INK } from '../Table/Table.ink';
 import { TABLE_DENSITY_METRICS } from '../Table/Table.metrics';
-import { callerContent, cellTextStyle } from '../Table/TableParts.native';
+import { CELL_CLIP, cellName, cellNameProps, keepsWhole } from '../Table/TableCell.native';
+import { callerContent } from '../Table/TableParts.native';
 
 import {
   GRID_CELL_PADDING,
@@ -29,6 +30,7 @@ import {
   GRID_HEADER_HEIGHT,
   GRID_UNSORTED_ICON_OPACITY,
 } from './DataGrid.metrics';
+import { gridCellContent, gridCellLines, gridScaleCap } from './DataGrid.cell.native';
 import { cellValue } from './DataGrid.rows';
 import { sortWordsOf } from './DataGrid.sort-words';
 import { rowIdOf, type GridState } from './DataGrid.state';
@@ -57,10 +59,13 @@ export interface GridDrawn<T extends Record<string, unknown>> {
   rowHeight: number;
   /** Set on a virtual body, where every row is exactly `rowHeight` tall. */
   fixed: boolean;
+  /** The reader's font scale, which a fixed row's lines count (FUT-8673). */
+  fontScale: number;
 }
 
-/** One cell's box: its column's width and the grid's cell padding. */
+/** One cell's box: its column's width and the grid's cell padding, clipped so nothing paints over the next column. */
 const cellBox = (theme: UiTheme, width: number): ViewStyle => ({
+  ...CELL_CLIP,
   width,
   paddingVertical: dp(theme, GRID_CELL_PADDING[0]),
   paddingHorizontal: dp(theme, GRID_CELL_PADDING[1]),
@@ -245,23 +250,6 @@ export const GridHeaderRow = <T extends Record<string, unknown>>({ drawn }: { dr
   );
 };
 
-/** How many lines of a cell's text fit a fixed row, inside the cell's padding and the row's rule; at least one. */
-export const gridCellLines = (theme: UiTheme, type: TableDensity, height: number): number => {
-  const style = cellTextStyle(theme, type);
-  const fontSize = style.fontSize ?? dp(theme, TABLE_DENSITY_METRICS[type].fontSize);
-  const lineHeight = typeof style.lineHeight === 'number' ? style.lineHeight : fontSize * 1.5;
-  const room = height - 2 * dp(theme, GRID_CELL_PADDING[0]) - 1;
-  return Math.max(1, Math.floor(room / lineHeight));
-};
-
-/**
- * Whether a cell's text may be clamped to the lines a fixed row fits. A number,
- * an amount, or a number or currency column never is: cutting one would show a
- * different value, so it stays whole and wraps instead.
- */
-const cellClamps = <T,>(column: GridColumn<T>, value: unknown): boolean =>
-  typeof value !== 'number' && column.type !== 'number' && column.type !== 'currency';
-
 /** A body cell's content: the column's `cell`, else the value as text. */
 const cellContent = <T extends Record<string, unknown>>(
   drawn: GridDrawn<T>,
@@ -270,12 +258,17 @@ const cellContent = <T extends Record<string, unknown>>(
   index: number,
 ): React.ReactNode => {
   const value = cellValue(row, column);
-  const content = column.cell ? column.cell({ value, row, rowIndex: index, col: column }) : String(value ?? '');
+  const content = gridCellContent(column, value, row, index);
+  const cap = drawn.fixed ? gridScaleCap(drawn.theme, drawn.type, drawn.rowHeight) : undefined;
   const text = plainText(content);
-  if (text === null) return callerContent(content, drawn.theme, drawn.type);
-  const lines = drawn.fixed && cellClamps(column, value) ? gridCellLines(drawn.theme, drawn.type, drawn.rowHeight) : undefined;
+  if (text === null) return callerContent(content, drawn.theme, drawn.type, undefined, cap);
+  // A number or an amount is never clamped: cutting one would show a different value, so it wraps.
+  const lines =
+    drawn.fixed && !keepsWhole(column, value)
+      ? gridCellLines(drawn.theme, drawn.type, drawn.rowHeight, drawn.fontScale)
+      : undefined;
   return (
-    <Text size={TABLE_DENSITY_METRICS[drawn.type].fontSize} lines={lines}>
+    <Text size={TABLE_DENSITY_METRICS[drawn.type].fontSize} lines={lines} maxFontSizeMultiplier={cap}>
       {text}
     </Text>
   );
@@ -297,10 +290,11 @@ export const DataCell = <T extends Record<string, unknown>>({
   lead?: React.ReactNode;
 }): React.JSX.Element => {
   const testID = `${drawn.testID}-cell-${index}-${column.id}`;
+  const content = cellContent(drawn, column, row, index);
   const inner = (
     <>
       {lead}
-      {cellContent(drawn, column, row, index)}
+      {content}
     </>
   );
   const shared = {
@@ -309,6 +303,8 @@ export const DataCell = <T extends Record<string, unknown>>({
     role: 'gridcell',
     tabIndex: -1 as const,
     ...webData({ slot: 'cell', colId: column.id }),
+    // On a device the cell says its column, by its text only, a pinned row's label left out (FUT-8673).
+    ...cellNameProps(cellName(plainText(column.header) ?? column.ariaLabel, content)),
   };
   const onCellClick = column.onCellClick;
   if (!onCellClick) {

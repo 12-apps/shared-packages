@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { webAria } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -9,6 +9,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 
+import { fitGridColumns } from './DataGrid.cell.native';
 import { layoutGridColumns } from './DataGrid.layout';
 import { GRID_CONTROL_COLUMN_WIDTH, GRID_HEADER_HEIGHT, GRID_NATIVE_OVERSCAN, GRID_VIRTUAL_ROWS_IN_VIEW } from './DataGrid.metrics';
 import { GRID_TYPE_DENSITY, GridHeaderRow, type GridDrawn } from './DataGrid.parts.native';
@@ -91,18 +92,25 @@ const placeholderOf = <T extends Record<string, unknown>>(
 const controlCount = <T extends Record<string, unknown>>(props: DataGridProps<T>): number =>
   ((props.selection?.mode ?? 'none') !== 'none' ? 1 : 0) + (props.expansion ? 1 : 0);
 
-/** Everything one grid draws with, from its theme, state and measured width. */
+/** What a grid is drawn at: its measured width, the reader's font scale, and each column's fitted floor. */
+interface GridMeasure {
+  width: number;
+  fontScale: number;
+  fitted: readonly (number | undefined)[];
+}
+
+/** Everything one grid draws with, from its theme, state and measure. */
 const drawGrid = <T extends Record<string, unknown>>(
   theme: UiTheme,
   props: DataGridProps<T>,
   state: GridState<T>,
   testID: string,
-  width: number,
+  { width, fontScale, fitted }: GridMeasure,
 ) => {
   const factor = theme.density.factor;
   const control = GRID_CONTROL_COLUMN_WIDTH * factor;
   const controls = controlCount(props);
-  const { widths, total, scrolls } = layoutGridColumns(state.visibleColumns, width, factor, control * controls);
+  const { widths, total, scrolls } = layoutGridColumns(state.visibleColumns, width, factor, control * controls, fitted);
   const rowHeight = state.designRowHeight * factor;
   const drawn: GridDrawn<T> = {
     theme,
@@ -114,6 +122,7 @@ const drawGrid = <T extends Record<string, unknown>>(
     testID,
     rowHeight,
     fixed: state.virtualized,
+    fontScale,
   };
   const header = (props.headerHeight ?? GRID_HEADER_HEIGHT) * factor;
   const bounded = StyleSheet.flatten(props.style)?.height !== undefined;
@@ -137,12 +146,23 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
   const theme = useUiTheme();
   const state = useGridState(props);
   const { size, onLayout } = useMeasured();
+  const { fontScale } = useWindowDimensions();
+  const type = GRID_TYPE_DENSITY[state.density];
+  // Each amount column at least as wide as its widest amount, at the reader's font scale (FUT-8673).
+  const fitted = useMemo(
+    () => fitGridColumns(state.visibleColumns, state.processedRows, type, fontScale),
+    [state.visibleColumns, state.processedRows, type, fontScale],
+  );
   const testID = props.testID ?? props['data-testid'] ?? 'datagrid';
   const ariaLabel = props.ariaLabel ?? props.copy.gridLabel;
   const placeholder = placeholderOf(props, state, { theme, testID, ariaLabel, style: props.style });
   if (placeholder) return placeholder;
 
-  const { drawn, controls, total, scrolls, header, bounded } = drawGrid(theme, props, state, testID, size.width);
+  const { drawn, controls, total, scrolls, header, bounded } = drawGrid(theme, props, state, testID, {
+    width: size.width,
+    fontScale,
+    fitted,
+  });
   const stickyHeader = props.stickyHeader ?? true;
   const body = state.virtualized ? (
     <VirtualBody drawn={drawn} viewport={viewportOf(bounded, size.height, header, drawn.rowHeight)} />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
@@ -17,8 +17,16 @@ import { Text } from '../../typography/Text/Text.native';
 import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { nextSortDirection, selectAllState } from './Table.model';
-import { keepsWhole } from './TableFit.native';
 import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
+import {
+  CELL_CLIP,
+  cellName,
+  cellNameProps,
+  fontScaleCap,
+  keepsWhole,
+  linesThatFit,
+  textRoom,
+} from './TableCell.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
@@ -214,8 +222,8 @@ export const callerContent = (
 };
 
 /** The room for text in a virtual row of `height` dp: inside the cell's padding and the row's bottom rule. */
-const textRoom = (theme: UiTheme, density: TableDensity, height: number): number =>
-  height - 2 * dp(theme, TABLE_DENSITY_METRICS[density].cellPadding[0]) - 1;
+const rowRoom = (theme: UiTheme, density: TableDensity, height: number): number =>
+  textRoom(height, dp(theme, TABLE_DENSITY_METRICS[density].cellPadding[0]));
 
 /**
  * How many lines of a cell's text fit a virtual row's fixed height, inside the
@@ -232,7 +240,7 @@ export const cellLines = (
 ): number | undefined => {
   if (height === undefined) return undefined;
   const { fontSize } = TABLE_DENSITY_METRICS[density];
-  return Math.max(1, Math.floor(textRoom(theme, density, height) / (fontSize * TEXT_NUMERIC_LINE_HEIGHT * fontScale)));
+  return linesThatFit(rowRoom(theme, density, height), fontSize * TEXT_NUMERIC_LINE_HEIGHT, fontScale);
 };
 
 /**
@@ -244,7 +252,7 @@ export const cellLines = (
 export const cellScaleCap = (theme: UiTheme, density: TableDensity, height: number | undefined): number | undefined => {
   if (height === undefined) return undefined;
   const { fontSize } = TABLE_DENSITY_METRICS[density];
-  return Math.max(1, textRoom(theme, density, height) / (fontSize * TEXT_NUMERIC_LINE_HEIGHT));
+  return fontScaleCap(rowRoom(theme, density, height), fontSize * TEXT_NUMERIC_LINE_HEIGHT);
 };
 
 /**
@@ -282,19 +290,6 @@ const rowSize = (props: RowProps): { overflow?: 'hidden'; style: ViewStyle } =>
     ? { style: { minHeight: dp(props.theme, TABLE_DENSITY_METRICS[props.density].rowHeight) } }
     : { overflow: 'hidden', style: { height: props.height } };
 
-/**
- * A body cell's name on a device, which has no grid role to say its column
- * (FUT-8553): `"<column>, <text>"` when the cell is plain text. The web's
- * `<table>` roles already pair a cell with its header, so it gets none.
- */
-const cellName = (column: ColumnConfig, content: React.ReactNode): string | undefined => {
-  if (Platform.OS === 'web') return undefined;
-  const text = React.isValidElement<{ children?: React.ReactNode }>(content)
-    ? plainText(content.props.children)
-    : plainText(content);
-  return text === null ? undefined : `${column.label}, ${text}`;
-};
-
 export const BodyRow: React.FC<RowProps> = props => {
   const { theme, columns, widths, leading, selectable, selected, index, testID } = props;
   const { fontScale } = useWindowDimensions();
@@ -326,18 +321,14 @@ export const BodyRow: React.FC<RowProps> = props => {
       )}
       {columns.map((column, at) => {
         const content = cellContent(props, column, fontScale);
-        const name = cellName(column, content);
         return (
           // The cell clips (FUT-8543): whatever it holds never paints over the next column.
+          // On a device it says its column (FUT-8553).
           <View
             key={column.key}
             role="cell"
-            accessible={name !== undefined ? true : undefined}
-            aria-label={name}
-            style={[
-              cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align),
-              { overflow: 'hidden' },
-            ]}
+            {...cellNameProps(cellName(column.label, content))}
+            style={[cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align), CELL_CLIP]}
           >
             {content}
           </View>

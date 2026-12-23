@@ -1,0 +1,129 @@
+/**
+ * The guards every native data cell takes, shared by the native Table
+ * (`TableParts.native.tsx`) and the native DataGrid (`DataGrid.parts.native.tsx`)
+ * so the two never drift apart again (FUT-8673):
+ *
+ * - the clip: a cell never paints over the next column (FUT-8543);
+ * - the fit: a column whose values stay whole is at least as wide as its
+ *   widest unbreakable value, at the reader's font scale (FUT-8543);
+ * - the name: a cell says its column on a device, which has no grid role to
+ *   pair it with its header (FUT-8553);
+ * - the lines: a fixed row counts the reader's font scale in the lines its
+ *   text shows, and caps that scale so one line always fits (FUT-8555).
+ */
+import React from 'react';
+import { Platform, type ViewStyle } from 'react-native';
+
+import { plainText } from '../../../platform/text-children';
+import { estimateText } from '../HeatMap/heat-map-measure.base';
+
+import { isFixedWidth } from './Table.layout';
+import { TABLE_COLUMN_MIN_WIDTH } from './Table.metrics';
+
+/** A cell's clip: whatever it holds stays inside its column. */
+export const CELL_CLIP: ViewStyle = { overflow: 'hidden' };
+
+/** What the keeps-whole rule reads off a column: the Table's `align`, the DataGrid's `type`. */
+export interface WholeRuleColumn {
+  align?: 'left' | 'center' | 'right';
+  type?: string;
+}
+
+/**
+ * Whether a cell's value stays whole, never ellipsized: a number, a number or
+ * currency column's value, or any value in a right- or centre-aligned column.
+ * Cutting one would show a different value, so it wraps instead.
+ */
+export const keepsWhole = (column: WholeRuleColumn, value: unknown): boolean =>
+  typeof value === 'number' ||
+  column.align === 'right' ||
+  column.align === 'center' ||
+  column.type === 'number' ||
+  column.type === 'currency';
+
+/** The widths a fitted column is laid out from, in the words `layoutColumns` reads. */
+export interface FitColumn extends WholeRuleColumn {
+  width?: number | string;
+  minWidth?: number;
+}
+
+/** How a component reads a cell: its value, and the text it shows for that value (null when it shows no text). */
+export interface CellReader<C, R> {
+  value: (column: C, row: R, index: number) => unknown;
+  text: (column: C, value: unknown, row: R, index: number) => string | null;
+}
+
+/** The type size, horizontal cell padding (design px) and reader's font scale a column is fitted at. */
+export interface FitMetrics {
+  fontSize: number;
+  padding: number;
+  fontScale: number;
+}
+
+/** The width of a text's widest run without a space, in design px at `fontSize`. */
+const runWidth = (text: string, fontSize: number): number =>
+  Math.max(...text.split(/\s+/).map(run => estimateText(run, fontSize)));
+
+/** The widest run without a space among a column's whole values, in design px at `fontSize`. */
+const widestRun = <C extends FitColumn, R>(column: C, rows: readonly R[], read: CellReader<C, R>, fontSize: number): number => {
+  let widest = 0;
+  rows.forEach((row, index) => {
+    const value = read.value(column, row, index);
+    const text = keepsWhole(column, value) ? read.text(column, value, row, index) : null;
+    if (text) widest = Math.max(widest, runWidth(text, fontSize));
+  });
+  return widest;
+};
+
+/**
+ * The columns, each whose whole values need more than its `minWidth` raised
+ * to fit them. Native lays the columns out itself, so nothing in a cell widens
+ * its column as the web's `<table>` does; an amount with no space cannot wrap,
+ * so its column takes the widest such run, at the reader's font scale, plus
+ * the cell's padding. A column left as it was is returned as the same object.
+ */
+export const fitColumns = <C extends FitColumn, R>(
+  columns: readonly C[],
+  rows: readonly R[],
+  read: CellReader<C, R>,
+  { fontSize, padding, fontScale }: FitMetrics,
+): C[] =>
+  columns.map(column => {
+    const run = widestRun(column, rows, read, fontSize);
+    if (run === 0) return column;
+    const needed = Math.ceil(run * fontScale + 2 * padding);
+    // A shared column already has the default floor; a fixed one (number, px or percent) only its width.
+    const floor = column.minWidth ?? (isFixedWidth(column.width) ? 0 : TABLE_COLUMN_MIN_WIDTH);
+    return needed > floor ? { ...column, minWidth: needed } : column;
+  });
+
+/**
+ * A body cell's name on a device: `"<column>, <text>"` when the cell is plain
+ * text. The web's grid and table roles already pair a cell with its header,
+ * so it gets none there, nor does a cell whose column has no text name.
+ */
+export const cellName = (column: string | null | undefined, content: React.ReactNode): string | undefined => {
+  if (Platform.OS === 'web' || column === null || column === undefined) return undefined;
+  const text = React.isValidElement<{ children?: React.ReactNode }>(content)
+    ? plainText(content.props.children)
+    : plainText(content);
+  return text === null ? undefined : `${column}, ${text}`;
+};
+
+/** The props that give a cell its device name: read as one element, under that name. */
+export const cellNameProps = (name: string | undefined): { accessible?: boolean; 'aria-label'?: string } =>
+  name === undefined ? {} : { accessible: true, 'aria-label': name };
+
+/** The room for text in a fixed row of `height` dp: inside the cell's vertical padding (dp) and the row's 1 px rule. */
+export const textRoom = (height: number, paddingY: number): number => height - 2 * paddingY - 1;
+
+/** How many lines of `lineHeight` fit `room` at the reader's font scale; at least one. */
+export const linesThatFit = (room: number, lineHeight: number, fontScale = 1): number =>
+  Math.max(1, Math.floor(room / (lineHeight * fontScale)));
+
+/**
+ * The largest font scale a fixed row's text may take (`maxFontSizeMultiplier`):
+ * the one at which one line still fits, never under 1. A fixed row cannot
+ * grow, so a reader's larger text stops where one line would be cut.
+ */
+export const fontScaleCap = (room: number, lineHeight: number): number => Math.max(1, room / lineHeight);
