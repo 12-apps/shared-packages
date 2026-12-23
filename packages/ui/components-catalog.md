@@ -535,6 +535,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
 
+### HeaderButton
+**Purpose**: A page-header action that adapts to width (web AND React Native)
+**Use Cases**: Back, print and similar actions in a page header
+**Features**: Icon alone below the `md` breakpoint, icon and label from it up, `text` as the accessible name in both
+**Location**: `src/components/form/HeaderButton`
+**Docs**: `src/components/form/HeaderButton/HeaderButton.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
+
 ### Input
 **Purpose**: Text input field
 **Use Cases**: Text entry, search, forms
