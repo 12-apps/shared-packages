@@ -131,7 +131,7 @@ describe('Code (native)', () => {
     );
     const gradients = container.querySelectorAll('linearGradient');
     expect(gradients).toHaveLength(1);
-    expect(screen.getByTestId('highlight')).toContainElement(gradients[0] as HTMLElement);
+    expect(screen.getByTestId('highlight')).toContainElement(gradients[0] ?? null);
   });
 
   it('copies the source, says so for two seconds, then goes back', async () => {
