@@ -136,14 +136,17 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
 export function MonthFrame({
   index,
   fill,
+  keys,
   children,
 }: {
   index: number;
   fill: boolean;
+  /** Key handlers for everything inside, as `webKeyDown` and its siblings give them. */
+  keys?: object;
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling]}>
+    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling]} {...keys}>
       {fill ? null : (
         <View aria-hidden style={styles.sizer}>
           {Array.from({ length: WEEK_COLUMNS }, (_, column) => (
@@ -215,8 +218,10 @@ const styles = StyleSheet.create({
   sizer: { flexDirection: 'row', flexWrap: 'wrap', height: 0 },
   sizerColumn: { width: TOUCH_TARGET },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: TOUCH_TARGET },
-  title: COLUMN,
-  hostTitle: { alignItems: 'center' },
+  // In a browser never narrower than its longest word, as the web's: any narrower and it breaks inside that word.
+  title: { ...COLUMN, minWidth: 'auto' },
+  // A host's own header gives way instead: one it cuts short to a line would push the next arrow out of the month.
+  hostTitle: { minWidth: 0, alignItems: 'center' },
   arrow: {
     width: TOUCH_TARGET,
     height: TOUCH_TARGET,

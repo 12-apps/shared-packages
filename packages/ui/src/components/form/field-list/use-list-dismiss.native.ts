@@ -1,8 +1,7 @@
 import * as React from 'react';
 import { Platform } from 'react-native';
 
-import type { WebKeyEvent } from '../../../platform/web-keys';
-import { webKeyDownCapture, webKeyUp } from '../../../platform/web-keys';
+import { useSpentEscape } from '../../../platform/spent-escape.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 import { PortalContext } from '../../utility/Portal/portal-store.native';
 
@@ -42,19 +41,7 @@ export function useListDismiss(open: boolean, onDismiss: () => void): Dismissal 
   // A browser has no Back, and react-native-web logs an error when it is listened for.
   useEscapeKey(onDismiss, { active: open && Platform.OS !== 'web' });
 
-  // The field closes the list when Escape goes down. react-native-web's `Modal`
-  // closes when it comes up, and that would be a second answer to one press.
-  const spent = React.useRef(false);
-  const escapeKeys = {
-    ...webKeyDownCapture(({ key }: WebKeyEvent) => {
-      if (key === 'Escape') spent.current = open || spent.current;
-    }),
-    ...webKeyUp((event) => {
-      if (event.key !== 'Escape' || !spent.current) return;
-      spent.current = false;
-      event.stopPropagation();
-    }),
-  };
+  const escapeKeys = useSpentEscape(open);
   const onTouchStart = React.useCallback(() => {
     inside.current = true;
   }, []);
