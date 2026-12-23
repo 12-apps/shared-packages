@@ -88,19 +88,20 @@ export function OverviewPath({ copy, path, onOpenPlace }: PathProps): JSX.Elemen
 }
 
 interface FiguresProps {
-  readonly node: TenantNetworkNode;
+  /** What the figures cover: the open place, or every top. */
+  readonly scope: readonly TenantNetworkNode[];
   readonly figures: readonly TenantOverviewFigure[];
   readonly values: TenantOverviewValues;
 }
 
-/** Every figure summed over the units under the open place; the first one leads. */
-export function OverviewFigures({ node, figures, values }: FiguresProps): JSX.Element {
+/** Every figure summed over the units under the open place (or every top); the first one leads. */
+export function OverviewFigures({ scope, figures, values }: FiguresProps): JSX.Element {
   return (
     <Card variant="outlined" dataTestId="tenant-overview-figures">
       <CardContent>
         <Box direction="row" align="end" gap={4} rowGap={2} wrap>
           {figures.map((figure, index) => {
-            const { total, units } = sumUnder(node, values, figure.key);
+            const { total, units } = sumUnder(scope, values, figure.key);
             return (
               <Stack key={figure.key} gap={0.5} minWidth={0} dataTestId={`tenant-overview-figure-${figure.key}`}>
                 <Text color="secondary" size="sm">
@@ -120,7 +121,7 @@ export function OverviewFigures({ node, figures, values }: FiguresProps): JSX.El
 
 /** A row's cell for one figure: a unit with no number shows the host's word for it. */
 function cellText(node: TenantNetworkNode, values: TenantOverviewValues, figure: TenantOverviewFigure, none: string): string {
-  const { total, units, given } = sumUnder(node, values, figure.key);
+  const { total, units, given } = sumUnder([node], values, figure.key);
   return node.place.kind === 'unit' && !given ? none : figure.format(total, units);
 }
 
@@ -202,7 +203,10 @@ function Row(props: RowProps): JSX.Element {
 
 interface TableProps {
   readonly copy: TenantOverviewCopy;
-  readonly node: TenantNetworkNode;
+  /** The open network or group; absent at every top. */
+  readonly node?: TenantNetworkNode;
+  /** The table's top rows: the open place's children, or every top. */
+  readonly rows: readonly TenantNetworkNode[];
   readonly root: boolean;
   readonly compact: boolean;
   readonly figures: readonly TenantOverviewFigure[];
@@ -218,7 +222,7 @@ interface TableProps {
 export function OverviewTable(props: TableProps): JSX.Element {
   const { copy, node, root, compact, figures, values, open, onToggle, onOpenPlace, onOpenUnit } = props;
   const columns = figures.filter((figure) => figure.column !== undefined);
-  const hasGroups = node.children.some((child) => child.place.kind === 'group');
+  const hasGroups = props.rows.some((row) => row.place.kind !== 'unit');
   const rows = (nodes: readonly TenantNetworkNode[], depth: number): JSX.Element[] =>
     nodes.flatMap((child) => {
       const { id, kind } = child.place;
@@ -246,7 +250,7 @@ export function OverviewTable(props: TableProps): JSX.Element {
         <Box direction="row" align="center" gap={1} pb={1} bordered="bottom">
           <Box grow={1} minWidth={0}>
             <Text color="secondary" size="sm" weight="medium" wrapAnywhere dataTestId="tenant-overview-places-column">
-              {root ? copy.placesColumn : node.place.name}
+              {root || !node ? copy.placesColumn : node.place.name}
             </Text>
           </Box>
           {columns.map((figure) => (
@@ -257,7 +261,7 @@ export function OverviewTable(props: TableProps): JSX.Element {
             </Box>
           ))}
         </Box>
-        <List dataTestId="tenant-overview-rows">{rows(node.children, 0)}</List>
+        <List dataTestId="tenant-overview-rows">{rows(props.rows, 0)}</List>
       </CardContent>
     </Card>
   );

@@ -64,7 +64,7 @@ export type TenantOverviewRead =
 
 export interface TenantOverviewProps {
   readonly read: TenantOverviewRead;
-  /** The network or group open; absent (or not in the places), the first top. */
+  /** The network or group open; absent (or not in the places), the one top, or every top when there are several or they are units. */
   readonly placeId?: string;
   /** A group's name, or a step of the path: open that place's overview. */
   onOpenPlace(id: string): void;
@@ -122,10 +122,10 @@ interface ReadyProps extends Omit<TenantOverviewProps, 'read' | 'placeId'> {
 /** The ready frame of one open place; its open groups live as long as that place is open. */
 function ReadyOverview({ config, read, open, compact, onOpenPlace, onOpenUnit, onSeeNotice }: ReadyProps): JSX.Element {
   const { copy } = config;
-  const { node, root } = open;
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => firstOpen(node));
-  const groups = useMemo(() => noticeGroups(node, read.notices, config.urgency), [node, read.notices, config.urgency]);
-  if (node.units === 0) {
+  const { node, scope, rows, root } = open;
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => firstOpen(rows));
+  const groups = useMemo(() => noticeGroups(scope, read.notices, config.urgency), [scope, read.notices, config.urgency]);
+  if (scope.every((top) => top.units === 0)) {
     return <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-overview-empty" />;
   }
   const toggle = (id: string): void => {
@@ -136,10 +136,11 @@ function ReadyOverview({ config, read, open, compact, onOpenPlace, onOpenUnit, o
   const notices = <OverviewNotices copy={copy} groups={groups} onSeeNotice={onSeeNotice} />;
   const main = (
     <Stack gap={3} minWidth={0}>
-      <OverviewFigures node={node} figures={config.figures} values={read.values} />
+      <OverviewFigures scope={scope} figures={config.figures} values={read.values} />
       <OverviewTable
         copy={copy}
         node={node}
+        rows={rows}
         root={root}
         compact={compact}
         figures={config.figures}
@@ -189,7 +190,7 @@ export function createWebTenantOverview(config: TenantOverviewWebConfig): Tenant
       );
     }
     if (!open) return <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-overview-empty" />;
-    return <ReadyOverview key={open.node.place.id} config={config} read={read} open={open} {...actions} />;
+    return <ReadyOverview key={open.node?.place.id ?? ''} config={config} read={read} open={open} {...actions} />;
   }
 
   function NetworkOverview(props: TenantOverviewProps): JSX.Element | null {
@@ -198,15 +199,15 @@ export function createWebTenantOverview(config: TenantOverviewWebConfig): Tenant
     const places = read.state === 'ready' ? read.places : undefined;
     const open = useMemo(() => (places ? openPlace(places, placeId) : undefined), [places, placeId]);
     if (!config.isEnabled()) return null;
-    const atGroup = open !== undefined && !open.root;
+    const atGroup = open?.node !== undefined && !open.root ? open.node : undefined;
     return (
       <Box component="section" dataTestId="tenant-overview">
         <Stack gap={3}>
           <Stack gap={0.5}>
             <Heading level="h1" dataTestId="tenant-overview-title">
-              {atGroup ? open.node.place.name : copy.title}
+              {atGroup ? atGroup.place.name : copy.title}
             </Heading>
-            {atGroup ? <OverviewPath copy={copy} path={open.path} onOpenPlace={onOpenPlace} /> : null}
+            {atGroup && open ? <OverviewPath copy={copy} path={open.path} onOpenPlace={onOpenPlace} /> : null}
           </Stack>
           <Body read={read} open={open} compact={compact} onOpenPlace={onOpenPlace} onOpenUnit={props.onOpenUnit} onSeeNotice={props.onSeeNotice} />
         </Stack>

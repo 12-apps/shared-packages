@@ -15,7 +15,7 @@ import {
   type TenantOverviewProps,
   type TenantOverviewRead,
 } from '../network/overview/react';
-import { COPY, FIGURES, PLACES, VALUES, config, notice, place } from './network-overview-fixtures';
+import { COPY, FIGURES, PLACES, TWO_TOPS, UNITS_ONLY, VALUES, config, notice, place } from './network-overview-fixtures';
 
 afterEach(() => {
   cleanup();
@@ -122,6 +122,31 @@ describe('a group open', () => {
   });
 });
 
+describe('a grant with no one place above it', () => {
+  it('shows both groups of a grant at two groups, their figures and their notices', async () => {
+    const notices = [notice('n1', 'u3', 'late'), notice('n2', 'u1', 'till')];
+    draw({ read: { state: 'ready', places: TWO_TOPS, values: VALUES, notices } });
+    expect(text('tenant-overview-title')).toBe('«Overview»');
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-path')).toBeNull());
+    expect(text('tenant-overview-places-column')).toBe('«Places»');
+    expect(text('tenant-overview-figure-sales')).toContain('$180');
+    expect(screen.getByTestId('tenant-overview-row-north')).toBeTruthy();
+    expect(screen.getByTestId('tenant-overview-row-south')).toBeTruthy();
+    expect(screen.getByTestId('tenant-overview-toggle-north').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('tenant-overview-notices-u3')).toBeTruthy();
+    expect(screen.getByTestId('tenant-overview-notices-u1')).toBeTruthy();
+  });
+
+  it('shows the units of a grant at units only, never an empty network', async () => {
+    draw({ read: { state: 'ready', places: UNITS_ONLY, values: VALUES, notices: [notice('n1', 'u3', 'late')] } });
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-empty')).toBeNull());
+    expect(text('tenant-overview-figure-sales')).toContain('$130');
+    expect(text('tenant-overview-cell-u1-sales')).toBe('$100');
+    expect(text('tenant-overview-cell-u3-sales')).toBe('$30');
+    expect(screen.getByTestId('tenant-overview-notices-u3')).toBeTruthy();
+  });
+});
+
 describe('the notices', () => {
   it('says nothing is pending when there is none', async () => {
     draw();
@@ -198,7 +223,7 @@ describe('the states', () => {
     await waitFor(() => expect(screen.queryByText('«Retry»')).toBeNull());
   });
 
-  it('shows empty when there is no network or group to open', () => {
+  it('shows empty when there is no place at all', () => {
     draw({ read: { state: 'ready', places: [], values: {}, notices: [] } });
     expect(text('tenant-overview-empty')).toContain('«Empty body»');
   });

@@ -22,13 +22,26 @@ export interface TenantOverviewNotice {
   readonly detail?: string;
 }
 
-/** The open place, the path down to it, and the tree it sits in. */
+/**
+ * What the frame shows: one network or group, or every top the caller may
+ * see (a grant at two groups, or at units only, has no one place above it).
+ */
 export interface TenantOverviewPlace {
-  readonly node: TenantNetworkNode;
-  /** From the top down to the open place, the open place last. */
+  /** The open network or group; absent when the frame shows every top. */
+  readonly node?: TenantNetworkNode;
+  /** What the figures and notices cover: the open place, or every top. */
+  readonly scope: readonly TenantNetworkNode[];
+  /** The table's rows: the open place's children, or every top. */
+  readonly rows: readonly TenantNetworkNode[];
+  /** From the top down to the open place, the open place last; empty at every top. */
   readonly path: readonly TenantNetworkNode[];
-  /** Whether the open place is a top (a network, or the group a grant starts at). */
+  /** Whether the frame is at the top (a network, the group a grant starts at, or every top). */
   readonly root: boolean;
+}
+
+/** A network or group open; it is the root only as the one top (beside other tops it reads as a group). */
+function opened(node: TenantNetworkNode, path: readonly TenantNetworkNode[], tops: number): TenantOverviewPlace {
+  return { node, scope: [node], rows: node.children, path, root: path.length === 1 && tops === 1 };
 }
 
 /** The path from a top down to a node, or `undefined` when it is not in the tree. */
@@ -42,38 +55,38 @@ function pathTo(nodes: readonly TenantNetworkNode[], id: string): TenantNetworkN
 }
 
 /**
- * The place the frame shows: the one asked for when it is a network or a
- * group in the tree, else the first top. A unit is never the open place (its
- * panel is its own screen).
+ * What the frame shows: the place asked for when it is a network or a group
+ * in the tree; else the one top when it is a network or a group; else every
+ * top, as the network screen's tree draws them. A unit is never the open
+ * place (its panel is its own screen), but a unit at the top is a row.
  */
 export function openPlace(places: readonly TenantNetworkTreePlace[], placeId?: string): TenantOverviewPlace | undefined {
   const tree = buildTree(places);
   const asked = placeId === undefined ? undefined : pathTo(tree, placeId);
   const askedNode = asked?.[asked.length - 1];
-  if (asked && askedNode && askedNode.place.kind !== 'unit') {
-    return { node: askedNode, path: asked, root: asked.length === 1 };
-  }
-  const top = tree.find((node) => node.place.kind !== 'unit');
-  return top ? { node: top, path: [top], root: true } : undefined;
+  if (asked && askedNode && askedNode.place.kind !== 'unit') return opened(askedNode, asked, tree.length);
+  const [only] = tree;
+  if (tree.length === 1 && only && only.place.kind !== 'unit') return opened(only, [only], 1);
+  return tree.length === 0 ? undefined : { scope: tree, rows: tree, path: [], root: true };
 }
 
-/** The ids of the units under a node, in the tree's order (a unit is under itself). */
-export function unitsUnder(node: TenantNetworkNode): string[] {
-  return walk([node])
+/** The ids of the units under some nodes, in the tree's order (a unit is under itself). */
+export function unitsUnder(nodes: readonly TenantNetworkNode[]): string[] {
+  return walk(nodes)
     .filter(({ node: each }) => each.place.kind === 'unit')
     .map(({ node: each }) => each.place.id);
 }
 
 /**
- * A figure summed over the units under a node, at any depth. A unit with no
- * value for it counts 0; `given` says whether any unit had one.
+ * A figure summed over the units under some nodes, at any depth. A unit with
+ * no value for it counts 0; `given` says whether any unit had one.
  */
 export function sumUnder(
-  node: TenantNetworkNode,
+  nodes: readonly TenantNetworkNode[],
   values: TenantOverviewValues,
   key: string,
 ): { readonly total: number; readonly units: number; readonly given: boolean } {
-  const ids = unitsUnder(node);
+  const ids = unitsUnder(nodes);
   let total = 0;
   let given = false;
   for (const id of ids) {
@@ -86,9 +99,9 @@ export function sumUnder(
   return { total, units: ids.length, given };
 }
 
-/** The groups that start open: the first group directly under the open place. */
-export function firstOpen(node: TenantNetworkNode): ReadonlySet<string> {
-  const first = node.children.find((child) => child.place.kind === 'group');
+/** The places that start open: the first network or group among the table's rows. */
+export function firstOpen(rows: readonly TenantNetworkNode[]): ReadonlySet<string> {
+  const first = rows.find((row) => row.place.kind !== 'unit');
   return new Set(first ? [first.place.id] : []);
 }
 
@@ -104,12 +117,12 @@ const MORE_FROM = 7;
 const SHOWN_BEFORE_MORE = 5;
 
 /**
- * The notices under a node, grouped by unit (each unit once). Units are in
+ * The notices under some nodes, grouped by unit (each unit once). Units are in
  * the order of their most urgent notice, ties in the tree's order; inside a
  * unit the same order holds, ties in the order given.
  */
 export function noticeGroups(
-  node: TenantNetworkNode,
+  nodes: readonly TenantNetworkNode[],
   notices: readonly TenantOverviewNotice[],
   urgency: readonly string[],
 ): TenantOverviewNoticeGroup[] {
@@ -123,9 +136,9 @@ export function noticeGroups(
     list.push(notice);
     byUnit.set(notice.placeId, list);
   }
-  const groups = unitsUnder(node).flatMap((id) => {
+  const groups = unitsUnder(nodes).flatMap((id) => {
     const list = byUnit.get(id);
-    const unit = findNode([node], id)?.place;
+    const unit = findNode(nodes, id)?.place;
     if (!list || !unit) return [];
     const sorted = list
       .map((notice, index) => ({ notice, index }))

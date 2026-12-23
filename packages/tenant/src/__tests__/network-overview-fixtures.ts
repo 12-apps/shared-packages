@@ -48,6 +48,12 @@ export const PLACES: readonly TenantNetworkTreePlace[] = [
   place('hollow', 'net', 'group', 'Hollow'),
 ];
 
+/** A grant at two groups: north (with north-a) and south, no network above them. */
+export const TWO_TOPS: readonly TenantNetworkTreePlace[] = PLACES.filter((each) => ['north', 'north-a', 'u1', 'u2', 'south', 'u3'].includes(each.id));
+
+/** A grant at two units only: Alpha and Gamma, with no group or network above them. */
+export const UNITS_ONLY: readonly TenantNetworkTreePlace[] = PLACES.filter((each) => each.id === 'u1' || each.id === 'u3');
+
 export const VALUES: TenantOverviewValues = {
   u1: { sales: 100, waiting: 2, up: 1 },
   u2: { sales: 50, waiting: 1, up: 1 },

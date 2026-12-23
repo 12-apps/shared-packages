@@ -1341,7 +1341,7 @@ const { NetworkOverview } = createWebTenantOverview({
 
 <NetworkOverview
   read={{ state: 'ready', places, values, notices }} // or { state: 'loading' } / { state: 'failed', onRetry? }
-  placeId={openId}          // a network or group; absent or unknown: the first top
+  placeId={openId}          // a network or group; absent or unknown: the one top, or every top
   onOpenPlace={(id) => …}   // a group's name, a path step
   onOpenUnit={(id) => …}    // a unit's name
   onSeeNotice={(notice) => …}
@@ -1354,9 +1354,14 @@ const { NetworkOverview } = createWebTenantOverview({
   number counts 0, and a unit with none shows `copy.noFigure`). `format(total,
   units)` gets the sum and how many units it covers, so "11 of 12" is yours.
   A figure with a `column` is also a column of the table.
-- **The table.** At the network the first column is `copy.placesColumn`, at a
-  group the group's name. The first group directly under the open place starts
-  open; each group has a toggle (`copy.toggle(name)`, `aria-expanded`) and its
+- **What opens.** `placeId` when it is a network or group in the places;
+  else the one top. A caller with several tops (a grant at two groups) or
+  units only at the top sees every top, as the network screen's tree draws
+  them: each top a row, the figures and notices summed over all of them,
+  `copy.title` and no path. Opening one of several tops reads as a group.
+- **The table.** At the network (or every top) the first column is
+  `copy.placesColumn`, at a group the group's name. The first group among
+  the table's rows starts open; each group has a toggle (`copy.toggle(name)`, `aria-expanded`) and its
   unit count (`copy.unitCount(n)`, hidden below 720px).
 - **The title.** `copy.title` at the network; at a group its name, and under
   it the path from the top (`copy.pathLabel`), every step but the last a link
