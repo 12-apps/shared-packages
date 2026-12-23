@@ -94,9 +94,10 @@ describe('Card (native)', () => {
     expect(shadows(glass)[0]).toMatchObject({ offsetY: 8, blurRadius: 32, color: 'rgba(0, 0, 0, 0.1)' });
 
     const gradient = cardSurface(theme, 'gradient', false).surface;
-    // The typed seed, moved only as far as the ink on it needs (FUT-8028).
-    expect(gradient.backgroundColor).toBe(cardGradient(theme, [theme.palette.primary], false).rest[0]);
-    expect(cardInk(theme, 'gradient')).toBe(theme.palette.primary.contrastText);
+    // The seed as typed, under the ink that reads on it (FUT-8028).
+    const calculated = cardGradient(theme, [theme.palette.primary], false);
+    expect(gradient.backgroundColor).toBe(calculated.rest[0]);
+    expect(cardInk(theme, 'gradient')).toBe(calculated.ink);
 
     const section = cardSurface(theme, 'section', false).surface;
     expect(section.backgroundColor).toBe('rgba(0, 0, 0, 0.02)');

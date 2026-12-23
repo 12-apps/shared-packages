@@ -3,6 +3,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import { forwardRef, useId, useMemo } from 'react';
 
 import { Icon } from '../../../icons';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 import { useAsyncSwitch } from './SettingCard.hooks';
 import { partTestId } from './SettingCard.parts';
@@ -38,35 +39,37 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
   const context = useMemo(() => ({ inactive: !active }), [active]);
 
   return (
-    <Box
-      component="section"
-      ref={ref}
-      aria-labelledby={ids.titleId}
-      aria-busy={state.saving || undefined}
-      data-active={active}
-      data-testid={dataTestId}
-      className={className}
-      sx={withCallerSx((t) => surfaceStyles(t, false), sx)}
-    >
-      <SettingSwitchBlock {...props} disabled={disabled} ids={ids} state={state} />
-      {!active && (
-        <Box component="p" id={hintId} sx={hintStyles(theme)} data-testid={partTestId(dataTestId, 'hint')}>
-          <Icon name="InfoOutlined" size="xs" />
-          <span>{inactiveHint}</span>
-        </Box>
-      )}
+    <OnPageTheme>
       <Box
-        role="group"
+        component="section"
+        ref={ref}
         aria-labelledby={ids.titleId}
-        aria-describedby={active ? undefined : hintId}
-        aria-disabled={active ? undefined : true}
-        inert={!active}
-        sx={dependentsStyles(theme, active)}
-        data-testid={partTestId(dataTestId, 'dependents')}
+        aria-busy={state.saving || undefined}
+        data-active={active}
+        data-testid={dataTestId}
+        className={className}
+        sx={withCallerSx((t) => surfaceStyles(t, false), sx)}
       >
-        <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
+        <SettingSwitchBlock {...props} disabled={disabled} ids={ids} state={state} />
+        {!active && (
+          <Box component="p" id={hintId} sx={hintStyles(theme)} data-testid={partTestId(dataTestId, 'hint')}>
+            <Icon name="InfoOutlined" size="xs" />
+            <span>{inactiveHint}</span>
+          </Box>
+        )}
+        <Box
+          role="group"
+          aria-labelledby={ids.titleId}
+          aria-describedby={active ? undefined : hintId}
+          aria-disabled={active ? undefined : true}
+          inert={!active}
+          sx={dependentsStyles(theme, active)}
+          data-testid={partTestId(dataTestId, 'dependents')}
+        >
+          <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
+        </Box>
       </Box>
-    </Box>
+    </OnPageTheme>
   );
 });
 

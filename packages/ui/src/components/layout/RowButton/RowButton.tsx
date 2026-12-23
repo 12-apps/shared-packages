@@ -4,10 +4,12 @@ import React from 'react';
 
 import type { RowButtonProps } from './RowButton.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { focusRingSx, layoutToSx } from '../Box/Box';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { paintsPaper } from '../Box/box-paper';
 
 /**
  * What a `<button>` brings that a row must not show: its border, padding,
@@ -60,18 +62,20 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
   const { layout } = splitBoxProps(boxProps);
   const resolved = layoutToSx(resolveBoxLayout(layout, uiTheme), muiTheme);
   return (
-    <MuiBox
-      component="button"
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      aria-current={current ? 'true' : undefined}
-      aria-pressed={pressed}
-      data-testid={resolveTestId(layout)}
-      sx={[RESETS, resolved, ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
-    >
-      {children}
-    </MuiBox>
+    <OnPageTheme paper={paintsPaper(layout)}>
+      <MuiBox
+        component="button"
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        aria-current={current ? 'true' : undefined}
+        aria-pressed={pressed}
+        data-testid={resolveTestId(layout)}
+        sx={[RESETS, resolved, ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
+      >
+        {children}
+      </MuiBox>
+    </OnPageTheme>
   );
 };

@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box/index.js';
 import { forwardRef, useRef } from 'react';
 
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useAsyncSwitch } from './SettingCard.hooks';
 import { flatStyles, rowTapStyles, surfaceStyles, withCallerSx } from './SettingCard.styles';
 import type { SettingToggleProps } from './SettingCard.types';
@@ -38,26 +39,28 @@ export const SettingToggle = forwardRef<HTMLElement, SettingToggleProps>(functio
   const tap = useRowTap({ inactive, inputRef, flip: () => void state.flip(!state.shown) });
 
   return (
-    <Box
-      component={card ? 'section' : 'div'}
-      ref={ref}
-      aria-labelledby={ids.titleId}
-      aria-busy={state.saving || undefined}
-      data-variant={variant}
-      data-testid={dataTestId}
-      className={className}
-      onMouseDown={tap.onMouseDown}
-      onClick={tap.onClick}
-      sx={withCallerSx(
-        (theme) => ({
-          ...(card ? surfaceStyles(theme, false) : flatStyles(theme)),
-          ...rowTapStyles(!inactive && !state.saving),
-        }),
-        sx,
-      )}
-    >
-      <SettingSwitchBlock {...props} disabled={inactive} ids={ids} state={state} inputRef={inputRef} />
-    </Box>
+    <OnPageTheme paper={card}>
+      <Box
+        component={card ? 'section' : 'div'}
+        ref={ref}
+        aria-labelledby={ids.titleId}
+        aria-busy={state.saving || undefined}
+        data-variant={variant}
+        data-testid={dataTestId}
+        className={className}
+        onMouseDown={tap.onMouseDown}
+        onClick={tap.onClick}
+        sx={withCallerSx(
+          (theme) => ({
+            ...(card ? surfaceStyles(theme, false) : flatStyles(theme)),
+            ...rowTapStyles(!inactive && !state.saving),
+          }),
+          sx,
+        )}
+      >
+        <SettingSwitchBlock {...props} disabled={inactive} ids={ids} state={state} inputRef={inputRef} />
+      </Box>
+    </OnPageTheme>
   );
 });
 

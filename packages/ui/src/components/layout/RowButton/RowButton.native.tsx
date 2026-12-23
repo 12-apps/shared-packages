@@ -4,9 +4,11 @@ import { type ViewStyle } from 'react-native';
 import type { RowButtonProps } from './RowButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { paintsPaper } from '../Box/box-paper';
 import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -24,23 +26,25 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
   return (
-    <OptionPressable
-      copy={children}
-      role="button"
-      aria-label={label}
-      // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
-      // announces the toggle's state, and the current row, from `aria-selected` (accessibilityState.selected).
-      aria-pressed={pressed}
-      aria-selected={current ? true : pressed}
-      aria-disabled={disabled ? true : undefined}
-      disabled={disabled}
-      onPress={onClick}
-      testID={resolveTestId(layout)}
-      style={({ pressed: down }) => [resolved as ViewStyle, rowPressWash(theme, down, disabled, plain)]}
-    >
-      {/* What a row holds is its content, never an option of its own. */}
-      <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>
-    </OptionPressable>
+    <OnPageTheme paper={paintsPaper(layout)}>
+      <OptionPressable
+        copy={children}
+        role="button"
+        aria-label={label}
+        // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
+        // announces the toggle's state, and the current row, from `aria-selected` (accessibilityState.selected).
+        aria-pressed={pressed}
+        aria-selected={current ? true : pressed}
+        aria-disabled={disabled ? true : undefined}
+        disabled={disabled}
+        onPress={onClick}
+        testID={resolveTestId(layout)}
+        style={({ pressed: down }) => [resolved as ViewStyle, rowPressWash(theme, down, disabled, plain)]}
+      >
+        {/* What a row holds is its content, never an option of its own. */}
+        <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>
+      </OptionPressable>
+    </OnPageTheme>
   );
 };
 

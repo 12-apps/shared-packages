@@ -3,6 +3,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef, useId } from 'react';
 
 import { Icon } from '../../../icons';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { Button } from '../../form/Button';
 import { heldButtonStyle } from '../../form/Button/Button.held';
 import { FormHoldScope, useFormHoldRoot } from '../../form/FormHold/FormHold';
@@ -162,67 +163,69 @@ export const SettingCard = forwardRef<HTMLElement, SettingCardProps>(function Se
   const clamp = useSummaryInfo({ summary, titleAction: props.titleAction, show: !open, label: copy.moreInfo ?? title, dataTestId });
 
   return (
-    <Box
-      component="section"
-      ref={ref}
-      aria-labelledby={titleId}
-      aria-busy={card.saving || undefined}
-      data-state={open ? 'open' : 'closed'}
-      {...{ [SETTING_CARD_OPEN_ATTR]: open ? '' : undefined }}
-      data-testid={dataTestId}
-      className={className}
-      sx={withCallerSx((theme) => surfaceStyles(theme, open), sx)}
-    >
-      <SettingHeader
-        titleId={titleId}
-        title={title}
-        headingLevel={headingLevel}
-        icon={icon}
-        titleAction={props.titleAction}
-        status={status}
-        info={clamp.info}
-        trailing={
-          open ? null : (
-            <EditTrigger
-              triggerRef={card.editRef}
-              id={`${baseId}-edit`}
-              titleId={titleId}
-              label={copy.edit}
-              disabled={card.disabled}
-              onOpen={card.openCard}
-              dataTestId={dataTestId}
-            />
-          )
-        }
-        dataTestId={dataTestId}
-      />
-      {open ? (
-        <OpenBody
-          bodyRef={card.bodyRef}
+    <OnPageTheme>
+      <Box
+        component="section"
+        ref={ref}
+        aria-labelledby={titleId}
+        aria-busy={card.saving || undefined}
+        data-state={open ? 'open' : 'closed'}
+        {...{ [SETTING_CARD_OPEN_ATTR]: open ? '' : undefined }}
+        data-testid={dataTestId}
+        className={className}
+        sx={withCallerSx((theme) => surfaceStyles(theme, open), sx)}
+      >
+        <SettingHeader
           titleId={titleId}
-          errorId={`${baseId}-error`}
-          copy={copy}
-          learnMore={learnMore}
-          saving={card.saving}
-          error={card.error}
-          saveDisabled={card.saveDisabled}
-          onSave={card.save}
-          onCancel={card.cancel}
+          title={title}
+          headingLevel={headingLevel}
+          icon={icon}
+          titleAction={props.titleAction}
+          status={status}
+          info={clamp.info}
+          trailing={
+            open ? null : (
+              <EditTrigger
+                triggerRef={card.editRef}
+                id={`${baseId}-edit`}
+                titleId={titleId}
+                label={copy.edit}
+                disabled={card.disabled}
+                onOpen={card.openCard}
+                dataTestId={dataTestId}
+              />
+            )
+          }
           dataTestId={dataTestId}
-        >
-          {children}
-        </OpenBody>
-      ) : (
-        <>
-          {summary != null && (
-            <Box ref={clamp.ref} sx={clamp.sx} data-testid={partTestId(dataTestId, 'summary')}>
-              {summary}
-            </Box>
-          )}
-          {props.closedPreview}
-        </>
-      )}
-    </Box>
+        />
+        {open ? (
+          <OpenBody
+            bodyRef={card.bodyRef}
+            titleId={titleId}
+            errorId={`${baseId}-error`}
+            copy={copy}
+            learnMore={learnMore}
+            saving={card.saving}
+            error={card.error}
+            saveDisabled={card.saveDisabled}
+            onSave={card.save}
+            onCancel={card.cancel}
+            dataTestId={dataTestId}
+          >
+            {children}
+          </OpenBody>
+        ) : (
+          <>
+            {summary != null && (
+              <Box ref={clamp.ref} sx={clamp.sx} data-testid={partTestId(dataTestId, 'summary')}>
+                {summary}
+              </Box>
+            )}
+            {props.closedPreview}
+          </>
+        )}
+      </Box>
+    </OnPageTheme>
   );
 });
 

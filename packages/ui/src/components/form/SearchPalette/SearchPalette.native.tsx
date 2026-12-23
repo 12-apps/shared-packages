@@ -6,6 +6,7 @@ import { FilterChips, PaletteBody, PaletteInput } from './SearchPalette.parts.na
 import { PALETTE_TEST_ID, usePaletteState } from './SearchPalette.state';
 import type { SearchPaletteProps } from './SearchPalette.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -25,11 +26,13 @@ export function SearchPalette<T>(props: SearchPaletteProps<T>): React.JSX.Elemen
   const theme = useUiTheme();
   const state = usePaletteState(props);
   return (
-    <View testID={resolveTestId(props, PALETTE_TEST_ID)} style={[cardStyle(theme), props.style]}>
-      <PaletteInput props={props} state={state} />
-      <FilterChips props={props} />
-      <PaletteBody props={props} state={state} />
-    </View>
+    <OnPageTheme>
+      <View testID={resolveTestId(props, PALETTE_TEST_ID)} style={[cardStyle(theme), props.style]}>
+        <PaletteInput props={props} state={state} />
+        <FilterChips props={props} />
+        <PaletteBody props={props} state={state} />
+      </View>
+    </OnPageTheme>
   );
 }
 

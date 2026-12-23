@@ -10,6 +10,7 @@ import { SettingGroupContext } from './SettingGroup.context';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -33,25 +34,27 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const testId = resolveTestId(props);
 
   return (
-    <View ref={ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), style]}>
-      <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
-      {active ? null : (
-        <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
-          <Icon name="InfoOutlined" size="xs" color={theme.palette.text.secondary} style={hintGlyphLook} />
-          <RNText style={hintTextLook(theme)}>{inactiveHint}</RNText>
-        </View>
-      )}
-      <Box
-        role="group"
-        aria-labelledby={titleId}
-        aria-hidden={!active}
-        inert={!active}
-        testID={partTestId(testId, 'dependents')}
-        style={dependentsLook(theme, active)}
-      >
-        <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
-      </Box>
-    </View>
+    <OnPageTheme>
+      <View ref={ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), style]}>
+        <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
+        {active ? null : (
+          <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
+            <Icon name="InfoOutlined" size="xs" color={theme.palette.text.secondary} style={hintGlyphLook} />
+            <RNText style={hintTextLook(theme)}>{inactiveHint}</RNText>
+          </View>
+        )}
+        <Box
+          role="group"
+          aria-labelledby={titleId}
+          aria-hidden={!active}
+          inert={!active}
+          testID={partTestId(testId, 'dependents')}
+          style={dependentsLook(theme, active)}
+        >
+          <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
+        </Box>
+      </View>
+    </OnPageTheme>
   );
 });
 

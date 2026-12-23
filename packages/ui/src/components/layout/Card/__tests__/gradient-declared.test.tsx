@@ -13,6 +13,8 @@ import { Toggle } from '../../../form/Toggle';
 import { Modal } from '../../../feedback/Modal';
 import { Text } from '../../../typography/Text';
 import { Box } from '../../Box';
+import { Panel } from '../../Panel';
+import { RowButton } from '../../RowButton';
 import { Card } from '../Card';
 import { cardGradient } from '../Card.gradient';
 import { cardInk, cardSurface } from '../Card.look.native';
@@ -51,6 +53,20 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     const native = cardSurface(ui, 'gradient', true);
     const { ink, rest, hover } = cardGradient(ui, [ui.palette.primary], true);
     expect([native.surface.backgroundColor, native.hover.backgroundColor, cardInk(ui, 'gradient', true)]).toEqual([rest[0], hover[0], ink]);
+  });
+
+  it.each([['light', '#6366F1', '#8B5CF6'], ['dark', '#818CF8', '#A78BFA']] as const)('the %s stock stops stay as typed under a dark ink, which the hover keeps', (mode, primary, secondary) => {
+    const ui = createUiTheme({ mode });
+    const { ink, rest, hover } = cardGradient(ui, [ui.palette.primary, ui.palette.secondary], true);
+    expect(rest.map((stop) => stop.toUpperCase())).toEqual([primary, secondary]);
+    expect(exactSeen(ink, '#ffffff')).toBeGreaterThan(exactSeen(ink, '#000000'));
+    for (const [i, stop] of hover.entries()) expect(exactSeen(ink, stop)).toBeGreaterThan(exactSeen(ink, rest[i] ?? stop));
+  });
+
+  it('keeps the ink the host stated where it reads on every stop', () => {
+    const role = (main: string) => ({ main, contrastText: '#FFF7ED' });
+    const ui = createUiTheme();
+    expect(cardGradient(ui, [role('#1565C0'), role('#4C1D95')], false).ink).toBe('#FFF7ED');
   });
 
   it('paints a stop as typed where the ink already reads on it', () => {
@@ -139,6 +155,8 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
           <Probe at="gradient" />
           <Card><Probe at="card" /><Card variant="gradient"><Probe at="again" /></Card></Card>
           <Box bg="paper"><Probe at="paper" /></Box>
+          <Panel title="p"><Probe at="panel" /></Panel>
+          <RowButton aria-label="a" onClick={() => undefined} bg="paper"><Probe at="row" /></RowButton>
           <Box><Probe at="clear" /></Box>
           <Modal open onClose={() => undefined}><Probe at="modal" /></Modal>
         </Card>
@@ -147,6 +165,6 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     expect(seen.gradient?.length).toBeGreaterThan(0);
     expect(seen.again).toEqual(seen.gradient);
     expect(seen.clear).toEqual(seen.gradient);
-    expect([seen.card, seen.modal, seen.paper]).toEqual([undefined, undefined, undefined]);
+    for (const at of ['card', 'modal', 'paper', 'panel', 'row']) expect(seen[at], at).toBeUndefined();
   });
 });

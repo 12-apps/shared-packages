@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { Card } from './Card.native';
 import { Box } from '../Box/Box.native';
+import { BoxButton } from '../BoxButton/BoxButton.native';
+import { Panel } from '../Panel/Panel.native';
+import { RowButton } from '../RowButton/RowButton.native';
+import { Screen } from '../Screen/Screen.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { exactSeen } from '../../../tokens/__tests__/measure';
@@ -36,6 +40,12 @@ function themesInside(theme: UiTheme): Record<string, UiTheme> {
         <Card><Probe at="card" /></Card>
         <Box bg="paper"><Probe at="paper" /></Box>
         <Box><Probe at="clear" /></Box>
+        <Panel title="p"><Probe at="panel" /></Panel>
+        <Screen bg="default"><Probe at="screen" /></Screen>
+        <BoxButton bg="paper"><Probe at="boxButton" /></BoxButton>
+        <BoxButton><Probe at="clearButton" /></BoxButton>
+        <RowButton aria-label="a" onClick={() => undefined} bg="paper"><Probe at="row" /></RowButton>
+        <RowButton aria-label="b" onClick={() => undefined}><Probe at="clearRow" /></RowButton>
         <Modal open onClose={() => undefined}><Probe at="modal" /></Modal>
       </Card>
     </UiThemeContext.Provider>,
@@ -74,10 +84,10 @@ describe('native gradient Card (FUT-8028)', () => {
     expect(themesInside(page).gradient?.palette).toBe(page.palette);
   });
 
-  it('gives a plain Card and a dialog inside it the theme of the page', () => {
+  it('gives what paints its own paper the theme of the page, and what paints none the stops', () => {
     const page = createUiTheme();
     const seen = themesInside(page);
-    expect([seen.card, seen.modal, seen.paper]).toEqual([page, page, page]);
-    expect(seen.clear?.grounds).toEqual(seen.gradient?.grounds);
+    for (const at of ['card', 'modal', 'paper', 'panel', 'screen', 'boxButton', 'row']) expect(seen[at], at).toEqual(page);
+    for (const at of ['clear', 'clearButton', 'clearRow']) expect(seen[at]?.grounds, at).toEqual(seen.gradient?.grounds);
   });
 });

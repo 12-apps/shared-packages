@@ -6,6 +6,7 @@ import { targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { Text } from '../../typography/Text';
@@ -73,30 +74,32 @@ export const TargetCard = React.forwardRef<HTMLButtonElement, TargetCardProps>((
   // Already CSS (the corner in px), so the button's cover can take the card's own.
   const cardSx = layoutToSx(resolved, muiTheme);
   return (
-    <MuiBox
-      component={as}
-      data-testid={resolveTestId(layout)}
-      sx={[CORNER_SX, cardSx, ...surfaceSx(own, muiTheme), STATES] as SxProps<Theme>}
-    >
-      {icon ? (
-        <MuiBox aria-hidden sx={{ display: 'flex', flexDirection: 'column' }}>
-          {icon}
-        </MuiBox>
-      ) : null}
-      <Text variant="body" size="lg" weight="semibold" as={headingLevel} wrapAnywhere>
-        <MuiBox
-          component="button"
-          type="button"
-          ref={ref}
-          onClick={onClick}
-          data-testid={childTestId(layout, 'open', 'target-card')}
-          sx={buttonSx(cardSx.borderRadius ?? CORNER_SX.borderRadius)}
-        >
-          {heading}
-        </MuiBox>
-      </Text>
-      {children}
-    </MuiBox>
+    <OnPageTheme>
+      <MuiBox
+        component={as}
+        data-testid={resolveTestId(layout)}
+        sx={[CORNER_SX, cardSx, ...surfaceSx(own, muiTheme), STATES] as SxProps<Theme>}
+      >
+        {icon ? (
+          <MuiBox aria-hidden sx={{ display: 'flex', flexDirection: 'column' }}>
+            {icon}
+          </MuiBox>
+        ) : null}
+        <Text variant="body" size="lg" weight="semibold" as={headingLevel} wrapAnywhere>
+          <MuiBox
+            component="button"
+            type="button"
+            ref={ref}
+            onClick={onClick}
+            data-testid={childTestId(layout, 'open', 'target-card')}
+            sx={buttonSx(cardSx.borderRadius ?? CORNER_SX.borderRadius)}
+          >
+            {heading}
+          </MuiBox>
+        </Text>
+        {children}
+      </MuiBox>
+    </OnPageTheme>
   );
 });
 

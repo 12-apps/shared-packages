@@ -29,6 +29,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -165,19 +166,21 @@ interface ContentProps {
 function AlertContent({ title, description, children, ink, testId }: ContentProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <View style={messageSlotStyle(theme)}>
-      {title ? (
-        <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, ink, Boolean(description))}>
-          {title}
-        </RNText>
-      ) : null}
-      {description ? (
-        <RNText testID={testIdFor(testId, 'message')} style={descriptionStyle(theme, ink)}>
-          {description}
-        </RNText>
-      ) : null}
-      {renderTextChildren(children, messageTextStyle(theme, ink))}
-    </View>
+    <OnPageTheme>
+      <View style={messageSlotStyle(theme)}>
+        {title ? (
+          <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, ink, Boolean(description))}>
+            {title}
+          </RNText>
+        ) : null}
+        {description ? (
+          <RNText testID={testIdFor(testId, 'message')} style={descriptionStyle(theme, ink)}>
+            {description}
+          </RNText>
+        ) : null}
+        {renderTextChildren(children, messageTextStyle(theme, ink))}
+      </View>
+    </OnPageTheme>
   );
 }
 

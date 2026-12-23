@@ -5,6 +5,7 @@ import type { BoxLinkProps, BoxLinkRouteProps } from './BoxLink.types.native';
 import { useRouteLink } from './useRouteLink';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { isRouterClick } from '../../navigation/Link/Link.helpers';
 import { isBoxFlex } from '../Box/box-layout';
@@ -30,7 +31,7 @@ function anchorProps(href: string | undefined, target: string | undefined, rel: 
 
 /** The pressable both kinds of link draw. */
 function PressableLink({ children, style: own, target, rel, underline, address, go, linkRef, ...props }: PressableLinkProps): React.JSX.Element {
-  const { style, rest, common, inert } = useFixedElement(props);
+  const { style, rest, common, inert, paper } = useFixedElement(props);
   const { onClick, onPress, ...others } = rest;
   const { text } = useUiTheme().palette;
   const press = (event: GestureResponderEvent): void => {
@@ -39,18 +40,20 @@ function PressableLink({ children, style: own, target, rel, underline, address, 
     go?.(event);
   };
   return (
-    <Pressable
-      ref={linkRef}
-      role="link"
-      {...common}
-      {...deviceProps(others)}
-      {...anchorProps(inert ? undefined : address, target, rel)}
-      disabled={inert}
-      onPress={go === undefined ? undefined : press}
-      style={[style, own]}
-    >
-      {renderTextChildren(children, { color: text.primary, textDecorationLine: underline === 'always' ? 'underline' : 'none' })}
-    </Pressable>
+    <OnPageTheme paper={paper}>
+      <Pressable
+        ref={linkRef}
+        role="link"
+        {...common}
+        {...deviceProps(others)}
+        {...anchorProps(inert ? undefined : address, target, rel)}
+        disabled={inert}
+        onPress={go === undefined ? undefined : press}
+        style={[style, own]}
+      >
+        {renderTextChildren(children, { color: text.primary, textDecorationLine: underline === 'always' ? 'underline' : 'none' })}
+      </Pressable>
+    </OnPageTheme>
   );
 }
 

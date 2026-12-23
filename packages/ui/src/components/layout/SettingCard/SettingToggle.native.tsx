@@ -8,6 +8,7 @@ import type { SettingToggleProps } from './SettingCard.types.native';
 import { useSettingGroup } from './SettingGroup.context';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -30,14 +31,16 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   const testId = resolveTestId(props);
 
   return (
-    <Pressable
-      ref={ref}
-      {...target.props}
-      testID={testId}
-      style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), target.look, style]}
-    >
-      <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
-    </Pressable>
+    <OnPageTheme paper={variant === 'card'}>
+      <Pressable
+        ref={ref}
+        {...target.props}
+        testID={testId}
+        style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), target.look, style]}
+      >
+        <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
+      </Pressable>
+    </OnPageTheme>
   );
 });
 

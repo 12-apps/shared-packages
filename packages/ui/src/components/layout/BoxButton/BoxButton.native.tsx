@@ -4,6 +4,7 @@ import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 import type { BoxButtonProps } from './BoxButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
@@ -25,7 +26,7 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
  * colour, so bare text takes the theme's, not React Native's fixed black.
  */
 export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, ...props }, ref) => {
-  const { style, rest, common, inert } = useFixedElement(props);
+  const { style, rest, common, inert, paper } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
   const submit = React.useContext(FormSubmitContext);
   const { text } = useUiTheme().palette;
@@ -37,19 +38,21 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
   };
   const off = disabled === true || inert;
   return (
-    <Pressable
-      ref={ref}
-      {...roleProps({ role, accessibilityRole })}
-      {...common}
-      {...(selected === undefined ? {} : { 'aria-selected': selected })}
-      {...(off ? { 'aria-disabled': true } : {})}
-      {...deviceProps({ 'aria-pressed': pressed, ...others })}
-      disabled={off}
-      onPress={press}
-      style={[style, own]}
-    >
-      {renderTextChildren(children, { color: text.primary })}
-    </Pressable>
+    <OnPageTheme paper={paper}>
+      <Pressable
+        ref={ref}
+        {...roleProps({ role, accessibilityRole })}
+        {...common}
+        {...(selected === undefined ? {} : { 'aria-selected': selected })}
+        {...(off ? { 'aria-disabled': true } : {})}
+        {...deviceProps({ 'aria-pressed': pressed, ...others })}
+        disabled={off}
+        onPress={press}
+        style={[style, own]}
+      >
+        {renderTextChildren(children, { color: text.primary })}
+      </Pressable>
+    </OnPageTheme>
   );
 });
 
