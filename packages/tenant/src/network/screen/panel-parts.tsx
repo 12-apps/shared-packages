@@ -121,16 +121,18 @@ export function useOneAtATime(): [boolean, (run: () => Promise<void>) => Promise
 
 interface NameFieldProps {
   readonly label: string;
+  readonly placeholder?: string;
   readonly value: string;
   readonly error?: string;
   readonly onChange: (value: string) => void;
   readonly inputRef: React.RefObject<HTMLInputElement | null>;
 }
 
-export function NameField({ label, value, error, onChange, inputRef }: NameFieldProps): JSX.Element {
+export function NameField({ label, placeholder, value, error, onChange, inputRef }: NameFieldProps): JSX.Element {
   return (
     <Input
       label={label}
+      placeholder={placeholder}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       error={error !== undefined}
@@ -172,7 +174,7 @@ export function ParentField({ copy, choices, value, error, onChange }: ParentFie
 /** What a panel hands back when its write went through. */
 export type TenantNetworkPanelResult =
   | { readonly kind: 'created'; readonly place: TenantNetworkTreePlace }
-  | { readonly kind: 'patched'; readonly id: string; readonly patch: { name?: string; parentId?: string } }
+  | { readonly kind: 'patched'; readonly id: string; readonly patch: { name?: string; code?: string | null; parentId?: string } }
   /** `parentId`: where the deleted group sat, so focus lands on what is left there. */
   | { readonly kind: 'deleted'; readonly ids: readonly string[]; readonly parentId: string | null };
 
