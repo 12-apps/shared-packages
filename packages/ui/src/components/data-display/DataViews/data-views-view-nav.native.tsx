@@ -20,14 +20,12 @@ import KeyboardArrowDownRounded from "../../../icons/glyphs/KeyboardArrowDownRou
 import KeyboardArrowUpRounded from "../../../icons/glyphs/KeyboardArrowUpRounded";
 import MoreVertRounded from "../../../icons/glyphs/MoreVertRounded";
 import PushPinOutlined from "../../../icons/glyphs/PushPinOutlined";
-import RestartAltRounded from "../../../icons/glyphs/RestartAltRounded";
-import SaveOutlined from "../../../icons/glyphs/SaveOutlined";
 import StarOutlineRounded from "../../../icons/glyphs/StarOutlineRounded";
 import StarOutlined from "../../../icons/glyphs/StarOutlined";
 import type { IconGlyph } from "../../../icons/Icon.types";
 import type { InlineLevel } from "../../../platform/inline-level";
-import { Button } from "../../form/Button/index.native";
 import { Box } from "../../layout/Box/Box.native";
+import { MENU_ITEM_MIN_HEIGHT } from "../../navigation/DropdownMenu/DropdownMenu.metrics";
 import { Text } from "../../typography/Text/Text.native";
 
 /** A full-width pressable row of the views body. */
@@ -52,7 +50,7 @@ function Row({
           align="center"
           gap={1}
           px={1.25}
-          py={1}
+          minHeight={MENU_ITEM_MIN_HEIGHT.md}
           radius="md"
           {...(pressed
             ? danger
@@ -121,7 +119,14 @@ export function ViewsList({
               onPress={() => onOpenActions(view)}
             >
               {({ pressed }) => (
-                <Box p={1} radius="full" bg={pressed ? "hover" : "transparent"}>
+                <Box
+                  minWidth={MENU_ITEM_MIN_HEIGHT.md}
+                  minHeight={MENU_ITEM_MIN_HEIGHT.md}
+                  align="center"
+                  justify="center"
+                  radius="full"
+                  bg={pressed ? "hover" : "transparent"}
+                >
                   <Icon glyph={MoreVertRounded} size="sm" color="secondary" />
                 </Box>
               )}
@@ -310,7 +315,7 @@ export function ViewHeader({
                 align="center"
                 gap={0.75}
                 px={0.75}
-                py={0.25}
+                minHeight={MENU_ITEM_MIN_HEIGHT.md}
                 radius="md"
                 bg={pressed ? "hover" : open ? "selected" : "transparent"}
               >
@@ -328,72 +333,3 @@ export function ViewHeader({
   );
 }
 (ViewHeader as InlineLevel).inlineLevel = false;
-
-/** Redefinir / Salvar como nova / Atualizar, pinned below the tabs; saving closes the panel. */
-export function ViewFooter({
-  view,
-  onDone,
-  testIdPrefix,
-}: {
-  view: DisplayPanelView;
-  onDone: () => void;
-  testIdPrefix: string;
-}): React.JSX.Element {
-  const copy = useDataViewsCopy();
-  return (
-    <Box
-      direction="row"
-      align="center"
-      justify="between"
-      wrap
-      gap={1}
-      px={1.5}
-      py={1}
-      bordered="top"
-      borderColor="divider"
-      bg="hover"
-    >
-      <Button
-        variant="text"
-        size="sm"
-        color="neutral"
-        disabled={!view.dirty}
-        icon={<Icon glyph={RestartAltRounded} size="sm" color="inherit" />}
-        onClick={view.onReset}
-        dataTestId={`${testIdPrefix}-display-reset`}
-      >
-        {copy.nav.reset}
-      </Button>
-      <Box direction="row" align="center" gap={1} ml="auto">
-        {/* Only meaningful with a view APPLIED: on the main view "Salvar" already is "save as new". */}
-        {view.onUpdate ? (
-          <Button
-            variant="text"
-            size="sm"
-            color="neutral"
-            onClick={() => {
-              view.onSaveAs();
-              onDone();
-            }}
-            dataTestId={`${testIdPrefix}-display-save-as`}
-          >
-            {copy.nav.saveAs}
-          </Button>
-        ) : null}
-        <Button
-          size="sm"
-          disabled={!view.dirty}
-          icon={<Icon glyph={SaveOutlined} size="sm" color="inherit" />}
-          onClick={() => {
-            (view.onUpdate ?? view.onSaveAs)();
-            onDone();
-          }}
-          dataTestId={`${testIdPrefix}-display-save`}
-        >
-          {view.onUpdate ? copy.nav.update : copy.nav.save}
-        </Button>
-      </Box>
-    </Box>
-  );
-}
-(ViewFooter as InlineLevel).inlineLevel = false;

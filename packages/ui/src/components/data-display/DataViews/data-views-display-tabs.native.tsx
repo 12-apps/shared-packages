@@ -26,6 +26,7 @@ import { useBreakpointDown } from "../../../provider/use-breakpoint.native";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import type { SortFieldDefinition } from "../../layout/ContentToolbar/ContentToolbar.types";
 import { Box } from "../../layout/Box/Box.native";
+import { MENU_ITEM_MIN_HEIGHT } from "../../navigation/DropdownMenu/DropdownMenu.metrics";
 import { Text } from "../../typography/Text/Text.native";
 
 /**
@@ -132,7 +133,15 @@ function SortFieldRow({
       onPress={onPress}
     >
       {({ pressed }) => (
-        <Box direction="row" align="center" gap={1} px={1} py={0.75} radius="md" bg={pressed ? "hover" : "transparent"}>
+        <Box
+          direction="row"
+          align="center"
+          gap={1}
+          px={1}
+          minHeight={MENU_ITEM_MIN_HEIGHT.md}
+          radius="md"
+          bg={pressed ? "hover" : "transparent"}
+        >
           <Dot on={active} />
           <Box flex={1} minWidth={0}>
             <Text size={13} weight={active ? "semibold" : "normal"} color={active ? "primary" : "neutral"}>

@@ -89,21 +89,23 @@ function viewOf(extra: Partial<DisplayPanelView> = {}): DisplayPanelView {
   };
 }
 
-function Host({ children }: { children: React.ReactNode }): React.JSX.Element {
+function Host({ children, canUseBoard = false }: { children: React.ReactNode; canUseBoard?: boolean }): React.JSX.Element {
   return (
     <UiProvider>
       <DataViewsCopyProvider copy={copy}>
         <StorageProvider binding={memoryStorage()}>
-          <DataViewsLayoutProvider canUseCards>{children}</DataViewsLayoutProvider>
+          <DataViewsLayoutProvider canUseCards canUseBoard={canUseBoard}>
+            {children}
+          </DataViewsLayoutProvider>
         </StorageProvider>
       </DataViewsCopyProvider>
     </UiProvider>
   );
 }
 
-async function openPanel(c: DataViewsController<Row>, view?: DisplayPanelView): Promise<void> {
+async function openPanel(c: DataViewsController<Row>, view?: DisplayPanelView, canUseBoard = false): Promise<void> {
   render(
-    <Host>
+    <Host canUseBoard={canUseBoard}>
       <DataViewsDisplayPanel c={c} view={view} testIdPrefix="lista" />
     </Host>,
   );
@@ -184,6 +186,86 @@ describe("DataViewsDisplayPanel (native)", () => {
     expect(screen.getByTestId("lista-display-reset")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("lista-display-save")).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByTestId("lista-display-save")).toHaveTextContent(copy.nav.save);
+  });
+
+  it("saves as a new view from the footer and closes the panel", async () => {
+    const view = viewOf();
+    await openPanel(controller(), view);
+    fireEvent.click(screen.getByTestId("lista-display-save-as"));
+    expect(view.onSaveAs).toHaveBeenCalledTimes(1);
+    expect(view.onUpdate).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId("lista-display-panel")).toBeNull());
+  });
+
+  it("deletes a view and flips its default flag from its actions", async () => {
+    const view = viewOf({ nav: { ...viewOf().nav!, views: [saved("a"), saved("b", { isDefault: true })] } });
+    await openPanel(controller(), view);
+    fireEvent.click(screen.getByTestId("lista-display-view-toggle"));
+    fireEvent.click(screen.getByTestId("lista-view-a-menu"));
+    fireEvent.click(screen.getByTestId("lista-view-action-default"));
+    expect(view.nav?.onPatchView).toHaveBeenCalledWith(view.nav?.views[0], { isDefault: true });
+    fireEvent.click(screen.getByTestId("lista-view-actions-back"));
+    fireEvent.click(screen.getByTestId("lista-view-b-menu"));
+    fireEvent.click(screen.getByTestId("lista-view-action-default"));
+    expect(view.nav?.onPatchView).toHaveBeenCalledWith(view.nav?.views[1], { isDefault: false });
+    fireEvent.click(screen.getByTestId("lista-view-action-delete"));
+    expect(view.nav?.onDeleteView).toHaveBeenCalledWith(view.nav?.views[1]);
+  });
+
+  it("says how to save a view when there is none", async () => {
+    const view = viewOf({ nav: { ...viewOf().nav!, views: [], activeViewId: null } });
+    await openPanel(controller(), view);
+    fireEvent.click(screen.getByTestId("lista-display-view-toggle"));
+    expect(screen.getByTestId("lista-views-list")).toHaveTextContent(copy.nav.emptyHint);
+  });
+
+  it("keeps the hint out of a list that has views", async () => {
+    await openPanel(controller(), viewOf());
+    fireEvent.click(screen.getByTestId("lista-display-view-toggle"));
+    expect(screen.getByTestId("lista-view-b")).toBeTruthy();
+    expect(screen.getByTestId("lista-views-list")).not.toHaveTextContent(copy.nav.emptyHint);
+  });
+
+  it("says why there is no board only when this table cannot draw one", async () => {
+    await openPanel(controller());
+    fireEvent.click(screen.getByTestId("lista-display-tab-display"));
+    expect(screen.getByTestId("lista-display-panel")).toHaveTextContent(copy.display.boardUnavailable);
+  });
+
+  it("offers the board and drops the board line when the table can draw one", async () => {
+    await openPanel(controller(), undefined, true);
+    fireEvent.click(screen.getByTestId("lista-display-tab-display"));
+    expect(screen.getByTestId("lista-layout-board")).toBeTruthy();
+    expect(screen.getByTestId("lista-display-panel")).not.toHaveTextContent(copy.display.boardUnavailable);
+  });
+
+  it("replaces the density tiles with a line for the card grid below sm", async () => {
+    await openPanel(controller());
+    fireEvent.click(screen.getByTestId("lista-display-tab-display"));
+    expect(screen.getByTestId("lista-density-compact")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("lista-layout-cards"));
+    await waitFor(() =>
+      expect(screen.getByTestId("lista-display-panel")).toHaveTextContent(copy.display.densityUnavailableNarrow),
+    );
+    expect(screen.queryAllByTestId(/^lista-density-/)).toHaveLength(0);
+  });
+
+  describe("from sm up", () => {
+    beforeEach(() => layout.resizeWindow({ width: 1280, height: 800 }));
+
+    it("keeps the density tiles for the card grid from sm up", async () => {
+      await openPanel(controller());
+      fireEvent.click(screen.getByTestId("lista-display-tab-display"));
+      fireEvent.click(screen.getByTestId("lista-layout-cards"));
+      await waitFor(() => expect(screen.getByTestId("lista-layout-cards")).toHaveAttribute("aria-pressed", "true"));
+      expect(screen.getAllByTestId(/^lista-density-/)).toHaveLength(3);
+      expect(screen.getByTestId("lista-display-panel")).not.toHaveTextContent(copy.display.densityUnavailableNarrow);
+    });
+  });
+
+  it("follows its popover's width cap instead of drawing past a narrow window", async () => {
+    await openPanel(controller());
+    expect(getComputedStyle(screen.getByTestId("lista-display-panel")).maxWidth).toBe("100%");
   });
 
   it("marks the pieces it is built from as block-level", () => {

@@ -107,7 +107,8 @@ export { PinnedSlot, pinnedMarkOf, type PinnedMark, type PinnedSlotProps } from 
 export { stickyGridHeader, stickyToolbarProps } from "./data-views-sticky-head.native";
 export { stillNodeOf, useStillAnchor, type StillBox } from "./data-views-still-anchor.native";
 export { DataViewsDisplayPanel, type DataViewsDisplayPanelProps, type DisplayPanelView } from "./data-views-display-panel.native";
-export { ViewActions, ViewFooter, ViewHeader, ViewsList } from "./data-views-view-nav.native";
+export { ViewFooter } from "./data-views-view-footer.native";
+export { ViewActions, ViewHeader, ViewsList } from "./data-views-view-nav.native";
 export type { ViewNavHandlers } from "./data-views-display-panel.types";
 export { DisplayTab, Dot, SortTab, TabHeading, Tile } from "./data-views-display-tabs.native";
 export { ColumnsTab, type ColumnsTabProps } from "./data-views-columns-tab.native";
