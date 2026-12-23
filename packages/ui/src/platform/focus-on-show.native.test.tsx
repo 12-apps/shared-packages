@@ -25,7 +25,8 @@ describe('useFocusOnShow', () => {
     vi.restoreAllMocks();
   });
 
-  it('leaves the focus to autoFocus off Android', () => {
+  it('leaves the focus to autoFocus on iOS', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     const { focus, result } = mount();
     expect(result.current.autoFocus).toBe(true);
     result.current.onShow();
@@ -33,8 +34,15 @@ describe('useFocusOnShow', () => {
     expect(focus).not.toHaveBeenCalled();
   });
 
-  it('asks for no focus when none is wanted', () => {
-    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+  it('focuses the field as the modal is shown in a browser, never by autoFocus', () => {
+    const { focus, result } = mount();
+    expect(result.current.autoFocus).toBe(false);
+    result.current.onShow();
+    expect(focus).toHaveBeenCalledOnce();
+  });
+
+  it.each(['android', 'web'] as const)('asks for no focus when none is wanted on %s', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
     const { focus, result } = mount(false);
     expect(result.current.autoFocus).toBe(false);
     result.current.onShow();

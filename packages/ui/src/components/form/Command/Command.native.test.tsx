@@ -153,8 +153,31 @@ describe('Command on React Native: the field', () => {
   });
 
   it('leaves autoFocus out when told to', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     show({ autoFocus: false });
     expect(lastWith('testID', 'cmd-input')).toMatchObject({ autoFocus: false });
+  });
+
+  it('gives the focus back, once closed, to what had it at opening', async () => {
+    const page = (open: boolean) => (
+      <>
+        <button type="button">opener</button>
+        {element({ open })}
+      </>
+    );
+    const { rerender } = render(page(false));
+    const opener = screen.getByRole('button', { name: 'opener' });
+    moveFocusTo(opener);
+    rerender(page(true));
+    await waitFor(() => expect(field()).toHaveFocus());
+    rerender(page(false));
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  it('is focused by its own autoFocus on iOS', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    show();
+    expect(lastWith('testID', 'cmd-input')).toMatchObject({ autoFocus: true });
   });
 
   it('is focused after the window is shown on Android', async () => {
