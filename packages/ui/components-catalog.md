@@ -303,6 +303,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display tabular data
 **Use Cases**: Simple data tables, lists with columns, comparison tables
 **Features**: Sorting, row selection, responsive, customizable cells
+**Native**: part A in source (`Table.native.tsx`: layout, sort, selection, loading and empty); the `react-native` entry comes with FUT-7904
 **Location**: `src/components/data-display/Table`
 **Docs**: `src/components/data-display/Table/Table.md`
 
@@ -987,7 +988,7 @@ Device capabilities a screen draws, with one implementation per platform.
 ### HtmlFrame
 **Purpose**: One whole HTML document, shown and nothing more (web AND React Native)
 **Use Cases**: Previewing the e-mail a template will send or a page about to be printed, instead of an `<iframe srcDoc>` in the screen. Not for a page at an address, nor a video (`VideoEmbed`)
-**Features**: `html`, `title` (the accessible name), `width` (default `100%`) and `height` in px or a percentage; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground (unless the document goes dark itself) and no border in both themes. Native: `react-native-webview` (optional peer)
+**Features**: `html`, `title` (the accessible name), `width` (default `100%`), `maxWidth` (none by default; `100%` keeps a fixed width inside a narrower parent) and `height` in px or a percentage, `px(N)` for a px that does not grow with the text size; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground (unless the document goes dark itself) and no border in both themes. Native: `react-native-webview` (optional peer)
 **Native**: yes
 **Location**: `src/components/media/HtmlFrame`
 **Docs**: `src/components/media/HtmlFrame/HtmlFrame.md`
