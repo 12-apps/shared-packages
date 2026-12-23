@@ -118,15 +118,18 @@ describe.each(['light', 'dark'] as const)('muted text on every wash at a declare
   });
 });
 
+/** The stock roles move at a declared 7; a role the host seeds in a hue that takes no label moves at 4.5 too. */
 describe.each([
-  ['a stock danger at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } })],
-  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } })],
-] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, theme) => {
-  it('danger', () => {
-    const { main, declared } = theme.palette.danger;
+  ['stock at 7, light', createUiTheme({ mode: 'light', contrast: { text: 7 } }), ['success', 'warning', 'danger', 'info']],
+  ['stock at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } }), ['danger']],
+  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } }), ['danger']],
+] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, theme, roles) => {
+  it.each([...roles])('%s', (role) => {
+    const { main, declared } = theme.palette[role];
     const typed = String(declared?.main);
     expect(rgbaValues(main)).not.toEqual(rgbaValues(typed));
-    expect(semanticSurface(theme, alertPalette(theme, 'danger')).backgroundColor).toBe(theme.mode === 'dark' ? darken(typed, 0.8) : lighten(typed, 0.9));
-    expect(bannerSurface(theme, 'critical', false).backgroundColor).toBe(alpha(typed, 0.1));
+    const tint = theme.mode === 'dark' ? darken(typed, 0.8) : lighten(typed, 0.9);
+    expect(semanticSurface(theme, alertPalette(theme, role)).backgroundColor).toBe(tint);
+    expect(bannerSurface(theme, role === 'danger' ? 'critical' : role, false).backgroundColor).toBe(alpha(typed, 0.1));
   });
 });

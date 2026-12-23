@@ -182,22 +182,25 @@ describe.each(['light', 'dark'] as const)('muted text on every wash at a declare
   });
 });
 
+/** The stock roles move at a declared 7; a role the host seeds in a hue that takes no label moves at 4.5 too. */
 describe.each([
-  ['a stock danger at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } })],
-  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } })],
-] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, ui) => {
+  ['stock at 7, light', createUiTheme({ mode: 'light', contrast: { text: 7 } }), ['success', 'warning', 'danger', 'info']],
+  ['stock at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } }), ['danger']],
+  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } }), ['danger']],
+] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, ui, roles) => {
   afterEach(cleanup);
-  it('danger', () => {
-    const { main, declared } = ui.palette.danger;
+  const theme = createTheme(muiThemeOptionsFrom(ui));
+  const groundOf = (part: ReactElement): string => {
+    render(<ThemeProvider theme={theme}>{part}</ThemeProvider>);
+    return getComputedStyle(screen.getByTestId('part')).backgroundColor;
+  };
+  it.each([...roles])('%s', (role) => {
+    const { main, declared } = ui.palette[role];
     const typed = String(declared?.main);
     expect(rgb(main)).not.toBe(rgb(typed));
-    const theme = createTheme(muiThemeOptionsFrom(ui));
-    const groundOf = (part: ReactElement): string => {
-      cleanup();
-      render(<ThemeProvider theme={theme}>{part}</ThemeProvider>);
-      return getComputedStyle(screen.getByTestId('part')).backgroundColor;
-    };
-    expect(rgb(groundOf(<Alert variant="danger" data-testid="part">Texto</Alert>))).toBe(rgb(ui.mode === 'dark' ? darken(typed, 0.8) : lighten(typed, 0.9)));
-    expect(groundOf(<Banner variant="critical" title="Título" dismissLabel="Fechar" data-testid="part" />)).toBe(alpha(typed, 0.1));
+    const tint = ui.mode === 'dark' ? darken(typed, 0.8) : lighten(typed, 0.9);
+    expect(rgb(groundOf(<Alert variant={role} data-testid="part">Texto</Alert>))).toBe(rgb(tint));
+    cleanup();
+    expect(groundOf(<Banner variant={role === 'danger' ? 'critical' : role} title="Título" dismissLabel="Fechar" data-testid="part" />)).toBe(alpha(typed, 0.1));
   });
 });

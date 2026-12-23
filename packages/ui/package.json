@@ -66,7 +66,7 @@
     },
     "./tokens/ink-for": {
       "react-native": {
-        "types": "./dist/types-native/tokens/ink-for.entry.d.ts",
+        "types": "./dist/types-native/tokens/ink-for.entry.native.d.ts",
         "default": "./dist/native/tokens/ink-for.js"
       },
       "types": "./dist/types/tokens/ink-for.entry.d.ts",

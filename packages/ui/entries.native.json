@@ -113,7 +113,7 @@
   "provider": "src/provider/index.native.ts",
   "social-login-button": "src/social-login-button/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
-  "tokens/ink-for": "src/tokens/ink-for.entry.ts",
+  "tokens/ink-for": "src/tokens/ink-for.entry.native.ts",
   "tokens/layers": "src/tokens/layers.native.ts",
   "typography/Blockquote": "src/components/typography/Blockquote/index.native.ts",
   "typography/Code": "src/components/typography/Code/index.native.ts",
