@@ -28,8 +28,7 @@ export {
   type PaletteOverride,
   type ThemeMode,
 } from './theme-options';
-import type { AppThemeOptions, ModeSurfaces, ModeTokens, PaletteOverride, SemanticTokens, ThemeMode } from './theme-options';
-import { DEFAULT_THEME_TOKENS as DEFAULT_TOKENS } from './theme-options';
+import { DEFAULT_THEME_TOKENS as DEFAULT_TOKENS, type AppThemeOptions, type ModeSurfaces, type ModeTokens, type PaletteOverride, type SemanticTokens, type ThemeMode } from './theme-options';
 
 /**
  * The shape `mergeMuiComponents` itself takes, derived the same way
