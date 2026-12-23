@@ -77,7 +77,7 @@ export const EN_US_RBAC_NETWORK_MESSAGES: RbacNetworkMessages = {
   placeOutside: 'This place is not in the network.',
   placeNotReached: 'You do not manage the team of this place.',
   roleNotHeld: (role) => `${role} has permissions you do not hold here.`,
-  ownerOnly: (role) => `Only an owner gives or takes ${role}.`,
+  ownerOnly: (role) => `Only an owner takes ${role} off.`,
   fromAbove: (name) => `${name} has access above this place. Only who manages it there can change it.`,
   unknownPerson: 'Person not found.',
   grantAndRevoke: (role) => `${role} was both given and taken at the same place. Choose one.`,

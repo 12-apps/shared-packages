@@ -202,16 +202,13 @@ export function judgeChainGrant(
     ownerRoles: input.catalog.ownerRoles,
   });
   if (!placed.ok) return placed;
-  // Only an owner gets here with an owner role (validatePlaceGrant), and an
-  // owner holds the whole set: validateGrant refuses every owner role, so it
-  // is not asked (FUT-8305 item 14, "only an owner gives an owner role").
-  if (input.catalog.ownerRoles.includes(role.name)) return null;
   const verdict = validateGrant({
     granterPermissions: input.granter.permissions,
     roleBeingGranted: { name: role.name, permissions: parseRolePermissions(role.permissions) },
     targetScope: place,
     level: role.level,
     catalog: input.catalog,
+    curatedTemplate: input.catalog.ownerRoles.includes(role.name),
   });
   return verdict.ok ? null : { ok: false, reason: verdict.reason };
 }

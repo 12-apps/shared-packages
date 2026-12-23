@@ -7,10 +7,10 @@
  * resolution rule.
  */
 import type { ChainRoleRow } from './chain-db';
-import type { RbacActor } from './context';
+import { messagesOf, type RbacActor } from './context';
 import type { NetworkHolding, NetworkTeamCtx, NetworkTree } from './network-team-tree';
 import { networkGates } from './network-team-tree';
-import type { RbacNetworkMessages, RbacNetworkPlace } from './network-team-port';
+import type { RbacNetworkPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
 import { judgeChainGrant } from './role-chain';
 import { ownerRolesOf } from './roster-policy';
@@ -53,19 +53,22 @@ export function managesAt(ctx: NetworkTeamCtx, viewer: NetworkViewer, placeId: s
 
 /**
  * The refusal for giving or taking `role` at `place`, or null. `role` is what
- * the chain rule resolved there; null is the E-Q4 refusal.
+ * the chain rule resolved there; null is the E-Q4 refusal. An owner role
+ * follows the store's own rules ({@link judgeOwnerRole}); every other role is
+ * judged by {@link judgeChainGrant}, the same for a grant and a revoke (item 14).
  */
 export function judgeAtPlace(
   ctx: NetworkTeamCtx,
   tree: NetworkTree,
   viewer: NetworkViewer,
-  input: { place: RbacNetworkPlace; roleName: string; role: ChainRoleRow | null },
+  input: { kind: 'grant' | 'revoke'; place: RbacNetworkPlace; roleName: string; role: ChainRoleRow | null },
 ): string | null {
   const { place, roleName, role } = input;
   const words = ctx.words;
   const isStore = place.kind === 'store';
   const missing = isStore ? words.roleMissingAtStores(roleName) : words.roleMissingHere(roleName);
   if (role === null) return missing;
+  if (ownerRolesOf(ctx.config).includes(roleName)) return judgeOwnerRole(ctx, tree, viewer, input);
   const refusal = judgeChainGrant(
     {
       scope: scopeOfPlace(place),
@@ -80,16 +83,37 @@ export function judgeAtPlace(
     isStore,
   );
   if (refusal === null || refusal.ok) return null;
-  return refusalWords(words, refusal.reason, roleName, missing);
+  return refusalWords(ctx, refusal.reason, roleName, missing);
+}
+
+/**
+ * An owner role, by the store's rules and no wider. Nobody gives one here: a
+ * store's own grant route refuses every owner role to every caller
+ * (`validateGrant`'s OWNER_PROTECTED), and an ownership move is the host's.
+ * Taking one needs the team gate at the place; at a store the write then runs
+ * the store's own ownership rules under its lock (`network-team-write`), and at
+ * a group or the root the viewer is an owner there or above, unpreviewed.
+ */
+function judgeOwnerRole(
+  ctx: NetworkTeamCtx,
+  tree: NetworkTree,
+  viewer: NetworkViewer,
+  input: { kind: 'grant' | 'revoke'; place: RbacNetworkPlace; roleName: string },
+): string | null {
+  if (input.kind === 'grant') return messagesOf(ctx.config, ctx.locale).governance.ownerProtected;
+  if (!managesAt(ctx, viewer, input.place.id)) return ctx.words.placeNotReached;
+  if (input.place.kind === 'store' || ownsAt(viewer, tree, input.place.id)) return null;
+  return ctx.words.ownerOnly(input.roleName);
 }
 
 /** The host's words for a {@link judgeChainGrant} reason code. */
-function refusalWords(words: RbacNetworkMessages, reason: string, roleName: string, missing: string): string {
-  if (reason.startsWith('PLACE_CEILING')) return words.placeNotReached;
-  if (reason.startsWith('OWNER_PROTECTED')) return words.ownerOnly(roleName);
+function refusalWords(ctx: NetworkTeamCtx, reason: string, roleName: string, missing: string): string {
+  if (reason.startsWith('PLACE_CEILING')) return ctx.words.placeNotReached;
+  // An owner-marker or wildcard set: the store's own sentence for it.
+  if (reason.startsWith('OWNER_PROTECTED')) return messagesOf(ctx.config, ctx.locale).governance.ownerProtected;
   // A level that does not fit the place is a role that is not there (E-Q4).
   if (reason.startsWith('SCOPE_CEILING')) return missing;
-  return words.roleNotHeld(roleName);
+  return ctx.words.roleNotHeld(roleName);
 }
 
 /**

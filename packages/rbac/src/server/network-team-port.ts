@@ -49,7 +49,7 @@ export interface RbacNetworkMessages {
   placeNotReached: string;
   /** The role has a permission the writer does not hold there (R-Q5). */
   roleNotHeld: (role: string) => string;
-  /** Only an owner gives or takes an owner role. */
+  /** Only an owner takes an owner role off, at a group or the root (nobody gives one here). */
   ownerOnly: (role: string) => string;
   /** The person holds an access above the place, at a place the writer does not reach. */
   fromAbove: (name: string) => string;

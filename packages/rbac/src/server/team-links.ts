@@ -3,7 +3,7 @@ import { isRoleLevel, levelFitsPlace } from '../role-levels';
 import { RbacApiError } from './context';
 import { MEMBERSHIP_SELECT, ROLE_SELECT, type RbacDbClient } from './db';
 import { chainPlace, chainRootOf, resolveChainRole } from './role-chain';
-import { assertOwnershipMayMove, lockTenantOwnership, readOwnership } from './owner-guard';
+import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
 import type { RbacActorTier } from './roster-policy';
 import type { TeamStoreCtx } from './team-store';
 
@@ -84,19 +84,6 @@ export async function grantCustomRoleToMember(
       after: { roleName },
     });
   }
-}
-
-/**
- * Whether revoking `roleName` takes ownership from `userId`: they hold that
- * owner link, and no link to another live owner role that would keep them one.
- */
-function takesOwnership(
-  linkHolders: ReadonlyMap<string, ReadonlySet<string>>,
-  roleName: string,
-  userId: string,
-): boolean {
-  if (!linkHolders.get(roleName)?.has(userId)) return false;
-  return ![...linkHolders].some(([name, holders]) => name !== roleName && holders.has(userId));
 }
 
 export async function revokeCustomRoleFromMember(

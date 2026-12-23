@@ -113,7 +113,7 @@ async function grantableRoles(
   return names.filter((name) =>
     managed.some((place) => {
       const role = resolved.get(chainRoleKey({ name, scope: scopeOfPlace(place) })) ?? null;
-      return role !== null && judgeAtPlace(ctx, tree, viewer, { place, roleName: name, role }) === null;
+      return role !== null && judgeAtPlace(ctx, tree, viewer, { kind: 'grant', place, roleName: name, role }) === null;
     }),
   );
 }

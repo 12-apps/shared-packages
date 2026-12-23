@@ -187,3 +187,16 @@ function callerMayTakeOwnership(
   if (caller.userId === undefined) return caller.role !== null && ownerRoles.has(caller.role);
   return caller.userId !== null && ownership.counted.has(caller.userId);
 }
+
+/**
+ * Whether revoking `roleName` takes ownership from `userId`: they hold that
+ * owner link, and no link to another live owner role that would keep them one.
+ */
+export function takesOwnership(
+  linkHolders: ReadonlyMap<string, ReadonlySet<string>>,
+  roleName: string,
+  userId: string,
+): boolean {
+  if (!linkHolders.get(roleName)?.has(userId)) return false;
+  return ![...linkHolders].some(([name, holders]) => name !== roleName && holders.has(userId));
+}

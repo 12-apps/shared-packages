@@ -23,6 +23,7 @@ import {
   type NetworkTree,
 } from './network-team-tree';
 import { chainRoleKey, resolveChainRoles } from './role-chain';
+import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-policy';
 
 /** One role given or taken at one place, after R-Q6's merge. */
 export interface NetworkChange {
@@ -41,6 +42,8 @@ export interface NetworkSavePlan {
   revokes: NetworkChange[];
   /** The (person, store) pairs a store grant needs a membership for (item 11). */
   enrol: { userId: string; storeId: string; role: string }[];
+  /** The writer, for the store's own ownership rules inside the write. */
+  tier: RbacActorTier;
 }
 
 interface Entry {
@@ -93,7 +96,7 @@ function entryProblems(
       (entry.kind === 'revoke' && granted.has(holdingKey(entry.userId, place.id, entry.role))
         ? ctx.words.grantAndRevoke(entry.role)
         : null) ??
-      judgeAtPlace(ctx, tree, viewer, { place, roleName: entry.role, role }) ??
+      judgeAtPlace(ctx, tree, viewer, { kind: entry.kind, place, roleName: entry.role, role }) ??
       (heldFromAbove(ctx, tree, viewer, holdings, { userId: entry.userId, placeId: place.id })
         ? ctx.words.fromAbove(nameOf(entry.userId))
         : null);
@@ -139,7 +142,13 @@ export async function planNetworkSave(
   );
   const problems = [...unknown, ...outside, ...entryProblems(ctx, tree, viewer, judged, holdings, (id) => known.get(id) ?? id)];
   if (problems.length > 0) throw new RbacApiError(422, ctx.words.saveRefused, problems);
-  return planOf(tree, judged, holdings, members);
+  const tier: RbacActorTier = {
+    role: null,
+    isPlatformActor: platformActorOf(actor),
+    userId: actor.userId,
+    isBounded: boundedByCeiling(actor),
+  };
+  return { ...planOf(tree, judged, holdings, members), tier };
 }
 
 function planOf(
@@ -147,7 +156,7 @@ function planOf(
   judged: readonly Judged[],
   holdings: readonly NetworkHolding[],
   members: ReadonlySet<string>,
-): NetworkSavePlan {
+): Omit<NetworkSavePlan, 'tier'> {
   const held = new Set(holdings.map((holding) => holdingKey(holding.userId, holding.placeId, holding.role)));
   const change = ({ entry, place, role }: Judged): NetworkChange => {
     const isHeld = held.has(holdingKey(entry.userId, place.id, entry.role));

@@ -9,13 +9,13 @@
  * the place, after the commit.
  */
 import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
-import { RbacApiError, fencedAudit } from './context';
+import { RbacApiError, fencedAudit, messagesOf } from './context';
 import { MEMBERSHIP_SELECT } from './db';
 import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
 import type { NetworkChange, NetworkSavePlan } from './network-team-save';
 import type { NetworkTeamCtx } from './network-team-tree';
-import { lockTenantOwnership } from './owner-guard';
+import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
 import { ownerRolesOf } from './roster-policy';
 
 const atStore = (change: NetworkChange): boolean => change.place.kind === 'store';
@@ -46,6 +46,34 @@ async function assertRootKeepsAnOwner(ctx: NetworkTeamCtx, tx: RbacChainTx, plan
   if (!remaining && !given) throw new RbacApiError(409, ctx.words.lastNetworkOwner);
 }
 
+/**
+ * A store's owner role taken off by the network save runs the store's own
+ * rules, as `revokeCustomRoleFromMember` does: under that store's ownership
+ * lock, the writer counts as its owner (or is the platform, unpreviewed), and
+ * somebody else stays one. Several taken at one store count together.
+ */
+async function assertStoreOwnersMayMove(ctx: NetworkTeamCtx, tx: RbacChainTx, plan: NetworkSavePlan): Promise<void> {
+  const ownerRoles = new Set(ownerRolesOf(ctx.config));
+  const taken = plan.revokes.filter((change) => change.changes && atStore(change) && ownerRoles.has(change.roleName));
+  const stores = [...new Set(taken.map((change) => change.place.id))].sort();
+  const messages = messagesOf(ctx.config, ctx.locale);
+  const refusals = { forbidden: messages.onlyOwnerRemovesOwner, lastOwner: messages.lastOwner };
+  // One store at a time, in id order: each lock is taken before the next, as two saves would.
+  await stores.reduce(async (previous, storeId) => {
+    await previous;
+    const ownerRows = await lockTenantOwnership(tx, storeId, ownerRoles);
+    const ownership = await readOwnership(tx, storeId, ownerRoles, ownerRows);
+    const counted = new Set(ownership.counted);
+    taken
+      .filter((change) => change.place.id === storeId)
+      .filter((change) => takesOwnership(ownership.linkHolders, change.roleName, change.userId))
+      .forEach((change) => {
+        assertOwnershipMayMove({ ...ownership, counted }, change.userId, plan.tier, ownerRoles, refusals);
+        counted.delete(change.userId);
+      });
+  }, Promise.resolve());
+}
+
 /** The store grants: enrol who is missing, then link every grant, two bulk statements and one read. */
 async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: readonly NetworkChange[]): Promise<void> {
   if (grants.length === 0) return;
@@ -74,6 +102,7 @@ async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: 
 
 async function writePlan(ctx: NetworkTeamCtx, tx: RbacChainTx, plan: NetworkSavePlan): Promise<void> {
   await assertRootKeepsAnOwner(ctx, tx, plan);
+  await assertStoreOwnersMayMove(ctx, tx, plan);
   const grants = plan.grants.filter((change) => change.changes);
   const revokes = plan.revokes.filter((change) => change.changes);
   await writeStoreGrants(tx, plan, grants.filter(atStore));
