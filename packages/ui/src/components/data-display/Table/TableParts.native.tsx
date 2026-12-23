@@ -97,8 +97,10 @@ const HeaderCell: React.FC<{
   }
   const sorted = sortConfig?.key === column.key ? sortConfig.direction : undefined;
   // The button's name says the direction (FUT-8559): a device never hears the web's `aria-sort`.
+  // The header box is the column's width and a row, so the button stretches to the row's height
+  // and centres its label as a plain header does.
   return (
-    <View role="columnheader" {...webAria({ 'aria-sort': ariaSortOf(sorted) })}>
+    <View role="columnheader" style={{ width, flexDirection: 'row' }} {...webAria({ 'aria-sort': ariaSortOf(sorted) })}>
       <Pressable
         testID={testID}
         role="button"

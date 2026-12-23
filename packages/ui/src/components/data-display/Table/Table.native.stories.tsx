@@ -83,7 +83,32 @@ export const Loading: Story = { render: () => <Orders loading /> };
 
 export const Empty: Story = { render: () => <Orders data={[]} /> };
 
-export const Compact: Story = { render: () => <Orders density="compact" /> };
+/** Where each header label sits in its header, and the header row's height. */
+const headerGeometry = (canvasElement: HTMLElement) => {
+  const headers = within(canvasElement).getAllByRole('columnheader');
+  const offsets = headers.flatMap(header => {
+    const label = within(header).queryAllByText(/./)[0];
+    if (!label) return [];
+    const box = header.getBoundingClientRect();
+    const text = label.getBoundingClientRect();
+    return [text.top + text.height / 2 - (box.top + box.height / 2)];
+  });
+  const row = within(canvasElement).getAllByRole('row')[0] as HTMLElement;
+  return { offsets, height: row.getBoundingClientRect().height };
+};
+
+/** A sort button's label is centred in its header like a plain one, before and after a sort. */
+export const Compact: Story = {
+  render: () => <Orders density="compact" />,
+  play: async ({ canvasElement }) => {
+    const before = headerGeometry(canvasElement);
+    for (const offset of before.offsets) await expect(Math.abs(offset)).toBeLessThan(1);
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Sort by Cliente, not sorted' }));
+    const after = headerGeometry(canvasElement);
+    for (const offset of after.offsets) await expect(Math.abs(offset)).toBeLessThan(1);
+    await expect(after.height).toBe(before.height);
+  },
+};
 
 export const StickyHeaderScrolls: Story = {
   render: () => <Orders stickyHeader containerHeight={160} />,

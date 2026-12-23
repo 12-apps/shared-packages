@@ -287,6 +287,23 @@ describe('native Table', () => {
     expect(widthOf(cell) - 2 * padding).toBeGreaterThanOrEqual(2 * run);
   });
 
+  it('draws a sortable header cell as the same row box as a plain one, so its label sits where it did (FUT-8553)', () => {
+    draw({
+      sortable: true,
+      columns: [...columns, { key: 'note', label: 'Note', sortable: false }],
+      sortConfig: { key: 'name', direction: 'asc' },
+    });
+    measure(390);
+    const [name, qty, note] = screen.getAllByRole('columnheader').map(header => header as HTMLElement);
+    const body = screen.getByText('Coxinha').parentElement as HTMLElement;
+    // The header box has its column's width, like the body cell, and lays its button out in a row,
+    // where the button stretches to the row's height and centres its label as a plain header does.
+    expect(widthOf(name as HTMLElement)).toBe(widthOf(body));
+    for (const header of [name, qty]) expect(header).toHaveStyle({ display: 'flex', flexDirection: 'row' });
+    expect(note).toHaveStyle({ flexDirection: 'row', alignItems: 'center' });
+    expect(within(name as HTMLElement).getByRole('button')).toHaveStyle({ alignItems: 'center' });
+  });
+
   it('does not sort when the table is not sortable or the column opts out', async () => {
     const { rerender } = draw({ sortable: false, onSortChange: vi.fn() });
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Sort by Name' })).toBeNull());
