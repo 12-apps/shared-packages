@@ -197,6 +197,43 @@ describe('BoxLink (native) with an href', () => {
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['ios', 'android', 'web'] as const)('runs both handlers and goes nowhere with an href of undefined, on %s', (os) => {
+    onPlatform(os);
+    const onClick = vi.fn();
+    const onPress = vi.fn();
+    render(
+      <>
+        <BoxLink href={undefined} testID="on" onClick={onClick} onPress={onPress}>Help</BoxLink>
+        <BoxLink href={undefined} testID="off" inert onClick={onClick} onPress={onPress}>Help</BoxLink>
+      </>,
+    );
+    const on = screen.getByTestId('on');
+    expect(on).toHaveAttribute('role', 'link');
+    expect(on).not.toHaveAttribute('href');
+    expect(on).not.toHaveAttribute('aria-disabled');
+    follow({}, on);
+    expect([onClick, onPress].map((each) => each.mock.calls.length)).toEqual([1, 1]);
+    fireEvent.click(screen.getByTestId('off'));
+    expect([onClick, onPress].map((each) => each.mock.calls.length)).toEqual([1, 1]);
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['web', '-1'],
+    ['ios', '0'],
+    ['android', '0'],
+  ] as const)('is a tab stop with no address on a device alone: tabindex on %s is %s', (os, tabIndex) => {
+    onPlatform(os);
+    render(
+      <>
+        <BoxLink href={undefined} testID="absent">Help</BoxLink>
+        <BoxLink href="/help" testID="real">Help</BoxLink>
+      </>,
+    );
+    expect(screen.getByTestId('absent')).toHaveAttribute('tabindex', tabIndex);
+    expect(screen.getByTestId('real')).toHaveAttribute('tabindex', '0');
+  });
+
   it('is an anchor the browser follows under react-native-web', () => {
     render(<BoxLink href="/help">Help</BoxLink>);
     expect(link()).toHaveAttribute('href', '/help');

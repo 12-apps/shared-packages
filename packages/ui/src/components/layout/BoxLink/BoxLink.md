@@ -34,7 +34,8 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
 - `onClick` runs first; `event.preventDefault()` in it stops the move.
 - A `to` that leaves the app (`https://…`, `javascript:…`, `//host`) renders an
   anchor with no `href`, whose click does nothing. An `href` is written as it
-  is given, so never build one from data you do not trust.
+  is given, so never build one from data you do not trust. `href={undefined}` is
+  an anchor that goes nowhere, whose `onClick` still runs.
 - It is the `component` of a `Button` too:
   `<Button component={BoxLink} to="/orders">Orders</Button>`. `Button` has an `href` of its own, so there the type does
   not refuse the pair, and `to` wins. Its `underline` is its own too, a boolean.

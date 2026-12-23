@@ -218,8 +218,11 @@ describe('BoxLink (web) with an href', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('is an anchor that goes nowhere without one', () => {
-    render(<BoxLink href={undefined}>Help</BoxLink>);
+  it('is an anchor that goes nowhere without one, whose onClick still runs', () => {
+    const onClick = vi.fn();
+    render(<BoxLink href={undefined} onClick={onClick}>Help</BoxLink>);
+    fireEvent.click(screen.getByText('Help'));
+    expect(onClick).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Help').tagName).toBe('A');
     expect(screen.getByText('Help')).not.toHaveAttribute('href');
   });

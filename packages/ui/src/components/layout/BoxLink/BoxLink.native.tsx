@@ -15,13 +15,17 @@ type PressableLinkProps = Omit<BoxLinkRouteProps, 'to' | 'replace' | 'state' | '
   linkRef: React.Ref<View>;
   /** Where it points; `undefined` goes nowhere. */
   address: string | undefined;
-  /** Goes there, after the caller's own handlers. */
-  go: (event: GestureResponderEvent) => void;
+  /** Goes there, after the caller's own handlers; `undefined` for a `to` that may not be opened, whose press runs none of them. */
+  go: ((event: GestureResponderEvent) => void) | undefined;
 };
 
-/** react-native-web renders a `View` with an `href` as an anchor; a device has no address to show. */
+/**
+ * react-native-web renders a `View` with an `href` as an anchor. With none it is no tab stop, as an anchor with no
+ * `href` is not: Enter does not press it there. A device has no address to show.
+ */
 function anchorProps(href: string | undefined, target: string | undefined, rel: string | undefined): object {
-  return Platform.OS === 'web' && href !== undefined ? { href, hrefAttrs: { target, rel } } : {};
+  if (Platform.OS !== 'web') return {};
+  return href === undefined ? { tabIndex: -1 } : { href, hrefAttrs: { target, rel } };
 }
 
 /** The pressable both kinds of link draw. */
@@ -32,7 +36,7 @@ function PressableLink({ children, style: own, target, rel, underline, address, 
   const press = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
-    go(event);
+    go?.(event);
   };
   return (
     <Pressable
@@ -42,7 +46,7 @@ function PressableLink({ children, style: own, target, rel, underline, address, 
       {...deviceProps(others)}
       {...anchorProps(inert ? undefined : address, target, rel)}
       disabled={inert}
-      onPress={address === undefined ? undefined : press}
+      onPress={go === undefined ? undefined : press}
       style={[style, own]}
     >
       {renderTextChildren(children, { color: text.primary, textDecorationLine: underline === 'always' ? 'underline' : 'none' })}
@@ -59,7 +63,7 @@ function RouteLink({ to, replace, state, href: _href, ...props }: BoxLinkRoutePr
     event.preventDefault();
     move();
   };
-  return <PressableLink {...props} address={href} go={go} />;
+  return <PressableLink {...props} address={href} go={href === undefined ? undefined : go} />;
 }
 
 /** `href`: the browser follows its own anchor; a device hands the address to the OS, whose refusal is swallowed. */
