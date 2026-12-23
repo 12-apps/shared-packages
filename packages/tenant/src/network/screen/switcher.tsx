@@ -139,6 +139,35 @@ function SwitcherFrame({ copy, words, open, anchor, onClose, children }: FramePr
   );
 }
 
+/**
+ * Tells the host each time the switcher opens or closes (never at mount), and
+ * gives focus back to the trigger on close. If the switcher goes away while
+ * open, the host still hears `false`. Without that, a choice that remounts the
+ * host's bar would leave the host's prompts held.
+ */
+function useOpenSignal(
+  open: boolean,
+  onOpenChange: ((open: boolean) => void) | undefined,
+  trigger: RefObject<HTMLButtonElement | null>,
+): void {
+  const told = useRef(onOpenChange);
+  told.current = onOpenChange;
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    if (!open) trigger.current?.focus();
+    wasOpen.current = open;
+    told.current?.(open);
+  }, [open, trigger]);
+  useEffect(() => {
+    const said = wasOpen;
+    const tell = told;
+    return () => {
+      if (said.current) tell.current?.(false);
+    };
+  }, []);
+}
+
 /** The switcher component a host mounts in its top bar, bound to the network config. */
 export function createSwitcher(
   config: TenantNetworkWebConfig,
@@ -148,19 +177,11 @@ export function createSwitcher(
     const [read, retry] = useSwitcherRead(config);
     const [open, setOpen] = useState(false);
     const trigger = useRef<HTMLButtonElement | null>(null);
-    const wasOpen = useRef(false);
     const outside = props.outside ?? NO_PLACES;
     const tree = useMemo(() => (read.state === 'ready' ? buildTree(read.places) : []), [read]);
     const entries = useMemo(() => switcherEntries(tree, outside), [tree, outside]);
 
-    const told = useRef(props.onOpenChange);
-    told.current = props.onOpenChange;
-    useEffect(() => {
-      if (wasOpen.current === open) return;
-      if (!open) trigger.current?.focus();
-      wasOpen.current = open;
-      told.current?.(open);
-    }, [open]);
+    useOpenSignal(open, props.onOpenChange, trigger);
 
     const close = useCallback((): void => setOpen(false), []);
     const toggle = useCallback((): void => setOpen((was) => !was), []);

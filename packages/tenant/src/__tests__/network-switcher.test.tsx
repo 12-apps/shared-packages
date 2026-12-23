@@ -5,7 +5,9 @@
  * closed, the places outside, choosing, the keyboard, the add and figure
  * slots, the read's states, the narrow screen's sheet, and its config.
  */
+import { Icon, type IconName } from '@12-apps/ui/icons';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TenantConfigError } from '../validate';
@@ -106,6 +108,14 @@ describe('the trigger', () => {
   });
 });
 
+/** The markup `@12-apps/ui` draws for an icon, to tell which icon a trigger shows. */
+function drawn(name: IconName): string {
+  const { getByTestId, unmount } = render(<Icon name={name} dataTestId="drawn" />);
+  const html = getByTestId('drawn').innerHTML;
+  unmount();
+  return html;
+}
+
 describe('the trigger shape', () => {
   const LONG = 'Supercalifragilisticexpialidociousplacewithnospaces';
 
@@ -147,6 +157,27 @@ describe('the trigger shape', () => {
     await waitFor(() => expect(within(named).queryByTestId('switcher-trigger-mark')).toBeNull());
   });
 
+  it('caps the name at 220 px, so a long name is cut rather than widening the bar', async () => {
+    mount(wide(), { current: { id: 'x', name: LONG } });
+    const name = within(await trigger()).getByTestId('switcher-trigger-name');
+    expect(name.parentElement).not.toBeNull();
+    // The ui Box writes widths in rem: 220 px is 13.75rem at the 16 px root.
+    expect(getComputedStyle(name.parentElement as HTMLElement).maxWidth).toBe('13.75rem');
+  });
+
+  it("draws the host's icon: before the name, and as the phone's mark", async () => {
+    mount(wide(), { icon: 'Settings', trigger: 'named' });
+    const named = await trigger();
+    const glyph = within(named).getByTestId('switcher-trigger-glyph');
+    const name = within(named).getByTestId('switcher-trigger-name');
+    expect(glyph.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(glyph.innerHTML).toBe(drawn('Settings'));
+    cleanup();
+    narrowScreen();
+    mount(wide(), { icon: 'Settings' });
+    expect(within(await trigger()).getByTestId('switcher-trigger-mark').innerHTML).toBe(drawn('Settings'));
+  });
+
   it('shows only the icon at any width when asked to', async () => {
     mount(wide(), { trigger: 'icon' });
     const button = await trigger();
@@ -169,6 +200,45 @@ describe('the open signal', () => {
     fireEvent.click(button);
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledTimes(3));
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('says closed when the host drops it while open, and nothing more when it was closed', async () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    mount(wide(), { onOpenChange });
+    await openSwitcher();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    cleanup();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
+    const closed = vi.fn<(open: boolean) => void>();
+    mount(wide(), { onOpenChange: closed });
+    await trigger();
+    cleanup();
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it('says closed when a choice makes the host remount its bar', async () => {
+    const { Switcher } = createWebTenantNetwork(config(wide(), { switcher: { copy: WORDS } }));
+    if (!Switcher) throw new Error('no Switcher');
+    const Bar = Switcher;
+    function Host(): JSX.Element {
+      const [shown, setShown] = useState(true);
+      const [held, setHeld] = useState(false);
+      return (
+        <>
+          <span data-testid="held">{String(held)}</span>
+          {shown ? <Bar current={{ id: 'x', name: 'Extra' }} onChoose={() => setShown(false)} onOpenChange={setHeld} /> : null}
+        </>
+      );
+    }
+    render(<Host />);
+    const dialog = await openSwitcher();
+    await waitFor(() => expect(screen.getByTestId('held').textContent).toBe('true'));
+    const search = within(dialog).getByLabelText('«search»');
+    fireEvent.change(search, { target: { value: 'yard' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByTestId('switcher-trigger')).toBeNull());
+    expect(screen.getByTestId('held').textContent).toBe('false');
   });
 });
 
@@ -430,7 +500,12 @@ describe('the narrow screen', () => {
       focus.call(this, options);
     });
     const { onChoose } = mount();
-    const dialog = await openSwitcher();
+    const button = await trigger();
+    await settle();
+    // The sheet keeps its content mounted while closed: the search must not be there, or it takes focus at mount.
+    await waitFor(() => expect(screen.queryByTestId('switcher-search')).toBeNull());
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog');
     const search = within(dialog).getByLabelText('«search»');
     await waitFor(() => expect(document.activeElement).toBe(search));
     fireEvent.change(search, { target: { value: 'yard' } });

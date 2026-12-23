@@ -59,7 +59,7 @@ export function SwitcherTrigger({ name, label, shape, icon, open, anchor, onTogg
           <Icon name={icon ?? DEFAULT_ICON} dataTestId="switcher-trigger-mark" />
         ) : (
           <Box direction="row" align="center" gap={0.75} maxWidth={NAME_MAX_WIDTH} minWidth={0}>
-            {icon ? <Icon name={icon} /> : null}
+            {icon ? <Icon name={icon} dataTestId="switcher-trigger-glyph" /> : null}
             <Text truncate dataTestId="switcher-trigger-name">
               {name}
             </Text>

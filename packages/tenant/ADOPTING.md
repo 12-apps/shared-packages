@@ -1224,7 +1224,8 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   width. In every shape the whole name is the button's tooltip, and its
   accessible name is `copy.open(name)`.
 - **`onOpenChange(open)`** is called with `true` when the switcher opens and
-  `false` when it closes (never at mount): hold your one-time prompts (a
+  `false` when it closes (never at mount). It is also called with `false` when the switcher
+  unmounts while open, for example when a choice remounts your bar. Hold your one-time prompts (a
   trial pop-up) while it is open, so none opens over it.
 - **Opens** under the button as a popover 340 wide and at most the screen's
   height less 240 px high (only its list scrolls); below 600 px wide, as a sheet from the bottom. Titled
@@ -1248,6 +1249,7 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
 `recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
 name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
 `switcher-trigger-name`, `switcher-trigger-mark` (the icon-only shape),
+`switcher-trigger-glyph` (the `icon` before the name),
 `switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
 `switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
 `switcher-add` and `switcher-close`.
