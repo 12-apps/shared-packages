@@ -573,10 +573,14 @@ export const AnimationTest: Story = {
       await expect(avatar200).toBeInTheDocument();
       await expect(avatar400).toBeInTheDocument();
 
-      // Check they have proper fade-in applied
+      // The wrapper's own opacity, not a painted frame (FUT-8541). On the web, Fade writes its
+      // target (1) inline as soon as the delay passes, and the computed value only follows when
+      // the browser paints, which a loaded runner can withhold past waitFor's second. On native
+      // (react-native-web), Animated writes the fading value inline, with no CSS transition.
       await waitFor(() => {
-        const opacity0 = window.getComputedStyle(avatar0.parentElement!).opacity;
-        expect(parseFloat(opacity0)).toBeGreaterThan(0);
+        const wrapper = avatar0.parentElement!;
+        expect(parseFloat(wrapper.style.opacity)).toBeGreaterThan(0);
+        expect(wrapper.style.visibility).not.toBe('hidden');
       });
     });
   },
