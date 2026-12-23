@@ -13,7 +13,9 @@ import { useKeywordDraft } from './data-views-search-draft';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { decomposeColor } from '../../../tokens/color';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
+import type { UiTheme } from '../../../tokens/theme';
 import { Input } from '../../form/Input/Input.native';
 import { Box } from '../../layout/Box/Box.native';
 
@@ -110,10 +112,20 @@ export interface CollapsedSearchProps {
   testId?: string;
 }
 
-/** Pressed, the theme's `action.hover`, the library Chip's pressed ground; at rest, selected while a search is applied. */
+/** Pressed, an idle magnifier takes the theme's `action.hover`; at rest, selected while a search is applied. */
 function magnifierGround(active: boolean, pressed: boolean): 'hover' | 'selected' | 'paper' {
-  if (pressed) return 'hover';
-  return active ? 'selected' : 'paper';
+  if (active) return 'selected';
+  return pressed ? 'hover' : 'paper';
+}
+
+/**
+ * An applied magnifier under the finger goes heavier than its selected ground, as the library's selected controls do
+ * (a neutral filled Chip, an enclosed tab): the body ink at the theme's selected alpha plus its hover alpha, so it
+ * stays a step above `selected` in either mode (0.12 over 0.08 by day, 0.24 over 0.16 at night).
+ */
+export function pressedSelectedTint(theme: UiTheme): { color: 'text'; alpha: number } {
+  const alphaOf = (colour: string): number => decomposeColor(colour).values[3] ?? 1;
+  return { color: 'text', alpha: alphaOf(theme.palette.action.selected) + alphaOf(theme.palette.action.hover) };
 }
 
 /** The search as a magnifier, a field-height square, carrying a dot while a search is applied. */
@@ -140,6 +152,7 @@ export function CollapsedSearch({ active, onOpen, testId }: CollapsedSearchProps
           bordered
           borderColor={active ? 'primary' : 'field'}
           bg={magnifierGround(active, pressed)}
+          tint={active && pressed ? pressedSelectedTint(theme) : undefined}
         >
           <Icon name="Search" size={18} color={active ? 'primary' : 'neutral'} />
           {active ? (
