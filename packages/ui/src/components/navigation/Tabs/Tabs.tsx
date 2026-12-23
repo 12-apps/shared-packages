@@ -64,7 +64,11 @@ const CountPill = styled('span', {
   const { action, background, text, warning } = theme.palette;
   const onPaper = (wash: string, own: string) => {
     const ground = inkOn(wash, background.paper);
-    return { backgroundColor: onFill ? ground : wash, color: holdContrast(inkOn(own, ground), [ground], themeContrast(theme).text, absoluteInk(theme)) };
+    const seen = inkOn(own, ground);
+    const held = holdContrast(seen, [ground], themeContrast(theme).text, absoluteInk(theme));
+    // A see-through grey that misses gives way to the body's, see-through too: an opaque grey is lost on a coloured ground.
+    const faint = own === text.secondary && !onFill ? text.primary : held;
+    return { backgroundColor: onFill ? ground : wash, color: held === seen ? own : faint };
   };
   const look = {
     neutral: onPaper(action.selected, text.secondary),

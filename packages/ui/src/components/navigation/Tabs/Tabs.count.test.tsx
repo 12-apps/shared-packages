@@ -3,12 +3,14 @@
  * accessible name, so "Itens 2" reads as one control — and toned by what it
  * asks for.
  */
-import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
+import { alpha, createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn } from '../../../tokens/hold-contrast';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { createUiTheme } from '../../../tokens/theme';
 import { Tabs } from './Tabs';
 
 afterEach(cleanup);
@@ -54,9 +56,9 @@ const RAISED = '#1e1e1e';
 describe('the ground of a count (FUT-8028)', () => {
   const theme = createTheme({ palette: { mode: 'dark' } });
   const wash = theme.palette.action.selected;
-  const paint = (variant: 'default' | 'underline' | 'pills' | 'enclosed', selected: boolean) => {
+  const paint = (variant: 'default' | 'underline' | 'pills' | 'enclosed', selected: boolean, drawn = theme) => {
     render(
-      <ThemeProvider theme={theme}>
+      <ThemeProvider theme={drawn}>
         <Tabs
           closeTabLabel="Fechar"
           value={selected ? 'a' : 'b'}
@@ -82,6 +84,14 @@ describe('the ground of a count (FUT-8028)', () => {
     const { ground, ink } = paint(variant, selected);
     expect(ground).toBe(wash);
     expect(exactSeen(ink, inkOn(ground, RAISED))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['light', 'dark'] as const)('%s, a declared 7: a see-through count is inked by a see-through text colour', (mode) => {
+    const strict = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 } })));
+    const { ground, ink } = paint('default', false, strict);
+    const onBrand = (color: string): string => alpha(inkOn(color, strict.palette.primary.main), 1);
+    expect([strict.palette.text.secondary, strict.palette.text.primary].map(onBrand)).toContain(onBrand(ink));
+    expect(exactSeen(ink, inkOn(ground, strict.palette.background.paper))).toBeGreaterThanOrEqual(7);
   });
 
   it.each([
