@@ -19,8 +19,12 @@ export interface StoredCategory {
   name: string;
   claimedAt: Date | null;
   renameSentAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
+}
+
+/** A name a rename took off a marketplace category, and that category's id there. */
+export interface FreedName {
+  name: string;
+  externalId: string;
 }
 
 export interface Rename {
@@ -33,7 +37,7 @@ export interface Rename {
 export async function storedCategories(rows: CategoryRowsTable, connection: { clientId: string; provider: MarketplaceProvider }): Promise<StoredCategory[]> {
   return (await rows.findMany({
     where: { clientId: connection.clientId, provider: connection.provider },
-    select: { id: true, hostCategoryId: true, externalId: true, name: true, claimedAt: true, renameSentAt: true, createdAt: true, updatedAt: true },
+    select: { id: true, hostCategoryId: true, externalId: true, name: true, claimedAt: true, renameSentAt: true },
   })) as StoredCategory[];
 }
 

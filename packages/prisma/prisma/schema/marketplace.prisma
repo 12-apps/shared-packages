@@ -644,6 +644,10 @@ model MarketplaceOpeningHours {
 /// `requestedAt` is the last ask: a run for an older one writes nothing here.
 /// `claimedAt` lets one run at a time work on the connection; a claim past its
 /// staleness is taken over.
+/// `freedNames` is a list of `{ name, externalId }`: each name a rename took
+/// off a marketplace category, written before that rename goes out and never
+/// dropped. It is how an item sent with no category id is known to be in a
+/// category that has another name by now. Keep the row while the store exists.
 /// CHECKs in the migration. By-value `clientId`, no foreign key.
 model MarketplaceCatalogueCategorySync {
   id       String @id @default(uuid())
@@ -653,6 +657,7 @@ model MarketplaceCatalogueCategorySync {
   state         String  @default("SENDING")
   failureCode   String? @map("failure_code")
   failureDetail String? @map("failure_detail")
+  freedNames    Json    @default("[]") @map("freed_names")
 
   requestedAt DateTime  @default(now()) @map("requested_at")
   claimedAt   DateTime? @map("claimed_at")

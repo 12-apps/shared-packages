@@ -1,8 +1,7 @@
-import { renamesOwed, storedCategories, type Rename, type StoredCategory } from "./category-behind";
+import { renamesOwed, storedCategories, type FreedName, type Rename, type StoredCategory } from "./category-behind";
 import { categorySyncHost, categoryUpdateOf, renamesInPlace, type CategorySyncHost } from "./category-updates";
 import { claimIsLive, unclaimed } from "./catalogue-category";
 import { catalogueConnection, truncateReason } from "./catalogue-store";
-import { keepCategoryIds, type StoredNames } from "./category-kept-ids";
 import { liveConnections } from "./opening-hours";
 import type { OutboundAttempt } from "./outbound";
 import type { EngineContext } from "./ports";
@@ -124,8 +123,7 @@ async function syncCategories(ctx: EngineContext, input: { clientId: string; pro
     }
     const key = { clientId: input.clientId, provider };
     const asked = { state: "SENDING", requestedAt, ...NO_FAILURE };
-    // `createdAt` is the store's first ask for good (`category-kept-ids`): the engine's own date, and no later ask moves it.
-    await host.asks.upsert({ where: { clientId_provider: key }, create: { ...key, ...asked, createdAt: requestedAt }, update: asked });
+    await host.asks.upsert({ where: { clientId_provider: key }, create: { ...key, ...asked }, update: asked });
     const payload: CategorySyncJobPayload = { ...key, requestedAt: requestedAt.toISOString() };
     const queued = await ctx.ports.enqueue.enqueue(MARKETPLACE_CATEGORIES_JOB, payload, { dedupeKey: categorySyncDedupeKey({ ...key, requestedAt }) });
     // The ask is recorded all the same: the outbound sweep queues it again.
@@ -181,14 +179,29 @@ const askOf = ({ payload }: Run) => ({
  * Take the connection for this run, or renew the hold before the next
  * category. One run at a time: two at once would send two names of one
  * category and leave whichever landed last. False when the ask is no longer
- * this run's, or another live run holds the connection.
+ * this run's, or another live run holds the connection. `data` lands with
+ * the hold or not at all.
  */
-async function hold(run: Run): Promise<boolean> {
+async function hold(run: Run, data: { freedNames?: readonly FreedName[] } = {}): Promise<boolean> {
   const now = run.ctx.ports.clock.now();
   const free = run.claimedAt === null ? unclaimed(now) : { claimedAt: run.claimedAt };
-  const { count } = await run.host.asks.updateMany({ where: { ...askOf(run), ...free }, data: { claimedAt: now } });
+  const { count } = await run.host.asks.updateMany({ where: { ...askOf(run), ...free }, data: { claimedAt: now, ...data } });
   if (count > 0) run.claimedAt = now;
   return count > 0;
+}
+
+/**
+ * The hold for one rename, and in the same write the name it is about to take
+ * off the category: before the call, so whatever becomes of the answer the
+ * name is on record. Only ever added to. What was read is still the whole list
+ * when it is written back, as only the run that holds the ask writes it.
+ */
+async function holdToRename(run: Run, { row: { name, externalId }, shared }: Rename): Promise<boolean> {
+  if (externalId === null || shared) return hold(run);
+  const row = (await run.host.asks.findFirst({ where: askOf(run), select: { freedNames: true } })) as { freedNames: FreedName[] } | null;
+  const freed = row?.freedNames ?? [];
+  const known = freed.some((entry) => entry.name === name && entry.externalId === externalId);
+  return hold(run, known ? {} : { freedNames: [...freed, { name, externalId }] });
 }
 
 /** Give up the run's own claim, whichever ask the row holds by now; one taken over meanwhile stays its new holder's. */
@@ -224,8 +237,8 @@ type RenameOutcome = { kind: "renamed" | "gone" | "unsent" } | { kind: "refused"
 type Connection = Exclude<Awaited<ReturnType<typeof catalogueConnection>>, { problem: unknown }>;
 type Update = NonNullable<ReturnType<typeof categoryUpdateOf>>;
 
-/** What a run renames with, and the connection's rows as it read them. */
-interface Reach extends StoredNames {
+/** What a run renames with. */
+interface Reach {
   update: Update;
   connection: Connection;
 }
@@ -237,7 +250,7 @@ async function writeName({ host }: Run, read: StoredCategory, { name, renameSent
 }
 
 /** Rename one category on the marketplace, then on its row: only while the row is still the one that was read. */
-async function renameOne(run: Run, { update, connection, ...names }: Reach, { row, name, shared }: Rename): Promise<RenameOutcome> {
+async function renameOne(run: Run, { update, connection }: Reach, { row, name, shared }: Rename): Promise<RenameOutcome> {
   const now = run.ctx.ports.clock.now();
   if (row.externalId === null) {
     // Its next publish creates it under the host's name, unless one is creating it now, under the old one.
@@ -249,8 +262,6 @@ async function renameOne(run: Run, { update, connection, ...names }: Reach, { ro
     await connection.forgetCategory(row.name, row.hostCategoryId, row.externalId);
     return { kind: "unsent" };
   }
-  // First of all, while the name still says which items are in it; a run that dies here has only written what is true.
-  if (!(await keepCategoryIds(run.ctx, run.payload, row, names))) throw new CategorySyncRetryError(`a publish is sending an item of "${row.name}"`);
   // Before the call: an answer that never comes must not leave the old name standing as the marketplace's.
   const sent = { ...row, renameSentAt: now };
   if (!(await writeName(run, row, sent))) throw new CategorySyncRetryError(`the category "${row.name}" changed meanwhile`);
@@ -270,12 +281,6 @@ async function renameOne(run: Run, { update, connection, ...names }: Reach, { ro
   return { kind: "renamed" };
 }
 
-/** When the store first asked for its names, whatever came of that ask. */
-async function firstAskOf({ host, payload: { clientId, provider } }: Run): Promise<Date | null> {
-  const ask = (await host.asks.findFirst({ where: { clientId, provider } })) as { createdAt: Date } | null;
-  return ask?.createdAt ?? null;
-}
-
 /**
  * Rename what is behind, one category at a time; a refused one does not hold
  * back the others. The host's list is read once the run holds the connection,
@@ -292,10 +297,9 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   let refusal: string | null = null;
   const categories = await run.host.port.list(payload.clientId);
   const stored = await storedCategories(run.host.rows, payload);
-  const firstAskedAt = await firstAskOf(run);
   for (const rename of renamesOwed(categories, stored)) {
-    if (!(await hold(run))) return notHeld(run);
-    const outcome = await renameOne(run, { update, connection, stored, firstAskedAt }, rename);
+    if (!(await holdToRename(run, rename))) return notHeld(run);
+    const outcome = await renameOne(run, { update, connection }, rename);
     if (outcome.kind === "renamed") renamed += 1;
     if (outcome.kind === "refused") refusal ??= outcome.message;
   }

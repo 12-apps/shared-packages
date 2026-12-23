@@ -50,21 +50,8 @@ export async function mount(input: {
     },
     ...input.options,
   });
-  stampWrites(harness);
   await harness.connect("IFOOD");
   return { h: harness, ifood: fake, items: sold, during };
-}
-
-/** The dates Prisma writes on a category row, which the in-memory table leaves at their defaults. */
-function stampWrites({ memory, clock }: Harness) {
-  const table = memory.tables.marketplaceCatalogueCategory;
-  const create = table.create.bind(table);
-  const updateMany = table.updateMany.bind(table);
-  table.create = (args) => create({ data: { createdAt: clock.at, updatedAt: clock.at, ...(args as { data: object }).data } });
-  table.updateMany = (args) => {
-    const { where, data } = args as { where: object; data: object };
-    return updateMany({ where, data: { ...data, updatedAt: clock.at } });
-  };
 }
 
 /** What the engine stored about a category in an earlier publish. */
@@ -77,8 +64,6 @@ export function stored(h: Harness, row: Record<string, unknown>) {
     externalId: null,
     claimedAt: null,
     renameSentAt: null,
-    createdAt: h.clock.at,
-    updatedAt: h.clock.at,
     ...row,
   });
 }
@@ -104,7 +89,7 @@ export async function publish(h: Harness, productId = "p-1", attempt = LAST) {
   return h.engine.runCatalogue(latest(jobs).payload as unknown as CatalogueJobPayload, attempt);
 }
 
-/** What the store's list says "p-1" has that iFood does not. */
-export const changes = async (h: Harness) => (await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1"] }))[0]?.changes;
+/** What the store's list says a product has that iFood does not. */
+export const changes = async (h: Harness, productId = "p-1") => (await h.engine.catalogueChanges({ clientId: TENANT, productIds: [productId] }))[0]?.changes;
 
 export const stateOf = async (h: Harness) => (await h.engine.categorySyncState(TENANT))[0];

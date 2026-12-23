@@ -24,21 +24,21 @@ const MIGRATIONS = new URL("../../prisma/migrations/", import.meta.url);
 const SYNCS = "20261222120000_marketplace_catalogue_category_syncs";
 const sqlOf = (dir: string) => readFileSync(new URL(`${dir}/migration.sql`, MIGRATIONS), "utf8");
 
-async function mounted(answer?: Parameters<typeof fakeIfood>[1]) {
+async function mounted(answer?: Parameters<typeof fakeIfood>[1], host = [{ id: "hc-1", name: "Lanches" }]) {
   const pg = new PGlite();
   for (const dir of readdirSync(MIGRATIONS).sort()) await pg.exec(sqlOf(dir));
-  const ifood = fakeIfood({ "merchant-IFOOD": [{ id: "cat-1", name: "Burgers" }] }, answer);
-  const h = createHarness({ http: ifood.http, store: pgliteDb(pg), categories: { list: async () => [{ id: "hc-1", name: "Lanches" }] } });
+  const ifood = fakeIfood({ "merchant-IFOOD": [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }] }, answer);
+  const store = pgliteDb(pg);
+  const h = createHarness({ http: ifood.http, store, categories: { list: async () => host } });
   await h.connect("IFOOD");
   await pg.query(
     `INSERT INTO marketplace_catalogue_categories (id, client_id, provider, host_category_id, name, external_id, updated_at)
      VALUES ('row-1', $1, 'IFOOD', 'hc-1', 'Burgers', 'cat-1', $2)`,
-    // Stored before the store's first ask, on the engine's clock.
-    [TENANT, new Date(NOW.getTime() - 60_000)],
+    [TENANT, NOW],
   );
   const runLatest = (attempt = { attempt: 3, maxAttempts: 3 }) =>
     h.engine.runCategorySync(h.enqueued.filter((job) => job.name === "marketplace.categories").at(-1)?.payload as unknown as CategorySyncJobPayload, attempt);
-  return { pg, h, ifood, runLatest };
+  return { pg, h, store, ifood, runLatest };
 }
 
 describe("the category sync on real Postgres", () => {
@@ -49,7 +49,7 @@ describe("the category sync on real Postgres", () => {
     expect(await runLatest()).toEqual({ kind: "done", renamed: 1 });
 
     expect(ifood.posts()).toEqual([]);
-    expect(ifood.merchants["merchant-IFOOD"]).toEqual([{ id: "cat-1", name: "Lanches" }]);
+    expect(ifood.merchants["merchant-IFOOD"]).toEqual([{ id: "cat-1", name: "Lanches" }, { id: "cat-2", name: "Drinks" }]);
     const rows = await pg.query("SELECT name, external_id, rename_sent_at FROM marketplace_catalogue_categories");
     expect(rows.rows).toEqual([{ name: "Lanches", external_id: "cat-1", rename_sent_at: null }]);
     expect(await h.engine.categorySyncState(TENANT)).toMatchObject([{ provider: "IFOOD", state: "SENT", sentAt: NOW }]);
@@ -73,20 +73,55 @@ describe("the category sync on real Postgres", () => {
     expect(await row()).toEqual([{ name: "Lanches", sent: false }]);
   });
 
-  it("writes the category's id on what an older release sent, once, before the first rename", async () => {
-    const { pg, h, runLatest } = await mounted();
-    const first = Array.from({ length: 500 }, (_, at) => `('pub-${at}', '${TENANT}', 'IFOOD', 'p-${at}', 'PUBLISHED', '{"name":"Item ${at}","categoryName":"Burgers"}', now(), now(), now())`);
-    await pg.exec(`INSERT INTO marketplace_catalogue_publications (id, client_id, provider, product_id, status, sent_item, requested_at, published_at, updated_at) VALUES ${first.join(", ")}`);
-    const kept = async () => (await pg.query("SELECT DISTINCT sent_item->>'categoryId' AS id, count(*)::int AS items, count(DISTINCT sent_item->>'name')::int AS names FROM marketplace_catalogue_publications GROUP BY 1")).rows;
+  const freed = async (pg: PGlite) => (await pg.query<{ freed_names: unknown }>("SELECT freed_names FROM marketplace_catalogue_category_syncs")).rows[0]!.freed_names;
+  const BURGERS = { name: "Burgers", externalId: "cat-1" };
 
+  it("has the name a rename frees on record before the rename leaves, and a later ask keeps it", async () => {
+    const seen: unknown[] = [];
+    const refs: { pg?: PGlite } = {};
+    const { pg, h, runLatest } = await mounted(async ({ method }) => {
+      if (method === "PATCH") seen.push(await freed(refs.pg!));
+      return null;
+    });
+    refs.pg = pg;
     await h.engine.syncCategories({ clientId: TENANT });
-    expect(await runLatest()).toEqual({ kind: "done", renamed: 1 });
+    expect(await freed(pg)).toEqual([]);
 
-    expect(await kept()).toEqual([{ id: "cat-1", items: 500, names: 500 }]);
-    // The date it goes by: the first ask's, and no later ask moves it.
+    expect(await runLatest()).toEqual({ kind: "done", renamed: 1 });
+    expect(seen).toEqual([[BURGERS]]);
+
     h.setNow(new Date(NOW.getTime() + 60_000));
     await h.engine.syncCategories({ clientId: TENANT });
-    expect((await pg.query("SELECT created_at, requested_at FROM marketplace_catalogue_category_syncs")).rows).toEqual([{ created_at: NOW, requested_at: new Date(NOW.getTime() + 60_000) }]);
+    expect(await freed(pg)).toEqual([BURGERS]);
+  });
+
+  it("loses no freed name when a second run takes the ask over between the first one's read and its write", async () => {
+    const { pg, h, store, ifood, runLatest } = await mounted(undefined, [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Bebidas" }]);
+    await pg.query(
+      `INSERT INTO marketplace_catalogue_categories (id, client_id, provider, host_category_id, name, external_id, updated_at)
+       VALUES ('row-2', $1, 'IFOOD', 'hc-2', 'Drinks', 'cat-2', $2)`,
+      [TENANT, NOW],
+    );
+    await h.engine.syncCategories({ clientId: TENANT });
+    const syncs = store.db.marketplaceCatalogueCategorySync!;
+    const read = syncs.findFirst.bind(syncs);
+    const second: { ended?: unknown } = {};
+    vi.spyOn(syncs, "findFirst").mockImplementation(async (args: unknown) => {
+      const row = await read(args);
+      if ("ended" in second || !(args as { select?: { freedNames?: boolean } }).select?.freedNames) return row;
+      second.ended = null;
+      // The first run stops here for longer than its hold lasts.
+      h.setNow(new Date(NOW.getTime() + 4 * 60_000));
+      second.ended = await runLatest();
+      return row;
+    });
+
+    const [first] = await Promise.allSettled([runLatest({ attempt: 1, maxAttempts: 3 })]);
+
+    expect(second.ended).toEqual({ kind: "done", renamed: 2 });
+    expect(first).toEqual({ status: "fulfilled", value: { kind: "skipped", reason: "already SENT" } });
+    expect(await freed(pg)).toEqual([BURGERS, { name: "Drinks", externalId: "cat-2" }]);
+    expect(ifood.patches()).toHaveLength(2);
   });
 
   // PGlite serves one connection, so this shows the claim's SQL and its millisecond stamps, not two backends racing on a row lock.

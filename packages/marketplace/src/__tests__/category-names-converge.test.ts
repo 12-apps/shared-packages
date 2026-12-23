@@ -245,14 +245,17 @@ const askState = ({ h }: Store) => h.memory.tables.marketplaceCatalogueCategoryS
 /**
  * With nothing on its way, what the lists of the items get wrong: an item whose
  * category has another name on iFood must have it to send, and one whose
- * category is there under the store's name, confirmed, must not. One state the
- * engine cannot know is left out: a category deleted on iFood's portal, which
- * a publish finds.
+ * category is there under the store's name, confirmed, must not. An item whose
+ * last send kept no id may have more: the words it was sent under, as a host
+ * with no categories port lists them, or a move into a category iFood has as
+ * another one. One state the engine cannot know is left
+ * out: a category deleted on iFood's portal, which a publish finds.
  */
 async function wrongInLists(store: Store): Promise<string[]> {
   const { h, ifood, items, isIn, idle } = store;
   if (!idle() || askState(store) === "SENDING") return [];
   const categories = h.memory.tables.marketplaceCatalogueCategory;
+  const publications = h.memory.tables.marketplaceCataloguePublication.rows as { productId: string; sentItem: CatalogueSentItem | null }[];
   const lists = await h.engine.catalogueChanges({ clientId: TENANT, productIds: Object.keys(items) });
   return lists.flatMap(({ productId, changes }) => {
     const there = ifood.merchants[MERCHANT]!.find(({ id }) => id === isIn[productId]);
@@ -260,7 +263,10 @@ async function wrongInLists(store: Store): Promise<string[]> {
     const wanted = items[productId]!.categoryName;
     const unconfirmed = categories.rows.some((row) => row.externalId === there.id && row.renameSentAt !== null);
     const said = changes.some(({ kind }) => kind === "category");
-    const wrong = there.name === wanted ? said && !unconfirmed : !said;
+    const sent = publications.find((row) => row.productId === productId)?.sentItem;
+    const ownRow = categories.rows.find((row) => row.hostCategoryId === items[productId]!.hostCategoryId);
+    const asSent = sent?.categoryId === undefined && (sent?.categoryName !== wanted || ownRow?.externalId !== there.id);
+    const wrong = there.name === wanted ? said && !unconfirmed && !asSent : !said;
     return wrong ? [`${productId} is in ${there.name}, the store says ${wanted}, its list ${JSON.stringify(changes)}`] : [];
   });
 }

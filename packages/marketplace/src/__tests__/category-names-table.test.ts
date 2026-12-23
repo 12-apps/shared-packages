@@ -109,11 +109,11 @@ describe("the category change of an item", () => {
     expect(await changes(h)).toEqual(listed(""));
   });
 
-  // The sync writes no id on an item when the name does not say for certain which category it went into.
+  // The sync writes no id on an item, so its rename is listed as with no port.
   it.each([
-    ["the row was written at the instant of the store's first ask", { updatedAt: new Date(NOW.getTime() + 2 * 3_600_000) }],
+    ["the row's name is confirmed", {}],
     ["the row's name is not confirmed", { renameSentAt: NOW }],
-    ["an older category has the name too", { createdAt: NOW }, { hostCategoryId: "hc-9", name: "Burgers", externalId: "cat-9", createdAt: new Date(0) }],
+    ["another category has the name too", {}, { hostCategoryId: "hc-9", name: "Burgers", externalId: "cat-9" }],
   ])("is still the one main shows after a rename, with no id kept, when %s", async (_why, row, other?: Record<string, unknown>) => {
     const items = { "p-1": { ...BURGER } };
     const host = [{ id: "hc-1", name: "Burgers" }];

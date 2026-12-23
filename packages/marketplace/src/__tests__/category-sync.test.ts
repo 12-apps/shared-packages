@@ -527,11 +527,12 @@ describe("an item already sent, its category renamed", () => {
   });
 
   /** Many products of one category, sent as "Burgers"; how many reads of the category rows and of the asks their list takes. */
-  async function readsOfAList(options: Parameters<typeof mount>[0]["options"]) {
+  async function readsOfAList(options: Parameters<typeof mount>[0]["options"], keepsIds = true) {
     const menu = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`p-${index}`, { ...BURGER }]));
     const { h } = await mount({ host: [{ id: "hc-1", name: "Burgers" }], held: [{ id: "cat-1", name: "Burgers" }], items: menu, options });
     stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
     for (const productId of Object.keys(menu)) await publish(h, productId);
+    if (!keepsIds) for (const { sentItem } of h.memory.tables.marketplaceCataloguePublication.rows) delete (sentItem as CatalogueSentItem).categoryId;
     const rows = vi.spyOn(h.memory.tables.marketplaceCatalogueCategory, "findMany");
     const owed = vi.spyOn(h.memory.tables.marketplaceCatalogueCategorySync, "findMany");
     const list = await h.engine.catalogueChanges({ clientId: TENANT, productIds: Object.keys(menu) });
@@ -540,6 +541,10 @@ describe("an item already sent, its category renamed", () => {
 
   it("takes one read of the category rows for a list of many products, and none of the asks while iFood has every name", async () => {
     expect(await readsOfAList({})).toEqual({ products: 20, rows: 1, asks: 0 });
+  });
+
+  it("takes one read of each when the last sends kept no category id, whatever the number of products", async () => {
+    expect(await readsOfAList({}, false)).toEqual({ products: 20, rows: 1, asks: 1 });
   });
 
   it("takes no such read where the host has not bound the port", async () => {

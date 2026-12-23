@@ -1,6 +1,6 @@
 import type { CatalogueItem, CatalogueSentItem } from "./catalogue-port";
 import type { CatalogueRow } from "./catalogue-store";
-import { isConfirmedAs, type StoredCategory } from "./category-behind";
+import { isConfirmedAs, type FreedName, type StoredCategory } from "./category-behind";
 import { categorySyncHost, renamesInPlace, type CategorySyncHost } from "./category-updates";
 import type { EngineContext } from "./ports";
 
@@ -16,9 +16,11 @@ import type { EngineContext } from "./ports";
  * (nobody asked, the marketplace refused, or never answered) it has, from the
  * name on the row; from "" when that is the host's but nobody knows it is
  * there. In another category, a different name was sent and is compared as it
- * was; under the same name, see `elsewhere`. One read of the category rows
- * whatever the number of products, and the asks only when a name is not
- * confirmed as the host's.
+ * was; under the same name, see `elsewhere`. An item whose last send kept no
+ * id lists all that a host with no categories port lists, and one change more:
+ * see `freedSince`. One read of the category rows whatever the number of
+ * products, and at most one of the asks: when a name is not confirmed as the
+ * host's, or an item kept no id.
  */
 export async function underCurrentCategoryNames(
   ctx: EngineContext,
@@ -33,18 +35,25 @@ export async function underCurrentCategoryNames(
   });
   const host = placed.length > 0 ? categorySyncHost(ctx, db) : null;
   if (!host) return rows;
-  const stored = await storedFor(host, clientId, placed);
+  const kept = placed.some(sentWithNoId) ? await asksOf(host, clientId) : null;
+  const stored = await storedFor(host, clientId, placed, freedIn(kept ?? []));
   const own = new Map(placed.flatMap((item) => {
     const category = ownCategory(item, stored);
     return category ? [[item.row, category] as const] : [];
   }));
   const isThere = ({ row, wanted }: Placed) => isConfirmedAs(own.get(row)!, wanted.trim());
-  const asked = placed.every((item) => !own.has(item.row) || isThere(item)) ? new Set<string>() : await askedProviders(host, clientId);
+  const asks = kept ?? (placed.every((item) => !own.has(item.row) || isThere(item)) ? [] : await asksOf(host, clientId));
+  // The marketplaces an ask is owed on: its run brings every name over.
+  const asked = new Set(asks.flatMap(({ provider, state }) => (state === "SENDING" ? [provider] : [])));
   const names = new Map(placed.map((item) => {
     const { row, wanted } = item;
     const category = own.get(row);
+    const since = freedSince(item, stored, freedIn(asks));
+    if (since !== undefined) return [row, since] as const;
     if (!category) return [row, elsewhere(item, stored)] as const;
-    return [row, isThere(item) || asked.has(row.provider) ? wanted : knownName(category, wanted)] as const;
+    if (!isThere(item) && !asked.has(row.provider)) return [row, knownName(category, wanted)] as const;
+    // With no id kept, the words that were sent: whatever a host with no port lists stays listed.
+    return [row, item.sent.categoryId === undefined ? item.sent.categoryName : wanted] as const;
   }));
   return rows.map((row) => (row.sentItem && names.has(row) ? { ...row, sentItem: { ...row.sentItem, categoryName: names.get(row)! } } : row));
 }
@@ -94,10 +103,34 @@ function elsewhere(item: Placed, stored: readonly CategoryName[]): string {
   return isConfirmedAs(holder, wanted.trim()) ? sent.categoryName : knownName(holder, wanted);
 }
 
-/** The rows of these items' host categories, and of the ids they were last sent into. */
-async function storedFor(host: CategorySyncHost, clientId: string, placed: readonly Placed[]): Promise<CategoryName[]> {
+/** Whether only the name says which category the item went into, and it is the one the host has now. */
+const sentWithNoId = (item: Placed): boolean => item.sent.categoryId === undefined && sentAsWanted(item);
+
+/** As a marketplace finds a category by its name. */
+const sameName = (one: string, other: string): boolean => one.trim().toLowerCase() === other.trim().toLowerCase();
+
+/**
+ * The name to list for an item sent with no category id, under the name its
+ * host category has now, when a rename took that name off ANOTHER marketplace
+ * category since: the item may be in that one, so what it is called now is
+ * listed, "" when that is not known. Undefined when no such rename is on
+ * record. Never `wanted`, so it can only add a change; one that is not true
+ * ends with the item's next publish, which keeps the id.
+ */
+function freedSince(item: Placed, stored: readonly CategoryName[], freed: readonly Freed[]): string | undefined {
+  if (!sentWithNoId(item)) return undefined;
+  const { provider } = item.row;
+  const ownId = rowOf(item, stored)?.externalId;
+  const other = freed.find((entry) => entry.provider === provider && entry.externalId !== ownId && sameName(entry.name, item.wanted));
+  if (!other) return undefined;
+  const holder = stored.find((category) => category.provider === provider && category.externalId === other.externalId);
+  return holder ? knownName(holder, item.wanted) : "";
+}
+
+/** The rows of these items' host categories, of the ids they were last sent into, and of the ids a rename took a name off. */
+async function storedFor(host: CategorySyncHost, clientId: string, placed: readonly Placed[], freed: readonly Freed[]): Promise<CategoryName[]> {
   const hostIds = new Set(placed.map(({ hostCategoryId }) => hostCategoryId));
-  const sentIds = new Set(placed.flatMap(({ sent }) => sent.categoryId ?? []));
+  const sentIds = new Set([...placed.flatMap(({ sent }) => sent.categoryId ?? []), ...freed.map(({ externalId }) => externalId)]);
   return (await host.rows.findMany({
     where: { clientId, OR: [{ hostCategoryId: { in: [...hostIds] } }, { externalId: { in: [...sentIds] } }] },
     select: { provider: true, hostCategoryId: true, externalId: true, name: true, renameSentAt: true },
@@ -106,11 +139,19 @@ async function storedFor(host: CategorySyncHost, clientId: string, placed: reado
 
 type CategoryName = Pick<StoredCategory, "hostCategoryId" | "externalId" | "name" | "renameSentAt"> & { provider: string };
 
-/** The marketplaces an ask is owed on: its run brings every name over. */
-async function askedProviders(host: CategorySyncHost, clientId: string): Promise<Set<string>> {
-  const asks = (await host.asks.findMany({ where: { clientId, state: "SENDING" }, select: { provider: true } })) as { provider: string }[];
-  return new Set(asks.map(({ provider }) => provider));
+type Freed = FreedName & { provider: string };
+
+interface Ask {
+  provider: string;
+  state: string;
+  freedNames: FreedName[];
 }
+
+/** The store's ask on each marketplace. */
+const asksOf = async (host: CategorySyncHost, clientId: string): Promise<Ask[]> =>
+  (await host.asks.findMany({ where: { clientId }, select: { provider: true, state: true, freedNames: true } })) as Ask[];
+
+const freedIn = (asks: readonly Ask[]): Freed[] => asks.flatMap(({ provider, freedNames }) => freedNames.map((freed) => ({ ...freed, provider })));
 
 /**
  * What a publish keeps as sent, under the name the marketplace has for the

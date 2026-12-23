@@ -7,11 +7,13 @@ import { BURGER, LAST, MERCHANT, ask, categoryRows, mount, publish, run } from "
 import { TENANT, createHarness } from "./harness";
 
 /**
- * FUT-7684, round 4: "p-2" was last sent with no category id. Whatever the
- * store does next, an id the sync writes on it is the category iFood holds it
- * in, and what the list shows on a host without the port is still shown with
- * it, unless the item is settled: in its own category, under the store's name
- * or with the sync about to send it.
+ * FUT-7684, round 5: "p-2" was last sent with no category id. Whatever the
+ * store does next, the sync writes no id on an item, and while "p-2" has none
+ * all that a host without the port lists is listed with it. Once a publish kept
+ * its id, the same holds unless the item is settled: in its own category,
+ * under the store's name or with the sync about to send it. A category deleted
+ * on the portal with nobody publishing is found by that sync: right after it,
+ * the change of an item with an id is listed.
  */
 
 type Store = Awaited<ReturnType<typeof open>>;
@@ -20,7 +22,7 @@ type Step = (store: Store) => Promise<unknown>;
 const NAMES = ["Burgers", "Lanches", "Snacks", "Combos"];
 const MINUTE = 60_000;
 
-const STARTS = ["found at once", "found by a second attempt, minutes later", "renamed under an older release, the item left behind"] as const;
+const STARTS = ["found at once", "renamed and renamed back since", "renamed under an older release, the item left behind"] as const;
 
 async function open(start: (typeof STARTS)[number]) {
   const host: HostCategory[] = [{ id: "hc-1", name: "Burgers" }, { id: "hc-2", name: "Drinks" }];
@@ -29,14 +31,23 @@ async function open(start: (typeof STARTS)[number]) {
   const isIn: Record<string, string> = {};
   /** What happens inside the next call that is a price's or a category's name. */
   const inside: { price: (() => Promise<unknown>) | null; refuse: boolean } = { price: null, refuse: false };
+  const created = { count: 0 };
   const { h, ifood } = await mount({
     host,
     items,
     held: [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }],
     answer: async (request: MarketplaceHttpRequest) => {
       if (request.method === "PUT" && request.url.endsWith("/items")) {
-        const { item } = JSON.parse(request.body!) as { item: { categoryId: string; externalCode: string } };
-        isIn[item.externalCode] = item.categoryId;
+        const { categoryId, externalCode } = (JSON.parse(request.body!) as { item: { categoryId: string; externalCode: string } }).item;
+        if (!ifood.merchants[MERCHANT]!.some(({ id }) => id === categoryId)) return { status: 400, body: `{"message":"category ${categoryId} not found"}` };
+        isIn[externalCode] = categoryId;
+      }
+      if (request.method === "POST" && request.url.endsWith("/categories")) {
+        // An id iFood never gives twice, also after a category was deleted.
+        created.count += 1;
+        const made = { id: `cat-new-${created.count}`, name: (JSON.parse(request.body!) as { name: string }).name };
+        ifood.merchants[MERCHANT]!.push(made);
+        return { status: 201, body: JSON.stringify(made) };
       }
       if (request.method !== "PATCH") return null;
       if (request.url.includes("/categories/")) return inside.refuse ? { status: 400, body: '{"message":"no"}' } : null;
@@ -53,7 +64,15 @@ async function open(start: (typeof STARTS)[number]) {
   const sent = () => (h.memory.tables.marketplaceCataloguePublication.rows as { productId: string; sentItem: CatalogueSentItem }[]).find(({ productId }) => productId === "p-2")!.sentItem;
   delete sent().categoryId;
   const [row] = categoryRows(h);
-  if (start !== STARTS[0]) row!.updatedAt = new Date(h.clock.at.getTime() + 4 * MINUTE);
+  if (start === STARTS[1]) {
+    // "Burgers" is on record as a freed name, of the category that has it again.
+    for (const name of ["Lanches", "Burgers"]) {
+      tick(MINUTE);
+      host[0]!.name = name;
+      await ask(h);
+      await run(h);
+    }
+  }
   if (start === STARTS[2]) {
     // That release made "Lanches" for the row, and "p-2" stayed in "Burgers".
     ifood.merchants[MERCHANT]!.push({ id: "cat-3", name: "Lanches" });
@@ -64,7 +83,15 @@ async function open(start: (typeof STARTS)[number]) {
   tick(10 * MINUTE);
   // The same store and the same rows, on a host that binds no categories port: what main shows.
   const unbound = createHarness({ store: h.memory, catalogue: { items: async (_client, ids) => new Map(ids.map((id) => [id, { ...items[id]! }])), image: async () => null } });
-  return { h, ifood, host, items, isIn, inside, sent, tick, unbound };
+  /** The ids kept on every item, and the first time a sync changed one. */
+  const ids = () => JSON.stringify((h.memory.tables.marketplaceCataloguePublication.rows as { productId: string; sentItem: CatalogueSentItem }[]).map(({ productId, sentItem }) => [productId, sentItem.categoryId]));
+  const synced: { wrote: string | null } = { wrote: null };
+  const sync = async () => {
+    const before = ids();
+    await run(h, LAST);
+    if (ids() !== before) synced.wrote ??= `${before} became ${ids()}`;
+  };
+  return { h, ifood, host, items, isIn, inside, sent, tick, unbound, sync, synced };
 }
 
 const freeName = (host: HostCategory[], names = NAMES) => names.find((name) => host.every((category) => category.name !== name));
@@ -76,7 +103,7 @@ async function renameTo(store: Store, id: string, name: string | undefined, ends
   category.name = name;
   for (const item of Object.values(store.items)) if (item.hostCategoryId === id) item.categoryName = name;
   await ask(store.h);
-  if (ends) await run(store.h, LAST);
+  if (ends) await store.sync();
 }
 
 const putIn = ({ items }: Store, productId: string, { id, name }: HostCategory) => Object.assign(items[productId]!, { hostCategoryId: id, categoryName: name });
@@ -112,6 +139,15 @@ const STEPS: Record<string, Step> = {
     store.inside.price = null;
   },
   publish: (store) => publish(store.h, "p-2"),
+  "the category is deleted on the portal, and another item of it is published": async (store) => {
+    const { h, ifood, items } = store;
+    const held = ifood.merchants[MERCHANT]!;
+    const at = held.findIndex(({ id }) => id === categoryRows(h).find(({ hostCategoryId }) => hostCategoryId === "hc-1")?.externalId);
+    if (at < 0) return;
+    held.splice(at, 1);
+    items["p-1"]!.priceCents += 100;
+    await publish(h, "p-1");
+  },
   "the first category is deleted in the store": async (store) => {
     if (own(store) === "hc-1" || !store.host.some(({ id }) => id === "hc-1")) return;
     store.host.splice(0, 1);
@@ -124,16 +160,16 @@ const STEPS: Record<string, Step> = {
 
 const saysMoved = async (h: Store["h"]) => (await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-2"] })).some(({ changes }) => changes.some(({ kind }) => kind === "category"));
 
-/** What is wrong with "p-2" right now, or null. */
+/** What is wrong right now, or null. */
 async function wrongIn(store: Store): Promise<string | null> {
-  const { h, ifood, items, isIn, sent, unbound } = store;
+  const { h, ifood, items, isIn, sent, synced, unbound } = store;
+  if (synced.wrote) return `the sync changed a kept id: ${synced.wrote}`;
   const kept = sent().categoryId;
-  if (kept !== undefined && kept !== isIn["p-2"]) return `kept ${kept}, iFood holds it in ${isIn["p-2"]}`;
   const row = categoryRows(h).find(({ hostCategoryId }) => hostCategoryId === own(store));
   const there = ifood.merchants[MERCHANT]!.find(({ id }) => id === isIn["p-2"]);
   const named = there?.name === items["p-2"]!.categoryName || h.memory.tables.marketplaceCatalogueCategorySync.rows[0]?.state === "SENDING";
-  const settled = row?.externalId === there?.id && named;
-  return !settled && (await saysMoved(unbound)) && !(await saysMoved(h)) ? `main shows the change, the list does not (kept ${kept})` : null;
+  const settled = kept !== undefined && row?.externalId === there?.id && named;
+  return !settled && (await saysMoved(unbound)) && !(await saysMoved(h)) ? `main shows the change, the list does not (kept ${kept}, in ${isIn["p-2"]})` : null;
 }
 
 async function afterSteps(start: (typeof STARTS)[number], steps: readonly string[]): Promise<string | null> {
@@ -147,8 +183,31 @@ async function afterSteps(start: (typeof STARTS)[number], steps: readonly string
   return null;
 }
 
+/**
+ * After these steps "p-2" is published, so its id is kept; the store renames
+ * its category, which is gone from the portal before the sync runs. Null when
+ * the change is listed once it ran.
+ */
+async function afterTheSync(start: (typeof STARTS)[number], steps: readonly string[], found: { waited: number }): Promise<string | null> {
+  const store = await open(start);
+  const { h, ifood, isIn, unbound } = store;
+  for (const name of [...steps, "publish", "rename, the sync still to run"]) {
+    store.tick(1000);
+    await STEPS[name]!(store);
+  }
+  const held = ifood.merchants[MERCHANT]!;
+  held.splice(held.findIndex(({ id }) => id === isIn["p-2"]), 1);
+  // The new name may be the one iFood had: main shows nothing either.
+  if (!(await saysMoved(unbound))) return null;
+  if (!(await saysMoved(h))) found.waited += 1;
+  store.tick(1000);
+  await store.sync();
+  return (await saysMoved(h)) ? null : `${steps.join(" > ")}: the sync ran, and the change is not listed`;
+}
+
 const NAMED = Object.keys(STEPS);
-const TRIPLES = NAMED.flatMap((a) => NAMED.flatMap((b) => NAMED.map((c) => [a, b, c])));
+const PAIRS = NAMED.flatMap((a) => NAMED.map((b) => [a, b]));
+const TRIPLES = PAIRS.flatMap((pair) => NAMED.map((c) => [...pair, c]));
 
 /** The same 1,000 sequences of five steps on every run: a fixed linear congruential draw. */
 function sampleOfFive(): string[][] {
@@ -159,10 +218,20 @@ function sampleOfFive(): string[][] {
 }
 
 describe.each(STARTS)("an item sent with no category id, its category %s", (start) => {
-  it.each([["every three steps", TRIPLES], ["a sample of five steps", sampleOfFive()]])("is in the category of its id, and hides nothing main shows, after %s", async (_which, sequences) => {
+  it.each([["every three steps", TRIPLES], ["a sample of five steps", sampleOfFive()]])("has no id from the sync, and hides nothing main shows, after %s", async (_which, sequences) => {
     const wrong: string[] = [];
     for (const steps of sequences) wrong.push(...[await afterSteps(start, steps)].filter((found) => found !== null));
 
     expect(wrong).toEqual([]);
+  }, 60_000);
+
+  it("is listed after the sync that finds its category deleted on the portal, its id kept by then, after every two steps", async () => {
+    const wrong: string[] = [];
+    const found = { waited: 0 };
+    for (const steps of PAIRS) wrong.push(...[await afterTheSync(start, steps, found)].filter((line) => line !== null));
+
+    expect(wrong).toEqual([]);
+    // Until that sync ran, a change about to be sent is not listed.
+    expect(found.waited).toBeGreaterThan(0);
   }, 60_000);
 });
