@@ -57,8 +57,9 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
       tint={refused ? { color: 'warning', alpha: 0.12 } : undefined}
     >
       {refused ? <EdgeBar color="warning" width={4} /> : null}
-      <Box width={64} shrink={0}>
-        <Text color="secondary" align="start" tabularNums>
+      {/* A floor, not a width: the box follows the text when a reader makes it larger. */}
+      <Box minWidth={64} shrink={0}>
+        <Text color="secondary" align="start" noWrap tabularNums>
           {messages.time(item.startedAt)}
         </Text>
       </Box>

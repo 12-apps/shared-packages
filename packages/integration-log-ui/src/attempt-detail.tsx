@@ -107,7 +107,7 @@ function AttemptBody({ attempt, props }: { attempt: IntegrationAttempt; props: A
       ) : null}
       {isRefusedInbound(attempt.outcome, attempt.direction) ? (
         <Box mb={1.5}>
-          <Alert variant="warning" dataTestId="integration-attempt-refused">
+          <Alert variant="warning" tabIndex={-1} dataTestId="integration-attempt-refused">
             {messages.refusedInbound}
           </Alert>
         </Box>

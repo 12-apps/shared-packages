@@ -37,6 +37,28 @@ function partAria(selected: boolean, panelId: string | undefined) {
   return { role: 'tab', 'aria-selected': selected, 'aria-controls': panelId, tabIndex: selected ? 0 : -1 } as const;
 }
 
+/** A tab's label wraps inside its segment when a reader's text is too large for the row; a button's stays on one line. */
+function Label({ segment, selected, tab }: { segment: Segment<string>; selected: boolean; tab: boolean }): JSX.Element {
+  const text = (
+    <Text
+      size={tab ? 13 : 'sm'}
+      weight="medium"
+      noWrap={!tab}
+      align={tab ? 'center' : undefined}
+      color={selected ? 'primary' : 'neutral'}
+      ink={selected ? 'onFill' : undefined}
+    >
+      {segment.label}
+    </Text>
+  );
+  if (!tab) return text;
+  return (
+    <Box component="span" shrink={1} minWidth={0}>
+      {text}
+    </Box>
+  );
+}
+
 function Part<T extends string>({ segment, selected, onChange, panelId }: PartProps<T>): JSX.Element {
   return (
     <BoxButton
@@ -64,15 +86,7 @@ function Part<T extends string>({ segment, selected, onChange, panelId }: PartPr
       cursor="pointer"
       focusRing={FOCUS_RING}
     >
-      <Text
-        size={panelId === undefined ? 'sm' : 13}
-        weight="medium"
-        noWrap
-        color={selected ? 'primary' : 'neutral'}
-        ink={selected ? 'onFill' : undefined}
-      >
-        {segment.label}
-      </Text>
+      <Label segment={segment} selected={selected} tab={panelId !== undefined} />
     </BoxButton>
   );
 }
