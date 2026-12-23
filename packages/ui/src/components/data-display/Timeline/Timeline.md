@@ -57,7 +57,7 @@ const items = [
 | variant       | `'default' \| 'compact' \| 'detailed'` | `'default'`  | Display variant                          |
 | orientation   | `'vertical' \| 'horizontal'`           | `'vertical'` | Timeline orientation                     |
 | showConnector | `boolean`                              | `true`       | Show connecting lines between items      |
-| animated      | `boolean`                              | `true`       | Enable slide-in animations, all in within a second |
+| animated      | `boolean`                              | `true`       | Enable slide-in animations, all in within a second; none run for a person who asked for less motion |
 | alternating   | `boolean`                              | `false`      | Alternate item positions (vertical only) |
 | onItemClick   | `(item: TimelineItem) => void`         | -            | Callback when item is clicked            |
 | labels        | `Partial<TimelineLabels>`              | English pack | The expand toggle's names (`Expand item details` / `Collapse item details`) and each card's (`` `Timeline item: ${title}` ``); any key left out reads in English. A pt-BR host passes `UI_LABELS['pt-BR'].timeline` |

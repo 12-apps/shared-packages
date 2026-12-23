@@ -152,12 +152,14 @@ const TimelineDetails: React.FC<{
   item: TimelineItem;
   isExpanded: boolean;
   variant: TimelineVariant;
-}> = ({ item, isExpanded, variant }) => {
+  reduced: boolean;
+}> = ({ item, isExpanded, variant, reduced }) => {
   const open = areDetailsOpen(isExpanded, variant);
+  const timeout = reduced ? 0 : undefined;
 
   return (
-    <Collapse in={open}>
-      <Fade in={open}>
+    <Collapse in={open} timeout={timeout}>
+      <Fade in={open} timeout={timeout}>
         <Stack spacing={1.5} sx={{ mt: 1 }}>
           {item.description && (
             <Typography variant="body2" color="text.secondary">
@@ -202,9 +204,10 @@ const TimelineCardHeader: React.FC<{
   item: TimelineItem;
   variant: TimelineVariant;
   isExpanded: boolean;
+  reduced: boolean;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
-}> = ({ item, variant, isExpanded, onExpandClick, labels }) => (
+}> = ({ item, variant, isExpanded, reduced, onExpandClick, labels }) => (
   <Box
     sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
   >
@@ -227,7 +230,7 @@ const TimelineCardHeader: React.FC<{
         aria-label={isExpanded ? labels.collapseDetails : labels.expandDetails}
         sx={{
           transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-          transition: `transform ${M.turnMs / 1000}s ease`,
+          transition: reduced ? 'none' : `transform ${M.turnMs / 1000}s ease`,
         }}
       >
         <ExpandIcon />
@@ -243,14 +246,16 @@ const TimelineRowCard: React.FC<{
   variant: TimelineVariant;
   isClickable: boolean;
   isExpanded: boolean;
+  reduced: boolean;
   onItemClick?: (item: TimelineItem) => void;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
-}> = ({ item, variant, isClickable, isExpanded, onItemClick, onExpandClick, labels }) => (
+}> = ({ item, variant, isClickable, isExpanded, reduced, onItemClick, onExpandClick, labels }) => (
   <TimelineCard
     timelineVariant={variant}
     isClickable={isClickable}
     onClick={isClickable ? () => onItemClick?.(item) : undefined}
+    sx={reduced ? { transition: 'none' } : undefined}
     role="article"
     aria-label={labels.item(item.title)}
     data-testid="timeline-card"
@@ -261,6 +266,7 @@ const TimelineRowCard: React.FC<{
           item={item}
           variant={variant}
           isExpanded={isExpanded}
+          reduced={reduced}
           onExpandClick={onExpandClick}
           labels={labels}
         />
@@ -272,7 +278,7 @@ const TimelineRowCard: React.FC<{
         )}
 
         {variant !== 'compact' && (
-          <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} />
+          <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} reduced={reduced} />
         )}
       </Stack>
     </CardContent>
@@ -290,6 +296,7 @@ export const TimelineRow: React.FC<{
   animated: boolean;
   alternating: boolean;
   isExpanded: boolean;
+  reduced: boolean;
   onItemClick?: (item: TimelineItem) => void;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
@@ -303,6 +310,7 @@ export const TimelineRow: React.FC<{
   animated,
   alternating,
   isExpanded,
+  reduced,
   onItemClick,
   onExpandClick,
   labels,
@@ -350,6 +358,7 @@ export const TimelineRow: React.FC<{
         variant={variant}
         isClickable={isClickable}
         isExpanded={isExpanded}
+        reduced={reduced}
         onItemClick={onItemClick}
         onExpandClick={onExpandClick}
         labels={labels}

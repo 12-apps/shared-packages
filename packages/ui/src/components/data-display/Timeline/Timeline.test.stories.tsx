@@ -1121,3 +1121,46 @@ export const OneLongWord: Story = {
     });
   },
 };
+
+/** Answers the page's media queries as the system of a person who asked for less motion does. */
+const askForLessMotion = () => {
+  const { matchMedia } = window;
+  window.matchMedia = (query) => {
+    const list = matchMedia.call(window, query);
+    return query.includes('prefers-reduced-motion') ? Object.defineProperty(list, 'matches', { value: query.includes('reduce)') }) : list;
+  };
+  return () => {
+    window.matchMedia = matchMedia;
+  };
+};
+
+/** Nothing slides, fades, beats or turns for a person who asked for less motion, on arrival or when the details open. */
+export const LessMotion: Story = {
+  // It answers for the browser's setting; `Timeline.motion.native.test.tsx` holds the same rule natively:
+  // - 'draws the entries in place at once for a person who asked for less motion, or a caller who did'
+  // - 'turns the toggle over 300 ms, and at once for a person who asked for less motion'
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  beforeEach: askForLessMotion,
+  render: () => (
+    <>
+      <Timeline animated items={LONG_TEXT_ITEMS} />
+      <Timeline animated items={LONG_TEXT_ITEMS} variant="detailed" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const moving = () =>
+      canvasElement
+        .getAnimations({ subtree: true })
+        // The press ripple of a button is feedback, not travel.
+        .filter(({ effect }) => !((effect as KeyframeEffect).target as Element).closest('.MuiTouchRipple-root'));
+    await expect(canvas.getAllByTestId('timeline-item-container')).toHaveLength(6);
+    await expect(moving()).toEqual([]);
+
+    const [toggle] = canvas.getAllByRole('button', { name: 'Expand item details' });
+    await userEvent.click(toggle!);
+    await expect(moving()).toEqual([]);
+    await expect(canvas.getAllByRole('button', { name: 'Solicitar reanálise do reembolso parcial' })[0]).toBeVisible();
+  },
+};
