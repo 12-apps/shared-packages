@@ -10,6 +10,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Table } from './Table.native';
 import type { TableProps } from './Table.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
+import { TABLE_DENSITY_METRICS } from './Table.metrics';
+import { columnToggleReserve } from './TableColumns.native';
 
 const windowWidth = vi.hoisted(() => ({ value: 390 }));
 
@@ -109,6 +112,19 @@ describe('native Table, column menu', () => {
     windowWidth.value = 1000;
     draw();
     expect(screen.queryByRole('button', { name: 'Show or hide columns' })).toBeNull();
+  });
+
+  it('keeps the last header label clear of the toggle, and only while the toggle shows', () => {
+    const theme = createUiTheme();
+    const padding = TABLE_DENSITY_METRICS.normal.headerPadding[1] * theme.density.factor;
+    const reserve = columnToggleReserve(theme);
+    expect(reserve).toBeGreaterThan(0);
+    const { unmount } = draw();
+    expect(screen.getByTestId('table-header-qty')).toHaveStyle({ paddingRight: `${padding + reserve}px` });
+    expect(screen.getByTestId('table-header-name')).toHaveStyle({ paddingRight: `${padding}px` });
+    unmount();
+    draw({ showColumnToggle: false });
+    expect(screen.getByTestId('table-header-qty')).toHaveStyle({ paddingRight: `${padding}px` });
   });
 
   it('lists every column with its state, and shows a hidden one again, staying open', async () => {

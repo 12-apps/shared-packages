@@ -56,6 +56,8 @@ interface HeaderProps {
   onSelectAll: (selected: boolean) => void;
   /** The variant's header fill; part A's when unset. */
   ink?: TableVariantInk;
+  /** Room kept clear at the last label's end for the column menu's toggle, in dp. */
+  endReserve?: number;
   testID: string;
 }
 
@@ -69,9 +71,15 @@ const HeaderCell: React.FC<{
   sortable: boolean;
   sortConfig?: SortConfig;
   onSortChange?: TableProps['onSortChange'];
+  /** Extra end padding, in dp, that keeps the label clear of what sits over the cell's end. */
+  reserve: number;
   testID: string;
-}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, testID }) => {
-  const style = cellStyle(theme, width, TABLE_DENSITY_METRICS[density].headerPadding, column.align);
+}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, reserve, testID }) => {
+  const padding = TABLE_DENSITY_METRICS[density].headerPadding;
+  const style: ViewStyle = {
+    ...cellStyle(theme, width, padding, column.align),
+    ...(reserve > 0 ? { paddingRight: dp(theme, padding[1]) + reserve } : {}),
+  };
   const label = (
     <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
       {column.label}
@@ -139,6 +147,7 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           sortable={props.sortable}
           sortConfig={props.sortConfig}
           onSortChange={props.onSortChange}
+          reserve={index === columns.length - 1 ? (props.endReserve ?? 0) : 0}
           testID={`${testID}-${column.key}`}
         />
       ))}
