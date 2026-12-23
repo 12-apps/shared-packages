@@ -2,6 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
+import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { themeContrast } from '../../../tokens/contrast';
 import { fillUnderInk } from '../../../tokens/hold-contrast';
 import { rem } from '../../../tokens/relative';
@@ -48,33 +49,6 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
   };
 };
 
-type SizeKey = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-
-/** Design px, converted through the type scale where each is read. */
-interface Geometry {
-  heightPx: number;
-  thumbSizePx: number;
-  markHeightPx: number;
-}
-
-const SIZES: Record<SizeKey, Geometry> = {
-  xs: { heightPx: 4, thumbSizePx: 16, markHeightPx: 8 },
-  sm: { heightPx: 6, thumbSizePx: 18, markHeightPx: 10 },
-  md: { heightPx: 8, thumbSizePx: 20, markHeightPx: 12 },
-  lg: { heightPx: 10, thumbSizePx: 24, markHeightPx: 14 },
-  xl: { heightPx: 12, thumbSizePx: 28, markHeightPx: 16 },
-};
-
-/**
- * The value bubble and mark labels shrink at the two smallest sizes only. The
- * two fonts are design px, read through the type scale.
- */
-const LABEL_SCALE: Record<string, { fontPx: number; boxPx: number; markFont: number }> = {
-  xs: { fontPx: 10, boxPx: 28, markFont: 10.4 },
-  sm: { fontPx: 11, boxPx: 30, markFont: 11.2 },
-};
-const LABEL_DEFAULT = { fontPx: 12, boxPx: 32, markFont: 12 };
-
 export interface SliderFlags {
   customColor?: string;
   customSize?: string;
@@ -88,7 +62,7 @@ interface PartInput {
   theme: Theme;
   flags: SliderFlags;
   palette: ColorPalette;
-  geometry: Geometry;
+  geometry: SliderGeometry;
 }
 
 const trackPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject => {
@@ -218,7 +192,7 @@ const bubbleTransformFor = (gradient: boolean) => {
  */
 const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
   const { gradient, glass, customSize } = flags;
-  const scale = LABEL_SCALE[customSize ?? ''] ?? LABEL_DEFAULT;
+  const scale = labelScaleFor(customSize);
   const bubbleTransform = bubbleTransformFor(Boolean(gradient));
 
   return {
@@ -268,7 +242,7 @@ const markPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject => 
 };
 
 const markLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => ({
-  fontSize: rem(theme, (LABEL_SCALE[flags.customSize ?? ''] ?? LABEL_DEFAULT).markFont),
+  fontSize: rem(theme, labelScaleFor(flags.customSize).markFont),
   color: theme.palette.text.secondary,
   marginTop: theme.spacing(1.5),
   fontWeight: 500,
@@ -282,7 +256,7 @@ const markLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => ({
 
 export const sliderSx = (theme: Theme, flags: SliderFlags): CSSObject => {
   const palette = getColorFromTheme(theme, flags.customColor ?? 'primary');
-  const geometry = SIZES[flags.customSize as SizeKey] ?? SIZES.md;
+  const geometry = geometryFor(flags.customSize);
   const input: PartInput = { theme, flags, palette, geometry };
 
   return {

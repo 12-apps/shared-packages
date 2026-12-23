@@ -335,18 +335,28 @@ describe('the push-subscription endpoints', () => {
     expect(db.rows.subscriptions[0]?.userId).toBe('u-nophone');
   });
 
-  it('LOGS a re-own, naming both users and never the endpoint', async () => {
+  it('LOGS a re-own as info, naming both users and never the endpoint', async () => {
     // A silent transfer is what makes "user X stopped getting web push on the
-    // counter PC" unanswerable. The endpoint stays out of it: it is a bearer
-    // capability for that browser and must not reach logs.
+    // counter PC" unanswerable. It is the designed outcome on a shared browser,
+    // though, so it must not page the host as an error. The endpoint stays out
+    // of it: it is a bearer capability for that browser and must not reach logs.
+    const infos: string[] = [];
     const errors: string[] = [];
-    mount({ logger: { info: () => undefined, error: (message) => errors.push(message) } });
+    mount({
+      logger: {
+        info: (message) => infos.push(message),
+        error: (message) => errors.push(message),
+      },
+    });
     await call('POST', '/push-subscriptions', { body: subscription });
-    expect(errors).toEqual([]);
+    await call('POST', '/push-subscriptions', { body: subscription });
+    expect(infos).toEqual([]);
 
     await call('POST', '/push-subscriptions', { body: subscription, userId: 'u-nophone' });
-    expect(errors.join('\n')).toMatch(/push endpoint re-owned: user u1 lost .* to user u-nophone/);
-    expect(errors.join('\n')).not.toContain(subscription.endpoint);
+    expect(infos).toHaveLength(1);
+    expect(infos[0]).toMatch(/push endpoint re-owned: user u1 lost .* to user u-nophone/);
+    expect(infos[0]).not.toContain(subscription.endpoint);
+    expect(errors).toEqual([]);
   });
 
   it('answers `registered: false` once the row is somebody ELSE\'s', async () => {

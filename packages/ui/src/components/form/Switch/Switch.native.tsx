@@ -42,12 +42,18 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { HintRuled } from '../../../platform/own-hint';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 const nativeDriver = Platform.OS !== 'web';
+
+/** The props that turn the switch off. */
+const switchTakesNoPress = ({ loading, disabled }: Pick<SwitchProps, 'loading' | 'disabled'>): boolean =>
+  Boolean(loading || disabled);
 
 /** A 0→1 value that follows `on`, over MUI's 300ms curve unless animation is off. */
 function useProgress(on: boolean, animated: boolean): Animated.Value {
@@ -314,7 +320,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const [own, setOwn] = React.useState(defaultChecked ?? false);
   const current = checked ?? own;
-  const inactive = loading || disabled;
+  const inactive = switchTakesNoPress({ loading, disabled });
   const rest = withoutSwitchProps(others);
 
   // A keyboard toggle has no gesture behind it, so `onClick`/`onPress` — which
@@ -366,6 +372,12 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   );
 });
 
+(Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
+/** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
+(Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
+/** The description is drawn only under a label. */
+(Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
+  [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
 (Switch as InlineLevel).inlineLevel = false;
 

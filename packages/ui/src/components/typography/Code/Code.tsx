@@ -8,17 +8,73 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import React, { useState } from 'react';
 
+import {
+  BLOCK_BORDER_ALPHA,
+  BLOCK_GROUND_ALPHA,
+  BLOCK_SIZES,
+  CHIP_BLUR,
+  CHIP_BORDER_ALPHA,
+  CHIP_HOVER_PAPER_ALPHA_DARK,
+  CHIP_PAPER_ALPHA_DARK,
+  CODE_LINE_HEIGHT,
+  COPIED_FLASH_MS,
+  COPY_BUTTON_SIZE,
+  COPY_ICON_SIZE,
+  COPYABLE_PADDING_RIGHT,
+  GUTTER_GAP_EM,
+  GUTTER_MIN_WIDTH_EM,
+  HIGHLIGHT_BORDER_ALPHA,
+  HIGHLIGHT_RULE_WIDTH,
+  HIGHLIGHT_WASH_ALPHA,
+  INLINE_BORDER_ALPHA,
+  INLINE_SIZES,
+  INLINE_WASH_ALPHA,
+  LANGUAGE_CLEARANCE,
+  LANGUAGE_FONT_SIZE,
+  LANGUAGE_FONT_WEIGHT,
+  LANGUAGE_INK_ALPHA,
+  LANGUAGE_PADDING,
+  type CodeSize,
+  type CodeStep,
+} from './Code.metrics';
 import type { CodeProps } from './Code.types';
+import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { tintOf } from '../../../tokens/hover-fill';
 import { modeInk, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { WEB_MONOSPACE_FONT_FAMILY } from '../../../tokens/theme';
 
 /**
  * The badge's inset, its own height (12px type at the block's 1.5 line height,
  * 2px padding and a 1px border, each twice) and a gap of the same inset again.
  */
 const languageClearance = (theme: Theme): string =>
-  `calc(${theme.spacing(2)} + ${rem(theme, 12 * 1.5 + 4 + 2)})`;
+  `calc(${theme.spacing(2)} + ${rem(theme, LANGUAGE_CLEARANCE)})`;
+
+/** A size table in rem: `fontSize` and the `vertical horizontal` padding shorthand. */
+const remSteps = (theme: Theme, table: Record<CodeSize, CodeStep>) =>
+  Object.fromEntries(
+    Object.entries(table).map(([size, step]) => [
+      size,
+      { fontSize: rem(theme, step.fontSize), padding: rems(theme, ...step.padding) },
+    ]),
+  ) as Record<CodeSize, { fontSize: string; padding: string }>;
+
+/**
+ * The room a copyable block keeps for its copy button, which sits 8px from the
+ * top right corner. The block no longer scrolls; its `code` does, inside the
+ * 60px right padding, so a long `pre` line scrolls left of the button instead
+ * of running under it. The block is tall enough for the button and a spacing
+ * unit above and below it.
+ */
+const copyableRoom = (theme: Theme, padding: string) => ({
+  paddingTop: padding.split(' ')[0],
+  paddingRight: rem(theme, COPYABLE_PADDING_RIGHT),
+  boxSizing: 'border-box' as const,
+  minHeight: `calc(${rem(theme, COPY_BUTTON_SIZE)} + ${theme.spacing(2)})`,
+  overflow: 'visible',
+  '& > code': { display: 'block', overflowX: 'auto' as const },
+});
 
 const StyledCodeContainer = styled(Box, {
   shouldForwardProp: (prop) =>
@@ -32,23 +88,12 @@ const StyledCodeContainer = styled(Box, {
   component?: React.ElementType;
 }>(({ theme, customVariant = 'inline', customSize = 'md', copyable, labelled }) => {
   // Size mapping
-  const sizeMap = {
-    xs: { fontSize: rem(theme, 12), padding: rems(theme, 2, 4) },
-    sm: { fontSize: rem(theme, 13), padding: rems(theme, 3, 6) },
-    md: { fontSize: rem(theme, 14), padding: rems(theme, 4, 8) },
-    lg: { fontSize: rem(theme, 16), padding: rems(theme, 6, 12) },
-  };
-
-  const blockSizeMap = {
-    xs: { fontSize: rem(theme, 12), padding: rems(theme, 8, 12) },
-    sm: { fontSize: rem(theme, 13), padding: rems(theme, 12, 16) },
-    md: { fontSize: rem(theme, 14), padding: rems(theme, 16, 20) },
-    lg: { fontSize: rem(theme, 16), padding: rems(theme, 20, 24) },
-  };
+  const sizeMap = remSteps(theme, INLINE_SIZES);
+  const blockSizeMap = remSteps(theme, BLOCK_SIZES);
 
   const baseStyles = {
-    fontFamily: 'Monaco, Menlo, "Ubuntu Mono", "Courier New", monospace',
-    lineHeight: 1.5,
+    fontFamily: WEB_MONOSPACE_FONT_FAMILY,
+    lineHeight: CODE_LINE_HEIGHT,
     borderRadius: theme.shape.borderRadius,
     transition: 'all 0.2s ease',
     position: 'relative' as const,
@@ -59,9 +104,9 @@ const StyledCodeContainer = styled(Box, {
     inline: {
       ...baseStyles,
       display: 'inline',
-      backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
-      color: theme.palette.primary.main,
-      border: `1px solid ${alpha(theme.palette.primary.main, 0.12)}`,
+      backgroundColor: alpha(tintOf(theme.palette.primary), INLINE_WASH_ALPHA),
+      color: theme.palette.mode === 'dark' ? theme.palette.primary.main : theme.palette.primary.dark,
+      border: `1px solid ${alpha(theme.palette.primary.main, INLINE_BORDER_ALPHA)}`,
       ...sizeMap[customSize as keyof typeof sizeMap],
     },
     block: {
@@ -69,33 +114,27 @@ const StyledCodeContainer = styled(Box, {
       display: 'block',
       backgroundColor:
         theme.palette.mode === 'dark'
-          ? alpha(neutralTones(theme).inverseSurface, 0.95)
-          : alpha(neutralTones(theme).surface, 0.95),
+          ? alpha(neutralTones(theme).inverseSurface, BLOCK_GROUND_ALPHA)
+          : alpha(neutralTones(theme).surface, BLOCK_GROUND_ALPHA),
       color:
         theme.palette.mode === 'dark' ? modeInk(theme) : theme.palette.text.primary,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+      border: `1px solid ${alpha(theme.palette.divider, BLOCK_BORDER_ALPHA)}`,
       overflow: 'auto',
       whiteSpace: 'pre' as const,
       ...blockSizeMap[customSize as keyof typeof blockSizeMap],
-      ...(copyable && {
-        paddingTop: blockSizeMap[customSize as keyof typeof blockSizeMap].padding.split(' ')[0],
-        paddingRight: rem(theme, 60),
-      }),
+      ...(copyable && copyableRoom(theme, blockSizeMap[customSize as keyof typeof blockSizeMap].padding)),
     },
     highlight: {
       ...baseStyles,
       display: 'block',
-      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.1)} 0%, ${alpha(tintOf(theme.palette.secondary), 0.1)} 100%)`,
+      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), HIGHLIGHT_WASH_ALPHA)} 0%, ${alpha(tintOf(theme.palette.secondary), HIGHLIGHT_WASH_ALPHA)} 100%)`,
       color: theme.palette.text.primary,
-      border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
-      borderLeft: `${rem(theme, 4)} solid ${theme.palette.primary.main}`,
+      border: `1px solid ${alpha(theme.palette.primary.main, HIGHLIGHT_BORDER_ALPHA)}`,
+      borderLeft: `${rem(theme, HIGHLIGHT_RULE_WIDTH)} solid ${theme.palette.primary.main}`,
       overflow: 'auto',
       whiteSpace: 'pre' as const,
       ...blockSizeMap[customSize as keyof typeof blockSizeMap],
-      ...(copyable && {
-        paddingTop: blockSizeMap[customSize as keyof typeof blockSizeMap].padding.split(' ')[0],
-        paddingRight: rem(theme, 60),
-      }),
+      ...(copyable && copyableRoom(theme, blockSizeMap[customSize as keyof typeof blockSizeMap].padding)),
     },
   };
 
@@ -121,24 +160,24 @@ const CopyButton = styled(IconButton)(({ theme }) => ({
   position: 'absolute',
   top: theme.spacing(1),
   right: theme.spacing(1),
-  width: rem(theme, 32),
-  height: rem(theme, 32),
+  width: rem(theme, COPY_BUTTON_SIZE),
+  height: rem(theme, COPY_BUTTON_SIZE),
   backgroundColor:
     theme.palette.mode === 'dark'
-      ? alpha(theme.palette.background.paper, 0.8)
+      ? alpha(theme.palette.background.paper, CHIP_PAPER_ALPHA_DARK)
       : theme.palette.background.paper,
-  backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, 8)})` : 'none',
-  border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+  backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CHIP_BLUR)})` : 'none',
+  border: `1px solid ${alpha(theme.palette.divider, CHIP_BORDER_ALPHA)}`,
   boxShadow: theme.palette.mode === 'light' ? theme.shadows[1] : 'none',
   '&:hover': {
     backgroundColor:
       theme.palette.mode === 'dark'
-        ? alpha(theme.palette.background.paper, 0.9)
+        ? alpha(theme.palette.background.paper, CHIP_HOVER_PAPER_ALPHA_DARK)
         : neutralTones(theme).surface,
     transform: 'scale(1.05)',
   },
   '& .MuiSvgIcon-root': {
-    fontSize: rem(theme, 16),
+    fontSize: rem(theme, COPY_ICON_SIZE),
   },
 }));
 
@@ -146,18 +185,29 @@ const LanguageLabel = styled(Box)(({ theme }) => ({
   position: 'absolute',
   top: theme.spacing(1),
   left: theme.spacing(2),
-  fontSize: rem(theme, 12),
-  fontWeight: 500,
-  color: alpha(theme.palette.text.primary, 0.6),
+  fontSize: rem(theme, LANGUAGE_FONT_SIZE),
+  fontWeight: LANGUAGE_FONT_WEIGHT,
+  color: alpha(theme.palette.text.primary, LANGUAGE_INK_ALPHA),
   backgroundColor:
     theme.palette.mode === 'dark'
-      ? alpha(theme.palette.background.paper, 0.8)
+      ? alpha(theme.palette.background.paper, CHIP_PAPER_ALPHA_DARK)
       : theme.palette.background.paper,
-  padding: rems(theme, 2, 8),
+  padding: rems(theme, ...LANGUAGE_PADDING),
   borderRadius: theme.shape.borderRadius / 2,
-  backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, 8)})` : 'none',
-  border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+  backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CHIP_BLUR)})` : 'none',
+  border: `1px solid ${alpha(theme.palette.divider, CHIP_BORDER_ALPHA)}`,
   boxShadow: theme.palette.mode === 'light' ? theme.shadows[1] : 'none',
+}));
+
+// The line number beside each line: three digits wide at least, one em from the
+// code, in `text.secondary` (an opacity on the code's ink fell under 4.5:1).
+const GutterNumber = styled('span')(({ theme }) => ({
+  display: 'inline-block',
+  minWidth: `${GUTTER_MIN_WIDTH_EM}em`,
+  color: theme.palette.text.secondary,
+  userSelect: 'none',
+  marginRight: `${GUTTER_GAP_EM}em`,
+  textAlign: 'right',
 }));
 
 // Renders each source line beside a gutter number. Keys combine the line number
@@ -169,18 +219,7 @@ const renderNumberedLines = (source: string) =>
 
     return (
       <div key={stableKey} style={{ display: 'flex' }}>
-        <span
-          style={{
-            display: 'inline-block',
-            minWidth: '3em',
-            opacity: 0.5,
-            userSelect: 'none',
-            marginRight: '1em',
-            textAlign: 'right',
-          }}
-        >
-          {index + 1}
-        </span>
+        <GutterNumber>{index + 1}</GutterNumber>
         <span>{line}</span>
       </div>
     );
@@ -216,7 +255,7 @@ const CodeCopyButton: React.FC<{ source: React.ReactNode; copyLabel: string; cop
     try {
       await navigator.clipboard.writeText(source);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), COPIED_FLASH_MS);
     } catch {
       // Silently fail if clipboard access is denied
     }
@@ -242,10 +281,14 @@ export const Code = React.forwardRef<HTMLElement, CodeProps>(
       lineNumbers = false,
       size = 'md',
       children,
-      ...props
+      ...others
     },
     ref,
   ) => {
+    // `testID` and `dataTestId` are the shared contract's spellings; the DOM
+    // wants `data-testid`, and must not see the other two as attributes.
+    const testId = resolveTestId(others);
+    const props = withoutTestIdProps(others);
     const { isBlock, showCopy, showLanguage } = resolveCodeFlags(variant, copyable, language);
 
     // Process children for line numbers if needed
@@ -260,6 +303,7 @@ export const Code = React.forwardRef<HTMLElement, CodeProps>(
     return (
       <StyledCodeContainer
         ref={ref}
+        data-testid={testId}
         component={variant === 'inline' ? 'span' : 'div'}
         customVariant={variant}
         customSize={size}

@@ -1,4 +1,5 @@
 import type { AvatarSize, AvatarStatus } from './Avatar.base';
+import { solidAtRest } from '../../form/Button/Button.hover';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -109,4 +110,15 @@ export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
   if (color === 'neutral') return { main: NEUTRAL_RAMP[700], contrastText: ABSOLUTE_INK.white };
   const accent = theme.palette[color];
   return { main: accent.main, contrastText: accent.contrastText || ABSOLUTE_INK.white };
+}
+
+/**
+ * The failed portrait's paint: the error hue behind the initials, held at
+ * `min`, the theme's declared ratio, as a solid button's label is (`solidAtRest`, FUT-4894). White on the
+ * dark seed's #f44336 read 3.68:1, so there the fill is stepped darker under
+ * the same ink, keeping the hue; a pair that already passes (light) is kept.
+ * Web passes MUI's `error` pair, native the house `danger` one.
+ */
+export function avatarErrorPaint(main: string, contrastText: string | undefined, min: number, grounds: readonly string[]): { fill: string; ink: string } {
+  return solidAtRest(main, contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, undefined, min, grounds);
 }

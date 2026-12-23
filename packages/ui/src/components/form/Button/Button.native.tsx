@@ -32,8 +32,9 @@ import { edgeOnSurfaces, holdContrast, solidAtRest } from './Button.hover';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
-import { disabledPaint, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
+import { buttonTakesNoPress, disabledPaint, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -234,9 +235,16 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
   return visible || os === 'android' ? 'visible' : 'hidden';
 }
 
-/** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
-function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined): TextStyle {
-  const { size, weight, labelAlign, underline } = props;
+/**
+ * A button label's type, with no ink: the one source for the Button's own label
+ * and for a library piece that sets a label in another ink inside a Button (the
+ * native `SocialLoginButton`'s brand ink), so the two cannot drift apart.
+ */
+export function buttonLabelType(
+  theme: UiTheme,
+  size: SizeValue,
+  { weight, labelAlign }: { weight?: ResolvedProps['weight']; labelAlign?: ResolvedProps['labelAlign'] } = {},
+): TextStyle {
   const { fontSize } = BUTTON_SIZES[size];
   return {
     fontFamily: theme.typography.fontFamily,
@@ -244,6 +252,14 @@ function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, wait
     lineHeight: fontSize * BUTTON_LINE_HEIGHT,
     fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
     textAlign: labelAlign === 'start' ? 'left' : 'center',
+  };
+}
+
+/** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
+function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined): TextStyle {
+  const { size, weight, labelAlign, underline } = props;
+  return {
+    ...buttonLabelType(theme, size, { weight, labelAlign }),
     // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
     ...(underline ? { textDecorationLine: 'underline' as const } : null),
     ...paint,
@@ -290,7 +306,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       glowing,
       fullWidth ? styles.fullWidth : null,
       labelAlign === 'start' ? styles.start : null,
-      style,
+      typeof style === 'function' ? style(state) : style,
     ],
   };
 }
@@ -375,6 +391,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   );
 });
 
+(Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
+(Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
 (Button as FillsRow).inlineLevel = ({ fullWidth }) => fullWidth !== true;
