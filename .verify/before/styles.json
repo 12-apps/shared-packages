@@ -1,0 +1,18 @@
+{
+ "default-light-320": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 166.28125",
+ "default-light-390": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 166.28125",
+ "default-dark-320": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 166.28125",
+ "default-dark-390": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 166.28125",
+ "variants-light-320": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 111.859375",
+ "variants-light-390": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 111.859375",
+ "variants-dark-320": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 111.859375",
+ "variants-dark-390": "14px | 6px 12px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 111.859375",
+ "sizes-light-320": "12px | 4px 8px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 83.3125",
+ "sizes-light-390": "12px | 4px 8px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 83.3125",
+ "sizes-dark-320": "12px | 4px 8px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 83.3125",
+ "sizes-dark-390": "12px | 4px 8px | 8px | 500 | 300px | rgb(33, 33, 33) | rgb(255, 255, 255) | 83.3125",
+ "long-text-light-320": "14px | 6px 12px | 8px | 500 | 200px | rgb(255, 255, 255) | rgba(0, 0, 0, 0.87) | 200",
+ "long-text-light-390": "14px | 6px 12px | 8px | 500 | 200px | rgb(255, 255, 255) | rgba(0, 0, 0, 0.87) | 200",
+ "long-text-dark-320": "14px | 6px 12px | 8px | 500 | 200px | rgb(255, 255, 255) | rgb(255, 255, 255) | 200",
+ "long-text-dark-390": "14px | 6px 12px | 8px | 500 | 200px | rgb(255, 255, 255) | rgb(255, 255, 255) | 200"
+}
