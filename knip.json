@@ -312,6 +312,7 @@
         "src/hono/index.ts",
         "src/react/index.ts",
         "src/web-push/index.ts",
+        "vitest.native.config.ts",
         "scripts/*.mjs"
       ]
     },
