@@ -561,7 +561,7 @@ const RELATIVE_ROWS: ReadonlyArray<{ id: string; length: string | number }> = [
 
 export const VerticalLabelledRules: Story = {
   name: '📐 Vertical Labelled Rules Test',
-  // native-skip: picks the rules out by the web's DOM shape; harness/native measures them.
+  // native-skip: picks the rules out by the web's DOM shape; harness/native measures a relative one.
   tags: ['native-skip'],
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);

@@ -127,9 +127,12 @@ describe('Separator (native)', () => {
   });
 
   it.each([
-    [undefined, { alignSelf: 'stretch', flexGrow: '1', height: '', minHeight: '16px' }],
-    [0.4, { alignSelf: 'stretch', flexGrow: '', height: '40%', minHeight: '16px' }],
-    [48, { alignSelf: '', flexGrow: '', height: '48px', minHeight: '0px' }],
+    [undefined, { alignSelf: 'stretch', flexGrow: '1', height: '', maxHeight: '', minHeight: '16px' }],
+    // A relative length is a ceiling on the share, never a percentage height:
+    // Yoga counts that against the window and stretches an unsized row to it.
+    [0.4, { alignSelf: 'stretch', flexGrow: '1', height: '', maxHeight: '40%', minHeight: '16px' }],
+    ['50%', { alignSelf: 'stretch', flexGrow: '1', height: '', maxHeight: '50%', minHeight: '16px' }],
+    [48, { alignSelf: '', flexGrow: '', height: '48px', maxHeight: '', minHeight: '0px' }],
   ])('lays out a labelled vertical separator of length %s', (length, expected) => {
     render(
       <Separator orientation="vertical" length={length} data-testid="rule">
@@ -142,6 +145,7 @@ describe('Separator (native)', () => {
     for (const side of rules()) {
       expect(styleOf(side).flexGrow).toBe(expected.flexGrow);
       expect(styleOf(side).height).toBe(expected.height);
+      expect(styleOf(side).maxHeight).toBe(expected.maxHeight);
       expect(styleOf(side).minHeight).toBe(expected.minHeight);
     }
   });

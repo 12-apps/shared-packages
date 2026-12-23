@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, Easing, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { Animated, Easing, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 
 import {
   COLLAPSIBLE_CONTENT_SPACE,
@@ -9,7 +9,10 @@ import {
 import type { CollapsibleContentProps, CollapsibleProps } from './Collapsible.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { muiTypeStyle } from '../../../tokens/mui-type';
+import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `easeInOut`, the web's curve. */
 const EASING = [0.4, 0, 0.2, 1] as const;
@@ -59,6 +62,9 @@ function ceiling(maxHeight: number | undefined): ViewStyle | null {
   return { maxHeight: maxHeight <= 1 ? `${maxHeight * 100}%` : maxHeight, overflow: 'hidden' };
 }
 
+/** A bare string is set as the web's body text. */
+const textStyle = (theme: UiTheme): TextStyle => ({ ...muiTypeStyle(theme, 'body1'), color: theme.palette.text.primary });
+
 /** The box the content sits in: its ceiling, and the open, moving, closed or disabled look. */
 function boxStyle(
   { shown, moving, progress }: { shown: boolean; moving: boolean; progress: Animated.Value },
@@ -106,16 +112,22 @@ export const Collapsible = React.forwardRef<View, CollapsibleProps>((props, ref)
     ...others
   } = props;
   const shown = open && !disabled;
+  const theme = useUiTheme();
   const reduced = useReducedMotion();
   const { moving, progress } = useMotion(shown, reduced || disabled ? 0 : duration);
   const [measured, setMeasured] = React.useState(0);
 
   useToggleReport(open, disabled, onToggle);
 
-  const measure = React.useCallback((event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout;
-    if (height > 0) setMeasured(height);
-  }, []);
+  const measure = React.useCallback(
+    (event: LayoutChangeEvent) => {
+      const { height } = event.nativeEvent.layout;
+      // Zero from a shown panel is its content emptied; from a hidden one it is
+      // the box being out of layout, and the next close still needs the height.
+      if (height > 0 || shown) setMeasured(height);
+    },
+    [shown],
+  );
 
   return (
     <Animated.View
@@ -127,7 +139,9 @@ export const Collapsible = React.forwardRef<View, CollapsibleProps>((props, ref)
       {...reach(shown)}
       style={[...boxStyle({ shown, moving, progress }, measured, disabled, maxHeight), style]}
     >
-      <View onLayout={measure}>{keepMounted || shown || moving ? children : null}</View>
+      <View onLayout={measure}>
+        {keepMounted || shown || moving ? renderTextChildren(children, textStyle(theme)) : null}
+      </View>
     </Animated.View>
   );
 });
@@ -140,7 +154,7 @@ export const CollapsibleContent = React.forwardRef<View, CollapsibleContentProps
     const theme = useUiTheme();
     return (
       <View ref={ref} {...others} style={[{ padding: theme.spacing(COLLAPSIBLE_CONTENT_SPACE) }, style]}>
-        {children}
+        {renderTextChildren(children, textStyle(theme))}
       </View>
     );
   },

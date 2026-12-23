@@ -41,6 +41,18 @@ const holdAnimations = (): (() => void) => {
   return () => act(() => start.mock.lastCall?.[0]?.({ finished: true }));
 };
 
+/** Tells the box around the content how tall it now is, as the device's layout would. */
+const layOut = (height: number): void => {
+  const box = region().firstElementChild as HTMLElement & { __reactLayoutHandler?: (event: object) => void };
+  act(() => box.__reactLayoutHandler?.({ nativeEvent: { layout: { height } } }));
+};
+
+/** Where the held animation is: 0 closed, 1 open. */
+const moveTo = (progress: number): void => {
+  const value = vi.mocked(Animated.timing).mock.lastCall?.[0] as Animated.Value;
+  act(() => value.setValue(progress));
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -148,6 +160,60 @@ describe('Collapsible (native)', () => {
     expect(styleOf(region()).overflowY).toBe('hidden');
     finish();
     expect(styleOf(region()).overflowY).not.toBe('hidden');
+  });
+
+  it('slides between nothing and the height of its content', async () => {
+    allowMotion();
+    holdAnimations();
+    const { rerender } = render(panel(true, { duration: 40 }));
+    await settle();
+    layOut(200);
+
+    rerender(panel(false, { duration: 40 }));
+    expect(styleOf(region()).height).toBe('200px');
+    moveTo(0.5);
+    expect(styleOf(region()).height).toBe('100px');
+    moveTo(0);
+    expect(styleOf(region()).height).toBe('0px');
+  });
+
+  it('closes from nothing when its content was emptied while open', async () => {
+    allowMotion();
+    holdAnimations();
+    const { rerender } = render(panel(true, { duration: 40 }));
+    await settle();
+    layOut(200);
+    layOut(0);
+
+    rerender(panel(false, { duration: 40 }));
+    expect(styleOf(region()).height).toBe('0px');
+  });
+
+  it('keeps the measured height through the zero a hidden panel reports', async () => {
+    allowMotion();
+    const finish = holdAnimations();
+    const { rerender } = render(panel(true, { duration: 40, keepMounted: true }));
+    await settle();
+    layOut(200);
+
+    rerender(panel(false, { duration: 40, keepMounted: true }));
+    finish();
+    layOut(0);
+    rerender(panel(true, { duration: 40, keepMounted: true }));
+    moveTo(0.5);
+    expect(styleOf(region()).height).toBe('100px');
+  });
+
+  it.each([
+    ['Collapsible', <Collapsible key="panel" open testID="box">Conta {3} fechada</Collapsible>],
+    ['CollapsibleContent', <CollapsibleContent key="content" testID="box">Conta {3} fechada</CollapsibleContent>],
+  ])('draws a bare string in %s as text', (_name, element) => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(element);
+
+    expect(screen.getByText('Conta 3 fechada')).not.toBe(screen.getByTestId('box'));
+    expect(styleOf(screen.getByText('Conta 3 fechada')).color).not.toBe('');
+    expect(errors).not.toHaveBeenCalled();
   });
 
   it('times the move by `duration`', async () => {

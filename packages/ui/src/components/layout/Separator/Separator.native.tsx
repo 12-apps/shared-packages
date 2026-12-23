@@ -89,8 +89,10 @@ function labelledRule(isHorizontal: boolean, thickness: number, length: Separato
   }
   const along = ruleLength(length);
   if (isHorizontal) return { ...across, width: along, flexShrink: 1000 };
+  // A relative length caps the rule's share, never sizes it: Yoga counts a
+  // percentage height against the window, and an unsized row grows to it.
   return isRelativeLength(length)
-    ? { ...across, height: along, flexShrink: 1, minHeight: LABELLED_RULE_MIN_PX }
+    ? { ...across, flexGrow: 1, flexShrink: 1, flexBasis: 0, maxHeight: along, minHeight: LABELLED_RULE_MIN_PX }
     : { ...across, height: along, flexShrink: 0 };
 }
 

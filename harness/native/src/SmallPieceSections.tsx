@@ -34,6 +34,15 @@ export function SeparatorSection(): React.JSX.Element {
         </Separator>
         <Text>Depois</Text>
       </Box>
+      {/* A row sized by its content alone, where a relative length is a fraction of it. */}
+      <Stack direction="row" testID="sep-unsized-row">
+        <Box height={120} justify="center">
+          <Text>Antes</Text>
+        </Box>
+        <Separator orientation="vertical" length="25%" data-testid="sep-vertical-relative">
+          ou
+        </Separator>
+      </Stack>
     </Section>
   );
 }
