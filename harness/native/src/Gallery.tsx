@@ -51,6 +51,7 @@ import {
 import { ContentToolbarLeadingSection, ContentToolbarSection, MultiSelectSection } from './ContentToolbarSections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { ScheduleDragSection } from './ScheduleDragSection';
 import { ScheduleGridSection } from './ScheduleSections';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
@@ -280,6 +281,7 @@ export function Gallery(): React.JSX.Element {
       <DrawingSection />
       <StatCardSection />
       <ScheduleGridSection />
+      <ScheduleDragSection />
       <ChartSection />
       <ChartRoundSection />
       <ResizeAndScrollSection />

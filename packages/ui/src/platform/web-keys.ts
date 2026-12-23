@@ -47,6 +47,21 @@ export function webKeyDownCapture(handler: (event: WebKeyEvent & { stopPropagati
   return { onKeyDownCapture: handler };
 }
 
+type ListenerCall = (type: 'keydown', listener: WebKeyHandler, capture: true) => void;
+const page = globalThis as unknown as Record<'addEventListener' | 'removeEventListener', ListenerCall>;
+
+/** Escape while a drag runs in a browser: heard before anything else and kept from it, so a dialog around the drag stays open. */
+export function hearEscape(run: () => void): () => void {
+  const onKey = (event: WebKeyEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    run();
+  };
+  page.addEventListener('keydown', onKey, true);
+  return () => page.removeEventListener('keydown', onKey, true);
+}
+
 /** `{ onKeyUp }`, for a key whose release something further out answers: react-native-web's `Modal` closes there. */
 export function webKeyUp(handler: (event: WebKeyEvent & { stopPropagation: () => void }) => void): object {
   return { onKeyUp: handler };
