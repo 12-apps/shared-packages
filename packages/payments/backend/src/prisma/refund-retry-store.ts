@@ -212,3 +212,32 @@ export async function closeRefundSeries(
   }
   return true;
 }
+
+/** One SQL statement with its values apart: `texts` has one piece more than `values`, a value going between each two. */
+export interface SqlPart {
+  texts: string[];
+  values: unknown[];
+}
+
+/**
+ * {@link closeRefundSeries} as one UPDATE for a host that ends the series inside a statement of its own (FUT-8058). Takes
+ * at least one row and returns one for each it closed: fewer means one moved, and the caller MUST roll back.
+ */
+export function closeRefundSeriesSql(rows: readonly RefundSeriesRow[], settledHow: RefundSeriesSettlement, at: Date): SqlPart {
+  const instant = at.toISOString();
+  const between = rows.slice(1).map(() => ['::int), (', '::text, ']).flat();
+  return {
+    texts: [
+      'UPDATE "payment_refund_retries" SET "next_at" = NULL, "claimed_at" = NULL, ' +
+        '"refusal" = CASE WHEN "claimed_at" IS NULL THEN "refusal" ELSE \'UNKNOWN\' END, ' +
+        '"version" = "version" + 1, "settled_how" = ',
+      ', "settled_at" = COALESCE("settled_at", ',
+      '::timestamp(3)), "updated_at" = ',
+      '::timestamp(3) WHERE ("id", "version") IN ((',
+      '::text, ',
+      ...between,
+      '::int)) RETURNING 1',
+    ],
+    values: [settledHow, instant, instant, ...rows.flatMap(({ id, version }) => [id, version])],
+  };
+}

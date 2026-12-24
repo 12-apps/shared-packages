@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RefundSeriesRow } from '../core/refund-series-store';
-import { closeRefundSeries, type RefundSeriesCloseDelegate } from '../index';
+import { closeRefundSeries, closeRefundSeriesSql, type RefundSeriesCloseDelegate } from '../index';
 
 /**
  * FUT-8058: a hand act closes every refund of its pedido in one go. Each row is closed only at the version it was read:
@@ -101,5 +101,28 @@ describe('closing several series', () => {
     const db = table([]);
     expect(await closeRefundSeries(db.delegate, [], 'ENDED', AT)).toBe(true);
     expect(db.statements()).toBe(0);
+  });
+});
+
+describe('closing several series inside the statement of a host', () => {
+  /** The statement as the database gets it, its values numbered. */
+  const rendered = (texts: readonly string[]) => texts.reduce((sql, text, at) => `${sql}$${at}${text}`);
+  const SET =
+    'UPDATE "payment_refund_retries" SET "next_at" = NULL, "claimed_at" = NULL, ' +
+    '"refusal" = CASE WHEN "claimed_at" IS NULL THEN "refusal" ELSE \'UNKNOWN\' END, "version" = "version" + 1, ' +
+    '"settled_how" = $1, "settled_at" = COALESCE("settled_at", $2::timestamp(3)), "updated_at" = $3::timestamp(3) ';
+
+  it('names each row at the version it was read', () => {
+    const { texts, values } = closeRefundSeriesSql([row('a'), row('b', { version: 7 })], 'ENDED', AT);
+
+    expect(rendered(texts)).toBe(`${SET}WHERE ("id", "version") IN (($4::text, $5::int), ($6::text, $7::int)) RETURNING 1`);
+    expect(values).toEqual(['ENDED', AT.toISOString(), AT.toISOString(), 'a', 4, 'b', 7]);
+  });
+
+  it('is whole for one row', () => {
+    const { texts, values } = closeRefundSeriesSql([row('a')], 'BY_HAND', AT);
+
+    expect(rendered(texts)).toBe(`${SET}WHERE ("id", "version") IN (($4::text, $5::int)) RETURNING 1`);
+    expect(values).toEqual(['BY_HAND', AT.toISOString(), AT.toISOString(), 'a', 4]);
   });
 });

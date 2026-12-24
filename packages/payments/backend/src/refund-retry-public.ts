@@ -39,7 +39,15 @@ export type {
   RefundSeriesSettlement,
 } from './core/refund-series-store';
 export { createMemoryRefundRetryStore, type MemoryRefundRetryStore } from './memory';
-export { closeRefundSeries, createPrismaRefundRetryStore, refundSeriesRowOf, type RefundRetryDelegate, type RefundSeriesCloseDelegate } from './prisma/refund-retry-store';
+export {
+  closeRefundSeries,
+  closeRefundSeriesSql,
+  createPrismaRefundRetryStore,
+  refundSeriesRowOf,
+  type RefundRetryDelegate,
+  type RefundSeriesCloseDelegate,
+  type SqlPart,
+} from './prisma/refund-retry-store';
 /** A short capture going back — the buyer, the 24 h sweep or the store — through the same retrier (FUT-612). */
 export {
   SHORT_CAPTURE_REFUND_SUBJECT,
