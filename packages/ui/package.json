@@ -525,6 +525,10 @@
       "default": "./dist/feedback/Sonner.js"
     },
     "./feedback/SequenceResolver": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/SequenceResolver/index.native.d.ts",
+        "default": "./dist/native/feedback/SequenceResolver.js"
+      },
       "types": "./dist/types/components/feedback/SequenceResolver/index.d.ts",
       "default": "./dist/feedback/SequenceResolver.js"
     },
@@ -593,6 +597,10 @@
       "default": "./dist/form/Calendar.js"
     },
     "./form/CategorySelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CategorySelect/index.native.d.ts",
+        "default": "./dist/native/form/CategorySelect.js"
+      },
       "types": "./dist/types/components/form/CategorySelect/index.d.ts",
       "default": "./dist/form/CategorySelect.js"
     },
