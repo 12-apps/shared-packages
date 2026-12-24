@@ -153,6 +153,7 @@
   "utility/AspectRatio": "src/components/utility/AspectRatio/index.native.ts",
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.native.ts",
   "utility/InfiniteScroll": "src/components/utility/InfiniteScroll/index.native.ts",
+  "utility/InstallPrompt": "src/components/utility/InstallPrompt/index.native.ts",
   "utility/Overflow": "src/components/utility/Overflow/index.native.ts",
   "utility/Portal": "src/components/utility/Portal/index.native.ts",
   "utility/PullRefresh": "src/components/utility/PullRefresh/index.native.ts",
@@ -161,6 +162,7 @@
   "utility/Transition": "src/components/utility/Transition/index.native.ts",
   "utility/VirtualList": "src/components/utility/VirtualList/index.native.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
+  "utility/WorkflowStep": "src/components/utility/WorkflowStep/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "utils": "src/utils/index.native.ts"
 }

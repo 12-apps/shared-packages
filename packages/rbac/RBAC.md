@@ -102,10 +102,19 @@ per-tenant seed rows and the merged labels. It is the single `catalog` field
 four, so the screen and the endpoints can never be governed by different
 policies. Owner markers and SoD pairs come from the contributions, so a package
 that owns an approval gate ships its own duty pair rather than asking every host
-to remember it.
+to remember it. A spec with `rootGrantOnly: true` is conferred only by a grant
+at a scope with no parent (a network root, a standalone tenant, the global
+scope); below the root, even a wildcard grant leaves it out. A host with a
+`scopeParent` must also pass `scopeIsRoot`, true only for a scope it KNOWS has
+no parent: `scopeParent` answering null for an edge it has not read is no proof,
+so without `scopeIsRoot` only the global scope confers the id (deny-safe). A
+grant judged below the root drops the marked ids from the role it gives before
+the escalation check, and the impersonation ceiling's preview of a role below
+the root leaves them out too.
 
 Composition throws `RbacCatalogError` on a duplicated id (naming both sources),
-a spec that does not declare a valid `kind` / `ownerMarker` / `separateFrom`, an
+a spec that does not declare a valid `kind` / `ownerMarker` / `rootGrantOnly` /
+`separateFrom`, an
 SoD counterpart nothing contributes, a role granting an unknown id, or a policy
 naming an unknown role.
 

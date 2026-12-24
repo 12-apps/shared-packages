@@ -56,9 +56,15 @@ const MAX_DEPTH = 64;
 
 /** The actor's network, or the 404 when the tenant is in none. */
 export async function readTree(ctx: NetworkTeamCtx, actor: RbacActor): Promise<NetworkTree> {
-  const places = await ctx.port.places(actor.tenantId);
+  const tree = treeOf(await ctx.port.places(actor.tenantId));
+  if (!tree) throw new RbacApiError(404, messagesOf(ctx.config, ctx.locale).notFound);
+  return tree;
+}
+
+/** The tree of the host's places, or null when they hold no root (a tenant in no network). */
+export function treeOf(places: readonly RbacNetworkPlace[]): NetworkTree | null {
   const root = places.find((place) => place.parentId === null);
-  if (!root) throw new RbacApiError(404, messagesOf(ctx.config, ctx.locale).notFound);
+  if (!root) return null;
   const byId = new Map(places.map((place) => [place.id, place]));
   const ancestors = (placeId: string): string[] => {
     const out: string[] = [];

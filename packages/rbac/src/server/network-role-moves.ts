@@ -116,7 +116,9 @@ function binding(tx: RbacChainTx): NonNullable<RbacChainTx['renameRoles']> {
 }
 
 /**
- * R-P11: the store's roles become "Só da loja" (`one_store`). Each CUSTOM one
+ * R-P11: the store's unlocked roles become "Só da loja" (`one_store`); a locked
+ * row (the owner role) is left whole, level included, as the host's
+ * locked-role guard refuses any change to it. Each CUSTOM one
  * whose name the network's "Todas as lojas" roles already use, changed or not,
  * is renamed in place to "<papel> (<loja>)": its id, its people and every host
  * row keyed by it stay, so its permissions are the same by construction, and
@@ -141,7 +143,7 @@ export async function rolesOnStoreJoinInTx(tx: RbacChainTx, input: RoleJoinInput
     renamed.push({ id: role.id, from: role.name, to: freeName(role.name, input.storeName, taken) });
   }
   if (renamed.length > 0) await binding(tx)(renamed.map(({ id, to }): RbacRoleRename => ({ id, name: to })));
-  await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'one_store' } });
+  await tx.role.updateMany({ where: { clientId: input.storeId, locked: false }, data: { level: 'one_store' } });
   return { renamed };
 }
 
@@ -187,8 +189,8 @@ function copyRows(network: RoleRow[], copies: RoleLeaveResult['copies'], storeId
  * No store row ever stands for a network role and none is renamed: each copy
  * is CUSTOM and unlocked (no tier, seat or ownership comes with it), named
  * aside when the name is taken at the store or is an owner role's. Its own
- * roles, SYSTEM ones untouched, become "Todas as lojas" of a standalone store
- * again. At most eight statements; it never needs `renameRoles`.
+ * unlocked roles, SYSTEM ones untouched, become "Todas as lojas" of a
+ * standalone store again; a locked row keeps its level. At most eight statements; it never needs `renameRoles`.
  *
  * People from above lose the store when the host moves it out of the tree:
  * their grants are judged against the tree at each resolve.
@@ -225,7 +227,7 @@ export async function rolesOnStoreLeaveInTx(tx: RbacChainTx, input: RoleLeaveInp
       where: { OR: moved.map(({ membershipId, from }) => ({ membershipId, roleId: from })) },
     });
   }
-  await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'every_store' } });
+  await tx.role.updateMany({ where: { clientId: input.storeId, locked: false }, data: { level: 'every_store' } });
   return { copies };
 }
 
@@ -235,8 +237,9 @@ export async function rolesOnStoreLeaveInTx(tx: RbacChainTx, input: RoleLeaveInp
  * so the store's people keep every link and reach the same permissions through
  * the chain rule once the store sits under the root (run it in the
  * transaction that moves the tree). The SYSTEM and locked roles, the owner
- * role among them, stay at the store as "Só da loja", so the host's tier and
- * owner readers see the same rows. Refused when the root holds a role
+ * role among them, stay at the store, so the host's tier and owner readers see
+ * the same rows; the unlocked ones become "Só da loja", a locked row keeps its
+ * level. Refused when the root holds a role
  * already. Three statements.
  */
 export function rolesOnNetworkFromStore(db: RbacChainDb, input: RoleNetworkFromStoreInput): Promise<{ moved: number }> {
@@ -253,6 +256,6 @@ export async function rolesOnNetworkFromStoreInTx(tx: RbacChainTx, input: RoleNe
     where: { clientId: input.storeId, kind: { in: ['CUSTOM'] }, locked: false },
     data: { clientId: input.rootId, level: 'every_store' },
   });
-  await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'one_store' } });
+  await tx.role.updateMany({ where: { clientId: input.storeId, locked: false }, data: { level: 'one_store' } });
   return { moved: count };
 }
