@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 
+import { OwnClickContext } from './Command.click.native';
 import {
   childrenStyle,
   CommandInkContext,
@@ -37,9 +38,9 @@ export {
 const CLICK_SLOP = 10;
 
 /**
- * `onClick` for the whole paper, the press of a row or the field included, as a
- * browser's click bubbles. A device has no click, so a touch that ends where it
- * began is one; a scroll is not.
+ * `onClick` for the whole paper, as a browser's click bubbles; a row and the
+ * clear button stop theirs and call it themselves (`OwnClickContext`). A device
+ * has no click, so a touch that ends where it began is one; a scroll is not.
  */
 function usePaperClick(onClick: (() => void) | undefined): object {
   const start = React.useRef<{ x: number; y: number } | null>(null);
@@ -83,6 +84,7 @@ export function Command(props: CommandProps): React.JSX.Element {
   const state = useCommandState(resolved);
   const focus = useFocusOnShow(open, rest.autoFocus);
   const click = usePaperClick(rest.onClick);
+  const ownClick = Platform.OS === 'web' ? rest.onClick : undefined;
   const maxHeight = useMaxHeight(rest.maxHeight);
   const reducedMotion = useReducedMotion();
   const testId = resolveTestId(props);
@@ -126,21 +128,23 @@ export function Command(props: CommandProps): React.JSX.Element {
             />
           ) : null}
           <View style={contentStyle(theme, surface)}>
-            <CommandField
-              fieldRef={focus.fieldRef}
-              autoFocus={focus.autoFocus}
-              value={state.internalValue}
-              onChange={state.handleValueChange}
-              onFocus={rest.onFocus}
-              onBlur={rest.onBlur}
-              disabled={rest.disabled}
-              placeholder={rest.placeholder}
-              clearLabel={rest.clearLabel}
-              dataTestId={childId('input')}
-            />
+            <OwnClickContext.Provider value={ownClick}>
+              <CommandField
+                fieldRef={focus.fieldRef}
+                autoFocus={focus.autoFocus}
+                value={state.internalValue}
+                onChange={state.handleValueChange}
+                onFocus={rest.onFocus}
+                onBlur={rest.onBlur}
+                disabled={rest.disabled}
+                placeholder={rest.placeholder}
+                clearLabel={rest.clearLabel}
+                dataTestId={childId('input')}
+              />
+            </OwnClickContext.Provider>
             <View style={hairlineStyle(inks)} />
             <ScrollView keyboardShouldPersistTaps="handled" style={[styles.scroll, { maxHeight }]}>
-              {list()}
+              <OwnClickContext.Provider value={ownClick}>{list()}</OwnClickContext.Provider>
               {renderTextChildren(rest.children, childrenStyle(theme, inks, size))}
             </ScrollView>
           </View>
