@@ -11,6 +11,7 @@ import type { DragHandlers } from './UploadButton.hooks';
 import { UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonProps } from './UploadButton.types';
 import type { UploadButtonCopy } from '../../../copy';
+import { ReplaceTheme, useHeldTheme } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -181,11 +182,14 @@ export function UploadFeedback({
   errorId?: string;
   announceDragOver: boolean;
 }): React.ReactElement {
+  const held = useHeldTheme();
   return (
     <>
       {isUploading && progress > 0 && (
         <Box sx={{ mt: UPLOAD_FEEDBACK.barGapUnits }}>
-          <LinearProgress variant="determinate" value={progress} sx={{ borderRadius: 1 }} />
+          <ReplaceTheme theme={held}>
+            <LinearProgress variant="determinate" value={progress} sx={{ borderRadius: 1 }} />
+          </ReplaceTheme>
           <Typography variant="caption" sx={{ mt: UPLOAD_FEEDBACK.textGapUnits, display: 'block' }}>
             {copy.percentUploaded(Math.round(progress))}
           </Typography>

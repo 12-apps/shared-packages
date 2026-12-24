@@ -18,6 +18,7 @@ import Checkbox from "@mui/material/Checkbox/index.js";
 import type { Theme } from "@mui/material/styles/index.js";
 
 import { Box } from "../../../mui/Box";
+import { OnPageTheme } from "../../../provider/PageTheme";
 import { fieldHeight } from "../../../tokens/field-height";
 import { fieldEdge } from "../../../tokens/field-edge";
 import { sxRem } from "../../../tokens/relative";
@@ -42,6 +43,7 @@ export function QuickChip({
   testIdPrefix: string;
 }): React.JSX.Element {
   return (
+    <OnPageTheme>
     <Box
       component="button"
       type="button"
@@ -91,6 +93,7 @@ export function QuickChip({
         </Box>
       )}
     </Box>
+    </OnPageTheme>
   );
 }
 

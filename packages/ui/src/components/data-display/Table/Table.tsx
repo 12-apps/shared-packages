@@ -32,6 +32,7 @@ import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
 import { TablePaper } from './Table.paper';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { tableStyles } from './Table.styles';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 
 // Helper function to get stripe color from theme
@@ -213,7 +214,8 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
           {...rest}
         >
           <TablePaper variant={p.variant}>
-            <EnhancedTableHeader
+            <OnPageTheme paper={Boolean(p.stickyHeader)}>
+<EnhancedTableHeader
               columns={finalColumns}
               data={p.data ?? []}
               sortable={p.sortable}
@@ -227,6 +229,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
               stickyHeader={p.stickyHeader}
               headRef={headRef}
             />
+            </OnPageTheme>
             <EnhancedTableBody
               data={p.data ?? []}
               columns={finalColumns}

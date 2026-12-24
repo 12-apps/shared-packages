@@ -30,6 +30,7 @@ import type {
   CommandListProps,
   CommandProps,
 } from './Command.types';
+import { usePageTheme } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -50,7 +51,7 @@ const makeTestId = (dataTestId?: string) => (suffix: string) =>
 export const Command: React.FC<CommandProps> = (rawProps) => {
   const props = resolveCommandProps(rawProps);
   const { open, onOpenChange, variant, dataTestId } = props;
-  const theme = useTheme();
+  const theme = usePageTheme();
   const testId = makeTestId(dataTestId);
 
   const { internalValue, filteredItems, highlightedId, handleValueChange, handleSelect, handleKeyDown } =

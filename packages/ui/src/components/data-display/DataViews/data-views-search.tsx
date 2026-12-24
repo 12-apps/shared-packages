@@ -16,6 +16,7 @@ import { Box } from "../../../mui/Box";
 import { fieldRadiusPx } from "../../../tokens/field-radius";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { useKeywordDraft } from "./data-views-search-draft";
+import { OnPageTheme } from "../../../provider/PageTheme";
 import { fieldHeight, fieldTextFieldStyles } from "../../../tokens/field-height";
 import { fieldEdge } from "../../../tokens/field-edge";
 import { rem, sxRem } from "../../../tokens/relative";
@@ -136,6 +137,7 @@ export function CollapsedSearch({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   return (
+    <OnPageTheme paper={!active}>
     <IconButton
       size="small"
       onClick={onOpen}
@@ -169,6 +171,7 @@ export function CollapsedSearch({
         />
       )}
     </IconButton>
+    </OnPageTheme>
   );
 }
 

@@ -10,9 +10,11 @@ import { useKeepFocus } from './ToggleGroup.keep-focus';
 import { groupedSizing, SIZE_MAP, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { controlNeutral } from '../../../tokens/ink';
+import { themeUnder } from '../../../tokens/page-around';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem, remPx, rems } from '../../../tokens/relative';
 import { cssLengthToPx } from '../../../tokens/css-units';
@@ -156,6 +158,23 @@ function framedSetup(theme: Theme, size: string, sizing: GroupedSizing, glass: b
   return { framed, sidePadding, glassy: glass && !framed };
 }
 
+/** Every look but the grouped one paints its own paper, and paper is a page of its own. */
+const paintsPaper = (look: ToggleGroupProps['look'] = 'grouped'): boolean => look !== 'grouped';
+
+/** What one part holds: its icon, then its label, which a framed part may shorten. */
+const PartContent = ({ option, framed }: { option: ToggleGroupProps['options'][number]; framed: boolean }): React.JSX.Element => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ...(framed ? FRAMED_CONTENT_SX : {}) }}>
+    {option.icon}
+    {framed ? (
+      <Box component="span" sx={FRAMED_LABEL_SX}>
+        {option.label}
+      </Box>
+    ) : (
+      option.label
+    )}
+  </Box>
+);
+
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
   (
     {
@@ -173,7 +192,8 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     },
     ref,
   ) => {
-    const theme = useTheme();
+    const painted = paintsPaper(props.look);
+    const theme = themeUnder(useTheme(), painted);
     const colorPalette = getColorFromTheme(theme, color);
     const keep = useKeepFocus(ref, { options, value, dataTestId, disabled: props.disabled === true });
     const sizing = groupedSizing(props);
@@ -181,50 +201,43 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     const { framed, sidePadding, glassy } = framedSetup(theme, size, sizing, glass, props.look);
 
     return (
-      <StyledToggleGroup
-        ref={keep.ref}
-        customColor={color}
-        customSize={size}
-        glass={glassy}
-        value={value}
-        exclusive={variant === 'exclusive' || variant === 'single'}
-        data-testid={dataTestId}
-        data-selection={selection === 'quiet' ? 'quiet' : undefined}
-        {...rest}
-        {...group}
-      >
-        {options.map((option) => (
-          <ToggleButton
-            key={option.value}
-            value={option.value}
-            disabled={option.disabled}
-            aria-label={option.ariaLabel}
-            data-testid={`${dataTestId}-item-${option.value}`}
-            sx={{
-              textTransform: 'none',
-              transition: 'all 0.3s ease',
-              ...partSizeSx(theme, size, sizing),
-              paddingTop: 0,
-              paddingBottom: 0,
-              ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme) } : {}),
+      <OnPageTheme paper={painted}>
+        <StyledToggleGroup
+          ref={keep.ref}
+          customColor={color}
+          customSize={size}
+          glass={glassy}
+          value={value}
+          exclusive={variant === 'exclusive' || variant === 'single'}
+          data-testid={dataTestId}
+          data-selection={selection === 'quiet' ? 'quiet' : undefined}
+          {...rest}
+          {...group}
+        >
+          {options.map((option) => (
+            <ToggleButton
+              key={option.value}
+              value={option.value}
+              disabled={option.disabled}
+              aria-label={option.ariaLabel}
+              data-testid={`${dataTestId}-item-${option.value}`}
+              sx={{
+                textTransform: 'none',
+                transition: 'all 0.3s ease',
+                ...partSizeSx(theme, size, sizing),
+                paddingTop: 0,
+                paddingBottom: 0,
+                ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme) } : {}),
 
-              ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
-              ...(framed ? framedDisabledSx(theme) : {}),
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ...(framed ? FRAMED_CONTENT_SX : {}) }}>
-              {option.icon}
-              {framed ? (
-                <Box component="span" sx={FRAMED_LABEL_SX}>
-                  {option.label}
-                </Box>
-              ) : (
-                option.label
-              )}
-            </Box>
-          </ToggleButton>
-        ))}
-      </StyledToggleGroup>
+                ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
+                ...(framed ? framedDisabledSx(theme) : {}),
+              }}
+            >
+              <PartContent option={option} framed={framed} />
+            </ToggleButton>
+          ))}
+        </StyledToggleGroup>
+      </OnPageTheme>
     );
   },
 );

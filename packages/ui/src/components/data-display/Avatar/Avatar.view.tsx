@@ -27,7 +27,7 @@ import {
   avatarErrorPaint,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -363,9 +363,11 @@ function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
           )}
         </StyledAvatar>
         {showSpinner && (
-          <LoadingOverlay size={props.size} data-testid={testId('loading')}>
-            <div className="loading-spinner" data-testid={testId('loading-spinner')} />
-          </LoadingOverlay>
+          <OnPageTheme paper={false} fill={alpha(theme.palette.background.paper, LOADING_OVERLAY.paperAlpha)}>
+            <LoadingOverlay size={props.size} data-testid={testId('loading')}>
+              <div className="loading-spinner" data-testid={testId('loading-spinner')} />
+            </LoadingOverlay>
+          </OnPageTheme>
         )}
       </div>
     </Fade>
@@ -374,7 +376,8 @@ function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
 
 /** Presentational avatar: the surface, wrapped in a status dot badge when requested. */
 export function AvatarView(props: AvatarViewProps): React.JSX.Element {
-  const theme = useTheme();
+  // The dot stands in a ring of paper of its own.
+  const theme = usePageTheme();
   const surface = <AvatarSurface {...props} />;
 
   if (props.variant === 'status' && props.status) {

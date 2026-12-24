@@ -43,3 +43,6 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
   if (!pageAround(theme)) return undefined;
   return theme.grounds ? { grounds: theme.grounds, typedOn: theme.typedOn ?? theme.grounds } : theme.paintedOn;
 };
+
+/** The theme a part is drawn with: the page's when it paints a paper of its own, else the one around it. */
+export const themeUnder = <P extends Surfaced>(around: P & { pageTheme?: P }, paper = true): P => (paper && pageAround(around)) || around;

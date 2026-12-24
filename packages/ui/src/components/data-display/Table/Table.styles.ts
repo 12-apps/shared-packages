@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { TableDensity, TableStripeColor } from './Table.types';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { tintOf } from '../../../tokens/declared-role';
+import { themeUnder } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -131,16 +132,21 @@ const virtualisedStyles = (theme: Theme): CSSObject => ({
 const stickyHeaderStyles = (
   theme: Theme,
   densityConfig: ReturnType<typeof getDensityConfig>,
-): CSSObject => ({
+): CSSObject => {
+  // The head paints the page's paper whatever the rows stand on.
+  const { palette } = themeUnder(theme);
+  return {
       '& .MuiTableHead-root': {
         position: 'sticky',
         top: 0,
         zIndex: 100,
-        backgroundColor: theme.palette.background.paper,
+        backgroundColor: palette.background.paper,
         '& .MuiTableCell-root': {
-          borderBottom: `${rem(theme, 2)} solid ${theme.palette.divider}`,
+          color: palette.text.primary,
+          borderBottom: `${rem(theme, 2)} solid ${palette.divider}`,
           fontWeight: 600,
-          padding: densityConfig.headerPadding } } });
+          padding: densityConfig.headerPadding } } };
+};
 
 const hoverableRowStyles = (theme: Theme): CSSObject => ({
       '& .MuiTableBody-root .MuiTableRow-root:hover': {
