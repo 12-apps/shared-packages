@@ -538,6 +538,8 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
     ['a longitude that is null', { lat: -23.5, lng: null }],
     ['a longitude that is a text', { lat: -23.5, lng: '-46.6' }],
     ['a latitude that is a text', { lat: '-23.5', lng: -46.6 }],
+    ['a latitude that is NaN', { lat: NaN, lng: -46.6 }],
+    ['a longitude that is NaN', { lat: -23.5, lng: NaN }],
     ['a list', [-23.5, -46.6]],
     ['an empty object', {}],
     ['a text', '-23.5,-46.6'],
@@ -546,11 +548,17 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
   const badParts: [string, unknown][] = [
     ['a number for its words', { long_name: 7, types: ['locality'] }],
     ['an object for its words', { long_name: { a: 1 }, types: ['locality'] }],
-    ['null for its words', { long_name: null, types: ['locality'] }],
+    ['null for its types', { long_name: 'São Paulo', types: null }],
+    ['no types', { long_name: 'São Paulo' }],
     ['a text for its types', { long_name: 'São Paulo', types: 'locality' }],
     ['a type that is not a text', { long_name: 'São Paulo', types: ['locality', 7] }],
   ];
-  const withPart = (part: unknown) => ({ formatted: 'Rua A, SP', components: [...PLACE.components, part], coordinates: HERE });
+  /** The part comes last, after one of every type that is told: the mapper alone would never reach it. */
+  const withPart = (part: unknown) => ({
+    formatted: 'Rua A, SP',
+    components: [...PLACE.components, { long_name: 'São Paulo', types: ['locality'] }, part],
+    coordinates: HERE,
+  });
 
   const badPlaces: [string, unknown, string | undefined][] = [
     ['nothing', undefined, COPY.addressDetailsNotFound],
@@ -632,6 +640,25 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
     draw({ getCurrentLocation: true });
     await locate();
     expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...partless, ...told, formatted: '', coordinates: HERE });
+  });
+
+  it.each([
+    ['null for its name', { long_name: null, types: ['route'] }],
+    ['no name', { types: ['route'] }],
+  ])('tells an address with that part empty when a part has %s, picked or at the location', async (_name, part) => {
+    const partlyNamed = { formatted: 'Santos, SP', components: [part, { long_name: 'Santos', types: ['locality'] }], coordinates: HERE };
+    const told = { ...partless, formatted: 'Santos, SP', city: 'Santos', coordinates: HERE };
+    services.getDetails.mockResolvedValue(json(partlyNamed));
+    services.reverseGeocode.mockResolvedValue(json(partlyNamed));
+    draw({ getCurrentLocation: true });
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(told);
+    expect(field()).toHaveValue('Santos, SP');
+    await locate();
+    expect(onSelect.mock.calls).toEqual([[told], [told]]);
+    expect(alerts()).toHaveLength(0);
   });
 
   it('tells the device’s own point, whatever point the place at the location has', async () => {

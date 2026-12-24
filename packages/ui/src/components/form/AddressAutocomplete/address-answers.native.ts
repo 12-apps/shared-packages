@@ -44,7 +44,8 @@ const isPrediction = (row: Loose<AddressPrediction>): boolean => {
   return isText(row?.description) && [main, rest].every((line) => isText(line ?? ''));
 };
 
-const isPart = (part: Loose<AddressComponent>): boolean => isText(part?.long_name) && isListOf<string>(part?.types, isText);
+/** A part may come with no name, which the mapper reads as empty; with no types it cannot be read. */
+const isPart = (part: Loose<AddressComponent>): boolean => isText(part?.long_name ?? '') && isListOf<string>(part?.types, isText);
 
 const isBlank = (text: string): boolean => text.trim() === '';
 

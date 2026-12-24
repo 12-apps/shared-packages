@@ -190,10 +190,13 @@ const services: AddressServices = {
 Each call answers by a promise. One that rejects or throws, or whose answer
 cannot be read, shows the field's own message from `copy`; the reason is not
 shown. That holds for one bad suggestion in a list, and for one bad part of a
-place. A place with no `components` is an address with no parts, and one with no
-`coordinates` is told at `0, 0`. Coordinates must be numbers: `'-23.5'` is an
-error, so convert what your provider gives as text. A place with no text to tell,
-neither its line nor a part, is an error too. `getDetails` and
+place. A place with no `components` is an address with no parts. A part whose
+`long_name` is absent or `null` is an empty part; one with no `types` is an error.
+A pick with no `coordinates` is told at `0, 0`, and an address at the location is
+always told at the device's own point. Coordinates must be numbers: `'-23.5'` is
+an error, so convert what your provider gives as text. When a place has no text
+to tell, neither its line nor a part, a pick is told with the suggestion's own
+words, and the location is an error. `getDetails` and
 `reverseGeocode` answer `null` for a place that is not there. An answer that
 comes after something newer was asked is dropped. `getCurrentPosition` asks for
 the permission itself, and rejects when it is refused.

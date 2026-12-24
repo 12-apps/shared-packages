@@ -24,14 +24,16 @@ export interface AddressPredictionsRequest {
 
 /**
  * One place, as its provider tells it. The field reads all of it or none: a part
- * or a point that is there and is not as typed here is the field's own error, and
- * so is a place with no text at all to tell.
+ * or a point that is there and is not as typed here is the field's own error. So
+ * is a place at the location with no text at all to tell; for a pick, the
+ * suggestion's own words stand in.
  */
 export interface AddressPlace {
   /** The address in one line. Blank, the field keeps the suggestion's own words. */
   formatted: string;
+  /** A part whose `long_name` is absent or `null` is an empty part. One with no `types` is an error. */
   components: readonly AddressComponent[];
-  /** Two numbers: a provider that gives them as text needs them converted. Absent or `null`, the address is told at `0, 0`. */
+  /** Two numbers: a provider that gives them as text needs them converted. Absent or `null`, a pick is told at `0, 0`. Not read at the location, where the device's own point is told. */
   coordinates?: AddressCoordinates;
 }
 
