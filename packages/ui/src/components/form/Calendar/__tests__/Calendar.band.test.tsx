@@ -1,10 +1,15 @@
+import { getOverlayAlpha } from "@mui/material/styles/index.js";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { createTheme } from "../../../../mui/styles";
-import { DEFAULT_BRAND } from "../../../../tokens/theme";
-import { getContrastRatio } from "../../../../tokens/color";
-import { bandFor, endpointPaint } from "../Calendar.band";
+import { createTheme, type Theme } from "../../../../mui/styles";
+import { UiProvider } from "../../../../provider/UiProvider";
+import { exactSeen } from "../../../../tokens/__tests__/measure";
+import { alpha, getContrastRatio } from "../../../../tokens/color";
+import { inkOn } from "../../../../tokens/hold-contrast";
+import { solidRole } from "../../../../tokens/palette-role";
+import { createUiTheme, DEFAULT_BRAND } from "../../../../tokens/theme";
+import { bandColor, bandFor, endpointPaint } from "../Calendar.band";
 import type { DayRenderArgs } from "../Calendar.types";
 import { Calendar } from "../Calendar";
 
@@ -118,5 +123,45 @@ describe("a blocked day inside an ENABLED range (FUT-4482)", () => {
     const sunday = screen.getByTestId("calendar-date-15");
     expect(sunday.getAttribute("aria-disabled")).toBe("true");
     expect(getComputedStyle(sunday).color).toBe(resolved(createTheme().palette.text.disabled));
+  });
+});
+
+describe("a hovered end of a range on its band (FUT-8028)", () => {
+  const LIFTED = "#2f2f2f";
+  const themed = (mode: "light" | "dark", main: string, text: number): Theme => {
+    const paper = mode === "dark" ? LIFTED : "#ffffff";
+    return { ...createTheme({ palette: { mode, primary: { main }, background: { default: paper, paper } } }), contrast: { text } } as Theme;
+  };
+  const brands = ["#6366F1", "#8d96ef", "#0288D1", "#FF9800", "#2E7D32"];
+
+  it.each(["light", "dark"] as const)("shows as it does at rest, or at the theme's number, in %s", (mode) => {
+    for (const text of [4.5, 7]) {
+      for (const brand of brands) {
+        const theme = themed(mode, brand, text);
+        const { main, hover, contrastText } = endpointPaint(theme);
+        const paper = theme.palette.background.paper;
+        for (const ground of [paper, inkOn(bandColor(theme), paper)]) {
+          expect(exactSeen(hover, ground), `${brand} at ${text} on ${ground}`).toBeGreaterThanOrEqual(Math.min(3, exactSeen(main, ground)) - 0.02);
+        }
+        expect(exactSeen(contrastText, hover), `${brand} at ${text}, its number`).toBeGreaterThanOrEqual(Math.min(text, exactSeen(contrastText, main)) - 0.02);
+        expect(hover, `${brand} at ${text}`).not.toBe(main);
+      }
+    }
+  });
+
+  it("keeps the hover of the brand in light, where it stands", () => {
+    const theme = brandTheme();
+    expect(endpointPaint(theme).hover).toBe(solidRole(theme, theme.palette.primary).hover);
+  });
+
+  it("is painted so on the paper MUI lifts in dark", () => {
+    const ui = createUiTheme({ mode: "dark" });
+    render(<UiProvider theme={ui}><Calendar ariaLabel="Datas" selectionMode="range" range={{ start: on(13), end: on(22) }} defaultMonth={on(1)} locale="pt-BR" /></UiProvider>);
+    const [cell] = screen.getAllByText("13");
+    const css = [...document.querySelectorAll("style")].map(({ textContent }) => textContent).join("");
+    const hovered = [...(cell?.classList ?? [])].map((name) => css.split(`.${name}:hover::before{`)[1]).find(Boolean) ?? "";
+    const fill = /background-color:([^;}]+)/.exec(hovered)?.[1] ?? "";
+    const paper = inkOn(alpha("#ffffff", Number(getOverlayAlpha(1))), ui.palette.background.paper);
+    expect(exactSeen(fill, inkOn(alpha(ui.palette.primary.main, 0.25), paper))).toBeGreaterThanOrEqual(ui.contrast.nonText);
   });
 });

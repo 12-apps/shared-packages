@@ -1,9 +1,13 @@
-import type { SxProps, Theme } from '@mui/material/styles/index.js';
+import { getOverlayAlpha, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import Box from '@mui/material/Box/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
+import { alpha } from '../../../tokens/color';
+import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { rem, sxRem } from '../../../tokens/relative';
+import { surfaces } from '../../../tokens/surfaces';
 
 import type { DayBand } from './Calendar.band';
 import { bandColor, endpointPaint } from './Calendar.band';
@@ -69,9 +73,19 @@ const inDirection = (band: Exclude<DayBand, 'none'>, theme: Theme): Exclude<DayB
 const faceBackgroundFor = (day: DayRenderArgs): ((theme: Theme) => string) | string =>
   isEndpoint(day) ? (theme) => endpointPaint(theme).main : 'transparent';
 
+/** The papers a calendar is drawn on: its own, and the one of a popover it is flattened into. */
+const PAPER_ELEVATIONS = [1, 8];
+
+/** What a calendar lies on: the page, the paper and the raised surface, and in dark each under the white MUI lifts a paper with. */
+const calendarGrounds = (theme: Theme): string[] => {
+  const flat = [...pageGrounds(theme), surfaces(theme).raised];
+  if (theme.palette.mode !== 'dark') return flat;
+  return [...flat, ...paintedOver(PAPER_ELEVATIONS.map((lift) => alpha(ABSOLUTE_INK.white, Number(getOverlayAlpha(lift)))), flat)];
+};
+
 const hoverBackgroundFor = (day: DayRenderArgs): ((theme: Theme) => string) | string | undefined => {
   if (day.disabled) return undefined;
-  return isEndpoint(day) ? (theme) => endpointPaint(theme).hover : 'action.hover';
+  return isEndpoint(day) ? (theme) => endpointPaint(theme, calendarGrounds(theme)).hover : 'action.hover';
 };
 
 // The band reaches the cell's edges so neighbouring days join; where a week
