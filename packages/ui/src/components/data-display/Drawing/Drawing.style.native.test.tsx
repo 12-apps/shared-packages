@@ -869,16 +869,16 @@ describe('which element takes which property from its style', () => {
 
 /** What `react-native-svg` is handed for the element of the id `t` in a document. */
 function target(document: string): Given {
-  let seen: Given = {};
+  const seen: Given[] = [];
   const find = (node: XmlAST): void => {
-    if (node.props.id === 't') seen = { ...node.props };
+    if (node.props.id === 't') seen.push({ ...node.props });
     for (const child of node.children) if (typeof child !== 'string') find(child);
   };
   parse(`<svg>${document}${DEFS}</svg>`, (root: XmlAST) => {
     find(deviceSafe(root));
     return root;
   });
-  return seen;
+  return seen.at(-1) ?? {};
 }
 
 /**
