@@ -214,7 +214,16 @@ export function MoreGroup<T extends Record<string, unknown>>({
   const { applied, clear } = fieldClearing({ field, pills, ranges, onTogglePill, onChangeRange });
   return (
     <Box mb={last ? 0 : MORE_SPACING.underGroup}>
-      <Box direction="row" align="center" gap={1} mb={MORE_SPACING.underHeader}>
+      {/* The row keeps the Limpar's floor whether or not it shows, so applying
+          a field never pushes its control down (F33). */}
+      <Box
+        direction="row"
+        align="center"
+        gap={1}
+        minHeight={CLEAR_TAP_HEIGHT}
+        mb={MORE_SPACING.underHeader}
+        dataTestId={`${testIdPrefix}-more-${field.id}-header`}
+      >
         <Text size={12} color="secondary">
           {field.label}
           {field.group === "range" && isRangeSet(ranges[field.id] ?? {}) ? " •" : ""}

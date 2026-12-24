@@ -275,6 +275,20 @@ describe("the panel's fields (native)", () => {
     expect(Number.parseFloat(getComputedStyle(target).minHeight)).toBeGreaterThanOrEqual(40);
   });
 
+  it("keeps a field's header row the same height applied and unapplied", () => {
+    const floor = (): number =>
+      Number.parseFloat(getComputedStyle(screen.getByTestId("pedidos-more-total-header")).minHeight);
+    const { unmount } = render(<Host />);
+    open();
+    const unapplied = floor();
+    unmount();
+    render(<Host ranges={{ total: { min: 10 } }} />);
+    open();
+    const limpar = Number.parseFloat(getComputedStyle(screen.getByTestId("pedidos-more-total-clear")).minHeight);
+    expect(unapplied).toBe(floor());
+    expect(unapplied).toBeGreaterThanOrEqual(limpar);
+  });
+
   it("toggles a shed quick chip from its row", () => {
     const onToggleQuick = vi.fn();
     render(<Host quick={[urgent]} pills={{ status: ["aberto"] }} onToggleQuick={onToggleQuick} />);
