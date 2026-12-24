@@ -24,6 +24,7 @@ import {
   placesHolding,
   readHoldings,
   readTree,
+  readableView,
   viewerPermissions,
   type NetworkTeamCtx,
   type NetworkTree,
@@ -89,14 +90,15 @@ export async function readNetworkRoles(ctx: NetworkTeamCtx, actor: RbacActor): P
   const managed = placesHolding(permissions, gates.manageRoles);
   // People are shown only where the viewer reads the team or manages roles;
   // the places above those are shown without people, as the team read does.
-  const readable = new Set([...placesHolding(permissions, gates.readTeam), ...managed]);
-  if (readable.size === 0) throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
-  const visible = new Set([...readable].flatMap((id) => [id, ...tree.ancestors(id)]));
+  const { readable, visible, invites: readInvites } = readableView(ctx, tree, [
+    ...placesHolding(permissions, gates.readTeam),
+    ...managed,
+  ]);
   const { holdings: all, roles: live } = await readHoldings(ctx, tree);
   const holdings = all.filter((holding) => readable.has(holding.placeId));
   const [identities, invites] = await Promise.all([
     ctx.config.directory.getUsers([...new Set(holdings.map((holding) => holding.userId))]),
-    ctx.port.invites ? ctx.port.invites(tree.places.filter((place) => readable.has(place.id)).map((place) => place.id)) : [],
+    readInvites(),
   ]);
   const names = new Map(identities.map((identity) => [identity.id, identity]));
   const nameOf = (userId: string) => names.get(userId)?.name ?? names.get(userId)?.email ?? userId;

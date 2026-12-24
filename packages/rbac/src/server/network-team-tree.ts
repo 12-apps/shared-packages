@@ -10,7 +10,13 @@ import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type Cha
 import { RbacApiError, gatesOf, messagesOf, type RbacActor, type RbacServerConfig } from './context';
 import { MEMBERSHIP_SELECT } from './db';
 import type { RbacGuards } from './guards';
-import { scopeOfPlace, type RbacNetworkMessages, type RbacNetworkPlace, type RbacNetworkPort } from './network-team-port';
+import {
+  scopeOfPlace,
+  type RbacNetworkInvite,
+  type RbacNetworkMessages,
+  type RbacNetworkPlace,
+  type RbacNetworkPort,
+} from './network-team-port';
 import { chainDepsOf, chainPlace, pickChainRole, type ChainDeps } from './role-chain';
 
 /** One request's view of the network team: the config, the ports and the reader's words. */
@@ -96,6 +102,30 @@ export function placesHolding(
   permission: string,
 ): string[] {
   return [...permissions].filter(([, set]) => set.has(permission)).map(([placeId]) => placeId);
+}
+
+/** What a network read shows: people only where the viewer reads, places above those without them. */
+export interface ReadableView {
+  /** The places whose people and invites the viewer reads. */
+  readable: ReadonlySet<string>;
+  /** Those places and every place above them, the places the read answers. */
+  visible: ReadonlySet<string>;
+  /** The pending invites at the readable places; none when the host binds no invites. */
+  invites: () => Promise<readonly RbacNetworkInvite[]>;
+}
+
+/**
+ * The one rule both network reads apply (FUT-8305, FUT-8315): 403 where the
+ * viewer reads nowhere; else the readable places, those with every place
+ * above them, and the invites at the readable places only.
+ */
+export function readableView(ctx: NetworkTeamCtx, tree: NetworkTree, readablePlaces: Iterable<string>): ReadableView {
+  const readable = new Set(readablePlaces);
+  if (readable.size === 0) throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
+  const visible = new Set([...readable].flatMap((id) => [id, ...tree.ancestors(id)]));
+  const ids = tree.places.filter((place) => readable.has(place.id)).map((place) => place.id);
+  const invites = () => (ctx.port.invites ? ctx.port.invites(ids) : Promise.resolve([]));
+  return { readable, visible, invites };
 }
 
 /** The gate permissions in force, for this module's callers. */

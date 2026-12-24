@@ -6,7 +6,7 @@
  * number (R-Q12).
  */
 import type { ChainRoleRow } from './chain-db';
-import { RbacApiError, messagesOf, type RbacActor, type RbacUserIdentity } from './context';
+import type { RbacActor, RbacUserIdentity } from './context';
 import { judgeAtPlace, managesAt, networkViewer, type NetworkViewer } from './network-team-judge';
 import type {
   NetworkTeamBlock,
@@ -20,6 +20,7 @@ import {
   placesHolding,
   readHoldings,
   readTree,
+  readableView,
   treeRole,
   viewerPermissions,
   type NetworkHolding,
@@ -42,14 +43,16 @@ export async function readNetworkTeam(
 ): Promise<NetworkTeamSnapshot> {
   const tree = await readTree(ctx, actor);
   const permissions = await viewerPermissions(ctx, actor, tree);
-  const readable = new Set(placesHolding(permissions, networkGates(ctx).readTeam));
-  if (readable.size === 0) throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
-  const visible = new Set([...readable].flatMap((id) => [id, ...tree.ancestors(id)]));
+  const { readable, visible, invites: readInvites } = readableView(
+    ctx,
+    tree,
+    placesHolding(permissions, networkGates(ctx).readTeam),
+  );
   const { holdings, roles: live } = await readHoldings(ctx, tree);
   const viewer = networkViewer(ctx, actor, permissions, holdings);
   const [identities, invites] = await Promise.all([
     ctx.config.directory.getUsers([...new Set(holdings.map((holding) => holding.userId))]),
-    ctx.port.invites ? ctx.port.invites(tree.places.filter((p) => readable.has(p.id)).map((p) => p.id)) : [],
+    readInvites(),
   ]);
   const roles = panelRoles(ctx, tree, panelRows(tree, live));
   const names = new Map(identities.map((identity) => [identity.id, identity]));
