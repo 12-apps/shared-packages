@@ -310,6 +310,9 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   };
 }
 
+/** How a button that waits draws itself: in a browser it is pressed and hovered like any other. */
+const AT_REST = { pressed: false, hovered: false };
+
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const resolved = resolveButtonProps(rawProps);
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
@@ -332,7 +335,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
-  const waits = useWaits(activity, ref);
+  const waits = useWaits(activity, ref, resolved);
   const look = buttonLook(theme, resolved, activity);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
@@ -366,7 +369,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       aria-label={progress ? progress.label : loadingName(loading, children)}
       disabled={waits.disabled}
       onPress={handlePress}
-      style={(state) => [waits.under, look.container(state)]}
+      style={(state) => [waits.under, look.container(waits.under ? { ...state, ...AT_REST } : state)]}
       testID={testId}
       {...pressable}
       {...waits.over}

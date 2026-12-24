@@ -35,6 +35,21 @@ const save = (): HTMLElement => screen.getByTestId('save');
 /** Through the prototype: the flakiness lint crashes on `act(() => x.focus())` (as `Tabs`' tests say). */
 const focusOn = (element: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(element));
 
+/** The ways to press it: each one's start and its release. A mouse is told of its start 50ms after it. */
+const BY = {
+  'a held mouse': {
+    down: () => {
+      fireEvent.mouseDown(save(), { button: 0, buttons: 1 });
+      act(() => void vi.advanceTimersByTime(100));
+    },
+    up: () => fireEvent.mouseUp(save()),
+  },
+  mouse: { down: () => fireEvent.mouseDown(save(), { button: 0, buttons: 1 }), up: () => fireEvent.mouseUp(save()) },
+  Enter: { down: () => fireEvent.keyDown(save(), { key: 'Enter' }), up: () => fireEvent.keyUp(save(), { key: 'Enter' }) },
+  Space: { down: () => fireEvent.keyDown(save(), { key: ' ' }), up: () => fireEvent.keyUp(save(), { key: ' ' }) },
+};
+const WAYS = ['a held mouse', 'mouse', 'Enter', 'Space'] as const;
+
 const WAITS: [string, Wait][] = [
   ['progress', { progress: { fraction: 0.4, label: 'Enviando' } }],
   ['loading', { loading: true }],
@@ -62,18 +77,103 @@ describe('Button that waits (native, in a browser)', () => {
     await waitFor(() => expect(save()).toHaveFocus());
   });
 
-  it.each(WAITS)('takes no press of any kind: %s', (_name, wait) => {
+  it.each(WAITS)('takes no press of any kind, and gives no release of one: %s', (_name, wait) => {
     vi.useFakeTimers();
-    const press = { onClick: vi.fn(), onPress: vi.fn(), onPressIn: vi.fn(), onLongPress: vi.fn() };
+    const press = { onClick: vi.fn(), onPress: vi.fn(), onPressIn: vi.fn(), onPressOut: vi.fn(), onLongPress: vi.fn() };
     const around = vi.fn();
     render(<div onClick={around}>{view({ ...wait, ...press })}</div>);
     fireEvent.click(save());
-    fireEvent.keyDown(save(), { key: 'Enter' });
-    fireEvent.keyUp(save(), { key: 'Enter' });
-    fireEvent.mouseDown(save(), { button: 0, buttons: 1 });
-    act(() => void vi.advanceTimersByTime(1000));
-    fireEvent.mouseUp(save());
+    for (const { down, up } of Object.values(BY)) {
+      down();
+      act(() => void vi.advanceTimersByTime(1000));
+      up();
+    }
     for (const heard of [...Object.values(press), around]) expect(heard).not.toHaveBeenCalled();
+  });
+
+  it.each(WAYS)('gives the release of a press begun before it waits, by %s', (way) => {
+    vi.useFakeTimers();
+    const press = { onPressIn: vi.fn(), onPressOut: vi.fn() };
+    const { rerender } = render(view(press));
+    BY[way].down();
+    rerender(view({ ...press, loading: true }));
+    expect(press.onPressOut).not.toHaveBeenCalled();
+    BY[way].up();
+    expect(press.onPressIn).toHaveBeenCalledTimes(1);
+    expect(press.onPressOut).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(WAYS)('gives no release of a press begun while it waited, and hears the next one, by %s', (way) => {
+    vi.useFakeTimers();
+    const press = { onPressIn: vi.fn(), onPressOut: vi.fn() };
+    const { rerender } = render(view({ ...press, loading: true }));
+    BY[way].down();
+    rerender(view(press));
+    BY[way].up();
+    expect(press.onPressOut).not.toHaveBeenCalled();
+    BY[way].down();
+    BY[way].up();
+    expect(press.onPressIn).toHaveBeenCalledTimes(1);
+    expect(press.onPressOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the long press of a press begun before it waits', () => {
+    vi.useFakeTimers();
+    const onLongPress = vi.fn();
+    const { rerender } = render(view({ onLongPress }));
+    BY.mouse.down();
+    rerender(view({ onLongPress, loading: true }));
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(onLongPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('still takes the click of a long press, with no long press of the caller', () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    render(view({ onClick }));
+    BY.mouse.down();
+    act(() => void vi.advanceTimersByTime(1000));
+    BY.mouse.up();
+    fireEvent.click(save());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('still asks the caller who takes a touch', () => {
+    const onStartShouldSetResponderCapture = vi.fn(() => false);
+    render(view({ onStartShouldSetResponderCapture }));
+    BY.mouse.down();
+    expect(onStartShouldSetResponderCapture).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(WAITS)('hears no pointer come over it, nor leave: %s', (_name, wait) => {
+    const hover = { onHoverIn: vi.fn(), onHoverOut: vi.fn() };
+    const { rerender } = render(view({ ...wait, ...hover }));
+    fireEvent.mouseEnter(save());
+    rerender(view({ type: wait.type, ...hover }));
+    fireEvent.mouseLeave(save());
+    for (const heard of Object.values(hover)) expect(heard).not.toHaveBeenCalled();
+    fireEvent.mouseEnter(save());
+    expect(hover.onHoverIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives the leave of a pointer that was over it before it waits', () => {
+    const hover = { onHoverIn: vi.fn(), onHoverOut: vi.fn() };
+    const { rerender } = render(view(hover));
+    fireEvent.mouseEnter(save());
+    rerender(view({ ...hover, loading: true }));
+    fireEvent.mouseLeave(save());
+    expect(hover.onHoverIn).toHaveBeenCalledTimes(1);
+    expect(hover.onHoverOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the style of the caller at rest under a press and a pointer', () => {
+    vi.useFakeTimers();
+    const style = vi.fn(() => null);
+    render(view({ loading: true, style }));
+    fireEvent.mouseEnter(save());
+    BY['a held mouse'].down();
+    expect(style).not.toHaveBeenCalledWith(expect.objectContaining({ pressed: true }));
+    expect(style).not.toHaveBeenCalledWith(expect.objectContaining({ hovered: true }));
   });
 
   it('is still said off when it goes from waiting to disabled, and back', () => {
