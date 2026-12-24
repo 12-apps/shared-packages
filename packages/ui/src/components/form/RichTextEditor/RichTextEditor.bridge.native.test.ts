@@ -65,7 +65,9 @@ describe('Given a page message string', () => {
     [JSON.stringify({ type: 'height', height: '1', caretBottom: null })],
     [JSON.stringify({ type: 'height', height: 1 })],
     [JSON.stringify({ type: 'length', length: '3' })],
+    ...['constructor', 'toString', 'valueOf', 'hasOwnProperty', 'isPrototypeOf', '__proto__'].map((type) => [JSON.stringify({ type })]),
   ])('then %s is refused', (raw) => {
+    expect(() => parsePageMessage(raw)).not.toThrow();
     expect(parsePageMessage(raw)).toBeNull();
   });
 
