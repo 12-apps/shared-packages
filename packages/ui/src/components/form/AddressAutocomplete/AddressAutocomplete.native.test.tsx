@@ -400,6 +400,101 @@ describe('the current location', () => {
   });
 });
 
+describe('the focus, once the location button gives its place to the spinner', () => {
+  const button = () => screen.getByTestId('address-current-location-button');
+  const focused = () => document.activeElement;
+  /** As the Enter key does it, on the button the Tab key went to: a browser sends the click between the two. */
+  const pressByKey = () => {
+    focusOn(button());
+    expect(focused()).toBe(button());
+    fireEvent.keyDown(button(), { key: 'Enter' });
+    fireEvent.click(button(), { detail: 0 });
+    fireEvent.keyUp(document.activeElement!, { key: 'Enter' });
+  };
+
+  it.each([
+    ['an address', () => undefined, PLACE.formatted, 0],
+    ['a refusal', () => services.getCurrentPosition.mockRejectedValue(new Error('denied')), '', 1],
+    ['no address there', () => services.reverseGeocode.mockResolvedValue(null), '', 1],
+    ['no answer in ten seconds', () => services.getCurrentPosition.mockReturnValue(held<typeof HERE>().promise), '', 1],
+  ])('is in the field after a key pressed it, while it locates and after %s, with no list', async (_name, arrange, text, failures) => {
+    arrange();
+    draw({ getCurrentLocation: true });
+    pressByKey();
+    expect(screen.getByTestId('address-loading')).toBeInTheDocument();
+    expect(focused()).toBe(field());
+    expect(list()).toHaveLength(0);
+    await settle(10_000);
+    expect(button()).toBeInTheDocument();
+    expect(field()).toHaveValue(text);
+    expect(alerts()).toHaveLength(failures);
+    expect(focused()).toBe(field());
+    expect(list()).toHaveLength(0);
+    await hasFocus();
+  });
+
+  it('goes to the field when the mouse presses a button that already had it', async () => {
+    draw({ getCurrentLocation: true });
+    focusOn(button());
+    await locate();
+    await hasFocus();
+    expect(list()).toHaveLength(0);
+  });
+
+  it('stays out of the field for a touch, so that no keyboard comes up', async () => {
+    draw({ getCurrentLocation: true });
+    await locate();
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(focused()).toBe(document.body);
+    expect(list()).toHaveLength(0);
+  });
+
+  it('stays out of the field for a touch on a button that had the focus before', async () => {
+    draw({ getCurrentLocation: true });
+    focusOn(button());
+    act(() => button().blur());
+    await locate();
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(focused()).toBe(document.body);
+  });
+
+  it('is not taken back for an answer that comes after the person went on', async () => {
+    const position = held<typeof HERE>();
+    services.getCurrentPosition.mockReturnValue(position.promise);
+    render(<>{page({ getCurrentLocation: true })}<button type="button">Salvar</button></>);
+    pressByKey();
+    const next = screen.getByRole('button', { name: 'Salvar' });
+    focusOn(next);
+    await position.answer(HERE);
+    await settle();
+    expect(field()).toHaveValue(PLACE.formatted);
+    expect(focused()).toBe(next);
+  });
+
+  it('is asked of nothing once the field goes away while it locates', async () => {
+    const errors = vi.spyOn(console, 'error');
+    const position = held<typeof HERE>();
+    services.getCurrentPosition.mockReturnValue(position.promise);
+    const { unmount } = draw({ getCurrentLocation: true });
+    pressByKey();
+    expect(focused()).toBe(field());
+    unmount();
+    await position.answer(HERE);
+    await settle();
+    expect(focused()).toBe(document.body);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it('opens no list when a device tells of it late, with the location still on its way', async () => {
+    services.getCurrentPosition.mockReturnValue(held<typeof HERE>().promise);
+    draw({ getCurrentLocation: true });
+    await locate();
+    focusOn(field());
+    expect(list()).toHaveLength(0);
+  });
+});
+
 describe('an answer the port’s types do not allow, as JSON may be', () => {
   /** What the port answers at run time, whatever its types say. */
   const json = (value: unknown): never => value as never;

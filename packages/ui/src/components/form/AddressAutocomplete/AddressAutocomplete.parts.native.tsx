@@ -1,5 +1,13 @@
 import * as React from 'react';
-import { Platform, Pressable, Text, View, type NativeSyntheticEvent, type TextInputKeyPressEventData } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  Text,
+  type TextInput,
+  View,
+  type NativeSyntheticEvent,
+  type TextInputKeyPressEventData,
+} from 'react-native';
 
 import {
   alertStyle,
@@ -53,15 +61,33 @@ function StartIcon({ icon }: { icon: React.ReactNode }): React.JSX.Element {
   return <>{renderTextChildren(inkedIcon(icon, ink), { color: ink })}</>;
 }
 
-function LocateButton({ label, disabled, onPress }: { label: string; disabled: boolean; onPress: () => void }): React.JSX.Element {
+interface LocateButtonProps {
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+  focusField: () => void;
+}
+
+/**
+ * The spinner takes this button's place, so a focus it held goes to the field
+ * first, as on the web, or it would fall to the page. A touch gives the button
+ * no focus, so it moves none and brings no keyboard up.
+ */
+function LocateButton({ label, disabled, onPress, focusField }: LocateButtonProps): React.JSX.Element {
   const { action, text } = useUiTheme().palette;
+  const focused = React.useRef(false);
   return (
     <Pressable
       role="button"
       aria-label={label}
       aria-disabled={disabled}
       disabled={disabled}
-      onPress={onPress}
+      onFocus={() => void (focused.current = true)}
+      onBlur={() => void (focused.current = false)}
+      onPress={() => {
+        if (focused.current) focusField();
+        onPress();
+      }}
       hitSlop={tapReach(LOCATE_SIZE)}
       testID="address-current-location-button"
       {...webKeepsFocus()}
@@ -75,16 +101,24 @@ interface EndMarkProps {
   props: FieldProps;
   state: AddressFieldState;
   loadingLabel: string;
+  focusField: () => void;
 }
 
 /** The spinner while anything is on its way, else the location button of a field that has one. */
-function EndMark({ props, state, loadingLabel }: EndMarkProps): React.JSX.Element | null {
+function EndMark({ props, state, loadingLabel, focusField }: EndMarkProps): React.JSX.Element | null {
   const theme = useUiTheme();
   if (state.pending !== null) {
     return <Spinner color={theme.palette.text.secondary} testID="address-loading" label={loadingLabel} />;
   }
   if (!props.getCurrentLocation) return null;
-  return <LocateButton label={props.copy.useCurrentLocation} disabled={props.disabled} onPress={state.locate} />;
+  return (
+    <LocateButton
+      label={props.copy.useCurrentLocation}
+      disabled={props.disabled}
+      onPress={state.locate}
+      focusField={focusField}
+    />
+  );
 }
 
 /** A key that belongs to an input method still composing a character, which only a browser says. */
@@ -121,7 +155,7 @@ export function sharedFieldProps(props: FieldProps): Partial<React.ComponentProp
   };
 }
 
-interface AddressFieldProps extends EndMarkProps {
+interface AddressFieldProps extends Omit<EndMarkProps, 'focusField'> {
   /** The list is on the screen, so its ids exist. */
   listed: boolean;
   listId: string;
@@ -133,14 +167,17 @@ interface AddressFieldProps extends EndMarkProps {
 /** The combobox: the native `Input`, with the web field's two adornments. */
 export function AddressField({ props, state, listed, listId, activeId, helpId, loadingLabel }: AddressFieldProps): React.JSX.Element {
   const { disabled, helperText, accessibilityHint } = props;
+  const input = React.useRef<TextInput>(null);
   return (
     <Input
+      ref={input}
       {...sharedFieldProps(props)}
       value={state.text}
       error={props.error || state.failure !== null}
       disabled={disabled}
       onChangeText={state.changeText}
-      onFocus={state.openList}
+      // The focus the location button hands over opens nothing, also when a device tells of it late.
+      onFocus={state.pending === 'address' ? undefined : state.openList}
       // A press on a field that kept the focus opens a list that was closed.
       onPress={disabled ? undefined : state.openList}
       onBlur={state.closeList}
@@ -159,7 +196,9 @@ export function AddressField({ props, state, listed, listId, activeId, helpId, l
         'aria-activedescendant': listed ? activeId : undefined,
         'aria-describedby': helpId,
       })}
-      endAdornment={<EndMark props={props} state={state} loadingLabel={loadingLabel} />}
+      endAdornment={
+        <EndMark props={props} state={state} loadingLabel={loadingLabel} focusField={() => input.current?.focus()} />
+      }
     />
   );
 }
