@@ -2,14 +2,24 @@ import * as React from 'react';
 import { Platform, StyleSheet, Text as RNText, View } from 'react-native';
 import Svg from 'react-native-svg';
 
+import { useHeldTheme } from './PageTheme.native';
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
+import { handedDown, pageAround } from '../tokens/page-around';
+import type { UiTheme } from '../tokens/theme';
 
 const inkedSvg = (node: React.ReactNode, ink: string | undefined): React.ReactNode => {
   if (ink === undefined) return node;
   if (Array.isArray(node)) return node.map((child: React.ReactNode) => inkedSvg(child, ink));
   if (!React.isValidElement<{ color?: unknown }>(node) || node.type !== Svg || node.props.color !== undefined) return node;
   return React.cloneElement(node, { color: ink });
+};
+
+/** `theme` writing in `ink`, still known as what a surface hands down where one is around it. */
+const inkedTheme = (theme: UiTheme, ink: string): UiTheme => {
+  const palette = { ...theme.palette, text: { ...theme.palette.text, primary: ink } };
+  const page = pageAround(theme);
+  return { ...theme, fillInk: ink, palette: page ? handedDown(palette, page.palette) : palette };
 };
 
 const Inherited = ({ ink, children }: { ink: string | undefined; children: React.ReactNode }): React.ReactNode =>
@@ -33,11 +43,11 @@ const Inherited = ({ ink, children }: { ink: string | undefined; children: React
  * the same tree, so what stands in the slot stays mounted.
  */
 export function OnFill({ ink, children }: { ink: string | undefined; children: React.ReactNode }): React.JSX.Element {
-  const theme = useUiTheme();
-  const value = React.useMemo(
-    () => (ink === undefined ? theme : { ...theme, fillInk: ink, palette: { ...theme.palette, text: { ...theme.palette.text, primary: ink } } }),
-    [theme, ink],
-  );
+  const own = useUiTheme();
+  const held = useHeldTheme();
+  // The ink replaces the palette, which is what tells a filled surface's theme: its other inks are calculated before that.
+  const theme = ink === undefined ? own : held;
+  const value = React.useMemo(() => (ink === undefined ? theme : inkedTheme(theme, ink)), [theme, ink]);
   const isBare = typeof children === 'string' || typeof children === 'number';
   return (
     <UiThemeContext.Provider value={value}>

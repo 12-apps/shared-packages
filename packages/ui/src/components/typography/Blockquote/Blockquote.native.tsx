@@ -33,6 +33,7 @@ import { webRole } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
@@ -56,6 +57,14 @@ export function blockquoteHue(theme: UiTheme, color: ColorValue): BlockquoteHue 
   return { main: slot.main, light: slot.light, declared: slot.declared };
 }
 
+/** What a `citation` is laid on, and nothing for a variant that only tints what is behind it. */
+const citationGround = (theme: UiTheme, variant: BlockquoteVariant): string | null => {
+  if (variant !== 'citation') return null;
+  return theme.palette.mode === 'dark'
+    ? alpha(theme.palette.background.paper, CITATION_PAPER_ALPHA_DARK)
+    : alpha(neutralTones(theme).canvas, CITATION_CANVAS_ALPHA_LIGHT);
+};
+
 /**
  * The box the web `Blockquote` styles, in absolute numbers. React Native has no
  * `em` or line-height ratio, so the margin and leading are multiplied out here.
@@ -76,18 +85,15 @@ export function blockquoteStyle(theme: UiTheme, variant: BlockquoteVariant, colo
   }
 
   if (variant === 'citation') {
-    const dark = theme.palette.mode === 'dark';
     return {
       ...common,
       paddingVertical: theme.spacing(2),
       paddingHorizontal: theme.spacing(3),
-      backgroundColor: dark
-        ? alpha(theme.palette.background.paper, CITATION_PAPER_ALPHA_DARK)
-        : alpha(neutralTones(theme).canvas, CITATION_CANVAS_ALPHA_LIGHT),
+      backgroundColor: citationGround(theme, variant) ?? undefined,
       borderWidth: 1,
       borderColor: alpha(theme.palette.divider, CITATION_BORDER_ALPHA),
       borderRadius: theme.radius.md * CARD_RADIUS_MULTIPLE,
-      ...(dark ? { boxShadow: ELEVATION_SHADOWS[CITATION_ELEVATION_DARK] } : null),
+      ...(theme.palette.mode === 'dark' ? { boxShadow: ELEVATION_SHADOWS[CITATION_ELEVATION_DARK] } : null),
     };
   }
 
@@ -156,48 +162,63 @@ function GradientRing({ hue, radius }: { hue: BlockquoteHue; radius: number }): 
   );
 }
 
+type QuoteProps = Required<Pick<BlockquoteProps, 'variant' | 'color'>> & Pick<BlockquoteProps, 'author' | 'source' | 'children'>;
+
+/** The mark, the words and whose they are, drawn in the theme of the box they lie on. */
+function Quote({ variant, author, source, color, children }: QuoteProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const text = React.useMemo(() => blockquoteTextStyle(theme, variant), [theme, variant]);
+  const hue = blockquoteHue(theme, color);
+  // `''` is no author: the web's `author &&` draws nothing for it, and a bare
+  // string outside a `Text` would throw here.
+  const hasAuthor = Boolean(author);
+  const hasSource = Boolean(source);
+  const showIcon = variant === 'bordered' || variant === 'citation';
+  const citationInk: TextStyle = { fontFamily: theme.typography.fontFamily, color: theme.palette.text.primary };
+
+  return (
+    <>
+      {variant === 'bordered' ? (
+        <GradientRing hue={hue} radius={theme.radius.md * CARD_RADIUS_MULTIPLE} />
+      ) : null}
+      {showIcon ? (
+        <Icon
+          glyph={FormatQuote}
+          size={QUOTE_MARK_SIZE}
+          color={hue.main}
+          style={[styles.mark, { top: theme.spacing(1), left: theme.spacing(1) }]}
+        />
+      ) : null}
+
+      <View>{renderTextChildren(children, text)}</View>
+
+      {hasAuthor || hasSource ? (
+        <View style={{ marginTop: theme.spacing(2) }}>
+          {hasAuthor ? (
+            <RNText style={[citationInk, styles.author, { marginBottom: theme.spacing(0.5) }]}>
+              — {author}
+            </RNText>
+          ) : null}
+          {hasSource ? (
+            <RNText style={[citationInk, styles.source, { color: theme.palette.text.secondary }]}>{source}</RNText>
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 export const Blockquote = React.forwardRef<View, BlockquoteProps>(
   ({ variant = 'default', author, source, color = 'neutral', children, style, ...others }, ref) => {
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const box = React.useMemo(() => blockquoteStyle(theme, variant, color), [theme, variant, color]);
-    const text = React.useMemo(() => blockquoteTextStyle(theme, variant), [theme, variant]);
-    const hue = blockquoteHue(theme, color);
-    // `''` is no author: the web's `author &&` draws nothing for it, and a bare
-    // string outside a `Text` would throw here.
-    const hasAuthor = Boolean(author);
-    const hasSource = Boolean(source);
-    const showIcon = variant === 'bordered' || variant === 'citation';
-    const citationInk: TextStyle = { fontFamily: theme.typography.fontFamily, color: theme.palette.text.primary };
 
     return (
       <View ref={ref} {...webRole('blockquote')} testID={resolveTestId(others)} style={[box, style]} {...rest}>
-        {variant === 'bordered' ? (
-          <GradientRing hue={hue} radius={theme.radius.md * CARD_RADIUS_MULTIPLE} />
-        ) : null}
-        {showIcon ? (
-          <Icon
-            glyph={FormatQuote}
-            size={QUOTE_MARK_SIZE}
-            color={hue.main}
-            style={[styles.mark, { top: theme.spacing(1), left: theme.spacing(1) }]}
-          />
-        ) : null}
-
-        <View>{renderTextChildren(children, text)}</View>
-
-        {hasAuthor || hasSource ? (
-          <View style={{ marginTop: theme.spacing(2) }}>
-            {hasAuthor ? (
-              <RNText style={[citationInk, styles.author, { marginBottom: theme.spacing(0.5) }]}>
-                — {author}
-              </RNText>
-            ) : null}
-            {hasSource ? (
-              <RNText style={[citationInk, styles.source, { color: theme.palette.text.secondary }]}>{source}</RNText>
-            ) : null}
-          </View>
-        ) : null}
+        <OnPageTheme paper={false} fill={citationGround(theme, variant)}>
+          <Quote variant={variant} color={color} author={author} source={source}>{children}</Quote>
+        </OnPageTheme>
       </View>
     );
   },

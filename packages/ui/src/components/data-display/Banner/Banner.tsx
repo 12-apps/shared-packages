@@ -7,28 +7,32 @@ import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { BANNER_CHILDREN_CLASS, BANNER_TINT_S, bannerInk, bannerPartStyles, bannerPointerStates, fadeInSlide, getVariantColor } from './Banner.styles';
+import { BANNER_CHILDREN_CLASS, BANNER_TINT_S, bannerInk, bannerPartStyles, bannerPointerStates, bannerWash, fadeInSlide, getVariantColor } from './Banner.styles';
 import { FOCUS } from '../Alert/Alert.metrics';
 import { BANNER_ACTION_FONT_SIZE, BANNER_CONTROL_MIN, bannerAnnouncement, bannerTestId } from './Banner.metrics';
 import type { BannerProps, BannerVariant } from './Banner.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { themeContrast } from '../../../tokens/contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { inkOver } from '../../../tokens/ink-over';
+import { onGrounds } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 
 
 
 const StyledBanner = styled(Box, {
-  shouldForwardProp: (prop) => !['variant', 'sticky', 'fullWidth'].includes(prop as string),
+  shouldForwardProp: (prop) => !['variant', 'sticky', 'fullWidth', 'ringColor'].includes(prop as string),
 })<{
   variant: BannerVariant;
   sticky: boolean;
   fullWidth: boolean;
-}>(({ theme, variant, sticky, fullWidth }) => {
+  /** The focus ring lies outside the banner, so its colour is the one of what is around it. */
+  ringColor: string;
+}>(({ theme, variant, sticky, fullWidth, ringColor }) => {
 
   const colorPalette = getVariantColor(theme, variant);
 
@@ -38,9 +42,9 @@ const StyledBanner = styled(Box, {
     gap: theme.spacing(1.5),
     padding: theme.spacing(1.5, 2),
     borderRadius: theme.spacing(1),
-    backgroundColor: alpha(tintOf(colorPalette), 0.1),
+    backgroundColor: bannerWash(theme, variant),
     border: `1px solid ${alpha(colorPalette.main, 0.2)}`,
-    color: bannerInk(theme, colorPalette.main),
+    color: bannerInk(theme, tintOf(colorPalette)),
     position: sticky ? 'sticky' : 'relative',
     top: sticky ? 0 : 'auto',
     zIndex: sticky ? theme.zIndex.appBar : 'auto',
@@ -61,7 +65,7 @@ const StyledBanner = styled(Box, {
     // ring stays for whoever tabs here and never fires on a click. Same defect
     // and same fix as `Alert`, which is the sibling surface (FUT-1458).
     '&:focus-visible': {
-      outline: `${rem(theme, FOCUS.ringWidth)} solid ${alpha(colorPalette.main, FOCUS.ringAlpha)}`,
+      outline: `${rem(theme, FOCUS.ringWidth)} solid ${alpha(ringColor, FOCUS.ringAlpha)}`,
       outlineOffset: rem(theme, FOCUS.offset),
     },
 
@@ -96,10 +100,10 @@ const StyledBanner = styled(Box, {
 
     // Glass effect variant (optional enhancement)
     '&.banner-glass': {
-      backgroundColor: alpha(theme.palette.background.paper, 0.1),
+      backgroundColor: bannerWash(theme, variant, 'banner-glass'),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-      color: theme.palette.text.primary,
+      color: onGrounds(theme).palette.text.primary,
       
       '.banner-icon': {
         color: colorPalette.main,
@@ -272,7 +276,7 @@ const BannerTrailing: React.FC<{
   </Box>
 );
 
-export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
+const BannerOnWash = React.forwardRef<HTMLDivElement, BannerProps & { ringColor: string }>(
   (
     {
       variant = 'info',
@@ -290,6 +294,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
       'data-testid': rawTestId,
       dataTestId: camelTestId,
       testID,
+      ringColor,
       ...props
     },
     ref,
@@ -316,6 +321,7 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
         variant={variant}
         sticky={sticky}
         fullWidth={fullWidth}
+        ringColor={ringColor}
         className={className}
         role={ariaRole}
         aria-live={ariaLive}
@@ -345,5 +351,18 @@ export const Banner = React.forwardRef<HTMLDivElement, BannerProps>(
     );
   },
 );
+
+BannerOnWash.displayName = 'BannerOnWash';
+
+/** The banner's wash lets through what is behind it, and what it holds is drawn on the two together. */
+export const Banner = React.forwardRef<HTMLDivElement, BannerProps>((props, ref) => {
+  const theme = useTheme();
+  const { variant = 'info', className } = props;
+  return (
+    <OnPageTheme paper={false} fill={bannerWash(theme, variant, className)}>
+      <BannerOnWash ref={ref} {...props} ringColor={getVariantColor(theme, variant).main} />
+    </OnPageTheme>
+  );
+});
 
 Banner.displayName = 'Banner';

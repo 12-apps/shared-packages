@@ -29,6 +29,7 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
+import { onWashGround } from './wash-ground';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
@@ -44,7 +45,7 @@ const CHIP_WASHES = [
 /** Accent family, derived so a white-labelled palette carries through; its ink is held on `washes`. */
 const accent = (theme: Theme, washes: readonly (readonly number[])[]) => ({
   main: theme.palette.primary.main,
-  ink: inkOnPrimaryWash(theme, theme.palette.primary.dark, washes, tintOf(theme.palette.primary)),
+  ink: inkOnPrimaryWash(onWashGround(theme), theme.palette.primary.dark, washes, tintOf(theme.palette.primary)),
   soft: alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.soft),
   edge: alpha(theme.palette.primary.main, ACCENT_ALPHA.edge),
   ring: alpha(theme.palette.primary.main, ACCENT_ALPHA.ring),

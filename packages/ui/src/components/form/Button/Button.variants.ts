@@ -17,6 +17,7 @@ import { pageAround } from '../../../tokens/page-around';
 import { heldStops, type HeldStops } from '../../../tokens/pair';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 import { surfaces } from '../../../tokens/surfaces';
 
 export interface ColorPalette {
@@ -276,6 +277,15 @@ export const buttonLabelFills = (
   if (variant === 'gradient') return gradientPair(theme, color, palette).fills;
   const fill = VARIANT_STYLES[variant ?? '']?.(theme, palette, color).backgroundColor;
   return typeof fill === 'string' && fill !== 'transparent' ? [fill] : [];
+};
+
+/** The ground of what a filled button holds: the fill it paints and the one the host typed; null for a variant with no fill of its own. */
+export const buttonGround = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string): Ground | null => {
+  if (variant !== 'solid' && variant !== 'gradient') return null;
+  return {
+    fills: buttonLabelFills(theme, variant, palette, color),
+    typed: variant === 'gradient' ? gradientStops(theme, color, palette) : [declaredPair(palette).main],
+  };
 };
 
 export const variantStyles = (

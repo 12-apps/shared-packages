@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import { TOOLTIP } from './Chart.metrics';
 import type { ChartProps } from './Chart.types.native';
 import { alpha, blend } from '../../../tokens/color';
+import { tintStep } from '../../../tokens/declared-role';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { halo, WHITE } from '../../../tokens/shadow';
@@ -40,7 +41,7 @@ function variantSurface(theme: UiTheme, props: ChartProps): ViewStyle {
       };
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { backgroundColor: props.gradient ? alpha(accentOf(theme, props.color).light, 0.05) : ground };
+      return { backgroundColor: props.gradient ? alpha(tintStep(accentOf(theme, props.color), 'light'), 0.05) : ground };
     case 'elevated':
       return { backgroundColor: paper(theme, ground), boxShadow: ELEVATION_SHADOWS[4] };
     case 'minimal':

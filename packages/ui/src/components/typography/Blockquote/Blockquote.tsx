@@ -2,7 +2,7 @@ import FormatQuote from '@mui/icons-material/FormatQuote';
 import type { Theme } from '@mui/material/styles/index.js';
 import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import {
@@ -30,6 +30,7 @@ import {
 } from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -50,6 +51,14 @@ const getColorFromTheme = (theme: Theme, color: string) => {
   };
 
   return colorMap[color] || theme.palette.primary;
+};
+
+/** What a `citation` is laid on, and nothing for a variant that only tints what is behind it. */
+const citationGround = (theme: Theme, variant: string): string | null => {
+  if (variant !== 'citation') return null;
+  return theme.palette.mode === 'dark'
+    ? alpha(theme.palette.background.paper, CITATION_PAPER_ALPHA_DARK)
+    : alpha(neutralTones(theme).canvas, CITATION_CANVAS_ALPHA_LIGHT);
 };
 
 const StyledBlockquote = styled('blockquote', {
@@ -101,10 +110,7 @@ const StyledBlockquote = styled('blockquote', {
     return {
       ...baseStyles,
       padding: theme.spacing(2, 3),
-      backgroundColor:
-        theme.palette.mode === 'dark'
-          ? alpha(theme.palette.background.paper, CITATION_PAPER_ALPHA_DARK)
-          : alpha(neutralTones(theme).canvas, CITATION_CANVAS_ALPHA_LIGHT),
+      backgroundColor: citationGround(theme, customVariant) ?? 'transparent',
       backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CITATION_BLUR)})` : 'none',
       border: `1px solid ${alpha(theme.palette.divider, CITATION_BORDER_ALPHA)}`,
       borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
@@ -164,32 +170,35 @@ export const Blockquote = React.forwardRef<globalThis.HTMLQuoteElement, Blockquo
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
     const props = withoutTestIdProps(others);
+    const theme = useTheme();
     const showCitation = author || source;
     const showIcon = variant === 'bordered' || variant === 'citation';
 
     return (
       <StyledBlockquote ref={ref} data-testid={testId} customVariant={variant} customColor={color} {...props}>
-        {showIcon && <QuoteIcon customColor={color} />}
+        <OnPageTheme paper={false} fill={citationGround(theme, variant)}>
+          {showIcon && <QuoteIcon customColor={color} />}
 
-        <Typography
-          component="div"
-          sx={{
-            fontSize: 'inherit',
-            lineHeight: 'inherit',
-            fontStyle: 'inherit',
-            color: 'inherit',
-            margin: 0,
-          }}
-        >
-          {children}
-        </Typography>
+          <Typography
+            component="div"
+            sx={{
+              fontSize: 'inherit',
+              lineHeight: 'inherit',
+              fontStyle: 'inherit',
+              color: 'inherit',
+              margin: 0,
+            }}
+          >
+            {children}
+          </Typography>
 
-        {showCitation && (
-          <CitationContainer>
-            {author && <AuthorName>— {author}</AuthorName>}
-            {source && <SourceName>{source}</SourceName>}
-          </CitationContainer>
-        )}
+          {showCitation && (
+            <CitationContainer>
+              {author && <AuthorName>— {author}</AuthorName>}
+              {source && <SourceName>{source}</SourceName>}
+            </CitationContainer>
+          )}
+        </OnPageTheme>
       </StyledBlockquote>
     );
   },

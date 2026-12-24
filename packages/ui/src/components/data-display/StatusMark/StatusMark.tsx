@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import { type Theme, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import {
@@ -10,6 +10,7 @@ import {
 } from './StatusMark.metrics';
 import type { StatusMarkProps, StatusMarkTone } from './StatusMark.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { usePageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
@@ -33,6 +34,10 @@ function ground(theme: Theme, tone: StatusMarkTone): string {
 export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size, className, ...testIdProps }) => {
   const hasGlyph = glyph !== undefined && glyph !== '';
   const diameter = statusMarkSize(size, glyph);
+  const around = useTheme();
+  const page = usePageTheme();
+  // A signal's soft ground is opaque, so its glyph reads on that and not on what is around the mark.
+  const theme = hasGlyph && isSignalTone(tone) ? page : around;
   return (
     <Box
       component="span"
@@ -41,7 +46,7 @@ export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size
       aria-label={label}
       aria-hidden={label === undefined ? true : undefined}
       data-testid={resolveTestId(testIdProps)}
-      sx={(theme: Theme) => ({
+      sx={{
         width: rem(theme, diameter),
         height: rem(theme, diameter),
         borderRadius: '50%',
@@ -58,7 +63,7 @@ export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size
               color: ink(theme, tone),
             }
           : { bgcolor: ink(theme, tone) }),
-      })}
+      }}
     >
       {hasGlyph ? glyph : null}
     </Box>

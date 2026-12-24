@@ -22,6 +22,7 @@ import { tintOf } from '../../../tokens/declared-role';
 import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { solidRole } from '../../../tokens/palette-role';
+import type { Ground } from '../../../tokens/surface-theme';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -32,6 +33,9 @@ export interface BadgePaint {
   /** `gradient` and `glass` shout; everything else is set as written. */
   uppercase: boolean;
 }
+
+/** The variants that paint the palette's fill; the others let the page or the paper through. */
+export const ON_FILL = new Set<BadgeVariant>(['default', 'count', 'gradient', 'destructive', 'success', 'warning']);
 
 /** The chip a variant paints, as React Native styles. */
 function variantPaint(
@@ -123,6 +127,15 @@ export function badgeAnchorStyle(position: BadgePosition): ViewStyle {
       { translateY: anchor.vertical === 'top' ? '-50%' : '50%' },
     ],
   };
+}
+
+/** The ground of what a badge holds on its role's fill; null where it paints a wash or an outline. */
+export function badgeGround(theme: UiTheme, variant: BadgeVariant, color: ColorValue): Ground | null {
+  if (!ON_FILL.has(variant)) return null;
+  const { danger, success, warning } = theme.palette;
+  const own: Partial<Record<BadgeVariant, UiPaletteColor>> = { destructive: danger, success, warning };
+  const accent = badgePalette(theme, color);
+  return { fills: [variantPaint(theme, variant, accent).box.backgroundColor as string], typed: [tintOf(own[variant] ?? accent)] };
 }
 
 /** The chip itself: MUI's paper ring, its size, and the variant's paint. */

@@ -25,6 +25,7 @@ import {
   avatarLoadingStyle,
   avatarRadius,
   avatarSpinnerStyle,
+  avatarGround,
   avatarSurfaceStyle,
   avatarTextStyle,
 } from './Avatar.look.native';
@@ -33,6 +34,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -196,7 +198,9 @@ function SurfaceInner(a: SurfaceArgs, theme: UiTheme): React.JSX.Element | null 
   if (a.showSpinner) return null;
   return (
     <View testID={a.idFor(a.contentType)}>
-      {renderTextChildren(a.content, avatarTextStyle(theme, a.size, a.color, a.imageError), 1)}
+      <OnPageTheme paper={false} fill={avatarGround(theme, a.color, a.imageError)}>
+        {renderTextChildren(a.content, avatarTextStyle(theme, a.size, a.color, a.imageError), 1)}
+      </OnPageTheme>
     </View>
   );
 }

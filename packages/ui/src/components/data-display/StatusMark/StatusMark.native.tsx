@@ -10,6 +10,7 @@ import {
 } from './StatusMark.metrics';
 import type { StatusMarkProps, StatusMarkTone } from './StatusMark.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { blend } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -39,8 +40,11 @@ function ground(theme: UiTheme, tone: StatusMarkTone): string {
  * it. With `label` an image with that name; without, hidden from assistive technology.
  */
 export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size, style, ...testIdProps }) => {
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const page = usePageTheme();
   const hasGlyph = glyph !== undefined && glyph !== '';
+  // A signal's soft ground is opaque, so its glyph reads on that and not on what is around the mark.
+  const theme = hasGlyph && isSignalTone(tone) ? page : around;
   const diameter = statusMarkSize(size, glyph);
   const glyphSize = statusMarkGlyphSize(diameter);
   const circle: ViewStyle = {

@@ -1,5 +1,7 @@
 import { blend, lighten } from '../../../tokens/color';
-import { worstRatio } from '../../../tokens/hold-contrast';
+import { holdContrast, worstRatio } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { surfaceAround } from '../../../tokens/page-around';
 import { onGrounds, roleInk } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -10,7 +12,8 @@ const TRIES = 50;
 /**
  * The danger hue as a form's label and message write it: `Form.ink.ts` for a
  * `UiTheme`. The palette's own on light; on dark, lifted towards white by the
- * least that reads at the theme's `contrast.text` on a dialog, and held on the grounds a theme states. `Form.ink.renderers.test.ts` holds the two equal.
+ * least that reads at the theme's `contrast.text` on a dialog, and held on the grounds a theme states or a filled Box.
+ * `Form.ink.renderers.test.ts` holds the two equal.
  */
 export function errorTextInk(theme: UiTheme): string {
   const { mode, palette, contrast } = theme;
@@ -19,6 +22,8 @@ export function errorTextInk(theme: UiTheme): string {
   const { main } = palette.danger;
   if (mode === 'light') return main;
   try {
+    const around = surfaceAround(theme);
+    if (around) return holdContrast(main, around.grounds, contrast.text, ABSOLUTE_INK);
     const ground = blend(palette.background.paper, '#fff', DIALOG_OVERLAY);
     const lifts = Array.from({ length: TRIES }, (_, step) => (step === 0 ? main : lighten(main, step / TRIES)));
     return lifts.find((ink) => worstRatio(ink, [ground], contrast.text) >= contrast.text) ?? lighten(main, 1);

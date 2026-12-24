@@ -32,7 +32,7 @@ import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-pr
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
 import { OnFill } from '../../../provider/OnFill.native';
-import { useHeldTheme } from '../../../provider/PageTheme.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
 interface SlotArgs {
@@ -153,7 +153,7 @@ function ChipBody({
         variant={variant}
         avatar={onFill(avatar)}
         avatarSrc={avatarSrc}
-        icon={onFill(icon)}
+        icon={icon && <OnPageTheme paper={false} fill={paint.ground ?? null}>{onFill(icon)}</OnPageTheme>}
         testID={idFor('icon')}
       />
       <RNText

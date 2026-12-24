@@ -12,11 +12,12 @@ import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { softOnGrounds, washAway } from '../../../tokens/hold-contrast';
-import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
+import { type DeclaredRole, tintOf, tintStep } from '../../../tokens/declared-role';
 import { pageAround } from '../../../tokens/page-around';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { roleInk, solidRole, stopsOf } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 
 const glowAnimation = (theme: Theme) => keyframes`
   0% { box-shadow: 0 0 ${rem(theme, 5)} currentColor; }
@@ -230,9 +231,22 @@ interface ToggleEffects {
 }
 
 /** The gradient's three stops, and the one ink that reads on all of them. */
-const selectedStops = (theme: Theme, palette: TogglePalette): CSSObject => {
+const stopsFor = (theme: Theme, palette: TogglePalette): ReturnType<typeof stopsOf> => {
   const { main, contrastText, hover } = solidRole(theme, palette);
-  const { ink, fills } = stopsOf(theme, [palette.light, main, hover], contrastText, absoluteInk(theme));
+  return stopsOf(theme, [palette.light, main, hover], contrastText, absoluteInk(theme));
+};
+
+/** The ground of what a toggle holds: its fill while chosen; null for one that shows what is behind it. */
+export const toggleGround = (theme: Theme, { variant, color, selected, gradient }: { variant: string; color: string; selected?: boolean; gradient: boolean }): Ground | null => {
+  if (!selected) return null;
+  const palette = getColorFromTheme(theme, color);
+  const { main, hover } = solidRole(theme, palette);
+  if (gradient) return { fills: stopsFor(theme, palette).fills, typed: [tintStep(palette, 'light'), tintOf(palette), hover] };
+  return variant === 'soft' ? null : { fills: [main], typed: [tintOf(palette)] };
+};
+
+const selectedStops = (theme: Theme, palette: TogglePalette): CSSObject => {
+  const { ink, fills } = stopsFor(theme, palette);
   return { background: `linear-gradient(135deg, ${fills.join(', ')})`, color: ink };
 };
 

@@ -44,12 +44,17 @@ function glassShadow(dark: boolean, elevation: number): string {
   return `0px ${elevation * offsetPerStep}px ${elevation * blurPerStep}px ${ink}, inset 0px 1px 0px ${sheen}`;
 }
 
-function variantStyle({ theme, variant }: CrumbLook, elevation: Elevation): ViewStyle {
+/** The frosted ground of the glass bar; null for a variant that paints none. */
+export const barGround = ({ theme, variant }: CrumbLook): string | null =>
+  variant === 'glass' ? alpha(theme.palette.mode === 'dark' ? GLASS_SLATE : WHITE, BAR_GLASS.alpha) : null;
+
+function variantStyle(look: CrumbLook, elevation: Elevation): ViewStyle {
+  const { theme, variant } = look;
   const dark = theme.palette.mode === 'dark';
   switch (variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(dark ? GLASS_SLATE : WHITE, BAR_GLASS.alpha),
+        backgroundColor: barGround(look) ?? undefined,
         borderWidth: 1,
         borderColor: alpha(dark ? WHITE : BLACK, BAR_GLASS.borderAlpha),
         boxShadow: glassShadow(dark, elevation),

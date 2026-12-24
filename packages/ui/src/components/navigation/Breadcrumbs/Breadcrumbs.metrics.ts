@@ -16,6 +16,7 @@ export const BAR_RADIUS = { default: 1, glass: 2, elevated: 1.5, outlined: 1 } a
 /** The glass bar: how see-through it is, and its shadow per step of `elevation`. */
 export const BAR_GLASS = {
   alpha: 0.7,
+  hoverAlpha: 0.85,
   borderAlpha: 0.1,
   offsetPerStep: 4,
   blurPerStep: 8,

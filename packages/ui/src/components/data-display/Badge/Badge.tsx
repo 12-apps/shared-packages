@@ -4,6 +4,7 @@ import { styled } from '@mui/material/styles/index.js';
 import React, { useEffect,useState } from 'react';
 
 import {
+  badgeGround,
   badgeStyles,
   getAnchorOrigin } from './Badge.styles';
 import {
@@ -16,7 +17,7 @@ import { buildBadgeContent } from './BadgeContent';
 import { CLOSE_DELAY_MS, MOUNT_ANIMATION_MS } from './Badge.metrics';
 import type { BadgeProps, BadgeSize, BadgeVariant } from './Badge.types';
 import { resolveTestId } from '../../../platform/test-id';
-import { useHeldRoot } from '../../../provider/PageTheme';
+import { OnPageTheme, useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
 export type { BadgeProps } from './Badge.types';
 
 // Define pulse animation
@@ -97,6 +98,7 @@ const BadgeSurface: React.FC<
 > = ({ innerRef, isVisible, isAnimating, shouldBeInvisible, finalBadgeContent, aria, rest, ...p }) => {
   const testId = p['data-testid'];
   const held = useHeldRoot();
+  const ground = badgeGround(useHeldTheme(), p.variant, p.color);
 
   return (
     <Zoom in={isVisible} timeout={CLOSE_DELAY_MS}>
@@ -112,7 +114,8 @@ const BadgeSurface: React.FC<
         shimmer={p.shimmer}
         bounce={p.bounce && isAnimating}
         hasIcon={Boolean(p.icon)}
-        badgeContent={finalBadgeContent}
+        // MUI hides a badge by its empty content, which a wrapper would hide from it.
+        badgeContent={finalBadgeContent && <OnPageTheme paper={false} fill={ground}>{finalBadgeContent}</OnPageTheme>}
         variant={p.variant === 'dot' ? 'dot' : 'standard'}
         anchorOrigin={getAnchorOrigin(p.position)}
         invisible={shouldBeInvisible}

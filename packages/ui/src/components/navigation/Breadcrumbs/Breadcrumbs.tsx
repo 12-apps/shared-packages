@@ -8,6 +8,7 @@ import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import React from 'react';
 
 import {
+  barGround,
   breadcrumbsBarStyles,
   sizeIconMap } from './Breadcrumbs.styles';
 import { BreadcrumbEntry } from './BreadcrumbEntry';
@@ -95,7 +96,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
       collapseBehavior });
 
     return (
-      <OnPageTheme paper={variant === 'elevated'}>
+      <OnPageTheme paper={variant === 'elevated'} fill={barGround(theme, variant)}>
         <StyledBreadcrumbs
           ref={ref}
           separator={finalSeparator}

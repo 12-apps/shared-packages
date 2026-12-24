@@ -1,11 +1,11 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { ACCENT_ALPHA, ROW, TRIGGER } from './CategorySelect.metrics';
+import { onWashGround } from './wash-ground';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import { inkOn } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { onGrounds } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import { inkOnWashes } from '../../../tokens/wash-ink.core';
 
@@ -27,7 +27,7 @@ export const wash = (theme: UiTheme, share: number): string => alpha(tintOf(them
 
 const heldOnWash = (theme: UiTheme, ink: string, washes: readonly (readonly number[])[]): string =>
   inkOnWashes(
-    { page: onGrounds(theme), paper: theme.palette.background.paper, text: theme.contrast.text, ends: ABSOLUTE_INK },
+    { page: onWashGround(theme), paper: theme.palette.background.paper, text: theme.contrast.text, ends: ABSOLUTE_INK },
     ink,
     washes,
     tintOf(theme.palette.primary),

@@ -20,6 +20,7 @@ import { holdContrast, pageGrounds, softOnGrounds } from '../../../tokens/hold-c
 import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { roleOnGrounds, solidRole } from '../../../tokens/palette-role';
+import type { Ground } from '../../../tokens/surface-theme';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { fieldDisabledOf } from '../ToggleGroup/ToggleGroup.tones';
@@ -80,6 +81,13 @@ function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor)
     },
     ink: contrastText,
   };
+}
+
+/** The ground of what a chosen toggle holds: its fill; null for one that lets the page through. */
+export function toggleGround(theme: UiTheme, { variant, color, selected }: ToggleState): Ground | null {
+  if (!selected || variant === 'soft') return null;
+  const tone = togglePalette(theme, color);
+  return { fills: [solidRole(theme, tone).main], typed: [tintOf(tone)] };
 }
 
 function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {

@@ -6,6 +6,7 @@ import { MENU_ITEM_FONT_SIZE, MENU_ITEM_MIN_HEIGHT } from './DropdownMenu.metric
 import { webAria, webRole } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 import { selectedWashAlpha } from '../../form/Select/Select.metrics';
 
@@ -80,7 +81,7 @@ const nameOf = ({ accessibilityLabel, label }: DropdownMenuItem): string | undef
 /** What is behind a row: the press while it lasts, then the wash of the selected one. */
 function rowWash({ item, theme, look }: Pick<MenuEntryProps, 'item' | 'theme' | 'look'>, pressed: boolean): string | undefined {
   if (pressed && !item.disabled) return look.pressed;
-  return item.selected ? alpha(theme.palette.primary.main, selectedWashAlpha(theme)) : undefined;
+  return item.selected ? alpha(tintOf(theme.palette.primary), selectedWashAlpha(theme)) : undefined;
 }
 
 function ItemRow({

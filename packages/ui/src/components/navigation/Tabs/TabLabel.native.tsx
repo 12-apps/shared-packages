@@ -7,7 +7,8 @@ import { closeLook, countLook, solidLook } from './Tabs.paint.native';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OnFill } from '../../../provider/OnFill.native';
-import { useHeldTheme } from '../../../provider/PageTheme.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
+import { tintOf } from '../../../tokens/declared-role';
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
@@ -126,9 +127,11 @@ export function TabLabel({ item, disabled, closeTabLabel, onSolid, onClose, text
   const icon = renderTextChildren(item.icon, textStyle);
   // The page's ink is lost on a pill's fill, and on the stops of a gradient Card: there the icon takes the label's.
   const labelled = onSolid || theme.heldOn !== undefined;
+  const { primary } = theme.palette;
+  const fill = onSolid ? { fills: [solidLook(theme, primary).ground], typed: [tintOf(primary)] } : null;
   return (
     <View style={[styles.row, { gap: theme.spacing(TAB_LABEL_GAP) }]}>
-      {labelled && icon ? <OnFill ink={textStyle.color as string}>{icon}</OnFill> : icon}
+      {labelled && icon ? <OnPageTheme paper={false} fill={fill}><OnFill ink={textStyle.color as string}>{icon}</OnFill></OnPageTheme> : icon}
       <RNText style={textStyle}>{item.label}</RNText>
       {item.count !== undefined && <Count count={item.count} />}
       {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} onSolid={onSolid} onClose={onClose} />}

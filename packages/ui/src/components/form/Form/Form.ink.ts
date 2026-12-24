@@ -2,8 +2,9 @@ import { getOverlayAlpha, lighten, type Theme } from '@mui/material/styles/index
 
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { worstRatio } from '../../../tokens/hold-contrast';
+import { holdContrast, worstRatio } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
+import { surfaceAround } from '../../../tokens/page-around';
 import { onGrounds, roleInk } from '../../../tokens/palette-role';
 
 /** The elevation MUI draws a dialog at: the lightest paper a dark form sits on. */
@@ -31,7 +32,7 @@ function liftedInk(ink: string, ground: string, min: number): string {
  * that passed on the page read 3.13:1 there (FUT-7907). So on dark it is lifted
  * by the least that reads at the theme's `contrast.text` on the dialog. On light it is `error.main`, and
  * so it is where a palette colour cannot be measured (a CSS variable, a name).
- * On the grounds a theme states (a gradient Card's stops) it is held there.
+ * On the grounds a theme states (a gradient Card's stops) it is held there, and on dark so it is on a filled Box.
  */
 export function errorTextInk(theme: Theme): string {
   const held = onGrounds(theme);
@@ -39,6 +40,8 @@ export function errorTextInk(theme: Theme): string {
   const { main } = theme.palette.error;
   if (theme.palette.mode !== 'dark') return main;
   try {
+    const around = surfaceAround(theme);
+    if (around) return holdContrast(main, around.grounds, themeContrast(theme).text, absoluteInk(theme));
     return liftedInk(main, dialogPaper(theme), themeContrast(theme).text);
   } catch {
     return main;

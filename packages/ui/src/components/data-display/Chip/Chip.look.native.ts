@@ -23,6 +23,7 @@ import { edgeOnSurfaces, washAway } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { pageAround } from '../../../tokens/page-around';
 import { solidRole } from '../../../tokens/palette-role';
+import type { Ground } from '../../../tokens/surface-theme';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `action.selectedOpacity`; its hover wash adds `OUTLINED_HOVER_ALPHA` on top. */
@@ -34,6 +35,8 @@ export interface ChipPaint {
   pressed: ViewStyle;
   label: TextStyle;
   deleteColor: string;
+  /** The role's fill its icon stands on; none where the chip lets the page through. */
+  ground?: Ground;
 }
 
 /** `neutral` is MUI's `default`: no accent, the ink and the ramp instead. */
@@ -64,6 +67,7 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   const { main, contrastText: ink, hover } = solidRole(theme, theme.palette[color]);
   return {
     container: { backgroundColor: main },
+    ground: { fills: [main], typed: [tintOf(theme.palette[color])] },
     pressed: { backgroundColor: hover },
     label: { color: ink },
     deleteColor: alpha(ink, DELETE_ICON_ON_COLOR_ALPHA),

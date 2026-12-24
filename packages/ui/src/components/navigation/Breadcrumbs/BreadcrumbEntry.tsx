@@ -5,17 +5,17 @@ import Fade from '@mui/material/Fade/index.js';
 import Link from '@mui/material/Link/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import type { DisplayItem } from './Breadcrumbs.collapse';
 import { makeTestId } from './Breadcrumbs.defaults';
 import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX, CRUMB_GLASS } from './Breadcrumbs.metrics';
-import { breadcrumbLinkStyles } from './Breadcrumbs.styles';
+import { breadcrumbLinkStyles, glassGround } from './Breadcrumbs.styles';
 import type { BreadcrumbItem } from './Breadcrumbs.types';
 import type { BreadcrumbCopy } from '../../../copy';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
-import { sheen, uiInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const BreadcrumbLink = styled(Link, {
@@ -49,9 +49,9 @@ const BreadcrumbText = styled(Typography, {
     fontSize: rem(theme, crumbFontSize(size, true)),
     padding: theme.spacing(CRUMB_BOX.narrow.y, CRUMB_BOX.narrow.x) } }));
 
-// Animated separator wrapper
+/** How solid the list the "..." opens is. */
+const COLLAPSED_LIST_ALPHA = 0.95;
 
-// Mobile collapsed menu component
 // The list that drops down from the "..." trigger.
 const CollapsedItemsPopover: React.FC<{
   open: boolean;
@@ -60,48 +60,50 @@ const CollapsedItemsPopover: React.FC<{
   visualStyle?: string;
   dataTestId?: string;
   onSelect: () => void;
-}> = ({ open, items, dataTestId, onSelect }) => (
-<Fade in={open}>
+}> = ({ open, items, dataTestId, onSelect }) => {
+  const ground = glassGround(useTheme(), COLLAPSED_LIST_ALPHA);
+  return (
+  <Fade in={open}>
     <Box
       sx={{
-        background: (theme) =>
-          theme.palette.mode === 'dark'
-            ? alpha(uiInk(theme).glassSlate, 0.95)
-            : sheen(theme, 0.95),
+        background: ground,
         backdropFilter: (theme) => `blur(${rem(theme, 10)})`,
         borderRadius: 1,
         boxShadow: 3,
         p: 1,
         minWidth: sxRem(150) }}
     >
-      {items.map((item, index) => (
-        <Box
-          key={index}
-          component="a"
-          href={item.href || '#'}
-          onClick={(e) => {
-            onSelect();
-            item.onClick?.(e);
-          }}
-          sx={{
-            display: 'block',
-            px: 2,
-            py: 1,
-            color: 'text.secondary',
-            textDecoration: 'none',
-            borderRadius: 0.5,
-            transition: 'all 0.2s',
-            '&:hover': {
-              backgroundColor: 'action.hover',
-              color: 'primary.main' } }}
-          data-testid={dataTestId ? `${dataTestId}-collapsed-item-${index}` : `breadcrumbs-collapsed-item-${index}`}
-        >
-          {item.label}
-        </Box>
-      ))}
+      <OnPageTheme paper={false} fill={ground}>
+        {items.map((item, index) => (
+          <Box
+            key={index}
+            component="a"
+            href={item.href || '#'}
+            onClick={(e) => {
+              onSelect();
+              item.onClick?.(e);
+            }}
+            sx={{
+              display: 'block',
+              px: 2,
+              py: 1,
+              color: 'text.secondary',
+              textDecoration: 'none',
+              borderRadius: 0.5,
+              transition: 'all 0.2s',
+              '&:hover': {
+                backgroundColor: 'action.hover',
+                color: 'primary.main' } }}
+            data-testid={dataTestId ? `${dataTestId}-collapsed-item-${index}` : `breadcrumbs-collapsed-item-${index}`}
+          >
+            {item.label}
+          </Box>
+        ))}
+      </OnPageTheme>
     </Box>
   </Fade>
-);
+  );
+};
 
 const CollapsedMenu = ({
   items,

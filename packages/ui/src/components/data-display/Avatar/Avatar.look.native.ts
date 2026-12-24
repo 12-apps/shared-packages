@@ -14,10 +14,19 @@ import {
   avatarErrorPaint,
 } from './Avatar.metrics';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import type { Ground } from '../../../tokens/surface-theme';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 const errorPaint = (theme: UiTheme) => avatarErrorPaint(theme, theme.palette.danger);
+
+/** The ground of the avatar's content. */
+export function avatarGround(theme: UiTheme, color: ColorValue, hasError: boolean): Ground {
+  if (hasError) return { fills: [errorPaint(theme).fill], typed: [tintOf(theme.palette.danger)] };
+  const { main } = avatarAccent(theme, color);
+  return { fills: [main], typed: [color === 'neutral' ? main : tintOf(theme.palette[color])] };
+}
 
 /** `square` is sharp, `rounded` takes a spacing unit, `circle` and `status` are round. */
 export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number): number {
