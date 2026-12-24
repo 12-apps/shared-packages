@@ -108,6 +108,16 @@ describe.each(THEMES)('a grey on a gradient Card, %s', (_name, options) => {
     }
   });
 
+  /** MUI paints no disc under it, so what is read is the glyph on the Card. */
+  it.each(['overlay', 'surface'] as const)('a disabled arrow, still fainter than an enabled one, %s', (variant) => {
+    const arrows = { copy: { previous: 'p', next: 'n' }, onPrev: nothing, onNext: nothing, variant: variant === 'surface' ? variant : undefined };
+    const stops = onCard(<CarouselArrows {...arrows} disablePrev />);
+    const [off, on] = [screen.getByLabelText('p'), screen.getByLabelText('n')].map((arrow) => getComputedStyle(arrow));
+    for (const stop of stops) reads('disabled', [off!.color, theme.palette.action.disabled], stop);
+    expect(off!.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(Number(off!.opacity)).toBeLessThan(Number(on!.opacity));
+  });
+
   /** The page's grey under a step still ahead, its disabled one and the one under a pointer. */
   const typedStep = mode === 'dark' ? { idle: grey[700], hover: grey[600], disabled: grey[800] } : { idle: grey[300], hover: grey[400], disabled: grey[300] };
 

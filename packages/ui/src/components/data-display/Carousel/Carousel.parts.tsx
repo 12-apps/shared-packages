@@ -201,11 +201,21 @@ export const CarouselIndicators: React.FC<CarouselIndicatorsProps> = (props) => 
   );
 };
 
+interface ArrowPaint {
+  color: Color;
+  /** The hairline round the disc, on a gradient Card. */
+  edge?: string;
+  /** The glyph of a disabled arrow. */
+  off: string;
+  isOverlay: boolean;
+  hideOnTouch: boolean;
+}
+
 /**
  * All three positions place the arrow the same way; only `overlay` fades it back
  * until hovered, and only `outside` sits it clear of the frame.
  */
-const arrowSx = (theme: Theme, color: Color, edge: string | undefined, isOverlay: boolean, hideOnTouch: boolean): CSSObject => ({
+const arrowSx = (theme: Theme, { color, edge, off, isOverlay, hideOnTouch }: ArrowPaint): CSSObject => ({
   // A shadow and not a border, which would grow the disc.
   ...(edge && { boxShadow: `0 0 0 ${rem(theme, 1)} ${edge}` }),
   '&:focus-visible': focusRing(theme),
@@ -215,7 +225,8 @@ const arrowSx = (theme: Theme, color: Color, edge: string | undefined, isOverlay
   zIndex: 3,
   backgroundColor: alpha(theme.palette.background.paper, ARROW_ALPHA.ground),
   color: accentFor(theme, color).main,
-  '&:disabled': { opacity: ARROW_ALPHA.disabled },
+  // MUI paints no disc under a disabled one: its glyph lies on what is around the arrow.
+  '&:disabled': { opacity: ARROW_ALPHA.disabled, color: off },
   ...(hideOnTouch && { '@media (hover: none) and (pointer: coarse)': { display: 'none' } }),
   ...(isOverlay
     ? {
@@ -239,18 +250,18 @@ export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
   const fills = arrowGrounds(around, resolved.variant === 'surface');
   return (
     <OnPageTheme paper={false} fill={{ fills }}>
-      <ArrowPair {...resolved} edge={heldEdge(around, around.palette.background.paper)} />
+      <ArrowPair {...resolved} edge={heldEdge(around, around.palette.background.paper)} off={around.palette.action.disabled} />
     </OnPageTheme>
   );
 };
 
-const ArrowPair: React.FC<ResolvedArrows & { edge?: string }> = ({
+const ArrowPair: React.FC<ResolvedArrows & Pick<ArrowPaint, 'edge' | 'off'>> = ({
   copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size,
-  className, style, variant, edge,
+  className, style, variant, edge, off,
 }) => {
   const theme = useTheme();
   const surface = variant === 'surface';
-  const sx = { ...arrowSx(theme, color, edge, position === 'overlay', Boolean(hideOnTouch)), ...(surface && surfaceArrowSx(theme)) };
+  const sx = { ...arrowSx(theme, { color, edge, off, isOverlay: position === 'overlay', hideOnTouch: Boolean(hideOnTouch) }), ...(surface && surfaceArrowSx(theme)) };
   const offset = rem(theme, position === 'outside' ? ARROW_OFFSET.outside : ARROW_OFFSET[surface ? 'surface' : 'default']);
 
   return (
