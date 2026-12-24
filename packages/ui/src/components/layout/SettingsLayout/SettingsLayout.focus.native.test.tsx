@@ -42,6 +42,7 @@ const tree = (props: Partial<SettingsLayoutProps>) => (
   <UiProvider theme={createUiTheme({ mode: 'light' })}>
     <NavigationProvider binding={binding}>
       <SettingsLayout groups={groups()} children={<ReactNative.TextInput testID="own" />} testIdPrefix="s" {...props} />
+      <ReactNative.TextInput testID="outside" />
     </NavigationProvider>
   </UiProvider>
 );
@@ -86,6 +87,15 @@ describe('the drilldown, below the breakpoint', () => {
     const show = draw(NARROW, { ...drilldown, atIndex: true });
     press('item-payments');
     show({ atIndex: false, activeItemId: 'payments' });
+    show({ atIndex: false, activeItemId: 'hours' });
+    show({ atIndex: true, activeItemId: undefined });
+    expect(at('item-payments')).toHaveFocus();
+  });
+
+  it('remembers the row while the host takes its time to open the section', () => {
+    const show = draw(NARROW, { ...drilldown, atIndex: true });
+    press('item-payments');
+    show({ atIndex: true });
     show({ atIndex: false, activeItemId: 'hours' });
     show({ atIndex: true, activeItemId: undefined });
     expect(at('item-payments')).toHaveFocus();
@@ -159,17 +169,98 @@ describe('where no focus is moved', () => {
   });
 });
 
-describe('a width that takes the search field away', () => {
-  it.each([
+describe('the switcher, below the breakpoint', () => {
+  const open = (props: Partial<SettingsLayoutProps> = {}): ReturnType<typeof draw> => {
+    const show = draw(NARROW, { activeItemId: 'contact', ...props });
+    press('toggle');
+    return show;
+  };
+
+  it.each(['item-hours', 'item-contact', 'item-payments'])('takes the focus to the panel once %s is chosen', (row) => {
+    open();
+    press(row);
+    expect(at('panel')).toHaveFocus();
+  });
+
+  it('leaves the focus where the host put it as the section was chosen', () => {
+    open({ onSelectItem: () => give(screen.getByTestId('outside')) });
+    press('item-hours');
+    expect(screen.getByTestId('outside')).toHaveFocus();
+  });
+
+  it('moves none for a section the host opens', () => {
+    const show = open();
+    show({ activeItemId: 'hours' });
+    expect(at('toggle')).toHaveFocus();
+  });
+});
+
+describe('a section the host opens or leaves', () => {
+  it('leaves the focus on a control outside the shell', () => {
+    const show = draw(NARROW, { ...drilldown, atIndex: true });
+    give(screen.getByTestId('outside'));
+    show({ atIndex: false, activeItemId: 'contact' });
+    expect(screen.getByTestId('outside')).toHaveFocus();
+    show({ atIndex: true, activeItemId: undefined });
+    expect(screen.getByTestId('outside')).toHaveFocus();
+  });
+
+  it('moves the focus that was inside the shell', () => {
+    const show = draw(NARROW, { ...drilldown, atIndex: false, activeItemId: 'contact' });
+    give(screen.getByTestId('own'));
+    show({ atIndex: true, activeItemId: undefined });
+    expect(at('item-contact')).toHaveFocus();
+  });
+});
+
+describe('a width that takes away the part with the focus', () => {
+  const wayBack = [
     ['the toggle', {}, 'toggle'],
     ['the way back', drilldown, 'back'],
     ['the way back of the header', { ...drilldown, sectionTitle: 'Contato' }, 'back'],
     ['the panel, with no way back', { ...drilldown, indexHref: undefined }, 'panel'],
-  ])('hands its focus to %s', (_name, props, id) => {
+  ] as const;
+
+  it.each(wayBack)('hands the search field\'s to %s', (_name, props, id) => {
     const show = draw(WIDE, { ...props, activeItemId: 'contact' });
     give(field());
     show({}, NARROW);
     expect(at(id)).toHaveFocus();
+  });
+
+  it.each(wayBack)('hands a row\'s to %s', (_name, props, id) => {
+    const show = draw(WIDE, { ...props, fillHeight: true, activeItemId: 'contact' });
+    give(at('item-hours'));
+    show({}, NARROW);
+    expect(at(id)).toHaveFocus();
+  });
+
+  it.each([
+    ['toggle', {}],
+    ['back', drilldown],
+    ['chip-hours', { ...drilldown, sectionChips: groups()[0]?.items }],
+  ])('hands the %s\'s to the row of the open section', (id, props) => {
+    const show = draw(NARROW, { ...props, activeItemId: 'contact' });
+    give(at(id));
+    show({}, WIDE);
+    expect(at('item-contact')).toHaveFocus();
+  });
+
+  it.each([
+    ['no section is open', { activeItemId: undefined }],
+    ['its row cannot be pressed', { activeItemId: 'contact', groups: groups('contact') }],
+  ])('hands the toggle\'s to the panel when %s', (_name, props) => {
+    const show = draw(NARROW, props);
+    give(at('toggle'));
+    show({}, WIDE);
+    expect(at('panel')).toHaveFocus();
+  });
+
+  it('leaves the focus to a section that takes it as the width changes', () => {
+    const show = draw(NARROW, { activeItemId: 'contact' });
+    give(at('toggle'));
+    show({ children: <ReactNative.TextInput key="new" autoFocus testID="own" /> }, WIDE);
+    expect(screen.getByTestId('own')).toHaveFocus();
   });
 
   it('hands nothing over when the field had lost the focus already', () => {
@@ -178,6 +269,23 @@ describe('a width that takes the search field away', () => {
     act(() => field().blur());
     show({}, NARROW);
     expect(document.body).toHaveFocus();
+  });
+
+  it('hands nothing over for a part that went away earlier', () => {
+    const show = draw(WIDE, { activeItemId: 'contact', defaultQuery: 'zzz', emptySearchAction: { label: 'Limpar' } });
+    press('empty-action');
+    expect(document.body).toHaveFocus();
+    show({}, NARROW);
+    expect(document.body).toHaveFocus();
+  });
+
+  it('leaves the focus a control outside the shell has', () => {
+    const show = draw(WIDE, { activeItemId: 'contact' });
+    give(screen.getByTestId('outside'));
+    for (const width of [NARROW, WIDE]) {
+      show({}, width);
+      expect(screen.getByTestId('outside')).toHaveFocus();
+    }
   });
 
   it('is not the narrow index, which keeps the field and its focus', () => {

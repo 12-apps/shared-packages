@@ -117,19 +117,11 @@ function RailSearch({
   onQueryChange,
   searchPlaceholder,
   testIdPrefix,
-  parts: { search, searching },
-}: Pick<SettingsRailProps, 'query' | 'onQueryChange' | 'searchPlaceholder' | 'testIdPrefix' | 'parts'>): React.JSX.Element {
+}: Pick<SettingsRailProps, 'query' | 'onQueryChange' | 'searchPlaceholder' | 'testIdPrefix'>): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID={`${testIdPrefix}-search`} style={{ marginBottom: theme.spacing(2) }}>
       <Input
-        ref={search}
-        onFocus={() => {
-          searching.current = true;
-        }}
-        onBlur={() => {
-          searching.current = false;
-        }}
         value={query}
         onChangeText={onQueryChange}
         placeholder={searchPlaceholder}
@@ -192,10 +184,10 @@ function RailBody({
   searchPlaceholder,
   ...rows
 }: RailSearchProps & RailRows & Pick<SettingsRailProps, 'filteredGroups'>): React.JSX.Element {
-  const { testIdPrefix, parts } = rows;
+  const { testIdPrefix } = rows;
   return (
     <View testID={`${testIdPrefix}-rail-body`}>
-      {searchable ? <RailSearch {...{ query, onQueryChange, searchPlaceholder, testIdPrefix, parts }} /> : null}
+      {searchable ? <RailSearch {...{ query, onQueryChange, searchPlaceholder, testIdPrefix }} /> : null}
       {filteredGroups.length === 0 ? (
         <SearchEmpty
           label={emptySearchLabel}
@@ -228,6 +220,7 @@ export function SettingsRail({
     <SettingsPane
       fill={fill}
       wide={wide}
+      {...parts.holder}
       role="navigation"
       aria-label={ariaLabel}
       testID={`${testIdPrefix}-rail`}

@@ -55,6 +55,7 @@ export function SettingsLayout(props: SettingsLayoutProps): React.JSX.Element {
 
   return (
     <View
+      ref={parts.shell}
       testID={testIdPrefix}
       {...webData({ navVariant, atIndex: `${atIndex}` })}
       style={shellStyle(theme, shape.wide, fillHeight, look.railVariant)}

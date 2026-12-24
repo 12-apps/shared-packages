@@ -1,6 +1,7 @@
 /** What the focus code reads of a browser's element, typed by hand: native code is checked with no DOM. */
 export interface PageElement {
-  ownerDocument: { activeElement: PageElement | null };
+  ownerDocument: { activeElement: PageElement | null; body: PageElement };
+  isConnected: boolean;
   tabIndex: number;
   contains: (other: PageElement | null) => boolean;
   matches: (selector: string) => boolean;
@@ -14,6 +15,11 @@ export interface PageElement {
 export function holdsFocus(box: PageElement): boolean {
   const { activeElement } = box.ownerDocument;
   return activeElement !== box && box.contains(activeElement);
+}
+
+/** Whether nothing on the page has the focus: a browser gives it to the body. */
+export function isFocusLost({ ownerDocument: { activeElement, body } }: PageElement): boolean {
+  return activeElement === null || activeElement === body;
 }
 
 /** Focuses a box that is no control, which Tab still does not stop on. */

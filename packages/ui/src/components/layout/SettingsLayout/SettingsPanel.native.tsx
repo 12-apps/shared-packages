@@ -41,7 +41,14 @@ function BackControl({ href, backLabel, testIdPrefix, parts, square }: BackProps
     <Pressable
       ref={parts.back}
       {...useLinkPress(href)}
-      {...handlers}
+      onFocus={(event) => {
+        handlers.onFocus(event);
+        parts.holder.onFocus(event);
+      }}
+      onBlur={() => {
+        handlers.onBlur();
+        parts.holder.onBlur();
+      }}
       aria-label={backLabel}
       testID={`${testIdPrefix}-back`}
       style={({ pressed }) => [
@@ -116,7 +123,7 @@ function SectionNav({
         <SectionHeader {...back} href={indexHref} title={sectionTitle} description={sectionDescription} />
       )}
       {sectionChips.length > 0 ? (
-        <View style={{ marginBottom: spacing(1), minWidth: 0 }}>
+        <View {...parts.holder} style={{ marginBottom: spacing(1), minWidth: 0 }}>
           <SettingsSectionChips {...strip} items={sectionChips} />
         </View>
       ) : null}

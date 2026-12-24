@@ -3,7 +3,7 @@ import { Platform, ScrollView, View, type ViewProps } from 'react-native';
 
 import type { PaneStyle } from './SettingsLayout.shell.native';
 
-interface SettingsPaneProps extends Pick<ViewProps, 'role' | 'aria-label' | 'testID'> {
+interface SettingsPaneProps extends Pick<ViewProps, 'role' | 'aria-label' | 'testID' | 'onFocus' | 'onBlur'> {
   /** `fillHeight`: the pane scrolls by itself while the rail has its own column. */
   fill: boolean;
   wide: boolean;

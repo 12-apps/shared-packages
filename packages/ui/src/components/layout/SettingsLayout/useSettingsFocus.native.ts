@@ -1,23 +1,25 @@
 import * as React from 'react';
-import { Platform, type TextInput, type View } from 'react-native';
+import { Platform, type FocusEvent, type View } from 'react-native';
 
 import type { SettingsShape } from './SettingsLayout.shape.native';
 import { moveKeyboardFocus } from '../../../platform/focus.native';
-import { focusBox, holdsFocus, type PageElement } from '../../../platform/page-focus.native';
+import { focusBox, holdsFocus, isFocusLost, type PageElement } from '../../../platform/page-focus.native';
 
 /** The parts of the shell that the focus leaves or goes to, as they come and go. */
 export interface SettingsFocusParts {
+  shell: React.RefObject<View | null>;
   toggle: React.RefObject<View | null>;
   back: React.RefObject<View | null>;
   panel: React.RefObject<View | null>;
   /** The rows on screen, by item. */
   rows: React.RefObject<Map<string, View>>;
-  search: React.RefObject<TextInput | null>;
+  /** For each part the shell takes away with the width: the rail, the way back and the chips. */
+  holder: { onFocus: (event: FocusEvent) => void; onBlur: () => void };
   /**
-   * Whether the search field has the focus. React runs no blur handler for a
-   * field it takes away, so this is still true just after it did.
+   * What in those parts has the focus. React runs no blur handler for an
+   * element it takes away, so it is still here just after that.
    */
-  searching: React.RefObject<boolean>;
+  held: React.RefObject<PageElement | null>;
 }
 
 interface Place {
@@ -31,62 +33,104 @@ function focusPanel(panel: View | null): void {
   if (box && !holdsFocus(box)) focusBox(box);
 }
 
-/** The row that was pressed, or the open section's own when the address opened it. */
-function focusRow(rows: Map<string, View>, ids: (string | undefined)[]): void {
-  const row = ids.find((id) => id !== undefined && rows.has(id));
-  if (row !== undefined) moveKeyboardFocus(rows.get(row));
+/** The first of these rows that is on screen. */
+function rowOf(rows: Map<string, View>, ids: (string | undefined)[]): View | undefined {
+  const id = ids.find((one) => one !== undefined && rows.has(one));
+  return id === undefined ? undefined : rows.get(id);
 }
 
-/** What brings the navigation back, or the panel when nothing does. */
-function focusWayToNavigation({ toggle, back, panel }: SettingsFocusParts): void {
-  const control = toggle.current ?? back.current;
+/**
+ * The width changed and took the part that had the focus. In the wide layout
+ * the open section's own row stands for it, below the breakpoint what brings
+ * the navigation back, and the panel where there is neither.
+ */
+function focusStandIn({ toggle, back, panel, rows }: SettingsFocusParts, { shape, activeItemId }: Place): void {
+  const control = shape.wide ? rowOf(rows.current, [activeItemId]) : (toggle.current ?? back.current);
   if (control) moveKeyboardFocus(control);
   else focusPanel(panel.current);
 }
 
-/** Whether the search field was taken away with the focus in it, told once. */
-function searchWasTaken({ search, searching }: SettingsFocusParts): boolean {
-  if (!searching.current || search.current) return false;
-  searching.current = false;
+/** Whether a part of the shell was taken away with the focus in it, told once. */
+function wasTaken(held: SettingsFocusParts['held']): boolean {
+  if (!held.current || held.current.isConnected) return false;
+  held.current = null;
   return true;
 }
 
-/**
- * Focus, in a browser, when the part that has it goes away. Opening a section
- * of the `drilldown` takes it to the panel, and going back to the row that
- * opened it. A width that takes the search field away hands its focus to what
- * brings the navigation back. A first mount, the wide layout and a device move
- * none, and a device's screen reader is sent nowhere.
- *
- * `rowPressed` is told which row was chosen, before the choice is drawn.
- */
-export function useSettingsFocus(shape: SettingsShape, activeItemId?: string) {
-  const [parts] = React.useState<SettingsFocusParts>(() => ({
+/** Whether the focus is on nothing, or in the shell: one that is elsewhere on the page is the person's. */
+function mayMove(shell: PageElement): boolean {
+  return isFocusLost(shell) || shell.contains(shell.ownerDocument.activeElement);
+}
+
+function newParts(): SettingsFocusParts {
+  const held: SettingsFocusParts['held'] = { current: null };
+  return {
+    shell: React.createRef<View>(),
     toggle: React.createRef<View>(),
     back: React.createRef<View>(),
     panel: React.createRef<View>(),
     rows: { current: new Map() },
-    search: React.createRef<TextInput>(),
-    searching: { current: false },
-  }));
+    held,
+    holder: {
+      onFocus: (event) => {
+        held.current = event.target as unknown as PageElement;
+      },
+      onBlur: () => {
+        held.current = null;
+      },
+    },
+  };
+}
+
+/** The `drilldown` below the breakpoint: into a section, or back to the list. Says whether it was one of the two. */
+function followSection({ panel, rows }: SettingsFocusParts, before: Place, { shape }: Place, pressed: string | undefined): boolean {
+  if (before.shape.list && shape.section) {
+    focusPanel(panel.current);
+    return true;
+  }
+  if (!before.shape.section || !shape.list) return false;
+  moveKeyboardFocus(rowOf(rows.current, [pressed, before.activeItemId]));
+  return true;
+}
+
+/** Moves the focus for what changed between two drawings. `pressed` is the row chosen before the second. */
+function followChange(parts: SettingsFocusParts, before: Place, now: Place, pressed: string | undefined): void {
+  const shell = parts.shell.current as unknown as PageElement | null;
+  const taken = wasTaken(parts.held);
+  if (!shell || !mayMove(shell)) return;
+  if (followSection(parts, before, now, pressed) || !isFocusLost(shell)) return;
+  if (taken && before.shape.wide !== now.shape.wide) focusStandIn(parts, now);
+  else if (now.shape.folded && pressed !== undefined) focusPanel(parts.panel.current);
+}
+
+/**
+ * Focus, in a browser, when the shell takes away the part that has it. A
+ * section opened from the `drilldown`'s list or the `switcher`'s takes it to
+ * the panel, and going back to the row that opened it. A width that takes away
+ * the rail, the disclosure or the way back hands their focus to what stands in
+ * for them. A focus elsewhere on the page stays. A first mount and a device
+ * move none, and a device's screen reader is sent nowhere.
+ *
+ * `rowPressed` is told which row was chosen, before the choice is drawn.
+ */
+export function useSettingsFocus(shape: SettingsShape, activeItemId?: string) {
+  const [parts] = React.useState(newParts);
   const pressed = React.useRef<string>(undefined);
   const previous = React.useRef<Place>(undefined);
 
-  // On every render: the search field can go with any of them, and a still shape moves nothing.
+  // On every render: a part can go with any of them, and a still shape moves nothing.
   React.useLayoutEffect(() => {
     const before = previous.current;
-    previous.current = { shape, activeItemId };
+    const now = { shape, activeItemId };
+    previous.current = now;
     if (Platform.OS !== 'web' || !before) return;
-    const taken = searchWasTaken(parts);
-    if (before.shape.list && shape.section) focusPanel(parts.panel.current);
-    else if (before.shape.section && shape.list) {
-      focusRow(parts.rows.current, [pressed.current, before.activeItemId]);
-      pressed.current = undefined;
-    } else if (taken && before.shape.wide && !shape.wide) focusWayToNavigation(parts);
+    followChange(parts, before, now, pressed.current);
+    // The `drilldown` keeps its row for the way back.
+    if (shape.folded || (before.shape.section && shape.list)) pressed.current = undefined;
   });
 
   const rowPressed = (id: string): void => {
-    pressed.current = shape.list ? id : undefined;
+    pressed.current = shape.wide ? undefined : id;
   };
   return { parts, rowPressed };
 }
