@@ -471,7 +471,7 @@ describe('with nothing to offer', () => {
 it('insets a row by its depth and lets a long label wrap in what is left', () => {
   render(<Host />);
   press();
-  expect(screen.getByText('Cafés').style).toMatchObject({ marginLeft: '32px', flexShrink: '1' });
+  expect(screen.getByText('Cafés').style).toMatchObject({ marginLeft: '32px', flexShrink: '1', minWidth: '0px' });
   expect(screen.getByText('Doces').style.marginLeft).toBe('0px');
   const ink = document.createElement('i');
   ink.style.color = themeOf().palette.text.primary;

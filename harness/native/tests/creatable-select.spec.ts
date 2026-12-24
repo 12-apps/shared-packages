@@ -128,6 +128,8 @@ test('with no option it says so, or that they are on their way; disabled, it ope
   await inputOf(page, 'busy').click();
   await expect(listOf(page, 'busy')).toHaveText('Buscando categorias');
   await expect(inputOf(page, 'chosen')).toHaveValue('Cafés');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
   await page.getByTestId('off-arrow').click({ force: true });
   await expect(page.getByRole('listbox')).toHaveCount(0);
   await expect(inputOf(page, 'off')).toBeDisabled();

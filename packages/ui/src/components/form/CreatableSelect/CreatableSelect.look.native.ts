@@ -13,6 +13,8 @@ export function rowLabelStyle(theme: UiTheme, depth: number): TextStyle {
     color: theme.palette.text.primary,
     marginLeft: CREATABLE_SELECT.rowStep * depth,
     flexShrink: 1,
+    // In a browser a flex item is never narrower than its longest word, unless it is told so.
+    minWidth: 0,
   };
 }
 
