@@ -3,9 +3,11 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HostMessage, PageMessage } from './RichTextEditor.bridge.native';
+import { ACTIVE_FORMAT_ALPHA } from './RichTextEditor.metrics';
 import { RichTextEditor, type RichTextEditorProps } from './index.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
-import { createUiTheme } from '../../../tokens/theme';
+import { alpha } from '../../../tokens/color';
+import { createUiTheme, DEFAULT_UI_THEME } from '../../../tokens/theme';
 
 /** THE NATIVE `RichTextEditor` (FUT-7866), with `react-native-webview` and the page mocked at their boundary. */
 interface ViewProps {
@@ -66,6 +68,9 @@ function setup(props: Partial<RichTextEditorProps> = {}, wrapper?: React.Compone
 }
 const ready = (): void => page({ type: 'ready' });
 const pressed = (key: string) => screen.getByTestId(`toolbar-${key}`).getAttribute('aria-pressed');
+/** A toolbar button's drawn round and its glyph's fill, read as small-icon-action.native.test.tsx reads them. */
+const roundOf = (key: string) => screen.getByTestId(`toolbar-${key}`).firstElementChild as HTMLElement;
+const inkOf = (key: string) => roundOf(key).querySelector('path')?.getAttribute('fill');
 
 beforeEach(() => {
   device.view = null;
@@ -212,6 +217,20 @@ describe('RichTextEditor (native): the toolbar', () => {
     page({ type: 'selection', active: ['bold', 'link'], collapsed: true });
     expect(pressed('bold')).toBe('true');
     expect(pressed('link')).toBeNull();
+    const { palette } = DEFAULT_UI_THEME;
+    expect(roundOf('bold').style.backgroundColor).toBe(alpha(palette.primary.main, ACTIVE_FORMAT_ALPHA));
+    expect(roundOf('italic').style.backgroundColor).toBe('');
+  });
+
+  it('inks an on glyph primary, an off one active, and every one disabled while the toolbar is off', () => {
+    const { palette } = DEFAULT_UI_THEME;
+    const { rerender } = setup();
+    ready();
+    page({ type: 'selection', active: ['bold'], collapsed: true });
+    expect(inkOf('bold')).toBe(palette.primary.main);
+    expect(inkOf('italic')).toBe(palette.action.active);
+    rerender({ disabled: true });
+    expect(inkOf('bold')).toBe(palette.action.disabled);
   });
 
   it('keeps the buttons off until the page is ready, and while read-only', () => {
