@@ -9,6 +9,7 @@ import { createUiTheme, type UiTheme } from '../../../../tokens/theme';
 import { Box } from '../../../layout/Box/Box';
 import { Card } from '../../../layout/Card/Card';
 import { cardGradient } from '../../../layout/Card/Card.gradient';
+import { Chip } from '../../Chip/Chip';
 import { DayRuler } from '../../DayRuler/DayRuler';
 import { ScheduleGrid } from '../ScheduleGrid';
 
@@ -19,7 +20,7 @@ const Provider = ({ theme, children }: { theme: UiTheme; children: React.ReactNo
 const painted = (theme: UiTheme): readonly string[] =>
   cardGradient(theme, [theme.palette.primary, theme.palette.secondary], true).grounds;
 
-describeScheduleOnAGround('web', { painted, Box, Card, DayRuler, ScheduleGrid, Provider } as unknown as ScheduleParts);
+describeScheduleOnAGround('web', { painted, Box, Card, Chip, DayRuler, ScheduleGrid, Provider } as unknown as ScheduleParts);
 
 /** The header paints the page's ground across the Card, so today's name in it is the page's too. */
 describe("today's name in the header", () => {
@@ -31,6 +32,33 @@ describe("today's name in the header", () => {
     const page = ink();
     unmount();
     render(<Provider theme={theme}><Card variant="gradient" interactive>{grid}</Card></Provider>);
+    expect(ink()).toBe(page);
+  });
+});
+
+/** In a narrow pane the names are pinned over the days on the page's own ground, and their Chips are the page's there. */
+describe('the Chips of a pinned name', () => {
+  const chip = 'rule';
+  const grid = (
+    <ScheduleGrid
+      columns={[{ label: 'Today' }]}
+      groups={[{ rows: [{ id: 'a', label: 'Ana', chips: <Chip label={chip} variant="outlined" color="warning" /> }] }]}
+      cell={() => ({ blocks: [] })}
+    />
+  );
+  const ink = (): string => getComputedStyle(screen.getByText(chip)).color;
+
+  it.each(['light', 'dark'] as const)('are the page ones on a gradient Card, %s', (mode) => {
+    const theme = createUiTheme({ mode });
+    const inCard = <Provider theme={theme}><Card variant="gradient" interactive>{grid}</Card></Provider>;
+    const { unmount } = render(<Provider theme={theme}>{grid}</Provider>);
+    const page = ink();
+    unmount();
+    const wide = render(inCard);
+    expect(ink()).not.toBe(page);
+    wide.unmount();
+    // What the container query writes, which jsdom does not read.
+    render(<><style>{'[data-sg-corner] { position: sticky !important }'}</style>{inCard}</>);
     expect(ink()).toBe(page);
   });
 });

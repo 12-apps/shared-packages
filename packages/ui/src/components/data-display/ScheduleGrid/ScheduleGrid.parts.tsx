@@ -281,6 +281,8 @@ interface BodyProps {
   hasTotal: boolean;
   can: CellAbilities;
   dragApi: GridDragApi;
+  /** The names stand on the page's own ground, not on the surface round the grid. */
+  namesOnPage: boolean;
   labels: ScheduleGridLabels;
   testId: string;
 }
@@ -301,10 +303,10 @@ function SkeletonRows({ grid, rowSx, testId }: Pick<BodyProps, 'grid' | 'rowSx' 
 }
 
 function PersonRow({ row, body }: { row: ScheduleGridRow; body: BodyProps }): React.JSX.Element {
-  const { grid, rowSx, hasTotal, can, dragApi, labels, testId } = body;
+  const { grid, rowSx, hasTotal, can, dragApi, namesOnPage, labels, testId } = body;
   return (
     <Box role="row" sx={[rowSx, personRowSx]} data-testid={`${testId}-row-${row.id}`}>
-      <OnPageTheme><NameCell row={row} /></OnPageTheme>
+      <OnPageTheme paper={namesOnPage}><NameCell row={row} /></OnPageTheme>
       {grid.columns.map((column, day) => (
         <GridCell
           key={`${day}-${column.label}`}
