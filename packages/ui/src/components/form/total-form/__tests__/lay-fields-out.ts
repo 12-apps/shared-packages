@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 /** Where a field stands in the window. A row is 60 tall and starts every 100, so a `row` of 1.5 is between two. */
-export interface FieldPlace {
+interface FieldPlace {
   row?: number;
   left?: number;
   /** Takes no room, as a view with nothing shown in it. */

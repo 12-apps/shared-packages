@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import type { TextInput } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 const field = (): HTMLElement => screen.getByTestId('cep-field-postalCode');
 
 describe('the keyboard and the handle of CepField (native)', () => {
-  it('hands the text field its handle, its key and what the key does', async () => {
+  it('hands the text field its handle, its key and what the key does', () => {
     const handle = React.createRef<TextInput>();
     const onSubmitEditing = vi.fn();
     render(
@@ -18,8 +18,7 @@ describe('the keyboard and the handle of CepField (native)', () => {
         <CepField copy={copy} value="" onChange={vi.fn()} inputRef={handle} enterKeyHint="next" onSubmitEditing={onSubmitEditing} />
       </UiProvider>,
     );
-    act(() => handle.current?.focus());
-    await waitFor(() => expect(field()).toHaveFocus());
+    expect(handle.current).toBe(field());
     expect(field()).toHaveAttribute('enterkeyhint', 'next');
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(onSubmitEditing).toHaveBeenCalledTimes(1);

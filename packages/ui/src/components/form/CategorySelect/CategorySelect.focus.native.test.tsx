@@ -15,11 +15,13 @@ describe('CategorySelect inputRef (native)', () => {
         <CategorySelect copy={copy} mode="single" options={[]} value={null} onChange={vi.fn()} disabled={disabled} dataTestId="category" inputRef={handle} />
       </UiProvider>
     );
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the handle's own synchronous call; each caller awaits where the focus lands.
+    const takeFocus = (): void => act(() => handle.current?.focus());
     const { rerender } = render(picker(true));
-    act(() => handle.current?.focus());
+    takeFocus();
     await waitFor(() => expect(document.body).toHaveFocus());
     rerender(picker(false));
-    act(() => handle.current?.focus());
+    takeFocus();
     await waitFor(() => expect(screen.getByTestId('category-trigger')).toHaveFocus());
   });
 });

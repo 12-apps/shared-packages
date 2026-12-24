@@ -166,8 +166,9 @@ describe('a scroller of the library', () => {
 
 describe('FieldScrollView', () => {
   type Drawn = { onLayout: (event: { nativeEvent: { layout: { height: number } } }) => void };
-  const laidOut = (height: number): Promise<void> =>
-    act(async () => (scrollView.mock.lastCall?.[0] as Drawn).onLayout({ nativeEvent: { layout: { height } } }));
+  const laidOut = async (height: number): Promise<void> => {
+    await act(async () => (scrollView.mock.lastCall?.[0] as Drawn).onLayout({ nativeEvent: { layout: { height } } }));
+  };
 
   it('keeps the focused field in view when the keyboard takes part of its room', async () => {
     render(<FieldScrollView><TextInput testID="field" /></FieldScrollView>);

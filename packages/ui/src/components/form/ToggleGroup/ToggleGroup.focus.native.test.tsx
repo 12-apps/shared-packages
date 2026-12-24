@@ -25,7 +25,11 @@ function drawn(props: Partial<ToggleGroupProps>) {
     </UiProvider>
   );
   const { rerender } = render(group({}));
-  return { focus: () => act(() => handle.current?.focus()), again: (more: Partial<ToggleGroupProps>) => rerender(group(more)) };
+  return {
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the handle's own synchronous call; each caller awaits where the focus lands.
+    takeFocus: () => act(() => handle.current?.focus()),
+    again: (more: Partial<ToggleGroupProps>) => rerender(group(more)),
+  };
 }
 
 describe('ToggleGroup inputRef (native)', () => {
@@ -35,24 +39,24 @@ describe('ToggleGroup inputRef (native)', () => {
     ['the first that is on when the first is off and none is chosen', { value: '', options: off('pix') }, 'card'],
     ['the first that is on when the chosen one is off', { value: 'card', options: off('card') }, 'pix'],
   ] as const)('focuses %s', async (_case, props, expected) => {
-    drawn(props as Partial<ToggleGroupProps>).focus();
+    drawn(props as Partial<ToggleGroupProps>).takeFocus();
     await waitFor(() => expect(part(expected)).toHaveFocus());
   });
 
   it('follows the choice after a render', async () => {
-    const group = drawn({});
-    group.again({ value: 'cash' });
-    group.focus();
+    const { takeFocus, again } = drawn({});
+    again({ value: 'cash' });
+    takeFocus();
     await waitFor(() => expect(part('cash')).toHaveFocus());
   });
 
   it('takes no focus while the group is off, and takes it again once it is on', async () => {
-    const group = drawn({});
-    group.again({ disabled: true });
-    group.focus();
+    const { takeFocus, again } = drawn({});
+    again({ disabled: true });
+    takeFocus();
     await waitFor(() => expect(document.body).toHaveFocus());
-    group.again({ disabled: false });
-    group.focus();
+    again({ disabled: false });
+    takeFocus();
     await waitFor(() => expect(part('card')).toHaveFocus());
   });
 });
