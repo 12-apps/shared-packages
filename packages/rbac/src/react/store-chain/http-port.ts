@@ -5,9 +5,12 @@
  * host only names its api base and transport.
  *
  * A refused read rejects with {@link RbacHttpError}, so a host can tell its
- * plan's 402 (an upsell) from a failure (the screen's retry).
+ * plan's 402 (an upsell) from a failure (the screen's retry). A write whose
+ * answer never came back throws (the shared `writeResult`), so the screen
+ * shows the lost answer and reads again.
  */
 import type { NetworkRoleInput, NetworkRoleWriteResult } from '../network-team/roles-types';
+import { writeResult } from '../network-team/write-result';
 import type { RbacResult, RbacTransport } from '../transport';
 
 import type { StoreChainPort, StoreChainSnapshot } from './types';
@@ -33,8 +36,9 @@ function onName(body: unknown): boolean {
 }
 
 function written(result: RbacResult<unknown>): NetworkRoleWriteResult {
-  if (result.ok) return { ok: true };
-  return onName(result.body) ? { ok: false, message: result.error, field: 'name' } : { ok: false, message: result.error };
+  return writeResult(result, (refusal): NetworkRoleWriteResult =>
+    onName(refusal.body) ? { ok: false, message: refusal.error, field: 'name' } : { ok: false, message: refusal.error },
+  );
 }
 
 export function createStoreChainPort(apiBase: string, transport: RbacTransport): StoreChainPort {

@@ -54,6 +54,12 @@ function valueClosure(file: string, seen = new Set<string>(), bare = new Map<str
   return { files: seen, bare };
 }
 
+/** A file's code without its comments, which name test ids like `<n>`. */
+const codeOf = (file: string) =>
+  readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+
 type ExportEntry = Record<string, unknown>;
 const readExports = (path: string) =>
   (JSON.parse(readFileSync(path, 'utf8')) as { exports: Record<string, ExportEntry | string> }).exports;
@@ -109,6 +115,22 @@ describe('what the portable network team entry reaches at run time', () => {
       return typeof entry !== 'object' || !('react-native' in entry);
     });
     expect(refused.map(([name, from]) => `${name} (from ${from})`)).toEqual([]);
+  });
+
+  it('renders through @12-apps/ui only: no sx, style or className, and no raw element, in any file it reaches', () => {
+    // A raw element opens right after a non-identifier (`useState<string>` is a generic, `<div` is not).
+    const RAW_ELEMENT = /(?<![\w.])<([a-z][\w-]*)(?=[\s>/])/g;
+    const STYLE_PROP = /\s(sx|style|className)=/g;
+    const found = [...files]
+      .filter((f) => f.endsWith('.tsx'))
+      .flatMap((f) => {
+        const where = relative(pkgRoot, f);
+        return [
+          ...[...codeOf(f).matchAll(RAW_ELEMENT)].map((m) => `<${m[1]}> in ${where}`),
+          ...[...codeOf(f).matchAll(STYLE_PROP)].map((m) => `${m[1]}= in ${where}`),
+        ];
+      });
+    expect(found).toEqual([]);
   });
 
   it('takes from a ui locale pack only data: the packs import nothing by value', () => {

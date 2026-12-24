@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createNetworkTeamPort } from '../network-team/http-port';
 import type { NetworkTeamSnapshot } from '../network-team/types';
+import { RbacAnswerLostError } from '../network-team/write-result';
 import { RbacHttpError, type RbacTransport } from '../transport';
 
 const SNAPSHOT = {
@@ -135,5 +136,27 @@ describe('createNetworkTeamPort', () => {
       ok: false,
       message: 'Sem permissão nesta loja.',
     });
+  });
+
+  it('throws on a write whose answer never came back, so the screen reads again instead of showing a refusal', async () => {
+    const t = transport({
+      send: vi.fn(() => Promise.resolve({ ok: false as const, error: 'Não foi possível salvar.' })) as RbacTransport['send'],
+    });
+    const port = createNetworkTeamPort('/api/admin/loja', t);
+    await expect(port.saveAccesses('u1', [{ placeId: 'S1', grant: ['WAITER'], revoke: [] }])).rejects.toBeInstanceOf(
+      RbacAnswerLostError,
+    );
+    await expect(port.invite('ana@example.com', [{ placeId: 'S1', roles: ['WAITER'] }])).rejects.toThrow(
+      'Não foi possível salvar.',
+    );
+  });
+
+  it('never edits an invite the last read did not hold: it throws, and sends nothing', async () => {
+    const t = transport();
+    const port = createNetworkTeamPort('/api/admin/loja', t);
+    await expect(port.saveInvite('i1', [{ placeId: 'S1', grant: ['WAITER'], revoke: [] }])).rejects.toThrow('i1');
+    await port.load();
+    await expect(port.saveInvite('i9', [{ placeId: 'S1', grant: ['WAITER'], revoke: [] }])).rejects.toThrow('i9');
+    expect(t.calls).toEqual([['GET', '/api/admin/loja/network-team']]);
   });
 });

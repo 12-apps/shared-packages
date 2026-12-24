@@ -7,40 +7,27 @@
  *
  * A refused read rejects with the transport's {@link RbacHttpError}, so a host
  * tells the root plan's 402 (an upsell) from a failure (the screen's retry).
- * A refused write resolves with the server's sentence.
+ * A refused write resolves with the server's sentence; a write whose answer
+ * never came back throws, so the screen shows the lost answer and reads again.
  */
 import type { RbacResult, RbacTransport } from '../transport';
 
+import { applyAccessChanges } from './accesses';
 import type {
   NetworkAccess,
-  NetworkAccessChange,
   NetworkTeamPort,
   NetworkTeamSnapshot,
   NetworkTeamWriteResult,
 } from './types';
+import { writeResult } from './write-result';
 
 /** One place's roles as the wire's `{ place, role }` rows. */
 const placeRoles = (placeId: string, roles: readonly string[]) => roles.map((role) => ({ place: placeId, role }));
 
 const wireAccesses = (accesses: readonly NetworkAccess[]) => accesses.flatMap((a) => placeRoles(a.placeId, a.roles));
 
-/**
- * An invite's whole set after `changes`: the wire's `edit` takes the FULL
- * accesses, the screen hands over only what changed. A place left with no
- * role is dropped.
- */
-export function editedAccesses(current: readonly NetworkAccess[], changes: readonly NetworkAccessChange[]): NetworkAccess[] {
-  const byPlace = new Map(current.map((access) => [access.placeId, new Set(access.roles)]));
-  for (const change of changes) {
-    const revoked = new Set(change.revoke);
-    const kept = [...(byPlace.get(change.placeId) ?? [])].filter((role) => !revoked.has(role));
-    byPlace.set(change.placeId, new Set([...kept, ...change.grant]));
-  }
-  return [...byPlace].filter(([, roles]) => roles.size > 0).map(([placeId, roles]) => ({ placeId, roles: [...roles] }));
-}
-
 function written(result: RbacResult<unknown>): NetworkTeamWriteResult {
-  return result.ok ? { ok: true } : { ok: false, message: result.error };
+  return writeResult(result, (refusal) => ({ ok: false as const, message: refusal.error }));
 }
 
 export function createNetworkTeamPort(apiBase: string, transport: RbacTransport): NetworkTeamPort {
@@ -67,9 +54,13 @@ export function createNetworkTeamPort(apiBase: string, transport: RbacTransport)
         }),
       ),
     invite: (email, accesses) => invites({ op: 'send', email, accesses: wireAccesses(accesses) }),
-    saveInvite: (inviteId, changes) => {
-      const current = last?.invites.find((invite) => invite.id === inviteId)?.accesses ?? [];
-      return invites({ op: 'edit', inviteId, accesses: wireAccesses(editedAccesses(current, changes)) });
+    saveInvite: async (inviteId, changes) => {
+      // The wire's `edit` takes the WHOLE set, built from the last read: an
+      // invite that read never held is not overwritten blind, the screen
+      // reads again (as for a lost answer).
+      const current = last?.invites.find((invite) => invite.id === inviteId)?.accesses;
+      if (!current) throw new Error(`invite ${inviteId} is not in the last read`);
+      return invites({ op: 'edit', inviteId, accesses: wireAccesses(applyAccessChanges(current, changes)) });
     },
     resendInvite: (inviteId) => invites({ op: 'resend', inviteId }),
     cancelInvite: (inviteId) => invites({ op: 'cancel', inviteId }),

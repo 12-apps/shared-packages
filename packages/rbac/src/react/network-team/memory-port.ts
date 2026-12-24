@@ -1,6 +1,5 @@
+import { applyAccessChanges } from './accesses';
 import type {
-  NetworkAccess,
-  NetworkAccessChange,
   NetworkTeamPort,
   NetworkTeamSnapshot,
   NetworkTeamWriteResult,
@@ -32,23 +31,6 @@ export interface MemoryNetworkTeamPort extends NetworkTeamPort {
 }
 
 const DAY_MS = 86_400_000;
-
-/** One place's grants and revokes, applied to a set of accesses. */
-function applyChanges(
-  accesses: readonly NetworkAccess[],
-  changes: readonly NetworkAccessChange[],
-): NetworkAccess[] {
-  const byPlace = new Map(accesses.map((access) => [access.placeId, new Set(access.roles)]));
-  for (const change of changes) {
-    const roles = byPlace.get(change.placeId) ?? new Set<string>();
-    change.grant.forEach((role) => roles.add(role));
-    change.revoke.forEach((role) => roles.delete(role));
-    byPlace.set(change.placeId, roles);
-  }
-  return [...byPlace]
-    .filter(([, roles]) => roles.size > 0)
-    .map(([placeId, roles]) => ({ placeId, roles: [...roles] }));
-}
 
 export function createMemoryNetworkTeamPort(
   seed: NetworkTeamSnapshot,
@@ -92,7 +74,7 @@ export function createMemoryNetworkTeamPort(
         data = {
           ...data,
           people: data.people.map((person) =>
-            person.userId === userId ? { ...person, accesses: applyChanges(person.accesses, changes) } : person,
+            person.userId === userId ? { ...person, accesses: applyAccessChanges(person.accesses, changes) } : person,
           ),
         };
       }),
@@ -107,7 +89,7 @@ export function createMemoryNetworkTeamPort(
         data = {
           ...data,
           invites: data.invites.map((invite) =>
-            invite.id === inviteId ? { ...invite, accesses: applyChanges(invite.accesses, changes) } : invite,
+            invite.id === inviteId ? { ...invite, accesses: applyAccessChanges(invite.accesses, changes) } : invite,
           ),
         };
       }),
