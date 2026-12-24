@@ -154,6 +154,27 @@ describe('a component that draws several cards in a CardGrid (native)', () => {
   });
 });
 
+describe('a setting card that a Card holds in a SettingGrid (native)', () => {
+  const held = setting('held');
+  it.each<[string, React.ReactNode]>([
+    ['with a minHeight', card('a', { style: { minHeight: 320 }, children: held })],
+    ['that grows beside a taller one', [card('a', { style: { flexGrow: 1 }, children: held }), card('b')]],
+    ['that is pressable', card('a', { onPress: vi.fn(), children: held })],
+    ['among several of one component', <One key="one">{card('a', { children: held })}{card('b')}</One>],
+    ['in a Card', card('a', { children: card('inner', { children: held }) })],
+    ['in a Card, among several', <One key="one">{card('a', { children: card('inner', { children: held }) })}{card('b')}</One>],
+  ])('fills the Card %s, and takes no column of its own', (_name, cards) => {
+    render(<SettingGrid>{cards}</SettingGrid>);
+    expect(id('held')).toHaveStyle({ flexGrow: 1 });
+    expect(widths('held')).toEqual(['']);
+  });
+
+  it('is at its own height in a Card that a setting card holds', () => {
+    render(<SettingGrid>{setting('s', card('a', { children: held }))}</SettingGrid>);
+    expect(id('held')).not.toHaveStyle({ flexGrow: 1 });
+  });
+});
+
 describe('a card on its own (native)', () => {
   it.each<[string, Partial<CardProps>]>([
     ['plain', {}],
@@ -164,8 +185,8 @@ describe('a card on its own (native)', () => {
     expect(id('out')).not.toHaveStyle({ flexGrow: 1 });
   });
 
-  it('keeps the height of a setting card in it to its content', () => {
-    render(<SettingGrid>{card('a', { children: setting('held') })}</SettingGrid>);
+  it('has a setting card in it at its own height in a CardGrid, whose cells are not filled', () => {
+    render(grid(card('a', { children: setting('held') })));
     expect(id('held')).not.toHaveStyle({ flexGrow: 1 });
   });
 
