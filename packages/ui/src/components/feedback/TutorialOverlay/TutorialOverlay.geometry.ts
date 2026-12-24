@@ -11,7 +11,5 @@ export const calculateTooltipPosition = (
   /** The clearance around the target, in px — the caller reads it through `remPx`. */
   padding: number,
 ) =>
-  placeTutorialCard(targetBounds, tooltipBounds, placement, padding, {
-    width: window.innerWidth,
-    height: window.innerHeight,
-  });
+  // The window as a box at the origin; a `DOMRect` takes its size positionally.
+  placeTutorialCard(targetBounds, tooltipBounds, placement, padding, new DOMRect(0, 0, window.innerWidth, window.innerHeight));
