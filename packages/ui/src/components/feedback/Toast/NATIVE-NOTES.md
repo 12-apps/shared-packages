@@ -7,7 +7,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - At the bottom the toasts rise over the keyboard wherever the root view starts, a header above it included. The rise was driven in a browser with a simulated keyboard, not seen on a device; an Android host drawn edge-to-edge with React Native's `edgeToEdgeEnabled` off may fall short by the status bar's height.
 - A native `Dialog` is a React Native `Modal`, a window of its own: it covers a toast raised under it.
 - Below the `sm` breakpoint (600) the six positions are two, top or bottom, and a toast spans the screen between its margins; from there up, left, center and right are kept.
-- A raised toast with no time limit (`persistent`, or `duration` 0) always has its close button, also with `closable={false}`: it may cover the screen only because it can be sent away. A `Toast` drawn on its own follows its props.
+- A raised toast with no time limit (`persistent`, a `duration` of 0 or one longer than a timer holds, as `Infinity`) always has its close button, also with `closable={false}`: it may cover the screen only because it can be sent away. A `Toast` drawn on its own follows its props.
 - `glass` is the opaque paper with the primary hairline, not the web's 0.1 wash: React Native has no backdrop blur, and the wash without it is unreadable over the page.
 - An error interrupts the screen reader and every other variant waits its turn, by live region on Android and by an announcement on iOS. The announcement reads the text inside `message`; an element that takes its text by another prop is not spoken.
 - The action's label is drawn as it is written; the web's follows the MUI theme's `button.textTransform`, upper case by default.

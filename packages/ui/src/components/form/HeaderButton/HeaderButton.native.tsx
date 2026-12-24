@@ -7,6 +7,7 @@ import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, buttonPalette } from '../Button
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
+import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -96,8 +97,8 @@ function iconOf(icon: React.ReactNode, type: TextStyle, ink: string, disabled: b
  * breakpoint up, the icon alone below it, named `text` either way. `endIcon`
  * stays in both.
  */
-export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function HeaderButton(
-  {
+export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function HeaderButton(props, ref) {
+  const {
     text,
     icon,
     endIcon,
@@ -109,9 +110,10 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
     dataTestId,
     'aria-haspopup': hasPopup,
     'aria-expanded': expanded,
-  },
-  ref,
-) {
+  } = props;
+  const { onPressIn, onLongPress } = props as TooltipHold;
+  // The id a `Tooltip` gives its trigger.
+  const { testID } = props as { testID?: string };
   const theme = useUiTheme();
   const collapsed = useBreakpointDown(collapseBelow);
   const tap = Math.max(HEADER_BUTTON_MIN_TAP, fieldHeightPx(theme.fieldHeight, 'md'));
@@ -136,7 +138,11 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
       icon={drawIcon(icon)}
       disabled={disabled}
       onClick={onClick}
+      onPressIn={onPressIn}
+      onLongPress={onLongPress}
+      accessibilityHint={tooltipHint(props)}
       dataTestId={dataTestId}
+      {...(testID !== undefined && { testID })}
       aria-label={nameOf(text)}
       aria-haspopup={hasPopup}
       aria-expanded={expanded}
@@ -157,6 +163,7 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
 
 HeaderButton.displayName = 'HeaderButton';
 (HeaderButton as InlineLevel).inlineLevel = true;
+(HeaderButton as TooltipHoldRuled).takesTooltipHold = true;
 
 const styles = StyleSheet.create({
   icon: { flexDirection: 'row', alignItems: 'center' },

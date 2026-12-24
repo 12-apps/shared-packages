@@ -67,8 +67,12 @@ interface GridCellProps {
   style?: ViewStyle;
   /** Whether a card in it fills its height. */
   fills?: boolean;
-  /** Whether it takes the whole row while a card in it, however deep, is open. */
-  opensToRow?: boolean;
+  /** The width it takes while a card in it is open: the whole row. One column still, when there is none. */
+  openWidth?: ViewStyle['width'];
+  /** Whether a card that a card or a grid in it holds opens it too, however deep. */
+  opensHolder?: boolean;
+  /** Keeps the cards of a component that draws several in this one cell, stacked. */
+  stacks?: boolean;
   children: React.ReactNode;
 }
 
@@ -80,19 +84,22 @@ interface GridCellProps {
  * beside them stay in the one column, stacked. The child stays where it is in
  * the tree either way and at every width, so an open card keeps its draft.
  */
-export function GridCell({ width, row, style, fills = false, opensToRow = false, children }: GridCellProps): React.JSX.Element {
-  // A card open in a grid inside this cell widens the cells around it too, as the web's `:has()` does.
-  const { held, holdRow } = useHeldRow(React.useContext(GridCellContext)?.holdRow);
+export function GridCell(props: GridCellProps): React.JSX.Element {
+  const { width, row, style, fills = false, openWidth, opensHolder = false, stacks = false, children } = props;
+  // A card open in a grid inside this cell is held by the cells around it, as the web's `:has()` finds it, and is no item of theirs.
+  const around = React.useContext(GridCellContext)?.holdRow;
+  const holdAround = React.useCallback(() => around?.() ?? (() => undefined), [around]);
+  const { held, holdRow } = useHeldRow(holdAround, !opensHolder);
   const { cell, cards, join, settle } = useSeveralCards();
   const several = cards.length > 0;
   const columnWidth = several ? width : undefined;
   const context = React.useMemo(
-    () => ({ fills, opensToRow, columns: cards, width: columnWidth, row, holdRow, join, settle }),
-    [fills, opensToRow, cards, columnWidth, row, holdRow, join, settle],
+    () => ({ fills, openWidth, opensHolder, columns: cards, width: columnWidth, row, holdRow, join: stacks ? undefined : join, settle }),
+    [fills, openWidth, opensHolder, cards, columnWidth, row, holdRow, stacks, join, settle],
   );
   return (
     <GridCellContext.Provider value={context}>
-      <View ref={cell} style={several ? { display: 'contents' } : [style, { width: held && opensToRow ? '100%' : width }]}>
+      <View ref={cell} style={several ? { display: 'contents' } : [style, { width: (held && openWidth) || width }]}>
         {children}
       </View>
     </GridCellContext.Provider>

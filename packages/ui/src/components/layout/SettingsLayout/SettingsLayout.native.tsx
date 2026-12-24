@@ -47,7 +47,8 @@ export function SettingsLayout(props: SettingsLayoutProps): React.JSX.Element {
   const look = railLookOf(props);
   const ariaLabel = navigationNameOf(props);
   const shape = useSettingsShape(railBreakpoint, navVariant, atIndex);
-  const { parts, rowPressed } = useSettingsFocus(shape, activeItemId);
+  const itemIds = groups.flatMap(({ items }) => items.map(({ id }) => id));
+  const { parts, rowPressed } = useSettingsFocus(shape, itemIds, activeItemId);
   const [query, setQuery] = React.useState(defaultQuery);
   const [navOpen, setNavOpen] = React.useState(false);
   const filteredGroups = React.useMemo(() => filterGroups(groups, query), [groups, query]);

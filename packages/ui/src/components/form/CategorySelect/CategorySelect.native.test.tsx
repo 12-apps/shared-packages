@@ -14,6 +14,7 @@ import { PT_BR_CATEGORY_SELECT_COPY as copy } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { pressWithMouse } from '../../../__tests__/press.native';
 import { textOutsideText } from '../../../test-utils/bare-text';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
@@ -69,6 +70,11 @@ const options: CategorySelectOption[] = [
 const deep: CategorySelectOption[] = [...options, { id: 'orange', name: 'Suco de laranja', parentId: 'juice' }];
 
 const light = createUiTheme({ mode: 'light' });
+const dark = createUiTheme({ mode: 'dark' });
+/** `HIGHLIGHT_MARK`, as the browser reads it. */
+const MARK = 'rgb(255, 242, 168)';
+/** WCAG AA for text of this size. */
+const READS = 4.5;
 
 type Given = Partial<Omit<CategorySelectProps, 'mode' | 'value' | 'onChange' | 'copy'>>;
 type Changed<T> = (next: T) => void;
@@ -98,6 +104,19 @@ const at = (suffix: string): HTMLElement => screen.getByTestId(`c-${suffix}`);
 const none = (suffix: string): void => expect(screen.queryAllByTestId(`c-${suffix}`)).toHaveLength(0);
 /** Through the prototype: the flakiness lint crashes on `act(() => x.focus())` (as `Tabs`' tests say). */
 const focusOn = (suffix: string): void => act(() => HTMLElement.prototype.focus.call(at(suffix)));
+/** jsdom gives a nested text the word `inherit`, not the ink. */
+const inkOf = (node: HTMLElement): string => {
+  const { color } = getComputedStyle(node);
+  return color === 'inherit' && node.parentElement ? inkOf(node.parentElement) : color;
+};
+/** The ink as the eye sees it on the mark. */
+const onMark = (node: HTMLElement): string => {
+  const ink = inkOf(node);
+  return blend(MARK, ink, decomposeColor(ink).values[3] ?? 1);
+};
+/** Every hit marked in the list. */
+const marked = (): HTMLElement[] =>
+  [...at('list').querySelectorAll<HTMLElement>('*')].filter((node) => getComputedStyle(node).backgroundColor === MARK);
 const press = (suffix: string): void => void fireEvent.click(at(suffix));
 const open = (child: React.ReactNode): void => {
   show(child);
@@ -175,6 +194,23 @@ describe('CategorySelect on React Native: the closed field', () => {
     rerender(themed(<Multi error="" />));
     expect(at('trigger')).not.toHaveAttribute('aria-describedby');
     none('message');
+  });
+
+  it('has the danger edge with an error, over what the edge says of the focus, the selection and the open panel', () => {
+    const edge = (): unknown => styleOf('c-trigger').borderColor;
+    const danger = light.palette.danger.main;
+    const { rerender } = show(<Multi error="Escolha uma" />);
+    expect(edge()).toBe(danger);
+    focusOn('trigger');
+    expect(edge()).toBe(danger);
+    // The focus still shows, by its ring.
+    expect(styleOf('c-trigger').boxShadow).toBeTruthy();
+    press('trigger');
+    expect(edge()).toBe(danger);
+    rerender(themed(<Multi key="picked" start={['water']} error="Escolha outra" />));
+    expect(edge()).toBe(danger);
+    rerender(themed(<Multi key="valid" error="" />));
+    expect(edge()).not.toBe(danger);
   });
 
   it('keeps a long name on one line inside the field', () => {
@@ -606,7 +642,7 @@ describe('CategorySelect on React Native: the search', () => {
     press('expand-drinks');
     search('aguas');
     expect(rows()).toEqual(['drinks', 'water']);
-    expect(within(at('option-water')).getByText('Águas')).toHaveStyle({ backgroundColor: 'rgb(255, 242, 168)' });
+    expect(within(at('option-water')).getByText('Águas')).toHaveStyle({ backgroundColor: MARK });
     focusOn('search-clear');
     press('search-clear');
     expect(at('search')).toHaveValue('');
@@ -614,6 +650,36 @@ describe('CategorySelect on React Native: the search', () => {
     expect(at('search')).toHaveFocus();
     none('search-clear');
     expect(rows()).toEqual(['drinks', 'food', 'pasta', 'gift']);
+  });
+
+  it.each([
+    ['light, rows', light, <Multi key="m" />],
+    ['light, headings', light, <Single key="s" />],
+    ['dark, rows', dark, <Multi key="m" />],
+    ['dark, headings', dark, <Single key="s" />],
+  ])('writes the marked letters in an ink that reads on the mark: %s', (_case, theme, field) => {
+    render(
+      <UiProvider theme={theme}>
+        {field}
+      </UiProvider>,
+    );
+    press('trigger');
+    search('a');
+    const marks = marked();
+    expect(marks.map((mark) => mark.parentElement?.textContent)).toEqual(['Bebidas', 'Águas', 'Pratos', 'Massas', 'Vale-presente']);
+    const ratios = marks.map((mark) => getContrastRatio(onMark(mark), MARK));
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(READS);
+  });
+
+  it.each([
+    ['rows', <Multi key="m" />],
+    ['headings', <Single key="s" />],
+  ])('leaves the marked letters the ink of their row where that one reads on the mark: %s', (_case, field) => {
+    open(field);
+    search('a');
+    const inks = marked().map((mark) => [mark, mark.parentElement ?? mark].map(onMark));
+    expect(new Set(inks.map(([ink]) => ink)).size).toBe(2);
+    for (const [ink, row] of inks) expect(ink).toBe(row);
   });
 
   it('offers to create what it did not find, with the words as typed, or to start over', () => {

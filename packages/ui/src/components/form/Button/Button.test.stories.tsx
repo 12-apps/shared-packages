@@ -151,7 +151,8 @@ function PressThenLoad({ onPress }: { onPress: () => void }) {
  */
 export const LoadingKeepsFocus: Story = {
   name: '⏳ Loading keeps keyboard focus',
-  // Web only: the native Button keeps its disabled loading state (FUT-5466).
+  // Web only: on a device the native Button is disabled while it loads; in a browser
+  // its own tests hold the focus (Button.waits.native.test.tsx).
   tags: ['native-skip'],
   args: { onClick: fn() },
   render: (args) => <PressThenLoad onPress={() => args.onClick?.({} as React.MouseEvent<HTMLButtonElement>)} />,

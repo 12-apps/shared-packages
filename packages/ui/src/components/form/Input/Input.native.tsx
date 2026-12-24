@@ -20,6 +20,7 @@ import { fieldOff, InputInternalsContext } from './Input.internal.native';
 import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
+import { holdsControl, nodeHolds } from '../../../platform/node-holds.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { KeepsTouch } from '../../../platform/control-press';
@@ -225,13 +226,23 @@ export function fieldValueRead({ value, placeholder, type, secureTextEntry }: Pi
   return type === 'password' || secureTextEntry === true ? {} : readsValue(value);
 }
 
-/** A string or a number is drawn as text; anything else says its own. */
-const wordOf = (node: unknown): string | number | undefined => (typeof node === 'string' || typeof node === 'number' ? node : undefined);
+type Adorned = Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading'>;
+
+/** The adornments drawn: the spinner of a loading field stands where its end adornment would. */
+const drawn = ({ startAdornment, endAdornment, loading }: Adorned): React.ReactNode[] => [
+  startAdornment,
+  loading ? undefined : endAdornment,
+];
 
 /** The text drawn around the value: the adornments that are words, then the helper text. */
-export const fieldDescribingText = ({ startAdornment, endAdornment, loading, helperText }: Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading' | 'helperText'>): string | undefined =>
-  // The spinner of a loading field stands where its end adornment would.
-  [wordOf(startAdornment), loading ? undefined : wordOf(endAdornment), helperText].filter((word) => word !== undefined && word !== '').join(' ') || undefined;
+export const fieldDescribingText = ({ helperText, ...props }: Adorned & Pick<InputProps, 'helperText'>): string | undefined =>
+  [...drawn(props).map((node) => nodeHolds(node).words), helperText].filter(Boolean).join(' ') || undefined;
+
+/** Whether no adornment of the field may still work while the field is off. */
+export const fieldCovered = (props: Adorned): boolean => !drawn(props).some(holdsControl);
+
+/** Whether the adornments' props tell all they show, so the field's name may stand for them. */
+export const fieldOnlyWords = (props: Adorned): boolean => drawn(props).every((node) => nodeHolds(node).words !== null);
 
 /**
  * The native `Input`.
@@ -326,6 +337,12 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 (Input as NoPressRuled<InputProps>).readsWhenOffAs = fieldValueRead;
 (Input as HintRuled<InputProps>).describingTextWith = fieldDescribingText;
 (Input as KeepsTouch).keepsItsTouch = true;
+(Input as NoPressRuled<InputProps>).coveredWhenOffWith = fieldCovered;
+// A field that keeps its own value is read from inside: nothing else says what was typed.
+(Input as NoPressRuled<InputProps>).visibleTextWith = (props) =>
+  // With no `value` of the caller's, what the field shows is its own.
+  props.value !== undefined && fieldOnlyWords(props) ? labelText(props.label, props.required === true) : undefined;
+(Input as NoPressRuled<InputProps>).holdsOwnControlWith = (props) => !fieldCovered(props);
 Input.displayName = 'Input';
 (Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 

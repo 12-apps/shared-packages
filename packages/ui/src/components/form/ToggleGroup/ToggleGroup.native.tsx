@@ -15,14 +15,15 @@ import { FRAMED_FRAME, groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSi
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
+import { controlHandle } from '../../../platform/control-handle.native';
 import type { PressOperated } from '../../../platform/control-press';
-import { focusOn } from '../../../platform/focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
+import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** The web's per-size padding (px) and type size, `ToggleGroup.tsx`'s `sizeMap`. */
 const SIZE: Record<SizeValue, { px: number; fontSize: number }> = {
@@ -236,12 +237,10 @@ function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
 /** What `inputRef` hands out, and the ref each option's view is kept by. */
 function useOptionFocus({ inputRef, options, value, disabled }: ToggleGroupProps): (option: string) => (node: View | null) => void {
   const nodes = React.useRef(new Map<string, View | null>());
-  React.useImperativeHandle(inputRef, () => ({
-    focus: () => {
-      const on = options.filter((option) => !disabled && option.disabled !== true);
-      const target = on.find((option) => isChosen(value, option.value)) ?? on[0];
-      if (target) focusOn(nodes.current.get(target.value));
-    },
+  React.useImperativeHandle(inputRef, () => controlHandle(() => {
+    const on = options.filter((option) => !disabled && option.disabled !== true);
+    const target = on.find((option) => isChosen(value, option.value)) ?? on[0];
+    return target && nodes.current.get(target.value);
   }), [options, value, disabled]);
   return (option) => (node) => {
     nodes.current.set(option, node);
@@ -261,6 +260,8 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const labels = useWidestLabel(options);
   const keepOption = useOptionFocus(props);
   const hugs = props.look === 'framed' && props.fullWidth === false;
+  // A `Tooltip` writes these two on the group it is given; the options take the touch.
+  const { onPressIn, onLongPress } = props as TooltipHold;
 
   const press = (option: ToggleOption) => (event: GestureResponderEvent) => {
     if (busy) return;
@@ -293,6 +294,8 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             disabled={off}
             aria-disabled={off}
             onPress={press(option)}
+            onPressIn={onPressIn}
+            onLongPress={onLongPress}
             style={paint.part(chosen, off, index === 0, previousChosen)}
           >
             {paint.sidePadding === undefined ? (
@@ -318,6 +321,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   );
 });
 
+(ToggleGroup as TooltipHoldRuled).takesTooltipHold = true;
 /** The group is read as one while it is off, so it says what is chosen in it. */
 (ToggleGroup as NoPressRuled<ToggleGroupProps>).readsWhenOffAs = ({ options, value }) =>
   readsValue(options.filter((option) => isChosen(value, option.value)).map((option) => option.ariaLabel ?? option.label).join(', '));

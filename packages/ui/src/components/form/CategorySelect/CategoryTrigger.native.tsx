@@ -23,6 +23,7 @@ import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { type TooltipHold } from '../../../platform/tooltip-press';
 
 /** The ×, drawn in a 24-unit box with a third of it empty. */
 const CLEAR_GLYPH_PX = 12;
@@ -48,6 +49,8 @@ interface CategoryTriggerProps {
   triggerRef: React.RefObject<View | null>;
   dataTestId: string;
   copy: CategorySelectCopy;
+  /** A `Tooltip`'s hold, for the trigger's own press. */
+  hold: TooltipHold;
 }
 
 /** What the trigger shows, in words: the pill's bare number says what it counts. */
@@ -94,7 +97,8 @@ export function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element 
   const { focused, handlers } = useFocusRing();
   const selected = selectionLabel !== undefined || count > 0;
   const ink = triggerInk(theme, selected);
-  const state: TriggerState = { selected, open, disabled, fullWidth, size, focused, pressed: false };
+  const error = props.error !== undefined;
+  const state: TriggerState = { selected, open, disabled, error, fullWidth, size, focused, pressed: false };
   const clears = selected && onClear !== undefined;
 
   return (
@@ -105,6 +109,7 @@ export function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element 
         aria-expanded={open}
         disabled={disabled}
         onPress={onOpen}
+        {...props.hold}
         testID={`${dataTestId}-trigger`}
         {...handlers}
         {...triggerNaming(props)}

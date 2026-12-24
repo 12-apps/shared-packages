@@ -58,6 +58,9 @@ const placedLabel = ({ label = 'CEP', labelPlacement = 'above' }: Pick<CepFieldP
   return labelPlacement === 'inside' ? { inside: label } : { above: label };
 };
 
+/** What describes the field in a browser: its error, or else the lookup's outcome. */
+const describedBy = (error: CepFieldProps['error'], testId: string): string => `${testId}-${error ? 'message' : 'status'}`;
+
 /** The lookup's outcome as a live region: always drawn, so that Android and a browser hear it fill. */
 function CepStatus({ status, words, testId }: { status: CepLookupStatus; words: string; testId: string }): React.JSX.Element {
   useAnnouncement(words, 'polite');
@@ -142,13 +145,13 @@ export function CepField({
         aria-busy={loading}
         // A device has no `aria-describedby`: it reads the same words as the field's hint.
         accessibilityHint={fieldHint(error, words, accessibilityHint)}
-        {...webAria({ 'aria-describedby': `${testId}-status` })}
+        {...webAria({ 'aria-describedby': describedBy(error, testId) })}
         endAdornment={
           loading ? <Spinner color={theme.palette.primary.main} testID={`${testId}-spinner`} label={copy.loading} /> : undefined
         }
       />
       {error ? (
-        <FormMessage error dataTestId={`${testId}-message`}>
+        <FormMessage error id={`${testId}-message`} dataTestId={`${testId}-message`}>
           {error}
         </FormMessage>
       ) : null}
@@ -158,6 +161,8 @@ export function CepField({
 }
 
 (CepField as NoPressRuled<CepFieldProps>).readsWhenOffAs = ({ value, placeholder = PLACEHOLDER }) => fieldValueRead({ value, placeholder });
+// Off, its box keeps the touch and nothing in it still works: its one adornment is a spinner.
+(CepField as NoPressRuled<CepFieldProps>).coveredWhenOffWith = () => true;
 (CepField as KeepsTouch).keepsItsTouch = true;
 (CepField as InlineLevel).inlineLevel = false;
 CepField.displayName = 'CepField';

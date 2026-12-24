@@ -87,7 +87,7 @@ export const SettingGrid = React.forwardRef<View, SettingGridProps>(function Set
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}
         >
           {flatChildren(children).map(({ key, child }) => (
-            <GridCell key={key} width={column} row={width ?? undefined} style={{ gap }} fills opensToRow>
+            <GridCell key={key} width={column} row={width ?? undefined} style={{ gap }} fills openWidth="100%" opensHolder>
               {renderTextChildren(child, bodyTextLook(theme))}
             </GridCell>
           ))}

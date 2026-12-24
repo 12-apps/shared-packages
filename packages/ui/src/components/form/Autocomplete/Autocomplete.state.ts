@@ -41,6 +41,8 @@ export interface AutocompleteState<T, F extends Focusable> {
   userClosedDropdownRef: React.RefObject<boolean>;
   inputRef: React.RefObject<F | null>;
   debounceRef: React.RefObject<Timer | undefined>;
+  /** What a blur started and the next focus cancels. */
+  blurRef: React.RefObject<Timer | undefined>;
 }
 
 export function useAutocompleteState<T, F extends Focusable>(value: string, suggestions: T[]): AutocompleteState<T, F> {
@@ -56,11 +58,12 @@ export function useAutocompleteState<T, F extends Focusable>(value: string, sugg
   const userClosedDropdownRef = useRef(false);
   const inputRef = useRef<F>(null);
   const debounceRef = useRef<Timer | undefined>(undefined);
+  const blurRef = useRef<Timer | undefined>(undefined);
   return {
     open, setOpen, activeIndex, setActiveIndex, ghost, setGhost, inputValue, setInputValue,
     composition, setComposition, filteredSuggestions, setFilteredSuggestions, isInputFocused,
     setIsInputFocused, justCompletedGhost, setJustCompletedGhost, userClosedDropdown,
-    setUserClosedDropdown, userClosedDropdownRef, inputRef, debounceRef,
+    setUserClosedDropdown, userClosedDropdownRef, inputRef, debounceRef, blurRef,
   };
 }
 
@@ -70,7 +73,10 @@ export function useAutocompleteState<T, F extends Focusable>(value: string, sugg
  * the component reads for render — every call site that touches
  * `userClosedDropdown` goes through this so the two never drift (FUT-2780).
  */
-export function setDeliberateClose<T, F extends Focusable>(s: AutocompleteState<T, F>, closed: boolean): void {
+export function setDeliberateClose(
+  s: Pick<AutocompleteState<unknown, Focusable>, 'userClosedDropdownRef' | 'setUserClosedDropdown'>,
+  closed: boolean,
+): void {
   s.userClosedDropdownRef.current = closed;
   s.setUserClosedDropdown(closed);
 }

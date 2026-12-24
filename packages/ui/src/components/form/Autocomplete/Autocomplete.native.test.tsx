@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { Linking, Platform, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, Platform, Text, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Autocomplete } from './Autocomplete.native';
@@ -112,6 +112,16 @@ describe('the list', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ label: 'Caju' }));
   });
 
+  it('is back at its first option on a new letter, wherever a hand had scrolled it', () => {
+    draw();
+    enter('a');
+    const list = screen.getByTestId('suggestions-list');
+    fireEvent.scroll(list, { target: { scrollTop: 120 } });
+    enter('ab');
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+    expect(list).toHaveProperty('scrollTop', 0);
+  });
+
   it('never points at an option that a shorter list no longer has', () => {
     draw();
     enter('a');
@@ -169,6 +179,31 @@ describe('the list', () => {
     settle();
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
     act(() => focusOn(field()));
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+  });
+
+  it.each(['web', 'android', 'ios'] as const)('does not come back by itself with a field that was off for a while, on %s', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    // What iOS announces through, which react-native-web lacks.
+    Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: vi.fn() });
+    const { rerender } = draw();
+    enter('aba');
+    rerender(page(<Subject disabled />));
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    rerender(page(<Subject />));
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    enter('ab');
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+  });
+
+  it('opens as the person types after a focus that came back within the blur', () => {
+    draw();
+    act(() => focusOn(field()));
+    act(() => HTMLElement.prototype.blur.call(field()));
+    settle(100);
+    act(() => focusOn(field()));
+    settle();
+    enter('aba');
     expect(labels()).toEqual(['Abacate', 'Abacaxi']);
   });
 

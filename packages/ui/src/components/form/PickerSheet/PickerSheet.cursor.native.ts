@@ -8,7 +8,7 @@ export interface CursorScroll {
   listRef: React.RefObject<ScrollView | null>;
   /** The view that holds the rows and scrolls with them. */
   contentRef: React.RefObject<View | null>;
-  /** For the row at `activeIndex`, and no other. */
+  /** For the row at `activeIndex`, or the first row while the cursor is on none. */
   activeRowRef: React.RefObject<View | null>;
 }
 
@@ -27,13 +27,21 @@ export interface CursorScroll {
  * typed in between would leave the cursor on a first row nobody sees. Its
  * measures also count in different pixels on a page zoomed by CSS; the element's
  * own offsets and scroll count in one.
+ *
+ * A new `filter` counts as a move too: the first match is often row 0 again,
+ * in a list the person has scrolled by hand. With no cursor, only that reveals
+ * a row, the first one.
  */
-export function useCursorScroll(activeIndex: number): CursorScroll {
+export function useCursorScroll(activeIndex: number, filter = ''): CursorScroll {
   const listRef = React.useRef<ScrollView | null>(null);
   const contentRef = React.useRef<View | null>(null);
   const activeRowRef = React.useRef<View | null>(null);
+  const shownFilter = React.useRef(filter);
 
   React.useEffect(() => {
+    const filtered = shownFilter.current !== filter;
+    shownFilter.current = filter;
+    if (activeIndex < 0 && !filtered) return undefined;
     const list = listRef.current?.getNativeScrollRef();
     const content = contentRef.current;
     const row = activeRowRef.current;
@@ -59,7 +67,7 @@ export function useCursorScroll(activeIndex: number): CursorScroll {
     return () => {
       current = false;
     };
-  }, [activeIndex]);
+  }, [activeIndex, filter]);
 
   return { listRef, contentRef, activeRowRef };
 }

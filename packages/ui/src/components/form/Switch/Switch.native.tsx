@@ -40,6 +40,7 @@ import {
   type SwitchGeometry,
 } from './Switch.metrics';
 import type { SwitchProps } from './Switch.types.native';
+import { nodeHolds } from '../../../platform/node-holds.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { useControlPressOn, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
@@ -49,6 +50,7 @@ import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 const nativeDriver = Platform.OS !== 'web';
 
@@ -239,12 +241,10 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
         style={[
           thumbStyle(theme, paint, palette, geometry, look, state),
           { top: geometry.padding, left: restX, opacity: pulse.opacity },
-          {
-            transform: [
-              { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) },
-              ...(pulse.scale === undefined ? [] : [{ scale: pulse.scale }]),
-            ],
-          },
+          { transform: [
+            { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) },
+            ...(pulse.scale === undefined ? [] : [{ scale: pulse.scale }]),
+          ] },
         ]}
       >
         {loading ? (
@@ -370,18 +370,18 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 
 (Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
 (Switch as PressOperated).changesByPress = true;
+(Switch as TooltipHoldRuled).takesTooltipHold = true;
 /** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
 (Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
 /** The description is drawn only under a label. */
 (Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
   [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
+(Switch as NoPressRuled<SwitchProps>).visibleTextWith = ({ label, checked, variant, onText, offText, onIcon, offIcon }) => checked === undefined || showsTrackLabels(variant, onText, offText) || nodeHolds([onIcon, offIcon]).words !== '' ? undefined : label;
 (Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
-  labelBlock: {
-    flex: 1,
-  },
+  labelBlock: { flex: 1 },
   trackLabels: {
     ...StyleSheet.absoluteFill,
     flexDirection: 'row',

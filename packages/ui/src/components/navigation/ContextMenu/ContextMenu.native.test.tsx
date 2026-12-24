@@ -284,8 +284,14 @@ describe('ContextMenu (native), a browser', () => {
     rightClick(row());
     await screen.findByRole('menu');
     expect(backdrop().getAttribute('aria-hidden')).toBe('true');
-    // eslint-disable-next-line test-flakiness/no-focus-check -- an attribute written at render, not where the focus is.
-    expect(backdrop().getAttribute('tabindex')).toBe('-1');
+    const trap = screen.getByRole('dialog').parentElement;
+    const rows = screen.getAllByRole('menuitem');
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]));
+    // react-native-web's brackets, where Shift+Tab lands before the first row and Tab past the last.
+    focusOn(trap?.previousElementSibling as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(rows.at(-1)));
+    focusOn(trap?.nextElementSibling as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]));
   });
 
   it('keeps the focus of its own fields from what is drawn around its trigger', async () => {

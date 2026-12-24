@@ -65,6 +65,14 @@ describe('CommandPalette on the web: the recent commands', () => {
   });
 });
 
+describe('CommandPalette on the web: the groups', () => {
+  it.each(['constructor', 'toString', '__proto__'])('draws a group named %s like any other', (category) => {
+    show({ commands: [...commands, command('odd', category)] });
+    expect(rows().map(idOf)).toEqual(['home', 'orders', 'export', 'print', 'odd']);
+    expect(within(screen.getByTestId(`command-palette-group-${category.toLowerCase()}`)).getByText('odd')).toBeInTheDocument();
+  });
+});
+
 describe('CommandPalette on the web: Enter', () => {
   /** The rows that wear the highlight: it moves them aside. */
   const highlighted = (): string[] => rows().filter((row) => getComputedStyle(row).transform.startsWith('translateX')).map(idOf);

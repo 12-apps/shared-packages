@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Keyboard, type View } from 'react-native';
 
+import { measurable } from '../../../platform/control-handle.native';
 import { useFormScope, type FormScope } from '../../../platform/form-scope.native';
 import { useRevealField } from '../../../platform/scroll-scope.native';
 import type { Focusable } from '../../utility/TopLayer/TopLayer.base';
@@ -179,7 +180,7 @@ export function useFormField<T extends Focusable>({ name, off, typed = false }: 
     node: node.current,
     focus: () => control.current?.focus(),
     reveal: () => {
-      if (node.current) reveal(node.current);
+      if (node.current) reveal(node.current, measurable(control.current));
     },
   }));
   React.useEffect(() => form?.add(entry), [form]);

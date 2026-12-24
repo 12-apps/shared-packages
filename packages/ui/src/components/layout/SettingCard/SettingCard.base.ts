@@ -65,6 +65,12 @@ interface SettingSwitchBaseProps extends SettingSurfaceBaseProps {
    * as "danger") names another: `success`, `neutral`, …
    */
   color?: ColorValue;
+  /**
+   * Read with the switch on iOS and Android, after the summary and a save
+   * error: where a `Tooltip` around the setting puts its title. Does nothing on
+   * the web, where the tooltip describes the control itself.
+   */
+  accessibilityHint?: string;
 }
 
 /**
