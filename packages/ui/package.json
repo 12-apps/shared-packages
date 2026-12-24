@@ -637,6 +637,10 @@
       "default": "./dist/form/Command.js"
     },
     "./form/CreatableSelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CreatableSelect/index.native.d.ts",
+        "default": "./dist/native/form/CreatableSelect.js"
+      },
       "types": "./dist/types/components/form/CreatableSelect/index.d.ts",
       "default": "./dist/form/CreatableSelect.js"
     },
@@ -741,6 +745,10 @@
       "default": "./dist/form/NumberField.js"
     },
     "./form/PasswordStrength": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/PasswordStrength/index.native.d.ts",
+        "default": "./dist/native/form/PasswordStrength.js"
+      },
       "types": "./dist/types/components/form/PasswordStrength/index.d.ts",
       "default": "./dist/form/PasswordStrength.js"
     },
@@ -993,6 +1001,10 @@
       "default": "./dist/layout/Separator.js"
     },
     "./layout/SettingCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/SettingCard/index.native.d.ts",
+        "default": "./dist/native/layout/SettingCard.js"
+      },
       "types": "./dist/types/components/layout/SettingCard/index.d.ts",
       "default": "./dist/layout/SettingCard.js"
     },
@@ -1133,6 +1145,10 @@
       "default": "./dist/navigation/Pagination.js"
     },
     "./navigation/SectionNav": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/SectionNav/index.native.d.ts",
+        "default": "./dist/native/navigation/SectionNav.js"
+      },
       "types": "./dist/types/components/navigation/SectionNav/index.d.ts",
       "default": "./dist/navigation/SectionNav.js"
     },

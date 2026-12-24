@@ -19,16 +19,28 @@ import { toNativeDimension } from '../Spacer/Spacer.native';
 /** Dash and gap, in thicknesses: the same on every platform. */
 const DASHES: Partial<Record<SeparatorVariant, number>> = { dashed: 3, dotted: 1 };
 
-/** A palette path (`primary.main`, `divider`) as `sx` reads it on the web; any other string is a colour. */
+/** Two plain words joined by one dot: the shape of a palette path. `rgba(0,0,0,0.5)` is not one. */
+const PALETTE_PATH = /^[a-z]+\.[a-z0-9]+$/i;
+
+/** The web palette's `common`, which the native theme does not declare. */
+const COMMON = { black: '#000', white: '#fff' };
+
+/**
+ * A palette path (`primary.main`, `divider`) as `sx` reads it on the web, where
+ * the theme's `danger` is called `error`; any other string is a colour. A path
+ * the palette does not have draws the divider: React Native paints nothing for it.
+ */
 function ruleColor(theme: UiTheme, color: string | undefined): string {
   if (!color) return theme.palette.divider;
   const found = color
+    .replace(/^error\./, 'danger.')
     .split('.')
     .reduce<unknown>(
       (node, key) => (typeof node === 'object' && node !== null ? (node as Record<string, unknown>)[key] : undefined),
-      theme.palette,
+      { ...theme.palette, common: COMMON },
     );
-  return typeof found === 'string' ? found : color;
+  if (typeof found === 'string') return found;
+  return PALETTE_PATH.test(color) ? theme.palette.divider : color;
 }
 
 /** The rule's extent along its axis, as the web reads `length`. */

@@ -22,6 +22,8 @@ import { GLOBAL_IGNORES, TEST_GLOBS } from "./eslint.quality.shared.mjs";
  *      `@12-apps/shared-helpers` is a dependency that repo does not have.
  *      `packages/card-terminal/**` is held to the same, with one permission:
  *      its screens (`src/react/**`) are built from `@12-apps/ui` (FUT-7302).
+ *      payments-frontend's native files (`*.native.ts(x)`, `.storybook-native/`)
+ *      have the same one (FUT-7240); its web files do not.
  *   2. `payments/no-provider-name-literal` — no provider-name string literal
  *      OUTSIDE `packages/payments/**`. A vendor name in a consumer is the
  *      first line of a provider-shaped fork.

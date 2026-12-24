@@ -16,6 +16,7 @@ import {
 
 import { resolveInputProps } from './Input.helpers';
 import { FieldPulse } from '../field-pulse.native';
+import { fieldOff, InputInternalsContext } from './Input.internal.native';
 import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
@@ -25,6 +26,7 @@ import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
+import { useSaidOff } from '../../../platform/kept-focus.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -250,8 +252,10 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const theme = useUiTheme();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = inputTakesNoPress({ loading, disabled });
-  const { field, pressLabel, name, hint } = useLabelledField(ref, inactive, rawProps);
-  const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
+  const { off, kept, editable } = fieldOff(inactive, React.useContext(InputInternalsContext));
+  const { field, pressLabel, name, hint } = useLabelledField(ref, off, rawProps);
+  const saidOff = useSaidOff(field, kept);
+  const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
   const idFor = (suffix: string): string => childTestId(others, suffix, 'input');
@@ -290,17 +294,17 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           testID={resolveTestId(others, 'input')}
           style={[look.value, valueTypeStyle({ align, weight, tabularNums }), inputStyle]}
           placeholderTextColor={look.placeholder}
-          editable={!inactive}
+          editable={editable}
           // The web input keeps focus on Enter (a form submits, the caret stays);
           // React Native dismisses the keyboard for a single-line field. A
           // caller wanting the platform behaviour passes its own.
           blurOnSubmit={false}
-          aria-disabled={inactive}
+          aria-disabled={saidOff ?? off}
           onFocus={handleFocus}
           onBlur={handleBlur}
           onPressIn={handlePress}
           {...webClick(handlePress)}
-          {...webDisabled(inactive)}
+          {...webDisabled(off)}
           {...webAria({ 'aria-invalid': error, 'aria-required': required })}
           {...typeProps(type)}
           {...withoutTestIdProps(others)}

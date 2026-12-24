@@ -36,7 +36,7 @@ export function revealBy(field: Span, box: Span): number {
 }
 
 /** react-native-web keeps the older of the two names. */
-function focusedField(): Field | null {
+export function focusedField(): Field | null {
   const state: { currentlyFocusedInput?: () => unknown; currentlyFocusedField?: () => unknown } = TextInput.State;
   const field = state.currentlyFocusedInput ? state.currentlyFocusedInput() : state.currentlyFocusedField?.();
   return (field as Field | null | undefined) ?? null;
