@@ -822,6 +822,7 @@ describe("what the react-native build of the root reaches", () => {
     const reached = closure(join(pkgRoot, "src/index.native.ts"));
     expect([...reached.bare]).toEqual(["react"]);
     expect([...reached.files].map((file) => file.slice(pkgRoot.length + 1)).sort()).toEqual([
+      "src/bare-address.ts",
       "src/config.ts",
       "src/context.ts",
       "src/index.native.ts",

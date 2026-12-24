@@ -1589,6 +1589,9 @@ importers:
       eslint-plugin-test-flakiness:
         specifier: ^1.4.0
         version: 1.8.0(eslint@9.39.5(jiti@2.7.0))
+      flow-remove-types:
+        specifier: ^2.331.0
+        version: 2.331.0
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0
@@ -1598,6 +1601,9 @@ importers:
       react-dom:
         specifier: ^19.2.0
         version: 19.2.0(react@19.2.0)
+      react-native:
+        specifier: 0.83.1
+        version: 0.83.1(@babel/core@7.29.7)(@types/react@19.2.2)(react@19.2.0)
       react-router-dom:
         specifier: ^7.1.1
         version: 7.18.2(@types/react@19.2.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
