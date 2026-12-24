@@ -1,0 +1,1486 @@
+{
+ "before 390 light": {
+  "upload": [
+   {
+    "id": "upload-trigger",
+    "role": "div",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "uploading-trigger",
+    "role": "div",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "filter-trigger",
+    "role": "div",
+    "name": "Filtros",
+    "said": "",
+    "box": [
+     24,
+     408,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link-trigger",
+    "role": "div",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "div",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     342,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ },
+ "after 390 light": {
+  "upload": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     342,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ },
+ "before 390 dark": {
+  "upload": [
+   {
+    "id": "upload-trigger",
+    "role": "div",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "uploading-trigger",
+    "role": "div",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "filter-trigger",
+    "role": "div",
+    "name": "Filtros",
+    "said": "",
+    "box": [
+     24,
+     408,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link-trigger",
+    "role": "div",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "div",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     342,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ },
+ "after 390 dark": {
+  "upload": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     342,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     342,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     342,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ },
+ "before 1280 light": {
+  "upload": [
+   {
+    "id": "upload-trigger",
+    "role": "div",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "uploading-trigger",
+    "role": "div",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "filter-trigger",
+    "role": "div",
+    "name": "Filtros",
+    "said": "",
+    "box": [
+     24,
+     408,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link-trigger",
+    "role": "div",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "div",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     1232,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ },
+ "after 1280 light": {
+  "upload": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     1232,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ },
+ "before 1280 dark": {
+  "upload": [
+   {
+    "id": "upload-trigger",
+    "role": "div",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "uploading-trigger",
+    "role": "div",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "filter-trigger",
+    "role": "div",
+    "name": "Filtros",
+    "said": "",
+    "box": [
+     24,
+     408,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link-trigger",
+    "role": "div",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "div",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   },
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     1232,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ },
+ "after 1280 dark": {
+  "upload": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar foto",
+    "said": "",
+    "box": [
+     24,
+     72,
+     138,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "upload-off": [],
+  "uploading": [
+   {
+    "id": "button",
+    "role": "button",
+    "name": "Enviar logo",
+    "said": "",
+    "box": [
+     24,
+     296,
+     141,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "filter": [
+   {
+    "id": "toggle-filters-btn",
+    "role": "button",
+    "name": "Open filters",
+    "said": "",
+    "box": [
+     24,
+     408,
+     85,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "link": [
+   {
+    "id": "link",
+    "role": "link",
+    "name": "Ver mesas",
+    "said": "",
+    "box": [
+     24,
+     520,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink": [
+   {
+    "id": "boxlink-trigger",
+    "role": "link",
+    "name": "Ir ao salão",
+    "said": "",
+    "box": [
+     24,
+     616,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "boxlink-nowhere": [
+   {
+    "id": "boxlink-nowhere-trigger",
+    "role": "div",
+    "name": "Salão sem endereço",
+    "said": "",
+    "box": [
+     24,
+     712,
+     1232,
+     24
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar": [
+   {
+    "id": "avatar-trigger",
+    "role": "div",
+    "name": "AL",
+    "said": "",
+    "box": [
+     24,
+     808,
+     1232,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "avatar-press": [
+   {
+    "id": "",
+    "role": "button",
+    "name": "Bia Souza",
+    "said": "",
+    "box": [
+     24,
+     920,
+     40,
+     40
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon": [
+   {
+    "id": "icon-trigger",
+    "role": "div",
+    "name": "",
+    "said": "",
+    "box": [
+     24,
+     1032,
+     1232,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ],
+  "icon-press": [
+   {
+    "id": "icon-press-trigger",
+    "role": "button",
+    "name": "Animated none icon",
+    "said": "",
+    "box": [
+     24,
+     1136,
+     32,
+     32
+    ],
+    "ring": "1px auto"
+   }
+  ]
+ }
+}
