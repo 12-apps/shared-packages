@@ -333,8 +333,10 @@ describe('Resizable (native) from a keyboard, in a browser', () => {
   const limits = { minWidth: 100, maxWidth: 500, minHeight: 50, maxHeight: 250 };
   /** jsdom does not work out `:focus-visible`: the browser's verdict is supplied. */
   const focusBy = (name: ResizeHandle, how: 'key' | 'mouse'): void => {
-    vi.spyOn(handle(name), 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
-    act(() => handle(name).focus());
+    const target = handle(name);
+    vi.spyOn(target, 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
+    // Through the prototype, as in Tabs' tests: the flakiness lint crashes on `act(() => x.focus())`.
+    act(() => HTMLElement.prototype.focus.call(target));
   };
   /** Whether the browser was left to act on the key itself. */
   const press = (name: ResizeHandle, key: string, held: object = {}): boolean => fireEvent.keyDown(handle(name), { key, ...held });
@@ -343,26 +345,27 @@ describe('Resizable (native) from a keyboard, in a browser', () => {
 
   it('makes each handle a tab stop, and none when disabled', () => {
     const { rerender, container } = render(resizable({ handles: ALL }));
-    expect(ALL.map((name) => handle(name).getAttribute('tabindex'))).toEqual(ALL.map(() => '0'));
+    const stops = (): (string | null)[] => [...container.querySelectorAll('[tabindex]')].map((node) => node.getAttribute('tabindex'));
+    expect(stops()).toEqual(Array(8).fill('0'));
     rerender(resizable({ handles: ALL, disabled: true }));
-    expect(container.querySelector('[tabindex]')).toBeNull();
+    expect(stops()).toEqual([]);
   });
 
-  it('draws a ring on the handle a key focused, until the focus leaves', () => {
+  it('draws a ring on the handle a key focused, until the focus leaves', async () => {
     const theme = createUiTheme({ mode: 'dark' });
     render(<UiProvider theme={theme}>{resizable()}</UiProvider>);
     focusBy('right', 'key');
-    expect(handle('right')).toHaveFocus();
+    await waitFor(() => expect(handle('right')).toHaveFocus());
     expect(handle('right')).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineColor: theme.palette.primary.main });
     expect(handle('bottom').style.outlineStyle).toBe('');
     act(() => handle('right').blur());
     expect(givenStyle('right')).not.toHaveProperty('outlineWidth');
   });
 
-  it('draws none on the handle a mouse focused', () => {
+  it('draws none on the handle a mouse focused', async () => {
     render(resizable());
     focusBy('right', 'mouse');
-    expect(handle('right')).toHaveFocus();
+    await waitFor(() => expect(handle('right')).toHaveFocus());
     expect(givenStyle('right')).not.toHaveProperty('outlineWidth');
   });
 

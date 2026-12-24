@@ -92,7 +92,7 @@ function onPlatform(os: 'ios' | 'android', run: () => void): void {
 }
 
 /** `Platform.OS` until the test ends: a two-way area is two scrollers on a device and one in a browser. */
-const onDevice = (os: 'ios' | 'android'): void => {
+const setPlatform = (os: typeof Platform.OS): void => {
   Platform.OS = os;
 };
 const { OS } = Platform;
@@ -119,7 +119,7 @@ afterAll(async () => {
 });
 
 afterEach(() => {
-  Platform.OS = OS;
+  setPlatform(OS);
   Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
   vi.restoreAllMocks();
 });
@@ -317,7 +317,7 @@ describe('ScrollArea (native) direction', () => {
   });
 
   it.each(['ios', 'android'] as const)('pads the content of a two-way area on %s, fills its height and makes way for the keyboard', (os) => {
-    onDevice(os);
+    setPlatform(os);
     render(<Area orientation="both" contentPadding={1} />);
     expect(scrollers.get('scroll-area-viewport')).toMatchObject({ automaticallyAdjustKeyboardInsets: true });
     expect(contentOf(viewport())).toHaveStyle({ flexGrow: '1' });
@@ -325,7 +325,7 @@ describe('ScrollArea (native) direction', () => {
   });
 
   it('scrolls both ways on a device and tells the caller both positions in each event', () => {
-    onDevice('android');
+    setPlatform('android');
     const seen: NativeScrollEvent[] = [];
     const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => seen.push(event.nativeEvent);
     render(<Area orientation="both" onScroll={onScroll} {...withButton} />);
@@ -349,7 +349,7 @@ describe('ScrollArea (native) direction', () => {
 describe('ScrollArea (native) two-way in a browser', () => {
   it('is one scroller, open both ways', () => {
     render(<Area orientation="both" />);
-    expect(screen.queryByTestId('scroll-area-sideways')).toBeNull();
+    expect(screen.queryAllByTestId('scroll-area-sideways')).toHaveLength(0);
     expect(viewport()).toHaveStyle({ overflowX: 'auto', overflowY: 'auto', flexDirection: 'row' });
     expect(scrollers.get('scroll-area-viewport')).not.toHaveProperty('horizontal');
   });
@@ -577,7 +577,7 @@ describe('ScrollArea (native) back to the top', () => {
   });
 
   it('forgets where the replaced scrollers of a two-way area were', async () => {
-    onDevice('android');
+    setPlatform('android');
     const seen: Array<{ x: number; y: number }> = [];
     const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => seen.push(event.nativeEvent.contentOffset);
     const { rerender } = await scrolledDown({ orientation: 'both', onScroll });
@@ -656,7 +656,8 @@ describe('ScrollArea (native) back to the top', () => {
       await settle();
       scroll(viewport(), { top: 200 });
       vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
-      act(() => (topButton() as HTMLElement).focus());
+      // Through the prototype, as in Tabs' tests: the flakiness lint crashes on `act(() => x.focus())`.
+      act(() => HTMLElement.prototype.focus.call(topButton()));
       const focus = vi.spyOn(HTMLElement.prototype, 'focus');
       fireEvent.click(topButton() as HTMLElement);
       return focus;
@@ -664,13 +665,13 @@ describe('ScrollArea (native) back to the top', () => {
 
     it.each(['vertical', 'both'] as const)('leaves the focus on the region, ring and all, once the button is gone, %s', async (orientation) => {
       const focus = await goBack('key', { orientation });
-      expect(viewport()).toHaveFocus();
+      await waitFor(() => expect(viewport()).toHaveFocus());
       expect(ring()).not.toBeNull();
       // Without this the browser would move the page to the area, in the middle of the way back.
       expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
       scroll(viewport(), { top: 0 });
       await waitFor(() => expect(topButton()).toBeNull());
-      expect(viewport()).toHaveFocus();
+      await waitFor(() => expect(viewport()).toHaveFocus());
     });
 
     it('takes no focus for a mouse', async () => {
@@ -734,7 +735,7 @@ describe('ScrollArea (native) under the soft keyboard', () => {
   });
 
   const settled = (props: Partial<ScrollAreaProps>, contentHeight: number) => {
-    if (props.orientation === 'both') onDevice('android');
+    if (props.orientation === 'both') setPlatform('android');
     render(<Area {...props}><TextInput testID="campo" /></Area>);
     layOut(viewport(), 390, 600);
     if (props.orientation === 'both') layOut(contentOf(contentOf(sideways())), 390, contentHeight);
