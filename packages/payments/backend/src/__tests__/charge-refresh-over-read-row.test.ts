@@ -141,7 +141,7 @@ describe('refreshing a charge the caller has just read', () => {
 
     await w.refresh(TENANT, { ...row, ...over });
 
-    expect(w.statements).toEqual(['read CH', 'read CH', 'write', 'read CH']);
+    expect(w.statements).toEqual(['read CH', 'write']);
     expect(w.rows[0]?.snapshot).toMatchObject({ refundedAmount: brl(2900) });
   });
 

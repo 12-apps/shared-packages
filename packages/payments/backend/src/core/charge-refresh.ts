@@ -43,6 +43,7 @@ export async function refreshOneCharge(
   const stored = given ?? (await config.charges.findByProviderChargeId(provider, providerChargeId));
   const merged = { ...stored?.snapshot.settlementHints, ...hints };
   const snapshot = await adapter.getCharge(providerChargeId, creds, merged, options?.signal ? { signal: options.signal } : undefined);
-  await config.charges.upsertByProviderChargeId(merchant, snapshot, given);
+  // Over the row just read: the write matches only while it has not moved, and a lost race reads it again.
+  await config.charges.upsertByProviderChargeId(merchant, snapshot, stored ?? undefined);
   return withoutFloor(snapshot);
 }
