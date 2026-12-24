@@ -19,11 +19,13 @@ import { ScheduleGrid } from '../../components/data-display/ScheduleGrid/Schedul
 import { StatCard } from '../../components/data-display/StatCard/StatCard.native';
 import { Timeline } from '../../components/data-display/Timeline/Timeline.native';
 import { TimingDiagram } from '../../components/data-display/TimingDiagram/TimingDiagram.native';
+import { Button } from '../../components/form/Button/Button.native';
 import { Calendar } from '../../components/form/Calendar/Calendar.native';
 import { CategorySelect } from '../../components/form/CategorySelect/index.native';
 import { CodeEditor } from '../../components/form/CodeEditor/CodeEditor.native';
 import { Command } from '../../components/form/Command/index.native';
 import { DateRangePicker } from '../../components/form/DateRangePicker/DateRangePicker.native';
+import { FormHoldProvider, useFormHold } from '../../components/form/FormHold/FormHold';
 import { InputOTP } from '../../components/form/InputOTP/InputOTP.native';
 import { Menubar } from '../../components/form/Menubar/index.native';
 import { PasswordStrength } from '../../components/form/PasswordStrength/PasswordStrength.native';
@@ -70,9 +72,15 @@ const settings = {
   children: null,
 };
 
+function Uploading(): null {
+  useFormHold('photo', true);
+  return null;
+}
+
 /** Every part that paints a ground of its own under what it draws. */
 const PARTS: Record<string, React.ReactElement> = {
   Avatar: <Avatar fallback="TS" variant="status" status="online" />,
+  'Button, held': <FormHoldProvider><Uploading /><Button type="submit">Save</Button></FormHoldProvider>,
   Calendar: <Calendar ariaLabel="Dates" locale="en-US" value={new Date(2026, 8, 14)} onChange={noop} />,
   CategorySelect: <CategorySelect mode="single" copy={PT_BR_CATEGORY_SELECT_COPY} options={[]} value={null} onChange={noop} />,
   Chart: <Chart {...chart} />,

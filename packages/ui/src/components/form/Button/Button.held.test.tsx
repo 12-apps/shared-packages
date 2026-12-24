@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { getContrastRatio } from '../../../tokens/color';
+import { UiProvider } from '../../../provider/UiProvider';
 import { createUiTheme } from '../../../tokens/theme';
+import { Card } from '../../layout/Card/Card';
 import { FormHoldProvider, useFormHold } from '../FormHold';
 import { FormContainer, SubmitButton } from '../total-form';
 import { Button } from './Button';
@@ -118,5 +120,28 @@ describe('the held look reads (3:1) on the disabled tokens', () => {
     expect(getContrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(createUiTheme().contrast.text);
     // Visibly unlike the live button, whose background is the primary colour.
     expect(backgroundColor).not.toBe(theme.palette.primary.main);
+  });
+});
+
+describe('in a clickable gradient Card, whose inks are calculated on fills this grey covers', () => {
+  it.each(['light', 'dark'] as const)('is drawn as on the page, ring included, %s', (mode) => {
+    const look = (around: (button: React.ReactElement) => React.ReactElement): string[] => {
+      const { unmount } = render(
+        <UiProvider theme={createUiTheme({ mode })}>
+          <FormHoldProvider>
+            <Uploading />
+            {around(<Button type="submit" dataTestId="save">Save</Button>)}
+          </FormHoldProvider>
+        </UiProvider>,
+      );
+      const save = screen.getByTestId('save');
+      const { color, backgroundColor } = getComputedStyle(save);
+      const ring = [...emittedCss(save).matchAll(/:focus-visible[^{]*\{([^}]*)\}/g)].map(([, body]) => body!);
+      unmount();
+      return [color, backgroundColor, ...ring];
+    };
+    const page = look((button) => <div>{button}</div>);
+    expect(page.length).toBeGreaterThan(2);
+    expect(look((button) => <Card variant="gradient" interactive>{button}</Card>)).toEqual(page);
   });
 });
