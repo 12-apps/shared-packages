@@ -31,6 +31,15 @@ const anchorOf = (anchor: BaseTickContentProps['textAnchor'], isMirrored: boolea
   return anchor === 'end' ? 'start' : anchor;
 };
 
+/** What recharts gives a tick: the style of its axis too, which its type leaves out. */
+type TickProps = BaseTickContentProps & { style?: React.CSSProperties };
+
+/** How a text of an axis is set. Its direction is fixed with its end, so a page that turns with no render moves neither. */
+const setAs = ({ textAnchor, style }: TickProps, isMirrored: boolean): Pick<TickProps, 'textAnchor' | 'style'> => ({
+  textAnchor: anchorOf(textAnchor, isMirrored),
+  style: { ...style, direction: isMirrored ? 'rtl' : 'ltr' },
+});
+
 /** Shows nothing: it measures the names in the type of the axis, and tells the radar around it what they need. */
 function NameRoom({ ctx, onFit }: { ctx: ChartRenderContext; onFit: (next: (last: Fit) => Fit) => void }): React.ReactElement {
   const width = useChartWidth() ?? 0;
@@ -80,8 +89,8 @@ export function NamedRadar({ ctx, children }: { ctx: ChartRenderContext; childre
   const [{ outer, every, cut, face, names, isMirrored }, setFit] = React.useState<Fit>({ every: 1, cut: {}, names: [], isMirrored: false });
   /** recharts' own text of a name. A function: an object would give every name one anchor. */
   const nameTick = React.useCallback(
-    (props: BaseTickContentProps) => (
-      <Text {...props} textAnchor={anchorOf(props.textAnchor, isMirrored)} className="recharts-polar-angle-axis-tick-value">
+    (props: TickProps) => (
+      <Text {...props} {...setAs(props, isMirrored)} className="recharts-polar-angle-axis-tick-value">
         {writtenAs(cut, String(props.payload.value))}
       </Text>
     ),
@@ -89,12 +98,12 @@ export function NamedRadar({ ctx, children }: { ctx: ChartRenderContext; childre
   );
   /** recharts' own text of a value, or nothing where the circle has no room for it or a name stands in its way. */
   const valueTick = React.useCallback(
-    (props: BaseTickContentProps) => {
+    (props: TickProps) => {
       const text = String(props.payload.value);
       const tick = { x: props.payload.coordinate, text, length: face ? widthOf(text, face) + ROUNDING : 0 };
       if (props.index % every !== 0 || (face && names.some((name) => touches(tick, 0, name, parseFloat(face.type))))) return null;
       return (
-        <Text {...props} textAnchor={anchorOf(props.textAnchor, isMirrored)} className="recharts-polar-radius-axis-tick-value">
+        <Text {...props} {...setAs(props, isMirrored)} className="recharts-polar-radius-axis-tick-value">
           {text}
         </Text>
       );

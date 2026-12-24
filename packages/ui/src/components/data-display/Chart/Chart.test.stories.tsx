@@ -543,6 +543,50 @@ export const RadarValuesRightToLeft: Story = {
   },
 };
 
+/** A page that turns with no render leaves a radar's names and values where they were, whichever way it read. */
+export const RadarPageTurns: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      {(['ltr', 'rtl'] as const).map((dir) => (
+        <div key={dir} data-testid={dir} dir={dir}>
+          <Chart type="radar" data={topicRows(TOPICS)} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    try {
+      for (const width of [390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        for (const [from, to] of [['ltr', 'rtl'], ['rtl', 'ltr']] as const) {
+          const page = canvas.getByTestId(from);
+          const edges = () => {
+            const { left } = page.querySelector('svg.recharts-surface')!.getBoundingClientRect();
+            return [...page.querySelectorAll('.recharts-polar-angle-axis-tick-value, .recharts-polar-radius-axis-tick-value')]
+              .map((text) => text.getBoundingClientRect())
+              .flatMap((box) => [box.left - left, box.right - left]);
+          };
+          page.dir = from;
+          await atRest(canvasElement);
+          const before = edges();
+          await expect(before.length).toBeGreaterThan(TOPICS.length * 2);
+          page.dir = to;
+          await atRest(canvasElement);
+          const after = edges();
+          await expect(after.length).toBe(before.length);
+          for (const [i, edge] of after.entries()) await expect(Math.abs(edge - before[i]!)).toBeLessThanOrEqual(1);
+          page.dir = from;
+        }
+      }
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
 const LONG_TOPICS = topicRows(['Variedade de pratos do almoço executivo', 'Qualidade', 'Entrega', 'Pedidos']);
 
 /** Capitals and a space between words make the names wider: they stay in the drawing, whether they were there or are put on with no render. */
