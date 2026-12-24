@@ -4,7 +4,7 @@
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 import { alpha } from '../../../../tokens/color';
 import { inkOn, type MovedGrounds, paintedOver, worstRatio } from '../../../../tokens/hold-contrast';
@@ -40,13 +40,13 @@ export const timingOnASurface = ({ Diagram, Card, Provider, useTheme, barEnd }: 
 
   /** The diagram on the Card, and the Card's stops as painted and as typed. */
   const drawn = (ui: UiTheme, variant: 'horizontal' | 'waterfall') => {
-    let stops: MovedGrounds = { grounds: [], typedOn: [] };
+    const seen = vi.fn<(stops: MovedGrounds | undefined) => void>();
     const Stops = (): null => {
-      stops = surfaceAround(useTheme()) ?? stops;
+      seen(surfaceAround(useTheme()));
       return null;
     };
     render(<Provider theme={ui}><Card variant="gradient" interactive onClick={() => undefined}><Stops /><Diagram copy={COPY} data={DATA} variant={variant} animated={false} /></Card></Provider>);
-    return stops;
+    return seen.mock.lastCall?.[0] ?? { grounds: [], typedOn: [] };
   };
 
   it.each(THEMES)('%s: every word and mark holds on the frame', (_title, options) => {
