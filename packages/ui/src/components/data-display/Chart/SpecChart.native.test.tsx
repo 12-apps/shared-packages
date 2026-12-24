@@ -92,6 +92,24 @@ describe('SpecChart (native)', () => {
     expect(screen.queryAllByTestId('s-centre')).toHaveLength(0);
   });
 
+  it.each([
+    [{ label: 'Total' }, 'Total'],
+    [{ value: 0 }, '0'],
+    ['Hoje', 'Hoje'],
+  ])('draws a donut spec with the centre it has: %j', async (centerLabel, words) => {
+    await draw({ spec: spec({ type: 'donut', series: [{ key: 'total' }], centerLabel }) });
+    expect(screen.getByTestId('s-centre').textContent).toBe(words);
+  });
+
+  it.each([
+    [40, '"centerLabel" must be'],
+    [{ label: 40 }, '"centerLabel.label" must be a string'],
+    [{ label: 'Total', value: { amount: 40 } }, '"centerLabel.value" must be a string or a number'],
+  ])('refuses a malformed centre by name, before anything is drawn: %j', (centerLabel, message) => {
+    expect(() => spec({ type: 'donut', centerLabel })).toThrow(ChartSpecError);
+    expect(() => spec({ type: 'donut', centerLabel })).toThrow(message);
+  });
+
   it('takes a caller’s own type', async () => {
     registerChartSpecRenderer('steps', (own) => ({ type: 'bar', series: own.series.map(({ key }) => ({ dataKey: key, color: '#123456' })) }));
     expect(getRegisteredChartSpecTypes()).toEqual(['line', 'bar', 'area', 'pie', 'donut', 'steps']);
