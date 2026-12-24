@@ -175,6 +175,50 @@ describe('DataGrid — rows with no id, a falsy id or ids of two types (FUT-8608
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 
+  it('gives each copy of a row object listed twice its own id and key', () => {
+    const blank: LooseRow = { name: 'Vazio' };
+    render(
+      <DataGrid
+        emptyText="Nenhum dado por aqui"
+        copy={PT_BR_DATA_GRID_COPY}
+        rows={[blank, blank, { name: 'Caju' }]}
+        columns={looseColumns}
+        selection={{ mode: 'multi' }}
+      />,
+    );
+    const blanks = screen.getAllByText('Vazio').map((cell) => {
+      const row = cell.closest('tr');
+      if (!row) throw new Error('no row for Vazio');
+      return within(row).getByRole('checkbox') as HTMLInputElement;
+    });
+    fireEvent.click(blanks[0]!);
+    expect(blanks.map((box) => box.checked)).toEqual([true, false]);
+    expect(duplicateKeyWarnings()).toEqual([]);
+
+    fireEvent.click(blanks[0]!);
+    // Select-all takes three ids, so unticking one copy leaves the other ticked.
+    fireEvent.click(screen.getByRole('checkbox', { name: PT_BR_DATA_GRID_COPY.selectAllRows }));
+    expect([...blanks, checkboxOf('Caju')].map((box) => box.checked)).toEqual([true, true, true]);
+    fireEvent.click(blanks[1]!);
+    expect([...blanks, checkboxOf('Caju')].map((box) => box.checked)).toEqual([true, false, true]);
+  });
+
+  it('selects all of a filtered grid by the caller’s ids of the rows it shows', () => {
+    const onChangeSelected = vi.fn();
+    render(
+      <DataGrid
+        emptyText="Nenhum dado por aqui"
+        copy={PT_BR_DATA_GRID_COPY}
+        rows={[{ name: 'Banana' }, { name: 'Abacaxi' }, { name: 'Caju' }]}
+        columns={looseColumns}
+        selection={{ mode: 'multi', onChangeSelected }}
+        filtering={{ mode: 'client', filters: [{ id: 'name', value: 'caju' }] }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: PT_BR_DATA_GRID_COPY.selectAllRows }));
+    expect(onChangeSelected).toHaveBeenLastCalledWith(['\u0000row-2']);
+  });
+
   it('keeps the number 1 and the string "1" apart in key and selection', () => {
     draw([{ id: 1, name: 'Número' }, { id: '1', name: 'Texto' }]);
     fireEvent.click(checkboxOf('Texto'));
