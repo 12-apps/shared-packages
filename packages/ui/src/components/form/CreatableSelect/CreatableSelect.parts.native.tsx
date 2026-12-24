@@ -111,7 +111,8 @@ export function CreatableSelectField({ rules, listed, disabled, loading, testId,
       onFocus={rules.focus}
       onBlur={rules.blur}
       onPress={() => rules.setOpen(true)}
-      selectTextOnFocus
+      // An empty field has nothing to select: react-native-web selects late, over a letter typed at once.
+      selectTextOnFocus={rules.text !== ''}
       // Its own options, never the platform's over them.
       autoComplete="off"
       autoCorrect={false}

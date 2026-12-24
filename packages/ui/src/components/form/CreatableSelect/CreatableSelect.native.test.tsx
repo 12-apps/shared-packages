@@ -305,8 +305,13 @@ describe('the text', () => {
   });
 
   it('is selected whole by the focus, and left alone by the platform', () => {
-    render(<Host />);
+    render(<Host value="drinks" />);
     expect(input()).toMatchObject({ selectTextOnFocus: true, autoCorrect: false, autoComplete: 'off' });
+  });
+
+  it('is not selected by the focus while empty, so the first letters are not typed over', () => {
+    render(<Host />);
+    expect(input()).toMatchObject({ selectTextOnFocus: false });
   });
 
   it('is emptied by its button, there only with a value and the focus', async () => {

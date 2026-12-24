@@ -39,7 +39,9 @@ for (const mode of ['light', 'dark']) {
     const input = inputOf(page, 'create');
     const said = page.getByTestId('create-value');
     await input.click();
+    // Typed at once after the click: no letter is lost to a late selection.
     await page.keyboard.type('Sobremesas');
+    await expect(input).toHaveValue('Sobremesas');
     const row = page.getByTestId('create-create');
     await expect(row).toHaveText('Criar "Sobremesas"');
     await row.click();
