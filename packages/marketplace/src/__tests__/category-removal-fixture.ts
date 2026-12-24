@@ -10,7 +10,7 @@ import { TENANT, type createHarness } from "./harness";
 
 /** A store whose category leaves its menu, on an iFood that keeps items, hides and deletes, with the queue running on the test's clock. */
 
-export interface FakeItem {
+interface FakeItem {
   id: string;
   categoryId: string;
   status: string;
@@ -82,7 +82,7 @@ interface Queued {
 
 const MINUTE = 60_000;
 
-export interface StoreInput {
+interface StoreInput {
   products?: string[];
   answer?: Answer;
   options?: Parameters<typeof createHarness>[0];
