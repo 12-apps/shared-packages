@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import type { ToggleFieldProps } from './Fields.base';
 import { LabelledField, useFieldDescription } from './field-shell.native';
-import type { PressOperated } from '../../../../platform/control-press';
+import type { KeepsTouch } from '../../../../platform/control-press';
 import type { InlineLevel } from '../../../../platform/inline-level';
 import type { Focusable } from '../../../utility/TopLayer/TopLayer.base';
 import { useFormBusy } from '../../FormHold/FormHold';
@@ -42,5 +42,5 @@ export function ToggleField({ name, options, label, 'aria-describedby': callerId
   );
 }
 
-(ToggleField as PressOperated).changesByPress = true;
+(ToggleField as KeepsTouch).keepsItsTouch = true;
 (ToggleField as InlineLevel).inlineLevel = false;

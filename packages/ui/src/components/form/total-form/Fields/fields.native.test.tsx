@@ -104,6 +104,18 @@ describe('the fields of a form (native) write in it', () => {
     await waitFor(() => expect(values()).toEqual({ category: 'a' }));
   });
 
+  it('CategoryField an empty text once it is cleared', () => {
+    render(form(all, { category: 'a' }));
+    fireEvent.click(screen.getByTestId('total-form-field-category-clear-trigger'));
+    expect(values()).toEqual({ category: '' });
+  });
+
+  it('CepField autofills a postal code, or what it is told', () => {
+    render(form(<><CepField name="a" copy={PT_BR_CEP_FIELD_COPY} /><CepField name="b" copy={PT_BR_CEP_FIELD_COPY} autoComplete="off" /></>));
+    expect(field('a')).toHaveAttribute('autocomplete', 'postal-code');
+    expect(field('b')).toHaveAttribute('autocomplete', 'off');
+  });
+
   it('CepField fills the fields its answer names, and empties them for the next CEP', async () => {
     const lookup = vi.fn().mockResolvedValueOnce({ cep: '01310100', street: 'Avenida Paulista', city: 'São Paulo', state: 'SP', neighborhood: '' }).mockResolvedValue(null);
     render(form(<CepField name="cep" copy={PT_BR_CEP_FIELD_COPY} lookup={lookup} debounceMs={0} fills={{ street: 'rua' }} />));
@@ -138,6 +150,14 @@ describe('an error of a field (native)', () => {
     }
     expect(field('text')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('combobox', { name: 'Unidade' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('group', { name: 'Venda' })).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('is drawn by CategoryField and CepField themselves', async () => {
+    render(form(all, NONE, { category: 'Escolha a categoria', cep: 'Informe o CEP' }));
+    expect(await screen.findByText('Escolha a categoria')).toBeInTheDocument();
+    expect(await screen.findByText('Informe o CEP')).toBeInTheDocument();
+    expect(field('cep')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('is the hint a device says with each of the three, once', async () => {

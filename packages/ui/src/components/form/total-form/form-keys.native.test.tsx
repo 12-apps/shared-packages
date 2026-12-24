@@ -84,6 +84,13 @@ describe('the key of a text field (native)', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('does nothing in a field that is off', async () => {
+    render(form(<>{two()}<TextField name="fixed" inputProps={{ readOnly: true }} /></>));
+    await enter('fixed');
+    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.body).toHaveFocus());
+  });
+
   it.each<[string, (extra: boolean) => React.JSX.Element]>([
     ['is added', (extra) => <>{two()}{extra ? <TextField name="extra" /> : null}</>],
     ['is turned on', (extra) => <>{two()}<TextField name="extra" inputProps={{ disabled: !extra }} /></>],

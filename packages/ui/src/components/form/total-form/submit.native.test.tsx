@@ -185,6 +185,7 @@ describe('FormErrorSnackbar (native)', () => {
     expect(snackbar()).toBeNull();
     fireEvent.click(button());
     expect(snackbar()).toHaveTextContent('Corrija os campos');
+    expect(screen.getAllByRole('button')).toEqual([button()]);
     await settle();
     expect(said).toHaveBeenCalledExactlyOnceWith('Corrija os campos', { queue: false });
     fireEvent.change(field(), { target: { value: 'Ana' } });

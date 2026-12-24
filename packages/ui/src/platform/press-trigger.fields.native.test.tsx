@@ -181,10 +181,10 @@ describe.each(PIECES)('%s (native), round a control with a touch of its own', (_
 
 /** A field of a form says for itself that its touch is its own: the piece it is drawn with is out of the trigger's sight. */
 describe.each(PIECES)('%s (native), round a field of a form', (_piece, draw) => {
-  /** The view the form draws its children in. */
+  /** The view the form lays its children out in: the trigger's box is the first in it. */
   const drawInForm = (field: React.ReactElement): HTMLElement => {
     render(<FormContainer initialValues={{ cep: '', category: '', kind: '', name: '' }} onSubmit={vi.fn()}>{draw(field)}</FormContainer>);
-    return screen.getByTestId('total-form');
+    return screen.getByTestId('total-form').firstElementChild as HTMLElement;
   };
 
   it.each([
