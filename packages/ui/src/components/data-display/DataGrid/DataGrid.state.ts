@@ -12,6 +12,8 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 
+import { rowIdWithFallback } from '../../../utils/row-identity';
+
 import {
   GRID_COMPACT_MIN_ROW,
   GRID_COMPACT_RATIO,
@@ -73,6 +75,13 @@ export interface GridState<T extends Record<string, unknown>> extends GridRowFla
   designRowHeight: number;
   visibleColumns: GridColumn<T>[];
   processedRows: T[];
+  /**
+   * The id of the processed row at `index`: `rowIdOf` with the row's index in
+   * the caller's `rows` as its fallback (one per copy of an object listed
+   * twice), so a row with no id keeps its id through a sort, a filter, a page
+   * and fresh but equal row objects.
+   */
+  rowIdAt: (row: T, index: number) => string | number;
   /** Is this the row `pinnedRowId` resolved to? Always false when none is pinned. */
   isPinnedRow: (row: T) => boolean;
   virtualized: boolean;
@@ -80,16 +89,65 @@ export interface GridState<T extends Record<string, unknown>> extends GridRowFla
   onSort: (columnId: string) => void;
 }
 
-/** A row's id: `getRowId`, else `row.id`, else its index. */
+/**
+ * A row's selection and expansion id: `getRowId(row, index)`, else `row.id`
+ * when it is present (`0` and `''` included), else the NUL-prefixed
+ * `\u0000row-<sourceIndex>`, which no caller id equals (FUT-8608).
+ * `sourceIndex` is the row's index in the caller's `rows`, before the grid's
+ * own sort, filter and page, so the id stays on the row through them and
+ * through fresh but equal row objects; it defaults to `index`. Its React key
+ * is `rowReactKey` of it.
+ */
 export function rowIdOf<T>(
   row: T,
   index: number,
   getRowId?: (row: T, index: number) => string | number,
+  sourceIndex: number = index,
 ): string | number {
   if (getRowId) return getRowId(row, index);
-  // Whatever type the caller's `id` is (an object id included), it is the
-  // row's identity: falling back to the index would move a selection on sort.
-  return (row as { id?: string | number }).id ?? index;
+  return rowIdWithFallback(row, sourceIndex);
+}
+
+/**
+ * `rowIdOf` bound to this render's `rows`, `getRowId` and processed rows: the
+ * id of the processed row at `index`. Each row object's indices in the
+ * caller's `rows` are listed once per `rows`; the ids are then resolved once
+ * per processed rows, the k-th drawn copy of an object taking its k-th index
+ * (the filter keeps order and the sort is stable), so an object listed twice
+ * gets two ids, as it gets two rows.
+ */
+function useRowIdAt<T extends Record<string, unknown>>(
+  props: GridStateProps<T>,
+  processedRows: readonly T[],
+): (row: T, index: number) => string | number {
+  const { rows, getRowId } = props;
+  const sourceIndices = useMemo(() => {
+    if (getRowId) return undefined;
+    const map = new Map<T, number[]>();
+    rows.forEach((row, index) => {
+      const list = map.get(row);
+      if (list) list.push(index);
+      else map.set(row, [index]);
+    });
+    return map;
+  }, [rows, getRowId]);
+  const ids = useMemo(() => {
+    if (!sourceIndices) return undefined;
+    const handedOut = new Map<T, number>();
+    return processedRows.map((row, index) => {
+      const nth = handedOut.get(row) ?? 0;
+      handedOut.set(row, nth + 1);
+      return rowIdOf(row, index, undefined, sourceIndices.get(row)?.[nth] ?? index);
+    });
+  }, [processedRows, sourceIndices]);
+  return useCallback(
+    (row: T, index: number) => {
+      const id = ids?.[index];
+      if (id !== undefined && processedRows[index] === row) return id;
+      return rowIdOf(row, index, getRowId);
+    },
+    [getRowId, ids, processedRows],
+  );
 }
 
 /** The row height a density implies, in design px. */
@@ -276,12 +334,14 @@ export function useGridState<T extends Record<string, unknown>>(props: GridState
   const virtualized =
     (props.virtualizeRows ?? true) && processedRows.length > VIRTUALIZATION_THRESHOLD;
   const onSort = useSortHandler(props, sortBy, filters, setInternalSortBy);
+  const rowIdAt = useRowIdAt(props, processedRows);
 
   return {
     density,
     designRowHeight,
     visibleColumns,
     processedRows,
+    rowIdAt,
     isPinnedRow: isPinned ?? NEVER_PINNED,
     virtualized,
     sortBy,

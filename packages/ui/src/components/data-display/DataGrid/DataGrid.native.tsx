@@ -34,7 +34,7 @@ const useMeasured = () => {
 /** A plain body: every row drawn, under a header that stays put while the rows scroll when `sticky`. */
 const PlainBody = <T extends Record<string, unknown>>({ drawn, sticky }: { drawn: GridDrawn<T>; sticky: boolean }) => {
   const rows = drawn.state.processedRows.map((row, index) => (
-    <GridBodyRow key={rowKeyOf(row, index, drawn.props.getRowId)} drawn={drawn} row={row} index={index} />
+    <GridBodyRow key={rowKeyOf(drawn.state.rowIdAt, row, index)} drawn={drawn} row={row} index={index} />
   ));
   return (
     <ScrollView testID={`${drawn.testID}-rows`} stickyHeaderIndices={sticky ? [0] : undefined}>
@@ -60,7 +60,7 @@ const VirtualBody = <T extends Record<string, unknown>>({ drawn, viewport }: { d
         testID={`${drawn.testID}-rows`}
         style={{ flex: 1 }}
         data={state.processedRows}
-        keyExtractor={(row, index) => rowKeyOf(row, index, props.getRowId)}
+        keyExtractor={(row, index) => rowKeyOf(state.rowIdAt, row, index)}
         extraData={[state.selectedRowIdsSet, state.expandedRowIdsSet]}
         renderItem={({ item, index }) => <GridBodyRow drawn={drawn} row={item} index={index} />}
         getItemLayout={anyExpanded ? undefined : (_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}

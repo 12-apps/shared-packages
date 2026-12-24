@@ -4,7 +4,7 @@ import { useChartHeight, usePlotArea } from 'recharts';
 import { PIE, presetOf } from './Chart.metrics';
 import type { ChartRenderContext } from './chart-context';
 import { centreTexts } from './chart-reading.base';
-import { cutWords, faceOf, ROUNDING, widthOf, type Face } from './chart-words';
+import { cutWords, faceOf, ROUNDING, shareToFit, widthOf, type Face } from './chart-words';
 import { uiInk } from '../../../tokens/ink';
 import { remPx } from '../../../tokens/relative';
 
@@ -33,8 +33,8 @@ function standsInHole({ part }: CentreText, length: number, hole: { radius: numb
   return length - SIDE_BLANK * size <= 2 * Math.sqrt(Math.max(0, hole.radius ** 2 - away ** 2));
 }
 
-/** The type of one of the centre's lines, at its full size. */
-const lineFace = (face: Face, part: CentreText['part']): Face => ({ ...face, weight: CENTRE_TYPE[part].fontWeight, em: CENTRE_TYPE[part].em });
+/** The type of one of the centre's lines, at a share of its full size. */
+const lineFace = (face: Face, part: CentreText['part'], share = 1): Face => ({ ...face, weight: CENTRE_TYPE[part].fontWeight, em: CENTRE_TYPE[part].em * share });
 
 /**
  * A donut's centre. A pair or a title that fits stands about the middle of the
@@ -72,7 +72,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
   const inPlace = !alone && parts.every((line, i) => standsInHole(line, lengths[i] ?? 0, hole));
 
   const room = radius * PIE.holeWidth;
-  const shares = lengths.map((length) => (inPlace || length <= room ? 1 : Math.max(room / length, PIE.centreLeastShare)));
+  const shares = parts.map(({ part, words }) => (inPlace || !measured ? 1 : shareToFit(words, room, lineFace(measured.face, part), PIE.centreLeastShare)));
   const heights = parts.map(({ part }, i) => CENTRE_TYPE[part].em * (shares[i] ?? 1) * type * CENTRE_LINE);
   const top = middle - heights.reduce((sum, one) => sum + one, 0) / 2;
   const stacked = heights.map((one, i) => top + heights.slice(0, i).reduce((sum, before) => sum + before, 0) + one / 2);
@@ -83,7 +83,8 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
       {parts.map(({ part, words }, i) => {
         const { em, fontWeight } = CENTRE_TYPE[part];
         const share = shares[i] ?? 1;
-        const isCut = !inPlace && (lengths[i] ?? 0) * share > room + ROUNDING;
+        const width = (line: string): number => (measured ? widthOf(line, lineFace(measured.face, part, share)) : 0);
+        const isCut = !inPlace && width(words) > room + ROUNDING;
         return (
           <tspan
             key={part}
@@ -91,7 +92,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
             y={inPlace ? height / 2 + CENTRE_SHIFT[part] * type : stacked[i]}
             style={{ fontSize: `${em * share}em`, fontWeight, fill: part === 'label' ? ctx.theme.palette.text.secondary : ink }}
           >
-            {isCut && measured ? cutWords(words, room / share, (cut) => widthOf(cut, lineFace(measured.face, part))) : words}
+            {isCut ? cutWords(words, room, width) : words}
           </tspan>
         );
       })}

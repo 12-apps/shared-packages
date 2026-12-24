@@ -177,6 +177,44 @@ describe('what reaches the device', () => {
     expect(handed('<polygon points="0,0&#10;1,1"/>')).toStrictEqual({ points: '0 0 1 1' });
   });
 
+  it.each([
+    ['<text font-size="28" style="font-size: 40px"/>', { style: { fontSize: '40px' } }],
+    ['<g fill="red" stroke="blue" style="fill: green"/>', { stroke: 'blue', style: { fill: 'green' } }],
+    ['<tspan fill-opacity="0.2" style="fill-opacity: 1"/>', { style: { fillOpacity: '1' } }],
+    ['<rect fill="red" style="fill: green !important"/>', { style: { fill: 'green' } }],
+    ['<rect stroke-width="1" style="stroke-width: 5px ! IMPORTANT "/>', { style: { strokeWidth: '5px' } }],
+  ])('draws %s as its style says, as a browser does', (element, expected) => {
+    expect(handed(element)).toStrictEqual(expected);
+  });
+
+  it('reads a long run of spaces in a style value once', { timeout: 2000 }, () => {
+    const value = `a${' '.repeat(200_000)}b`;
+    expect(handed(`<text style="font-family: ${value}"/>`)).toStrictEqual({ style: { fontFamily: value } });
+  });
+
+  it.each([
+    ['a value the rules drop', '<rect stroke-width="2" style="stroke-width: thick"/>', { strokeWidth: 2, style: {} }],
+    ['an empty value', '<rect fill="red" style="fill: "/>', { fill: 'red', style: { fill: '' } }],
+    ['another property', '<rect fill="red" style="stroke: blue"/>', { fill: 'red', style: { stroke: 'blue' } }],
+    ['a name CSS does not read', '<text font-size="28" style="fontSize: 40px"/>', { fontSize: 28, style: { fontSize: '40px' } }],
+  ])('keeps the attribute under %s', (_case, element, expected) => {
+    expect(handed(element)).toStrictEqual(expected);
+  });
+
+  it.each([
+    '<rect ref="a"/>',
+    '<rect key="a"/>',
+    '<rect dangerouslySetInnerHTML="a"/>',
+  ])('drops React own name in %s', (element) => {
+    expect(handed(element)).toStrictEqual({});
+  });
+
+  it('drops React own names from a style too', () => {
+    expect(handed('<rect style="ref: a; key: b; dangerouslySetInnerHTML: c; fill: red"/>')).toStrictEqual({
+      style: { fill: 'red' },
+    });
+  });
+
   it('keeps a number as a font name, which the library splits as text', () => {
     expect(handed('<text font-family="123"/>')).toStrictEqual({ fontFamily: '123' });
   });

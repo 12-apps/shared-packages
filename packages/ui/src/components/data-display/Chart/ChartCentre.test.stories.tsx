@@ -63,8 +63,8 @@ type Story = StoryObj<typeof meta>;
 const lines = (donut: HTMLElement) =>
   [...donut.querySelectorAll('svg tspan')].map((line) => ({ words: line.textContent ?? '', width: line.getBoundingClientRect().width }));
 const wordsOf = (donut: HTMLElement) => lines(donut).map(({ words }) => words.trim());
-/** The width a line has in a hole, with 2 px for rounding and for the space between letters, which does not shrink with them. */
-const room = (radius: number) => radius * 1.7 + 2;
+/** The width a line has in a hole, with the 1 px of rounding that the chart allows before it cuts a line. */
+const room = (radius: number) => radius * 1.7 + 1;
 
 const LONG = 'R$ 1.234.567,89';
 const LONGER = 'R$ 3.234.567,89';

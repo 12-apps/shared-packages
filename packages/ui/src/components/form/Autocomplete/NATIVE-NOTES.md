@@ -4,7 +4,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - The app must mount `PortalHost` (`@12-apps/ui/utility/Portal`) at its root, inside `UiProvider`: it draws the list over the page. With no host the list opens in the page, under the field, pushing what follows down, and development logs a warning.
 - Inside a `ScrollView` of the app, that `ScrollView` needs `keyboardShouldPersistTaps="handled"`, or the first tap on an option only puts the keyboard away. `Screen` has it already.
-- Inside a `feedback/Modal`, `DropdownMenu` or `PickerSheet`, or React Native's own `Modal`, mount a `PortalHost` in it: the app's host is under them. `Dialog`, `Drawer`, `UsableModal`, `StackedModal`, `Popover` and `TopLayer` have their own; a `nonModal` `Popover` opens no `Modal` and uses the host around it.
+- Inside a `feedback/Modal`, `DropdownMenu` or `PickerSheet`, or React Native's own `Modal`, mount a `PortalHost` in it: the app's host is under them. `Dialog`, `Drawer`, `UsableModal`, `StackedModal`, `Popover` and `TopLayer` have their own; a `nonModal` `Popover` opens no `Modal` and uses the host around it. A host is only as big as what holds it: in a `feedback/Modal`, whose panel is as tall as its content, the list needs about 320 px of height round its field, or use a `Dialog`.
 - The `*ClassName` props and `portal` do not exist here; `style` reaches the outer view.
 - `renderSuggestion` draws under the host, so of the React contexts around the field only the ui theme reaches it.
 - `countLabel` is native only: a screen reader is told how many suggestions there are, and it words the count (the bare number without it).

@@ -5,6 +5,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';
+import { rowReactKey } from '../../../utils/row-identity';
 import { sortWordsOf } from '../DataGrid/DataGrid.sort-words';
 
 import { stripeInk, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
@@ -98,7 +99,7 @@ const rowsState = (props: TableProps, drawn: Drawn): React.ReactNode => {
 const TableRows: React.FC<{ props: TableProps; drawn: Drawn }> = ({ props, drawn }) =>
   rowsState(props, drawn) ??
   (props.data ?? []).map((rowData, index) => (
-    <React.Fragment key={rowKeyOf(rowData, index, props.rowKeyExtractor)}>{rowAt(props, drawn, rowData, index)}</React.Fragment>
+    <React.Fragment key={rowReactKey(rowKeyOf(rowData, index, props.rowKeyExtractor))}>{rowAt(props, drawn, rowData, index)}</React.Fragment>
   ));
 
 /** The header and rows: a plain column, or with `containerHeight` a scroller whose header can stay put. */

@@ -1,30 +1,18 @@
 /**
- * A native DataGrid row's React and `FlatList` key (FUT-7813 R2-C1), apart
- * from its selection id (`rowIdOf`), which may be any value the caller gives.
+ * A native DataGrid row's React and `FlatList` key (FUT-7813 R2-C1, FUT-8608),
+ * made from its selection id (the grid state's `rowIdAt`), so the two always agree.
  */
-import { rowIdOf } from './DataGrid.state';
-
-/** A sequence number per object id, so the same id object keeps the same key across sorts. */
-const objectIdKeys = new WeakMap<object, number>();
-let nextObjectIdKey = 0;
+import { rowReactKey } from '../../../utils/row-identity';
 
 /**
- * A row's React and `FlatList` key (R2-C1). Its id when that is a string or a
- * number; an object id (whose `String` is "[object Object]" for every row)
- * gets its own sequence number, held as long as the object lives; anything
- * else falls back to the row's index. The leading NUL keeps either from
- * meeting a caller's string id. The selection keeps `rowIdOf`.
+ * A row's React and `FlatList` key: `rowReactKey` of its selection id, as the
+ * grid state's `rowIdAt` gives it. That id is `getRowId`, else `row.id` when
+ * present (`0` and `''` included), else `\u0000row-<i>`, `i` the row's index
+ * in the caller's `rows`. A string id is its own key; a number id keys as
+ * `\u0000number-<n>`, apart from the string of the same digits; an object id
+ * (whose `String` is "[object Object]" for every row) gets `\u0000object-id-<n>`,
+ * a sequence number held as long as the object lives. Two rows share a key
+ * only when they share a selection id.
  */
-export const rowKeyOf = <T,>(row: T, index: number, getRowId?: (row: T, index: number) => string | number): string => {
-  const id: unknown = rowIdOf(row, index, getRowId);
-  if (typeof id === 'string' || typeof id === 'number') return String(id);
-  if ((typeof id === 'object' && id !== null) || typeof id === 'function') {
-    let key = objectIdKeys.get(id);
-    if (key === undefined) {
-      key = nextObjectIdKey++;
-      objectIdKeys.set(id, key);
-    }
-    return `\u0000object-id-${key}`;
-  }
-  return `\u0000row-${index}`;
-};
+export const rowKeyOf = <T,>(rowIdAt: (row: T, index: number) => string | number, row: T, index: number): string =>
+  rowReactKey(rowIdAt(row, index));

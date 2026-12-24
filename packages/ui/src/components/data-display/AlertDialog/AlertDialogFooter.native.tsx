@@ -30,6 +30,8 @@ interface FooterFocus {
   shown: boolean;
   /** Where the focus goes when no button can hold it. */
   focusDialog: () => void;
+  /** Told which button opened with the focus, for the column to keep it in view. */
+  opening: React.RefObject<View | null>;
 }
 
 /**
@@ -37,7 +39,7 @@ interface FooterFocus {
  * turns inactive while it holds the focus would drop it, in a browser, on the
  * page behind: the dialog takes it, as MUI's does.
  */
-function useFooterFocus({ wanted, inactive, shown, focusDialog }: FooterFocus) {
+function useFooterFocus({ wanted, inactive, shown, focusDialog, opening }: FooterFocus) {
   const refs = { cancel: React.useRef<View>(null), confirm: React.useRef<View>(null) };
   const held = React.useRef<AlertDialogButton | null>(null);
   const latest = React.useRef({ inactive, focusDialog });
@@ -50,9 +52,10 @@ function useFooterFocus({ wanted, inactive, shown, focusDialog }: FooterFocus) {
   const { cancel, confirm } = refs;
   React.useEffect(() => {
     if (!shown) return;
-    if (latest.current.inactive[wanted]) latest.current.focusDialog();
-    else focusOn((wanted === 'cancel' ? cancel : confirm).current);
-  }, [cancel, confirm, wanted, shown]);
+    opening.current = latest.current.inactive[wanted] ? null : (wanted === 'cancel' ? cancel : confirm).current;
+    if (opening.current) focusOn(opening.current);
+    else latest.current.focusDialog();
+  }, [cancel, confirm, wanted, shown, opening]);
   return (button: AlertDialogButton) => ({
     ref: refs[button],
     onFocus: () => {
@@ -73,7 +76,7 @@ type AlertDialogFooterProps = Pick<
   AlertDialogProps,
   'variant' | 'cancelText' | 'confirmText' | 'showCancel' | 'loading' | 'confirmDisabled' | 'initialFocus' | 'emphasis'
 > &
-  Pick<FooterFocus, 'shown' | 'focusDialog'> & {
+  Pick<FooterFocus, 'shown' | 'focusDialog' | 'opening'> & {
     /** A phone's window, where a pair takes the whole row. */
     narrow: boolean;
     onCancel: () => void;
@@ -155,6 +158,7 @@ export function AlertDialogFooter({
   emphasis: asked,
   shown,
   focusDialog,
+  opening,
   narrow,
   onCancel,
   onConfirm,
@@ -163,7 +167,7 @@ export function AlertDialogFooter({
   const emphasis = effectiveEmphasis(asked, showCancel);
   const inactive = { cancel: loading || !showCancel, confirm: confirmDisabled || loading };
   const wanted = openingButton(initialFocus, emphasis);
-  const focusProps = useFooterFocus({ wanted, inactive, shown, focusDialog });
+  const focusProps = useFooterFocus({ wanted, inactive, shown, focusDialog, opening });
   const fills = pairGrows(showCancel, narrow, emphasis);
   const shared = { emphasis, variant, fills, testID };
 

@@ -33,6 +33,7 @@ const Tile = ({ label, mapType }: { label: string | null; mapType: MapType }): R
             fontFamily: monoFamily(theme),
             fontSize: TILES.labelFontSize,
             color: alpha(theme.palette.text.secondary, TILES.labelOpacity),
+            userSelect: 'none',
           }}
         >
           {label}
