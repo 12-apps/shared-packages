@@ -345,10 +345,9 @@ describe('Resizable (native) from a keyboard, in a browser', () => {
 
   it('makes each handle a tab stop, and none when disabled', () => {
     const { rerender, container } = render(resizable({ handles: ALL }));
-    const stops = (): (string | null)[] => [...container.querySelectorAll('[tabindex]')].map((node) => node.getAttribute('tabindex'));
-    expect(stops()).toEqual(Array(8).fill('0'));
+    expect(container.querySelectorAll('[data-testid^="box-handle-"][tabindex="0"]')).toHaveLength(8);
     rerender(resizable({ handles: ALL, disabled: true }));
-    expect(stops()).toEqual([]);
+    expect(container.querySelectorAll('[tabindex]')).toHaveLength(0);
   });
 
   it('draws a ring on the handle a key focused, until the focus leaves', async () => {
