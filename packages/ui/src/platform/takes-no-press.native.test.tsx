@@ -9,6 +9,7 @@ import { Chart, SpecChart } from '../components/data-display/Chart/index.native'
 import type { ButtonProgress } from '../components/form/Button/index.native';
 import { Button } from '../components/form/Button/index.native';
 import { Checkbox } from '../components/form/Checkbox/index.native';
+import { CreatableSelect } from '../components/form/CreatableSelect/index.native';
 import { Input } from '../components/form/Input/index.native';
 import { NumberField } from '../components/form/NumberField/index.native';
 import { Switch } from '../components/form/Switch/index.native';
@@ -55,6 +56,7 @@ describe('takesNoPress', () => {
     ['a loading Input', true, <Input key="1" label="Nome" loading />],
     ['an Input', false, <Input key="2" label="Nome" />],
     ['a loading NumberField', true, <NumberField key="3" loading value={1} onChange={go} />],
+    ['a loading CreatableSelect, which still takes text', false, <CreatableSelect key="16" loading options={none} value={null} onChange={go} createOptionLabel={String} />],
     ['a loading Card with a tap', true, <Card key="4" loading onClick={go}>Mesa</Card>],
     ['a loading Card with an onPress', true, <Card key="5" loading onPress={go}>Mesa</Card>],
     ['a loading Card with no handler', false, <Card key="6" loading>Mesa</Card>],
