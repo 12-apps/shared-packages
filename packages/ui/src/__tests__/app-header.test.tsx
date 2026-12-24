@@ -176,24 +176,36 @@ describe("AppHeaderBrand", () => {
     expect(ink("app-header-brand")).toBe(ink("hex"));
   });
 
+  const DARK_INK = "rgba(0, 0, 0, 0.87)";
+  const WHITE_INK = "rgb(255, 255, 255)";
+
   it.each([
-    ["light", "#0055ff66", "#99bbff", "#0055ff"],
-    ["light", "rgba(0, 85, 255, 0.4)", "#99bbff", "#0055ff"],
-    ["light", "rgba(0, 85, 255, 40%)", "#99bbff", "#0055ff"],
-    ["light", "hsl(220 100% 50% / 40%)", "#99bbff", "#0055ff"],
-    ["light", "hsla(220, 100%, 50%, 0.4)", "#99bbff", "#0055ff"],
-    ["dark", "#ffeb3b33", "#413d1a", "#ffeb3b"],
-  ] as const)("writes the initials for the colour the eye sees, in %s, on %s", (mode, seedColor, seen, opaque) => {
+    // The seed's own ink reads in the middle of the painted gradient: it stays.
+    ["light", "#ff8800cc", DARK_INK],
+    ["light", "#ffeb3b99", DARK_INK],
+    ["light", "#ffffff66", DARK_INK],
+    ["light", "#00000066", WHITE_INK],
+    ["light", "#0055ff66", WHITE_INK],
+    ["dark", "#ff8800cc", DARK_INK],
+    ["dark", "#ffeb3b99", DARK_INK],
+    ["dark", "#ffffff66", DARK_INK],
+    ["dark", "#ff666666", DARK_INK],
+    ["dark", "#00000066", WHITE_INK],
+    ["dark", "#0055ff66", WHITE_INK],
+    // It does not: 1.25 to 1 for white on the first five, spelled five ways.
+    ["light", "#cc660033", DARK_INK],
+    ["light", "rgba(204, 102, 0, 0.2)", DARK_INK],
+    ["light", "rgba(204, 102, 0, 20%)", DARK_INK],
+    ["light", "hsl(30 100% 40% / 20%)", DARK_INK],
+    ["light", "hsla(30, 100%, 40%, 0.2)", DARK_INK],
+    ["dark", "#00cccc33", WHITE_INK],
+  ] as const)("writes the initials for the middle of what a seed with an alpha paints, in %s, on %s", (mode, seedColor, ink) => {
     render(
       <ThemeProvider theme={createTheme({ palette: { mode } })}>
         <AppHeaderBrand name="Future Drink" seedColor={seedColor} />
-        <AppHeaderBrand name="Future Drink" seedColor={seen} dataTestId="seen" />
-        <AppHeaderBrand name="Future Drink" seedColor={opaque} dataTestId="opaque" />
       </ThemeProvider>,
     );
-    const ink = (id: string): string => window.getComputedStyle(screen.getByTestId(id)).color;
-    expect(ink("app-header-brand")).toBe(ink("seen"));
-    expect(ink("app-header-brand")).not.toBe(ink("opaque"));
+    expect(window.getComputedStyle(screen.getByTestId("app-header-brand")).color).toBe(ink);
   });
 
   it("leaves a hueless seed grey instead of inventing a colour for it", () => {
