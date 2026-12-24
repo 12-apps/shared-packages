@@ -56,6 +56,8 @@ function usePageInit(props: RichTextEditorProps, labels: RichTextEditorLabels, m
   );
 }
 
+type ToolbarActions = ReturnType<typeof useToolbarActions>;
+
 /** The prompt open, if any, and what pressing a toolbar button does. */
 function useToolbarActions(send: ReturnType<typeof useEditorHost>['send']) {
   const [prompt, setPrompt] = React.useState<PromptKind | null>(null);
@@ -75,6 +77,30 @@ function useToolbarActions(send: ReturnType<typeof useEditorHost>['send']) {
   );
   const onCancel = React.useCallback(() => setPrompt(null), []);
   return { prompt, onAction, onSubmit, onCancel };
+}
+
+/** The polite live region that reads the limit words while an input is refused. */
+function LimitStatus({ reached, labels }: { reached: boolean; labels: RichTextEditorLabels }): React.JSX.Element {
+  return (
+    <View role="status" aria-live="polite" testID="editor-limit-status">
+      {reached ? <VisuallyHidden>{limitWordsOf(labels)}</VisuallyHidden> : null}
+    </View>
+  );
+}
+
+/** The link or image address dialog, open while a toolbar action asks for one. */
+function EditorPrompt({ actions, labels }: { actions: ToolbarActions; labels: RichTextEditorLabels }): React.JSX.Element {
+  const prompt = actions.prompt ? PROMPTS[actions.prompt] : null;
+  return (
+    <RichTextEditorPrompt
+      title={prompt ? labels[prompt.message] : null}
+      initial={prompt ? prompt.initial : ''}
+      confirmLabel={labels.promptConfirm ?? ''}
+      cancelLabel={labels.promptCancel ?? ''}
+      onSubmit={actions.onSubmit}
+      onCancel={actions.onCancel}
+    />
+  );
 }
 
 /**
@@ -138,19 +164,8 @@ export function RichTextEditor(props: RichTextEditorProps): React.JSX.Element {
           style={styles.page}
         />
       </View>
-      {props.maxLength ? (
-        <View role="status" aria-live="polite" testID="editor-limit-status">
-          {state.limitReached ? <VisuallyHidden>{limitWordsOf(labels)}</VisuallyHidden> : null}
-        </View>
-      ) : null}
-      <RichTextEditorPrompt
-        title={actions.prompt ? labels[PROMPTS[actions.prompt].message] : null}
-        initial={actions.prompt ? PROMPTS[actions.prompt].initial : ''}
-        confirmLabel={labels.promptConfirm ?? ''}
-        cancelLabel={labels.promptCancel ?? ''}
-        onSubmit={actions.onSubmit}
-        onCancel={actions.onCancel}
-      />
+      {props.maxLength ? <LimitStatus reached={state.limitReached} labels={labels} /> : null}
+      <EditorPrompt actions={actions} labels={labels} />
     </View>
   );
 }

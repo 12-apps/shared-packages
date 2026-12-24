@@ -40,31 +40,35 @@ export interface HostOptions {
 
 type Latest = HostOptions & { lastValue: string };
 
-/** The state each page message leaves, and what it tells the caller. */
-function reduce(state: PageState, message: PageMessage, latest: Latest): PageState {
-  switch (message.type) {
-    case 'change':
-      latest.lastValue = message.value;
-      latest.onChange?.(message.value);
-      return { ...state, count: message.length, limitReached: false };
-    case 'length':
-      return { ...state, count: message.length };
-    case 'selection':
-      return { ...state, active: new Set(message.active) };
-    case 'height':
-      if (state.focused && message.caretBottom !== null) latest.onCaret(message.caretBottom);
-      return { ...state, height: message.height };
-    case 'limit':
-      return { ...state, limitReached: true };
-    case 'focus':
-      latest.onFocus?.();
-      return { ...state, focused: true };
-    case 'blur':
-      latest.onBlur?.();
-      return { ...state, focused: false };
-    default:
-      return state;
-  }
+type Reducer<T extends PageMessage['type']> = (state: PageState, message: Extract<PageMessage, { type: T }>, latest: Latest) => PageState;
+
+/** The state each page message leaves, and what it tells the caller; `ready` is the host's own. */
+const REDUCERS: { [T in Exclude<PageMessage['type'], 'ready'>]: Reducer<T> } = {
+  change: (state, message, latest) => {
+    latest.lastValue = message.value;
+    latest.onChange?.(message.value);
+    return { ...state, count: message.length, limitReached: false };
+  },
+  length: (state, message) => ({ ...state, count: message.length }),
+  selection: (state, message) => ({ ...state, active: new Set(message.active) }),
+  height: (state, message, latest) => {
+    if (state.focused && message.caretBottom !== null) latest.onCaret(message.caretBottom);
+    return { ...state, height: message.height };
+  },
+  limit: (state) => ({ ...state, limitReached: true }),
+  focus: (state, _message, latest) => {
+    latest.onFocus?.();
+    return { ...state, focused: true };
+  },
+  blur: (state, _message, latest) => {
+    latest.onBlur?.();
+    return { ...state, focused: false };
+  },
+};
+
+function reduce(state: PageState, message: Exclude<PageMessage, { type: 'ready' }>, latest: Latest): PageState {
+  const reducer = REDUCERS[message.type] as Reducer<typeof message.type>;
+  return reducer(state, message, latest);
 }
 
 /** The settings sent after `init` only when they change, each keyed by what it carries. */

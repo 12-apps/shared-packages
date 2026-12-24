@@ -126,10 +126,10 @@ describe('RichTextEditor (native): the bridge', () => {
 describe('RichTextEditor (native): the toolbar', () => {
   it('draws the web default buttons, and the ones switched on', () => {
     setup({ toolbar: { bold: false, quote: true } });
-    expect(screen.queryByTestId('toolbar-bold')).toBeNull();
+    expect(screen.queryAllByTestId('toolbar-bold')).toHaveLength(0);
     expect(screen.getByTestId('toolbar-italic')).toBeTruthy();
     expect(screen.getByTestId('toolbar-quote')).toBeTruthy();
-    expect(screen.queryByTestId('toolbar-image')).toBeNull();
+    expect(screen.queryAllByTestId('toolbar-image')).toHaveLength(0);
   });
 
   it('sends a format, and says which toggles are on from the page selection', () => {
@@ -161,7 +161,7 @@ describe('RichTextEditor (native): the toolbar', () => {
     fireEvent.change(field, { target: { value: 'https://12apps.com' } });
     fireEvent.click(screen.getByTestId('editor-prompt-confirm'));
     expect(sentOf('link')).toEqual([{ type: 'link', url: 'https://12apps.com' }]);
-    expect(screen.queryByTestId('editor-prompt-input')).toBeNull();
+    expect(screen.queryAllByTestId('editor-prompt-input')).toHaveLength(0);
   });
 
   it('sends nothing for a cancelled or empty image prompt', () => {
@@ -181,7 +181,7 @@ describe('RichTextEditor (native): counter, limit, size and focus', () => {
   it('shows no counter until the page counts, then n/max, red past four fifths', () => {
     setup({ maxLength: 10 });
     ready();
-    expect(screen.queryByTestId('editor-counter')).toBeNull();
+    expect(screen.queryAllByTestId('editor-counter')).toHaveLength(0);
     page({ type: 'length', length: 2 });
     const ink = () => getComputedStyle(screen.getByTestId('editor-counter')).color;
     expect(screen.getByTestId('editor-counter').textContent).toBe('2/10');
@@ -199,7 +199,7 @@ describe('RichTextEditor (native): counter, limit, size and focus', () => {
     expect(screen.getByTestId('editor-limit-reached')).toBeTruthy();
     expect(screen.getByTestId('editor-limit-status').textContent).not.toBe('');
     page({ type: 'change', value: '<p>a</p>', length: 1 });
-    expect(screen.queryByTestId('editor-limit-reached')).toBeNull();
+    expect(screen.queryAllByTestId('editor-limit-reached')).toHaveLength(0);
     expect(screen.getByTestId('editor-limit-status').textContent).toBe('');
   });
 
