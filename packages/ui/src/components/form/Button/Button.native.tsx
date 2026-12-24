@@ -40,6 +40,7 @@ import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platfor
 import { OnFill } from '../../../provider/OnFill.native';
 import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
+import { faintInk } from '../../../tokens/faint-mark';
 import { controlEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha } from '../../../tokens/color';
@@ -135,7 +136,7 @@ export function paintFor(
         container: {
           backgroundColor: painted(washOf(theme, groundInk(palette, theme), theme.palette.background.paper, GLASS_BACKGROUND_ALPHA)),
           borderWidth: 1,
-          borderColor: alpha(theme.palette.divider, GLASS_BORDER_ALPHA),
+          borderColor: faintInk(theme, ({ divider }) => alpha(divider, GLASS_BORDER_ALPHA)),
         },
         pressed: { backgroundColor: painted(washOf(theme, groundInk(palette, theme), theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_PRESSED)) },
         // Held at AA as an outline's label is (FUT-4894).

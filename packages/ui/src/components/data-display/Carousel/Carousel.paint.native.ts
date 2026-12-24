@@ -10,6 +10,7 @@ import { contrastText } from '../../../tokens/ink-over';
 import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { holdContrast } from '../../form/Button/Button.hover';
+import { faintInk } from '../../../tokens/faint-mark';
 
 type AccentName = NonNullable<CarouselIndicatorsBaseProps['color']>;
 type IndicatorVariant = NonNullable<CarouselIndicatorsBaseProps['variant']>;
@@ -50,14 +51,15 @@ const flat = (fill: string): MarkPaint => ({ fill, edge: fill, ink: fill });
 /** Ink on the page; light on the scrim over a photo. */
 function pillPaint(theme: UiTheme, onPhoto: boolean, isActive: boolean): MarkPaint {
   const ink = onPhoto ? WHITE : theme.palette.text.primary;
-  return flat(isActive ? ink : alpha(ink, onPhoto ? PILL_ON_PHOTO.idleAlpha : PILL.idleAlpha));
+  if (isActive) return flat(ink);
+  return flat(onPhoto ? alpha(ink, PILL_ON_PHOTO.idleAlpha) : faintInk(theme, ({ text }) => alpha(text.primary, PILL.idleAlpha)));
 }
 
 /** One indicator: filled when it is the current slide's, an outline or a grey when it is not. */
 export function markPaint(theme: UiTheme, { variant, color, onPhoto, isActive }: MarkPaintArgs): MarkPaint {
-  const { background, text } = theme.palette;
+  const { background } = theme.palette;
   if (variant === 'pills') return pillPaint(theme, onPhoto, isActive);
-  if (variant === 'lines' && !isActive) return flat(alpha(text.primary, PILL.idleAlpha));
+  if (variant === 'lines' && !isActive) return flat(faintInk(theme, (palette) => alpha(palette.text.primary, PILL.idleAlpha)));
 
   const ground = onPhoto ? background.paper : background.default;
   const grounds = onPhoto ? overAnyPhoto(ground, ARROW_ALPHA.surfaceGround) : [ground];

@@ -29,7 +29,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Button } from '../../form/Button/Button.native';
 import { Input } from '../../form/Input/Input.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
-import { OnPageTheme } from '../../../provider/PageTheme.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 
 interface RailSearchProps {
   /** Off, the rail has no field and shows every group. */
@@ -212,9 +212,12 @@ export function SettingsRail({
   fill,
   ...body
 }: SettingsRailProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const page = usePageTheme();
   const { shape, testIdPrefix } = body;
   const { wide, folded } = shape;
+  // As a card the rail paints the page's paper, so its edge is the page's too.
+  const theme = wide && railVariant === 'card' ? page : around;
   return (
     <SettingsPane
       fill={fill}
