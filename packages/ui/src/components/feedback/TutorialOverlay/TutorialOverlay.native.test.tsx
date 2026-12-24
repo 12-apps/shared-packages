@@ -226,6 +226,12 @@ describe('TutorialOverlay (native)', () => {
       expect(onComplete).toHaveBeenCalledTimes(1);
     });
 
+    it('writes "Finalizar" in the shared finish ink over the mint, not the primary’s white', () => {
+      draw({ initialStep: 2 });
+      const label = screen.getByText(PT_BR_TUTORIAL_COPY.finish);
+      expect(styleOf(label).color).toBe('rgba(0, 0, 0, 0.87)');
+    });
+
     it('restarts from the first step, and cannot restart there', () => {
       draw();
       expect(screen.getByTestId('tutorial-restart-button').getAttribute('aria-disabled')).toBe('true');

@@ -1,4 +1,5 @@
 import type { TutorialCopy } from '../../../copy';
+import { inkOver, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 
 /**
  * THE TOUR'S SHAPE, BOTH RENDERERS'. Nothing here imports MUI or React Native:
@@ -83,3 +84,11 @@ export const ringsTheTarget = (variant: TutorialOverlayBaseProps['variant']): bo
   variant === 'spotlight' || variant === 'highlight';
 export const dimsThePage = (variant: TutorialOverlayBaseProps['variant']): boolean =>
   variant === 'modal' || ringsTheTarget(variant);
+
+/**
+ * The ink "Finalizar" writes in over its celebration fill, on both renderers:
+ * of the product's two inks, the one that reads best over every stop
+ * (`inkOver`). Over the default mint that is the dark ink, about 13:1; white
+ * there was 1.3:1.
+ */
+export const finishInk = (stops: readonly string[]): string => inkOver(stops, LIGHT_TEXT_PRIMARY);

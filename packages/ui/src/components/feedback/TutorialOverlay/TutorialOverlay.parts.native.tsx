@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Text, View } from 'react-native';
 
+import { finishInk } from './TutorialOverlay.base';
 import { contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
 import type { TutorialStep } from './TutorialOverlay.types.native';
 import type { TutorialCopy } from '../../../copy';
@@ -9,7 +10,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { CloseButton } from '../../../platform/close-button.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { CELEBRATION_GRADIENTS } from '../../../tokens/ink.core';
-import { Button } from '../../form/Button/Button.native';
+import { Button, buttonLabelType } from '../../form/Button/Button.native';
 
 export interface TutorialStepBodyProps {
   copy: TutorialCopy;
@@ -30,6 +31,8 @@ type NavProps = Omit<TutorialStepBodyProps, 'step' | 'showProgress'>;
 
 /** A gradient's first stop: React Native core has no gradient fill (NATIVE-NOTES.md). */
 const FINISH_FILL = { backgroundColor: CELEBRATION_GRADIENTS.mint[0] } as const;
+/** The ink over it, the web's too (`finishInk`): the one thing the Button cannot set, as `social-login-button` does. */
+const FINISH_INK = finishInk(CELEBRATION_GRADIENTS.mint);
 const ACTION_FILL = { backgroundColor: CELEBRATION_GRADIENTS.violet[0] } as const;
 
 /** Skip and start over, on the start side. */
@@ -90,9 +93,11 @@ function NavEnd(props: NavProps): React.JSX.Element {
           style={FINISH_FILL}
           testID="tutorial-finish-button"
           iconPosition="right"
-          icon={<Icon name="CheckCircle" size={GLYPH.button} color={onPrimary} />}
+          icon={<Icon name="CheckCircle" size={GLYPH.button} color={FINISH_INK} />}
         >
-          {stepCount === 1 ? copy.complete : copy.finish}
+          <Text style={[buttonLabelType(theme, 'sm'), { color: FINISH_INK }]} numberOfLines={1}>
+            {stepCount === 1 ? copy.complete : copy.finish}
+          </Text>
         </Button>
       ) : (
         <Button
