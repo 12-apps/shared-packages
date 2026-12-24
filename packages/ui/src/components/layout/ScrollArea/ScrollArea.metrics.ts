@@ -21,9 +21,6 @@ export const SCROLL_AREA = {
  */
 export const NATIVE_LOADING_OPACITY = 0.9;
 
-/** How far a browser scrolls for one press of an arrow key, in px. */
-export const ARROW_KEY_STEP = 40;
-
 /** The native scroll-to-top button: MUI's small `Fab`, its `Zoom` times, and a 44 dp touch area. */
 export const SCROLL_TO_TOP = { size: 40, hitSlop: 2, enterMs: 225, leaveMs: 195 } as const;
 
