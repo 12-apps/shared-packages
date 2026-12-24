@@ -255,14 +255,14 @@ export interface AlertSurface {
 export const SEMANTIC_VARIANTS: ReadonlySet<AlertVariant> = new Set(['info', 'success', 'warning', 'danger']);
 
 /** The opaque tint and same-hue ink, inverted for dark mode; the hairline keeps its alpha. */
-export function semanticSurface(theme: UiTheme, palette: AlertPalette): AlertSurface {
+export function semanticSurface(theme: UiTheme, palette: AlertPalette, edge = palette.main): AlertSurface {
   const dark = theme.mode === 'dark';
   return {
     backgroundColor: dark
       ? darken(tintOf(palette), SEMANTIC_SURFACE.tint.dark)
       : lighten(tintOf(palette), SEMANTIC_SURFACE.tint.light),
     color: dark ? lighten(palette.main, SEMANTIC_SURFACE.ink) : darken(palette.main, SEMANTIC_SURFACE.ink),
-    borderColor: alpha(palette.main, SEMANTIC_SURFACE.borderAlpha),
+    borderColor: alpha(edge, SEMANTIC_SURFACE.borderAlpha),
     iconColor: palette.main,
   };
 }
@@ -309,8 +309,8 @@ export function gradientSurface(palette: AlertPalette, theme: UiTheme): AlertSur
 }
 
 /** The surface for a variant, `glass` and `gradient` included. */
-export function alertSurface(theme: UiTheme, variant: AlertVariant, palette: AlertPalette): AlertSurface {
+export function alertSurface(theme: UiTheme, variant: AlertVariant, palette: AlertPalette, edge?: string): AlertSurface {
   if (variant === 'glass') return glassSurface(theme);
   if (variant === 'gradient') return gradientSurface(palette, theme);
-  return semanticSurface(theme, palette);
+  return semanticSurface(theme, palette, edge);
 }

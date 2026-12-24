@@ -4,7 +4,7 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, paintsOwnGround, pendingFill, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorSizeFor, paintsOwnGround, pendingFill, rimShade, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
 import type {
   StepConnectorProps,
   StepContentProps,
@@ -58,7 +58,7 @@ const StepItem = styled(Box, {
 }));
 
 const StepIndicator = styled(Box, {
-  shouldForwardProp: (prop) => !['size', 'variant', 'color', 'isActive', 'isCompleted', 'isError', 'interactive', 'animated', 'disabled', 'ring'].includes(prop as string),
+  shouldForwardProp: (prop) => !['size', 'variant', 'color', 'isActive', 'isCompleted', 'isError', 'interactive', 'animated', 'disabled', 'ring', 'rim'].includes(prop as string),
 })<{
   size: WorkflowStepProps['size'];
   variant: WorkflowStepProps['variant'];
@@ -71,7 +71,9 @@ const StepIndicator = styled(Box, {
   disabled: boolean;
   /** The focus ring, drawn outside the circle and so in the colours of what holds it. */
   ring: string;
-}>(({ theme, size, variant, color, isActive, isCompleted, isError, interactive, animated, disabled, ring }) => {
+  /** A coloured rim on the circle's own paper, where it is not the page's shade. */
+  rim?: string;
+}>(({ theme, size, variant, color, isActive, isCompleted, isError, interactive, animated, disabled, ring, rim }) => {
   const indicatorSize = indicatorSizeFor(size);
   const palette = stepPalette(theme, color);
   const { backgroundColor, borderColor, textColor } = stepColors(theme, palette, {
@@ -98,7 +100,7 @@ const StepIndicator = styled(Box, {
       : 'none',
     flexShrink: 0,
 
-    ...indicatorVariantStyles(theme, variant, { backgroundColor, borderColor, textColor }),
+    ...indicatorVariantStyles(theme, variant, { backgroundColor, borderColor: rim ?? borderColor, textColor }),
 
     // Interactive states
     ...(interactive && !disabled && {
@@ -244,7 +246,9 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
   'data-testid': dataTestId,
 }, ref) => {
   const isDisabled = Boolean(disabled || step.disabled);
-  const ring = stepPalette(useTheme(), color).main;
+  const around = useTheme();
+  const ring = stepPalette(around, color).main;
+  const state = { isActive, isCompleted, isError, variant };
 
   const handleClick = useCallback(() => {
     if (interactive && !isDisabled && onClick) {
@@ -262,10 +266,11 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
   }, [interactive, isDisabled, onClick, index, step]);
 
   return (
-    <OnPageTheme paper={paintsOwnGround({ isActive, isCompleted, isError, variant })}>
+    <OnPageTheme paper={paintsOwnGround(state)}>
       <StepIndicator
         ref={ref}
         ring={ring}
+        rim={rimShade(around, color, state)}
         size={size}
         variant={variant}
         color={color}

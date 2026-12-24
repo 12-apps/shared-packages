@@ -1,9 +1,11 @@
 import { darken, lighten, type Theme } from '@mui/material/styles/index.js';
 
 import { resolveContrast } from '../tokens/contrast.core';
-import { absoluteOver, keptOn, type MovedGrounds } from '../tokens/hold-contrast';
+import { tintOf, tintStep } from '../tokens/declared-role';
+import { type MovedGrounds } from '../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../tokens/ink.core';
 import { surfaceAround } from '../tokens/page-around';
+import { shadeOn } from '../tokens/role-shade';
 
 type AlertComponent = NonNullable<NonNullable<Theme['components']>['MuiAlert']>;
 type Shades = { main: string; light: string };
@@ -11,15 +13,16 @@ type Shades = { main: string; light: string };
 /** How far MUI walks a role's `light` to write an Alert's words. */
 const WORDS_STEP = 0.6;
 
-/** The colours MUI gives an outlined Alert of `role`, each moved only where the surface's grounds left it worse than on the ones typed. */
-const outlinedOn = (page: Theme, moved: MovedGrounds, { main, light }: Shades): object => {
+/** The colours MUI gives an outlined Alert of `role`: the page's, or the role's as typed where the page's read worse on the surface. */
+const outlinedOn = (page: Theme, moved: MovedGrounds, role: Shades): object => {
   const { text, nonText } = resolveContrast(page.contrast);
-  const words = (page.palette.mode === 'light' ? darken : lighten)(light, WORDS_STEP);
-  const against = absoluteOver(moved.grounds, ABSOLUTE_INK);
+  const words = (light: string): string => (page.palette.mode === 'light' ? darken : lighten)(light, WORDS_STEP);
+  const light = tintStep(role, 'light');
+  const on = (typed: string, shade: string, min: number): string => shadeOn({ typed, shade }, moved, min, ABSOLUTE_INK);
   return {
-    color: keptOn(words, against, moved, text),
-    borderColor: keptOn(light, against, moved, nonText),
-    '& .MuiAlert-icon': { color: keptOn(main, against, moved, nonText) },
+    color: on(words(light), words(role.light), text),
+    borderColor: on(light, role.light, nonText),
+    '& .MuiAlert-icon': { color: on(tintOf(role), role.main, nonText) },
   };
 };
 
