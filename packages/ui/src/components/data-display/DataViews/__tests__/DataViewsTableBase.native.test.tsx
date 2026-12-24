@@ -339,8 +339,8 @@ describe("DataViewsTableBase (native), end to end", () => {
     );
   });
 
-  it("marks the view unsaved after a sort change, and offers to update it", async () => {
-    renderTable();
+  it("marks the view unsaved after a sort change, and updates it with that sort", async () => {
+    const { persistence } = renderTable();
     await openDisplayPanel();
     expect(screen.getByTestId("comandas-display-save")).toBeDisabled();
     fireEvent.click(screen.getByTestId("comandas-display-tab-sort"));
@@ -360,6 +360,17 @@ describe("DataViewsTableBase (native), end to end", () => {
         ? name
         : name.querySelector("input")) as HTMLInputElement,
     ).toHaveValue("Abertas");
+    fireEvent.click(screen.getByTestId("comandas-views-save-submit"));
+    await waitFor(() =>
+      expect(persistence.update).toHaveBeenCalledWith(
+        "a",
+        expect.objectContaining({
+          state: expect.objectContaining({
+            sortBy: [{ id: "total", dir: "desc" }],
+          }),
+        }),
+      ),
+    );
   });
 
   it("carries a layout switch into the view it saves", async () => {
