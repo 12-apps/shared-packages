@@ -15,6 +15,9 @@ import { AlertDialog } from '../../components/data-display/AlertDialog/AlertDial
 import { Banner } from '../../components/data-display/Banner/Banner';
 import { pinnedRowHoverTint, pinnedRowTint } from '../../components/data-display/DataGrid/DataGrid.pinned';
 import { heatMapToneColors } from '../../components/data-display/HeatMap/heat-map-colors';
+import { containerStyles } from '../../components/data-display/Carousel/Carousel.styles';
+import { getVariantStyles } from '../../components/data-display/Chart/chart-internals';
+import { panelSx } from '../../components/data-display/Sheet/Sheet.styles';
 import { Timeline } from '../../components/data-display/Timeline/Timeline';
 import { AddressOption } from '../../components/form/AddressAutocomplete/AddressOption';
 import { bandColor } from '../../components/form/Calendar/Calendar.band';
@@ -28,6 +31,7 @@ import { UploadDropzone, UploadTrigger } from '../../components/form/UploadButto
 import { SettingsLayout } from '../../components/layout/SettingsLayout/SettingsLayout';
 import { openInk } from '../../components/layout/SettingsLayout/SettingsLayout.styles';
 import { statusWordSurfaces } from '../../components/layout/SettingsLayout/SettingsStatusMarker';
+import { NavigationMenu } from '../../components/navigation/NavigationMenu/NavigationMenu';
 import { SectionNav } from '../../components/navigation/SectionNav/SectionNav';
 import { installPromptStyles } from '../../components/utility/InstallPrompt/InstallPrompt.styles';
 import { EN_US_SECTION_NAV_COPY } from '../../en-US.navigation';
@@ -40,11 +44,13 @@ import {
 } from '../../pt-BR';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { rgbaValues } from '../hold-contrast';
+import { calculatedRole } from '../declared-role';
 import { createUiTheme } from '../theme';
 
 type Mode = 'light' | 'dark';
 type Role = 'primary' | 'error' | 'warning' | 'info' | 'success';
-type Declared = { main: string; declared: { main: string } };
+type Shades = { main: string; light: string; dark: string };
+type Declared = Shades & { declared: Shades };
 
 const MODES: Mode[] = ['light', 'dark'];
 /** Mid tones: no label reads at 7 on any of them, so the theme moves every one, in light and in dark. */
@@ -77,8 +83,8 @@ const groundOf = (selector: Selector, tail: string): string[] => {
 
 interface Row {
   part: ReactElement;
-  /** Each wash: the element, the state or inner part, and how many colours it is painted from. */
-  washes: [selector: Selector, tail: string, colours?: number][];
+  /** Each wash: the element, the state or inner part, and which steps of the role it is painted from. */
+  washes: [selector: Selector, tail: string, steps?: (keyof Shades)[]][];
   of?: Role;
   act?: () => void;
 }
@@ -90,7 +96,7 @@ const upload = { copy: PT_BR_UPLOAD_BUTTON_COPY, label: 'Enviar', disabled: fals
 const strength = (value: string): ReactElement => <PasswordStrength copy={PT_BR_PASSWORD_STRENGTH_COPY} value={value} showRequirements />;
 
 const RENDERED: [string, Row][] = [
-  ['AlertDialog.tsx', { part: <AlertDialog open variant="destructive" title="Descartar?" confirmText="Sim" cancelText="Não" />, of: 'error', washes: [['.MuiDialog-root', ' .MuiDialog-paper', 2]] }],
+  ['AlertDialog.tsx', { part: <AlertDialog open variant="destructive" title="Descartar?" confirmText="Sim" cancelText="Não" />, of: 'error', washes: [['.MuiDialog-root', ' .MuiDialog-paper', ['main', 'main']]] }],
   ['Banner.tsx', {
     part: <Banner title="Aviso" dismissLabel="Fechar" actions={[{ label: 'Ver', variant: 'secondary', onClick: none }]} data-testid="b" />,
     of: 'info',
@@ -112,7 +118,7 @@ const RENDERED: [string, Row][] = [
   ['PhoneInput.tsx', {
     part: <PhoneInput copy={PT_BR_PHONE_INPUT_COPY} />,
     act: () => fireEvent.click(screen.getByTestId('country-selector')),
-    washes: [['[data-testid="country-selector"]', ':hover'], ['[data-testid="country-option-BR"]', ':hover', 2]],
+    washes: [['[data-testid="country-selector"]', ':hover'], ['[data-testid="country-option-BR"]', ':hover', ['main', 'main']]],
   }],
   ['RichTextEditor.tsx', { part: <RichTextEditor value="<blockquote>Oi</blockquote>" onChange={none} data-testid="rte" />, washes: [['[contenteditable]', ' blockquote']] }],
   ['RichTextEditorToolbar.tsx', {
@@ -134,6 +140,14 @@ const RENDERED: [string, Row][] = [
     part: <SettingsLayout title="Ajustes" groups={[{ id: 'g', label: 'Loja', items: [{ id: 'a', label: 'Perfil', href: '#', icon }] }]} activeItemId="a" railBreakpoint={1024}><div /></SettingsLayout>,
     washes: [['.Mui-selected', '.Mui-selected'], ['.Mui-selected', '.Mui-selected:hover']],
   }],
+  ['NavigationMenu.shell.tsx', {
+    part: <NavigationMenu variant="vertical" items={[]} logo={<i data-testid="logo" />} collapsible onCollapseChange={none} />,
+    washes: [
+      [() => screen.getByTestId('logo').parentElement, '', ['main', 'dark']],
+      [() => screen.getByTestId('logo').parentElement, '::before', ['light']],
+      ['.MuiListItemButton-root', '', ['main', 'dark']],
+    ],
+  }],
   ['SectionNav.bar.tsx', {
     part: <SectionNav layout="bar" label="Seções" copy={EN_US_SECTION_NAV_COPY} destinations={[{ id: 'a', label: 'Um', icon, active: true, onSelect: none }, { id: 'b', label: 'Dois', icon, onSelect: none }]} />,
     washes: [['[data-lit="true"]', '[data-lit="true"] [data-slot-pill]']],
@@ -152,21 +166,30 @@ describe.each(MODES)('a rendered wash is the brand as typed, %s', (mode) => {
   });
 
   it.each(RENDERED)('%s', (_file, { part, washes, of = 'primary', act }) => {
-    const theme = themeAt(mode);
+    const theme = onAFill(themeAt(mode));
     render(<ThemeProvider theme={theme}>{part}</ThemeProvider>);
     act?.();
-    const typed = rgb(role(theme, of).declared.main);
+    const { declared } = role(theme, of);
     const painted = washes.map(([selector, tail]) => groundOf(selector, tail).map(rgb));
-    expect(painted).toEqual(washes.map(([, , colours = 1]) => Array.from({ length: colours }, () => typed)));
+    expect(painted).toEqual(washes.map(([, , steps = ['main']]) => steps.map((step) => rgb(declared[step]))));
   });
 });
 
-/** `theme` with the `main` of each of its roles stated by `pick`, and nothing left of how it was calculated. */
-const restated = (theme: Theme, pick: (role: Declared) => string): Theme => {
-  const roles = (['primary', 'error', 'warning', 'info', 'success'] as const).map((name) => [name, { ...theme.palette[name], main: pick(role(theme, name)), declared: undefined }]);
+/** `theme` with the shades of each of its roles stated by `pick`, and nothing left of how they were calculated. */
+const restated = (theme: Theme, pick: (role: Declared) => Shades): Theme => {
+  const roles = (['primary', 'error', 'warning', 'info', 'success'] as const).map((name) => {
+    const { main, light, dark } = pick(role(theme, name));
+    return [name, { ...theme.palette[name], main, light, dark, declared: undefined }];
+  });
   return { ...theme, palette: { ...theme.palette, ...Object.fromEntries(roles) } } as Theme;
 };
 const nested = (styles: object, key: string): Record<string, unknown> => (styles as Record<string, Record<string, unknown>>)[key] ?? {};
+
+const EFFECTS = { glow: false, pulse: false, glass: false, gradient: true };
+const SHEET = {
+  ...EFFECTS, variant: 'gradient', color: 'primary', position: 'bottom', size: 'md', elevation: 1, rounded: false, disabled: false, fullHeight: false,
+  isDragging: false, isAnimating: false, isDraggableVariant: false, isVerticalSheet: true, currentHeight: null,
+} as const;
 
 /** Each file's grounds, and the inks it holds on them, as its style functions return them. */
 const CALCULATED: [string, Record<string, (theme: Theme) => unknown>, Mode[]?][] = [
@@ -185,6 +208,20 @@ const CALCULATED: [string, Record<string, (theme: Theme) => unknown>, Mode[]?][]
   ['SettingsStatusMarker.tsx', { 'selected row': (theme) => statusWordSurfaces(theme)[2] }],
   ['InstallPrompt.styles.ts', { ground: (theme) => installPromptStyles(theme).backgroundColor }],
 ];
+/** Grounds painted from a role's `light` or `dark`, which move on a filled surface only. */
+const STEPPED: typeof CALCULATED = [
+  ['Sheet.styles.ts', { gradient: (theme) => nested({ panel: panelSx({ ...SHEET, theme }) }, 'panel').background }],
+  ['chart-internals.ts', { gradient: (theme) => nested({ card: getVariantStyles(theme, { ...EFFECTS, variant: 'gradient', color: 'primary', disabled: false }) }, 'card').background }],
+  ['Carousel.styles.ts', { gradient: (theme) => containerStyles({ ...EFFECTS, theme, variant: 'gradient', color: 'primary', size: 'md', height: '1px', width: '1px' }).background }],
+];
+/** Every role as a filled surface hands it down: its `light` and `dark` moved, the typed ones kept as `declared`. */
+const onAFill = (theme: Theme): Theme => {
+  const roles = (['primary', 'error', 'warning', 'info', 'success'] as const).map((name) => {
+    const { main, contrastText, light, dark } = theme.palette[name];
+    return [name, calculatedRole(theme.palette[name], { main, contrastText, light: dark, dark: light })];
+  });
+  return { ...theme, palette: { ...theme.palette, ...Object.fromEntries(roles) } } as Theme;
+};
 /** An ink moves only when its ground nears it, so each mode has a brand whose move reaches every ink here. */
 const INK_BRAND = { light: '#6366F1', dark: '#A112A1' };
 const HELD: typeof CALCULATED = [
@@ -198,14 +235,17 @@ const HELD: typeof CALCULATED = [
 
 const expectTyped = (theme: Theme, parts: Record<string, (theme: Theme) => unknown>): void => {
   const read = (from: Theme) => Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, part(from)]));
-  const typed = read(restated(theme, ({ declared }) => declared.main));
-  const moved = read(restated(theme, ({ main }) => main));
+  const typed = read(restated(theme, ({ declared }) => declared));
+  const moved = read(restated(theme, (moved) => moved));
   expect(Object.keys(parts).filter((name) => typed[name] === moved[name])).toEqual([]);
   expect(read(theme)).toEqual(typed);
 };
 
 describe.each(CALCULATED)('%s', (_file, parts, modes = MODES) => {
   it.each(modes)('paints its grounds from the brand as typed, %s', (mode) => expectTyped(themeAt(mode), parts));
+});
+describe.each(STEPPED)('%s', (_file, parts) => {
+  it.each(MODES)('paints its grounds from the steps as typed on a filled surface, %s', (mode) => expectTyped(onAFill(themeAt(mode)), parts));
 });
 describe.each(HELD)('%s', (_file, parts) => {
   it.each(MODES)('holds its inks on the wash of the brand as typed, %s', (mode) => expectTyped(themeAt(mode, INK_BRAND[mode]), parts));

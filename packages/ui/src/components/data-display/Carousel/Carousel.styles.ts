@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { DEFAULT_FRAME_HEIGHT, FRAME_HEIGHTS } from './Carousel.metrics';
 import type { CarouselProps } from './Carousel.types';
+import { tintStep } from '../../../tokens/declared-role';
 import { accentFor, rem, sxRem } from '../../../tokens/scales';
 
 type Variant = NonNullable<CarouselProps['variant']>;
@@ -52,15 +53,15 @@ interface ContainerStyleInput {
   gradient: boolean;
 }
 
+/** The ground of the `glass` frame, and none for a variant that paints no paper of its own. */
+export const glassGround = (theme: Theme, variant: Variant, glass: boolean): string | null =>
+  variant === 'glass' ? alpha(theme.palette.background.paper, glass ? 0.1 : 0.9) : null;
+
 /**
  * Each variant's own additions to the shared frame. The old switch re-spread the
  * same base, glow and pulse objects in all six arms before adding these; only
  * these differ, so the shared prefix is applied once by `containerStyles`.
  */
-/** The ground of the `glass` frame, and none for a variant that paints no paper of its own. */
-export const glassGround = (theme: Theme, variant: Variant, glass: boolean): string | null =>
-  variant === 'glass' ? alpha(theme.palette.background.paper, glass ? 0.1 : 0.9) : null;
-
 const SURFACES: Record<Variant, (input: ContainerStyleInput) => CSSObject> = {
   glass: ({ theme, variant, color, glass }) => ({
     backgroundColor: glassGround(theme, variant, glass) ?? 'transparent',
@@ -70,7 +71,7 @@ const SURFACES: Record<Variant, (input: ContainerStyleInput) => CSSObject> = {
 
   gradient: ({ theme, color, gradient }) => ({
     background: gradient
-      ? `linear-gradient(135deg, ${alpha(accentFor(theme, color).light, 0.1)}, ${alpha(accentFor(theme, color).dark, 0.1)})`
+      ? `linear-gradient(135deg, ${alpha(tintStep(accentFor(theme, color), 'light'), 0.1)}, ${alpha(tintStep(accentFor(theme, color), 'dark'), 0.1)})`
       : 'transparent',
   }),
 

@@ -11,6 +11,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { alertPalette, semanticSurface } from '../../components/data-display/Alert/Alert.metrics';
 import { alertDialogLook } from '../../components/data-display/AlertDialog/AlertDialog.look.native';
+import { surfaceStyle } from '../../components/data-display/Chart/chart-look.native';
+import type { ChartProps } from '../../components/data-display/Chart/Chart.types.native';
 import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
 import { nativeBlockPaint } from '../../components/data-display/ScheduleGrid/block-paint.native';
 import { StatusMark } from '../../components/data-display/StatusMark/StatusMark.native';
@@ -18,8 +20,11 @@ import { chipStyle } from '../../components/data-display/Timeline/Timeline.style
 import { countBadgeStyle } from '../../components/feedback/SequenceResolver/SequenceResolver.look.native';
 import { badgeStyle } from '../../components/form/CodeEditor/CodeEditor.look.native';
 import { PhoneInput } from '../../components/form/PhoneInput/PhoneInput.native';
+import { MenuEntry, menuLook } from '../../components/navigation/DropdownMenu/MenuPaper.native';
 import { PT_BR_PHONE_INPUT_COPY } from '../../pt-BR';
 import { UiProvider } from '../../provider/UiProvider.native';
+import { useUiTheme } from '../../provider/use-ui-theme.native';
+import { calculatedRole } from '../declared-role';
 import { createUiTheme, type UiTheme } from '../theme';
 
 const MODES = ['light', 'dark'] as const;
@@ -28,11 +33,12 @@ const ROLES = ['primary', 'danger', 'warning', 'info', 'success'] as const;
 const MID = { primary: '#0E9F6E', danger: '#E5484D', warning: '#D97706', info: '#3B82F6', success: '#16A34A' };
 const themeAt = (mode: (typeof MODES)[number]): UiTheme => createUiTheme({ mode, contrast: { text: 7 }, palette: MID });
 
-/** `theme` with the `main` of each of its roles as typed or as calculated, and nothing left of how it was calculated. */
+/** `theme` with the shades of each of its roles as typed or as calculated, and nothing left of how it was calculated. */
 const restated = (theme: UiTheme, as: 'typed' | 'calculated'): UiTheme => {
   const roles = ROLES.map((name) => {
     const { declared, ...role } = theme.palette[name];
-    return [name, { ...role, main: as === 'typed' ? (declared?.main ?? role.main) : role.main }];
+    const { main, light, dark } = { ...role, ...(as === 'typed' ? declared : {}) };
+    return [name, { ...role, main, light, dark }];
   });
   return { ...theme, palette: { ...theme.palette, ...Object.fromEntries(roles) } };
 };
@@ -52,9 +58,23 @@ const LOOKS: [string, Record<string, Read>][] = [
   ['CodeEditor.look.native.ts', { badge: (theme) => badgeStyle(theme).backgroundColor }],
 ];
 
-describe.each(LOOKS)('%s', (_file, parts) => {
+/** Grounds painted from a role's `light` or `dark`, which move on a filled surface only. */
+const STEPPED: typeof LOOKS = [
+  ['chart-look.native.ts', { gradient: (theme) => surfaceStyle(theme, { variant: 'gradient', gradient: true, data: [], type: 'line' } as ChartProps).backgroundColor }],
+];
+/** Every role as a filled surface hands it down: its `light` and `dark` moved, the typed ones kept as `declared`. */
+const onAFill = (theme: UiTheme): UiTheme => {
+  const roles = (['primary', 'danger', 'warning', 'info', 'success'] as const).map((name) => {
+    const { main, contrastText, light, dark } = theme.palette[name];
+    return [name, calculatedRole(theme.palette[name], { main, contrastText, light: dark, dark: light })];
+  });
+  return { ...theme, palette: { ...theme.palette, ...Object.fromEntries(roles) } } as UiTheme;
+};
+
+const ROWS = [...LOOKS.map(([file, parts]) => [file, parts, themeAt] as const), ...STEPPED.map(([file, parts]) => [file, parts, (mode: (typeof MODES)[number]) => onAFill(themeAt(mode))] as const)];
+describe.each(ROWS)('%s', (_file, parts, themeIn) => {
   it.each(MODES)('paints its grounds from the brand as typed, %s', (mode) => {
-    const theme = themeAt(mode);
+    const theme = themeIn(mode);
     const read = (from: UiTheme) => Object.fromEntries(Object.entries(parts).map(([name, part]) => [name, part(from)]));
     const typed = read(restated(theme, 'typed'));
     const moved = read(restated(theme, 'calculated'));
@@ -69,8 +89,13 @@ const press = async (testId: string): Promise<void> => {
   fireEvent.mouseDown(screen.getByTestId(testId));
   await waitFor(() => expect(ground(testId)).not.toBe(rest));
 };
+const SelectedRow = (): ReactElement => {
+  const theme = useUiTheme();
+  return <MenuEntry item={{ id: 'a', label: 'a', selected: true, dataTestId: 'row' }} size="md" theme={theme} look={menuLook(theme)} ink={theme.palette.text.primary} onPick={() => undefined} />;
+};
 const RENDERED: [string, ReactElement, string, boolean][] = [
   ...(['success', 'warning', 'error', 'info'] as const).map((tone): [string, ReactElement, string, boolean] => [`StatusMark.native.tsx, ${tone}`, <StatusMark tone={tone} glyph="!" testID="mark" />, 'mark', false]),
+  ['MenuPaper.native.tsx, the selected row', <SelectedRow />, 'row', false],
   ['PhoneInput.country.native.tsx, pressed', <PhoneInput copy={PT_BR_PHONE_INPUT_COPY} />, 'country-selector', true],
 ];
 
