@@ -22,6 +22,7 @@
  * server's note applies unchanged and is the whole argument: a CPF is eleven
  * digits, and so are plenty of ids worth keeping.
  */
+import { bareAddress } from "./bare-address";
 
 /**
  * Field names never sent, whatever produced them.
@@ -91,21 +92,24 @@ export function scrub(value: unknown, depth = 0, seen = new WeakSet<object>()): 
 }
 
 /**
- * Drop the query string and fragment from a URL, keeping the path.
+ * Drop the query string, the fragment and the credentials from a URL, keeping
+ * the path.
  *
  * The path is what makes an event triageable ("every /checkout crashed"); the
  * query string is where a session token, an e-mail in a `?next=` and a
  * one-time code end up. Keeping the path and discarding the rest is the split
  * that preserves the signal and none of the exposure.
  *
+ * Read by `./bare-address` and not by the runtime's `URL`: React Native's own
+ * class leaves a query or a password in what it calls the origin and the path.
+ *
  * Relative URLs and outright junk are handled by the `catch`: a breadcrumb is
  * never worth throwing over.
  */
 export function scrubUrl(url: string): string {
   try {
-    const parsed = new URL(url, "http://localhost");
-    const origin = url.startsWith("http") ? parsed.origin : "";
-    return `${origin}${parsed.pathname}`;
+    const { origin, path } = bareAddress(url);
+    return url.startsWith("http") ? `${origin}${path}` : path;
   } catch {
     return "[unparseable-url]";
   }
