@@ -5,7 +5,7 @@ import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';
-import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver, type TypedRole } from './pair';
+import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver, stopsOver, type TypedRole } from './pair';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
 /**
@@ -166,9 +166,15 @@ export const discOnFill = (theme: SolidTheme, disc: { ground: string; ink: strin
 /**
  * {@link heldStops} on this theme's grounds, each stop as it shows on the `paper`, as {@link solidRole} paints a solid:
  * left see-through, a brand at 0.4 had no shade that held an ink over anything, and a checked track came out white on white.
+ * On a surface filled with a role no stop sinks under `typed`, the stops as the theme typed them ({@link stopsOver}).
  */
-export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: string, ends = themeEnds(theme)): HeldStops =>
-  heldStops(stops.map((stop) => inkOn(stop, theme.palette.background.paper)), ink, pageGrounds(theme), resolveContrast(theme.contrast), ends);
+export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: string, ends = themeEnds(theme), typed = stops): HeldStops => {
+  const shown = (each: readonly string[]): string[] => each.map((stop) => inkOn(stop, theme.palette.background.paper));
+  const ratios = resolveContrast(theme.contrast);
+  const held = heldStops(shown(stops), ink, pageGrounds(theme), ratios, ends);
+  const moved = theme.heldOn ? undefined : surfaceAround(theme);
+  return moved ? stopsOver(shown(typed), ink, held, moved, ratios, ends) : held;
+};
 
 /** `from`, then its steps to each of `to`, the nearest first. */
 const stepsOf = (from: string, to: readonly string[]): string[] => [from, ...Array.from({ length: 25 }, (_, i) => to.map((end) => blend(from, end, (i + 1) / 25))).flat()];

@@ -4,11 +4,10 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { oppositeAbsolute } from './Button.ripple';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { holdContrast, inkOn, pageGrounds, worstRatio } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/declared-role';
+import { holdContrast, inkOn, worstRatio } from '../../../tokens/hold-contrast';
+import { tintOf, tintStep } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
-import { heldStops } from '../../../tokens/pair';
-import { solidRole } from '../../../tokens/palette-role';
+import { solidRole, stopsOf } from '../../../tokens/palette-role';
 import { accentFor } from '../../../tokens/scales';
 import { COLOR_VALUES, type ColorValue } from '../../../tokens/vocabulary';
 import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from '../../data-display/Chip/Chip.metrics';
@@ -132,10 +131,11 @@ interface FilledGround {
  * held together.
  */
 export const filledGround = (theme: Theme, color: ColorValue, within: string, gradient?: 'main' | 'light'): FilledGround => {
-  const { main, light, hover: end, contrastText } = solidRole(theme, accentFor(theme, color));
+  const role = accentFor(theme, color);
+  const { main, light, hover: end, contrastText } = solidRole(theme, role);
   const ends =
     gradient === 'light'
-      ? heldStops([light, end], contrastText, pageGrounds(theme), themeContrast(theme), absoluteInk(theme))
+      ? stopsOf(theme, [light, end], contrastText, absoluteInk(theme), [tintStep(role, 'light'), tintStep(role, 'dark')])
       : { ink: contrastText, fills: [main, end] };
   const [ink, [from = main, hover = end]] = [ends.ink, ends.fills];
   return { from, hover, ink, inks: { color: ink, ...pageInksOn(theme, { within, fills: gradient ? [from, hover] : [from], ink, hover }) } };

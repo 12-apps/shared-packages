@@ -3,11 +3,10 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import { holdContrast } from './Button.hover';
 import { BUTTON_WASH_ALPHA } from './Button.metrics';
 import { alpha, blend } from '../../../tokens/color';
-import { inkOn, pageGrounds, type Wash, washAway } from '../../../tokens/hold-contrast';
-import { declaredPair, tintOf } from '../../../tokens/declared-role';
+import { pageGrounds, type Wash, washAway } from '../../../tokens/hold-contrast';
+import { declaredPair, tintOf, tintStep } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { heldStops } from '../../../tokens/pair';
-import { solidRole } from '../../../tokens/palette-role';
+import { solidRole, stopsOf } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -44,8 +43,8 @@ export const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme):
 
 /** As the web's `gradientPair` (FUT-7096): one ink over both stops, each stop held under it. */
 export function gradientPaint(stops: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
-  const shown = stops.map((stop) => inkOn(stop, theme.palette.background.paper));
-  const { ink, fills } = heldStops(shown, declaredPair(palette).contrastText || ABSOLUTE_INK.white, pageGrounds(theme), theme.contrast);
+  const typed = stops.map((stop) => (stop === palette.light ? tintStep(palette, 'light') : stop === palette.dark ? tintStep(palette, 'dark') : stop));
+  const { ink, fills } = stopsOf(theme, stops, declaredPair(palette).contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, typed);
   return {
     container: { backgroundColor: fills[0] },
     pressed: { backgroundColor: fills[1] },

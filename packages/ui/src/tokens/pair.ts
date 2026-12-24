@@ -269,3 +269,21 @@ export const solidOver = (role: TypedRole, held: HeldSolid, moved: MovedGrounds,
     const [rest, hover] = near?.shades ?? [];
     return near && rest && hover ? { main: rest.color, contrastText: near.ink, hover: hover.color } : held;
   });
+
+/**
+ * {@link solidOver} for the stops of a gradient: `held`, the page's answer for `typed`, unless one of its stops sinks into
+ * the surface it lies on under the typed one. Then one ink again, over the nearest shade of each stop that does not.
+ */
+export const stopsOver = (typed: readonly string[], incumbent: string, held: HeldStops, moved: MovedGrounds, ratios: PairContrast, ends?: Ends): HeldStops =>
+  remembered(['stops over', typed, incumbent, held, moved.grounds, moved.typedOn, ratios, ends], () => {
+    if (![...typed, ...held.fills, ...moved.grounds, ...moved.typedOn].every(isReadable)) return held;
+    const sinks = typed.map((stop) => sinksUnder(stop, moved, ratios.nonText));
+    if (!held.fills.some((fill, i) => sinks[i]?.(fill))) return held;
+    const ladders = typed.map((stop, i) => shadesOf(stop, WALKS[1], moved.grounds).filter(({ color }) => !sinks[i]?.(color)));
+    const choices = inksFrom(incumbent, ends).flatMap((ink) => {
+      const shades = ladders.map((ladder) => ladder.find((shade) => readsAt(ink, shade, ratios.text)));
+      return shades.every((shade) => shade !== undefined) ? [{ ink, shades }] : [];
+    });
+    const near = nearestOf(choices);
+    return near ? { ink: near.ink, fills: near.shades.map(({ color }) => color) } : held;
+  });

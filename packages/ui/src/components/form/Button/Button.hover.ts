@@ -52,17 +52,23 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
  * primary read 4.32:1. With a white label near AA every factor but 1 loses
  * contrast, so when no rung holds the filter is 1: the held stops hold there
  * by construction. A rung that leaves a stop under `nonText` on one of the `grounds` is
- * skipped. Only a pair that fails even at 1 gets the best rung seen.
+ * skipped, and so is one that sinks a stop into the surface `around` further than it stands at rest. Only a pair that fails even at 1 gets the best rung seen.
  */
 export function gradientHoverBrightness(
   ink: string,
   stops: readonly string[],
   { text, nonText }: PairContrast,
   grounds: readonly string[],
+  around: readonly string[] = [],
 ): number {
   let best = 1;
   let bestRatio = -1;
-  const stands = (factor: number): boolean => stops.every((stop) => worstRatio(recomposeColor({ type: 'rgb', values: litOver(stop, factor, [0, 0, 0]) }), grounds, nonText) >= nonText);
+  const stands = (factor: number): boolean =>
+    stops.every((stop) => {
+      const lit = recomposeColor({ type: 'rgb', values: litOver(stop, factor, [0, 0, 0]) });
+      const rises = (ground: string): boolean => worstRatio(lit, [ground], nonText) >= Math.min(nonText, worstRatio(stop, [ground], nonText));
+      return worstRatio(lit, grounds, nonText) >= nonText && around.every(rises);
+    });
   try {
     for (const factor of [...BRIGHTNESS_LADDER.filter(stands), 1]) {
       const ratio = worstUnderFilter(ink, stops, stops, factor);

@@ -12,11 +12,11 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
 import { inkOn, pageGrounds, type Wash, washAway } from '../../../tokens/hold-contrast';
-import { type DeclaredRole, declaredPair, tintOf } from '../../../tokens/declared-role';
+import { type DeclaredRole, declaredPair, tintOf, tintStep } from '../../../tokens/declared-role';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
-import { onSurface, pageAround } from '../../../tokens/page-around';
-import { heldStops, type HeldStops } from '../../../tokens/pair';
-import { solidRole } from '../../../tokens/palette-role';
+import { onSurface, pageAround, surfaceAround } from '../../../tokens/page-around';
+import type { HeldStops } from '../../../tokens/pair';
+import { solidRole, stopsOf } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import type { Ground } from '../../../tokens/surface-theme';
 import { surfaces } from '../../../tokens/surfaces';
@@ -39,6 +39,10 @@ const GRADIENT_PAIRS: Record<string, (theme: Theme) => [string, string]> = {
   warning: (theme) => [theme.palette.warning.light, theme.palette.warning.dark],
   danger: (theme) => [theme.palette.error.light, theme.palette.error.dark],
 };
+
+/** The two stops as the theme typed them, by the same pairs. */
+const typedStops = (color: string, palette: ColorPalette): string[] | undefined =>
+  ['primary', 'secondary'].includes(color) ? undefined : [GRADIENT_PAIRS[color] ? tintStep(palette, 'light') : tintOf(palette), tintStep(palette, 'dark')];
 
 /** Each stop as typed and as it shows on the paper, as {@link solidRole} paints a solid. */
 const gradientStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
@@ -63,7 +67,7 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): stri
  * could still miss `text` on one of them (white on the default primary-to-secondary pair read 4.47 and 4.23:1).
  */
 const gradientPair = (theme: Theme, color: string, palette: ColorPalette): HeldStops =>
-  heldStops(gradientStops(theme, color, palette), declaredPair(palette).contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
+  stopsOf(theme, gradientStops(theme, color, palette), declaredPair(palette).contrastText || absoluteInk(theme).white, absoluteInk(theme), typedStops(color, palette));
 
 const gradientFor = ([from, to]: readonly string[]): string => `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
 
@@ -249,7 +253,7 @@ const VARIANT_STYLES: Record<
     '&.Mui-disabled:not([aria-busy])': { background: gradientFor(gradientStops(theme, color, palette)) },
     '&.Mui-disabled[aria-busy]': { color: gradientPair(theme, color, palette).ink },
     '&:hover': {
-      filter: `brightness(${gradientHoverBrightness(gradientPair(theme, color, palette).ink, gradientPair(theme, color, palette).fills, themeContrast(theme), pageGrounds(theme))})`,
+      filter: `brightness(${gradientHoverBrightness(gradientPair(theme, color, palette).ink, gradientPair(theme, color, palette).fills, themeContrast(theme), pageGrounds(theme), surfaceAround(theme)?.grounds)})`,
       transform: `translateY(${rem(theme, -2)})`,
       boxShadow: theme.shadows[12],
     },
