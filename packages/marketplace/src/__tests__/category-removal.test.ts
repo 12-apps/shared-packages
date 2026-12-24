@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
 import { storeWith, type Store } from "./category-removal-fixture";
 import { TENANT } from "./harness";
 
@@ -88,6 +89,18 @@ describe("a category that leaves the store's menu", () => {
 
     expect(store.calls.slice(1)).toEqual(["UNAVAILABLE cat-1", "AVAILABLE cat-1"]);
     expect(await store.view()).toMatchObject({ keptCode: "ITEMS_ON_SALE", hiddenAt: null });
+  });
+
+  it("is not deleted by a pass that comes too soon after the hide, however empty the list", async () => {
+    const store = await storeWith();
+    await store.archive();
+    const [job] = store.h.enqueued.slice(-1);
+    await store.settle(() => store.calls.includes("UNAVAILABLE cat-1"));
+
+    const early = await store.h.engine.runCategoryRemoval(job?.payload as unknown as CategoryRemovalJobPayload, { attempt: 1, maxAttempts: 3 });
+
+    expect(early).toMatchObject({ kind: "waiting" });
+    expect(store.calls).not.toContain("delete cat-1");
   });
 });
 
