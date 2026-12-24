@@ -1,13 +1,28 @@
+import type { MarketplaceHttpResponse } from "../core/adapter";
 import type { CategoryCallContext, CategoryUpdateResult } from "../core/category-sync-port";
 import { categoriesPath } from "./catalogs";
 import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
 import { catalogOf, categoryIdsIn } from "./catalogue-category";
 
 /**
+ * Whether a category list proves that iFood no longer has the category: a full
+ * answer without its id, so exactly 200 (a 206 is part of a list) and an id on
+ * every row. An empty list is one: a store whose only category was deleted has
+ * no other to show.
+ */
+function provesGone(listed: MarketplaceHttpResponse, externalId: string): boolean {
+  const rows = listed.status === 200 ? parse(listed.body) : null;
+  if (!Array.isArray(rows)) return false;
+  const read = rows.every((row: unknown) => typeof (row as { id?: unknown } | null)?.id === "string");
+  return read && !categoryIdsIn(listed.body).has(externalId);
+}
+
+/**
  * What a refused update means. iFood's refusal does not say reliably that the
  * category is unknown (`categoryWentStale`), so its list does: an id that is
- * not in it is `gone`. A list that says nothing (refused itself, or not a
- * list) leaves the refusal as it was; one not answered is a retry.
+ * not in it is `gone` ({@link provesGone}). A list that proves nothing (refused
+ * itself, in part, or not understood) leaves the refusal as it was; one not
+ * answered is a retry.
  */
 export async function refusalOf(ctx: CategoryCallContext, catalogId: string, externalId: string, refused: Failure): Promise<CategoryUpdateResult> {
   const listed = await call(ctx, "GET", categoriesPath(catalogId));
@@ -16,7 +31,7 @@ export async function refusalOf(ctx: CategoryCallContext, catalogId: string, ext
     const failure = failureOf(listed);
     return failure.kind === "retry" ? failure : refused;
   }
-  return Array.isArray(parse(listed.body)) && !categoryIdsIn(listed.body).has(externalId) ? { kind: "gone" } : refused;
+  return provesGone(listed, externalId) ? { kind: "gone" } : refused;
 }
 
 /**

@@ -260,6 +260,41 @@ describe("iFood says no, or nothing", () => {
     expect(await store.view()).toMatchObject({ state: "FAILED", failureCode: "REFUSED", failureDetail: expect.stringContaining("not now") as string });
   });
 
+  it.each([
+    ["a part of the list", 206, "[]"],
+    ["a list with a row it cannot read", 200, '[{"id":"cat-Outros"},{"name":"Burgers"}]'],
+  ])("a refused delete is not a category gone on %s, and a restore creates no second one", async (_case, status, body) => {
+    const shop = await storeWith();
+    shop.hook.answer = (request) => {
+      if (request.method === "DELETE") return { status: 400, body: JSON.stringify({ message: "not now" }) };
+      return isSent(shop, DELETE)() && request.method === "GET" && request.url.endsWith("/categories") ? { status, body } : null;
+    };
+    await shop.archive();
+    await shop.settle();
+    expect(await shop.view()).toMatchObject({ state: "FAILED", failureCode: "REFUSED", removedAt: null });
+
+    await shop.restore();
+    await shop.settle();
+    expect(shop.menu()).toEqual({ Outros: [], Burgers: ["AVAILABLE"] });
+    expect(shop.rows.find(({ hostCategoryId }) => hostCategoryId === "hc-1")?.externalId).toBe("cat-1");
+    expect(shop.held.filter(({ name }) => name === "Burgers")).toHaveLength(1);
+  });
+
+  it("a refused delete is a category gone when the full list has no such id, and a restore creates it again", async () => {
+    const store = await storeWith();
+    store.hook.answer = (request) => {
+      if (request.method === "DELETE") store.held.splice(0, 1);
+      return on("DELETE", "/categories/cat-1", 400)(request);
+    };
+    await store.archive();
+    await store.settle();
+    expect(await store.view()).toMatchObject({ ...deleted, failureCode: null });
+
+    await store.restore();
+    await store.settle();
+    expect(store.rows.find(({ hostCategoryId }) => hostCategoryId === "hc-1")?.externalId).toBe("cat-Burgers-new");
+  });
+
   it("sends no delete for a category that the last reading finds gone", async () => {
     const store = await storeWith();
     await store.archive();
