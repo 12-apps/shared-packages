@@ -52,5 +52,6 @@ export function optionStyle(theme: UiTheme, state: { washed: boolean; chosen: bo
 }
 
 export function messageTextStyle(theme: UiTheme): TextStyle {
-  return { ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.secondary, flexShrink: 1 };
+  // In a browser a flex item is never narrower than its longest word, unless it is told so.
+  return { ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.secondary, flexShrink: 1, minWidth: 0 };
 }

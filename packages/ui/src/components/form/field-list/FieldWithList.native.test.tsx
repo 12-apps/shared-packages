@@ -236,6 +236,11 @@ describe('rows', () => {
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(within(screen.getByRole('listbox')).getByText('Carregando...')).toBeInTheDocument();
   });
+
+  it('lets a message of one long word break inside the list', () => {
+    draw(<Subject rows={[]} message={{ text: 'x'.repeat(60) }} />);
+    expect(screen.getByText('x'.repeat(60)).style).toMatchObject({ flexShrink: '1', minWidth: '0px' });
+  });
 });
 
 describe('ways out', () => {
