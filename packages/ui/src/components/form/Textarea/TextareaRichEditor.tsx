@@ -12,12 +12,14 @@ import Box from '@mui/material/Box/index.js';
 import Divider from '@mui/material/Divider/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import { alpha, styled, type Theme } from '@mui/material/styles/index.js';
-import React, { useEffect, useRef, useState } from 'react';
+import { alpha, styled, useTheme, type Theme } from '@mui/material/styles/index.js';
+import React from 'react';
 
+import { useRichEditorState } from './TextareaRichEditor.state';
 import { floatAnimation, getColorFromTheme } from './Textarea.styles';
 import type { RichEditorToolbarCopy } from '../../../copy';
 import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../en-US.form';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -147,77 +149,6 @@ const ContentEditableDiv = styled('div')<{
       color: theme.palette.text.secondary,
       opacity: 0.6 } };
 });
-
-// Rich text formatting functions
-const formatText = (command: string, value?: string) => {
-  document.execCommand(command, false, value);
-};
-
-// Editable state: what is typed, how long it is, and which formats apply at the
-// caret. Kept apart from the markup below.
-const useRichEditorState = ({
-  value,
-  onChange }: {
-  value?: string;
-  onChange?: (html: string) => void;
-}) => {
-  const [focused, setFocused] = useState(false);
-  const [characterCount, setCharacterCount] = useState(0);
-  const [activeFormats, setActiveFormats] = useState({
-    bold: false,
-    italic: false,
-    underline: false,
-    list: false,
-    orderedList: false,
-    quote: false,
-    code: false });
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (contentRef.current && value !== undefined) {
-      if (contentRef.current.innerHTML !== value) {
-        contentRef.current.innerHTML = value;
-      }
-      setCharacterCount(contentRef.current.innerText.length);
-    }
-  }, [value]);
-
-  const handleInput = () => {
-    if (contentRef.current) {
-      const html = contentRef.current.innerHTML;
-      onChange?.(html);
-      setCharacterCount(contentRef.current.innerText.length);
-      updateActiveFormats();
-    }
-  };
-
-  const updateActiveFormats = () => {
-    setActiveFormats({
-      bold: document.queryCommandState('bold'),
-      italic: document.queryCommandState('italic'),
-      underline: document.queryCommandState('underline'),
-      list: document.queryCommandState('insertUnorderedList'),
-      orderedList: document.queryCommandState('insertOrderedList'),
-      quote: false,
-      code: false });
-  };
-
-  const handleFormat = (command: string, value?: string) => {
-    formatText(command, value);
-    updateActiveFormats();
-    contentRef.current?.focus();
-  };
-
-  return {
-    focused,
-    setFocused,
-    characterCount,
-    activeFormats,
-    contentRef,
-    handleInput,
-    handleFormat,
-    updateActiveFormats };
-};
 
 const InlineFormatButtons: React.FC<{
   copy: RichEditorToolbarCopy;
@@ -366,35 +297,43 @@ export const TextareaRichEditor: React.FC<{
     handleInput,
     handleFormat,
     updateActiveFormats } = useRichEditorState({ value, onChange });
+  const { background } = useTheme().palette;
 
+  // The toolbar, the text and the counter stand on the paper the editor paints, or on its glass over what is behind.
+  // Never `undefined`: a field that turns to glass keeps its element, and with it the caret.
   return (
-    <Box sx={{ position: 'relative' }}>
-      <EditorToolbar copy={copy} glass={glass} activeFormats={activeFormats} onCommand={handleFormat} />
+    <OnPageTheme paper={!glass} fill={glass ? alpha(background.paper, 0.1) : null}>
+      <Box sx={{ position: 'relative' }}>
+        <EditorToolbar copy={copy} glass={glass} activeFormats={activeFormats} onCommand={handleFormat} />
 
-      <ContentEditableDiv
-        ref={contentRef}
-        contentEditable
-        data-placeholder={placeholder}
-        error={error}
-        focused={focused}
-        glass={glass}
-        customColor={color}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onInput={handleInput}
-        onKeyUp={updateActiveFormats}
-        onMouseUp={updateActiveFormats}
-        role="textbox"
-        aria-multiline="true"
-        aria-label={placeholder || (copy.editorLabel ?? EN_US_RICH_EDITOR_TOOLBAR_COPY.editorLabel)}
-      />
+        <ContentEditableDiv
+          ref={contentRef}
+          contentEditable
+          data-placeholder={placeholder}
+          error={error}
+          focused={focused}
+          glass={glass}
+          customColor={color}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onInput={handleInput}
+          onKeyUp={updateActiveFormats}
+          onMouseUp={updateActiveFormats}
+          role="textbox"
+          aria-multiline="true"
+          aria-label={placeholder || (copy.editorLabel ?? EN_US_RICH_EDITOR_TOOLBAR_COPY.editorLabel)}
+        />
 
-      {characterLimit && (
-        <CharacterCount limit={characterLimit} count={characterCount}>
-          {characterCount}
-          {characterLimit ? `/${characterLimit}` : ''}
-        </CharacterCount>
-      )}
-    </Box>
+        {characterLimit && (
+          // The counter's plate is the paper on a glass editor too.
+          <OnPageTheme>
+            <CharacterCount limit={characterLimit} count={characterCount}>
+              {characterCount}
+              {characterLimit ? `/${characterLimit}` : ''}
+            </CharacterCount>
+          </OnPageTheme>
+        )}
+      </Box>
+    </OnPageTheme>
   );
 };
