@@ -200,6 +200,7 @@ reusable across repositories, exposing standardized surfaces. A host repo only
 | `roleGrantCheck` | no | every grant governance allows is written | your own condition on a grant, decided in its transaction (see rule 11) |
 | `invites` | no | — | the optional port (see rule 5) |
 | `scopeParent` / `warmScope` | no | flat scopes | `org:` chains (see rule 9) |
+| `scopeIsRoot` | with a `rootGrantOnly` permission and a `scopeParent` | only the global scope confers a root-only id | true only for a scope you KNOW has no parent (a fresh cache entry with no parent), never for an edge you have not read |
 | `ownership` | no | none | entity-gate owner map for INSTANCE permissions |
 | `expandAssignments` | no | identity | e.g. the origin host's sector → mesas expansion |
 | `grants` | no | every decision reads the database | a host-kept copy of each subject's grants; pass `createEffectiveGrantsStore(...)` — see "Effective grants" below |

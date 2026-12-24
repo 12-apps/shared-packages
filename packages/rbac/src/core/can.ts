@@ -47,6 +47,14 @@ export interface CanContext {
    */
   rootGrantOnly?: (permission: string) => boolean;
   /**
+   * Is this scope KNOWN to have no parent? Only a `true` here makes a grant
+   * confer a {@link rootGrantOnly} permission. `scopeParent` answering `null`
+   * is not proof: a host answers `null` for an edge it has not read (cold or
+   * expired) too, and that grant must not count as a root one. With a
+   * `scopeParent` and no `scopeIsRoot`, only the global scope confers.
+   */
+  scopeIsRoot?: (scope: Scope) => boolean;
+  /**
    * Host-populated attribute bag for ABAC caveats. Defaults to `{}`. A caveat
    * that needs data absent here must deny (never silent-allow).
    */
@@ -77,12 +85,14 @@ function assignmentInScope(
 }
 
 /**
- * Does this assignment confer root-only permissions? Only from a scope with
- * no parent: the global scope, a network root, a standalone tenant.
+ * Does this assignment confer root-only permissions? Only from a scope known
+ * to have no parent: the global scope, a network root, a standalone tenant.
+ * Unknown is not a root (deny-safe): a flat scope model has only roots, and a
+ * host with a parent walk says which scopes are roots through `scopeIsRoot`.
  */
 function confersRootOnly(assignment: RoleAssignment, ctx: CanContext): boolean {
-  if (assignment.scope === ctx.globalScope) return true;
-  return !ctx.scopeParent || ctx.scopeParent(assignment.scope) === null;
+  if (assignment.scope === ctx.globalScope || !ctx.scopeParent) return true;
+  return ctx.scopeIsRoot?.(assignment.scope) === true;
 }
 
 /** Is `permission` withheld from this assignment because it sits below the root? */

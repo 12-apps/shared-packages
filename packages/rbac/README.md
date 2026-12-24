@@ -283,9 +283,16 @@ grant at a scope with NO parent confers: a network's root, a standalone tenant,
 or the global scope. Below the root it is left out of every grant, the wildcard
 `'*'` and the root's role row reused at a group included, so a store owner
 inside a network does not hold it while a standalone store's owner still does.
-It is decided at check time from `scopeParent` (no extra read, and moving a
-store in the tree rewrites nothing); `composed.rootGrantOnlyPermissions` lists
-the marked ids.
+It is decided at check time (no extra read, and moving a store in the tree
+rewrites nothing) by `scopeIsRoot`, which the host answers true only for a
+scope it KNOWS has no parent: a cold or expired edge makes `scopeParent` answer
+null too, so null is never taken for a root. A host with a `scopeParent` and no
+`scopeIsRoot` gets the id only from the global scope (deny-safe); a host with no
+`scopeParent` (a flat tenant model) treats every scope as a root. Giving a role
+below the root drops the marked ids from it before the escalation check, so a
+group admin can give the root's ADMIN row at its group, and the impersonation
+ceiling's `rootGrantOnly` + `scopeIsRoot` keep them out of a below-root
+preview. `composed.rootGrantOnlyPermissions` lists the marked ids.
 
 **Collisions are loud.** Two sources contributing the same id throw an
 `RbacCatalogError` (`PERMISSION_COLLISION`) naming both, in either order. There

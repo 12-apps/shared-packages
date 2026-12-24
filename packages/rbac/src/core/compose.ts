@@ -340,6 +340,7 @@ function composeUntyped(
           roles: policy.roles,
           ownerRoles: policy.ownerRoles,
           ownerPermissions,
+          rootGrantOnlyPermissions,
           leafOnlyRoles: policy.leafOnlyRoles,
           sodPairs,
         },
