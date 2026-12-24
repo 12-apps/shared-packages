@@ -6,6 +6,7 @@ import { popoverPaper, spillsOver } from './Popover.look.native';
 import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types.native';
 import { Backdrop, KEEPS_ITS_CLICK } from '../../../platform/backdrop.native';
+import { isInView, partInView } from '../../../platform/box-in-view.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
@@ -75,18 +76,40 @@ function ModalPopover(props: PartProps): React.JSX.Element {
   );
 }
 
-/** Tells when the anchor moved, for a notice that is not drawn beside it: no scroll carries the two together. */
-function AnchorWatch({ anchorEl, onMove }: Pick<PopoverProps, 'anchorEl'> & { onMove: () => void }): null {
-  const box = useFollowedBoxes({
+interface AnchorWatchProps extends Pick<PopoverProps, 'anchorEl'> {
+  /** Where the notice is drawn. */
+  layer: React.RefObject<View | null>;
+  onMove: () => void;
+  onSeen: (seen: boolean) => void;
+}
+
+/**
+ * For a notice that is not drawn beside its anchor, where no scroll carries the
+ * two together and none cuts it: tells when the anchor moved, and whether what
+ * scrolls the anchor leaves any of it in view.
+ */
+function AnchorWatch({ anchorEl, layer, onMove, onSeen }: AnchorWatchProps): null {
+  const window = useWindowDimensions();
+  const boxes = useFollowedBoxes({
     anchor: {
       get current() {
         return nodeOf(anchorEl);
       },
     },
+    part: {
+      get current() {
+        return layer.current && partInView(anchorEl, layer.current, window);
+      },
+    },
   });
+  const seen = boxes === null || isInView(boxes.anchor, boxes.part);
   React.useEffect(() => {
-    if (box !== null) onMove();
-  }, [box, onMove]);
+    if (boxes !== null) onMove();
+  }, [boxes, onMove]);
+  // Before the notice is drawn at its first place, which is measured after this.
+  React.useLayoutEffect(() => {
+    onSeen(seen);
+  }, [seen, onSeen]);
   return null;
 }
 
@@ -97,13 +120,21 @@ function windowBox(window: { width: number; height: number }, origin: { x: numbe
 }
 
 /**
+ * A `hosted` notice in the order of its host, where the lists, the tooltips and
+ * a caller's portals have none: under them all, whichever opened first. It is a
+ * part of the content, and what the host draws is over the content.
+ */
+const UNDER_THE_LAYERS = -1;
+
+/**
  * The notice: a layer the size of the window inside the view it is written in,
  * moved back to the window's corner by what the probe measures. It takes no
- * room, no touch and no focus.
+ * room, no touch and no focus. A `hosted` one is out of sight while its anchor is.
  */
 function Notice({ hosted = false, ...props }: PartProps & { hosted?: boolean }): React.JSX.Element | null {
   const { open, keepMounted = false } = props;
   const [, placeAgain] = React.useReducer((count: number) => count + 1, 0);
+  const [anchorSeen, setAnchorSeen] = React.useState(true);
   const theme = useUiTheme();
   const window = useWindowDimensions();
   const probe = React.useRef<View>(null);
@@ -116,14 +147,14 @@ function Notice({ hosted = false, ...props }: PartProps & { hosted?: boolean }):
       collapsable={false}
       aria-hidden
       testID={resolveTestId(props, POPOVER_TEST_ID)}
-      style={[styles.probe, { zIndex: theme.zIndex.tooltip, opacity: open && origin !== null ? 1 : 0 }]}
+      style={[styles.probe, { zIndex: hosted ? UNDER_THE_LAYERS : theme.zIndex.tooltip, opacity: open && origin !== null && anchorSeen ? 1 : 0 }]}
     >
       <View style={[styles.window, windowBox(window, origin)]}>
         <NoRefreshScope>
           <Paper {...props} panel={panel} />
         </NoRefreshScope>
       </View>
-      {hosted && open ? <AnchorWatch anchorEl={props.anchorEl} onMove={placeAgain} /> : null}
+      {hosted && open ? <AnchorWatch anchorEl={props.anchorEl} layer={probe} onMove={placeAgain} onSeen={setAnchorSeen} /> : null}
     </View>
   );
 }

@@ -7,6 +7,7 @@ import { Popover } from './Popover.native';
 import { Dialog, DialogActions, DialogContent } from '../../feedback/Dialog/index.native';
 import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/index.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
+import { Autocomplete } from '../../form/Autocomplete/Autocomplete.native';
 import { Button } from '../../form/Button/Button.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
@@ -71,7 +72,7 @@ function shownShare(element: HTMLElement): number {
 }
 
 /** The notice opens whole and beside its button, in the modal's own window. */
-const opensWhole: Story['play'] = async () => {
+const opensWhole = async (): Promise<void> => {
   const body = within(document.body);
   const add = await body.findByRole('button', { name: /Adicionar/ });
   await userEvent.click(add);
@@ -121,6 +122,97 @@ export const NoticeInStackedModal: Story = {
     </ModalStackProvider>
   ),
   play: opensWhole,
+};
+
+/** More on each side of the counter than the tallest window shows, so its modal's body scrolls it out of view both ways. */
+const LINES = 40;
+function LongForm(): React.JSX.Element {
+  const lines = (from: number) => Array.from({ length: LINES }, (_, index) => <Text key={index}>{`Observação ${from + index}`}</Text>);
+  return <Box gap={2}>{lines(1)}<Quantity />{lines(LINES + 1)}</Box>;
+}
+
+/** The notice leaves with its button, up and down, and comes back with it. */
+const leavesWithItsButton: Story['play'] = async () => {
+  await opensWhole();
+  const body = within(document.body);
+  const add = body.getByRole('button', { name: /Adicionar/ });
+  const opacity = (): string => getComputedStyle(body.getByTestId('popover-content')).opacity;
+  for (const away of [body.getByText(`Observação ${2 * LINES}`), body.getByText('Observação 1')]) {
+    away.scrollIntoView({ block: 'nearest' });
+    await waitFor(() => expect(opacity()).toBe('0'));
+    add.scrollIntoView({ block: 'center' });
+    await waitFor(() => expect(opacity()).toBe('1'));
+  }
+};
+
+export const NoticeInAScrolledDialog: Story = {
+  render: () => (
+    <Dialog open title="Editar item" onClose={noop} closeLabel="Fechar">
+      <DialogContent><LongForm /></DialogContent>
+      <DialogActions><Button>Salvar</Button></DialogActions>
+    </Dialog>
+  ),
+  play: leavesWithItsButton,
+};
+
+export const NoticeInAScrolledUsableModal: Story = {
+  render: () => (
+    <UsableModal open title="Editar item" onClose={noop} closeLabel="Fechar" backLabel="Voltar" footer={<Button>Salvar</Button>}>
+      <LongForm />
+    </UsableModal>
+  ),
+  play: leavesWithItsButton,
+};
+
+const PRODUCTS = ['Abacate', 'Abacaxi', 'Acerola', 'Banana', 'Batata', 'Caju'];
+
+/** A product to look for, right over a button whose notice is open: the list drops over the notice. */
+function ProductForm(): React.JSX.Element {
+  const [anchor, setAnchor] = React.useState<View | null>(null);
+  const [product, setProduct] = React.useState('');
+  return (
+    <Box gap={1}>
+      <Autocomplete
+        copy={{ loading: 'Buscando', noResults: 'Nenhum produto', placeholder: 'Digite um produto' }}
+        inputAriaLabel="Produto"
+        suggestions={PRODUCTS.map((label) => ({ id: label, label }))}
+        value={product}
+        onChange={setProduct}
+      />
+      <Box ref={setAnchor} align="start"><Button size="sm">Conferir estoque</Button></Box>
+      <Popover nonModal open anchorEl={anchor} anchorOrigin={UNDER} variant="bare" maxWidth={260} paperStyle={{ marginTop: 8 }}>
+        <Box bg="paper" bordered borderColor="warning" radius="lg" p={2}><Text>{LONG}</Text></Box>
+      </Popover>
+    </Box>
+  );
+}
+
+/** Every option of a list that opens over the notice can be read: none is behind it. */
+export const ListOverANotice: Story = {
+  render: () => (
+    <Dialog open title="Editar item" onClose={noop} closeLabel="Fechar">
+      <DialogContent><ProductForm /></DialogContent>
+      <DialogActions><Button>Salvar</Button></DialogActions>
+    </Dialog>
+  ),
+  play: async () => {
+    const body = within(document.body);
+    const paper = await body.findByTestId('popover-content-paper');
+    await waitFor(() => expect(getComputedStyle(body.getByTestId('popover-content')).opacity).toBe('1'));
+    await userEvent.type(await body.findByRole('combobox', { name: 'Produto' }), 'a');
+    const options = await body.findAllByRole('option');
+    await waitFor(() => {
+      // A press goes through the notice, so for this look it is made to stop one.
+      paper.style.pointerEvents = 'auto';
+      const covered = options.filter((option) => {
+        const { left, top, height } = option.getBoundingClientRect();
+        return paper.contains(document.elementFromPoint(left + 24, top + height / 2));
+      });
+      paper.style.pointerEvents = '';
+      expect(covered).toHaveLength(0);
+      expect(options.at(-1)?.getBoundingClientRect().bottom).toBeGreaterThan(paper.getBoundingClientRect().top);
+    });
+  },
 };
 
 /** A card that is itself pressed, with a popover written inside it. */
