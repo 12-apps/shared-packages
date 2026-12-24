@@ -5,13 +5,14 @@ import { Keyboard, ScrollView, Text, TextInput, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FormScopeProvider, useFormScope } from './form-scope.native';
-import { FieldScrollView, useRevealField, useScrollersAround } from './scroll-scope.native';
+import { FieldScrollView, ScrollScope, useRevealField, useScrollersAround } from './scroll-scope.native';
 import { AlertDialog } from '../components/data-display/AlertDialog/index.native';
 import { Popover } from '../components/data-display/Popover/index.native';
 import { Dialog, DialogContent } from '../components/feedback/Dialog/index.native';
 import { Modal } from '../components/feedback/Modal/index.native';
 import { StackedModal } from '../components/feedback/StackedModal/index.native';
 import { UsableModal } from '../components/feedback/UsableModal/index.native';
+import { ToastHost } from '../components/feedback/toast-host/ToastHost.native';
 import { AppFrame } from '../components/layout/AppFrame/index.native';
 import { Box } from '../components/layout/Box/index.native';
 import { Drawer, DrawerContent } from '../components/layout/Drawer/index.native';
@@ -22,7 +23,9 @@ import { SettingsPane } from '../components/layout/SettingsLayout/SettingsPane.n
 import { Sidebar, SidebarContent } from '../components/layout/Sidebar/index.native';
 import { TableFilter } from '../components/layout/TableFilter/index.native';
 import { AppHeader } from '../components/navigation/AppHeader/index.native';
+import { DropdownMenu } from '../components/navigation/DropdownMenu/index.native';
 import { FixedLayer } from '../components/utility/FixedLayer/index.native';
+import { Portal, PortalHost } from '../components/utility/Portal/index.native';
 import { TopLayer } from '../components/utility/TopLayer/index.native';
 import { PT_BR_TABLE_FILTER_COPY } from '../pt-BR';
 
@@ -145,6 +148,16 @@ describe('a scroller of the library', () => {
     expect(down.map((props) => props.keyboardShouldPersistTaps)).toEqual(down.map(() => 'handled'));
   });
 
+  it.each(Object.entries(SCROLLERS))('%s puts no scope between its scroll view and what that holds', async (_name, [ui]) => {
+    render(ui);
+    await screen.findByTestId('probe');
+    const held = scrollView.mock.calls.flatMap(([props]) => React.Children.toArray((props as React.PropsWithChildren).children));
+    expect(held.length).toBeGreaterThan(0);
+    // A scope round another `ScrollView` is where it belongs: `AlertDialog` has one scroller in the other.
+    const between = held.filter((child) => React.isValidElement(child) && child.type === ScrollScope && (child.props as { children: React.ReactElement }).children.type !== ScrollView);
+    expect(between).toHaveLength(0);
+  });
+
   it('is no scroller of a sideways area', () => {
     render(<ScrollArea regionLabel="Fotos" orientation="horizontal"><Probe /></ScrollArea>);
     expect(screen.getByTestId('around')).toHaveTextContent('0 fora');
@@ -161,6 +174,29 @@ describe('a scroller of the library', () => {
     } finally {
       Object.assign(Keyboard, { metrics: undefined });
     }
+  });
+});
+
+describe('a scroller that takes the props of a ScrollView', () => {
+  const rows = [<Text key="bar" testID="bar">Filtros</Text>, <Text key="list" testID="list">Pedidos</Text>];
+  const pinned = (id: string): boolean => {
+    for (let at: Element | null = screen.getByTestId(id); at; at = at.parentElement) if (getComputedStyle(at).position === 'sticky') return true;
+    return false;
+  };
+
+  it.each<[string, (sticky: number[]) => React.ReactElement]>([
+    ['FieldScrollView', (sticky) => <FieldScrollView stickyHeaderIndices={sticky}>{rows}</FieldScrollView>],
+    ['SidebarContent', (sticky) => <Sidebar><SidebarContent stickyHeaderIndices={sticky}>{rows}</SidebarContent></Sidebar>],
+  ])('%s pins the child stickyHeaderIndices names, and no other', (_name, draw) => {
+    const { rerender } = render(draw([0]));
+    expect([pinned('bar'), pinned('list')]).toEqual([true, false]);
+    rerender(draw([1]));
+    expect([pinned('bar'), pinned('list')]).toEqual([false, true]);
+  });
+
+  it('Screen holds its children as one, so stickyHeaderIndices pins them together', () => {
+    render(<Screen scrollViewProps={{ stickyHeaderIndices: [0] }}>{rows}</Screen>);
+    expect([pinned('bar'), pinned('list')]).toEqual([true, true]);
   });
 });
 
@@ -201,6 +237,10 @@ describe('an overlay written inside a form and a scroller', () => {
     StackedModal: [<StackedModal key="s" open onClose={nothing} navigationTitle="Editar" backLabel="Voltar" closeLabel="Fechar"><Probe /></StackedModal>, '1 fora'],
     'UsableModal as a sheet': [<UsableModal key="u" open onClose={nothing} layout="sheet" {...modalCopy}><Probe /></UsableModal>, '1 fora'],
     Popover: [<Popover key="p" open anchorEl={anchor as never}><Probe /></Popover>, '1 fora'],
+    'Popover nonModal': [<Popover key="pn" nonModal open anchorEl={anchor as never}><Probe /></Popover>, '0 fora'],
+    ToastHost: [<ToastHost key="th" position="top-right"><Probe /></ToastHost>, '0 fora'],
+    DropdownMenu: [<DropdownMenu key="dm" open items={[{ id: 'edit', label: 'Editar', icon: <Probe /> }]} trigger={<View {...anchor as object} />} />, '0 fora'],
+    'Portal under a PortalHost': [<PortalHost key="ph"><Portal><Probe /></Portal></PortalHost>, '0 fora'],
     Drawer: [<Drawer key="dr" open onClose={nothing}><Probe /></Drawer>, '1 fora'],
     TopLayer: [<TopLayer key="t" open onClose={nothing} label="Câmera"><Probe /></TopLayer>, '0 fora'],
     FixedLayer: [<FixedLayer key="f"><Probe /></FixedLayer>, '0 fora'],

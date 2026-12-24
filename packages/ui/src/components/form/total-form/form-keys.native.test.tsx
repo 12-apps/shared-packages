@@ -10,6 +10,7 @@ import { giveFocus, settle } from './__tests__/drive-form';
 import { layFieldsOut } from './__tests__/lay-fields-out';
 import { Fields, FormContainer, SelectField, SubmitButton, TextField, useFormHold } from './index.native';
 import type { TextFieldProps } from './index.native';
+import { Button } from '../Button/index.native';
 import { PT_BR_CEP_FIELD_COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 
@@ -155,6 +156,19 @@ describe('what "done" sends, as a browser does for Enter', () => {
     ['the form with one of two on', <React.Fragment key="s"><SubmitButton disabled>Salvar</SubmitButton><SubmitButton>Enviar</SubmitButton></React.Fragment>, 1],
   ])('%s', async (_what, submit, times) => {
     render(form(<TextField name="only" />, submit));
+    await enter('only');
+    expect(onSubmit).toHaveBeenCalledTimes(times);
+  });
+
+  const ON = <Button type="submit">Enviar</Button>;
+  it.each<[string, React.ReactNode, React.ReactNode, number]>([
+    ['nothing once its submit button is turned off', <SubmitButton key="s">Enviar</SubmitButton>, <SubmitButton key="s" disabled>Enviar</SubmitButton>, 0],
+    ['the form once its submit button is turned on', <SubmitButton key="s" disabled>Enviar</SubmitButton>, <SubmitButton key="s">Enviar</SubmitButton>, 1],
+    ['nothing once the button that was on is gone and one that is off is left', <>{ON}<SubmitButton disabled>Salvar</SubmitButton></>, <>{null}<SubmitButton disabled>Salvar</SubmitButton></>, 0],
+    ['the form once the button that was off is gone', <SubmitButton key="s" disabled>Enviar</SubmitButton>, null, 1],
+  ])('%s', async (_what, before, after, times) => {
+    const { rerender } = render(form(<TextField name="only" />, before));
+    rerender(form(<TextField name="only" />, after));
     await enter('only');
     expect(onSubmit).toHaveBeenCalledTimes(times);
   });
