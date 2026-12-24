@@ -19,7 +19,7 @@ export const heldEdge = (theme: Around, line: string): string | undefined => {
 };
 
 /** {@link heldEdge} for the hairline MUI gives an outlined Chip. */
-export const chipEdge = (theme: Around & { palette: { grey: Record<400 | 700, string> } }): string | undefined =>
+export const chipEdge = (theme: Around & { palette: { mode: string; grey: Record<400 | 700, string> } }): string | undefined =>
   heldEdge(theme, theme.palette.grey[theme.palette.mode === 'dark' ? 700 : 400]);
 
 /**
@@ -39,6 +39,9 @@ export const keptEdge = (theme: Around, line: string): string | undefined => {
   if (lightGets !== darkGets) return lightGets ? light : dark;
   return worstRatio(light, [line], 1) <= worstRatio(dark, [line], 1) ? light : dark;
 };
+
+/** {@link keptEdge} for the grey MUI gives a disabled Slider. */
+export const offEdge = (theme: Around & { palette: { grey: Record<400, string> } }): string | undefined => keptEdge(theme, theme.palette.grey[400]);
 
 /** {@link keptEdge}, and `line` itself on the page. */
 export const keptLine = (theme: Around, line: string): string => keptEdge(theme, line) ?? line;
