@@ -117,6 +117,8 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
 });
 
 (Textarea as KeepsTouch).keepsItsTouch = true;
+(Textarea as NoPressRuled<TextareaProps>).coveredWhenOffWith = () => true;
+(Textarea as NoPressRuled<TextareaProps>).visibleTextWith = (props) => (props.value === undefined ? undefined : props.label);
 Textarea.displayName = 'Textarea';
 (Textarea as NoPressRuled<TextareaProps>).readsWhenOffAs = fieldValueRead;
 (Textarea as HintRuled<TextareaProps>).describingTextWith = ({ helperText }) => helperText || undefined;

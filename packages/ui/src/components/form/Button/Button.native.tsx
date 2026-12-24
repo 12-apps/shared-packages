@@ -14,7 +14,6 @@ import type { FillsRow } from '../../layout/Box/row-fill.native';
 import { resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
-  BUTTON_ICON_GAP_UNITS,
   BUTTON_LINE_HEIGHT,
   BUTTON_SIZES,
   BUTTON_WASH_ALPHA,
@@ -32,8 +31,8 @@ import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAt
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
-import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { tapFloors } from './Button.native.tap';
+import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
+import { sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -41,13 +40,10 @@ import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platfor
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
-
-/** MUI's `min-width` for a button that carries a label. */
-const MIN_WIDTH = 64;
 
 interface Paint {
   container: ViewStyle;
@@ -174,23 +170,6 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
         : { backgroundColor: 'transparent' },
     pressed: {},
     label: { color: theme.palette.action.disabled },
-  };
-}
-
-function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, hasIcon: boolean): ViewStyle {
-  const metrics = BUTTON_SIZES[size];
-  // The theme's field height for the size, as on the web: a button stands
-  // level with the field beside it, and an icon-only one is that square.
-  const height = fieldHeightPx(theme.fieldHeight, size);
-  if (iconOnly) {
-    return { padding: 0, minWidth: height, minHeight: height };
-  }
-  return {
-    minHeight: height,
-    paddingVertical: 0,
-    paddingHorizontal: metrics.paddingHorizontal,
-    minWidth: MIN_WIDTH,
-    gap: hasIcon ? theme.spacing(BUTTON_ICON_GAP_UNITS) : undefined,
   };
 }
 
@@ -380,7 +359,9 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   );
 });
 
+(Button as NoPressRuled<ButtonProps>).heldByFormWith = buttonHeldByForm;
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
+(Button as NoPressRuled<ButtonProps>).visibleTextWith = buttonVisibleText;
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;

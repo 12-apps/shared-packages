@@ -23,6 +23,7 @@ import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
+import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** The web's per-size padding (px) and type size, `ToggleGroup.tsx`'s `sizeMap`. */
 const SIZE: Record<SizeValue, { px: number; fontSize: number }> = {
@@ -259,6 +260,8 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const labels = useWidestLabel(options);
   const keepOption = useOptionFocus(props);
   const hugs = props.look === 'framed' && props.fullWidth === false;
+  // A `Tooltip` writes these two on the group it is given; the options take the touch.
+  const { onPressIn, onLongPress } = props as TooltipHold;
 
   const press = (option: ToggleOption) => (event: GestureResponderEvent) => {
     if (busy) return;
@@ -291,6 +294,8 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             disabled={off}
             aria-disabled={off}
             onPress={press(option)}
+            onPressIn={onPressIn}
+            onLongPress={onLongPress}
             style={paint.part(chosen, off, index === 0, previousChosen)}
           >
             {paint.sidePadding === undefined ? (
@@ -316,6 +321,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   );
 });
 
+(ToggleGroup as TooltipHoldRuled).takesTooltipHold = true;
 /** The group is read as one while it is off, so it says what is chosen in it. */
 (ToggleGroup as NoPressRuled<ToggleGroupProps>).readsWhenOffAs = ({ options, value }) =>
   readsValue(options.filter((option) => isChosen(value, option.value)).map((option) => option.ariaLabel ?? option.label).join(', '));

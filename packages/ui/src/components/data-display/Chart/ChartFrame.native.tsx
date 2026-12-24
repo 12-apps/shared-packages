@@ -183,7 +183,7 @@ export function ChartFrame({ chart, width, height, testID, plot, target, rows, h
       {text.ruler()}
       <LegendUnder room={room} margin={margin} entries={entries} testID={`${testID}-legend`} />
       {open ? <RowMarks {...open.marks} {...box} testID={`${testID}-cursor`} /> : null}
-      {live && (tooltip || chart.onClick) ? <PlotPress target={live} onPoint={onPoint} onLeave={close} testID={`${testID}-press`} /> : null}
+      {live && chart.data.length > 0 && (tooltip || chart.onClick) ? <PlotPress target={live} onPoint={onPoint} onLeave={close} testID={`${testID}-press`} /> : null}
       {open ? (
         <ChartTooltip
           key={JSON.stringify(open.words)}

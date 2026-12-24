@@ -9,9 +9,11 @@ import type { AutocompleteOption, AutocompleteProps } from './Autocomplete.types
 import { useAutocompleteRules, type AutocompleteRules } from './useAutocompleteRules';
 import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useBoundOpener } from '../../navigation/Link/navigation-context';
+import { fieldCovered } from '../Input/Input.native';
 import { FieldWithList } from '../field-list/FieldWithList.native';
 import type { FieldListMessage, FieldListRow } from '../field-list/FieldWithList.types.native';
 
@@ -125,6 +127,8 @@ export function Autocomplete<T = AutocompleteOption>(props: AutocompleteProps<T>
           autoFocus={props.autoFocus}
           disabled={props.disabled}
           isLoading={props.isLoading}
+          // Not of its public type: a `Tooltip` that is no stop over the field hands it its title.
+          accessibilityHint={(props as { accessibilityHint?: string }).accessibilityHint}
         />
       </FieldWithList>
     </View>
@@ -132,5 +136,10 @@ export function Autocomplete<T = AutocompleteOption>(props: AutocompleteProps<T>
 }
 
 (Autocomplete as KeepsTouch).keepsItsTouch = true;
+// The chips of a field with several answers are removed by touch, disabled or not.
+const hasControls = ({ multiple, selectedItems, startAdornment }: AutocompleteProps): boolean =>
+  (multiple === true && (selectedItems?.length ?? 0) > 0) || !fieldCovered({ startAdornment });
+(Autocomplete as NoPressRuled<AutocompleteProps>).coveredWhenOffWith = (props) => !hasControls(props);
+(Autocomplete as NoPressRuled<AutocompleteProps>).holdsOwnControlWith = hasControls;
 Autocomplete.displayName = 'Autocomplete';
 (Autocomplete as InlineLevel).inlineLevel = false;
