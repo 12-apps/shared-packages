@@ -368,7 +368,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       aria-busy={loading || activity === 'progress'}
       aria-label={progress ? progress.label : loadingName(loading, children)}
       disabled={waits.disabled}
-      onPress={handlePress}
+      onPress={waits.press(handlePress)}
       style={(state) => [waits.under, look.container(waits.under ? { ...state, ...AT_REST } : state)]}
       testID={testId}
       {...pressable}
