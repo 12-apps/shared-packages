@@ -6,7 +6,7 @@ import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import InputAdornment from '@mui/material/InputAdornment/index.js';
 import TextField from '@mui/material/TextField/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import { type Theme, useTheme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React from 'react';
 
@@ -285,6 +285,7 @@ export function SettingsRail({
   ...bodyProps
 }: SettingsRailProps): React.JSX.Element {
   const { variant, breakpoint, atIndex } = bodyProps;
+  const around = useTheme();
   // In `drilldown` the rail is the index's list below the breakpoint and the
   // left column above it — so inside a section it steps aside for the chip
   // strip. It is `display: none`, never unmounted: the two navigation forms
@@ -347,6 +348,7 @@ export function SettingsRail({
           navOpen={navOpen}
           testIdPrefix={testIdPrefix}
           card={railVariant === 'card'}
+          around={railVariant === 'card' ? around : undefined}
           {...bodyProps}
         />
       </OnPageTheme>

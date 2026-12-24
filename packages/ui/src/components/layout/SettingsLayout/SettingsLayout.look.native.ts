@@ -16,6 +16,7 @@ import { alpha, blend } from '../../../tokens/color';
 import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { surfaceAround } from '../../../tokens/page-around';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { STATUS_MARK_SOFT_OPACITY } from '../../data-display/StatusMark/StatusMark.metrics';
@@ -57,11 +58,12 @@ function softWarning({ palette }: UiTheme): string {
 
 /**
  * The ink of what is open, a chip's or a row's: the primary's readable step, held at the theme's
- * `contrast.text` on every wash it is read on, as the web's `openInk` is.
+ * `contrast.text` on every wash it is read on, over the painted surface around where there is one, as the web's `openInk` is.
  */
-export function openInk({ palette, contrast }: UiTheme, washes: readonly string[]): string {
+export function openInk(theme: UiTheme, washes: readonly string[]): string {
+  const { palette, contrast } = theme;
   const ink = palette.primary[palette.mode === 'dark' ? 'light' : 'dark'];
-  return holdContrast(ink, paintedOver(washes, pageGrounds({ palette })), contrast.text, ABSOLUTE_INK);
+  return holdContrast(ink, paintedOver(washes, surfaceAround(theme)?.grounds ?? pageGrounds({ palette })), contrast.text, ABSOLUTE_INK);
 }
 
 /** The wash of what is open. */
