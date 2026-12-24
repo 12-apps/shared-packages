@@ -1,7 +1,7 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Platform, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type ViewProps } from 'react-native';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Resizable, RESIZABLE_LABELS, type ResizableProps, type ResizeHandle } from './index.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
@@ -326,6 +326,100 @@ describe('Resizable (native) for a screen reader', () => {
     expect(sizeOf()).toEqual(['214px', '100px']);
     for (let steps = 0; steps < 5; steps += 1) act11y('right', 'increment');
     expect(sizeOf()).toEqual(['230px', '100px']);
+  });
+});
+
+describe('Resizable (native) from a keyboard, in a browser', () => {
+  const limits = { minWidth: 100, maxWidth: 500, minHeight: 50, maxHeight: 250 };
+  /** jsdom does not work out `:focus-visible`: the browser's verdict is supplied. */
+  const focusBy = (name: ResizeHandle, how: 'key' | 'mouse'): void => {
+    vi.spyOn(handle(name), 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
+    act(() => handle(name).focus());
+  };
+  /** Whether the browser was left to act on the key itself. */
+  const press = (name: ResizeHandle, key: string, held: object = {}): boolean => fireEvent.keyDown(handle(name), { key, ...held });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('makes each handle a tab stop, and none when disabled', () => {
+    const { rerender, container } = render(resizable({ handles: ALL }));
+    expect(ALL.map((name) => handle(name).getAttribute('tabindex'))).toEqual(ALL.map(() => '0'));
+    rerender(resizable({ handles: ALL, disabled: true }));
+    expect(container.querySelector('[tabindex]')).toBeNull();
+  });
+
+  it('draws a ring on the handle a key focused, until the focus leaves', () => {
+    const theme = createUiTheme({ mode: 'dark' });
+    render(<UiProvider theme={theme}>{resizable()}</UiProvider>);
+    focusBy('right', 'key');
+    expect(handle('right')).toHaveFocus();
+    expect(handle('right')).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineColor: theme.palette.primary.main });
+    expect(handle('bottom').style.outlineStyle).toBe('');
+    act(() => handle('right').blur());
+    expect(givenStyle('right')).not.toHaveProperty('outlineWidth');
+  });
+
+  it('draws none on the handle a mouse focused', () => {
+    render(resizable());
+    focusBy('right', 'mouse');
+    expect(handle('right')).toHaveFocus();
+    expect(givenStyle('right')).not.toHaveProperty('outlineWidth');
+  });
+
+  it.each<[ResizeHandle, string, number, number]>([
+    ['right', 'ArrowRight', 220, 100],
+    ['right', 'ArrowLeft', 180, 100],
+    ['left', 'ArrowRight', 180, 100],
+    ['left', 'ArrowLeft', 220, 100],
+    ['bottom', 'ArrowDown', 200, 110],
+    ['bottom', 'ArrowUp', 200, 90],
+    ['top', 'ArrowDown', 200, 90],
+    ['top', 'ArrowUp', 200, 110],
+    ['bottomRight', 'ArrowRight', 220, 100],
+    ['bottomRight', 'ArrowDown', 200, 110],
+    ['topLeft', 'ArrowLeft', 220, 100],
+    ['topLeft', 'ArrowDown', 200, 90],
+    ['topRight', 'ArrowUp', 200, 110],
+    ['bottomLeft', 'ArrowRight', 180, 100],
+  ])('%s goes the way %s points, on that axis alone', (name, key, width, height) => {
+    const onResize = vi.fn();
+    render(resizable({ handles: ALL, onResize, ...limits }));
+    expect(press(name, key)).toBe(false);
+    expect(sizeOf()).toEqual([`${width}px`, `${height}px`]);
+    expect(onResize).toHaveBeenCalledExactlyOnceWith(width, height);
+  });
+
+  it('stops at the limits, and counts two arrows that arrive before a render', () => {
+    render(resizable({ minWidth: 100, maxWidth: 230 }));
+    act(() => {
+      press('right', 'ArrowRight');
+      press('right', 'ArrowRight');
+    });
+    expect(sizeOf()).toEqual(['214px', '100px']);
+    for (let presses = 0; presses < 5; presses += 1) press('right', 'ArrowRight');
+    expect(sizeOf()).toEqual(['230px', '100px']);
+    // The handle still owns the key there: the page does not start to scroll.
+    expect(press('right', 'ArrowRight')).toBe(false);
+    for (let presses = 0; presses < 30; presses += 1) press('right', 'ArrowLeft');
+    expect(sizeOf()).toEqual(['100px', '100px']);
+  });
+
+  it.each<[ResizeHandle, string, object]>([
+    ['right', 'ArrowDown', {}],
+    ['bottom', 'ArrowRight', {}],
+    ['right', 'Enter', {}],
+    ['right', ' ', {}],
+    ['right', 'Escape', {}],
+    ['right', 'ArrowRight', { shiftKey: true }],
+    ['right', 'ArrowRight', { altKey: true }],
+    ['right', 'ArrowRight', { ctrlKey: true }],
+    ['right', 'ArrowRight', { metaKey: true }],
+  ])('%s leaves %s %j to the browser', (name, key, held) => {
+    const onResize = vi.fn();
+    render(resizable({ onResize }));
+    expect(press(name, key, held)).toBe(true);
+    expect(onResize).not.toHaveBeenCalled();
+    expect(sizeOf()).toEqual(['200px', '100px']);
   });
 });
 
