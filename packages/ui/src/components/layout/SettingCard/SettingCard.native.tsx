@@ -81,7 +81,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
   const card = useSettingCardState(props);
   const { open, disabled } = card;
   const { bodyRef, titleRef, editRef } = useFocusHandoff(open);
-  const place = useGridPlace(ref, { open });
+  const place = useGridPlace(ref, { style, open });
   const testId = resolveTestId(props);
   const { text, info } = useSummaryInfo({ summary, titleAction, show: !open, label: copy.moreInfo ?? title, testId });
 
@@ -113,7 +113,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
         aria-busy={card.saving || undefined}
         {...webData({ state: open ? 'open' : 'closed' })}
         testID={testId}
-        style={[surfaceLook(theme), open ? openLook(theme) : null, place.look, style]}
+        style={[surfaceLook(theme), open ? openLook(theme) : null, place.look]}
       >
         <CardHeader props={props} titleId={titleId} titleRef={titleRef} testId={testId} info={info} edit={edit} />
         {open ? (

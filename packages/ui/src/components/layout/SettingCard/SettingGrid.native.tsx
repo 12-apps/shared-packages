@@ -75,11 +75,11 @@ export const SettingGrid = React.forwardRef<View, SettingGridProps>(function Set
   const column = columnWidth(width, { min: minColumnWidth * theme.density.factor, max: maxColumns, gap });
   const testId = resolveTestId(props);
   // A grid in another one is an item of it, as a card is.
-  const place = useGridPlace(ref, { fill: false });
+  const place = useGridPlace(ref, { style, fill: false });
 
   return (
     <GridCellContext.Provider value={place.inside}>
-      <View ref={place.ref} role={label ? 'region' : undefined} aria-label={label} testID={testId} style={[{ minWidth: 0 }, place.look, style]}>
+      <View ref={place.ref} role={label ? 'region' : undefined} aria-label={label} testID={testId} style={[{ minWidth: 0 }, place.look]}>
         <View
           {...measured}
           {...webData({ maxColumns: String(maxColumns) })}
@@ -87,7 +87,7 @@ export const SettingGrid = React.forwardRef<View, SettingGridProps>(function Set
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}
         >
           {flatChildren(children).map(({ key, child }) => (
-            <GridCell key={key} width={column} style={{ gap }} fills opensToRow>
+            <GridCell key={key} width={column} row={width ?? undefined} style={{ gap }} fills opensToRow>
               {renderTextChildren(child, bodyTextLook(theme))}
             </GridCell>
           ))}

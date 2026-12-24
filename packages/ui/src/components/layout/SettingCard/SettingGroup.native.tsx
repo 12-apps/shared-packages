@@ -34,10 +34,10 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const context = React.useMemo(() => ({ inactive: !active }), [active]);
   const { controlRef, target } = useTapTarget(state, disabled);
   const testId = resolveTestId(props);
-  const place = useGridPlace(ref);
+  const place = useGridPlace(ref, { style });
 
   return (
-    <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look, style]}>
+    <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look]}>
       <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
       {active ? null : (
         <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
