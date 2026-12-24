@@ -17,6 +17,8 @@ import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
 /** react-native-web drops `accessibilityHint`: what a device would read is kept here. */
 const hints = vi.hoisted((): (string | undefined)[] => []);
+/** And so does it `hitSlop`: how far a press reaches past each pressable, by its test id. */
+const reaches = vi.hoisted(() => new Map<string | undefined, unknown>());
 
 vi.mock('react-native', async (importOriginal) => {
   const { createElement, forwardRef } = await import('react');
@@ -25,7 +27,11 @@ vi.mock('react-native', async (importOriginal) => {
     hints.push(props.accessibilityHint);
     return createElement(actual.TextInput, { ...props, ref });
   });
-  return { ...actual, TextInput, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+  const Pressable = forwardRef<import('react-native').View, import('react-native').PressableProps>((props, ref) => {
+    reaches.set(props.testID, props.hitSlop);
+    return createElement(actual.Pressable, { ...props, ref });
+  });
+  return { ...actual, TextInput, Pressable, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
 });
 
 const prediction = (id: string, main: string, rest: string): AddressPrediction => ({
@@ -337,6 +343,11 @@ describe('the current location', () => {
     expect(screen.queryAllByTestId('address-current-location-button')).toHaveLength(0);
     rerender(page({ getCurrentLocation: true }));
     expect(screen.getByRole('button', { name: COPY.useCurrentLocation })).toBeInTheDocument();
+  });
+
+  it('has a button of 24 that a finger can hit: 40 with its reach', () => {
+    draw({ getCurrentLocation: true });
+    expect(reaches.get('address-current-location-button')).toBe(8);
   });
 
   it('fills the field with the address there, at the device’s own point', async () => {
