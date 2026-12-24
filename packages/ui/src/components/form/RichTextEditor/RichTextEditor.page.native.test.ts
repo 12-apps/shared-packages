@@ -485,6 +485,8 @@ describe('Given a message the page does not know', () => {
 describe('Given a malformed host message', () => {
   const MALFORMED: [string, unknown][] = [
     ['a prototype key as the type', { type: 'hasOwnProperty' }],
+    ['__proto__ as the type', { type: '__proto__' }],
+    ['toString as the type', { type: 'toString' }],
     ['a prototype key as the format', { type: 'format', format: 'constructor' }],
     ['an init with no payload', { type: 'init' }],
     ['an init with no theme', { type: 'init', init: { value: '<p>b</p>', placeholder: '', readOnly: false, disabled: false, minHeightPx: 1 } }],
