@@ -19,8 +19,8 @@ interface Fit {
   isMirrored: boolean;
 }
 
-/** Set in the type of the axis and watched for its size: long enough that another font makes it another width. */
-const SAMPLE = 'Hamburgefonstiv';
+/** Set in the type of the axis and watched for its size: long enough that another font makes it another width, as capitals or a space between words do. */
+const SAMPLE = 'Hamburgefonstiv quando';
 
 const writtenAs = (cut: Fit['cut'], name: string): string => (Object.hasOwn(cut, name) ? cut[name]! : name);
 

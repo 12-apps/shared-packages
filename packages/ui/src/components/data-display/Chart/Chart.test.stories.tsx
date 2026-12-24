@@ -543,6 +543,42 @@ export const RadarValuesRightToLeft: Story = {
   },
 };
 
+const LONG_TOPICS = topicRows(['Variedade de pratos do almoço executivo', 'Qualidade', 'Entrega', 'Pedidos']);
+
+/** Capitals and a space between words make the names wider: they stay in the drawing, whether they were there or are put on with no render. */
+export const RadarNamesInAnotherCase: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      {([undefined, { textTransform: 'uppercase' }, { wordSpacing: 10 }] as const).map((style) => (
+        <div key={JSON.stringify(style)} data-testid={Object.keys(style ?? { plain: true })[0]} style={{ width: 320, ...style }}>
+          <Chart type="radar" data={LONG_TOPICS} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await atRest(canvasElement);
+    const plain = canvas.getByTestId('plain');
+    const first = radarNames(plain);
+    for (const [property, value] of [
+      ['textTransform', 'uppercase'],
+      ['wordSpacing', '10px'],
+    ] as const) {
+      const fromTheStart = radarNames(canvas.getByTestId(property));
+      await expect(fromTheStart[0]).toMatch(/^Variedade de.*…$/);
+      // Fewer letters have room than without the style.
+      await expect(fromTheStart[0]!.length).toBeLessThan(first[0]!.length);
+      plain.style[property] = value;
+      await waitFor(() => expect(radarNames(plain)).toEqual(fromTheStart));
+      plain.style[property] = '';
+      await waitFor(() => expect(radarNames(plain)).toEqual(first));
+    }
+  },
+};
+
 const FONTED = topicRows(['Preço', 'Entrega rápida', 'Atendimento', 'Qualidade']);
 
 /** A radar that a press takes away. The font around it is changed by the page's style alone, never by a render. */

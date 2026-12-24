@@ -13,27 +13,57 @@ export interface Face {
   em: number;
   /** The space after each letter, in px. */
   after: number;
+  /** The space added to each one between words, in px. */
+  between: number;
+  /** Capitals or small letters, where the page turns the words into them. */
+  letters: string;
 }
 
 export function faceOf(element: Element): Face {
-  const { fontStyle, fontWeight, fontFamily, fontSize, letterSpacing } = getComputedStyle(element);
-  return { style: fontStyle, weight: fontWeight, family: fontFamily, type: fontSize, em: 1, after: parseFloat(letterSpacing) || 0 };
+  const { fontStyle, fontWeight, fontFamily, fontSize, letterSpacing, wordSpacing, textTransform } = getComputedStyle(element);
+  return {
+    style: fontStyle,
+    weight: fontWeight,
+    family: fontFamily,
+    type: fontSize,
+    em: 1,
+    after: parseFloat(letterSpacing) || 0,
+    between: parseFloat(wordSpacing) || 0,
+    letters: textTransform,
+  };
 }
 
 /** The letters as a person counts them: an accent or a flag is one with what it is made of. */
 const lettersOf = (words: string): string[] => ('Segmenter' in Intl ? Array.from(new Intl.Segmenter().segment(words), ({ segment }) => segment) : Array.from(words));
 
+const capitalOf = (word: string): string => {
+  const [first = '', ...rest] = lettersOf(word);
+  return first.toUpperCase() + rest.join('');
+};
+
+/** The words in the letters that a `text-transform` draws them in. */
+function turned(words: string, letters: string): string {
+  if (letters === 'uppercase') return words.toUpperCase();
+  if (letters === 'lowercase') return words.toLowerCase();
+  if (letters !== 'capitalize') return words;
+  // By the browser's own words, which end at a hyphen too.
+  if ('Segmenter' in Intl) return Array.from(new Intl.Segmenter(undefined, { granularity: 'word' }).segment(words), ({ segment }) => capitalOf(segment)).join('');
+  return words.replace(/\S+/g, capitalOf);
+}
+
 let pen: CanvasRenderingContext2D | null = null;
 
 /** How wide a line is, in px, whether or not it is drawn, asked at the size it is drawn at. 0 where no canvas can tell. */
-export function widthOf(words: string, { style, weight, family, type, em, after }: Face): number {
+export function widthOf(words: string, { style, weight, family, type, em, after, between, letters }: Face): number {
   pen ??= document.createElement('canvas').getContext('2d');
   if (!pen) return 0;
   // An SVG text draws a run of spaces as one, and none at its ends.
-  const drawn = words.replace(/[ \t\r\n]+/g, ' ').replace(/^ | $/g, '');
+  const drawn = turned(words, letters).replace(/[ \t\r\n]+/g, ' ').replace(/^ | $/g, '');
+  // A space that does not break is one too.
+  const spaces = drawn.match(/[ \u00a0]/g)?.length ?? 0;
   // Not measured at one size and multiplied: a browser may round each letter at each size, an emoji among them.
   pen.font = `${style} ${weight} ${type.replace(/^[\d.]+/, (size) => String(Number(size) * em))} ${family}`;
-  return pen.measureText(drawn).width + lettersOf(drawn).length * after;
+  return pen.measureText(drawn).width + lettersOf(drawn).length * after + spaces * between;
 }
 
 /** The share of its size at which a line fits in `room`, no less than `least`. */

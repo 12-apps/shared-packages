@@ -167,3 +167,22 @@ export const FontChanges: Story = {
     await fits();
   },
 };
+
+/** Words that the page turns into capitals are measured as capitals, so the ring cuts none, and they stand as before without them. */
+export const Capitals: Story = {
+  args: { donuts: [[{ centerLabel: { label: 'Faturamento total', value: 'R$ 12.345' }, innerRadius: 50 }]] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const donut = await canvas.findByTestId('donut');
+    await waitFor(() => expect(lines(donut)).toHaveLength(2), { timeout: 5000 });
+    const label = () => lines(donut)[0]!.width;
+    await waitFor(() => expect(label()).toBeLessThanOrEqual(room(50)));
+    const first = label();
+    canvas.getByTestId('around').style.textTransform = 'uppercase';
+    await waitFor(() => expect(label()).toBeLessThanOrEqual(room(50)));
+    await expect(label()).toBeGreaterThan(room(50) - 5);
+    await expect(wordsOf(donut)).toEqual(['Faturamento total', 'R$ 12.345']);
+    canvas.getByTestId('around').style.textTransform = '';
+    await waitFor(() => expect(Math.abs(label() - first)).toBeLessThan(0.1));
+  },
+};
