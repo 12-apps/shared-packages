@@ -1,0 +1,188 @@
+/**
+ * Where the native settings shell leaves the focus of a browser when the part
+ * that had it goes away: a section opened, the way back, a width crossed.
+ */
+/* eslint-disable test-flakiness/no-focus-check -- the focus is what this file is about: it is moved in a layout effect, inside act */
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import * as React from 'react';
+import * as ReactNative from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { SettingsNavGroup } from './SettingsLayout.base';
+import { SettingsLayout } from './SettingsLayout.native';
+import type { SettingsLayoutProps } from './SettingsLayout.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
+import { NavigationProvider } from '../../navigation/Link/navigation-context';
+
+vi.mock('react-native', async (importOriginal) => ({ ...(await importOriginal<typeof import('react-native')>()) }));
+
+const binding = {
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+  useParams: () => ({}),
+  useHref: (to: string) => to,
+};
+const groups = (inert?: string): SettingsNavGroup[] => [
+  {
+    id: 'store',
+    label: 'Loja',
+    items: ['profile', 'contact', 'hours'].map((id) => ({ id, label: id, inert: id === inert })),
+  },
+  { id: 'money', label: 'Dinheiro', items: [{ id: 'payments', label: 'payments', href: '/config/payments' }] },
+];
+
+const WIDE = 1280;
+const NARROW = 390;
+const viewport = vi.spyOn(ReactNative, 'useWindowDimensions');
+const drilldown = { navVariant: 'drilldown', indexHref: '/config', backLabel: 'Voltar' } as const;
+
+const tree = (props: Partial<SettingsLayoutProps>) => (
+  <UiProvider theme={createUiTheme({ mode: 'light' })}>
+    <NavigationProvider binding={binding}>
+      <SettingsLayout groups={groups()} children={<ReactNative.TextInput testID="own" />} testIdPrefix="s" {...props} />
+    </NavigationProvider>
+  </UiProvider>
+);
+/** Draws the shell, and gives what changes its width or its props. */
+const draw = (width: number, first: Partial<SettingsLayoutProps>) => {
+  const size = (to: number) => viewport.mockReturnValue({ width: to, height: 800, scale: 1, fontScale: 1 });
+  size(width);
+  const { rerender } = render(tree(first));
+  return (props: Partial<SettingsLayoutProps>, to = width): void => {
+    size(to);
+    rerender(tree({ ...first, ...props }));
+  };
+};
+const at = (id: string): HTMLElement => screen.getByTestId(`s-${id}`);
+const field = (): HTMLElement => within(at('search')).getByRole('textbox');
+const give = (element: HTMLElement): void => act(() => element.focus());
+const press = (id: string): void => {
+  give(at(id));
+  fireEvent.click(at(id));
+};
+
+beforeEach(() => {
+  (document.activeElement as HTMLElement | null)?.blur();
+});
+afterEach(() => {
+  ReactNative.Platform.OS = 'web';
+});
+
+describe('the drilldown, below the breakpoint', () => {
+  it.each([false, true])('takes the focus to the panel, then back to the row (fillHeight %s)', (fillHeight) => {
+    const show = draw(NARROW, { ...drilldown, fillHeight, atIndex: true });
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'contact' });
+    expect(at('panel')).toHaveFocus();
+    expect(at('panel')).toHaveAttribute('tabindex', '-1');
+    give(at('back'));
+    show({ atIndex: true, activeItemId: undefined });
+    expect(at('item-contact')).toHaveFocus();
+  });
+
+  it('goes back to the row of a link, and to the one that opened it after a move between sections', () => {
+    const show = draw(NARROW, { ...drilldown, atIndex: true });
+    press('item-payments');
+    show({ atIndex: false, activeItemId: 'payments' });
+    show({ atIndex: false, activeItemId: 'hours' });
+    show({ atIndex: true, activeItemId: undefined });
+    expect(at('item-payments')).toHaveFocus();
+  });
+
+  it('forgets the row of an earlier visit', () => {
+    const show = draw(NARROW, { ...drilldown, atIndex: true });
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'contact' });
+    show({ atIndex: true });
+    show({ atIndex: false, activeItemId: 'hours' });
+    show({ atIndex: true, activeItemId: 'hours' });
+    expect(at('item-hours')).toHaveFocus();
+  });
+
+  it('goes back to the row of the section when no row opened it, or the one that did is out of reach', () => {
+    const show = draw(NARROW, { ...drilldown, atIndex: false, activeItemId: 'hours' });
+    give(at('back'));
+    show({ atIndex: true, activeItemId: undefined });
+    expect(at('item-hours')).toHaveFocus();
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'hours' });
+    show({ atIndex: true, activeItemId: undefined, groups: groups('contact') });
+    expect(at('item-hours')).toHaveFocus();
+  });
+
+  it('leaves the focus to a section that takes it as it opens', () => {
+    const show = draw(NARROW, { ...drilldown, atIndex: true });
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'contact', children: <ReactNative.TextInput key="new" autoFocus testID="own" /> });
+    expect(screen.getByTestId('own')).toHaveFocus();
+  });
+
+  it.each([
+    ['the index', { atIndex: true }],
+    ['a deep link', { atIndex: false, activeItemId: 'contact' }],
+  ])('moves no focus on a first mount at %s', (_name, props) => {
+    draw(NARROW, { ...drilldown, ...props });
+    expect(document.body).toHaveFocus();
+  });
+});
+
+describe('where no focus is moved', () => {
+  it('is the wide layout, whatever is opened', () => {
+    const show = draw(WIDE, { ...drilldown, atIndex: true });
+    expect(document.body).toHaveFocus();
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'contact' });
+    expect(at('item-contact')).toHaveFocus();
+    show({ atIndex: true, activeItemId: undefined });
+    expect(at('item-contact')).toHaveFocus();
+  });
+
+  it.each(['switcher', 'drilldown'] as const)('is a width crossed with the focus in the panel (%s)', (navVariant) => {
+    const show = draw(WIDE, { ...drilldown, navVariant, activeItemId: 'contact' });
+    give(screen.getByTestId('own'));
+    for (const width of [NARROW, WIDE]) {
+      show({}, width);
+      expect(screen.getByTestId('own')).toHaveFocus();
+    }
+  });
+
+  it('is a device, which has no such focus to lose', () => {
+    ReactNative.Platform.OS = 'ios';
+    const show = draw(NARROW, { ...drilldown, atIndex: true });
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'contact' });
+    expect(at('panel')).not.toHaveFocus();
+    show({ atIndex: true });
+    expect(at('item-contact')).not.toHaveFocus();
+  });
+});
+
+describe('a width that takes the search field away', () => {
+  it.each([
+    ['the toggle', {}, 'toggle'],
+    ['the way back', drilldown, 'back'],
+    ['the way back of the header', { ...drilldown, sectionTitle: 'Contato' }, 'back'],
+    ['the panel, with no way back', { ...drilldown, indexHref: undefined }, 'panel'],
+  ])('hands its focus to %s', (_name, props, id) => {
+    const show = draw(WIDE, { ...props, activeItemId: 'contact' });
+    give(field());
+    show({}, NARROW);
+    expect(at(id)).toHaveFocus();
+  });
+
+  it('hands nothing over when the field had lost the focus already', () => {
+    const show = draw(WIDE, { activeItemId: 'contact' });
+    give(field());
+    act(() => field().blur());
+    show({}, NARROW);
+    expect(document.body).toHaveFocus();
+  });
+
+  it('is not the narrow index, which keeps the field and its focus', () => {
+    const show = draw(WIDE, { ...drilldown, atIndex: true });
+    give(field());
+    show({}, NARROW);
+    expect(field()).toHaveFocus();
+  });
+});

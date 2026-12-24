@@ -80,11 +80,13 @@ function RailToggle({
   navOpen,
   onToggleNav,
   testIdPrefix,
-}: Pick<SettingsRailProps, 'title' | 'ariaLabel' | 'activeLabel' | 'navOpen' | 'onToggleNav' | 'testIdPrefix'>): React.JSX.Element {
+  parts,
+}: Pick<SettingsRailProps, 'title' | 'ariaLabel' | 'activeLabel' | 'navOpen' | 'onToggleNav' | 'testIdPrefix' | 'parts'>): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   return (
     <Pressable
+      ref={parts.toggle}
       role="button"
       aria-label={ariaLabel}
       aria-expanded={navOpen}
@@ -115,11 +117,19 @@ function RailSearch({
   onQueryChange,
   searchPlaceholder,
   testIdPrefix,
-}: Pick<SettingsRailProps, 'query' | 'onQueryChange' | 'searchPlaceholder' | 'testIdPrefix'>): React.JSX.Element {
+  parts: { search, searching },
+}: Pick<SettingsRailProps, 'query' | 'onQueryChange' | 'searchPlaceholder' | 'testIdPrefix' | 'parts'>): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID={`${testIdPrefix}-search`} style={{ marginBottom: theme.spacing(2) }}>
       <Input
+        ref={search}
+        onFocus={() => {
+          searching.current = true;
+        }}
+        onBlur={() => {
+          searching.current = false;
+        }}
         value={query}
         onChangeText={onQueryChange}
         placeholder={searchPlaceholder}
@@ -182,10 +192,10 @@ function RailBody({
   searchPlaceholder,
   ...rows
 }: RailSearchProps & RailRows & Pick<SettingsRailProps, 'filteredGroups'>): React.JSX.Element {
-  const { testIdPrefix } = rows;
+  const { testIdPrefix, parts } = rows;
   return (
     <View testID={`${testIdPrefix}-rail-body`}>
-      {searchable ? <RailSearch {...{ query, onQueryChange, searchPlaceholder, testIdPrefix }} /> : null}
+      {searchable ? <RailSearch {...{ query, onQueryChange, searchPlaceholder, testIdPrefix, parts }} /> : null}
       {filteredGroups.length === 0 ? (
         <SearchEmpty
           label={emptySearchLabel}
@@ -212,7 +222,7 @@ export function SettingsRail({
   ...body
 }: SettingsRailProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { shape, testIdPrefix } = body;
+  const { shape, testIdPrefix, parts } = body;
   const { wide, folded } = shape;
   return (
     <SettingsPane
@@ -225,7 +235,7 @@ export function SettingsRail({
       style={railStyle(theme, wide, fill, railVariant)}
     >
       {title && !folded ? <RailTitle title={title} testID={`${testIdPrefix}-title`} /> : null}
-      {folded ? <RailToggle {...{ title, ariaLabel, activeLabel, navOpen, onToggleNav, testIdPrefix }} /> : null}
+      {folded ? <RailToggle {...{ title, ariaLabel, activeLabel, navOpen, onToggleNav, testIdPrefix, parts }} /> : null}
       {folded && !navOpen ? null : <RailBody {...body} card={railVariant === 'card'} />}
     </SettingsPane>
   );

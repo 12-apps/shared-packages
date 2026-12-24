@@ -17,6 +17,7 @@ import {
 import { SettingsPane } from './SettingsPane.native';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
 import { useLinkPress } from './useLinkPress.native';
+import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
 import { webAria } from '../../../platform/aria';
@@ -28,15 +29,17 @@ interface BackProps {
   href: string;
   backLabel: string;
   testIdPrefix: string;
+  parts: SettingsFocusParts;
 }
 
 /** The way back to the area's index: a plain link, or the square button of the section's header. */
-function BackControl({ href, backLabel, testIdPrefix, square }: BackProps & { square: boolean }): React.JSX.Element {
+function BackControl({ href, backLabel, testIdPrefix, parts, square }: BackProps & { square: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const { text } = theme.palette;
   return (
     <Pressable
+      ref={parts.back}
       {...useLinkPress(href)}
       {...handlers}
       aria-label={backLabel}
@@ -84,6 +87,7 @@ interface SectionNavProps {
   activeItemId?: string;
   onSelectItem?: (id: string) => void;
   testIdPrefix: string;
+  parts: SettingsFocusParts;
 }
 
 export interface SettingsPanelProps extends SectionNavProps {
@@ -99,10 +103,11 @@ function SectionNav({
   sectionTitle,
   sectionDescription,
   sectionChips = [],
+  parts,
   ...strip
 }: SectionNavProps): React.JSX.Element {
   const { spacing } = useUiTheme();
-  const back = { backLabel, testIdPrefix: strip.testIdPrefix };
+  const back = { backLabel, testIdPrefix: strip.testIdPrefix, parts };
   return (
     <>
       {indexHref === undefined ? null : sectionTitle === undefined ? (
@@ -122,7 +127,13 @@ function SectionNav({
 /** The central column. `children` keeps its place in the tree at every width, so a resize never remounts it. */
 export function SettingsPanel({ shape, fill, children, ...nav }: SettingsPanelProps): React.JSX.Element {
   return (
-    <SettingsPane fill={fill} wide={shape.wide} testID={`${nav.testIdPrefix}-panel`} style={panelStyle(shape)}>
+    <SettingsPane
+      nodeRef={nav.parts.panel}
+      fill={fill}
+      wide={shape.wide}
+      testID={`${nav.testIdPrefix}-panel`}
+      style={panelStyle(shape)}
+    >
       {shape.section ? <SectionNav {...nav} /> : null}
       {children}
     </SettingsPane>
