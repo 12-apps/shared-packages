@@ -11,12 +11,23 @@ import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
 
 describe('Table rowKeyOf', () => {
   it('gives a row with no id a key no other row has, and selects it alone', () => {
-    const rows = [{ id: 1 }, { name: 'no id' }];
+    const noId = { name: 'no id' };
+    const rows = [{ id: 1 }, noId];
     const keys = allRowKeys(rows);
-    expect(keys).toEqual([1, '\u0000row-1']);
+    expect(keys[0]).toBe(1);
+    expect(String(keys[1])).toMatch(/^.row-\d+$/);
+    expect(String(keys[1]).startsWith('\u0000row-')).toBe(true);
     expect(new Set(keys.map(rowReactKey)).size).toBe(2);
-    const selected = toggleSelection([], rowKeyOf({ name: 'no id' }, 1), true);
+    const selected = toggleSelection([], rowKeyOf(noId, 1), true);
     expect(rows.map((row, index) => selected.includes(rowKeyOf(row, index)))).toEqual([false, true]);
+  });
+
+  it('keeps a row with no id selected when the caller reorders the rows', () => {
+    const noId = { name: 'no id' };
+    const other = { name: 'other' };
+    const selected = toggleSelection([], rowKeyOf(noId, 0), true);
+    const sorted = [other, noId];
+    expect(sorted.map((row, index) => selected.includes(rowKeyOf(row, index)))).toEqual([false, true]);
   });
 
   it('keeps 0 and the empty string as ids', () => {

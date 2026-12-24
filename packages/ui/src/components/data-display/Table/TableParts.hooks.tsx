@@ -10,7 +10,7 @@ import type { TableBodyProps } from './Table.types';
 
 // Row identity, selection and the row element itself. Split out of
 // EnhancedTableBody so that component is just the virtualised/plain choice.
-// A row's identity: the caller's extractor, else its id, else `\u0000row-<index>`.
+// A row's identity: the caller's extractor, else its id, else `\u0000row-<n>`.
 const useRowKey = (rowKeyExtractor: TableBodyProps['rowKeyExtractor']) =>
   useCallback(
     (rowData: Record<string, unknown>, index: number): string | number =>

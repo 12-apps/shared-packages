@@ -159,9 +159,10 @@ export interface DataGridProps<T = Record<string, unknown>> extends React.HTMLAt
   rows: T[];
   /**
    * Stable row id accessor. Without it a row's id is its `id` when present
-   * (`0` and `''` included), else `"\u0000row-<index>"`, which no caller id
-   * equals. Selection and expansion hold that id; the number `1` and the
-   * string `"1"` are two ids.
+   * (`0` and `''` included), else `"\u0000row-<n>"`, a number held by the row
+   * object (so it survives a sort, a filter and a page), which no caller id
+   * equals. Selection, expansion and the editing callbacks hold that id; the
+   * number `1` and the string `"1"` are two ids.
    */
   getRowId?: (row: T, index: number) => string | number;
   /** Column definitions */

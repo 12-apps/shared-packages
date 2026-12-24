@@ -14,8 +14,16 @@ describe('DataGrid rowKeyOf', () => {
   it('keys a row with no id apart from a row whose id is its index', () => {
     const rows = [{ id: 1 }, { name: 'no id' }];
     const keys = keysOf(rows);
-    expect(keys).toEqual(['\u0000number-1', '\u0000row-1']);
-    expect(rows.map((row, index) => rowIdOf(row, index))).toEqual([1, '\u0000row-1']);
+    expect(keys[0]).toBe('\u0000number-1');
+    expect(String(keys[1])).toMatch(/^.row-\d+$/);
+    expect(String(keys[1]).startsWith('\u0000row-')).toBe(true);
+    expect(rows.map((row, index) => rowIdOf(row, index))).toEqual([1, keys[1]]);
+  });
+
+  it('keeps a row with no id on the same id and key after it moves', () => {
+    const noId = { name: 'no id' };
+    expect(rowIdOf(noId, 1)).toBe(rowIdOf(noId, 0));
+    expect(rowKeyOf(noId, 1)).toBe(rowKeyOf(noId, 0));
   });
 
   it('keeps id 0 as the row’s id and key', () => {

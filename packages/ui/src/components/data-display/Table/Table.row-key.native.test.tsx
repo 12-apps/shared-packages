@@ -1,0 +1,111 @@
+/**
+ * The native Table's row keys and selection (FUT-8608), drawn plain and as
+ * virtual rows (the FlatList path, `virtualScrolling` with a numeric
+ * `containerHeight`). A row with no id keyed as its bare index, the key of the
+ * row whose id was that number; the number 1 and the string "1" shared a key;
+ * and a row with no id must stay selected when the caller sorts its rows.
+ */
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+
+import { Table } from './Table.native';
+import type { TableProps } from './Table.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+
+type Row = { id?: string | number; name: string };
+
+const columns: TableProps['columns'] = [{ key: 'name', label: 'Nome' }];
+
+const noId: Row = { name: 'Sem id' };
+const zero: Row = { id: 0, name: 'Zero' };
+const one: Row = { id: 1, name: 'Um' };
+const textOne: Row = { id: '1', name: 'Texto' };
+const rows: Row[] = [noId, zero, one, textOne];
+
+/** The row element that shows `name`. */
+function rowOf(name: string): HTMLElement {
+  const row = screen.getByText(name).closest('[data-testid^="table-row-"]');
+  if (!row) throw new Error(`no row for ${name}`);
+  return row as HTMLElement;
+}
+
+const tickedNames = () => rows.filter((row) => rowOf(row.name).getAttribute('aria-selected') === 'true').map((row) => row.name);
+
+const LAYOUTS: Array<[string, Partial<TableProps>]> = [
+  ['plain', {}],
+  ['virtual (FlatList)', { virtualScrolling: true, containerHeight: 400 }],
+];
+
+describe.each(LAYOUTS)('native Table, %s — rows with no id, a falsy id or ids of two types (FUT-8608)', (_name, layout) => {
+  let errors: MockInstance<typeof console.error>;
+  let warnings: MockInstance<typeof console.warn>;
+  beforeEach(() => {
+    errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    warnings = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    errors.mockRestore();
+    warnings.mockRestore();
+  });
+  const duplicateKeyWarnings = () =>
+    [...errors.mock.calls, ...warnings.mock.calls].filter((call) => /same key|duplicate key/i.test(call.map(String).join(' ')));
+
+  const draw = (data: Row[], selectedRows: (string | number)[], onSelectionChange = vi.fn()) => (
+    <UiProvider>
+      <Table
+        emptyText="Nada aqui"
+        columns={columns}
+        data={data as TableProps['data']}
+        selectable
+        selectedRows={selectedRows}
+        onSelectionChange={onSelectionChange}
+        {...layout}
+      />
+    </UiProvider>
+  );
+
+  it('draws every row with no duplicate key', () => {
+    render(draw(rows, []));
+    expect(rows.map((row) => rowOf(row.name))).toHaveLength(4);
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+
+  it('ticks only the row with no id, with one selection', () => {
+    const onSelectionChange = vi.fn();
+    const view = render(draw(rows, [], onSelectionChange));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'select row 1' }));
+    expect(onSelectionChange).toHaveBeenCalledTimes(1);
+    const selected = onSelectionChange.mock.calls[0]![0] as (string | number)[];
+    expect(selected).toHaveLength(1);
+    expect(String(selected[0])).toMatch(/^.row-\d+$/);
+    expect(String(selected[0]).startsWith('\u0000row-')).toBe(true);
+
+    view.rerender(draw(rows, selected));
+    expect(tickedNames()).toEqual(['Sem id']);
+  });
+
+  it('ticks the id 0 and the string "1" as their own rows, and select-all takes each row once', () => {
+    const onSelectionChange = vi.fn();
+    const view = render(draw(rows, [0], onSelectionChange));
+    expect(tickedNames()).toEqual(['Zero']);
+    view.rerender(draw(rows, ['1'], onSelectionChange));
+    expect(tickedNames()).toEqual(['Texto']);
+
+    view.rerender(draw(rows, [], onSelectionChange));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'select all' }));
+    const all = onSelectionChange.mock.lastCall![0] as (string | number)[];
+    expect(all).toHaveLength(4);
+    expect(new Set(all).size).toBe(4);
+  });
+
+  it('keeps a row with no id ticked when the caller sorts the rows', () => {
+    const onSelectionChange = vi.fn();
+    const view = render(draw(rows, [], onSelectionChange));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'select row 1' }));
+    const selected = onSelectionChange.mock.calls[0]![0] as (string | number)[];
+
+    view.rerender(draw([...rows].reverse(), selected));
+    expect(tickedNames()).toEqual(['Sem id']);
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+});

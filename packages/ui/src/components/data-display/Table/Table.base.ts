@@ -112,8 +112,10 @@ export interface TableBaseProps {
   onSelectionChange?: (selectedRows: (string | number)[]) => void;
   /**
    * Function to extract unique key from row data. Without it a row's key is
-   * its `id` when present (`0` and `''` included), else `"\u0000row-<index>"`,
-   * which no caller id equals; the number `1` and the string `"1"` are two keys.
+   * its `id` when present (`0` and `''` included), else `"\u0000row-<n>"`, a
+   * number held by the row object (so it survives a sort), which no caller id
+   * equals. `selectedRows` and `onSelectionChange` hold that key; the number
+   * `1` and the string `"1"` are two keys.
    */
   rowKeyExtractor?: TableRowKeyExtractor;
   /**

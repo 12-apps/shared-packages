@@ -68,7 +68,7 @@ function HeaderControls<T extends Record<string, unknown>>({
   );
 }
 
-/** The caller's `getRowId`, or the row's own `id`, or `\u0000row-<index>` (see `rowIdOf` in DataGrid.state). */
+/** The caller's `getRowId`, or the row's own `id`, or `\u0000row-<n>` held by the row object (see `rowIdOf` in DataGrid.state). */
 export function rowIdOf<T extends Record<string, unknown>>(
   props: DataGridProps<T>,
   row: T,

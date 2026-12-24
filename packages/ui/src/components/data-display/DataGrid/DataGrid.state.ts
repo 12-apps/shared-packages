@@ -84,7 +84,7 @@ export interface GridState<T extends Record<string, unknown>> extends GridRowFla
 
 /**
  * A row's selection and expansion id: `getRowId`, else `row.id` when it is
- * present (`0` and `''` included), else the NUL-prefixed `\u0000row-<index>`,
+ * present (`0` and `''` included), else the NUL-prefixed `\u0000row-<n>`,
  * which no caller id equals (FUT-8608). Its React key is `rowReactKey` of it.
  */
 export function rowIdOf<T>(

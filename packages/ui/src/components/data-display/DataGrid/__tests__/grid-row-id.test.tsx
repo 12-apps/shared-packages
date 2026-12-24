@@ -108,6 +108,39 @@ describe('DataGrid — rows with no id, a falsy id or ids of two types (FUT-8608
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 
+  it('keeps a row with no id ticked and its detail open through a sort', () => {
+    render(
+      <DataGrid
+        emptyText="Nenhum dado por aqui"
+        copy={PT_BR_DATA_GRID_COPY}
+        rows={[{ name: 'Banana' }, { name: 'Abacaxi' }, { name: 'Caju' }]}
+        columns={looseColumns}
+        selection={{ mode: 'multi' }}
+        sorting={{ mode: 'client' }}
+        expansion={{ render: (row) => <span>Detalhe de {row.name}</span> }}
+      />,
+    );
+    fireEvent.click(checkboxOf('Banana'));
+    const bananaRow = screen.getByText('Banana').closest('tr');
+    if (!bananaRow) throw new Error('no row for Banana');
+    fireEvent.click(within(bananaRow).getByRole('button', { name: PT_BR_DATA_GRID_COPY.expandRow }));
+    expect(screen.getByText('Detalhe de Banana')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: PT_BR_DATA_GRID_COPY.sortBy('Nome') }));
+    const order = screen
+      .getAllByRole('gridcell')
+      .map((cell) => cell.textContent)
+      .filter((t) => t === 'Banana' || t === 'Abacaxi' || t === 'Caju');
+    expect(order).toEqual(['Abacaxi', 'Banana', 'Caju']);
+
+    expect(checkboxOf('Banana').checked).toBe(true);
+    expect(checkboxOf('Abacaxi').checked).toBe(false);
+    expect(checkboxOf('Caju').checked).toBe(false);
+    expect(screen.getByText('Detalhe de Banana')).toBeTruthy();
+    expect(screen.queryByText('Detalhe de Abacaxi')).toBeNull();
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+
   it('keeps the number 1 and the string "1" apart in key and selection', () => {
     draw([{ id: 1, name: 'Número' }, { id: '1', name: 'Texto' }]);
     fireEvent.click(checkboxOf('Texto'));
