@@ -11,7 +11,7 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { holdContrast, pageGrounds, softOnGrounds, washAway } from '../../../tokens/hold-contrast';
+import { holdContrast, pageGrounds, softOnGrounds, washUnder } from '../../../tokens/hold-contrast';
 import { type DeclaredRole, tintOf, tintStep } from '../../../tokens/declared-role';
 import { onSurface, pageAround } from '../../../tokens/page-around';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
@@ -98,7 +98,7 @@ const outlineInk = (around: Theme, palette: TogglePalette): string => {
 const hoverWash = (around: Theme, palette: TogglePalette, ink: string): string => {
   const theme = onSurface(around);
   const typed = { color: tintOf(palette), share: 0.08 };
-  const { color, share } = theme.heldOn ? washAway(ink, typed, theme, absoluteInk(theme)) : typed;
+  const { color, share } = theme.heldOn ? washUnder(ink, typed, theme, absoluteInk(theme)) : typed;
   return alpha(color, share);
 };
 
@@ -109,7 +109,7 @@ const softHover = (around: Theme, palette: TogglePalette): CSSObject => {
   const { ink } = softOnGrounds(palette.main, tintOf(palette), [], theme, themeContrast(theme).text, absoluteInk(theme));
   const { action } = theme.palette;
   const typed = { color: (pageAround(theme) ?? theme).palette.text.primary, share: action.selectedOpacity + action.hoverOpacity };
-  const { color, share } = washAway(ink, typed, theme, absoluteInk(theme));
+  const { color, share } = washUnder(ink, typed, theme, absoluteInk(theme));
   return { '&:hover': { backgroundColor: alpha(color, share) } };
 };
 

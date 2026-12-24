@@ -9,6 +9,8 @@ import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { blend } from '../color';
 import { createUiTheme } from '../theme';
 import { inkOnPrimaryWash } from '../wash-ink';
+import { softOnGrounds } from '../hold-contrast';
+import { ABSOLUTE_INK } from '../ink.core';
 import { exactSeen } from './measure';
 import { tintOf } from '../declared-role';
 
@@ -55,5 +57,11 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
       expect(reads(openInk(theme, [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY]), [wash], tintOf(brand))).toBeGreaterThanOrEqual(text);
     }
     expect(reads(String(triggerSx(theme, true, false).color), [ACCENT_ALPHA.soft], tintOf(brand))).toBeGreaterThanOrEqual(text);
+  });
+  it.each([0.12, 0.16, 0.2])('keeps a red that holds 3 on a dark box over the wash it lies on, share %s', (share) => {
+    const box = 'rgb(35, 35, 35)';
+    const { ink, washes } = softOnGrounds('#d32f2f', '#d32f2f', [share], { ...themeOn({ default: '#fff', paper: '#fff' }), heldOn: [box], typedOn: ['#ffffff'], contrast: { text: 3 } }, 3, ABSOLUTE_INK);
+    expect(ink).toBe('#d32f2f');
+    for (const wash of washes) expect(exactSeen(ink, blend(box, wash.color, wash.share))).toBeGreaterThanOrEqual(3);
   });
 });

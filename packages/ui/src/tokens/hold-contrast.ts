@@ -167,12 +167,10 @@ export interface Wash {
   share: number;
 }
 
-/**
- * The wash of a quiet control on grounds that are not the page. A tint of `typed` can take the label under its number
- * with no ink left to answer, so the wash is of the absolute away from `ink`, laid until it shows as well as the typed one did on those grounds as typed.
- * On a ground too near that absolute to show it, the other end is laid instead, where `ink` still reads on it.
- */
-export const washAway = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolutes): Wash => {
+type WashOf = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolutes) => Wash;
+
+/** The two washes a quiet control may lie on, and what is asked of each: {@link washAway} and {@link washUnder}. */
+const washesOf = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolutes) => {
   const away = absoluteAway(ink, absolutes);
   const grounds = pageGrounds(theme);
   const shows = (wash: Wash, on: readonly string[] = grounds): number[] => on.map((ground) => worstRatio(blend(ground, wash.color, wash.share), [ground], 1));
@@ -183,16 +181,31 @@ export const washAway = (ink: string, typed: Wash, theme: GroundedTheme, absolut
     while (share < 1 && isFaint({ color, share })) share = Math.min(1, share + 0.01);
     return { color, share: Number(share.toFixed(2)) };
   };
-  const wash = laid(away);
-  if (!isFaint(wash)) return wash;
-  const [other, { text }] = [laid(absoluteAway(away, absolutes)), resolveContrast(theme.contrast)];
-  return worstRatio(ink, grounds.map((ground) => blend(ground, other.color, other.share)), text) >= text ? other : wash;
+  const { text } = resolveContrast(theme.contrast);
+  const reads = ({ color, share }: Wash): boolean => worstRatio(ink, grounds.map((ground) => blend(ground, color, share)), text) >= text;
+  return { wash: laid(away), other: laid(absoluteAway(away, absolutes)), isFaint, reads };
 };
 
-/** A soft control on the grounds of `theme`: its ink held on them bare, and the {@link washAway} of its `tint` at each of `shares`. */
+/**
+ * The wash of a quiet control on grounds that are not the page. A tint of `typed` can take the label under its number
+ * with no ink left to answer, so the wash is of the absolute away from `ink`, laid until it shows as well as the typed one did on those grounds as typed.
+ * On a ground too near that absolute to show it, the other end is laid instead, where `ink` still reads on it.
+ */
+export const washAway: WashOf = (...on) => {
+  const { wash, other, isFaint, reads } = washesOf(...on);
+  return isFaint(wash) && reads(other) ? other : wash;
+};
+
+/** {@link washAway} for an ink that is not calculated again over its wash: where it does not read on that one, the other end is laid if it reads there. */
+export const washUnder: WashOf = (...on) => {
+  const { wash, other, isFaint, reads } = washesOf(...on);
+  return (isFaint(wash) || !reads(wash)) && reads(other) ? other : wash;
+};
+
+/** A soft control on the grounds of `theme`: its ink held on them bare, and the {@link washUnder} of its `tint` at each of `shares`. */
 export const softOnGrounds = (step: string, tint: string, shares: readonly number[], theme: GroundedTheme, min: number, absolutes: Absolutes): { ink: string; washes: Wash[] } => {
   const ink = holdContrast(step, pageGrounds(theme), min, absolutes);
-  return { ink, washes: shares.map((share) => washAway(ink, { color: tint, share }, theme, absolutes)) };
+  return { ink, washes: shares.map((share) => washUnder(ink, { color: tint, share }, theme, absolutes)) };
 };
 
 /**
