@@ -106,7 +106,7 @@ function headingScaleFrom(steps: Record<HeadingLevel, UiHeadingStep>): HeadingSc
 export function uiThemeFromMui(theme: Theme): UiTheme {
   const page = pageAround(theme);
   const around = surfaceAround(theme);
-  if (page && around && !theme.heldOn) return surfaceTheme(uiThemeFromMui(page), around.grounds, around.typedOn, !!theme.grounds);
+  if (page && around && !theme.heldOn) return surfaceTheme(uiThemeFromMui(page), around.grounds, around.typedOn, !!theme.grounds, theme.fromPage);
   const { palette } = theme;
   const unit = cssLengthToPx(theme.spacing(1), 8);
   const md = cssLengthToPx(theme.shape.borderRadius, 4);

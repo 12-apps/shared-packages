@@ -1,5 +1,5 @@
 import { resolveContrast } from './contrast.core';
-import { calculatedRole, declaredPair, hoverOf } from './declared-role';
+import { calculatedRole, declaredPair, hoverOf, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
@@ -38,6 +38,8 @@ interface Handing {
   seen: MovedGrounds;
   text: number;
   ends: Absolutes;
+  /** Whether a role starts from the page's own calculated one, and is typed again only where that one reads worse. */
+  fromPage: boolean;
 }
 
 /** Whether `shade` reads at `text`, or as well as each of `was` did on the same ground as typed, on every ground. */
@@ -48,15 +50,38 @@ const keepsAll = (was: readonly string[], shade: string, { grounds, typedOn }: M
 const handedHover = ({ hover, dark, main }: SolidShades, ink: string, shown: (shade: string) => string, { text, ends }: Handing): { hover?: string } =>
   hover === undefined ? {} : { hover: hoverUnder(ink, [hover, dark ?? main].map(shown), text, ends) };
 
-const handedRole = (page: Page, role: SolidShades, handing: Handing): SolidShades => {
-  const { stops, seen, text, ends } = handing;
+/**
+ * The page's calculated role, where each of its shades reads at `text` on the painted ground or as well as the
+ * same shade as typed did. `light` is judged alone; `main` and `dark` are one solid, and stay or go together.
+ */
+const pagesRole = (role: SolidShades, { seen, text }: Handing): { solid: boolean; role: SolidShades } => {
+  const { main, light, dark } = role;
+  const reads = (was: string, shade: string): boolean => keepsAll([was], shade, seen, text);
+  const typedLight = light === undefined ? undefined : tintStep({ light, declared: role.declared }, 'light');
+  return {
+    solid: reads(declaredPair(role).main, main) && (dark === undefined || reads(tintStep({ dark, declared: role.declared }, 'dark'), dark)),
+    role: light === undefined || typedLight === undefined || reads(typedLight, light) ? role : { ...role, light: typedLight },
+  };
+};
+
+/**
+ * `light` is a paper as well (`bgcolor: 'info.light'` under the page's text), so it only ever moves away from that text,
+ * and stops at white or black where a stop moved nearer to those than the shade once read.
+ */
+const handedLight = (page: Page, { light }: SolidShades, shown: (shade: string) => string, { seen, text, ends }: Handing): { light?: string } => {
+  if (light === undefined || !losesOn(light, seen, text)) return {};
+  const away = absoluteAway(inkOn(page.palette.text?.primary ?? ends.black, page.palette.background.paper), ends);
+  return { light: keptOn(shown(light), away, seen, text) };
+};
+
+const handedRole = (page: Page, given: SolidShades, handing: Handing): SolidShades => {
+  const { stops, seen, text, ends, fromPage } = handing;
+  const { solid, role } = fromPage ? pagesRole(given, handing) : { solid: false, role: given };
   const declared = declaredPair(role);
   const typed = { ...role, ...declared, hover: hoverOf(role) };
   const shown = (shade: string): string => inkOn(shade, page.palette.background.paper);
-  // `light` is a paper as well (`bgcolor: 'info.light'` under the page's text), so it only ever moves away from that text,
-  // and stops at white or black where a stop moved nearer to those than the shade once read.
-  const away = absoluteAway(inkOn(page.palette.text?.primary ?? ends.black, page.palette.background.paper), ends);
-  const light = role.light !== undefined && losesOn(role.light, seen, text) ? { light: keptOn(shown(role.light), away, seen, text) } : {};
+  const light = handedLight(page, role, shown, handing);
+  if (solid) return light.light === undefined ? role : { ...role, ...light };
   // `main` and `dark` are one solid and its hover, under one ink: they move together.
   const was = [typed.main, role.dark ?? typed.main];
   if (!was.some((shade) => losesOn(shade, seen, text))) return calculatedRole(role, { ...declared, ...light, ...handedHover(typed, declared.contrastText, shown, handing) });
@@ -82,9 +107,9 @@ const handedInks = (inks: { primary: string; secondary: string }, { seen, text, 
   return { text: { ...inks, primary: kept(inks.primary), secondary: kept(inks.secondary) } };
 };
 
-const paletteOn = (page: Page, stops: MovedGrounds, calculates: boolean): object => {
+const paletteOn = (page: Page, stops: MovedGrounds, calculates: boolean, fromPage: boolean): object => {
   const { text } = resolveContrast(page.contrast);
-  const handing: Handing = { stops, seen: withWashes(page, stops), text, ends: { ...ABSOLUTE_INK, ...themeEnds(page) } };
+  const handing: Handing = { stops, seen: withWashes(page, stops), text, ends: { ...ABSOLUTE_INK, ...themeEnds(page) }, fromPage };
   const roles = Object.entries(page.palette).map(([name, value]) => [name, isRole(value) ? handedRole(page, value, handing) : value]);
   const { grey, text: inks } = page.palette;
   return { ...Object.fromEntries(roles), ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}), ...(inks && !calculates ? handedInks(inks, handing) : {}) };
@@ -93,11 +118,11 @@ const paletteOn = (page: Page, stops: MovedGrounds, calculates: boolean): object
 const known = new WeakMap<object, Map<string, object>>();
 
 /** The palette of `page` as the surface hands it down; one object for each palette and stops. */
-const handedPalette = <T extends Page>(page: T, stops: MovedGrounds, calculates: boolean): T['palette'] => {
+const handedPalette = <T extends Page>(page: T, stops: MovedGrounds, calculates: boolean, fromPage: boolean): T['palette'] => {
   const kept = known.get(page.palette) ?? new Map<string, object>();
   known.set(page.palette, kept);
-  const key = JSON.stringify([stops, page.contrast, calculates]);
-  const handed = (kept.get(key) ?? handedDown(paletteOn(page, stops, calculates), page.palette)) as T['palette'];
+  const key = JSON.stringify([stops, page.contrast, calculates, fromPage]);
+  const handed = (kept.get(key) ?? handedDown(paletteOn(page, stops, calculates, fromPage), page.palette)) as T['palette'];
   kept.set(key, handed);
   return handed;
 };
@@ -105,13 +130,15 @@ const handedPalette = <T extends Page>(page: T, stops: MovedGrounds, calculates:
 /**
  * `page` with `grounds` behind what is drawn, as data. With `calculates` (a gradient Card) `./palette-role`'s
  * `onGrounds` calculates on them; any other part, and every part without it, reads the palette handed down.
+ * `fromPage` ({@link groundTheme}): a role is the page's own calculated one, unless the typed one reads better there.
  */
-export const surfaceTheme = <T extends Page>(page: T, grounds: readonly string[], typedOn: readonly string[] = grounds, calculates = true) => ({
+export const surfaceTheme = <T extends Page>(page: T, grounds: readonly string[], typedOn: readonly string[] = grounds, calculates = true, fromPage = false) => ({
   ...page,
-  palette: handedPalette(page, { grounds, typedOn }, calculates),
+  palette: handedPalette(page, { grounds, typedOn }, calculates, fromPage),
   grounds: calculates ? grounds : undefined,
   typedOn: calculates ? typedOn : undefined,
   paintedOn: calculates ? undefined : { grounds, typedOn },
+  fromPage,
   pageTheme: page,
 });
 
@@ -131,5 +158,5 @@ export const groundTheme = <T extends Page & SurfaceKeys & { pageTheme?: T }>(th
   const behind = surfaceAround(theme) ?? { grounds: own, typedOn: own };
   const laid = behind.grounds.flatMap((ground, g) => fills.map((fill, f) => [inkOn(fill, ground), inkOn(typed[f] ?? fill, behind.typedOn[g] ?? ground)] as const));
   const pairs = [...new Map(laid.map((pair) => [pair.join(), pair])).values()];
-  return surfaceTheme(page ?? theme, pairs.map(([painted]) => painted), pairs.map(([, was]) => was), !!page && !!theme.grounds);
+  return surfaceTheme(page ?? theme, pairs.map(([painted]) => painted), pairs.map(([, was]) => was), !!page && !!theme.grounds, true);
 };
