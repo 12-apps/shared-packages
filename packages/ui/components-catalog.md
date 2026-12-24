@@ -528,6 +528,7 @@ Components for user input and form interactions.
 **Purpose**: Single-select searchable combobox that can create a new option inline
 **Use Cases**: Pick-or-create pickers (category, tag, brand, supplier), searchable selects with a growing option list
 **Features**: Type-to-filter, create-on-Enter via `onCreate`, controlled value, loading/disabled states, MUI-themed (matches other form fields)
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/CreatableSelect`
 **Docs**: `src/components/form/CreatableSelect/CreatableSelect.md`
 
