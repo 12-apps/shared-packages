@@ -27,13 +27,9 @@ export interface Face {
 
 /** `normal`, `2px`, `50%` or `calc(50% + 2px)`, as a browser computes them. */
 function spacingOf(computed: string): Spacing {
-  const spacing: Spacing = { px: 0, share: 0 };
-  for (const [, sign, size, unit] of computed.matchAll(/([+-]?)\s*(\d*\.?\d+(?:e[+-]?\d+)?)(px|%)/gi)) {
-    const signed = Number(`${sign}${size}`);
-    if (unit === '%') spacing.share += signed / 100;
-    else spacing.px += signed;
-  }
-  return spacing;
+  const terms = [...computed.matchAll(/([+-]?)\s*(\d*\.?\d+(?:e[+-]?\d+)?)(px|%)/gi)];
+  const sumOf = (unit: string): number => terms.filter((term) => term[3] === unit).reduce((sum, [, sign, size]) => sum + Number(`${sign}${size}`), 0);
+  return { px: sumOf('px'), share: sumOf('%') / 100 };
 }
 
 export function faceOf(element: Element): Face {
