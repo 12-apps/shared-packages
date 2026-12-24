@@ -1,12 +1,13 @@
 /**
  * WHAT READS ON A BOX A ROLE FILLS (FUT-8028), the same for the web and the native build:
- * `Text` and `AnimatedIcon` hold their ratio on the fill or read no lower than they did on
- * the fill as typed; nothing else in there moves, and a paper inside is the page again.
+ * the box paints its role as typed and hands that ground down, so what it holds reads no lower
+ * than on the fill as typed, and a paper inside is the page again.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { alpha } from '../../../../tokens/color';
 import { declaredPair, tintOf } from '../../../../tokens/declared-role';
 import { inkOn, worstRatio } from '../../../../tokens/hold-contrast';
 import { createUiTheme, type UiTheme, type UiThemeOptions } from '../../../../tokens/theme';
@@ -37,13 +38,13 @@ const THEMES: Record<string, UiThemeOptions> = {
   'a navy brand, dark': { mode: 'dark', palette: { primary: '#1E3A8A' } },
 };
 const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
-const INKS = ['neutral', 'secondary', 'primary', 'success', 'warning', 'info', 'danger'] as const;
+const TEXT_INKS = ['neutral', 'secondary', 'primary', 'success', 'warning', 'info', 'danger'] as const;
 
 const colorOf = (id: string): string => getComputedStyle(screen.getByTestId(id)).color;
 
 /** The ink of each reading as the theme was given it. */
 const typedInks = (theme: UiTheme): Record<string, string> => ({
-  ...Object.fromEntries(INKS.map((ink) => [ink, declaredPair(theme.palette[ink]).main])),
+  ...Object.fromEntries(TEXT_INKS.map((ink) => [ink, declaredPair(theme.palette[ink]).main])),
   neutral: theme.palette.text.primary,
   secondary: theme.palette.text.secondary,
 });
@@ -54,7 +55,7 @@ export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Bu
     cleanup();
     render(<Provider theme={theme}>{children}</Provider>);
   };
-  const texts = INKS.map((ink) => (
+  const texts = TEXT_INKS.map((ink) => (
     <Text key={ink} color={ink} {...named(ink)}>
       a
     </Text>
@@ -80,10 +81,15 @@ export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Bu
       const typed = typedInks(theme);
       const low: string[] = [];
       for (const role of ROLES) {
-        show(theme, placed(<Box bg={role} {...named('box')}>{texts}</Box>));
+        show(theme, placed(<Box bg={role} {...named('box')}>{texts}<Text color={role} ink="onFill" {...named('onFill')}>a</Text></Box>));
         const now = inkOn(getComputedStyle(screen.getByTestId('box')).backgroundColor, page);
         const was = inkOn(tintOf(theme.palette[role]), page);
-        for (const ink of INKS) {
+        expect(alpha(now, 1), `the fill of ${role}`).toBe(alpha(was, 1));
+        // White or black always makes 4.5 on one colour; at 7 the better of the two is all there is.
+        const best = Math.max(...['#ffffff', '#000000', colorOf('onFill')].map((ink) => worstRatio(ink, [now], text)));
+        // `Text` names the body and the muted ink `neutral` and `secondary`: those are no role's.
+        if (role !== 'neutral' && role !== 'secondary') expect(worstRatio(colorOf('onFill'), [now], text), `onFill on ${role}`).toBeGreaterThanOrEqual(Math.min(text, best) - 0.02);
+        for (const ink of TEXT_INKS) {
           const before = Math.min(text, worstRatio(typed[ink] as string, [was], text));
           const after = worstRatio(colorOf(ink), [now], text);
           if (after < before - 0.02) low.push(`${ink} on ${role}: ${before.toFixed(2)} -> ${after.toFixed(2)}`);
@@ -96,73 +102,57 @@ export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Bu
       expect(low).toEqual([]);
     });
 
-    it('leaves an ink that holds on the fill as the page draws it', () => {
-      const theme = createUiTheme();
-      show(theme, texts);
-      const onPage = Object.fromEntries(INKS.map((ink) => [ink, colorOf(ink)]));
-      for (const role of ROLES) {
-        const fill = theme.palette[role].main;
-        show(theme, <Box bg={role}>{texts}</Box>);
-        for (const ink of INKS) {
-          if (worstRatio(onPage[ink] as string, [fill], 4.5) >= 4.5) expect(colorOf(ink), `${ink} on ${role}`).toBe(onPage[ink]);
-        }
-      }
-    });
-
-    it('moves no Button in it', () => {
+    it('leaves a solid Button as the page draws it', () => {
       for (const options of Object.values(THEMES)) {
         const theme = createUiTheme(options);
-        const look = (): string[] => ['solid', 'outline', 'ghost'].map((variant) => {
-          const { color, backgroundColor, borderColor } = getComputedStyle(screen.getByTestId(variant));
+        const look = (): string => {
+          const { color, backgroundColor, borderColor } = getComputedStyle(screen.getByTestId('solid'));
           return [color, backgroundColor, borderColor].join(' | ');
-        });
-        const buttons = ['solid', 'outline', 'ghost'].map((variant) => (
-          <Button key={variant} variant={variant} color="primary" {...named(variant)}>
-            a
-          </Button>
-        ));
-        show(theme, buttons);
+        };
+        const button = <Button variant="solid" color="primary" {...named('solid')}>a</Button>;
+        show(theme, button);
         const onPage = look();
-        show(theme, <Box bg="primary">{buttons}</Box>);
-        expect(look()).toEqual(onPage);
+        show(theme, <Box bg="primary">{button}</Box>);
+        expect(look()).toBe(onPage);
       }
     });
 
-    /** The muted ink, which holds on the page and misses on the primary, so it moves there. */
-    const muted = (
-      <Text color="secondary" {...named('muted')}>
+    /** A pale brand is calculated for the page, and as typed again on the fill it is typed on. */
+    const brand = (
+      <Text color="warning" {...named('brand')}>
         a
       </Text>
     );
-    const theme = createUiTheme();
-    const mutedIn = (children: React.ReactNode): string => {
+    const theme = createUiTheme({ palette: { warning: '#FDE68A' } });
+    const brandIn = (children: React.ReactNode): string => {
       show(theme, children);
-      return colorOf('muted');
+      return colorOf('brand');
     };
 
     it('reaches through a plain box, a wash and a tint, which paint no paper', () => {
-      const onPage = mutedIn(muted);
-      const onFill = mutedIn(<Box bg="primary">{muted}</Box>);
+      const onPage = brandIn(brand);
+      const onFill = brandIn(<Box bg="primary">{brand}</Box>);
       expect(onFill).not.toBe(onPage);
-      for (const inner of [{}, { p: 1 }]) expect(mutedIn(<Box bg="primary"><Box {...inner}>{muted}</Box></Box>)).toBe(onFill);
+      for (const inner of [{}, { p: 1 }]) expect(brandIn(<Box bg="primary"><Box {...inner}>{brand}</Box></Box>)).toBe(onFill);
       for (const alone of [{ bg: 'transparent' }, { bg: 'hover' }, { bg: 'selected' }, { tint: { color: 'primary', alpha: 0.1 } }]) {
-        expect(mutedIn(<Box {...alone}>{muted}</Box>), JSON.stringify(alone)).toBe(onPage);
+        expect(brandIn(<Box {...alone}>{brand}</Box>), JSON.stringify(alone)).toBe(onPage);
       }
     });
 
     it('ends at a surface, a Card and a portal', () => {
-      const onPage = mutedIn(muted);
+      const onPage = brandIn(brand);
       const inside: Record<string, React.ReactNode> = {
-        paper: <Box bg="paper">{muted}</Box>,
-        default: <Box bg="default">{muted}</Box>,
-        card: <Card>{muted}</Card>,
-        portal: <Portal>{muted}</Portal>,
+        paper: <Box bg="paper">{brand}</Box>,
+        default: <Box bg="default">{brand}</Box>,
+        card: <Card>{brand}</Card>,
+        portal: <Portal>{brand}</Portal>,
       };
-      for (const [where, children] of Object.entries(inside)) expect(mutedIn(<Box bg="primary">{children}</Box>), where).toBe(onPage);
+      for (const [where, children] of Object.entries(inside)) expect(brandIn(<Box bg="primary">{children}</Box>), where).toBe(onPage);
     });
 
     it('keeps what a child holds while the fill comes and goes', () => {
-      const Held = (): React.JSX.Element => <Text {...named('held')}>{React.useState(() => String(Math.random()))[0]}</Text>;
+      // An id is new at each mount, so the same one means the child stayed.
+      const Held = (): React.JSX.Element => <Text {...named('held')}>{React.useId()}</Text>;
       const tree = (bg?: string): React.JSX.Element => <Provider theme={theme}><Box bg={bg}><Held /></Box></Provider>;
       const { rerender } = render(tree('primary'));
       const first = screen.getByTestId('held').textContent;

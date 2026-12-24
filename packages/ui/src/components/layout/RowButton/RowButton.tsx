@@ -8,8 +8,7 @@ import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { focusRingSx, layoutToSx } from '../Box/Box';
-import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
-import { paintedRole, paintsPaper } from '../Box/box-paper';
+import { boxGround, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 
 /**
  * What a `<button>` brings that a row must not show: its border, padding,
@@ -62,7 +61,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
   const { layout } = splitBoxProps(boxProps);
   const resolved = layoutToSx(resolveBoxLayout(layout, uiTheme), muiTheme);
   return (
-    <OnPageTheme paper={paintsPaper(layout)} fill={paintedRole(layout)}>
+    <OnPageTheme {...boxGround(layout, uiTheme)}>
       <MuiBox
         component="button"
         type="button"

@@ -7,8 +7,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
-import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
-import { paintedRole, paintsPaper } from '../Box/box-paper';
+import { nativeBoxLayout, boxGround, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -26,7 +25,7 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
   return (
-    <OnPageTheme paper={paintsPaper(layout)} fill={paintedRole(layout)}>
+    <OnPageTheme {...boxGround(layout, theme)}>
       <OptionPressable
         copy={children}
         role="button"

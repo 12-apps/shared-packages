@@ -4,8 +4,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView } from 'react-nat
 
 import { SCREEN_EDGES } from './Screen.base';
 import type { ScreenProps } from './Screen.types.native';
-import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
-import { paintedRole, paintsPaper } from '../Box/box-paper';
+import { nativeBoxLayout, boxGround, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme.native';
@@ -56,7 +55,7 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
   const { refreshControl, inside } = useScrollerRefresh({ eligible: scroll });
   const contentStyle = [styles.content, nativeBoxLayout(resolveBoxLayout({ ...layout, direction: 'column' }, theme)), contentContainerStyle];
   return (
-    <OnPageTheme paper={paintsPaper({ bg })} fill={paintedRole({ bg })}>
+    <OnPageTheme {...boxGround({ bg }, theme)}>
       <ScreenBoundary>
         <View ref={ref} testID={testID} {...rest} style={[styles.fill, nativeBoxLayout(resolveBoxLayout({ bg }, theme)), style]}>
           <SafeAreaView edges={safeAreaEdges} style={styles.fill}>

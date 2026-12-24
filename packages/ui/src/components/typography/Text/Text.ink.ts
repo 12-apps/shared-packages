@@ -1,6 +1,5 @@
 import type { TextInk } from './Text.base';
 import { mix } from '../../../tokens/color';
-import { declaredPair } from '../../../tokens/declared-role';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
@@ -23,8 +22,9 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  *
  * `onFill` is the role's `contrastText`: text on a `Box` filled with the
  * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
- * dark where `inverse` would draw it near-white (FUT-7441). The theme solves
- * `contrastText` against the role's `main`, which is what `bg` fills with.
+ * dark where `inverse` would draw it near-white (FUT-7441). The box paints the
+ * role as typed: where that ink misses the theme's number there, the theme's
+ * white or black that reads takes its place (`inkOnFill`).
  *
  * This file imports no MUI and no react-native: each renderer hands it the
  * three colours it reads, so the web and native cannot pick different inks.
@@ -73,10 +73,3 @@ function roleInk(role: InkRole, ink: TextInk, mode: InkSource['mode']): string {
   if (isStep(ink)) return role[ink];
   return mode === 'dark' ? role.light : role.dark;
 }
-
-/** Whether the text answers to the role its Box is filled with; the page's surface is an ink of its own. */
-export const heldOnFill = (ink: TextInk): boolean => ink !== 'inverse' && ink !== 'inverseDefault';
-
-/** The colour as the theme was given it, on `page`: what a role's fill as typed was drawn under. */
-export const typedInk = (color: ColorValue, ink: TextInk, page: Pick<InkSource, 'text' | 'mode'>, role: InkRole | undefined): string =>
-  inkOf(color, ink, { mode: page.mode, text: page.text, paper: '', page: '', role: role && { ...role, ...declaredPair(role) } });

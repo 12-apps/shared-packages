@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native';
 import Svg from 'react-native-svg';
 
-import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, gradientFace, metallicGreys, primaryOn, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
+import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, gradientFace, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
 import { Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
@@ -26,11 +26,9 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { tapReach } from '../../../platform/tap-reach';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useRoleFill } from '../../../provider/role-fill-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import type { RoleFill } from '../../../tokens/role-fill';
 import type { UiTheme } from '../../../tokens/theme';
 
 type Flags = Required<Pick<AnimatedIconBaseProps, keyof typeof ANIMATED_ICON_DEFAULTS>>;
@@ -83,10 +81,7 @@ const inkedGlyph = (children: React.ReactNode, edge: number, theme: UiTheme, fla
   glyph(children, edge, ownColor ?? glyphInk(flags, theme));
 
 /** The icon's colour, and what its glyph is given: undefined leaves the glyph the ink of its face. */
-const inksOn = (theme: UiTheme, flags: Flags, ownColor: string | undefined, fill: RoleFill | null): { color: string; given: string | undefined } => {
-  const mark = primaryOn(theme, flags.gradient || flags.metallic || flags.holographic ? null : fill);
-  return { color: ownColor || mark, given: ownColor ?? (mark === theme.palette.primary.main ? undefined : mark) };
-};
+const inksOn = (theme: UiTheme, ownColor: string | undefined): { color: string; given: string | undefined } => ({ color: ownColor || theme.palette.primary.main, given: ownColor });
 
 /** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic; the paper disc first of all, under the glass too. */
 function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[] {
@@ -213,7 +208,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
-  const { color, given } = inksOn(theme, flags, ownColor, useRoleFill(theme));
+  const { color, given } = inksOn(theme, ownColor);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);

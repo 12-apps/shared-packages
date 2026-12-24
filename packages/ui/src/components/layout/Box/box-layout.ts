@@ -14,7 +14,7 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
-import { isSurface, SURFACE_SLOT } from './box-paper';
+import { isSurface, paintsFill, paintsPaper, SURFACE_SLOT } from './box-paper';
 import { writePx, type BoxPx, type WithoutPx } from './box-px';
 import { alpha, blend } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -118,13 +118,17 @@ function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string
   if (bg === 'transparent') return 'transparent';
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
-  // The same ink flattened onto the paper, so nothing shows through a floating layer.
-  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
+  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH); // Flat on the paper: nothing shows through.
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
-  return theme.palette[bg].main;
+  return tintOf(theme.palette[bg]); // A surface, not a control: as typed, and what it holds is drawn on that.
 }
+
+/** What the box lays under its content, as `OnPageTheme` takes it: a surface of the page, or a colour of its own. No `fill` where no `bg` is stated. */
+export const boxGround = (props: Pick<BoxBaseProps, 'bg' | 'tint'>, theme: UiTheme): { paper: boolean; fill?: string | null } => ({
+  paper: paintsPaper(props), fill: 'bg' in props ? (paintsFill(props) && props.bg !== undefined ? background(theme, props.bg) : null) : undefined,
+});
 
 /** The wash's colour at its alpha, the same string on both renderers: the brand as typed, so a fill that moved does not darken it. */
 function washOf(theme: UiTheme, tint: BoxTint): string {

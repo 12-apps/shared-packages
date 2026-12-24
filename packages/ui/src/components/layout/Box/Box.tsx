@@ -7,8 +7,7 @@ import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
 import { writePx } from './box-px';
-import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
-import { paintedRole, paintsPaper } from './box-paper';
+import { boxGround, resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types';
@@ -211,7 +210,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 BoxElementView.displayName = 'BoxView';
 
 const BoxOnPaper = React.forwardRef<HTMLDivElement, BoxProps>((props, ref) => (
-  <OnPageTheme paper={paintsPaper(props)} fill={paintedRole(props)}>
+  <OnPageTheme {...boxGround(props, useUiTheme())}>
     <BoxElementView ref={ref} {...props} />
   </OnPageTheme>
 ));

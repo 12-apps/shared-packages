@@ -24,7 +24,6 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { themeOnGrounds, usePageTheme } from '../../../provider/PageTheme.native';
-import { OffRoleFill } from '../../../provider/role-fill-context';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -185,26 +184,24 @@ interface CardBodyProps {
  */
 function CardBody({ theme, look, within, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
-    <OffRoleFill>
-      <UiThemeContext.Provider value={within}>
-        <CardInkContext.Provider value={look.ink}>
-          {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
-          {pulse ? (
-            <PulseRing
-              color={theme.palette.primary.main}
-              radius={look.radius}
-              spread={CARD_PULSE.spread}
-              durationMs={CARD_PULSE.durationMs}
-              fadeAt={CARD_PULSE.fadeAt}
-              opacity={CARD_PULSE.alpha}
-              testID={idFor('pulse')}
-            />
-          ) : null}
-          {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
-          {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
-        </CardInkContext.Provider>
-      </UiThemeContext.Provider>
-    </OffRoleFill>
+    <UiThemeContext.Provider value={within}>
+      <CardInkContext.Provider value={look.ink}>
+        {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
+        {pulse ? (
+          <PulseRing
+            color={theme.palette.primary.main}
+            radius={look.radius}
+            spread={CARD_PULSE.spread}
+            durationMs={CARD_PULSE.durationMs}
+            fadeAt={CARD_PULSE.fadeAt}
+            opacity={CARD_PULSE.alpha}
+            testID={idFor('pulse')}
+          />
+        ) : null}
+        {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
+        {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
+      </CardInkContext.Provider>
+    </UiThemeContext.Provider>
   );
 }
 

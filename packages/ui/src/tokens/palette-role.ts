@@ -60,6 +60,19 @@ export interface SolidShades {
 export const themeEnds = (theme: SolidTheme): Ends | undefined => theme.palette.common;
 
 /**
+ * `ink`, a role's own for its fill, on the surface around: it stays where it holds the theme's number there, else the
+ * theme's white or black that reads better takes its place. The page has no fill to read, so there it is as given.
+ */
+export const inkOnFill = (theme: SolidTheme, ink: string): string => {
+  const { grounds } = surfaceAround(theme) ?? {};
+  const { text } = resolveContrast(theme.contrast);
+  if (!grounds || worstRatio(ink, grounds, text) >= text) return ink;
+  const { white, black } = { ...ABSOLUTE_INK, ...themeEnds(theme) };
+  const reads = (each: string): number => worstRatio(each, grounds, text);
+  return [white, black].reduce((best, end) => (reads(end) > reads(best) ? end : best), ink);
+};
+
+/**
  * A ROLE AS A SOLID FILL: at rest, hovered (or pressed), and the one ink on both (FUT-8028).
  *
  * The theme's roles come out of {@link paletteRole} calculated already, and one that holds the

@@ -2,7 +2,7 @@
 
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
+import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import {
@@ -25,15 +25,12 @@ import {
   TEXT_WEIGHTS,
   textStepOf,
 } from './Text.metrics';
-import { heldOnFill, inkOf, isStep, typedInk } from './Text.ink';
+import { inkOf, isStep } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useHeldRoot } from '../../../provider/PageTheme';
-import { useRoleFill } from '../../../provider/role-fill-context';
 import { tintOf } from '../../../tokens/declared-role';
-import { pageAround } from '../../../tokens/page-around';
-import { stepAsText } from '../../../tokens/palette-role';
-import { askedOn, inkOnRoleFill, type RoleFill } from '../../../tokens/role-fill';
+import { inkOnFill, stepAsText } from '../../../tokens/palette-role';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -55,16 +52,8 @@ const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' |
 const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main'): string => {
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
   const drawn = inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  if (role && ink === 'onFill') return inkOnFill(theme, drawn);
   return role && isStep(ink) ? stepAsText(theme, drawn) : drawn;
-};
-
-/** {@link getColorFromTheme}, and on a Box a role fills the ink that holds there ({@link inkOnRoleFill}). */
-const colorOn = (theme: Theme, fill: RoleFill | null | undefined, color: ColorValue, ink: TextInk = 'main'): string => {
-  const drawn = getColorFromTheme(theme, color, ink);
-  if (!fill || !heldOnFill(ink)) return drawn;
-  const { palette } = pageAround(theme) ?? theme;
-  const role = color === 'neutral' || color === 'secondary' ? undefined : palette[ROLE_KEY[color]];
-  return inkOnRoleFill(theme, fill, drawn, typedInk(color, ink, palette, role), askedOn(theme).text);
 };
 
 // Derived from the shared metrics, not restated: the native `Text` reads the
@@ -87,7 +76,6 @@ interface TextStyleArgs {
   customVariant?: string;
   customColor?: ColorValue;
   customInk?: TextInk;
-  customFill?: RoleFill | null;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
   preserveLines?: boolean;
@@ -112,7 +100,7 @@ const whiteSpaceOf = ({ noWrap, preserveLines }: TextStyleArgs): CSSObject => {
 };
 
 const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
-  color: colorOn(theme, a.customFill, a.customColor ?? 'neutral', a.customInk),
+  color: getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
   ...whiteSpaceOf(a),
   ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
@@ -241,7 +229,6 @@ const StyledText = styled(Typography, {
       'customVariant',
       'customColor',
       'customInk',
-      'customFill',
       'noWrap',
       'wrapAnywhere',
       'preserveLines',
@@ -264,7 +251,6 @@ const StyledText = styled(Typography, {
   customVariant?: string;
   customColor?: ColorValue;
   customInk?: TextInk;
-  customFill?: RoleFill | null;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
   preserveLines?: boolean;
@@ -346,7 +332,6 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
     const held = useTextRoot(ink);
-    const fill = useRoleFill(useTheme());
     const props = withoutTestIdProps(others);
     return (
       <StyledText
@@ -357,7 +342,6 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customVariant={variant}
         customColor={color}
         customInk={ink}
-        customFill={fill}
         noWrap={noWrap}
         wrapAnywhere={wrapAnywhere}
         preserveLines={preserveLines}

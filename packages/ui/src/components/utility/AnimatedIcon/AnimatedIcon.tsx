@@ -1,9 +1,8 @@
 import Box from '@mui/material/Box/index.js';
-import { styled, useTheme } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
-import { useRoleFill } from '../../../provider/role-fill-context';
 import { withDefaults } from '../../../utils/withDefaults';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
@@ -28,7 +27,6 @@ export const AnimatedIcon: FC<AnimatedIconProps> = (props) => {
     'aria-label': ariaLabel, onClick, tabIndex, onFocus, onBlur, dataTestId,
   } = withDefaults(props, DEFAULTS) as ResolvedProps;
 
-  const fill = useRoleFill(useTheme());
   const config = sizeConfigs[size] ?? sizeConfigs.md;
 
   return (
@@ -43,7 +41,6 @@ export const AnimatedIcon: FC<AnimatedIconProps> = (props) => {
       $glass={glass}
       $glowColor={glowColor}
       $customColor={color}
-      $fill={fill}
       $metallic={metallic}
       $gradient={gradient}
       $shadow={shadow}

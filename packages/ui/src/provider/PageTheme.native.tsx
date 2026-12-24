@@ -1,14 +1,12 @@
 import * as React from 'react';
 import { Modal, type ModalProps } from 'react-native';
 
-import { RoleFillProvider, useRoleFill } from './role-fill-context';
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
 import { pageAround } from '../tokens/page-around';
-import { surfaceTheme } from '../tokens/surface-theme';
+import { type Ground, groundTheme, surfaceTheme } from '../tokens/surface-theme';
 import { onGrounds } from '../tokens/palette-role';
-import { roleFill } from '../tokens/role-fill';
-import type { UiPalette, UiTheme } from '../tokens/theme';
+import type { UiTheme } from '../tokens/theme';
 
 /** The theme of the page: the one a filled surface (a gradient Card) stands on, else the theme itself. */
 export const usePageTheme = (): UiTheme => {
@@ -18,21 +16,18 @@ export const usePageTheme = (): UiTheme => {
 
 /**
  * What leaves a filled surface, or lies on a paper of its own inside it, is drawn on the page again; not with `paper={false}`.
- * `fill` is the role a Box paints there instead; only {@link useRoleFill} reads it.
+ * `fill` is the colour a part paints under its content itself, opaque or not: what it holds is drawn on that colour as it
+ * shows ({@link groundTheme}). Null while the part paints none.
  */
-export function OnPageTheme({ paper = true, fill, children }: { paper?: boolean; fill?: string | null; children: React.ReactNode }): React.JSX.Element {
+export function OnPageTheme({ paper = true, fill, children }: { paper?: boolean; fill?: string | Ground | null; children: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
-  const around = useRoleFill(theme);
   const page = pageAround(theme);
-  const filled = React.useMemo(() => {
-    if (paper) return null;
-    return fill ? roleFill(theme, theme.palette[fill as keyof UiPalette], around) : around;
-  }, [paper, fill, theme, around]);
-  return (
-    <RoleFillProvider value={filled}>
-      {page ? <UiThemeContext.Provider value={paper ? page : theme}>{children}</UiThemeContext.Provider> : children}
-    </RoleFillProvider>
-  );
+  const painted = fill ? JSON.stringify(typeof fill === 'string' ? { fills: [fill] } : fill) : undefined;
+  const inside = React.useMemo(() => {
+    if (paper) return page ?? theme;
+    return painted === undefined ? theme : groundTheme(theme, JSON.parse(painted) as Ground);
+  }, [paper, painted, page, theme]);
+  return page || fill !== undefined ? <UiThemeContext.Provider value={inside}>{children}</UiThemeContext.Provider> : <>{children}</>;
 }
 
 /** React Native's `Modal`, whose content stands on the page and not on the Card it was written in. */

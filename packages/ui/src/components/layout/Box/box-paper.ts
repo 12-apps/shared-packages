@@ -5,16 +5,11 @@ export const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper
 
 export const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
 
-/** Whether the box paints a paper of its own, so what it holds reads on that paper and not on what is behind the box. */
-export const paintsPaper = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): boolean =>
-  tint === undefined && bg !== undefined && (bg === 'inverse' || bg === 'inverse-opaque' || isSurface(bg));
+/** Whether the box paints a surface of the page, so what it holds reads on that and not on what is behind the box. */
+export const paintsPaper = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): boolean => tint === undefined && bg !== undefined && isSurface(bg);
 
-/** Backgrounds that are no palette role: a surface, a wash or an ink ground. */
-const NO_ROLE: ReadonlySet<string> = new Set(['transparent', 'selected', 'hover', 'inverse', 'inverse-opaque']);
+/** Backgrounds that let what is behind the box through: its content is drawn as it is around the box. */
+const SEEN_THROUGH: ReadonlySet<string> = new Set(['transparent', 'selected', 'hover']);
 
-/** The palette role the box is filled with; null while it is filled with none, and nothing at all where no `bg` is stated. */
-export const paintedRole = (props: Pick<BoxBaseProps, 'bg' | 'tint'>): string | null | undefined => {
-  if (!('bg' in props)) return undefined;
-  const { bg, tint } = props;
-  return tint !== undefined || bg === undefined || NO_ROLE.has(bg) || isSurface(bg) ? null : bg;
-};
+/** Whether the box fills itself with a colour that is no surface: a palette role, or the page's ink. */
+export const paintsFill = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): boolean => tint === undefined && bg !== undefined && !isSurface(bg) && !SEEN_THROUGH.has(bg);
