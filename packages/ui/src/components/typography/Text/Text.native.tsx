@@ -34,7 +34,7 @@ import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.n
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { inkOnFill, stepAsText } from '../../../tokens/palette-role';
+import { inkOnFill, stepAsText, wordInk } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** Same mapping as the web `getColorFromTheme`, through the same `inkOf`: the step is `Text.ink.ts`'s. */
@@ -42,7 +42,7 @@ const inkFor = (theme: UiTheme, color: ColorValue, ink: TextInk = 'main'): strin
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[color];
   const drawn = inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
   if (role && ink === 'onFill') return inkOnFill(theme, drawn);
-  return role && isStep(ink) ? stepAsText(theme, drawn) : drawn;
+  return wordInk(theme, role && isStep(ink) ? stepAsText(theme, drawn) : drawn);
 };
 
 /** React Native wants the weight as a string. */
