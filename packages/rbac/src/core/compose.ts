@@ -159,6 +159,8 @@ export interface ComposedPermissions<P extends string = string> {
   readonly permissions: PermissionRegistry<P>;
   /** Owner markers, collected from every `ownerMarker: true` spec. */
   readonly ownerPermissions: readonly P[];
+  /** Root-only ids, collected from every `rootGrantOnly: true` spec. */
+  readonly rootGrantOnlyPermissions: readonly P[];
   /** SoD pairs, derived from every `separateFrom` declaration. */
   readonly sodPairs: readonly SodPair[];
   /** The merged vocabulary, as a resolver. See {@link RbacCatalog.labels}. */
@@ -166,6 +168,14 @@ export interface ComposedPermissions<P extends string = string> {
   sourceOf(permission: string): string | undefined;
   /** Bind the host's ROLE policy and get the catalog the factories take. */
   withRoles(policy: RbacRolePolicy<P>): RbacCatalog<P>;
+}
+
+/** Ids whose spec sets `flag` to exactly `true` (composition refused any non-boolean). */
+function idsFlagged(
+  entries: readonly CatalogEntry[],
+  flag: 'ownerMarker' | 'rootGrantOnly',
+): string[] {
+  return entries.filter((entry) => entry.spec[flag] === true).map((entry) => entry.id);
 }
 
 /** Flatten the contributions, refusing a second claim on any id. */
@@ -280,6 +290,8 @@ function composeUntyped(
     entries.map((entry) => [entry.id, entry.spec.kind]),
   );
   const sources = new Map(entries.map((entry) => [entry.id, entry.source]));
+  const rootGrantOnlyPermissions = idsFlagged(entries, 'rootGrantOnly');
+  const rootOnly = new Set(rootGrantOnlyPermissions);
   const permissions: PermissionRegistry<string> = {
     list: ids,
     has: (permission): permission is string => known.has(permission),
@@ -301,10 +313,9 @@ function composeUntyped(
      * bug, in exchange for a gate that has nothing to gate.
      */
     kind: (permission) => kinds.get(permission) ?? 'class',
+    rootGrantOnly: (permission) => rootOnly.has(permission),
   };
-  const ownerPermissions = entries
-    .filter((entry) => entry.spec.ownerMarker === true)
-    .map((entry) => entry.id);
+  const ownerPermissions = idsFlagged(entries, 'ownerMarker');
   const sodPairs = collectSodPairs(entries, known);
   const labels = collectLabels(contributions, entries);
   const sourceOf = (permission: string): string | undefined =>
@@ -314,6 +325,7 @@ function composeUntyped(
     ids,
     permissions,
     ownerPermissions,
+    rootGrantOnlyPermissions,
     sodPairs,
     labels,
     sourceOf,
@@ -328,6 +340,7 @@ function composeUntyped(
           roles: policy.roles,
           ownerRoles: policy.ownerRoles,
           ownerPermissions,
+          rootGrantOnlyPermissions,
           leafOnlyRoles: policy.leafOnlyRoles,
           sodPairs,
         },

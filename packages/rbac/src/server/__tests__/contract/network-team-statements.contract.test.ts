@@ -293,3 +293,20 @@ describe('NS5 the people a save names', () => {
     expect(opened).not.toHaveBeenCalled();
   });
 });
+
+describe('NS6 a store reads the chain above it (FUT-8315)', () => {
+  /** `GET /store-chain` for S1's manager, its permissions warmed as a host keeps them. */
+  const chainRead = (w: World) => call(w.h, 'GET', '/store-chain', { actor: memberActor('S1', 'sm') });
+
+  it('reads the holdings in four flat statements, and nothing per person', async () => {
+    const { w, ops } = await warmed();
+    await chainRead(w);
+    const few = await statementsOf(w, ops, () => chainRead(w));
+    for (const [index, userId] of ['p1', 'p2', 'p3', 'p4'].entries()) {
+      enrolMember(w.h.state, index % 2 === 0 ? 'S1' : 'S2', userId, 'CLERK');
+    }
+    const many = await statementsOf(w, ops, () => chainRead(w));
+    expect(few).toEqual([...HOLDINGS].sort());
+    expect(many).toEqual(few);
+  });
+});

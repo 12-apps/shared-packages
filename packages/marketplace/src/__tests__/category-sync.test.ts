@@ -107,8 +107,11 @@ describe("a rename iFood refuses", () => {
     expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: "cat-1" }, { name: "Bebidas", externalId: "cat-2" }]);
   });
 
-  it("forgets the id when iFood no longer lists the category, and creates nothing", async () => {
-    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-9", name: "Other" }] });
+  it.each([
+    ["lists others only", [{ id: "cat-9", name: "Other" }]],
+    ["has no category at all", []],
+  ])("forgets the id when iFood %s, and creates nothing", async (_case, held) => {
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held });
     stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
     await ask(h);
 
@@ -122,8 +125,10 @@ describe("a rename iFood refuses", () => {
   it.each([
     ["is not a list", 200, "{}"],
     ["is refused", 403, "{}"],
+    ["is a part of it", 206, "[]"],
+    ["has a row with no id", 200, '[{"id":"cat-9"},{"name":"Burgers"}]'],
   ])("keeps the id and the first refusal when the list %s", async (_case, status, body) => {
-    const { h } = await mount({
+    const { h, ifood } = await mount({
       host: [{ id: "hc-1", name: "Lanches" }],
       held: [],
       answer: (request) => refusing("cat-1")(request) ?? (request.url.endsWith("/categories") ? { status, body } : null),
@@ -134,6 +139,7 @@ describe("a rename iFood refuses", () => {
     expect(await run(h)).toEqual({ kind: "failed", code: "REFUSED" });
 
     expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }]);
+    expect(ifood.posts()).toEqual([]);
     expect(await stateOf(h)).toMatchObject({ failureDetail: expect.stringContaining("name is not valid") });
   });
 });

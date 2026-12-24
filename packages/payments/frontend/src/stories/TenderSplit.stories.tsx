@@ -1,4 +1,4 @@
-import { Box, FormControlLabel, Paper, Radio, RadioGroup, Typography } from "@mui/material";
+import { Box, Button, FormControlLabel, Paper, Radio, RadioGroup, Typography } from "@mui/material";
 import { useState, type JSX, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
@@ -8,7 +8,9 @@ import {
   EN_US_TENDER_SPLIT_COPY,
   PT_BR_TENDER_SPLIT_COPY,
   TenderSplit,
+  readTenderSplit,
   type TenderOption,
+  type TenderPick,
   type TenderSplitAnswer,
   type TenderSplitCopy,
 } from "../tender-split";
@@ -183,4 +185,44 @@ export const UnpinnedNarrow: StoryObj = {
 export const UnpinnedWide: StoryObj = {
   name: "Actions not pinned, 560px",
   render: () => shortPanel(560, false),
+};
+
+/**
+ * `picks` and `onPicks`: the host holds what is picked and typed. Type 500 into
+ * Pix and it names the tender that passed the bill; take the panel away and
+ * bring it back, and the amounts are as they were.
+ */
+function HeldPicks(): JSX.Element {
+  const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);
+  const [shown, setShown] = useState(true);
+  const { outcome, restCents } = readTenderSplit(picks, 44440, (id) => id === "CASH");
+  return (
+    <Box sx={{ width: 360, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
+      <Button onClick={() => setShown((now) => !now)} data-testid="story-toggle">
+        {shown ? "Esconder" : "Mostrar"}
+      </Button>
+      {shown ? (
+        <Paper sx={{ p: 2.5 }}>
+          <TenderSplit
+            tenders={TENDERS}
+            totalCents={44440}
+            copy={PT_BR_TENDER_SPLIT_COPY}
+            locale="pt-BR"
+            currency="BRL"
+            onConfirm={() => undefined}
+            picks={picks}
+            onPicks={setPicks}
+          />
+        </Paper>
+      ) : null}
+      <Typography component="pre" variant="caption" data-testid="story-picks">
+        {JSON.stringify({ picks, outcome, restCents }, null, 2)}
+      </Typography>
+    </Box>
+  );
+}
+
+export const PicksHeldByTheHost: StoryObj = {
+  name: "Picks held by the host",
+  render: () => <HeldPicks />,
 };

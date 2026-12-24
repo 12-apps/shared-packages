@@ -93,6 +93,8 @@ export interface DayRangeCalendarProps {
   /** Changes when the range moved from OUTSIDE the calendar, so it re-opens on it; never for its own taps. */
   viewKey: string;
   testId: string;
+  /** Reach over the surface's side padding (its `p={1}`), so seven 40px day columns fit a 320 phone. */
+  bleed?: boolean;
   /** The applied window in words, said on the hint line with "Limpar"; set by the pill. */
   summary?: string;
   /** Empties the range: the line's "Limpar", shown while `summary` is set. */
@@ -106,6 +108,7 @@ export function DayRangeCalendar({
   months,
   viewKey,
   testId,
+  bleed = false,
   summary,
   onClear,
 }: DayRangeCalendarProps): React.JSX.Element {
@@ -117,25 +120,28 @@ export function DayRangeCalendar({
 
   return (
     <Box mt={1} testID={`${testId}-calendar`}>
-      <Calendar
-        key={viewKey}
-        ariaLabel={copy.label(fieldLabel)}
-        style={FLAT}
-        // The month takes the popover's width, so seven day columns get all of it at 320.
-        fullWidth
-        selectionMode="range"
-        locale={copy.locale}
-        labels={copy.caption}
-        // Sunday first, as a pt-BR calendar reads and as the presets' "Esta semana" counts.
-        firstDayOfWeek={0}
-        numberOfMonths={months}
-        showOutsideDays={months === 1}
-        captionLayout={months > 1 ? 'arrows' : 'selectors'}
-        defaultMonth={openingMonth(value, months)}
-        range={range}
-        // The intermediate callback does the work: the other fires only on the closing tap.
-        onIntermediateRangeChange={pick}
-      />
+      {/* Only the grid bleeds: the hint line keeps the surface's padding. */}
+      <Box mx={bleed ? -1 : undefined} testID={`${testId}-calendar-grid`}>
+        <Calendar
+          key={viewKey}
+          ariaLabel={copy.label(fieldLabel)}
+          style={FLAT}
+          // The month takes the popover's width, so seven day columns get all of it at 320.
+          fullWidth
+          selectionMode="range"
+          locale={copy.locale}
+          labels={copy.caption}
+          // Sunday first, as a pt-BR calendar reads and as the presets' "Esta semana" counts.
+          firstDayOfWeek={0}
+          numberOfMonths={months}
+          showOutsideDays={months === 1}
+          captionLayout={months > 1 ? 'arrows' : 'selectors'}
+          defaultMonth={openingMonth(value, months)}
+          range={range}
+          // The intermediate callback does the work: the other fires only on the closing tap.
+          onIntermediateRangeChange={pick}
+        />
+      </Box>
       <HintLine
         text={waitingForEnd ? copy.pickEnd : (summary ?? copy.pickStart)}
         isWindow={!waitingForEnd && summary !== undefined}

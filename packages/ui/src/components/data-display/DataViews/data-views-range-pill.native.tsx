@@ -34,10 +34,13 @@ import { MULTI_SELECT } from '../../layout/ContentToolbar/MultiSelectDropdown.me
 import { TableFilter, TableFilterContext } from '../../layout/TableFilter/index.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Popover } from '../Popover/index.native';
+import { POPOVER_BORDER } from '../Popover/Popover.metrics';
 
 /** The popover's width: one month and the boxes (the web's 400 from `sm`), or two months side by side. */
 const ONE_MONTH_WIDTH = 400;
 const TWO_MONTHS_WIDTH = 680;
+/** The body inside the two-month paper: all of it but the paper's border. */
+const TWO_MONTHS_CONTENT = TWO_MONTHS_WIDTH - 2 * POPOVER_BORDER.width;
 
 const styles = StyleSheet.create({ trigger: { flexShrink: 1, minWidth: 0 } });
 
@@ -47,8 +50,11 @@ type Tone = 'rest' | 'active' | 'inverted';
 const toneOf = (value: RangeValue): Tone => (isRangeInverted(value) ? 'inverted' : isRangeSet(value) ? 'active' : 'rest');
 
 const EDGE = { rest: 'field', active: 'primary', inverted: 'danger' } as const;
-const INK = { rest: 'neutral', active: 'neutral', inverted: 'danger' } as const;
-/** An icon's ink: the body's own (the icon default) unless the window is inverted. */
+/**
+ * An icon's ink: the body's own (the icon default) unless the window is inverted. The label keeps the
+ * body ink even then: the danger hue on the raised night paper reads 3.2:1, under AA for text, and the
+ * edge and the icons (3:1 for a graphic) carry the state (FUT-7935 F13).
+ */
 const iconInk = (tone: Tone): { color?: 'danger' } => (tone === 'inverted' ? { color: 'danger' } : {});
 
 /** One end of the pill: its outlined face, pressed or not. */
@@ -79,6 +85,67 @@ function PillFace({
   );
 }
 
+/** The pill itself: the ✕ beside the trigger once a window is applied, and the trigger the popover hangs from. */
+function PillTriggerRow<T extends Record<string, unknown>>({
+  field,
+  value,
+  onChange,
+  anchorRef,
+  open,
+  onOpen,
+  testId,
+}: {
+  field: RangeFieldConfig<T>;
+  value: RangeValue;
+  onChange: (range: RangeValue) => void;
+  anchorRef: React.RefObject<View | null>;
+  open: boolean;
+  onOpen: () => void;
+  testId: string;
+}): React.JSX.Element {
+  const copy = useDataViewsCopy();
+  const tone = toneOf(value);
+  const { fontSize, chevron, clear } = MULTI_SELECT.pill;
+  return (
+    <Box direction="row" align="center" gap={0.5} maxWidth="100%">
+      {tone !== 'rest' ? (
+        <Pressable
+          role="button"
+          aria-label={copy.filters.clearRange(field.label)}
+          testID={`${testId}-clear-inline`}
+          onPress={() => onChange({})}
+        >
+          {({ pressed }) => (
+            <PillFace tone={tone} pressed={pressed}>
+              <Icon name="Close" size={clear} {...iconInk(tone)} />
+            </PillFace>
+          )}
+        </Pressable>
+      ) : null}
+      <View ref={anchorRef} collapsable={false} style={styles.trigger}>
+        <Pressable
+          role="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          accessibilityState={{ expanded: open }}
+          testID={testId}
+          onPress={onOpen}
+        >
+          {({ pressed }) => (
+            <PillFace tone={tone} pressed={pressed}>
+              {/* The applied bounds, in the label: a pill reading only "Valor" hides what narrows the list. */}
+              <Text size={fontSize} weight="semibold" color="neutral" noWrap testID={`${testId}-label`}>
+                {tone === 'rest' ? field.label : rangeChipLabel(field, value)}
+              </Text>
+              <Icon name="KeyboardArrowDown" size={chevron} {...iconInk(tone)} />
+            </PillFace>
+          )}
+        </Pressable>
+      </View>
+    </Box>
+  );
+}
+
 /** Props of {@link RangePill}: the web's. */
 export interface RangePillProps<T extends Record<string, unknown>> {
   field: RangeFieldConfig<T>;
@@ -96,59 +163,28 @@ export function RangePill<T extends Record<string, unknown>>({
   onOpenChange,
   testIdPrefix,
 }: RangePillProps<T>): React.JSX.Element {
-  const copy = useDataViewsCopy();
   const anchorRef = React.useRef<View>(null);
   const still = useStillAnchor();
   const testId = `${testIdPrefix}-range-${field.id}`;
   // Two months from `md` up, where the popover has the room; one below it.
   const calendarMonths = useBreakpointUp('md') ? 2 : 1;
   const phone = useBreakpointDown('sm');
-  const tone = toneOf(value);
-  const { fontSize, chevron, clear } = MULTI_SELECT.pill;
-  const open = still.anchor != null;
   const twoMonths = field.kind === 'day' && calendarMonths === 2;
   return (
     <>
-      <Box direction="row" align="center" gap={0.5} maxWidth="100%">
-        {tone !== 'rest' ? (
-          <Pressable
-            role="button"
-            aria-label={copy.filters.clearRange(field.label)}
-            testID={`${testId}-clear-inline`}
-            onPress={() => onChange({})}
-          >
-            {({ pressed }) => (
-              <PillFace tone={tone} pressed={pressed}>
-                <Icon name="Close" size={clear} {...iconInk(tone)} />
-              </PillFace>
-            )}
-          </Pressable>
-        ) : null}
-        <View ref={anchorRef} collapsable={false} style={styles.trigger}>
-          <Pressable
-            role="button"
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            accessibilityState={{ expanded: open }}
-            testID={testId}
-            onPress={() => {
-              if (!anchorRef.current) return;
-              still.open(anchorRef.current);
-              onOpenChange?.(true);
-            }}
-          >
-            {({ pressed }) => (
-              <PillFace tone={tone} pressed={pressed}>
-                {/* The applied bounds, in the label: a pill reading only "Valor" hides what narrows the list. */}
-                <Text size={fontSize} weight="semibold" color={INK[tone]} noWrap testID={`${testId}-label`}>
-                  {tone === 'rest' ? field.label : rangeChipLabel(field, value)}
-                </Text>
-                <Icon name="KeyboardArrowDown" size={chevron} {...iconInk(tone)} />
-              </PillFace>
-            )}
-          </Pressable>
-        </View>
-      </Box>
+      <PillTriggerRow
+        field={field}
+        value={value}
+        onChange={onChange}
+        anchorRef={anchorRef}
+        open={still.anchor != null}
+        onOpen={() => {
+          if (!anchorRef.current) return;
+          still.open(anchorRef.current);
+          onOpenChange?.(true);
+        }}
+        testId={testId}
+      />
       <Popover
         {...still.popoverProps}
         onClose={() => {
@@ -159,13 +195,15 @@ export function RangePill<T extends Record<string, unknown>>({
         aria-label={field.label}
         dataTestId={`${testId}-popover`}
       >
-        <Box p={phone ? 1 : 2}>
+        {/* Two months need the paper's whole width: a paper that hugs its content would stack them (FUT-7935 F11). */}
+        <Box p={phone ? 1 : 2} width={twoMonths ? TWO_MONTHS_CONTENT : undefined} testID={`${testId}-popover-body`}>
           <RangeBounds
             field={field}
             value={value}
             onChange={onChange}
             testId={testId}
             calendarMonths={calendarMonths}
+            calendarBleed={phone}
             summaryOnHint
           />
           <RangeSummary field={field} value={value} onClear={() => onChange({})} testId={testId} />
