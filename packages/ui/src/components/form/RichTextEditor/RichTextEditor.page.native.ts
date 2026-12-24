@@ -103,6 +103,8 @@ editor.addEventListener('input', settle);
 editor.addEventListener('compositionend', settle);
 editor.addEventListener('paste', function (event) {
   event.preventDefault();
+  // A read-only or disabled field still takes focus, and a paste still fires on it.
+  if (!isEditable()) return;
   var data = event.clipboardData;
   var html = data ? data.getData('text/html') : '';
   var holder = freshBody();
@@ -166,7 +168,8 @@ function setEditable(readOnly, disabled) {
 }
 
 function setLimit(maxLength) {
-  state.maxLength = typeof maxLength === 'number' ? maxLength : null;
+  // As on the web (RichTextEditor.limit.ts): 0, or no number, means no limit.
+  state.maxLength = typeof maxLength === 'number' && maxLength ? maxLength : null;
 }
 
 function isEditable() {
@@ -202,10 +205,7 @@ var HANDLERS = {
   setEditable: function (message) { setEditable(message.readOnly, message.disabled); },
   setTheme: function (message) { setTheme(message.theme); },
   setLimit: function (message) { setLimit(message.maxLength); },
-  format: function (message) {
-    var apply = FORMAT_COMMANDS[message.format];
-    if (apply) command(apply);
-  },
+  format: function (message) { command(FORMAT_COMMANDS[message.format]); },
   link: function (message) { if (message.url) command(function () { insertLink(message.url); }); },
   image: function (message) { if (message.url) command(function () { insertImage(message.url); }); },
   focus: function () {
@@ -215,12 +215,53 @@ var HANDLERS = {
   blur: function () { editor.blur(); }
 };
 
+// Each host message's shape, checked before its handler runs: anything else,
+// a prototype key or a field of the wrong type, is ignored without a throw.
+function owns(map, key) {
+  return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
+}
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function hasTypes(value, types) {
+  return isRecord(value) && Object.keys(types).every(function (key) {
+    var type = types[key];
+    var optional = type.charAt(type.length - 1) === '?';
+    var field = value[key];
+    if (optional && (field === undefined || field === null)) return true;
+    return typeof field === (optional ? type.slice(0, -1) : type);
+  });
+}
+var THEME_TYPES = {
+  text: 'string', placeholder: 'string', disabledText: 'string', accent: 'string', quoteEdge: 'string',
+  quoteBackground: 'string', codeBackground: 'string', fontFamily: 'string',
+  fontSizePx: 'number', lineHeight: 'number', spacingPx: 'number'
+};
+// An optional string field: a type tag for hasTypes, never words a person reads.
+var OPTIONAL_STRING = 'string?';
+var INIT_TYPES = {
+  value: 'string', placeholder: 'string', maxLength: 'number?', readOnly: 'boolean', disabled: 'boolean',
+  label: OPTIONAL_STRING, minHeightPx: 'number'
+};
+var SHAPES = {
+  init: function (m) { return hasTypes(m.init, INIT_TYPES) && hasTypes(m.init.theme, THEME_TYPES); },
+  setValue: function (m) { return typeof m.value === 'string'; },
+  setEditable: function (m) { return hasTypes(m, { readOnly: 'boolean', disabled: 'boolean' }); },
+  setTheme: function (m) { return hasTypes(m.theme, THEME_TYPES); },
+  setLimit: function (m) { return hasTypes(m, { maxLength: 'number?' }); },
+  format: function (m) { return owns(FORMAT_COMMANDS, m.format); },
+  link: function (m) { return typeof m.url === 'string'; },
+  image: function (m) { return typeof m.url === 'string'; },
+  focus: function () { return true; },
+  blur: function () { return true; }
+};
+
 window.__PAGE_GLOBAL__ = {
   receive: function (json) {
     var message;
     try { message = JSON.parse(json); } catch (error) { return; }
-    var handle = message && HANDLERS[message.type];
-    if (handle) handle(message);
+    if (!isRecord(message) || !owns(HANDLERS, message.type) || !SHAPES[message.type](message)) return;
+    HANDLERS[message.type](message);
   },
   sanitize: sanitize,
   valueOf: valueOfContent

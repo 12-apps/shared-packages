@@ -144,7 +144,8 @@ export function parsePageMessage(raw: string): PageMessage | null {
   } catch {
     return null;
   }
-  if (!isRecord(data) || typeof data.type !== 'string') return null;
+  // An own key only: a prototype name ('constructor', '__proto__') is not a type.
+  if (!isRecord(data) || typeof data.type !== 'string' || !Object.prototype.hasOwnProperty.call(PAYLOAD_CHECKS, data.type)) return null;
   const check = (PAYLOAD_CHECKS as Readonly<Record<string, (message: Record<string, unknown>) => boolean>>)[data.type];
-  return check?.(data) ? (data as PageMessage) : null;
+  return check !== undefined && check(data) ? (data as PageMessage) : null;
 }

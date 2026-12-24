@@ -262,15 +262,6 @@ describe('Given a link or an image to add', () => {
     );
   });
 
-  it('then a link inside a link changes its address', () => {
-    const view = openPage({ value: '<p><a href="https://a.b">ab</a></p>' });
-    view.select(textOf(view, 'a'), 1);
-
-    view.send({ type: 'link', url: 'https://c.d' });
-
-    expect(view.changes().at(-1)).toBe('<p><a href="https://c.d">ab</a></p>');
-  });
-
   it('then an image lands at the caret, held to the field width', () => {
     const view = openPage({ value: '<p>a</p>' });
     view.select(textOf(view, 'p'), 1);
@@ -312,6 +303,18 @@ describe('Given a limit on the text length', () => {
     expect(view.editor.innerHTML).toBe('<p>abc</p>');
     expect(view.changes()).toEqual([]);
     expect(view.sent.at(-1)).toEqual({ type: 'limit' });
+  });
+
+  it('then a limit of 0 means no limit, as on the web', () => {
+    const view = openPage({ value: '<p>abc</p>', maxLength: 0 });
+    view.select(textOf(view, 'p'), 3);
+    const event = new view.window.InputEvent('beforeinput', { inputType: 'insertText', data: 'xy', cancelable: true });
+
+    view.fire(view.editor, event);
+    view.enter('xy');
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(view.changes().at(-1)).toBe('<p>abcxy</p>');
   });
 
   it('then a link that would pass it is not added', () => {
@@ -419,6 +422,24 @@ describe('Given a paste', () => {
   });
 });
 
+describe('Given a paste on a field that is read-only or disabled', () => {
+  it.each([
+    [true, false],
+    [false, true],
+  ])('then (readOnly %s, disabled %s) the paste changes nothing and sends no change', (readOnly, disabled) => {
+    const subject = openPage({ value: '<p>a</p>', readOnly, disabled });
+    subject.select(textOf(subject, 'p'), 1);
+    const event = new subject.window.Event('paste', { cancelable: true, bubbles: true });
+    Object.assign(event, { clipboardData: { getData: (kind: string) => (kind === 'text/plain' ? 'ZZ' : '') } });
+
+    subject.fire(subject.editor, event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(subject.editor.innerHTML).toBe('<p>a</p>');
+    expect(subject.changes()).toEqual([]);
+  });
+});
+
 describe('Given the field is read-only or disabled', () => {
   it.each([
     [true, false],
@@ -441,7 +462,7 @@ describe('Given focus moves', () => {
     const view = openPage({ value: '<p>a</p>' });
 
     view.send({ type: 'focus' });
-        expect(view.sent).toContainEqual({ type: 'focus' });
+    expect(view.sent).toContainEqual({ type: 'focus' });
 
     view.send({ type: 'blur' });
     expect(view.sent.at(-1)).toEqual({ type: 'blur' });
@@ -458,5 +479,37 @@ describe('Given a message the page does not know', () => {
     api.receive(JSON.stringify({ type: 'format', format: 'blink' }));
 
     expect(view.editor.innerHTML).toBe('<p>a</p>');
+  });
+});
+
+describe('Given a malformed host message', () => {
+  const MALFORMED: [string, unknown][] = [
+    ['a prototype key as the type', { type: 'hasOwnProperty' }],
+    ['__proto__ as the type', { type: '__proto__' }],
+    ['toString as the type', { type: 'toString' }],
+    ['a prototype key as the format', { type: 'format', format: 'constructor' }],
+    ['an init with no payload', { type: 'init' }],
+    ['an init with no theme', { type: 'init', init: { value: '<p>b</p>', placeholder: '', readOnly: false, disabled: false, minHeightPx: 1 } }],
+    ['an init with a theme of the wrong types', { type: 'init', init: { value: '<p>b</p>', placeholder: '', readOnly: false, disabled: false, minHeightPx: 1, theme: { ...THEME, fontSizePx: '16' } } }],
+    ['a setValue with a number', { type: 'setValue', value: 7 }],
+    ['a setEditable with strings', { type: 'setEditable', readOnly: 'true', disabled: 'false' }],
+    ['a setTheme with no theme', { type: 'setTheme' }],
+    ['a setLimit with a string', { type: 'setLimit', maxLength: '3' }],
+    ['a link with a number', { type: 'link', url: 5 }],
+    ['an image with an object', { type: 'image', url: { src: 'x' } }],
+    ['an array', ['init']],
+    ['null', null],
+  ];
+
+  it.each(MALFORMED)('then %s is ignored without a throw', (_name, message) => {
+    const subject = openPage({ value: '<p>a</p>', maxLength: 10 });
+    const api = (subject.window as unknown as { __richTextEditor: { receive: (json: string) => void } }).__richTextEditor;
+    const before = subject.sent.length;
+
+    expect(() => api.receive(JSON.stringify(message))).not.toThrow();
+    expect(subject.editor.innerHTML).toBe('<p>a</p>');
+    expect(subject.editor.getAttribute('contenteditable')).toBe('true');
+    expect(subject.window.document.documentElement.style.getPropertyValue('--rte-font-size')).toBe('16px');
+    expect(subject.sent.slice(before)).toEqual([]);
   });
 });

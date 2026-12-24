@@ -290,20 +290,20 @@ function hrefOf(url) {
   return url.indexOf('http') === 0 ? url : 'https://' + url;
 }
 
+// The web's wrapSelectionWithLink, step for step: the link holds the selected
+// text only (formatting inside it is dropped), a link already there is left
+// alone, and with nothing selected the address is the text.
 function insertLink(url) {
   var range = currentRange();
-  var existing = closestTag(range.startContainer, 'A');
-  if (existing) {
-    existing.setAttribute('href', hrefOf(url));
-    return;
-  }
+  var text = range.toString();
   var link = document.createElement('a');
   link.setAttribute('href', hrefOf(url));
   link.setAttribute('target', '_blank');
   link.setAttribute('rel', 'noopener noreferrer');
-  if (range.collapsed) link.textContent = url;
-  else link.appendChild(range.extractContents());
+  link.appendChild(document.createTextNode(text || url));
+  range.deleteContents();
   range.insertNode(link);
+  if (text) return caretAfter(link);
   var after = document.createTextNode(ZWSP);
   link.parentNode.insertBefore(after, link.nextSibling);
   caretAfter(after);

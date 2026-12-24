@@ -41,16 +41,27 @@ function freshBody() {
 }
 
 // A form whose named controls shadow its own DOM properties: DOMPurify drops
-// it whole, content and all.
-var realAttributes = Object.getOwnPropertyDescriptor(Element.prototype, 'attributes').get;
-var realChildNodes = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
+// it whole, content and all. The walk reads nodes through the native getters
+// saved here, so a control named nodeName, nextSibling or firstChild cannot
+// steer it.
+function nativeGetter(owner, name) {
+  return Object.getOwnPropertyDescriptor(owner.prototype, name).get;
+}
+var realAttributes = nativeGetter(Element, 'attributes');
+var realChildNodes = nativeGetter(Node, 'childNodes');
+var realNodeName = nativeGetter(Node, 'nodeName');
+var realNodeType = nativeGetter(Node, 'nodeType');
+var realFirstChild = nativeGetter(Node, 'firstChild');
+var realNextSibling = nativeGetter(Node, 'nextSibling');
 function isClobbered(element) {
-  if (element.nodeName.toLowerCase() !== 'form') return false;
+  if (!(element instanceof HTMLFormElement)) return false;
   return typeof element.nodeName !== 'string' || typeof element.textContent !== 'string' ||
     typeof element.removeChild !== 'function' || element.attributes !== realAttributes.call(element) ||
     typeof element.removeAttribute !== 'function' || typeof element.setAttribute !== 'function' ||
     typeof element.namespaceURI !== 'string' || typeof element.insertBefore !== 'function' ||
-    typeof element.hasChildNodes !== 'function' || element.childNodes !== realChildNodes.call(element);
+    typeof element.hasChildNodes !== 'function' || element.childNodes !== realChildNodes.call(element) ||
+    typeof element.removeAttributeNode !== 'function' || typeof element.getAttributeNode !== 'function' ||
+    typeof element.nodeType !== 'number';
 }
 
 function isMalformed(element, tag) {
@@ -95,27 +106,36 @@ function cleanAttributes(element, tag) {
 // content into its place (dropped with it for a script, style, svg…), and
 // drops comments: DOMPurify's walk, in document order.
 function cleanChildren(parent) {
-  var child = parent.firstChild;
+  var child = realFirstChild.call(parent);
   while (child) {
-    var next = child.nextSibling;
-    if (child.nodeType === 1) {
-      var tag = child.nodeName.toLowerCase();
-      if (isClobbered(child) || isUnsafe(child, tag)) {
-        parent.removeChild(child);
-      } else if (!ALLOWED_TAGS[tag] || child.namespaceURI !== HTML_NS) {
-        var first = FORBID_CONTENTS[tag] ? null : child.firstChild;
-        while (first && child.firstChild) parent.insertBefore(child.firstChild, child);
-        parent.removeChild(child);
-        if (first) next = first;
-      } else {
-        cleanAttributes(child, tag);
-        cleanChildren(child);
-      }
-    } else if (child.nodeType !== 3) {
+    var next = realNextSibling.call(child);
+    var type = realNodeType.call(child);
+    if (type === 1 && isClobbered(child)) {
+      parent.removeChild(child);
+    } else if (type === 1) {
+      next = cleanElement(parent, child, next);
+    } else if (type !== 3) {
       parent.removeChild(child);
     }
     child = next;
   }
+}
+
+// One element of the walk; answers the node the walk goes on from.
+function cleanElement(parent, child, next) {
+  var tag = realNodeName.call(child).toLowerCase();
+  if (isUnsafe(child, tag)) {
+    parent.removeChild(child);
+  } else if (!ALLOWED_TAGS[tag] || child.namespaceURI !== HTML_NS) {
+    var first = FORBID_CONTENTS[tag] ? null : realFirstChild.call(child);
+    while (first && realFirstChild.call(child)) parent.insertBefore(realFirstChild.call(child), child);
+    parent.removeChild(child);
+    if (first) return first;
+  } else {
+    cleanAttributes(child, tag);
+    cleanChildren(child);
+  }
+  return next;
 }
 
 function purify(html) {
