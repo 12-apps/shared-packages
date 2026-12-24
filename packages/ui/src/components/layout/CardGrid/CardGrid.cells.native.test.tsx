@@ -105,4 +105,26 @@ describe('a card on its own', () => {
     expect(outer.style.width).toBe('100%');
     expect(widths('card')).toEqual(['130px']);
   });
+
+  it.each(['fixed', 'fluid'] as const)('fills the row of a card grid in a SettingGrid, by each of the settings pieces (%s)', (variant) => {
+    const cards = [
+      card('card'),
+      <SettingToggle key="toggle" title="toggle" {...flip} testID="toggle" />,
+      <SettingGroup key="group" title="group" {...flip} inactiveHint="Ative" testID="group">
+        <SettingToggle title="inner" {...flip} testID="inner" />
+      </SettingGroup>,
+    ];
+    render(
+      <SettingGrid testID="s">
+        <CardGrid cardWidth={130} variant={variant} gridTestId="cards">{cards}</CardGrid>
+      </SettingGrid>,
+    );
+    for (const piece of ['card', 'toggle', 'group']) expect(id(piece)).toHaveStyle({ flexGrow: 1 });
+    expect(id('inner')).not.toHaveStyle({ flexGrow: 1 });
+  });
+
+  it('keeps its column when its content is wider', () => {
+    draw([card('a')]);
+    expect(cells()[0]).toHaveStyle({ flexShrink: 0 });
+  });
 });

@@ -13,6 +13,7 @@ import type { CardGridProps } from "./CardGrid.types.native";
 import { EN_US_UI_LABELS } from "../../../en-US.labels";
 import { flatChildren, type FlatChild } from "../../../platform/flat-children";
 import { GridCell } from "../../../platform/grid-cell.native";
+import { GridCellContext } from "../../../platform/grid-place.native";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasure } from "../WidthQuery/useMeasure.native";
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -35,6 +36,8 @@ const WRAP_SLACK = 1;
  */
 function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutProps & { columnsFor: typeof fixedColumns }): React.JSX.Element {
   const { width, onLayout } = useMeasure<View>();
+  // The cards of a card grid that is itself a cell of a `SettingGrid` fill their row, as that grid's own do.
+  const fills = React.useContext(GridCellContext)?.fills;
   const gap = GRID.gapPx * scale;
   const card = cardWidth * scale;
   const columns: CardColumns = width === null ? { cardWidth: card, columnGap: gap, inset: 0 } : columnsFor(width, card, gap);
@@ -50,7 +53,7 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
     <View testID={testID} onLayout={onLayout} style={{ paddingBottom: GRID.paddingBottomPx * scale }}>
       <View style={row}>
         {cells.map(({ key, child }) => (
-          <GridCell key={key} width={columns.cardWidth} style={{ flexShrink: 0 }}>
+          <GridCell key={key} width={columns.cardWidth} fills={fills}>
             {child}
           </GridCell>
         ))}
