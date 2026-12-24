@@ -90,7 +90,8 @@ function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, { q
       fontSize,
       fontWeight: String(sizing.fontWeight) as TextStyle['fontWeight'],
       fontFamily: theme.typography.fontFamily,
-      color: disabled ? theme.palette.text.disabled : chosen && !quiet ? fill.contrastText : theme.palette.text.primary,
+      // A chosen part keeps its own ink while it is off, as on the web: the disabled ink cannot be read on the fill.
+      color: chosen ? (quiet ? theme.palette.text.primary : fill.contrastText) : disabled ? theme.palette.text.disabled : theme.palette.text.primary,
     }),
   };
 }

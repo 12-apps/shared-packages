@@ -8,6 +8,7 @@ import { Fields, FormContainer, SubmitButton, useFormContext, useFormHold } from
 import type { TextFieldProps } from '../index.native';
 import { PT_BR_CATEGORY_SELECT_COPY, PT_BR_CEP_FIELD_COPY } from '../../../../pt-BR';
 import { UiProvider } from '../../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../../tokens/theme';
 import { Button as ButtonModule } from '../../Button/Button.native';
 import { FormMessage } from '../../Form/index.native';
 import { Input as InputModule } from '../../Input/Input.native';
@@ -47,8 +48,8 @@ function Held(): null {
   return null;
 }
 const NONE = {};
-const form = (fields: React.ReactNode, initial: Record<string, string> = NONE, errors: Record<string, string> = NONE): React.JSX.Element => (
-  <UiProvider>
+const form = (fields: React.ReactNode, initial: Record<string, string> = NONE, errors: Record<string, string> = NONE, theme = createUiTheme()): React.JSX.Element => (
+  <UiProvider theme={theme}>
     <FormContainer<Record<string, string>> initialValues={initial} onSubmit={vi.fn()}>
       {fields}
       <Refuse errors={errors} />
@@ -135,6 +136,16 @@ describe('the fields of a form (native) while an upload holds it', () => {
     expect(screen.getByRole('button', { name: /Categoria/ })).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByTestId('total-form-field-toggle-item-kg'));
     expect(values()).toEqual({});
+  });
+
+  it.each(['light', 'dark'] as const)('keep the chosen option of ToggleField in the ink of its fill, %s theme', (mode) => {
+    const theme = createUiTheme({ mode });
+    render(form(<>{all}<Held /></>, { toggle: 'kg' }, NONE, theme));
+    const chosen = screen.getByTestId('total-form-field-toggle-item-kg');
+    expect(chosen).toHaveAttribute('aria-disabled', 'true');
+    const { main, contrastText } = theme.palette.primary;
+    expect(chosen).toHaveStyle({ backgroundColor: main });
+    expect(screen.getByText('Quilo')).toHaveStyle({ color: contrastText });
   });
 });
 
