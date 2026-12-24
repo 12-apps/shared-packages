@@ -7,6 +7,9 @@ import { Popover } from './index.native';
 import { anchorAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Dialog } from '../../feedback/Dialog/index.native';
+import { SonnerProvider, useSonner } from '../../feedback/Sonner/index.native';
+import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/index.native';
+import { ToastContainer, ToastProvider, useToast } from '../../feedback/Toast/index.native';
 import { UsableModal } from '../../feedback/UsableModal/index.native';
 import { Autocomplete } from '../../form/Autocomplete/index.native';
 import { Button } from '../../form/Button/index.native';
@@ -14,8 +17,10 @@ import { CreatableSelect } from '../../form/CreatableSelect/index.native';
 import { Select } from '../../form/Select/index.native';
 import { ContextMenu } from '../../navigation/ContextMenu/index.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/index.native';
+import { Drawer } from '../../layout/Drawer/index.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Portal } from '../../utility/Portal/index.native';
+import { AlertDialog } from '../AlertDialog/index.native';
 import { Sheet } from '../Sheet/index.native';
 import { Tooltip } from '../Tooltip/index.native';
 
@@ -78,6 +83,16 @@ function Opens({ children }: { children: (open: boolean) => React.ReactNode }): 
   return <><Button onClick={() => setOpen(true)}>Abrir</Button>{children(open)}</>;
 }
 
+const Raises = (): React.JSX.Element => {
+  const { addToast } = useToast();
+  return <Button onClick={() => void addToast({ message: 'Banana', persistent: true })}>Avisar</Button>;
+};
+const Toasts = (): React.JSX.Element => <ToastProvider><Raises /><ToastContainer /></ToastProvider>;
+const RaisesSonner = (): React.JSX.Element => {
+  const { info } = useSonner();
+  return <Button onClick={() => void info('Banana', { persistent: true })}>Avisar</Button>;
+};
+
 /** The field of the page, typed in: the focus goes through the prototype, as `Autocomplete`'s own tests send it. */
 const typeInTheField = (): void => {
   const field = screen.getByRole('combobox');
@@ -123,6 +138,8 @@ const LAYERS: Array<[string, Layer]> = [
     open: press('Abrir'),
   }],
   ['a Tooltip', { draw: <Tooltip title="Banana"><Text>Ajuda</Text></Tooltip>, open: () => void fireEvent.click(screen.getByText('Ajuda')) }],
+  ['a toast of a ToastContainer', { draw: <Toasts />, open: press('Avisar') }],
+  ['a toast of a SonnerProvider', { draw: <SonnerProvider><RaisesSonner /></SonnerProvider>, open: press('Avisar') }],
   ['what a caller puts in a Portal', { draw: <Opens>{(open) => (open ? <Portal><Text>Banana</Text></Portal> : null)}</Opens>, open: press('Abrir') }],
 ];
 
@@ -131,6 +148,12 @@ const inADialog: Around = (children) => <Dialog open title="Item" onClose={noop}
 const MODALS: Array<[string, Around]> = [
   ['a Sheet', (children) => <Sheet open title="Item">{children}</Sheet>],
   ['a UsableModal', (children) => <UsableModal open title="Item" backLabel="Voltar" onClose={noop}>{children}</UsableModal>],
+  ['a Drawer from the right', (children) => <Drawer open anchor="right" onClose={noop}>{children}</Drawer>],
+  ['a Drawer from the bottom', (children) => <Drawer open anchor="bottom" onClose={noop}>{children}</Drawer>],
+  ['a StackedModal', (children) => (
+    <ModalStackProvider><StackedModal open navigationTitle="Item" backLabel="Voltar" onClose={noop}>{children}</StackedModal></ModalStackProvider>
+  )],
+  ['an AlertDialog', (children) => <AlertDialog open title="Item" onClose={noop}>{children}</AlertDialog>],
 ];
 
 describe('Popover (native), a layer over a notice in a modal', () => {
@@ -155,6 +178,17 @@ describe('Popover (native), a layer over a notice in a modal', () => {
     typeInTheField();
     const fruit = await banana();
     expect(isOver(fruit, notice())).toBe(true);
+  });
+
+  it.each(MODALS)('draws a toast over the notice, and a list over both, in %s', async (_name, around) => {
+    render(around(<><Product /><Toasts /><Aviso /></>));
+    press('Avisar')();
+    const toast = await banana();
+    expect(isOver(toast, notice())).toBe(true);
+    typeInTheField();
+    await waitFor(async () => expect(await banana()).not.toBe(toast));
+    expect(isOver(await banana(), toast)).toBe(true);
+    expect(isOver(await banana(), notice())).toBe(true);
   });
 
   it('draws a list over a notice kept mounted and opened again', async () => {
