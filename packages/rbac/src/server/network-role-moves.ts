@@ -24,7 +24,6 @@ import { randomUUID } from 'node:crypto';
 
 import type { RbacChainDb, RbacChainTx, RbacRoleRename } from './chain-db';
 import { MEMBERSHIP_ROLE_SELECT, MEMBERSHIP_SELECT, ROLE_SELECT, type RoleRow } from './db';
-import { parseRolePermissions } from './permissions-format';
 
 export type RbacRoleMoveCode = 'RENAME_NOT_BOUND' | 'NETWORK_HAS_ROLES';
 
@@ -53,12 +52,22 @@ export interface RoleJoinResult {
   renamed: { id: string; from: string; to: string }[];
 }
 
-export type RoleLeaveInput = RoleJoinInput;
+export interface RoleLeaveInput {
+  storeId: string;
+  /** The network's root place id: the owner of its "Todas as lojas" roles. */
+  rootId: string;
+  /** The network's name, the ending of a copy named aside: "<papel> (<rede>)". */
+  networkName: string;
+  /** The owner roles by name (the host's `ownerRoles`): no copy takes one. */
+  ownerRoles: readonly string[];
+}
 
 export interface RoleLeaveResult {
-  /** The network role each copy was made from, to the copy's id. */
+  /**
+   * Every network role to the store's copy of it: each link the store had to
+   * `from` now points at `id`. The whole map a host remaps its own rows with.
+   */
   copies: { from: string; id: string; name: string }[];
-  renamed: { id: string; from: string; to: string }[];
 }
 
 export interface RoleNetworkFromStoreInput {
@@ -78,13 +87,6 @@ function freeName(name: string, ending: string, taken: Set<string>): string {
       return candidate;
     }
   }
-}
-
-function samePermissions(a: string, b: string): boolean {
-  const left = parseRolePermissions(a);
-  const right = parseRolePermissions(b);
-  if (left === '*' || right === '*') return left === right;
-  return left.length === right.length && [...left].sort().join('\n') === [...right].sort().join('\n');
 }
 
 /**
@@ -143,44 +145,27 @@ export async function rolesOnStoreJoinInTx(tx: RbacChainTx, input: RoleJoinInput
   return { renamed };
 }
 
-interface LeavePlan {
-  /** The network role id -> the store role its links move to. */
-  target: Map<string, string>;
-  copies: (RoleLeaveResult['copies'][number] & { aside: boolean })[];
-  renamed: RoleLeaveResult['renamed'];
-}
-
 /**
- * Which store role stands for each network role once the store leaves: its own
- * SYSTEM, locked or owner role of that name when the permissions match, else a
- * new copy (named aside, as CUSTOM, when such a role holds the name; a CUSTOM
- * row holding it is renamed).
+ * The store's copy of each network role, as it is that day: CUSTOM and
+ * unlocked, so it gives no tier, no seat and no ownership. It keeps the
+ * network role's name unless a store row (archived ones too) or an owner role
+ * holds it; then it is "<papel> (<rede>)", the first free.
  */
-function planLeave(network: RoleRow[], store: RoleRow[], input: RoleLeaveInput): LeavePlan {
+function planCopies(network: RoleRow[], store: RoleRow[], input: RoleLeaveInput): RoleLeaveResult['copies'] {
   const owners = new Set(input.ownerRoles.map(fold));
+  const held = new Set(store.map((role) => fold(role.name)));
   const taken = new Set([...network, ...store].map((role) => fold(role.name)));
-  const byName = new Map(store.map((role) => [fold(role.name), role]));
-  const plan: LeavePlan = { target: new Map(), copies: [], renamed: [] };
-  for (const role of network) {
-    const own = byName.get(fold(role.name));
-    const ownOwner = own !== undefined && stays(own, owners);
-    if (ownOwner && samePermissions(own.permissions, role.permissions)) {
-      plan.target.set(role.id, own.id);
-      continue;
-    }
-    if (own && !ownOwner) plan.renamed.push({ id: own.id, from: own.name, to: freeName(own.name, input.storeName, taken) });
-    const copy = { from: role.id, id: randomUUID(), name: ownOwner ? freeName(role.name, input.storeName, taken) : role.name, aside: ownOwner };
-    plan.copies.push(copy);
-    plan.target.set(role.id, copy.id);
-  }
-  return plan;
+  return network.map((role) => {
+    const blocked = held.has(fold(role.name)) || owners.has(fold(role.name));
+    return { from: role.id, id: randomUUID(), name: blocked ? freeName(role.name, input.networkName, taken) : role.name };
+  });
 }
 
-/** The store's own copy of each network role, as it is that day. */
-function copyRows(network: RoleRow[], copies: LeavePlan['copies'], storeId: string) {
+function copyRows(network: RoleRow[], copies: RoleLeaveResult['copies'], storeId: string) {
   const source = new Map(network.map((role) => [role.id, role]));
-  return copies.map((copy) => {
-    const role = source.get(copy.from)!;
+  return copies.flatMap((copy) => {
+    const role = source.get(copy.from);
+    if (!role) return [];
     return {
       id: copy.id,
       clientId: storeId,
@@ -188,9 +173,8 @@ function copyRows(network: RoleRow[], copies: LeavePlan['copies'], storeId: stri
       permissions: role.permissions,
       description: role.description,
       isTemplate: false,
-      // A copy named aside is no ready role of the catalog's name: it is the store's own.
-      kind: copy.aside ? 'CUSTOM' : role.kind,
-      locked: role.locked,
+      kind: 'CUSTOM',
+      locked: false,
       level: 'every_store' as const,
     };
   });
@@ -200,12 +184,11 @@ function copyRows(network: RoleRow[], copies: LeavePlan['copies'], storeId: stri
  * R-P12: the store keeps its own roles and gets its own copy of each of the
  * network's "Todas as lojas" roles, as it is that day; its people's links to
  * those roles move to the copies. "Só a gerência" roles do not go with it.
- * The store's own SYSTEM, locked or owner role of the same name, when it
- * carries the same permissions, stands for the network's (else the copy is
- * named aside); a CUSTOM row of the store holding a copy's name (an archived
- * one) is renamed out of the way. Its own roles become "Todas as
- * lojas" of a standalone store again; its SYSTEM roles keep their names. At
- * most nine statements.
+ * No store row ever stands for a network role and none is renamed: each copy
+ * is CUSTOM and unlocked (no tier, seat or ownership comes with it), named
+ * aside when the name is taken at the store or is an owner role's. Its own
+ * roles, SYSTEM ones untouched, become "Todas as lojas" of a standalone store
+ * again. At most eight statements; it never needs `renameRoles`.
  *
  * People from above lose the store when the host moves it out of the tree:
  * their grants are judged against the tree at each resolve.
@@ -217,7 +200,8 @@ export function rolesOnStoreLeave(db: RbacChainDb, input: RoleLeaveInput): Promi
 /** `rolesOnStoreLeave` inside the caller's transaction (the one moving the tree). */
 export async function rolesOnStoreLeaveInTx(tx: RbacChainTx, input: RoleLeaveInput): Promise<RoleLeaveResult> {
   const { network, store } = await readRoles(tx, input);
-  const { target, copies, renamed } = planLeave(network, store, input);
+  const copies = planCopies(network, store, input);
+  const target = new Map(copies.map((copy) => [copy.from, copy.id]));
   const memberships = await tx.membership.findMany({ where: { clientId: input.storeId }, select: MEMBERSHIP_SELECT });
   const links = await tx.membershipRole.findMany({
     where: { membership: { clientId: input.storeId } },
@@ -229,7 +213,6 @@ export async function rolesOnStoreLeaveInTx(tx: RbacChainTx, input: RoleLeaveInp
     const membershipId = membershipOf.get(link.membership.userId);
     return to && membershipId ? [{ membershipId, from: link.role.id, to }] : [];
   });
-  if (renamed.length > 0) await binding(tx)(renamed.map(({ id, to }) => ({ id, name: to })));
   if (copies.length > 0) {
     await tx.role.createMany({ data: copyRows(network, copies, input.storeId), skipDuplicates: false });
   }
@@ -243,7 +226,7 @@ export async function rolesOnStoreLeaveInTx(tx: RbacChainTx, input: RoleLeaveInp
     });
   }
   await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'every_store' } });
-  return { copies: copies.map(({ from, id, name }) => ({ from, id, name })), renamed };
+  return { copies };
 }
 
 /**

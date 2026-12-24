@@ -6,7 +6,8 @@
  * the network changed and a repeated name. People from above lose the store
  * when it leaves. SYSTEM roles (the owner role and the ready tier roles the
  * host reads a member's tier from, by exact name at the store) are never
- * renamed nor moved, so every member keeps their tier.
+ * renamed nor moved, so every member keeps their tier; a leaving store's
+ * copies of the network's roles are CUSTOM and unlocked, so they give none.
  *
  * ONE in-memory database seen through both seams (./state-chain-db), the
  * engine resolving over it, and a tree the test moves the way the host does.
@@ -24,6 +25,7 @@ import {
   rolesOnStoreJoin,
   rolesOnStoreJoinInTx,
   rolesOnStoreLeave,
+  rolesOnStoreLeaveInTx,
 } from '../../network-role-moves';
 import { PT_BR_RBAC_MESSAGES } from '../../pt-BR';
 import { assignRole, createFakeRbacDb, enrolMember, seedRole } from '../fake-db';
@@ -333,15 +335,17 @@ describe('R-P11 — a store joins a network', () => {
 });
 
 describe('R-P12 — a store leaves its network', () => {
+  const LEAVE = { storeId: 'S3', rootId: 'R', networkName: 'Rede R', ownerRoles: OWNER_ROLES } as const;
+
   /** S3 under R, after its join: its own roles are "Só da loja", its people hold R's too. */
-  function leaving() {
-    const fresh = world();
+  function leaving(options: { rename?: boolean } = {}) {
+    const fresh = world(options);
     seedNetwork(fresh);
     const director = fresh.role('S3', 'DIRECTOR', 'one_store', '*', { kind: 'SYSTEM', locked: true });
     const caixa = fresh.role('S3', 'Caixa da casa', 'one_store', ['copies:read']);
     const clerkOwn = fresh.role('S3', 'CLERK (Loja 3)', 'one_store', ['titles:read:all', 'copies:read']);
-    // An archived row of the name a copy needs: it is moved out of the way.
-    fresh.role('S3', 'TREASURER', 'one_store', ['budget:manage'], { archivedAt: new Date('2026-11-02') });
+    // An archived row of the name a copy would take: the copy is named aside, the row untouched.
+    const archived = fresh.role('S3', 'TREASURER', 'one_store', ['budget:manage'], { archivedAt: new Date('2026-11-02') });
     fresh.member('ana', 'S3', [fresh.roleId('R', 'CLERK')]);
     fresh.member('bia', 'S3', [fresh.roleId('R', 'Sommelier'), caixa]);
     fresh.member('caio', 'S3', [fresh.roleId('R', 'TREASURER')]);
@@ -351,52 +355,108 @@ describe('R-P12 — a store leaves its network', () => {
     // From above: the network's owner.
     assignRole(fresh.fake.state, 'gil', 'DIRECTOR', 'org:R');
     fresh.chain.owners.set('gil|DIRECTOR|org:R', 'R');
-    const leave = (db: RbacChainDb = fresh.chain.db) =>
-      rolesOnStoreLeave(db, { storeId: 'S3', rootId: 'R', storeName: 'Loja 3', ownerRoles: OWNER_ROLES });
-    return { w: fresh, leave, ids: { director, caixa, clerkOwn } };
+    const leave = (db: RbacChainDb = fresh.chain.db) => rolesOnStoreLeave(db, LEAVE);
+    return { w: fresh, leave, ids: { director, caixa, clerkOwn, archived } };
   }
+
+  /** Every person of the store but gil (from above), at the store. */
+  async function storeSnapshot(w: ReturnType<typeof world>): Promise<Record<string, string[]>> {
+    const snapshot = await w.snapshot('S3');
+    delete snapshot.gil;
+    return snapshot;
+  }
+
+  /** What a store row is to the host, its level aside: name, kind, lock, permissions, owner. */
+  const identity = (r: { id: string; clientId: string | null; name: string; kind: string; locked: boolean; permissions: unknown }) => ({
+    id: r.id,
+    clientId: r.clientId,
+    name: r.name,
+    kind: r.kind,
+    locked: r.locked,
+    permissions: r.permissions,
+  });
+
+  const copyOf = (w: ReturnType<typeof world>, name: string) =>
+    w.fake.state.roles.find((r) => r.clientId === 'S3' && r.name === name && r.archivedAt === null);
 
   it('each person of the store holds the same permissions at it, before and after', async () => {
     const { w, leave } = leaving();
-    const before = await w.snapshot('S3');
-    delete before.gil;
+    const before = await storeSnapshot(w);
     await leave();
     w.parents.delete('S3');
-    const after = await w.snapshot('S3');
-    delete after.gil;
-    expect(after).toEqual(before);
+    expect(await storeSnapshot(w)).toEqual(before);
     expect(before.ana).toContain('loans:checkout');
     expect(before.caio).toContain('budget:manage');
+    expect(before.fabi).toContain('titles:write');
   });
 
-  it("the store gets its own copy of each of the network's \"Todas as lojas\" roles as it was that day; management stays behind", async () => {
+  it("the store gets a CUSTOM, unlocked copy of each of the network's \"Todas as lojas\" roles as it was that day; management stays behind", async () => {
     const { w, leave, ids } = leaving();
     const network = structuredClone(w.rolesOf('R'));
     const networkRows = structuredClone(w.fake.state.roles.filter((r) => r.clientId === 'R'));
     await leave();
     const own = w.rolesOf('S3').filter((r) => !r.archived);
     expect(own.map((r) => r.name).sort()).toEqual(
-      ['CLERK', 'CLERK (Loja 3)', 'Caixa da casa', 'DIRECTOR', 'SELECTOR', 'Sommelier', 'TREASURER', 'Turnos'].sort(),
+      [
+        'CLERK',
+        'CLERK (Loja 3)',
+        'Caixa da casa',
+        'DIRECTOR',
+        'DIRECTOR (Rede R)',
+        'SELECTOR',
+        'Sommelier',
+        'TREASURER (Rede R)',
+        'Turnos',
+      ].sort(),
     );
     expect(own.every((r) => r.level === 'every_store')).toBe(true);
-    // Its own roles keep their ids; the owner role is its own, not a copy.
+    // Its own roles keep their ids and names; the owner role is its own, not a copy.
     expect(own.find((r) => r.name === 'DIRECTOR')!.id).toBe(ids.director);
     expect(own.find((r) => r.name === 'Caixa da casa')!.id).toBe(ids.caixa);
-    // The copies carry the network's permissions of that day.
-    for (const name of ['CLERK', 'TREASURER', 'SELECTOR', 'Sommelier', 'Turnos']) {
-      const copy = w.fake.state.roles.find((r) => r.clientId === 'S3' && r.name === name && r.archivedAt === null)!;
-      const source = networkRows.find((r) => r.name === name)!;
-      expect(copy).toMatchObject({ permissions: source.permissions, kind: source.kind });
+    // The copies carry the network's permissions of that day, as CUSTOM unlocked rows.
+    const copies: Array<[string, string]> = [
+      ['CLERK', 'CLERK'],
+      ['TREASURER', 'TREASURER (Rede R)'],
+      ['SELECTOR', 'SELECTOR'],
+      ['Sommelier', 'Sommelier'],
+      ['Turnos', 'Turnos'],
+      ['DIRECTOR', 'DIRECTOR (Rede R)'],
+    ];
+    for (const [from, name] of copies) {
+      const copy = copyOf(w, name)!;
+      const source = networkRows.find((r) => r.name === from)!;
+      expect(copy).toMatchObject({ permissions: source.permissions, kind: 'CUSTOM', locked: false });
       expect(copy.id).not.toBe(source.id);
     }
     expect(own.some((r) => r.name === 'Gerente regional')).toBe(false);
     // The network is untouched.
     expect(w.rolesOf('R')).toEqual(network);
-    // The archived row that held the name was moved aside, still archived.
-    expect(w.rolesOf('S3').filter((r) => r.archived).map((r) => r.name)).toEqual(['TREASURER (Loja 3)']);
+    // The archived row keeps its name: nothing at the store is renamed.
+    const archived = w.fake.state.roles.find((r) => r.id === ids.archived)!;
+    expect(archived).toMatchObject({ name: 'TREASURER', permissions: '["budget:manage"]' });
+    expect(archived.archivedAt).not.toBeNull();
   });
 
-  it("no link of the store points at a network role it copied any more", async () => {
+  it('`copies` holds every network role to its copy, and each moved link follows that map', async () => {
+    const { w, leave } = leaving();
+    const networkIds = w.fake.state.roles
+      .filter((r) => r.clientId === 'R' && w.chain.levels.get(r.id) === 'every_store' && r.archivedAt === null)
+      .map((r) => r.id)
+      .sort();
+    const linksBefore = structuredClone(w.fake.state.membershipRoles);
+    const { copies } = await leave();
+    expect(copies.map((c) => c.from).sort()).toEqual(networkIds);
+    const byFrom = new Map(copies.map((c) => [c.from, c]));
+    for (const copy of copies) {
+      expect(w.fake.state.roles.find((r) => r.id === copy.id)).toMatchObject({ clientId: 'S3', name: copy.name });
+    }
+    for (const link of linksBefore.filter((l) => byFrom.has(l.roleId))) {
+      const to = byFrom.get(link.roleId)!.id;
+      expect(w.fake.state.membershipRoles.some((l) => l.membershipId === link.membershipId && l.roleId === to)).toBe(true);
+    }
+  });
+
+  it('no link of the store points at a network role it copied any more', async () => {
     const { w, leave } = leaving();
     await leave();
     const copied = new Set(
@@ -417,55 +477,92 @@ describe('R-P12 — a store leaves its network', () => {
     expect(await w.permissionsAt('gil', 'org:R')).toContain('titles:write');
   });
 
-  it("keeps the store's owner role when its permissions differ: the network's comes in beside it, named aside and locked", async () => {
+  it("never lets a store row stand for the network's: the owner role stays as it was, the copy comes in beside it, CUSTOM and unlocked", async () => {
     const w = world();
     seedNetwork(w);
     const director = w.role('S3', 'DIRECTOR', 'one_store', ['titles:read:all'], { kind: 'SYSTEM', locked: true });
     w.member('ana', 'S3', [w.roleId('R', 'DIRECTOR')]);
     w.member('dani', 'S3', [director]);
     const before = await w.snapshot('S3');
-    await rolesOnStoreLeave(w.chain.db, { storeId: 'S3', rootId: 'R', storeName: 'Loja 3', ownerRoles: OWNER_ROLES });
+    await rolesOnStoreLeave(w.chain.db, LEAVE);
     w.parents.delete('S3');
     expect(await w.snapshot('S3')).toEqual(before);
     const rows = w.fake.state.roles
       .filter((r) => r.clientId === 'S3' && r.name.startsWith('DIRECTOR'))
       .sort((x, y) => x.name.localeCompare(y.name));
-    expect(rows.map((r) => [r.name, r.id === director, r.locked, r.permissions])).toEqual([
-      ['DIRECTOR', true, true, '["titles:read:all"]'],
-      ['DIRECTOR (Loja 3)', false, true, '*'],
+    expect(rows.map((r) => [r.name, r.id === director, r.kind, r.locked, r.permissions])).toEqual([
+      ['DIRECTOR', true, 'SYSTEM', true, '["titles:read:all"]'],
+      ['DIRECTOR (Rede R)', false, 'CUSTOM', false, '*'],
     ]);
   });
 
-  it("a person holding the store's owner role and the network's identical one keeps one link", async () => {
+  it("a person holding the store's owner role and the network's keeps both: the store's row and the network's copy", async () => {
     const { w, leave, ids } = leaving();
     const dani = w.fake.state.memberships.find((m) => m.clientId === 'S3' && m.userId === 'dani')!;
     w.fake.state.membershipRoles.push({ id: 'mr-dani-network-director', membershipId: dani.id, roleId: w.roleId('R', 'DIRECTOR') });
     await leave();
-    expect(w.fake.state.membershipRoles.filter((l) => l.membershipId === dani.id).map((l) => l.roleId)).toEqual([ids.director]);
+    const held = w.fake.state.membershipRoles.filter((l) => l.membershipId === dani.id).map((l) => l.roleId);
+    expect(held.sort()).toEqual([ids.director, copyOf(w, 'DIRECTOR (Rede R)')!.id].sort());
+    expect(w.tiers('S3').dani).toEqual(['DIRECTOR']);
   });
 
-  it("every member keeps their tier: the store's SYSTEM roles keep their names, a differing network one comes in named aside as CUSTOM", async () => {
+  it("every member keeps their tier: the store's SYSTEM rows are untouched, a network SYSTEM role copied in gives no tier", async () => {
     const w = world();
     seedNetwork(w);
     const director = w.role('S3', 'DIRECTOR', 'one_store', '*', { kind: 'SYSTEM', locked: true });
     const selector = w.role('S3', 'SELECTOR', 'one_store', ['titles:read:all'], { kind: 'SYSTEM' });
+    const storeRows = structuredClone(w.fake.state.roles.filter((r) => r.clientId === 'S3'));
     w.member('dani', 'S3', [director]);
     w.member('caio', 'S3', [selector]);
     w.member('ana', 'S3', [w.roleId('R', 'SELECTOR')]);
+    w.member('bia', 'S3', [w.roleId('R', 'CLERK')]);
     const before = await w.snapshot('S3');
     const tiers = w.tiers('S3');
-    const result = await rolesOnStoreLeave(w.chain.db, { storeId: 'S3', rootId: 'R', storeName: 'Loja 3', ownerRoles: OWNER_ROLES });
+    await rolesOnStoreLeave(w.chain.db, LEAVE);
     w.parents.delete('S3');
     expect(await w.snapshot('S3')).toEqual(before);
-    expect(w.tiers('S3')).toMatchObject({ dani: tiers.dani, caio: tiers.caio });
-    expect(tiers).toMatchObject({ dani: ['DIRECTOR'], caio: ['SELECTOR'] });
-    expect(result.renamed).toEqual([]);
-    const aside = w.fake.state.roles.find((r) => r.clientId === 'S3' && r.name === 'SELECTOR (Loja 3)')!;
-    expect(aside).toMatchObject({ kind: 'CUSTOM', permissions: w.fake.state.roles.find((r) => r.id === w.roleId('R', 'SELECTOR'))!.permissions });
-    expect(w.fake.state.roles.find((r) => r.id === selector)).toMatchObject({ name: 'SELECTOR', kind: 'SYSTEM', clientId: 'S3' });
+    expect(tiers).toEqual({ dani: ['DIRECTOR'], caio: ['SELECTOR'], ana: [], bia: [] });
+    expect(w.tiers('S3')).toEqual(tiers);
+    // The network's SELECTOR and CLERK come in as CUSTOM rows, one of them named aside.
+    expect(copyOf(w, 'SELECTOR (Rede R)')).toMatchObject({ kind: 'CUSTOM', locked: false });
+    expect(copyOf(w, 'CLERK')).toMatchObject({ kind: 'CUSTOM', locked: false });
+    // The store's SYSTEM rows keep their name, kind, lock and permissions: only their level moves.
+    expect(w.fake.state.roles.filter((r) => storeRows.some((row) => row.id === r.id)).map(identity)).toEqual(storeRows.map(identity));
   });
 
-  it('runs in at most nine statements', async () => {
+  it('names the copy aside when an archived SYSTEM row of the store holds the name, and the permissions stay the same', async () => {
+    const w = world();
+    seedNetwork(w);
+    const old = w.role('S3', 'SELECTOR', 'one_store', ['authors:read'], { kind: 'SYSTEM', archivedAt: new Date('2026-10-01') });
+    const oldRow = structuredClone(w.fake.state.roles.find((r) => r.id === old)!);
+    w.member('caio', 'S3', [w.roleId('R', 'SELECTOR')]);
+    const before = await w.snapshot('S3');
+    const { copies } = await rolesOnStoreLeave(w.chain.db, LEAVE);
+    w.parents.delete('S3');
+    expect(await w.snapshot('S3')).toEqual(before);
+    expect(before.caio).toContain('titles:read:all');
+    expect(copies.find((c) => c.from === w.roleId('R', 'SELECTOR'))!.name).toBe('SELECTOR (Rede R)');
+    expect(identity(w.fake.state.roles.find((r) => r.id === old)!)).toEqual(identity(oldRow));
+    expect(w.fake.state.roles.find((r) => r.id === old)!.archivedAt).toEqual(oldRow.archivedAt);
+    expect(w.tiers('S3').caio).toEqual([]);
+  });
+
+  it('names the copy of an owner-named network role aside: nobody becomes an owner of the store', async () => {
+    const w = world();
+    seedNetwork(w);
+    w.member('ana', 'S3', [w.roleId('R', 'DIRECTOR')]);
+    w.member('bia', 'S3', [w.roleId('R', 'Turnos')]);
+    const before = await w.snapshot('S3');
+    const { copies } = await rolesOnStoreLeave(w.chain.db, { ...LEAVE, ownerRoles: ['director'] });
+    w.parents.delete('S3');
+    expect(await w.snapshot('S3')).toEqual(before);
+    expect(copies.find((c) => c.from === w.roleId('R', 'DIRECTOR'))!.name).toBe('DIRECTOR (Rede R)');
+    expect(w.fake.state.roles.some((r) => r.clientId === 'S3' && r.name.toLowerCase() === 'director')).toBe(false);
+    expect(copyOf(w, 'DIRECTOR (Rede R)')).toMatchObject({ kind: 'CUSTOM', locked: false });
+    expect(w.tiers('S3')).toEqual({ ana: [], bia: [] });
+  });
+
+  it('runs in exactly eight statements, with no rename', async () => {
     const { w, leave } = leaving();
     const { db, statements } = counted(w.chain.db);
     await leave(db);
@@ -474,12 +571,19 @@ describe('R-P12 — a store leaves its network', () => {
       'role.findMany',
       'membership.findMany',
       'membershipRole.findMany',
-      'renameRoles',
       'role.createMany',
       'membershipRole.createMany',
       'membershipRole.deleteMany',
       'role.updateMany',
     ]);
+  });
+
+  it('needs no rename binding: a host without renameRoles can run it', async () => {
+    const { w, leave } = leaving({ rename: false });
+    const before = await storeSnapshot(w);
+    await leave();
+    w.parents.delete('S3');
+    expect(await storeSnapshot(w)).toEqual(before);
   });
 
   it('writes nothing when a statement fails: all or nothing', async () => {
@@ -497,6 +601,20 @@ describe('R-P12 — a store leaves its network', () => {
         ),
     };
     await expect(leave(failing)).rejects.toThrow('boom');
+    expect(w.fake.state.roles).toEqual(roles);
+    expect(w.fake.state.membershipRoles).toEqual(links);
+  });
+
+  it("runs inside the caller's transaction: a tree move that fails after it leaves the roles and links as they were", async () => {
+    const { w } = leaving();
+    const roles = structuredClone(w.fake.state.roles);
+    const links = structuredClone(w.fake.state.membershipRoles);
+    await expect(
+      w.chain.db.$transaction(async (tx) => {
+        await rolesOnStoreLeaveInTx(tx, LEAVE);
+        throw new Error('tree move failed');
+      }),
+    ).rejects.toThrow('tree move failed');
     expect(w.fake.state.roles).toEqual(roles);
     expect(w.fake.state.membershipRoles).toEqual(links);
   });
