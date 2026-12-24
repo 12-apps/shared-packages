@@ -35,6 +35,17 @@ describe('DropdownMenu (native)', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
+  it('wraps a shortcut that does not fit under its label, before the chevron, in a row that keeps its vertical room', async () => {
+    const list: DropdownMenuItem[] = [{ id: 'a', label: 'Export', shortcut: 'Ctrl+Shift+E', dataTestId: 'm-a', children: [{ id: 'b', label: 'B' }] }];
+    render(<DropdownMenu items={list} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    const words = screen.getByText('Ctrl+Shift+E').parentElement as Element;
+    expect(words).toHaveTextContent(/^ExportCtrl\+Shift\+E$/);
+    expect(getComputedStyle(words).flexWrap).toBe('wrap');
+    expect(screen.getByText('›').parentElement).toBe(screen.getByTestId('m-a'));
+    expect(getComputedStyle(screen.getByTestId('m-a')).paddingTop).toBe('6px');
+  });
+
   it('announces a checkable item as a menuitemcheckbox with its state, and a plain one as a menuitem', async () => {
     const checkable: DropdownMenuItem[] = [
       { id: 'on', label: 'Shown', checked: true },
