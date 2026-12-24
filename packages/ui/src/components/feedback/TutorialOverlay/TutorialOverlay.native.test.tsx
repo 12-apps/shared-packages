@@ -355,7 +355,7 @@ describe('TutorialOverlay (native)', () => {
 
     it('drops the carry when the page’s keys move on: Next into a target nobody holds, then ArrowRight, leave the focus on the page', () => {
       const target = fakeTarget();
-      const [first, , last] = stepsFor(target);
+      const [first, , last] = stepsFor(target) as [TutorialStep, TutorialStep, TutorialStep];
       const steps: TutorialStep[] = [first, { id: 'nada', title: 'Em lugar nenhum', content: 'Este passo não tem onde ficar.', target: 'ninguem' }, last];
       draw({ steps }, target);
       settle(0);
