@@ -268,6 +268,13 @@ describe("the panel's fields (native)", () => {
     await waitFor(() => expect(screen.getByTestId("pedidos-more-total-min")).toHaveValue(""));
   });
 
+  it("gives a field's Limpar a finger-sized target of at least 40px", () => {
+    render(<Host ranges={{ total: { min: 10 } }} />);
+    open();
+    const target = screen.getByTestId("pedidos-more-total-clear");
+    expect(Number.parseFloat(getComputedStyle(target).minHeight)).toBeGreaterThanOrEqual(40);
+  });
+
   it("toggles a shed quick chip from its row", () => {
     const onToggleQuick = vi.fn();
     render(<Host quick={[urgent]} pills={{ status: ["aberto"] }} onToggleQuick={onToggleQuick} />);

@@ -37,6 +37,12 @@ export type { MoreFieldProps } from "./data-views-more-fields.core";
  */
 export const MORE_SPACING = { underGroup: 1.5, underQuick: 1.5, aboveFirst: 1.5, underHeader: 1.25 } as const;
 
+/**
+ * The tap floor of the filters' text "Limpar" buttons: an `xs` button is 32px
+ * tall, under the 40px a finger needs, so they take Button's `minTapHeight`.
+ */
+export const CLEAR_TAP_HEIGHT = 40;
+
 /** One option of a flat field: the whole chip is the checkbox, named "Campo: opção" as on the web. */
 function OptionChip({
   label,
@@ -215,6 +221,7 @@ export function MoreGroup<T extends Record<string, unknown>>({
             <Button
               variant="text"
               size="xs"
+              minTapHeight={CLEAR_TAP_HEIGHT}
               color="primary"
               onClick={clear}
               aria-label={copy.filters.clearRange(field.label)}

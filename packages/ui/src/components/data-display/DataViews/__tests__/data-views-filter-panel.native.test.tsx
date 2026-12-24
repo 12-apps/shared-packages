@@ -164,6 +164,12 @@ describe("FilterDialog (native)", () => {
     });
   });
 
+  it("gives Limpar todos os filtros a finger-sized target of at least 40px", () => {
+    render(<Dialog />);
+    const target = screen.getByTestId("pedidos-clear-filters");
+    expect(Number.parseFloat(getComputedStyle(target).minHeight)).toBeGreaterThanOrEqual(40);
+  });
+
   it("is a block-level component", () => {
     expect((FilterDialog as InlineLevel).inlineLevel).toBe(false);
   });
