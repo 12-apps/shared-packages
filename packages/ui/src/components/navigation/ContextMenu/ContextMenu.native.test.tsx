@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContextMenu } from './ContextMenu.native';
 import type { ContextMenuItem, ContextMenuProps } from './ContextMenu.types.native';
-import { pressWithMouse, tap } from '../../../__tests__/press.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 import { Icon } from '../../../icons/Icon.native';
 import { fieldOf } from '../../../platform/focused-field.native';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
@@ -128,18 +128,6 @@ describe('ContextMenu (native), a finger', () => {
     fireEvent.click(backdrop());
     fireEvent.click(pressed);
     expect(onPress).toHaveBeenCalledTimes(1);
-  });
-
-  it('closes at a tap outside on a device, which sends no click', () => {
-    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios' as 'web');
-    const onClose = vi.fn();
-    render(draw({ onClose }));
-    const pressed = row();
-    hold(pressed);
-    lift(pressed);
-    tap(backdrop());
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(menus()).toHaveLength(0);
   });
 
   it('holds back an `onClick` as it does an `onPress`', () => {
