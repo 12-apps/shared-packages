@@ -34,6 +34,7 @@ import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { MotionSections } from './MotionSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
+import { PasswordStrengthSection } from './PasswordStrengthSection';
 import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
@@ -43,6 +44,7 @@ import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { SequenceResolverSection } from './SequenceResolverSection';
+import { SettingsSection } from './SettingsSection';
 import { ShareBarSection } from './ShareBarSection';
 import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
@@ -275,6 +277,7 @@ export function Gallery(): React.JSX.Element {
       <ElementBoxesSection />
       <HtmlFrameSection />
       <ListPaneSection />
+      <SettingsSection />
       <PortableEntriesSection />
       <CardTerminalSection />
       <RecordSections />
@@ -338,6 +341,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
     <>
       <InputSection />
       <FormSection />
+      <PasswordStrengthSection />
       <PhoneInputSection />
       <CepFieldSection />
       <TextareaSection />
