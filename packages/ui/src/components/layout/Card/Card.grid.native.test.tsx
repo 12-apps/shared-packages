@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View, type ViewStyle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Card } from './Card.native';
@@ -32,6 +32,11 @@ const One = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
 const id = (testId: string): HTMLElement => screen.getByTestId(testId);
 const widths = (...ids: string[]): string[] => ids.map((each) => id(each).style.width);
+/** Left margin, width, right margin. */
+const box = (testId: string): number[] => {
+  const { marginLeft, width, marginRight } = id(testId).style;
+  return [marginLeft, width, marginRight].map((each) => parseFloat(each) || 0);
+};
 const firstCell = (): Element => id('cards').firstElementChild!.firstElementChild!;
 const looks = (testId: string): string => `${id(testId).className} | ${id(testId).style.cssText}`;
 
@@ -60,6 +65,38 @@ describe('a component that draws several cards in a CardGrid (native)', () => {
   it('lets the style of the host win', () => {
     render(grid(<One>{card('a', { style: { width: 50 } })}{card('b', { style: { width: 60 }, onPress: vi.fn() })}{card('c')}</One>));
     expect(widths('a', 'b', 'c')).toEqual(['50px', '60px', COLUMN]);
+  });
+
+  describe.each<[string, Partial<CardProps>]>([
+    ['plain', {}],
+    ['pressable', { onPress: vi.fn() }],
+    ['loading', { loading: true }],
+  ])('keeps a %s one with a style of its own to its column', (_kind, props) => {
+    it.each<[string, ViewStyle, number[]]>([
+      ['flex', { flex: 1 }, [0, 130, 0]],
+      ['flexGrow, flexShrink and flexBasis', { flexGrow: 1, flexShrink: 1, flexBasis: 0 }, [0, 130, 0]],
+      ['width: 100%', { width: '100%' }, [0, 130, 0]],
+      ['width: 50%', { width: '50%' }, [0, 65, 65]],
+      ['minWidth: 100%', { width: 40, minWidth: '100%' }, [0, 130, 0]],
+      ['maxWidth: 50%', { maxWidth: '50%' }, [0, 65, 65]],
+      ['marginHorizontal', { marginHorizontal: 8 }, [8, 114, 8]],
+      ['a fixed width', { width: 50 }, [0, 50, 80]],
+    ])('%s', (_name, style, expected) => {
+      render(<>{(['fixed', 'fluid'] as const).map((variant) => (
+        <CardGrid key={variant} cardWidth={130} variant={variant}><One>{card(`${variant}-a`, { ...props, style })}{card(`${variant}-b`, props)}</One></CardGrid>
+      ))}</>);
+      expect(['fixed-a', 'fluid-a'].map(box)).toEqual([expected, expected]);
+      expect(widths('fixed-b', 'fluid-b')).toEqual([COLUMN, COLUMN]);
+      const { flexGrow, flexShrink, flexBasis } = id('fixed-a').style;
+      expect([flexGrow, flexShrink, flexBasis]).toEqual(['', '', '']);
+    });
+  });
+
+  it('leaves the style as it is on a card with no column of its own', () => {
+    const style: ViewStyle = { flex: 1, width: '100%', marginHorizontal: 8 };
+    render(<>{card('out', { style })}{grid(card('in', { style }))}</>);
+    render(<CardGrid cardWidth={130} variant="scroll"><One>{card('scroll', { style })}{card('b')}</One></CardGrid>);
+    expect([looks('in'), looks('scroll')]).toEqual([looks('out'), looks('out')]);
   });
 
   it('keeps what is typed in one as another comes and goes and the columns change', () => {
@@ -106,6 +143,14 @@ describe('a component that draws several cards in a CardGrid (native)', () => {
     render(<SettingGrid testID="s"><One>{card('a')}{setting('b')}</One></SettingGrid>);
     act(() => window.dispatchEvent(new Event('resize')));
     expect(widths('a', 'b')).toEqual([expect.stringMatching(/^322\.6/), expect.stringMatching(/^322\.6/)]);
+  });
+
+  it('has the row of a SettingGrid while a setting card in it is open', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1000);
+    render(<SettingGrid><One>{card('a', { style: { flex: 1 }, children: setting('s') })}{card('b')}</One></SettingGrid>);
+    expect(widths('a', 'b')).toEqual([expect.stringMatching(/^322\.6/), expect.stringMatching(/^322\.6/)]);
+    await act(async () => void fireEvent.click(id('s-edit')));
+    expect(widths('a', 'b')).toEqual(['100%', expect.stringMatching(/^322\.6/)]);
   });
 });
 

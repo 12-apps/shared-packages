@@ -245,12 +245,12 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
 
   const shared = { testID, onFocus: idle ? onFocus : undefined, onBlur: idle ? onBlur : undefined };
   // Its column among the cards of one component; its height stays its own.
-  const place = useGridPlace(ref, { fill: false });
+  const place = useGridPlace(ref, { style, fill: false });
   const held = <GridCellContext.Provider value={place.inside}>{body}</GridCellContext.Provider>;
 
   if (!interactive && !onClick && !onPress) {
     return (
-      <View ref={place.ref} style={[look.container, accentLook, place.look, style]} {...shared} {...viewProps}>
+      <View ref={place.ref} style={[look.container, accentLook, place.look]} {...shared} {...viewProps}>
         {held}
       </View>
     );
@@ -261,7 +261,6 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     pressed && idle ? look.pressed : null,
     accentLook,
     place.look,
-    style,
   ];
 
   return (
