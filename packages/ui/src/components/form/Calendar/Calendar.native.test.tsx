@@ -192,6 +192,10 @@ describe('Calendar (native): the month', () => {
     { right: 20 },
     { start: 20 },
     { end: 20 },
+    { inset: 20 },
+    { insetInline: 20 },
+    { insetInlineStart: 20 },
+    { insetInlineEnd: 20 },
     { position: 'absolute', top: 0 },
   ])('leaves a `fullWidth` calendar where its host puts it when its style is %j', (style) => {
     const { rerender } = render(<Single value={MARCH_14} fullWidth style={style} />);

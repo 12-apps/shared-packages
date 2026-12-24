@@ -137,7 +137,10 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
 }
 
 /** What gives a box a width of its own, or moves it sideways. */
-const OWN_PLACE = ['width', 'maxWidth', 'aspectRatio', 'left', 'right', 'start', 'end'];
+const OWN_PLACE = [
+  'width', 'maxWidth', 'aspectRatio', 'left', 'right', 'start', 'end',
+  'inset', 'insetInline', 'insetInlineStart', 'insetInlineEnd',
+];
 
 /** Whether a host's style says where the calendar stands across a column: stretched, it would leave that place, or lose its width to a side margin that is `auto`. */
 const hasOwnPlace = (style: StyleProp<ViewStyle>): boolean =>
