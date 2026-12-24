@@ -15,6 +15,8 @@ import { NATIVE_LOADING_OPACITY, SCROLL_AREA } from './ScrollArea.metrics';
 import type { useScrollPosition } from './ScrollArea.hooks.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
+import { ScrollScope } from '../../../platform/scroll-scope.native';
+import { useFieldScroller } from '../../../platform/field-scroller.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -196,6 +198,11 @@ export function ScrollAreaViewport({
     keyboardShouldPersistTaps: 'handled',
     scrollEventThrottle: 16,
   };
+  const { at, props: own } = useFieldScroller();
+  const setNode = React.useCallback((node: ScrollView | null) => {
+    setScroller(node);
+    own.ref(node);
+  }, [setScroller, own]);
   const region: ScrollViewProps = {
     ...behaviour,
     ...regionA11y(regionLabel, loading, disabled),
@@ -213,7 +220,7 @@ export function ScrollAreaViewport({
     <View style={{ flexGrow: 1, flexShrink: 1 }}>
       <ScrollView
         {...region}
-        ref={setScroller}
+        ref={setNode}
         refreshControl={refreshControl}
         {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
         onScroll={nested ? position.onAxisScroll('y') : position.onScroll}
@@ -224,11 +231,13 @@ export function ScrollAreaViewport({
         contentContainerStyle={[contentBox({ orientation, padding, empty, viewportWidth, nested }), contentFade(loading)]}
       >
         <RefreshScopeProvider value={scope}>
-          {nested ? (
-            <SidewaysScroller behaviour={behaviour} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
-              {content}
-            </SidewaysScroller>
-          ) : content}
+          <ScrollScope at={at} when={!sideways}>
+            {nested ? (
+              <SidewaysScroller behaviour={behaviour} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
+                {content}
+              </SidewaysScroller>
+            ) : content}
+          </ScrollScope>
         </RefreshScopeProvider>
       </ScrollView>
       {focused && <FocusRing testId={`${testId}-focus`} />}

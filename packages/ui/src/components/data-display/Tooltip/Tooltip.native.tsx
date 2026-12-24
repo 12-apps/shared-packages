@@ -37,6 +37,7 @@ import { isOwnControl, takesTooltipHold, takesTooltipPressOff } from '../../../p
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useFormScope } from '../../../platform/form-scope.native';
 import { useFormBusy } from '../../form/FormHold/FormHold';
 import { Portal } from '../../utility/Portal/Portal.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
@@ -188,8 +189,8 @@ function isOwnStop(child: React.ReactElement<ChildProps>, off: boolean): boolean
  * Where the wrapper stands for a child: whether it is the press target, whether
  * it is no stop, whether it hides what is inside it and lies over it.
  */
-function standing(child: React.ReactElement<ChildProps>, active: boolean) {
-  const takesPress = active && !isPressable(child);
+function standing(child: React.ReactElement<ChildProps>, active: boolean, sends: boolean) {
+  const takesPress = active && !isPressable(child) && !sends;
   const off = takesPress && takesNoPress(child);
   const noStop = takesPress && isOwnStop(child, off);
   const hides = off && !noStop && namedByShownWords(child);
@@ -205,7 +206,9 @@ function standing(child: React.ReactElement<ChildProps>, active: boolean) {
  * It is raised while a list is open inside it.
  */
 function Trigger({ child, judged, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
-  const { takesPress, noStop, hides, covered } = standing(judged, active);
+  // A form's submit button acts with no handler of its own: the hold goes to it, so it sends nothing.
+  const sends = useFormScope() !== null && heldByForm(judged) && !takesNoPress(judged);
+  const { takesPress, noStop, hides, covered } = standing(judged, active, sends);
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {

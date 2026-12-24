@@ -4,27 +4,12 @@ import React, { useId } from 'react';
 
 import { FormControl, FormLabel, FormMessage } from '../../Form';
 import { Select } from '../../Select';
-import type { SelectOption } from '../../Select';
 import { useFormBusy } from '../../FormHold/FormHold';
 import { useFormContext } from '../FormContext';
 import { describedByWith } from './described-by';
+import type { SelectFieldProps } from './Fields.base';
 
-/** Props for the `total-form` {@link SelectField}. */
-export interface SelectFieldProps {
-  /** Field name; also the key into the form's values/errors. */
-  name: string;
-  /** Selectable options. */
-  options: SelectOption[];
-  /** Optional visible label rendered above the select. */
-  label?: string;
-  /** Placeholder shown when no option is selected. */
-  placeholder?: string;
-  /**
-   * Ids of the caller's own description for the select (a hint, say). They
-   * stay first; the error message's id is added after them while it shows.
-   */
-  'aria-describedby'?: string;
-}
+export type { SelectFieldProps } from './Fields.base';
 
 /**
  * Select field bound to {@link useFormContext}. Composes the existing

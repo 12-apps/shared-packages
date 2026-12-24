@@ -16,6 +16,7 @@ import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from '
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
 import type { PressOperated } from '../../../platform/control-press';
+import { focusOn } from '../../../platform/focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -90,7 +91,8 @@ function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, { q
       fontSize,
       fontWeight: String(sizing.fontWeight) as TextStyle['fontWeight'],
       fontFamily: theme.typography.fontFamily,
-      color: disabled ? theme.palette.text.disabled : chosen && !quiet ? fill.contrastText : theme.palette.text.primary,
+      // A chosen part keeps its own ink while it is off, as on the web: the disabled ink cannot be read on the fill.
+      color: chosen ? (quiet ? theme.palette.text.primary : fill.contrastText) : disabled ? theme.palette.text.disabled : theme.palette.text.primary,
     }),
   };
 }
@@ -232,6 +234,21 @@ function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
   return segmentedPaint(theme, fill, size, look, tone, part, fullWidth ?? true);
 }
 
+/** What `inputRef` hands out, and the ref each option's view is kept by. */
+function useOptionFocus({ inputRef, options, value, disabled }: ToggleGroupProps): (option: string) => (node: View | null) => void {
+  const nodes = React.useRef(new Map<string, View | null>());
+  React.useImperativeHandle(inputRef, () => ({
+    focus: () => {
+      const on = options.filter((option) => !disabled && option.disabled !== true);
+      const target = on.find((option) => isChosen(value, option.value)) ?? on[0];
+      if (target) focusOn(nodes.current.get(target.value));
+    },
+  }), [options, value, disabled]);
+  return (option) => (node) => {
+    nodes.current.set(option, node);
+  };
+}
+
 /**
  * The native `ToggleGroup`: the same options, looks and test ids on a row of
  * `Pressable`s, with the web's semantics — a `group` of `button`s, each saying
@@ -243,6 +260,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const multiple = variant === 'multiple';
   const paint = paintFor(theme, props);
   const labels = useWidestLabel(options);
+  const keepOption = useOptionFocus(props);
   const hugs = props.look === 'framed' && props.fullWidth === false;
   // A `Tooltip` writes these two on the group it is given; the options take the touch.
   const { onPressIn, onLongPress } = props as TooltipHold;
@@ -269,6 +287,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
         return (
           <Pressable
             key={option.value}
+            ref={keepOption(option.value)}
             testID={`${dataTestId}-item-${option.value}`}
             role="button"
             aria-pressed={chosen}

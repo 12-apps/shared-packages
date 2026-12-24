@@ -5,6 +5,7 @@ import { DRAWER_CONTENT_MIN_HEIGHT, DRAWER_CONTENT_PADDING_UNITS } from './Drawe
 import type { DrawerContentProps } from './Drawer.types.native';
 import { useFieldScroller, useLessRoom, type ScrollViewProps } from '../../../platform/field-scroller.native';
 import { revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
+import { ScrollScope } from '../../../platform/scroll-scope.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { HUGGED_BODY, PaperHugsContext } from '../../../platform/paper-hug.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -18,7 +19,10 @@ export const bodyText = (theme: UiTheme): TextStyle => ({
   color: theme.palette.text.primary,
 });
 
-type ScrollerProps = Pick<ScrollViewProps, 'ref' | 'onFocus' | 'onLayout' | 'onContentSizeChange'>;
+interface OwnScroller {
+  at: React.RefObject<FieldScroller>;
+  props: Pick<ScrollViewProps, 'ref' | 'onFocus' | 'onLayout' | 'onContentSizeChange'>;
+}
 
 /** What `DrawerContent` draws. `scroller` is the drawer's own, so it stays off the public props. */
 function ContentScroller({
@@ -26,22 +30,26 @@ function ContentScroller({
   padding = true,
   scroller,
   ...others
-}: DrawerContentProps & { scroller?: ScrollerProps }): React.JSX.Element {
+}: DrawerContentProps & { scroller?: OwnScroller }): React.JSX.Element {
   const theme = useUiTheme();
   const hug = React.useContext(PaperHugsContext);
+  const own: OwnScroller = useFieldScroller();
+  const { at, props } = scroller ?? own;
   return (
-    <ScrollView
-      {...scroller}
-      testID={resolveTestId(others, 'drawer-content')}
-      style={[styles.scroller, hug ? HUGGED_BODY : null]}
-      contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
-      // With nothing left of its own to scroll, a drag here belongs to the drawer's scroller.
-      alwaysBounceVertical={false}
-      nestedScrollEnabled
-      keyboardShouldPersistTaps="handled"
-    >
-      {renderTextChildren(children, bodyText(theme))}
-    </ScrollView>
+    <ScrollScope at={at}>
+      <ScrollView
+        {...props}
+        testID={resolveTestId(others, 'drawer-content')}
+        style={[styles.scroller, hug ? HUGGED_BODY : null]}
+        contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
+        // With nothing left of its own to scroll, a drag here belongs to the drawer's scroller.
+        alwaysBounceVertical={false}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+      >
+        {renderTextChildren(children, bodyText(theme))}
+      </ScrollView>
+    </ScrollScope>
   );
 }
 
@@ -142,38 +150,43 @@ export function DrawerBody({ children, hug = false }: { children: React.ReactNod
   const pinned = slots.filter(isContent).length === 1;
 
   const onRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
-  const scroller: ScrollerProps = {
-    ...inner.props,
-    onLayout: ({ nativeEvent: { layout } }) => measure({ above: layout.y }),
-    onContentSizeChange: (_width, needed) => measure({ needed }),
+  const scroller: OwnScroller = {
+    at: inner.at,
+    props: {
+      ...inner.props,
+      onLayout: ({ nativeEvent: { layout } }) => measure({ above: layout.y }),
+      onContentSizeChange: (_width, needed) => measure({ needed }),
+    },
   };
 
   return (
     <PaperHugsContext.Provider value={hug}>
-      <ScrollView
-        {...outer.props}
-        style={[styles.scroller, hug ? HUGGED_BODY : null]}
-        contentContainerStyle={[
-          pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column,
-          hug ? HUGGED_BODY : null,
-        ]}
-        alwaysBounceVertical={false}
-        keyboardShouldPersistTaps="handled"
-        onLayout={onRoom}
-      >
-        {slots.map((slot) =>
-          isContent(slot) ? (
-            // The same elements pinned or not, so a second content remounts nothing.
-            <React.Fragment key={slot.key}>
-              <ContentScroller {...slot.props} scroller={pinned ? scroller : undefined} />
-              {pinned ? <View ref={foot} collapsable={false} onLayout={measureBelow} /> : null}
-            </React.Fragment>
-          ) : (
-            slot
-          ),
-        )}
-        {pinned ? <View ref={end} collapsable={false} onLayout={measureBelow} /> : null}
-      </ScrollView>
+      <ScrollScope at={outer.at}>
+        <ScrollView
+          {...outer.props}
+          style={[styles.scroller, hug ? HUGGED_BODY : null]}
+          contentContainerStyle={[
+            pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column,
+            hug ? HUGGED_BODY : null,
+          ]}
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled"
+          onLayout={onRoom}
+        >
+          {slots.map((slot) =>
+            isContent(slot) ? (
+              // The same elements pinned or not, so a second content remounts nothing.
+              <React.Fragment key={slot.key}>
+                <ContentScroller {...slot.props} scroller={pinned ? scroller : undefined} />
+                {pinned ? <View ref={foot} collapsable={false} onLayout={measureBelow} /> : null}
+              </React.Fragment>
+            ) : (
+              slot
+            ),
+          )}
+          {pinned ? <View ref={end} collapsable={false} onLayout={measureBelow} /> : null}
+        </ScrollView>
+      </ScrollScope>
     </PaperHugsContext.Provider>
   );
 }

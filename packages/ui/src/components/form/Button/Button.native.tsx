@@ -32,11 +32,10 @@ import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAt
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
-import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
+import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
-import { nodeHolds } from '../../../platform/node-holds.native';
+import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
-import { plainText } from '../../../platform/text-children';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
@@ -319,7 +318,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     loading: _loading,
     loadingLabel,
     progress,
-    type: _type,
+    type,
     icon,
     iconPosition,
     pulse,
@@ -334,6 +333,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
   const look = buttonLook(theme, resolved, activity);
+  const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
@@ -346,6 +346,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
+    // The browser's own order: the press first, and a handler may stop the submit.
+    if (!event?.isDefaultPrevented?.()) form?.submit();
   };
 
   const content = progress ? (
@@ -377,11 +379,9 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   );
 });
 
-// Its busy form holds a submit and no other button (`useButtonActivity`).
-(Button as NoPressRuled<ButtonProps>).heldByFormWith = ({ type }) => type === 'submit';
+(Button as NoPressRuled<ButtonProps>).heldByFormWith = buttonHeldByForm;
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
-// None with a component among the children, or an icon that may hold words: the name would leave those out.
-(Button as NoPressRuled<ButtonProps>).visibleTextWith = ({ progress, children, icon }) => (nodeHolds(icon).words === '' ? (progress?.label ?? plainText(children) ?? undefined) : undefined);
+(Button as NoPressRuled<ButtonProps>).visibleTextWith = buttonVisibleText;
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;

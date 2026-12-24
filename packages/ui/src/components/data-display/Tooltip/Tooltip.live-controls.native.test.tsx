@@ -23,6 +23,7 @@ import { TargetCard } from '../../layout/TargetCard/TargetCard.native';
 import { Link } from '../../navigation/Link/Link.native';
 import type { NavigationBinding } from '../../navigation/Link/Link.types.native';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
+import { FormScopeProvider } from '../../../platform/form-scope.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { PT_BR_CATEGORY_SELECT_COPY as CATEGORY_COPY, PT_BR_UPLOAD_BUTTON_COPY as UPLOAD_COPY } from '../../../pt-BR';
 import { SocialLoginButton } from '../../../social-login-button/social-login-button.native';
@@ -314,6 +315,28 @@ describe('a submit Button held by its busy form', () => {
     expect(screen.queryAllByTestId('tip-cover')).toHaveLength(0);
     press(screen.getByText('Salvar'), 50);
     expect(acts).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a submit Button in a form', () => {
+  const inForm = (submit: () => void): void => {
+    inApp(<FormScopeProvider value={{ submit }}>{hinted(<Button type="submit">Salvar</Button>)}</FormScopeProvider>);
+  };
+
+  it('sends it once on a short press', () => {
+    const submit = vi.fn();
+    inForm(submit);
+    press(screen.getByText('Salvar'), 50);
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(bubble()).toBeUndefined();
+  });
+
+  it('opens the hint on a hold, and does not send it on release', () => {
+    const submit = vi.fn();
+    inForm(submit);
+    press(screen.getByText('Salvar'), 600);
+    expect(bubble()).toBe(HINT);
+    expect(submit).not.toHaveBeenCalled();
   });
 });
 
