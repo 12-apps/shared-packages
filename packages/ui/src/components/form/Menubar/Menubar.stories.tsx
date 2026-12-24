@@ -8,10 +8,12 @@ import React from 'react';
 import { Menubar } from './Menubar';
 import type { MenubarItem } from './Menubar.types';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
+import type { ColorValue } from '../../../tokens/scales';
 import { Icon } from '../../../icons/Icon';
 import DarkModeIcon from '../../../icons/glyphs/DarkMode';
 import HomeIcon from '../../../icons/glyphs/Home';
 import NotificationsIcon from '../../../icons/glyphs/Notifications';
+import { useUiTheme } from '../../../provider/use-ui-theme';
 
 const meta: Meta<typeof Menubar> = {
   args: { ariaLabel: 'Navegação principal' },
@@ -52,14 +54,19 @@ const sampleMenuItems: MenubarItem[] = [
   },
 ];
 
-const Logo = () => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <Icon glyph={HomeIcon} />
-    <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-      AppName
-    </Typography>
-  </Box>
-);
+/** `on` is the colour the bar is filled with: a device has no `currentColor`, so the logo names the bar's ink. */
+const Logo = ({ on }: { on?: ColorValue }) => {
+  const { palette } = useUiTheme();
+  const ink = on && (on === 'neutral' ? palette.text.primary : palette[on].contrastText);
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: ink }}>
+      <Icon glyph={HomeIcon} color={ink} />
+      <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+        AppName
+      </Typography>
+    </Box>
+  );
+};
 
 const EndContent = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -115,7 +122,7 @@ export const Gradient: Story = {
     variant: 'gradient',
     gradient: true,
     color: 'primary',
-    logo: <Logo />,
+    logo: <Logo on="primary" />,
   },
 };
 
@@ -142,7 +149,7 @@ export const Bordered: Story = {
     items: sampleMenuItems,
     variant: 'bordered',
     color: 'primary',
-    logo: <Logo />,
+    logo: <Logo on="primary" />,
   },
 };
 
@@ -170,7 +177,7 @@ export const Colors: Story = {
             <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
               Color: {color}
             </Typography>
-            <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} color={color} variant="elevated" logo={<Logo />} />
+            <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} color={color} variant="elevated" logo={<Logo on={color} />} />
           </Box>
         ),
       )}
@@ -334,7 +341,7 @@ export const AllVariants: Story = {
             <Menubar ariaLabel="Navegação principal"
               items={sampleMenuItems}
               variant={variant}
-              logo={<Logo />}
+              logo={<Logo on={variant === 'gradient' ? 'primary' : undefined} />}
               glass={variant === 'glass'}
               gradient={variant === 'gradient'}
             />

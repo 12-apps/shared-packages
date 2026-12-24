@@ -13,6 +13,7 @@ import DarkModeIcon from '../../../icons/glyphs/DarkMode';
 import HomeIcon from '../../../icons/glyphs/Home';
 import NotificationsIcon from '../../../icons/glyphs/Notifications';
 import SettingsIcon from '../../../icons/glyphs/Settings';
+import { useUiTheme } from '../../../provider/use-ui-theme';
 
 const meta: Meta<typeof Menubar> = {
   args: { ariaLabel: 'Navegação principal' },
@@ -49,28 +50,44 @@ const basicMenuItems: MenubarItem[] = [
   },
 ];
 
-const Logo = () => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <Icon glyph={HomeIcon} />
-    <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-      TestApp
-    </Typography>
-  </Box>
-);
+/** What stands on a bar filled with the colour `on`: a device has no `currentColor`, so its icons name the bar's ink. */
+interface OnBar {
+  on?: 'primary';
+}
 
-const EndContent = () => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <IconButton color="inherit" size="small" data-testid="notifications-btn">
-      <Icon glyph={NotificationsIcon} />
-    </IconButton>
-    <IconButton color="inherit" size="small" data-testid="darkmode-btn">
-      <Icon glyph={DarkModeIcon} />
-    </IconButton>
-    <Avatar sx={{ width: 32, height: 32 }} data-testid="avatar">
-      U
-    </Avatar>
-  </Box>
-);
+const useBarInk = ({ on }: OnBar): string | undefined => {
+  const { palette } = useUiTheme();
+  return on && palette[on].contrastText;
+};
+
+const Logo = (props: OnBar) => {
+  const ink = useBarInk(props);
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: ink }}>
+      <Icon glyph={HomeIcon} color={ink} />
+      <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+        TestApp
+      </Typography>
+    </Box>
+  );
+};
+
+const EndContent = (props: OnBar) => {
+  const ink = useBarInk(props);
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <IconButton color="inherit" size="small" data-testid="notifications-btn">
+        <Icon glyph={NotificationsIcon} color={ink} />
+      </IconButton>
+      <IconButton color="inherit" size="small" data-testid="darkmode-btn">
+        <Icon glyph={DarkModeIcon} color={ink} />
+      </IconButton>
+      <Avatar sx={{ width: 32, height: 32 }} data-testid="avatar">
+        U
+      </Avatar>
+    </Box>
+  );
+};
 
 // ====================================
 // Interaction Tests
@@ -339,7 +356,7 @@ export const ThemeVariations: Story = {
             items={basicMenuItems}
             variant={variant}
             color="primary"
-            logo={<Logo />}
+            logo={<Logo on={variant === 'glass' ? undefined : 'primary'} />}
             glass={variant === 'glass'}
             gradient={variant === 'gradient'}
             onClick={fn()}
@@ -551,8 +568,8 @@ export const Integration: Story = {
         ]}
         variant="elevated"
         color="primary"
-        logo={<Logo />}
-        endContent={<EndContent />}
+        logo={<Logo on="primary" />}
+        endContent={<EndContent on="primary" />}
         onFocus={fn()}
         onBlur={fn()}
         onClick={fn()}

@@ -19,6 +19,7 @@ import PersonIcon from '../../../icons/glyphs/Person';
 import SaveIcon from '../../../icons/glyphs/Save';
 import SearchIcon from '../../../icons/glyphs/Search';
 import SettingsIcon from '../../../icons/glyphs/Settings';
+import { useUiTheme } from '../../../provider/use-ui-theme';
 
 // MUI's own `Button.color` never adopted this package's colour vocabulary —
 // it has no `danger` or `neutral`, only `error` and `inherit`. The demo
@@ -217,8 +218,19 @@ export const Glass: Story = {
   },
 };
 
+/** The rows for a `gradient` palette: a device has no `currentColor`, so each icon names the surface's ink. */
+const useGradientItems = (color: ColorValue = 'primary'): CommandItem[] => {
+  const ink = useUiTheme().palette[color].contrastText;
+  return sampleItems.map((item) => ({
+    ...item,
+    icon: React.isValidElement<{ color?: string }>(item.icon) ? React.cloneElement(item.icon, { color: ink }) : item.icon,
+  }));
+};
+
 export const Gradient: Story = {
-  render: (args) => <CommandWrapper {...args} items={sampleItems} />,
+  render: function GradientComponent(args) {
+    return <CommandWrapper {...args} items={useGradientItems(args.color)} />;
+  },
   args: {
     variant: 'gradient',
     color: 'primary',
@@ -520,6 +532,7 @@ export const HighContrast: Story = {
 export const AllVariants: Story = {
   render: function AllVariantsComponent() {
     const [openVariant, setOpenVariant] = useState<string | null>(null);
+    const gradientItems = useGradientItems();
     const variants = ['default', 'glass', 'gradient', 'minimal', 'elevated'] as const;
 
     return (
@@ -532,7 +545,7 @@ export const AllVariants: Story = {
             <Command
               open={openVariant === variant}
               onOpenChange={(open) => !open && setOpenVariant(null)}
-              items={sampleItems}
+              items={variant === 'gradient' ? gradientItems : sampleItems}
               variant={variant}
               placeholder={`Command palette (${variant})`}
               showCategories={true}
