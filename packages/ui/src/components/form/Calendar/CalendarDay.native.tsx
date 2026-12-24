@@ -170,7 +170,8 @@ const COLUMN: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 
 
 const styles = StyleSheet.create({
   cell: { ...COLUMN, minHeight: TOUCH_TARGET },
-  hostCell: { ...COLUMN, alignItems: 'center', paddingVertical: DAY_SIZE.rowGap / 2 },
+  // No width of its own: a host's day would else make a month in a host that hugs it wider than its seven columns.
+  hostCell: { ...COLUMN, width: 0, alignItems: 'center', paddingVertical: DAY_SIZE.rowGap / 2 },
   outside: { opacity: DAY_SIZE.outsideOpacity },
   marker: { display: 'none' },
   look: { alignItems: 'center', justifyContent: 'center' },

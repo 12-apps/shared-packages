@@ -141,6 +141,13 @@ describe('Calendar (native): the month', () => {
     expect(screen.getByText('Escolha a data de entrega')).toHaveAttribute('dir', 'auto');
   });
 
+  it("asks for no width for the host's day, so that a month stays as wide as its host", () => {
+    render(<Single value={MARCH_14} renderDay={({ date }) => `d${date.getDate()}`} />);
+    const cell = must(screen.getByText('d14').parentElement);
+    // The columns share the week, and what a day holds is centred over its own.
+    expect(cell).toHaveStyle({ width: '0px', minWidth: '0px', flexGrow: 1, alignItems: 'center' });
+  });
+
   it("stops a month at seven touch targets, and fills the host's width only when asked", () => {
     const { rerender } = render(<Single value={MARCH_14} />);
     const maxWidth = (): string => getComputedStyle(screen.getByTestId('calendar-month-0')).maxWidth;
