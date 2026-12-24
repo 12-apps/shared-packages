@@ -2,7 +2,10 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- An interactive indicator drawn under 40px (`xs`, `sm`, `md`) answers a press 40px across through `hitSlop`, the phone's tap floor; the circle itself keeps the web's size.
+- A vertical bar's title and description wrap onto more lines instead of being cut with an ellipsis: the bar has the full width, so a long pt-BR title stays readable on a 320px phone and overlaps nothing. A horizontal bar cuts them to one line, as the web does.
+- A horizontal bar of four or more steps leaves a phone almost no room for its titles (at 320px they shrink to nothing): on a phone, pass `orientation="vertical"`.
+- An interactive indicator drawn under 40px (`xs`, `sm`, `md`) answers a press 40px across through `hitSlop` (`tapReach`, the phone's tap floor); the circle itself keeps the web's size.
+- The current step's indicator carries `aria-selected` beside `aria-current="step"`: a device's reader drops `aria-current` and announces the current step as "selected".
 - There is no hover state: the web's 1.1 scale and shadow on a hovered indicator have no pointer to follow on a phone.
 - `animated` is accepted and draws nothing more: a step's colours change at once, with no transition.
 - `className` is web-only, and `style` is a React Native view style for the bar, not a CSS style.

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WorkflowStep } from './WorkflowStep.native';
 import { INDICATOR_SIZE } from './WorkflowStep.metrics';
 import { neutralStepPalette, pendingFill } from './WorkflowStep.paint';
-import { connectorStyle, contentStyle, indicatorRing, indicatorTapSlop, stepPaletteOf } from './WorkflowStep.parts.native';
+import { connectorStyle, contentStyle, indicatorRing, stepPaletteOf } from './WorkflowStep.parts.native';
 import type { WorkflowStepItem } from './WorkflowStep.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -236,15 +236,17 @@ describe('WorkflowStep (native)', () => {
     expect(getContrastRatio(painted, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('cuts a long title and description to one line with an ellipsis, as the web does', () => {
+  it('cuts a long title and description to one line in a horizontal bar, and wraps them in a vertical one', () => {
     const title = 'Conferência do pedido da comanda com os itens servidos na mesa';
     const description = 'Cada item da comanda conferido com o que chegou à mesa';
-    for (const orientation of ['horizontal', 'vertical'] as const) {
-      const { unmount } = render(<WorkflowStep data-testid="wf" steps={[{ title, description, status: 'pending' }]} orientation={orientation} />);
-      for (const line of [screen.getByText(title), screen.getByText(description)]) {
-        expect(line).toHaveStyle({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' });
-      }
-      unmount();
+    const { rerender } = render(<WorkflowStep data-testid="wf" steps={[{ title, description, status: 'pending' }]} orientation="horizontal" />);
+    for (const line of [screen.getByText(title), screen.getByText(description)]) {
+      expect(line).toHaveStyle({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' });
+    }
+    rerender(<WorkflowStep data-testid="wf" steps={[{ title, description, status: 'pending' }]} orientation="vertical" />);
+    for (const line of [screen.getByText(title), screen.getByText(description)]) {
+      expect(getComputedStyle(line).whiteSpace).not.toBe('nowrap');
+      expect(line).not.toHaveStyle({ textOverflow: 'ellipsis' });
     }
     expect(contentStyle(light, 'horizontal', false)).toMatchObject({ minWidth: 0, flexShrink: 1 });
   });
@@ -253,17 +255,6 @@ describe('WorkflowStep (native)', () => {
     expect(contentStyle(light, 'horizontal', false)).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: 0 });
     expect(connectorStyle(light, { isCompleted: false, orientation: 'horizontal', variant: 'default', color: 'primary' })).toMatchObject({ flex: 1 });
     expect(contentStyle(light, 'vertical', false)).not.toHaveProperty('flexBasis');
-  });
-
-  it('lets every indicator size answer a press 40px across, and draws it at its own size', () => {
-    for (const [size, drawn] of Object.entries(INDICATOR_SIZE) as [keyof typeof INDICATOR_SIZE, number][]) {
-      const reach = indicatorTapSlop(size) ?? 0;
-      expect(drawn + 2 * reach).toBeGreaterThanOrEqual(40);
-      expect(reach === 0 || drawn + 2 * reach === 40).toBe(true);
-    }
-    expect(indicatorTapSlop('xs')).toBe(10);
-    render(<WorkflowStep data-testid="wf" steps={makeSteps()} size="xs" interactive />);
-    expect(indicator(0)).toHaveStyle({ width: `${INDICATOR_SIZE.xs}px`, height: `${INDICATOR_SIZE.xs}px` });
   });
 
   it('passes a ref, a style and a view prop through to the bar', () => {

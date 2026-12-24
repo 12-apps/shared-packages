@@ -14,6 +14,7 @@ import {
 } from './WorkflowStep.metrics';
 import { neutralStepPalette, pendingFill, stepColorsFor, type StepColors, type StepPalette } from './WorkflowStep.paint';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -36,15 +37,6 @@ export function indicatorVariantStyle(theme: UiTheme, variant: WorkflowStepVaria
 export function indicatorRing(main: string, focused: boolean): ViewStyle {
   if (!focused) return { outlineWidth: 0 };
   return { outlineStyle: 'solid', outlineWidth: LINE_WIDTH, outlineOffset: LINE_WIDTH, outlineColor: main };
-}
-
-/** The smallest press area under 600px: a phone's 40px floor, whatever the circle draws. */
-const INDICATOR_TAP_FLOOR = 40;
-
-/** How far the press area reaches past a circle drawn under the floor; none at or above it. */
-export function indicatorTapSlop(size: StepIndicatorProps['size']): number | undefined {
-  const reach = (INDICATOR_TAP_FLOOR - indicatorSizeFor(size)) / 2;
-  return reach > 0 ? reach : undefined;
 }
 
 function indicatorShape(size: StepIndicatorProps['size']): ViewStyle {
@@ -105,7 +97,7 @@ const StepIndicatorComponent = React.forwardRef<View, StepIndicatorProps>(functi
       role="button"
       {...named}
       disabled={isDisabled}
-      hitSlop={indicatorTapSlop(size)}
+      hitSlop={tapReach(indicatorSizeFor(size))}
       onPress={() => onClick?.(index, step)}
       {...ring.handlers}
       style={[...look, { cursor: isDisabled ? 'auto' : 'pointer' }, indicatorRing(palette.main, ring.focused && !isDisabled)]}
@@ -179,8 +171,9 @@ export function contentStyle(theme: UiTheme, orientation: WorkflowStepOrientatio
 
 /**
  * Step content: the title and the description. Inert on purpose (FUT-2773):
- * the indicator is the step's one interactive element. Each line stays one
- * line and ends in an ellipsis inside its own step's box, as on the web.
+ * the indicator is the step's one interactive element. In a horizontal bar
+ * each line stays one line and ends in an ellipsis inside its own step, as on
+ * the web; a vertical bar has the full width, so its text wraps (NATIVE-NOTES.md).
  */
 const StepContentComponent = React.forwardRef<View, StepContentProps>(function StepContent(
   { step, orientation, disabled, 'data-testid': testID },
@@ -188,14 +181,16 @@ const StepContentComponent = React.forwardRef<View, StepContentProps>(function S
 ) {
   const theme = useUiTheme();
   const text = contentText(theme);
-  const align: TextStyle = { textAlign: orientation === 'vertical' ? 'left' : 'center' };
+  const vertical = orientation === 'vertical';
+  const align: TextStyle = { textAlign: vertical ? 'left' : 'center' };
+  const lines = vertical ? undefined : 1;
   return (
     <View ref={ref} testID={testID} style={contentStyle(theme, orientation, Boolean(disabled || step.disabled))}>
-      <RNText numberOfLines={1} style={[text.title, align]}>
+      <RNText numberOfLines={lines} style={[text.title, align]}>
         {step.title}
       </RNText>
       {step.description ? (
-        <RNText numberOfLines={1} style={[text.description, align]}>
+        <RNText numberOfLines={lines} style={[text.description, align]}>
           {step.description}
         </RNText>
       ) : null}
