@@ -651,7 +651,8 @@ Components for user input and form interactions.
 ### RichTextEditor
 **Purpose**: WYSIWYG text editor
 **Use Cases**: Content creation, blog posts, descriptions
-**Features**: Formatting tools, markdown support, HTML output, media embedding
+**Features**: Formatting tools, markdown support, HTML output, media embedding. Native: the same page inside `react-native-webview` (optional peer), with a native toolbar, counter and link/image dialog
+**Native**: yes
 **Location**: `src/components/form/RichTextEditor`
 **Docs**: `src/components/form/RichTextEditor/RichTextEditor.md`
 

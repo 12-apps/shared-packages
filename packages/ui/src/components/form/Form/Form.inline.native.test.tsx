@@ -266,6 +266,7 @@ const WEB: Record<string, Row[]> = {
   RadioGroup: line,
   RegionMap: line,
   Resizable: line,
+  RichTextEditor: line,
   RowButton: [...line, [{ current: true }, 'line']],
   ScheduleGrid: line,
   Screen: line,

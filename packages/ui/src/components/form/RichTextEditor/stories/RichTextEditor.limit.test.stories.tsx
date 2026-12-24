@@ -1,4 +1,8 @@
 /**
+ * WEB ONLY (this folder is outside the native Storybook's globs): the native
+ * `RichTextEditor` draws `react-native-webview`, which has no react-native-web
+ * build. The native mapping is covered by `RichTextEditor.native.test.tsx`.
+ *
  * An input past `maxLength` is refused and says so (FUT-6540), run in a real
  * Chromium by `test-storybook`:
  *
@@ -24,11 +28,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
-import { must } from '../../../test-utils/must';
+import { PT_BR_UI_LABELS } from '../../../../pt-BR.labels';
+import { must } from '../../../../test-utils/must';
 
-import { RichTextEditor } from './RichTextEditor';
-import type { RichTextEditorProps } from './RichTextEditor.types';
+import { RichTextEditor } from '../RichTextEditor';
+import type { RichTextEditorProps } from '../RichTextEditor.types';
 
 const meta: Meta<typeof RichTextEditor> = {
   // Ends in `/Tests`: the ui-stories gate runs only the runner's

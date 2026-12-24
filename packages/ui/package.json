@@ -789,6 +789,10 @@
       "default": "./dist/form/RadioGroup.js"
     },
     "./form/RichTextEditor": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/RichTextEditor/index.native.d.ts",
+        "default": "./dist/native/form/RichTextEditor.js"
+      },
       "types": "./dist/types/components/form/RichTextEditor/index.d.ts",
       "default": "./dist/form/RichTextEditor.js"
     },
