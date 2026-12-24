@@ -164,3 +164,14 @@ export { GridHeaderRow, type GridHeaderRowProps } from "./data-views-header-row.
 export { DataViewsEmpty, ShellEmpty, type DataViewsEmptyProps } from "./data-views-empty.native";
 export { GridMain, type GridMainProps } from "./data-views-grid-bodies.native";
 export type { ListGroupConfig } from "./list-card-rails.core";
+export { PillControl, type PillControlProps } from "./data-views-category-pill.native";
+export { RangePresets, type RangePresetsProps } from "./data-views-preset-chips.native";
+export { DayRangeCalendar, type DayRangeCalendarProps } from "./data-views-range-calendar.native";
+export { RangeBounds, type RangeBoundsProps } from "./data-views-range-bounds.native";
+export { RangeSummary, type RangeSummaryProps } from "./data-views-range-summary.native";
+export {
+  PanelRangeField,
+  RangePill,
+  type PanelRangeFieldProps,
+  type RangePillProps,
+} from "./data-views-range-pill.native";
