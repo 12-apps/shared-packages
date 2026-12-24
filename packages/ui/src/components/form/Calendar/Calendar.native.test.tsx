@@ -141,6 +141,15 @@ describe('Calendar (native): the month', () => {
     expect(screen.getByText('Escolha a data de entrega')).toHaveAttribute('dir', 'auto');
   });
 
+  it("stands the previous arrow over the host's header, whose box reaches into it", () => {
+    render(<Single value={MARCH_14} renderHeader={() => 'Escolha o mês da entrega'} />);
+    const place = must([...header().children].find((piece) => piece.contains(screen.getByRole('heading', { level: 2 }))));
+    const previous = screen.getByTestId('calendar-prev-month');
+    expect(place).not.toContainElement(previous);
+    const level = (piece: Element): number => Number(getComputedStyle(piece).zIndex);
+    expect(level(previous)).toBeGreaterThan(level(place));
+  });
+
   it("stops a month at seven touch targets, and fills the host's width only when asked", () => {
     const { rerender } = render(<Single value={MARCH_14} />);
     const maxWidth = (): string => getComputedStyle(screen.getByTestId('calendar-month-0')).maxWidth;
