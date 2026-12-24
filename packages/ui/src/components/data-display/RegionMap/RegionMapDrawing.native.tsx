@@ -13,7 +13,7 @@ import type { RegionMapProps } from './RegionMap.types.native';
 import { RegionMapLabels } from './RegionMapLabels.native';
 import { PinMarker } from './RegionMapPin.native';
 import { PinShapes, ScaleBar } from './RegionMapShapes.native';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
@@ -35,7 +35,7 @@ export interface RegionMapDrawingProps extends Pick<RegionMapProps, 'overlay' | 
 export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Element {
   const { model, moving, highlightedIds, maxHeight, label, onToggle, testId } = props;
   const { view, drawn, projection } = model;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const { stage, stageProps } = useStage();
   const wanted = new Set(highlightedIds);
   const tap = useMapTap(
@@ -66,11 +66,13 @@ export function RegionMapDrawing(props: RegionMapDrawingProps): React.JSX.Elemen
             <Shapes {...props} theme={theme} highlighted={drawn.filter(({ id }) => wanted.has(id))} />
           </View>
         </View>
-        <RegionMapLabels labelled={mapLabels(drawn, wanted, view, props.labelMode)} stage={stage} testId={testId} />
-        {moving?.copy.scale ? <ScaleBar view={view} words={moving.copy.scale} testId={testId} /> : null}
-        {moving?.pin ? (
-          <PinMarker pin={moving.pin} center={moving.center} projection={projection} view={view} stage={stage} testId={testId} />
-        ) : null}
+        <OnPageTheme>
+          <RegionMapLabels labelled={mapLabels(drawn, wanted, view, props.labelMode)} stage={stage} testId={testId} />
+          {moving?.copy.scale ? <ScaleBar view={view} words={moving.copy.scale} testId={testId} /> : null}
+          {moving?.pin ? (
+            <PinMarker pin={moving.pin} center={moving.center} projection={projection} view={view} stage={stage} testId={testId} />
+          ) : null}
+        </OnPageTheme>
       </View>
     </View>
   );

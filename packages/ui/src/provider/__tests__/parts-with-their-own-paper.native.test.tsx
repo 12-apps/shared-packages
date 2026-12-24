@@ -32,6 +32,7 @@ const AROUND: Record<string, (part: ReactElement) => ReactElement> = {
   'an inverse Box': (part) => <Box bg="inverse">{part}</Box>,
   'a Box in the brand': (part) => <Box bg="primary">{part}</Box>,
   'a gradient Card': (part) => <Card variant="gradient">{part}</Card>,
+  'a clickable gradient Card': (part) => <Card variant="gradient" interactive>{part}</Card>,
 };
 
 /** Every colour each element of the part is drawn in, in the order of the tree. */

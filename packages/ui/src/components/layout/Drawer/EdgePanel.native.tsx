@@ -7,7 +7,7 @@ import { DRAWER_PAPER_SHADOW } from './Drawer.metrics';
 import type { DrawerLength } from './Drawer.types.native';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { dialogBackdrop, dialogKeyboardLift } from '../../feedback/Dialog/Dialog.look.native';
 
 /** `scrim` darkens the page, `clear` only takes the press, `none` leaves nothing there. */
@@ -123,7 +123,7 @@ export function EdgePanel({
   'aria-labelledby': ariaLabelledBy,
   children,
 }: EdgePanelProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const insets = useOptionalSafeAreaInsets();
   const named = Boolean(ariaLabel ?? ariaLabelledBy);
   const paper: ViewStyle = {

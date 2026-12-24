@@ -18,6 +18,7 @@ import { webAria } from '../../../platform/aria';
 import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { onGrounds, solidRole } from '../../../tokens/palette-role';
@@ -243,9 +244,11 @@ function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
  */
 export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function ToggleGroup(props, ref) {
   const { variant, options, value, onChange, disabled = false, busy = false, dataTestId = 'toggle-group', style } = props;
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const page = usePageTheme();
   const multiple = variant === 'multiple';
-  const paint = paintFor(theme, props);
+  // The bare grouped look alone stands on what is around: every other one is on its own paper.
+  const paint = paintFor((props.look ?? 'grouped') === 'grouped' ? around : page, props);
   const labels = useWidestLabel(options);
   const hugs = props.look === 'framed' && props.fullWidth === false;
 

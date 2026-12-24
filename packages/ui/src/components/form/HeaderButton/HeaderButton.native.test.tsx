@@ -13,7 +13,10 @@ import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { inkOn } from '../../../tokens/hold-contrast';
+import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
+import { Text as HouseText } from '../../typography/Text/Text.native';
 
 const theme = createUiTheme();
 const icon = <Text testID="glyph">g</Text>;
@@ -332,6 +335,19 @@ describe('HeaderButton (native)', () => {
       </UiThemeContext.Provider>,
     );
     expect(styleOf(screen.getByText('+')).color).toBe(styleOf(screen.getByText('Voltar')).color);
+  });
+
+  it.each(['light', 'dark'] as const)('reads a glyph written for the fill on the grey of a disabled button, on a painted Box, %s', (mode) => {
+    atWidth(1200);
+    const ui = createUiTheme({ mode });
+    const { primary, action } = ui.palette;
+    render(
+      <UiThemeContext.Provider value={ui}>
+        <Box bg="primary"><HeaderButton text="Voltar" disabled icon={<HouseText color="primary" ink="onFill">+</HouseText>} /></Box>
+      </UiThemeContext.Provider>,
+    );
+    const grey = inkOn(action.disabledBackground, primary.main);
+    expect(getContrastRatio(styleOf(screen.getByText('+')).color, grey)).toBeGreaterThanOrEqual(ui.contrast.text);
   });
 
   it('shares its line', () => {

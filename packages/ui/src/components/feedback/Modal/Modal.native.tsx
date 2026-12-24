@@ -12,7 +12,7 @@ import { PulseRing } from '../../../platform/pulse-ring.native';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { PageModal } from '../../../provider/PageTheme.native';
+import { PageModal, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { withDefaults } from '../../../utils/withDefaults';
 
@@ -45,7 +45,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
     borderRadius, onClose, ...others
   } = withDefaults(rawProps, MODAL_DEFAULTS) as ResolvedProps;
 
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const { width, height } = useWindowDimensions();
   const testID = resolveTestId(others, 'modal') ?? 'modal';
   const { style, ...modalProps } = withoutTestIdProps(others);

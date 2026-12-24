@@ -2,6 +2,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type * as React from 'react';
 
 import { heldColors } from './Button.held.colors';
+import { pageAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 
 export { heldColors } from './Button.held.colors';
@@ -16,13 +17,14 @@ export function heldButtonStyle(theme: Theme): React.CSSProperties {
  * The keyboard ring of a focusable button that will not act: MUI draws none
  * but its ripple, which is no cue at all on a button that does nothing. Two
  * tones, so it reads on any page, light or dark: an ink ring 2 px out, in a
- * halo of the page surface.
+ * halo of the page surface, both the page's own inside a filled Card too.
  */
 export function heldFocusRing(theme: Theme): CSSObject {
+  const { palette } = pageAround(theme) ?? theme;
   const ring: CSSObject = {
-    outline: `${rem(theme, 2)} solid ${theme.palette.text.primary}`,
+    outline: `${rem(theme, 2)} solid ${palette.text.primary}`,
     outlineOffset: rem(theme, 2),
-    boxShadow: `0 0 0 ${rem(theme, 6)} ${theme.palette.background.paper}`,
+    boxShadow: `0 0 0 ${rem(theme, 6)} ${palette.background.paper}`,
     // The button eases `all` its properties; a focus ring that fades in reads
     // as late, so the ring appears at once.
     transition: 'none',

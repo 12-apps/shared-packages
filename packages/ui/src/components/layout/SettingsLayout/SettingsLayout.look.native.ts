@@ -17,6 +17,7 @@ import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-con
 import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { surfaceAround } from '../../../tokens/page-around';
+import { wordInk } from '../../../tokens/palette-role';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { STATUS_MARK_SOFT_OPACITY } from '../../data-display/StatusMark/StatusMark.metrics';
@@ -74,17 +75,26 @@ export function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
   return { ...muiTypeStyle(theme, 'body1', fontSize), letterSpacing: 0 };
 }
 
-/** The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. */
+/**
+ * The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. On a
+ * painted surface the panel is that surface, and the attention chip is on the page's theme (`SettingsSectionChips`).
+ * Where no step of the warning reads there, the word takes the body ink as any other word on that surface does.
+ */
 export function statusWordStyle(theme: UiTheme): TextStyle {
   const { palette } = theme;
-  const { paper } = palette.background;
+  const behind = surfaceAround(theme)?.grounds;
+  const panels = behind ?? [palette.background.paper];
   return {
     ...smallTextStyle(theme, STATUS_WORD.fontSize),
     fontWeight: `${STATUS_WORD.weight}`,
     flexShrink: 0,
     color: readableStatusInk(
-      palette,
-      () => [paper, softWarning(theme), blend(paper, tintOf(palette.primary), SELECTED_ROW_OPACITY)],
+      { ...palette, text: { ...palette.text, primary: wordInk(theme, palette.text.primary) } },
+      () => [
+        ...panels,
+        ...(behind ? [] : [softWarning(theme)]),
+        ...panels.map((panel) => blend(panel, tintOf(palette.primary), SELECTED_ROW_OPACITY)),
+      ],
       theme.contrast.text,
     ),
   };

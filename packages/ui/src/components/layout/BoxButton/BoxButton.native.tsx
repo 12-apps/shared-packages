@@ -21,6 +21,12 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
   return accessibilityRole === undefined ? { role: 'button' } : { accessibilityRole };
 };
 
+/** Bare text in the body ink of what the button paints under it. */
+function Words({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const { text } = useUiTheme().palette;
+  return <>{renderTextChildren(children, { color: text.primary })}</>;
+}
+
 /**
  * The native `BoxButton`: a `Pressable` laid out with `Box`'s resolver, with
  * no look of its own, pressed or not, but a readable ink: a device inherits no
@@ -30,7 +36,6 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
   const { style, rest, common, inert, ground } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
   const submit = React.useContext(FormSubmitContext);
-  const { text } = useUiTheme().palette;
   const press = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
@@ -51,7 +56,7 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
         onPress={press}
         style={[style, own]}
       >
-        {renderTextChildren(children, { color: text.primary })}
+        <Words>{children}</Words>
       </Pressable>
     </OnPageTheme>
   );

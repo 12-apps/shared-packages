@@ -1,5 +1,6 @@
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { resolveContrast, type UiContrastOptions } from '../../../tokens/contrast.core';
+import { pageAround, type Surfaced } from '../../../tokens/page-around';
 
 /** `color` at its own alpha over `surface`, flattened to what the eye sees. */
 function flatten(color: string, surface: string): string {
@@ -16,6 +17,7 @@ export interface HeldTokens {
     text: { primary: string; secondary: string; disabled: string };
   };
   contrast?: UiContrastOptions;
+  pageTheme?: HeldTokens;
 }
 
 export interface HeldColors {
@@ -32,8 +34,10 @@ export interface HeldColors {
  *
  * So: `action.disabledBackground` over the page, and the first of `text.disabled`,
  * `text.secondary`, `text.primary` that reads at the theme's `contrast.nonText` on it.
+ * The page's, inside a filled Card too: the Card's inks were calculated on fills this grey covers.
  */
-export function heldColors(theme: HeldTokens): HeldColors {
+export function heldColors(around: HeldTokens): HeldColors {
+  const theme = pageAround<HeldTokens & Surfaced>(around) ?? around;
   const backgroundColor = flatten(theme.palette.action.disabledBackground, theme.palette.background.paper);
   const inks = [theme.palette.text.disabled, theme.palette.text.secondary, theme.palette.text.primary];
   const { nonText } = resolveContrast(theme.contrast);

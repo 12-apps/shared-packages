@@ -7,7 +7,7 @@ import { specColorToken, specToChartProps } from './spec-kinds.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, type TestIdProps } from '../../../platform/test-id';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 
 export interface SpecChartProps extends TestIdProps, Pick<ChartProps, 'size' | 'fillHeight' | 'loading' | 'onClick' | 'style'> {
   /** Validated spec: parse untrusted JSON with `parseChartSpec` first. */
@@ -17,7 +17,7 @@ export interface SpecChartProps extends TestIdProps, Pick<ChartProps, 'size' | '
 
 /** The native `SpecChart`: a chart from a JSON spec, in the theme's own colours. */
 export function SpecChart({ spec, data, size, fillHeight, loading, onClick, style, ...ids }: SpecChartProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const chartProps = React.useMemo(() => {
     const resolveColor = (token: ChartSemanticColor | undefined, index: number): string =>
       theme.palette[specColorToken(spec, token, index)].main;

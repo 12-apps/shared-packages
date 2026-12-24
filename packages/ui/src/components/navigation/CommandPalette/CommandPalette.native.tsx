@@ -18,7 +18,7 @@ import { useFocusOnShow } from '../../../platform/focus-on-show.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { resolveTestId } from '../../../platform/test-id';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { dialogKeyboardLift } from '../../feedback/Dialog/Dialog.look.native';
 
@@ -34,7 +34,7 @@ const TEST_ID = 'command-palette';
  */
 export function CommandPalette(props: CommandPaletteProps): React.JSX.Element {
   const { open, onClose, commands, showRecent = true, recentCommands = [] } = props;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const screen = useWindowDimensions();
   const text = resolveLabels(EN_US_COMMAND_PALETTE_COPY, props.copy);
   const focus = useFocusOnShow(open, true);

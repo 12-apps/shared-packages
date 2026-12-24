@@ -13,6 +13,7 @@ import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnPageTheme, useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { pageAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import type { Ground } from '../../../tokens/surface-theme';
 import {
@@ -189,9 +190,16 @@ function ButtonLabel({
   );
 }
 
-/** The fill its label and icon stand on: a disabled, busy or held button paints a grey or a wash of its own. */
-const groundOf = (theme: Theme, press: ReturnType<typeof useButtonPress>, { variant, color = 'primary' }: Pick<ButtonProps, 'variant' | 'color'>): Ground | null =>
-  press.disabled || press.ariaDisabled || press.busy || press.held ? null : buttonGround(theme, variant, getColorFromTheme(theme, color), color);
+/**
+ * The fill its label and icon stand on: a disabled, busy or held button paints a grey or a wash of its own.
+ * A disabled gradient keeps its stops as typed; inside a filled surface its icon is inked for them.
+ */
+const groundOf = (theme: Theme, press: ReturnType<typeof useButtonPress>, { variant, color = 'primary' }: Pick<ButtonProps, 'variant' | 'color'>): Ground | null => {
+  if (press.busy || press.held) return null;
+  const ground = buttonGround(theme, variant, getColorFromTheme(theme, color), color);
+  if (!press.disabled && !press.ariaDisabled) return ground;
+  return variant === 'gradient' && pageAround(theme) && ground?.typed ? { fills: ground.typed } : null;
+};
 
 /** What the button holds: its progress while one runs, else its label. */
 function ButtonContent({

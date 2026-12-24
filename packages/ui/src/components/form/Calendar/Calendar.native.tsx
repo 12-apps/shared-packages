@@ -18,7 +18,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 import { webKeyDown } from '../../../platform/web-keys';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { inText } from '../../typography/Text/in-text.native';
@@ -144,7 +144,7 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
  * year grid. See `NATIVE-NOTES.md`.
  */
 export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...componentProps }, ref) => {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const props = resolveCalendarProps(componentProps);
   const { renderFooter } = props;
   const state = useNativeCalendar(props, ref);
@@ -173,21 +173,23 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
       ]}
       {...webKeyDown(onKeyDown)}
     >
-      <View style={[styles.months, { gap: theme.spacing(3) }]}>
-        <Months props={props} state={state} />
-      </View>
-
-      {renderFooter ? (
-        <View
-          style={[
-            styles.footer,
-            { marginTop: theme.spacing(2), paddingTop: theme.spacing(2), borderColor: theme.palette.divider },
-          ]}
-          {...webKeyDown(keepDayKeys)}
-        >
-          {inText(renderFooter)}
+      <OnPageTheme>
+        <View style={[styles.months, { gap: theme.spacing(3) }]}>
+          <Months props={props} state={state} />
         </View>
-      ) : null}
+
+        {renderFooter ? (
+          <View
+            style={[
+              styles.footer,
+              { marginTop: theme.spacing(2), paddingTop: theme.spacing(2), borderColor: theme.palette.divider },
+            ]}
+            {...webKeyDown(keepDayKeys)}
+          >
+            {inText(renderFooter)}
+          </View>
+        ) : null}
+      </OnPageTheme>
     </View>
   );
 });

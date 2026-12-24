@@ -24,6 +24,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { webData } from '../../../platform/web-data';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { inText } from '../../typography/Text/in-text.native';
 import { Calendar } from '../Calendar/Calendar.native';
@@ -158,7 +159,7 @@ function disabledGroup({ props, picker }: PickerView): ViewProps {
 
 /** The `beside` layout: the months in their own frame, the fields on the page. */
 function InPageLayout({ view }: { view: PickerView }): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const { props, picker, narrow } = view;
   const { ref, row, onLayout } = useRowWidth();
   // The quick ranges take their column out of the row before the months are counted.
@@ -182,7 +183,9 @@ function InPageLayout({ view }: { view: PickerView }): React.JSX.Element {
         testID={`${view.testId}-frame`}
         style={monthsFrame(theme, { placement: layout.placement, fill: view.fill, months: layout.months, row, quick })}
       >
-        <Body view={shown} />
+        <OnPageTheme>
+          <Body view={shown} />
+        </OnPageTheme>
       </View>
       <View style={fieldsColumn(sideBySide, view.fill)}>
         <TypedHalf view={shown} placement={layout.placement} />
@@ -193,13 +196,15 @@ function InPageLayout({ view }: { view: PickerView }): React.JSX.Element {
 
 /** The default layout: one block, the typed half under the months. */
 function PopoverLayout({ view }: { view: PickerView }): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const { props } = view;
   const typed = <TypedHalf view={view} placement="below" />;
   return (
     <View testID={view.testId} {...disabledGroup(view)} style={[popoverRoot(theme), props.style]}>
-      <Body view={view} />
-      {props.renderFields ? typed : <View style={fieldsDivider(theme)}>{typed}</View>}
+      <OnPageTheme>
+        <Body view={view} />
+        {props.renderFields ? typed : <View style={fieldsDivider(theme)}>{typed}</View>}
+      </OnPageTheme>
     </View>
   );
 }

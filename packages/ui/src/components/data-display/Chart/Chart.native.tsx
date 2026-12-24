@@ -8,11 +8,12 @@ import type { ChartPlotProps } from './ChartFrame.native';
 import { ChartPie } from './ChartPie.native';
 import { ChartRadar } from './ChartRadar.native';
 import { ChartScatter } from './ChartScatter.native';
-import { accentOf, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
+import { accentOf, chartGround, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Progress } from '../Progress/Progress.native';
@@ -71,10 +72,12 @@ function ChartBox({ chart, height, testID }: { chart: ChartProps; height: number
 /** The native `Chart`: the web's numbers (`chart-cartesian`, `chart-polar`) drawn with `react-native-svg`. */
 export function Chart(props: ChartProps): React.JSX.Element {
   const theme = useUiTheme();
+  const page = usePageTheme();
   const { fontScale } = useWindowDimensions();
   const testID = resolveTestId(props, 'chart') ?? 'chart';
   const height = plotHeightPx(props.size, props.height) * fontScale;
-  const surface = surfaceStyle(theme, props);
+  const surface = surfaceStyle(page, props);
+  const ground = page === theme ? {} : chartGround(surface, props);
   const pulse = props.pulse ? (
     <PulseRing color={accentOf(theme, props.color).main} radius={theme.spacing(1)} testID={`${testID}-pulse`} {...PULSE} />
   ) : null;
@@ -83,9 +86,11 @@ export function Chart(props: ChartProps): React.JSX.Element {
     return (
       <View testID={`${testID}-loading`} style={[surface, styles.loading, { height }]}>
         {/* `Progress` keeps to its parent's start, so it gets a parent of its own size to be centred. */}
-        <View>
-          <Progress variant="circular" circularSize={SPINNER_PX} color={props.color ?? 'primary'} data-testid={`${testID}-loading-spinner`} />
-        </View>
+        <OnPageTheme {...ground}>
+          <View>
+            <Progress variant="circular" circularSize={SPINNER_PX} color={props.color ?? 'primary'} data-testid={`${testID}-loading-spinner`} />
+          </View>
+        </OnPageTheme>
         {pulse}
       </View>
     );
@@ -93,8 +98,10 @@ export function Chart(props: ChartProps): React.JSX.Element {
 
   return (
     <View testID={testID} style={[surface, { padding: theme.spacing(2) }, props.fillHeight ? styles.stretch : null, props.style]}>
-      <ChartHeader title={props.title} subtitle={props.subtitle} variant={props.variant} testID={testID} />
-      <ChartBox chart={props} height={height} testID={testID} />
+      <OnPageTheme {...ground}>
+        <ChartHeader title={props.title} subtitle={props.subtitle} variant={props.variant} testID={testID} />
+        <ChartBox chart={props} height={height} testID={testID} />
+      </OnPageTheme>
       {pulse}
     </View>
   );

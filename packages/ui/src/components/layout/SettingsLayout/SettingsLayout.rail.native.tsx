@@ -225,9 +225,11 @@ export function SettingsRail({
       data={webData({ railVariant })}
       style={railStyle(theme, wide, fill, railVariant)}
     >
-      {title && !folded ? <RailTitle title={title} testID={`${testIdPrefix}-title`} /> : null}
-      {folded ? <RailToggle {...{ title, ariaLabel, activeLabel, navOpen, onToggleNav, testIdPrefix }} /> : null}
-      {folded && !navOpen ? null : <OnPageTheme paper={wide && railVariant === 'card'}><RailBody {...body} card={railVariant === 'card'} /></OnPageTheme>}
+      <OnPageTheme paper={wide && railVariant === 'card'}>
+        {title && !folded ? <RailTitle title={title} testID={`${testIdPrefix}-title`} /> : null}
+        {folded ? <RailToggle {...{ title, ariaLabel, activeLabel, navOpen, onToggleNav, testIdPrefix }} /> : null}
+        {folded && !navOpen ? null : <RailBody {...body} card={railVariant === 'card'} />}
+      </OnPageTheme>
     </SettingsPane>
   );
 }

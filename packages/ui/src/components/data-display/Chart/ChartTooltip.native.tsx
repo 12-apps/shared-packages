@@ -6,7 +6,7 @@ import { tooltipSurface } from './chart-look.native';
 import type { ChartPoint } from './chart-paths';
 import type { RowWords } from './chart-reading.base';
 import { tooltipPlace, type ChartTarget } from './chart-target.base';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 
@@ -26,7 +26,7 @@ interface ChartTooltipProps {
  * since its place depends on it.
  */
 export function ChartTooltip({ words, colorOf, anchor, frame, room, testID }: ChartTooltipProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const { measureProps, width, height } = useMeasure();
   const known = width !== null && height !== null;
   const { x, y } = known ? tooltipPlace(anchor, { width, height }, frame, room) : { x: 0, y: 0 };

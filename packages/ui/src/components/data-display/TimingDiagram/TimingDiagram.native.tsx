@@ -9,6 +9,8 @@ import { HorizontalView, StackedView, WaterfallView, type TimingViewProps } from
 import { webAria } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
+import { pageAround } from '../../../tokens/page-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 const VIEWS: Partial<Record<TimingDiagramVariant, React.FC<TimingViewProps>>> = {
@@ -38,6 +40,14 @@ function Legend({ phases, scale }: { phases: readonly Phase[]; scale: Scale }): 
   );
 }
 
+function Heading({ text }: { text: string }): React.JSX.Element {
+  return (
+    <Text role="heading" {...webAria({ 'aria-level': 6 })} style={headingStyle(useUiTheme())}>
+      {text}
+    </Text>
+  );
+}
+
 /**
  * The native `TimingDiagram`: where a request's time went, in the web's three
  * layouts and to its numbers. The web explains a bar under the pointer; here a
@@ -60,13 +70,14 @@ export function TimingDiagram({
   // A variant the caller could not have typed draws no plot, as on the web.
   const Plot = VIEWS[variant];
   const plotProps = { phases, data, copy, animated, showLabels, showTooltips, plotHeight: height, scale };
+  const frame = frameStyle(theme);
   return (
-    <View role="region" aria-label={copy.regionLabel} tabIndex={0} testID={resolveTestId(testIdProps)} style={frameStyle(theme)}>
-      <Text role="heading" {...webAria({ 'aria-level': 6 })} style={headingStyle(theme)}>
-        {copy.heading}
-      </Text>
-      {Plot ? <Plot {...plotProps} /> : null}
-      {showLabels ? <Legend phases={phases} scale={scale} /> : null}
+    <View role="region" aria-label={copy.regionLabel} tabIndex={0} testID={resolveTestId(testIdProps)} style={frame}>
+      <OnPageTheme paper={false} fill={pageAround(theme) ? String(frame.backgroundColor) : undefined}>
+        <Heading text={copy.heading} />
+        {Plot ? <Plot {...plotProps} /> : null}
+        {showLabels ? <Legend phases={phases} scale={scale} /> : null}
+      </OnPageTheme>
     </View>
   );
 }

@@ -20,6 +20,7 @@ import { CloseButton } from '../../../platform/close-button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -60,7 +61,7 @@ export function Drawer({
   // DOM attributes here: read for the test id, and never forwarded.
   ...others
 }: DrawerProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const body = renderTextChildren(children, bodyText(theme));
   return (
     <EdgePanel

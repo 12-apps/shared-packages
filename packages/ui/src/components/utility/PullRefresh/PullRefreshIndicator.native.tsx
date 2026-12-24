@@ -6,7 +6,7 @@ import { PULL_REFRESH_Z_INDEX, type PullRefreshIndicatorBaseProps } from './Pull
 import { PULL_REFRESH, PULL_REFRESH_GLYPH } from './PullRefresh.metrics';
 import { useAnnouncement } from '../../../platform/announce.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../VisuallyHidden/VisuallyHidden.native';
 
@@ -39,7 +39,7 @@ function placeAt(offsetTop: PullRefreshIndicatorProps['offsetTop'], zIndex: Pull
  */
 export const PullRefreshIndicator = React.forwardRef<View, PullRefreshIndicatorProps>(
   ({ phase, status, offsetTop, zIndex, dataTestId }, ref) => {
-    const { palette } = useUiTheme();
+    const { palette } = usePageTheme();
     const [said, setSaid] = React.useState('');
     React.useEffect(() => setSaid(status), [status]);
     useAnnouncement(said, 'polite');

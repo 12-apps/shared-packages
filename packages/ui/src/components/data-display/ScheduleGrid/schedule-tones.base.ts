@@ -100,7 +100,7 @@ function inkOnFill(theme: RendererTheme, fill: string, incumbent: string, ground
 
 /** The fill, ink and border of `tone`; `dashedPlan` is the ruler's escala block. */
 export function blockTonePaint(theme: SurroundedTheme, tone: ScheduleBlockTone, grounds: ScheduleToneGrounds, dashedPlan = false): BlockTonePaint {
-  const { warning, success, text, action } = theme.palette;
+  const { warning, text, action } = theme.palette;
   switch (tone) {
     case 'late':
       return { background: warning.main, ink: inkOnFill(theme, warning.main, warning.contrastText, grounds), border: warning.main, dashed: false };
@@ -108,7 +108,7 @@ export function blockTonePaint(theme: SurroundedTheme, tone: ScheduleBlockTone, 
     case 'uncovered':
       return { background: 'transparent', ink: signalInk(theme, 'warning', action.hover), border: warning.main, dashed: true };
     case 'onduty':
-      return { background: grounds.onduty(), ink: onPage(theme).palette.text.primary, border: success.main, dashed: false };
+      return { background: grounds.onduty(), ink: onPage(theme).palette.text.primary, border: onPage(theme).palette.success.main, dashed: false };
     case 'plan':
     default:
       return dashedPlan
