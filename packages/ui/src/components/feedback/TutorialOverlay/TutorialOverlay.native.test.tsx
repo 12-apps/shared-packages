@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Platform, Text } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Platform, Text, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TutorialOverlay, TutorialTarget } from './index.native';
@@ -150,7 +150,7 @@ describe('TutorialOverlay (native)', () => {
     it('finds the target a TutorialTarget registers under its key, and forgets it once it unmounts', () => {
       vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
         if (this.dataset.testid === 'tutorial-overlay') return new DOMRect(0, 0, 320, 640);
-        if (this.firstElementChild?.getAttribute('data-testid') === 'vender') return new DOMRect(16, 40, 120, 40);
+        if (this.dataset.testid === 'vender') return new DOMRect(16, 40, 120, 40);
         return new DOMRect(0, 0, 0, 0);
       });
       const steps: TutorialStep[] = [{ id: 'v', title: 'Vender', content: 'Comece por aqui.', target: 'vender' }];
@@ -172,6 +172,43 @@ describe('TutorialOverlay (native)', () => {
       rerender(<TutorialOverlay key="again" copy={PT_BR_TUTORIAL_COPY} steps={steps} />);
       settle();
       expect(card().getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it("rings the child's own box, not a column-wide one round it, and leaves the child's own ref working", () => {
+      // A 105 px button in a 320 px column: the box round it would be 320 wide.
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'tutorial-overlay') return new DOMRect(0, 0, 320, 640);
+        if (this.dataset.testid === 'vender') return new DOMRect(16, 40, 105, 40);
+        return new DOMRect(0, 0, 320, 40);
+      });
+      const own = React.createRef<View>();
+      const steps: TutorialStep[] = [{ id: 'v', title: 'Vender', content: 'Comece por aqui.', target: 'vender' }];
+      render(
+        <View testID="column">
+          <TutorialTarget target="vender">
+            <View ref={own} testID="vender" style={{ alignSelf: 'flex-start' }} />
+          </TutorialTarget>
+          <TutorialOverlay copy={PT_BR_TUTORIAL_COPY} steps={steps} variant="spotlight" />
+        </View>,
+      );
+      settle();
+      const held = screen.getByTestId('vender');
+      expect(held.parentElement).toBe(screen.getByTestId('column'));
+      expect(own.current).toBe(held);
+      const ring = screen.getByTestId('tutorial-highlight');
+      // The 8px clearance round the 105 × 40 button.
+      expect([styleOf(ring).left, styleOf(ring).width]).toEqual(['8px', '121px']);
+    });
+
+    it('holds text, or more than one child, in a view as wide as they are, not as the column', () => {
+      render(
+        <View testID="column">
+          <TutorialTarget target="texto">Vender</TutorialTarget>
+        </View>,
+      );
+      const box = screen.getByTestId('column').firstElementChild as HTMLElement;
+      expect(box.textContent).toBe('Vender');
+      expect(getComputedStyle(box).alignSelf).toBe('flex-start');
     });
 
     it('rings the target for the spotlight and the highlight, and not for the tooltip or the modal', () => {
