@@ -6,7 +6,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The trigger's label is cut with an ellipsis, with no `title` to read the whole: a screen reader is told the label uncut.
 - There is no hover highlight; a pressed trigger, row, chevron or × shows a wash instead.
 - The caret, search, check, minus, chevron and × marks are the library's filled glyphs at about the web's sizes; the web draws its own strokes.
-- The words a search found carry the web's yellow with no rounded corners and no padding: React Native rounds no part of a line of text.
+- The words a search found carry the web's yellow with no rounded corners and no padding: React Native rounds no part of a line of text. In a dark theme they turn dark: the yellow is as light there.
 - Weights step to the ones a system font has: the web's 450 is 400, its 550 is 600.
 - `size` sets the trigger's height to an `Input`'s of that size. The web takes the prop and draws one height.
 - The arrows, Home and End move no cursor over the rows: `category-keyboard` and `useCategoryKeyHandler` stay on the web. Under react-native-web Tab walks the rows, and Space or Enter presses one. The soft keyboard's own key only puts the keyboard away; under react-native-web Enter in the search leaves the caret there, and the web's applies the draft.
