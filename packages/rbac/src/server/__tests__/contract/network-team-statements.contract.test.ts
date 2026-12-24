@@ -12,7 +12,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type RbacChainDb } from '../../chain-db';
-import { MEMBERSHIP_SELECT } from '../../db';
+import { MEMBERSHIP_SELECT, ROLE_SELECT } from '../../db';
 import { memberActor } from '../server-fixtures';
 
 import { enrolMember, seedRole, type FakeRbacCall } from '../fake-db';
@@ -47,7 +47,7 @@ function recordChain(db: RbacChainDb): Statement[] {
  * `{ relation: { select } }` (or a relation picked as `true`) is a join Prisma
  * issues as further statements, which counting calls alone cannot see (R1 F2).
  */
-const FLAT_SELECTS: readonly object[] = [CHAIN_ROLE_SELECT, CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, MEMBERSHIP_SELECT];
+const FLAT_SELECTS: readonly object[] = [CHAIN_ROLE_SELECT, CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, MEMBERSHIP_SELECT, ROLE_SELECT];
 
 /** The calls whose select is not one of the flat ones, as `model.method`. */
 function nestedReads(statements: readonly Statement[]): string[] {
@@ -81,8 +81,11 @@ async function statementsOf(w: World, ops: Statement[], run: () => Promise<unkno
  * The world with the viewer's permissions behind a cache, as a host keeps them
  * (the host's effective-grant cache), warmed by one read.
  */
-async function warmed(config: Parameters<typeof world>[0] = {}): Promise<{ w: World; ops: Statement[] }> {
-  const w = await world(config);
+async function warmed(
+  config: Parameters<typeof world>[0] = {},
+  options: Parameters<typeof world>[1] = {},
+): Promise<{ w: World; ops: Statement[] }> {
+  const w = await world(config, options);
   const guards = w.h.api.guards;
   const resolve = guards.getActorPermissions.bind(guards);
   const cache = new Map<string, ReturnType<typeof resolve>>();
@@ -308,5 +311,93 @@ describe('NS6 a store reads the chain above it (FUT-8315)', () => {
     const many = await statementsOf(w, ops, () => chainRead(w));
     expect(few).toEqual([...HOLDINGS].sort());
     expect(many).toEqual(few);
+  });
+});
+
+/**
+ * The statements `run` issued, a nested select counted as the statement per
+ * relation Prisma issues for it (`model.method+relation`). For a path that
+ * reuses a judge whose read is nested (C-P5's holders), so its real cost is
+ * pinned rather than refused.
+ */
+async function weighed(w: World, ops: Statement[], run: () => Promise<unknown>): Promise<{ statements: string[]; result: unknown }> {
+  const calls = w.h.calls.length;
+  const chain = ops.length;
+  const result = await run();
+  const issued = [...w.h.calls.slice(calls), ...ops.slice(chain)];
+  const statements = issued.flatMap(({ op, args }) => {
+    const select = (args as { select?: Record<string, unknown> } | undefined)?.select ?? {};
+    const nested = Object.entries(select).filter(([, value]) => typeof value === 'object' && value !== null);
+    return [op, ...nested.map(([relation]) => `${op}+${relation}`)];
+  });
+  return { statements: statements.sort(), result };
+}
+
+describe('NS7 the network Papéis (FUT-8315): each read and write, the same at 3 stores and at 13', () => {
+  const by = memberActor('S1', 'own');
+  const body = (name: string, permissions = ['titles:read:all']) => ({ name, description: null, permissions, level: 'stores' });
+  const idOf = (w: World, name: string) => w.h.state.roles.find((r) => r.clientId === 'R' && r.name === name)!.id;
+  /** The live role read by id, the judge's own read of it, and the names it checks. */
+  const ROLE_READS = ['role.findMany', 'role.findMany', 'role.findMany'];
+  const cases: [string, (w: World) => Promise<unknown>, string[]][] = [
+    ['the read', (w) => call(w.h, 'GET', '/network-roles', { actor: by }), HOLDINGS],
+    [
+      'a create',
+      (w) => call(w.h, 'POST', '/network-roles', { actor: by, body: body('Volante') }),
+      // The names judged, the write, the settle's grants of the name.
+      ['role.findMany', 'role.create', 'roleAssignment.findMany'],
+    ],
+    [
+      'an edit',
+      (w) =>
+        call(w.h, 'PATCH', '/network-roles/:id', {
+          actor: by,
+          params: { id: idOf(w, 'Sommelier') },
+          body: body('Sommelier', ['titles:write', 'copies:read']),
+        }),
+      // The role store reads the row and checks the name (two findFirst), then writes it.
+      [...ROLE_READS, 'role.findFirst', 'role.findFirst', 'role.updateMany'],
+    ],
+    [
+      'a rename',
+      (w) =>
+        call(w.h, 'PATCH', '/network-roles/:id', {
+          actor: by,
+          params: { id: idOf(w, 'Sommelier') },
+          body: body('Sommelier-mor', ['titles:write']),
+        }),
+      [...ROLE_READS, 'role.findFirst', 'role.findFirst', 'role.updateMany', 'roleAssignment.findMany'],
+    ],
+    [
+      'a delete',
+      (w) => call(w.h, 'DELETE', '/network-roles/:id', { actor: by, params: { id: idOf(w, 'Turnos') } }),
+      // C-P5's holders: the links (nested: three statements) and the grants; then the
+      // role store's read and archive, and the settle's grants of the name.
+      [
+        'role.findMany',
+        'role.findMany',
+        'membershipRole.findMany',
+        'membershipRole.findMany+membership',
+        'membershipRole.findMany+role',
+        'roleAssignment.findMany',
+        'role.findFirst',
+        'role.updateMany',
+        'roleAssignment.findMany',
+      ],
+    ],
+  ];
+
+  it.each(cases)('%s', async (_name, run, expected) => {
+    const counted: string[][] = [];
+    for (const moreStores of [0, 10]) {
+      const { w, ops } = await warmed({}, { moreStores });
+      await call(w.h, 'GET', '/network-roles', { actor: by });
+      const { statements, result } = await weighed(w, ops, () => run(w));
+      expect((result as { status: number }).status).toBe(200);
+      counted.push(statements);
+    }
+    expect(counted[0]!.length).toBeLessThanOrEqual(9);
+    expect(counted[1]).toEqual(counted[0]);
+    expect(counted[0]).toEqual([...expected].sort());
   });
 });

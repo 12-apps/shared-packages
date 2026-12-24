@@ -327,7 +327,7 @@ type RolesStoreConfig<P extends string> = Pick<
   Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>> &
   RoleLevelsConfig;
 
-function tierNamesOf(
+export function tierNamesOf(
   config: Partial<Pick<RbacServerConfig, 'customerRole' | 'reservedRoleNames'>>,
 ): ReadonlySet<string> {
   const names = new Set(config.reservedRoleNames);
