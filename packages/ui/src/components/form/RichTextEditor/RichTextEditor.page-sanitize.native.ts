@@ -59,7 +59,9 @@ function isClobbered(element) {
     typeof element.removeChild !== 'function' || element.attributes !== realAttributes.call(element) ||
     typeof element.removeAttribute !== 'function' || typeof element.setAttribute !== 'function' ||
     typeof element.namespaceURI !== 'string' || typeof element.insertBefore !== 'function' ||
-    typeof element.hasChildNodes !== 'function' || element.childNodes !== realChildNodes.call(element);
+    typeof element.hasChildNodes !== 'function' || element.childNodes !== realChildNodes.call(element) ||
+    typeof element.removeAttributeNode !== 'function' || typeof element.getAttributeNode !== 'function' ||
+    typeof element.nodeType !== 'number';
 }
 
 function isMalformed(element, tag) {

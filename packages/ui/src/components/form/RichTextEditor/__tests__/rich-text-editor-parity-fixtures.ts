@@ -133,9 +133,29 @@ export const PARITY_FIXTURES: readonly (readonly [string, string])[] = [
  * check (nextSibling, firstChild). jsdom has no form named getter, so the parity
  * test lays the browser's one over both realms first.
  */
-export const CLOBBER_NAMES = ['nodeName', 'removeChild', 'attributes', 'childNodes', 'insertBefore', 'nextSibling', 'firstChild'] as const;
+export const CLOBBER_NAMES = [
+  'nodeName',
+  'removeChild',
+  'attributes',
+  'childNodes',
+  'insertBefore',
+  'removeAttributeNode',
+  'getAttributeNode',
+  'nodeType',
+  'nextSibling',
+  'firstChild',
+] as const;
 
-const DROPPED = new Set(['nodeName', 'removeChild', 'attributes', 'childNodes', 'insertBefore']);
+const DROPPED = new Set([
+  'nodeName',
+  'removeChild',
+  'attributes',
+  'childNodes',
+  'insertBefore',
+  'removeAttributeNode',
+  'getAttributeNode',
+  'nodeType',
+]);
 
 /** Each form, and what DOMPurify makes of it: dropped whole, or (a name it does not check) lifted. */
 export const CLOBBER_FIXTURES: readonly (readonly [string, string])[] = CLOBBER_NAMES.map(
