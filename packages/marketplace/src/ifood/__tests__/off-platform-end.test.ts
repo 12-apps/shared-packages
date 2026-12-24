@@ -26,7 +26,7 @@ function event(code: string, { channel = "POS", id = `evt-${code}`, order = ORDE
   return { ...ifoodEvent(order, code, id), fullCode: code, ...(channel === null ? {} : { salesChannel: channel }) };
 }
 
-/** A host with one run, answering as future-pay does: only a stated channel is its own, a delivered run never moves again. */
+/** A host with one run, answering as an adopter does: only a stated channel is its own, a delivered run never moves again. */
 function storeHost(orderId = ORDER) {
   const offered: ShippingEventDelivery[] = [];
   const steps: string[] = [];
