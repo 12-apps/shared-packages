@@ -1,4 +1,4 @@
-import { hslToRgb } from '../../../tokens/color';
+import { hslToRgb, recomposeColor } from '../../../tokens/color';
 
 /**
  * Turning ONE brand colour into the mark's fill.
@@ -84,10 +84,10 @@ const COMMA_HSL =
 const DEGREES_IN: Record<string, number> = { deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 };
 
 /** Rounded far below what a channel shows, so that no exponent is written: a device reads none. */
-const plainNumber = (value: number): string => `${Number(value.toFixed(6))}`;
+const plainNumber = (value: number): number => Number(value.toFixed(6));
 
 /** A hue in degrees from 0 to 360. */
-function plainHue(hue: string, unit = 'deg'): string {
+function plainHue(hue: string, unit = 'deg'): number {
   const degrees = Number(hue) * (DEGREES_IN[unit.toLowerCase()] ?? 1);
   return plainNumber(((degrees % 360) + 360) % 360);
 }
@@ -107,8 +107,9 @@ export function commaHsl(color: string): string {
   if (!match) return color;
   const [, hue = '', unit, s = '', l = '', a, percent] = match;
   if (comma && isPlain(hue, unit, percent)) return color;
-  const channels = `${plainHue(hue, unit)}, ${Number(s)}%, ${Number(l)}%`;
-  return a === undefined ? `hsl(${channels})` : `hsla(${channels}, ${plainNumber(Number(a) / (percent ? 100 : 1))})`;
+  const channels = [plainHue(hue, unit), Number(s), Number(l)];
+  if (a === undefined) return recomposeColor({ type: 'hsl', values: channels });
+  return recomposeColor({ type: 'hsla', values: [...channels, plainNumber(Number(a) / (percent ? 100 : 1))] });
 }
 
 /** A renderer's own colour parser: MUI's on the web, the tokens' on a device. It throws on what it cannot read. */
