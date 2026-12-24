@@ -233,6 +233,17 @@ export const fieldDescribingText = ({ startAdornment, endAdornment, loading, hel
   // The spinner of a loading field stands where its end adornment would.
   [wordOf(startAdornment), loading ? undefined : wordOf(endAdornment), helperText].filter((word) => word !== undefined && word !== '').join(' ') || undefined;
 
+const pressable = (node: unknown): boolean =>
+  React.isValidElement<{ onPress?: unknown; onClick?: unknown }>(node) && (node.props.onPress ?? node.props.onClick) !== undefined;
+
+/** Whether no adornment of the field still works while the field is off. */
+export const fieldCovered = ({ startAdornment, endAdornment }: Pick<InputProps, 'startAdornment' | 'endAdornment'>): boolean =>
+  !pressable(startAdornment) && !pressable(endAdornment);
+
+/** A field with no `value` but something drawn in it: a hidden inside would lose those words. */
+export const keepsOwnValue = ({ value, defaultValue, placeholder }: { value?: unknown; defaultValue?: unknown; placeholder?: unknown }): boolean =>
+  value === undefined && Boolean(defaultValue || placeholder);
+
 /**
  * The native `Input`.
  *
@@ -326,6 +337,10 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 (Input as NoPressRuled<InputProps>).readsWhenOffAs = fieldValueRead;
 (Input as HintRuled<InputProps>).describingTextWith = fieldDescribingText;
 (Input as KeepsTouch).keepsItsTouch = true;
+(Input as NoPressRuled<InputProps>).coveredWhenOffWith = fieldCovered;
+// A field that keeps its own value is read from inside: nothing else says what was typed.
+(Input as NoPressRuled<InputProps>).visibleTextWith = (props) =>
+  fieldCovered(props) && !keepsOwnValue(props) ? labelText(props.label, props.required === true) : undefined;
 Input.displayName = 'Input';
 (Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 

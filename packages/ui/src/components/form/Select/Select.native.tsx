@@ -316,6 +316,7 @@ Select.displayName = 'Select';
   const { value, options, placeholder } = resolveSelectProps(props);
   return value === undefined ? {} : readsValue(displayLabel(selectItems(options, placeholder), value));
 };
+(Select as NoPressRuled<SelectProps>).visibleTextWith = ({ label }) => label;
 (Select as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 const styles = StyleSheet.create({

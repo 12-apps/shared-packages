@@ -372,10 +372,10 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 (Switch as PressOperated).changesByPress = true;
 /** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
 (Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
-/** The description is drawn only under a label. */
 (Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
   [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
+(Switch as NoPressRuled<SwitchProps>).visibleTextWith = ({ label }) => label;
 (Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({

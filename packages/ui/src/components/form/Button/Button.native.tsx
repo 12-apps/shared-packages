@@ -35,6 +35,7 @@ import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { textContent } from '../../../platform/text-children';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
@@ -376,6 +377,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 });
 
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
+(Button as NoPressRuled<ButtonProps>).visibleTextWith = ({ children }) => textContent(children);
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;

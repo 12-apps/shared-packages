@@ -249,6 +249,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
 /** Drawn only beside a label. */
 (Checkbox as HintRuled<CheckboxProps>).describingTextWith = ({ label, helperText }) => (label === undefined ? undefined : helperText);
 Checkbox.displayName = 'Checkbox';
+(Checkbox as NoPressRuled<CheckboxProps>).visibleTextWith = ({ label }) => label;
 (Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;
 
 const styles = StyleSheet.create({

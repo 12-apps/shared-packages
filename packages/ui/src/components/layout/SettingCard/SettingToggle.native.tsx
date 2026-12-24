@@ -9,9 +9,12 @@ import { useSettingGroup } from './SettingGroup.context';
 import { useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import type { HintRuled } from '../../../platform/own-hint';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { textContent } from '../../../platform/text-children';
+import type { TakesTooltipPress, TooltipPressRuled } from '../../../platform/tooltip-press';
 
 /**
  * The native `SettingToggle`: one switch, whose flip saves at once. The web's
@@ -29,6 +32,8 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   const state = useAsyncSwitch({ checked, onChange, formatError, fallback: copy.saveFailed });
   const inactive = disabled || group.inactive;
   const { controlRef, target } = useTapTarget(state, inactive);
+  // Off, the row has nothing of its own to do: a `Tooltip` around it is heard through it.
+  const { tooltipPress } = props as SettingToggleProps & TakesTooltipPress;
   const testId = resolveTestId(props);
   const place = useGridPlace(ref, { fill: variant === 'card' });
 
@@ -36,6 +41,7 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
     <Pressable
       ref={place.ref}
       {...target.props}
+      {...(inactive ? tooltipPress : {})}
       testID={testId}
       style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), place.look, target.look, style]}
     >
@@ -45,5 +51,9 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
 });
 
 (SettingToggle as NoPressRuled<SettingToggleProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
+(SettingToggle as NoPressRuled<SettingToggleProps>).visibleTextWith = ({ title }) => title;
+(SettingToggle as NoPressRuled<SettingToggleProps>).holdsOwnControlWith = ({ titleAction }) => Boolean(titleAction);
+(SettingToggle as HintRuled<SettingToggleProps>).describingTextWith = ({ summary }) => textContent(summary) || undefined;
+(SettingToggle as TooltipPressRuled).takesTooltipPressOff = true;
 (SettingToggle as InlineLevel).inlineLevel = false;
 SettingToggle.displayName = 'SettingToggle';
