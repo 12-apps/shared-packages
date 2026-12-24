@@ -64,7 +64,7 @@ const drawnOf = (piece: HTMLElement, reach: Reach): Reach => {
   return { left, top, right, bottom };
 };
 
-/** Both arrows are clear of the header's word and answer at their centre. */
+/** Both arrows are clear of the header's word and answer at their centre, the previous one up to its inner edge too. */
 const arrowsClearOfTheWord = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement);
   const word = canvas.getByText(LONG_WORD);
@@ -82,6 +82,10 @@ const arrowsClearOfTheWord = async (canvasElement: HTMLElement) => {
       document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) as HTMLElement,
     );
   }
+  // The header's own box reaches in here, and it is drawn after this arrow and before the next one.
+  const previous = canvas.getByTestId('calendar-prev-month');
+  const { right, top, height } = previous.getBoundingClientRect();
+  await expect(previous).toContainElement(document.elementFromPoint(right - 2, top + height / 2) as HTMLElement);
 };
 
 /** A host's element holding one long word is cut on both sides, short of the arrows. */
