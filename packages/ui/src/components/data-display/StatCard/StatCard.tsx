@@ -12,7 +12,7 @@ import { Skeleton } from '../../layout/Skeleton/Skeleton';
 import { deltaAriaLabel, deltaTone, deltaToneColor } from './stat-card-delta';
 import { STAT_CARD_METRICS as M } from './StatCard.metrics';
 import type { StatCardDelta, StatCardDeltaDirection, StatCardProps } from './StatCard.types';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme';
 import { rem, sxRem } from '../../../tokens/relative';
 
 /** The arrow each direction renders (decorative — the text carries the meaning). */
@@ -166,7 +166,7 @@ function DeltaSlot({
  */
 export const StatCard: React.FC<StatCardProps> = React.memo(
   ({ label, value, delta, icon, hint, loading = false, className, dataTestId }) => {
-    const theme = useTheme();
+    const theme = usePageTheme();
     const labelId = React.useId();
     const testId = dataTestId || 'stat-card';
 

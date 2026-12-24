@@ -31,9 +31,11 @@ const TextareaRichEditor = lazy(async () => ({
   default: (await import('./TextareaRichEditor')).TextareaRichEditor }));
 import type { TextareaProps } from './Textarea.types';
 
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
+import { themeUnder } from '../../../tokens/page-around';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -63,7 +65,7 @@ const StyledTextarea = styled(TextareaAutosize, {
     !['customVariant', 'customColor', 'customSize', 'glow', 'glass', 'gradient', 'error'].includes(
       prop as string,
     ) })<StyledTextareaProps>(({
-  theme,
+  theme: around,
   customVariant,
   customColor = 'primary',
   customSize = 'md',
@@ -71,9 +73,12 @@ const StyledTextarea = styled(TextareaAutosize, {
   glass,
   gradient,
   error }) => {
-  if (!theme) return {};
+  if (!around) return {};
+  // A field of paper is a page of its own; a glass one stands on what is behind it.
+  const theme = themeUnder(around, !glass);
   const colorPalette = getColorFromTheme(theme, customColor);
-  const errorColor = theme.palette.error;
+  // What the edge reads: the error when there is one, else the colour asked for.
+  const edge = error ? { rest: theme.palette.error.main, hover: theme.palette.error.dark } : { rest: colorPalette.main, hover: colorPalette.main };
 
   // No min-height here: the box's height is counted in LINES of its own text
   // (`minRows`). A pixel floor broke that twice over — it ignored the font, and
@@ -84,7 +89,7 @@ const StyledTextarea = styled(TextareaAutosize, {
     width: '100%',
     fontFamily: theme.typography.fontFamily,
     borderRadius: fieldRadius(theme),
-    border: error ? `${FIELD_BORDER_WIDTH}px solid ${errorColor.main}` : fieldBorder(theme),
+    border: error ? `${FIELD_BORDER_WIDTH}px solid ${edge.rest}` : fieldBorder(theme),
     backgroundColor: theme.palette.background.paper,
     color: theme.palette.text.primary,
     transition: 'all 0.3s ease',
@@ -97,15 +102,15 @@ const StyledTextarea = styled(TextareaAutosize, {
       opacity: 0.7 },
 
     '&:hover': {
-      borderColor: error ? errorColor.dark : colorPalette.main,
+      borderColor: edge.hover,
       backgroundColor: alpha(theme.palette.background.paper, 0.8) },
 
     // Focus is two pixels, like every other field's: the second is an inset
     // shadow, so the 1px resting border can thicken without the box moving.
     '&:focus': {
-      borderColor: error ? errorColor.main : colorPalette.main,
+      borderColor: edge.rest,
       backgroundColor: theme.palette.background.paper,
-      boxShadow: `inset 0 0 0 ${FIELD_BORDER_WIDTH}px ${error ? errorColor.main : colorPalette.main}, 0 0 0 ${rem(theme, 3)} ${alpha(error ? errorColor.main : colorPalette.main, 0.1)}` } };
+      boxShadow: `inset 0 0 0 ${FIELD_BORDER_WIDTH}px ${edge.rest}, 0 0 0 ${rem(theme, 3)} ${alpha(edge.rest, 0.1)}` } };
 
   // Glass morphism effect
   return {
@@ -304,7 +309,7 @@ export const Textarea: React.FC<TextareaProps> = (textareaProps) => {
   return (
     <TextareaShell testId={testId} label={label} glassLabel={glassLabel} error={error} helperText={helperText}>
       <Box sx={{ position: 'relative' }}>
-        {hasIcon && <TextareaIcon icon={icon} iconPosition={iconPosition} />}
+        {hasIcon && <OnPageTheme paper={!glass}><TextareaIcon icon={icon} iconPosition={iconPosition} /></OnPageTheme>}
 
         <StyledTextarea
           customVariant={variant}

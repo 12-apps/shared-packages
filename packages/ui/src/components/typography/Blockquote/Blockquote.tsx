@@ -30,7 +30,7 @@ import {
 } from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme, themeOnFill } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -106,11 +106,13 @@ const StyledBlockquote = styled('blockquote', {
     };
   }
 
-  if (customVariant === 'citation') {
+  const ground = citationGround(theme, customVariant);
+  if (ground) {
     return {
       ...baseStyles,
+      color: themeOnFill(theme, { fills: [ground] }).palette.text.primary,
       padding: theme.spacing(2, 3),
-      backgroundColor: citationGround(theme, customVariant) ?? 'transparent',
+      backgroundColor: ground,
       backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CITATION_BLUR)})` : 'none',
       border: `1px solid ${alpha(theme.palette.divider, CITATION_BORDER_ALPHA)}`,
       borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,

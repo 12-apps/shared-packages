@@ -18,10 +18,9 @@ import { resolvePhoneInputProps, resolveValidation } from './PhoneInput.logic';
 import { PHONE_INPUT_MENU, PHONE_INPUT_TEXT } from './PhoneInput.metrics';
 import type { CountryData,PhoneInputProps } from './PhoneInput.types';
 import type { PhoneInputCopy } from '../../../copy';
+import { GlassTextField } from '../glass-field';
 
-import { fieldEdge } from '../../../tokens/field-edge';
-import { fieldRadius } from '../../../tokens/field-radius';
-import { fieldControlStyles, fieldTextFieldStyles } from '../../../tokens/field-height';
+import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -30,27 +29,6 @@ import { rem, sxRem } from '../../../tokens/relative';
 // Styled components
 /** The plain variant: MUI's own field, on the theme's field radius. */
 const FieldTextField = styled(TextField)(({ theme }) => fieldTextFieldStyles(theme));
-
-const GlassTextField = styled(TextField)(({ theme }) => ({
-  ...fieldControlStyles(theme),
-  '& .MuiOutlinedInput-root': {
-    borderRadius: fieldRadius(theme),
-    background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.8)} 0%, ${alpha(theme.palette.background.paper, 0.6)} 100%)`,
-    backdropFilter: `blur(${rem(theme, 10)})`,
-    WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-    border: `1px solid ${fieldEdge(theme)}`,
-    transition: theme.transitions.create(['border-color', 'box-shadow', 'background']),
-    '&:hover': {
-      background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.9)} 0%, ${alpha(theme.palette.background.paper, 0.7)} 100%)`,
-      borderColor: theme.palette.primary.main },
-    '&.Mui-focused': {
-      background: theme.palette.background.paper,
-      boxShadow: `0 0 0 ${rem(theme, 2)} ${alpha(theme.palette.primary.main, 0.25)}` },
-    '& fieldset': {
-      border: 'none' } },
-  '& .MuiInputLabel-root': {
-    '&.Mui-focused': {
-      color: theme.palette.primary.main } } }));
 
 const CountrySelector = styled(Box)(({ theme }) => ({
   display: 'flex',

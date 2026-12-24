@@ -7,6 +7,7 @@ import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, pageGrounds } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
+import { themeUnder } from '../../../tokens/page-around';
 import { onGrounds } from '../../../tokens/palette-role';
 import { accentFor, rem } from '../../../tokens/scales';
 import { filledGround } from '../Button/Button.on-ground';
@@ -109,7 +110,7 @@ const isPaperBar = ({ variant, color, transparent }: MenubarStyleFlags): boolean
 export const barStyles = (around: Theme, flags: MenubarStyleFlags): CSSObject => {
   const { variant, size, color, glow, pulse, transparent } = flags;
   // A bar of paper is a page of its own; any other stands on what is behind it.
-  const theme = isPaperBar(flags) ? around : onGrounds(around);
+  const theme = isPaperBar(flags) ? themeUnder(around) : onGrounds(around);
 
   return {
     transition: theme.transitions.create(['all'], {

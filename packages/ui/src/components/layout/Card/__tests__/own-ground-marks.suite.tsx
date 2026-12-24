@@ -27,8 +27,8 @@ export interface GroundParts {
   WorkflowStep?: Any;
 }
 
-const binding: React.ComponentProps<typeof NavigationProvider>['binding'] = { useHref: (to) => to, useLocation: () => ({ pathname: '/', search: '', hash: '' }), useNavigate: () => () => undefined, useParams: () => ({}) };
-const THEMES: [string, UiThemeOptions][] = [
+export const binding: React.ComponentProps<typeof NavigationProvider>['binding'] = { useHref: (to) => to, useLocation: () => ({ pathname: '/', search: '', hash: '' }), useNavigate: () => () => undefined, useParams: () => ({}) };
+export const THEMES: [string, UiThemeOptions][] = [
   ['light', {}],
   ['dark', { mode: 'dark' }],
   ['a green brand, light', { palette: { primary: '#0E9F6E' } }],
@@ -38,18 +38,26 @@ const SURFACES = ['page', 'primary Box', 'gradient Card'] as const;
 const ROLES = ['primary', 'secondary', 'success', 'warning', 'danger'] as const;
 type Role = (typeof ROLES)[number];
 
+/** What a computed `var(--x)` stands for: jsdom hands it back unread. */
+const read = (style: CSSStyleDeclaration, value: string): string => {
+  const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+  return name ? style.getPropertyValue(name).trim() : value;
+};
 /** The colour a mark is drawn in: a native icon writes it on its shapes, everything else inherits it. */
-const inkOf = (node: Element): string => {
+export const inkOf = (node: Element): string => {
   const drawn = [node, ...node.querySelectorAll('svg, path, g')].flatMap((shape) => [shape.getAttribute('fill'), shape.getAttribute('stroke')]).find((paint) => /^(#|rgb)/.test(paint ?? ''));
   if (drawn) return drawn;
-  const { color } = getComputedStyle(node);
+  const style = getComputedStyle(node);
+  const color = read(style, style.color);
   return color === 'inherit' && node.parentElement ? inkOf(node.parentElement) : color;
 };
 const alphaOf = (color: string): number => decomposeColor(color).values[3] ?? 1;
 /** Every colour that can be seen under `node`: each see-through paint laid over what is behind it. */
-const seenUnder = (node: Element | null, page: string): string[] => {
+export const seenUnder = (node: Element | null, page: string): string[] => {
   if (!node) return [page];
-  const { backgroundColor, backgroundImage, background } = getComputedStyle(node);
+  const style = getComputedStyle(node);
+  const { backgroundImage, background } = style;
+  const backgroundColor = read(style, style.backgroundColor);
   const image = backgroundImage || background;
   const stops = image.includes('gradient') ? (image.match(/#[0-9a-f]{6}\b|rgba?\([^)]*\)/gi) ?? []) : [];
   const own = stops.length > 0 ? stops : [backgroundColor].filter((color) => !['', 'transparent', 'rgba(0, 0, 0, 0)'].includes(color));

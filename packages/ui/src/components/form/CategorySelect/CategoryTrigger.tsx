@@ -12,6 +12,7 @@ import {
   triggerSx,
 } from './CategorySelect.styles';
 import { sxRem } from '../../../tokens/relative';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 interface CategoryTriggerProps {
   /** The words this renders. REQUIRED — this package ships no default copy. */
@@ -69,58 +70,60 @@ export function CategoryTrigger({
   const hasSelection = Boolean(selectionLabel) || (count ?? 0) > 0;
   const label = selectionLabel ?? placeholder;
   return (
-    <Box
-      component="button"
-      type="button"
-      ref={triggerRef}
-      disabled={disabled}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      data-testid={`${dataTestId}-trigger`}
-      onClick={onOpen}
-      sx={(theme) => ({
-        ...triggerSx(theme, hasSelection, open),
-        width: fullWidth ? '100%' : 'auto',
-      })}
-    >
-      {/* The label is cut with an ellipsis, so its title holds it whole (a long
-          "Pai › Filha › Neta" path, FUT-8311). A full-width trigger takes its
-          width instead of stopping at the compact cap. */}
+    <OnPageTheme paper={!hasSelection}>
       <Box
-        component="span"
-        title={label}
-        sx={triggerLabelSx(fullWidth)}
+        component="button"
+        type="button"
+        ref={triggerRef}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-testid={`${dataTestId}-trigger`}
+        onClick={onOpen}
+        sx={(theme) => ({
+          ...triggerSx(theme, hasSelection, open),
+          width: fullWidth ? '100%' : 'auto',
+        })}
       >
-        {label}
-      </Box>
-      {count !== undefined && count > 0 && (
-        <Box component="span" sx={triggerCountSx} data-testid={`${dataTestId}-count`}>
-          {count}
-        </Box>
-      )}
-      {hasSelection && onClear && (
+        {/* The label is cut with an ellipsis, so its title holds it whole (a long
+            "Pai › Filha › Neta" path, FUT-8311). A full-width trigger takes its
+            width instead of stopping at the compact cap. */}
         <Box
           component="span"
-          role="button"
-          tabIndex={0}
-          aria-label={copy.clearSelection}
-          data-testid={`${dataTestId}-clear-trigger`}
-          sx={triggerClearSx}
-          onClick={(event: React.MouseEvent) => {
-            event.stopPropagation();
-            onClear();
-          }}
-          onKeyDown={(event: React.KeyboardEvent) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            event.stopPropagation();
-            onClear();
-          }}
+          title={label}
+          sx={triggerLabelSx(fullWidth)}
         >
-          ×
+          {label}
         </Box>
-      )}
-      <CaretGlyph style={triggerChevronSx(theme, open) as React.CSSProperties} />
-    </Box>
+        {count !== undefined && count > 0 && (
+          <Box component="span" sx={triggerCountSx} data-testid={`${dataTestId}-count`}>
+            {count}
+          </Box>
+        )}
+        {hasSelection && onClear && (
+          <Box
+            component="span"
+            role="button"
+            tabIndex={0}
+            aria-label={copy.clearSelection}
+            data-testid={`${dataTestId}-clear-trigger`}
+            sx={triggerClearSx}
+            onClick={(event: React.MouseEvent) => {
+              event.stopPropagation();
+              onClear();
+            }}
+            onKeyDown={(event: React.KeyboardEvent) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              event.stopPropagation();
+              onClear();
+            }}
+          >
+            ×
+          </Box>
+        )}
+        <CaretGlyph style={triggerChevronSx(theme, open) as React.CSSProperties} />
+      </Box>
+    </OnPageTheme>
   );
 }

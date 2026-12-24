@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { NATIVE_SELECT_MIN_HEIGHT, NATIVE_SELECT_SIZE, NATIVE_SELECT_TEST_ID } from './NativeSelect.metrics';
 import type { NativeSelectProps } from './NativeSelect.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 
 const Field = styled(MuiSelect<string>)(({ theme }) => ({
@@ -35,20 +36,22 @@ export function NativeSelect({
   ...ids
 }: NativeSelectProps): JSX.Element {
   return (
-    <Field
-      native
-      size={size === 'sm' ? 'small' : 'medium'}
-      fullWidth={fullWidth}
-      disabled={disabled}
-      value={value}
-      onChange={(event) => onChange(event.target.value as string)}
-      inputProps={{ 'aria-label': ariaLabel, 'data-testid': resolveTestId(ids, NATIVE_SELECT_TEST_ID) }}
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value} disabled={option.disabled}>
-          {option.label}
-        </option>
-      ))}
-    </Field>
+    <OnPageTheme>
+      <Field
+        native
+        size={size === 'sm' ? 'small' : 'medium'}
+        fullWidth={fullWidth}
+        disabled={disabled}
+        value={value}
+        onChange={(event) => onChange(event.target.value as string)}
+        inputProps={{ 'aria-label': ariaLabel, 'data-testid': resolveTestId(ids, NATIVE_SELECT_TEST_ID) }}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value} disabled={option.disabled}>
+            {option.label}
+          </option>
+        ))}
+      </Field>
+    </OnPageTheme>
   );
 }

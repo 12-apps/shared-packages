@@ -37,6 +37,7 @@ import {
 } from './data-views-range-values';
 import type { RangeFieldConfig, RangeValue } from './data-views-types';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { rem, remPx, sxRem } from '../../../tokens/relative';
@@ -107,6 +108,7 @@ function RangeTrigger<T extends Record<string, unknown>>({
   // At rest the pill draws the one field border (`fieldEdge`).
   const tone = inverted ? 'error.main' : active ? 'primary.main' : null;
   return (
+    <OnPageTheme paper={!active}>
     <Button
       variant="outlined"
       color="inherit"
@@ -149,6 +151,7 @@ function RangeTrigger<T extends Record<string, unknown>>({
         {active ? rangeChipLabel(field, value) : field.label}
       </Box>
     </Button>
+    </OnPageTheme>
   );
 }
 

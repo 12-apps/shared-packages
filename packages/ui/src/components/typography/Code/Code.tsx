@@ -3,7 +3,7 @@ import ContentCopy from '@mui/icons-material/ContentCopy';
 import Box from '@mui/material/Box/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import React, { useState } from 'react';
@@ -39,8 +39,10 @@ import {
 } from './Code.metrics';
 import type { CodeProps } from './Code.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { OnPageTheme, themeOnFill } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { modeInk, neutralTones } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 import { WEB_MONOSPACE_FONT_FAMILY } from '../../../tokens/theme';
 
@@ -75,6 +77,23 @@ const copyableRoom = (theme: Theme, padding: string) => ({
   overflow: 'visible',
   '& > code': { display: 'block', overflowX: 'auto' as const },
 });
+
+/** What a block of code is laid on, one colour or the two ends of a wash; nothing for the inline word. */
+const blockGround = (theme: Theme, variant: string): string[] | null => {
+  const { palette } = theme;
+  if (variant === 'highlight') return [palette.primary, palette.secondary].map((role) => alpha(tintOf(role), HIGHLIGHT_WASH_ALPHA));
+  if (variant !== 'block') return null;
+  const { inverseSurface, surface } = neutralTones(theme);
+  return [alpha(palette.mode === 'dark' ? inverseSurface : surface, BLOCK_GROUND_ALPHA)];
+};
+/** The inks a block writes on that ground; the page's own off a surface that handed its inks down. */
+const blockInks = (theme: Theme, variant: string): Theme => {
+  const fills = blockGround(theme, variant);
+  return fills && pageAround(theme) ? themeOnFill(theme, { fills }) : theme;
+};
+
+/** A block's words: the night's own ink on its dark ground, else the page's text there. */
+const blockWords = (theme: Theme): string => (theme.palette.mode === 'dark' ? modeInk(theme) : blockInks(theme, 'block').palette.text.primary);
 
 const StyledCodeContainer = styled(Box, {
   shouldForwardProp: (prop) =>
@@ -112,12 +131,8 @@ const StyledCodeContainer = styled(Box, {
     block: {
       ...baseStyles,
       display: 'block',
-      backgroundColor:
-        theme.palette.mode === 'dark'
-          ? alpha(neutralTones(theme).inverseSurface, BLOCK_GROUND_ALPHA)
-          : alpha(neutralTones(theme).surface, BLOCK_GROUND_ALPHA),
-      color:
-        theme.palette.mode === 'dark' ? modeInk(theme) : theme.palette.text.primary,
+      backgroundColor: blockGround(theme, 'block')?.[0],
+      color: blockWords(theme),
       border: `1px solid ${alpha(theme.palette.divider, BLOCK_BORDER_ALPHA)}`,
       overflow: 'auto',
       whiteSpace: 'pre' as const,
@@ -127,8 +142,8 @@ const StyledCodeContainer = styled(Box, {
     highlight: {
       ...baseStyles,
       display: 'block',
-      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), HIGHLIGHT_WASH_ALPHA)} 0%, ${alpha(tintOf(theme.palette.secondary), HIGHLIGHT_WASH_ALPHA)} 100%)`,
-      color: theme.palette.text.primary,
+      background: `linear-gradient(135deg, ${blockGround(theme, 'highlight')?.join(', ')})`,
+      color: blockInks(theme, 'highlight').palette.text.primary,
       border: `1px solid ${alpha(theme.palette.primary.main, HIGHLIGHT_BORDER_ALPHA)}`,
       borderLeft: `${rem(theme, HIGHLIGHT_RULE_WIDTH)} solid ${theme.palette.primary.main}`,
       overflow: 'auto',
@@ -156,16 +171,16 @@ const StyledCode = styled('code')({
   color: 'inherit',
 });
 
+/** The paper of the badge and of the copy button: at night it lets the block show through. */
+const chipPaper = ({ palette }: Theme): string => (palette.mode === 'dark' ? alpha(palette.background.paper, CHIP_PAPER_ALPHA_DARK) : palette.background.paper);
+
 const CopyButton = styled(IconButton)(({ theme }) => ({
   position: 'absolute',
   top: theme.spacing(1),
   right: theme.spacing(1),
   width: rem(theme, COPY_BUTTON_SIZE),
   height: rem(theme, COPY_BUTTON_SIZE),
-  backgroundColor:
-    theme.palette.mode === 'dark'
-      ? alpha(theme.palette.background.paper, CHIP_PAPER_ALPHA_DARK)
-      : theme.palette.background.paper,
+  backgroundColor: chipPaper(theme),
   backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CHIP_BLUR)})` : 'none',
   border: `1px solid ${alpha(theme.palette.divider, CHIP_BORDER_ALPHA)}`,
   boxShadow: theme.palette.mode === 'light' ? theme.shadows[1] : 'none',
@@ -188,10 +203,7 @@ const LanguageLabel = styled(Box)(({ theme }) => ({
   fontSize: rem(theme, LANGUAGE_FONT_SIZE),
   fontWeight: LANGUAGE_FONT_WEIGHT,
   color: alpha(theme.palette.text.primary, LANGUAGE_INK_ALPHA),
-  backgroundColor:
-    theme.palette.mode === 'dark'
-      ? alpha(theme.palette.background.paper, CHIP_PAPER_ALPHA_DARK)
-      : theme.palette.background.paper,
+  backgroundColor: chipPaper(theme),
   padding: rems(theme, ...LANGUAGE_PADDING),
   borderRadius: theme.shape.borderRadius / 2,
   backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CHIP_BLUR)})` : 'none',
@@ -270,6 +282,16 @@ const CodeCopyButton: React.FC<{ source: React.ReactNode; copyLabel: string; cop
   );
 };
 
+/** The code itself, which reads on what its block is laid on. */
+const CodeWords = ({ variant, children }: Pick<CodeProps, 'children'> & { variant: string }): React.JSX.Element => {
+  const fills = blockGround(useTheme(), variant);
+  return (
+    <OnPageTheme paper={false} fill={fills && { fills }}>
+      <StyledCode>{children}</StyledCode>
+    </OnPageTheme>
+  );
+};
+
 export const Code = React.forwardRef<HTMLElement, CodeProps>(
   (
     {
@@ -290,6 +312,7 @@ export const Code = React.forwardRef<HTMLElement, CodeProps>(
     const testId = resolveTestId(others);
     const props = withoutTestIdProps(others);
     const { isBlock, showCopy, showLanguage } = resolveCodeFlags(variant, copyable, language);
+    const theme = useTheme();
 
     // Process children for line numbers if needed
     const processedChildren = React.useMemo(() => {
@@ -311,11 +334,13 @@ export const Code = React.forwardRef<HTMLElement, CodeProps>(
         labelled={showLanguage}
         {...props}
       >
-        {showLanguage && <LanguageLabel>{language}</LanguageLabel>}
+        {showLanguage && <OnPageTheme paper={false} fill={chipPaper(theme)}><LanguageLabel>{language}</LanguageLabel></OnPageTheme>}
 
-        <StyledCode>{processedChildren}</StyledCode>
+        <CodeWords variant={variant}>{processedChildren}</CodeWords>
 
-        {showCopy && <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} />}
+        <OnPageTheme paper={false} fill={chipPaper(theme)}>
+          {showCopy && <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} />}
+        </OnPageTheme>
       </StyledCodeContainer>
     );
   },

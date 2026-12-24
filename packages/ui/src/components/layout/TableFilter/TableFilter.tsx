@@ -105,56 +105,59 @@ const TableFilterPanel = ({
 }: TableFilterPanelProps): React.JSX.Element => {
   const { open, copy } = useTableFilterContext();
   return (
-    <Box
-      component="aside"
-      aria-label={ariaLabel}
-      aria-hidden={!open}
-      sx={{
-        display: 'flex',
-        minHeight: 0,
-        flexShrink: 0,
-        flexDirection: 'column',
-        alignSelf: 'stretch',
-        overflow: 'hidden',
-        bgcolor: 'background.paper',
-        width: open ? PANEL_WIDTH : 0,
-        borderLeft: open ? 1 : 0,
-        borderColor: 'divider',
-        transition: `width ${TABLE_FILTER.slideMs}ms ease-in-out`,
-        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-      }}
-    >
+    <OnPageTheme>
       <Box
+        component="aside"
+        aria-label={ariaLabel}
+        aria-hidden={!open}
         sx={{
           display: 'flex',
           minHeight: 0,
-          flex: 1,
+          flexShrink: 0,
           flexDirection: 'column',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          visibility: open ? 'visible' : 'hidden',
-          opacity: open ? 1 : 0,
-          pointerEvents: open ? 'auto' : 'none',
-          transition: `opacity ${TABLE_FILTER.fadeMs}ms ease-out`,
+          alignSelf: 'stretch',
+          overflow: 'hidden',
+          bgcolor: 'background.paper',
+          color: 'text.primary',
+          width: open ? PANEL_WIDTH : 0,
+          borderLeft: open ? 1 : 0,
+          borderColor: 'divider',
+          transition: `width ${TABLE_FILTER.slideMs}ms ease-in-out`,
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         }}
       >
-        <Box sx={{ boxSizing: 'border-box', display: 'flex', width: '100%', minWidth: 0, flexDirection: 'column', gap: 2.5, p: 2 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Link
-              component="button"
-              type="button"
-              underline="hover"
-              data-testid={clearTestId}
-              onClick={onClearAll}
-              sx={{ fontSize: sxRem(TABLE_FILTER.labelFont), color: 'text.secondary' }}
-            >
-              {copy.clearAllFilters}
-            </Link>
+        <Box
+          sx={{
+            display: 'flex',
+            minHeight: 0,
+            flex: 1,
+            flexDirection: 'column',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            visibility: open ? 'visible' : 'hidden',
+            opacity: open ? 1 : 0,
+            pointerEvents: open ? 'auto' : 'none',
+            transition: `opacity ${TABLE_FILTER.fadeMs}ms ease-out`,
+          }}
+        >
+          <Box sx={{ boxSizing: 'border-box', display: 'flex', width: '100%', minWidth: 0, flexDirection: 'column', gap: 2.5, p: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Link
+                component="button"
+                type="button"
+                underline="hover"
+                data-testid={clearTestId}
+                onClick={onClearAll}
+                sx={{ fontSize: sxRem(TABLE_FILTER.labelFont), color: 'text.secondary' }}
+              >
+                {copy.clearAllFilters}
+              </Link>
+            </Box>
+            {children}
           </Box>
-          <OnPageTheme>{children}</OnPageTheme>
         </Box>
       </Box>
-    </Box>
+    </OnPageTheme>
   );
 };
 TableFilterPanel.displayName = 'TableFilter.Panel';
