@@ -35,7 +35,7 @@ import {
   visibleText,
 } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
-import { takesTooltipHold, takesTooltipPressOff, type TakesTooltipPress, type TooltipHold } from '../../../platform/tooltip-press';
+import { isOwnControl, takesTooltipHold, takesTooltipPressOff, type TakesTooltipPress, type TooltipHold } from '../../../platform/tooltip-press';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -248,7 +248,7 @@ function isOwnStop(child: React.ReactElement<ChildProps>, off: boolean): boolean
   // Off, with a control of its own that stays on: a wrapper that is read would swallow that one.
   if (off && Platform.OS !== 'web' && holdsOwnControl(child)) return true;
   // A child that covers itself keeps its keyboard press, so it is the stop, not the wrapper.
-  return operatesItself(child) || coversPointer(child);
+  return operatesItself(child) || coversPointer(child) || isOwnControl(child);
 }
 
 /**

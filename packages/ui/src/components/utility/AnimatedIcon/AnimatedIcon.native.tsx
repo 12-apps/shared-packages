@@ -237,6 +237,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
 }
 
 (AnimatedIcon as TooltipHoldRuled).takesTooltipHold = true;
+(AnimatedIcon as TooltipHoldRuled<AnimatedIconProps>).drawsNoControlWith = ({ onPress, onClick }) => (onPress ?? onClick) === undefined;
 
 const styles = StyleSheet.create({ glyph: { alignItems: 'center', justifyContent: 'center' } });
 

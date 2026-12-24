@@ -19,7 +19,7 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
 import { Button, paintFor } from '../Button/Button.native';
-import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { tooltipHint, tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 interface TriggerProps {
   copy: UploadButtonCopy;
@@ -30,7 +30,7 @@ interface TriggerProps {
   dimmed: boolean;
   isUploading: boolean;
   describedBy?: string;
-  /** The helper or error line, spoken with the control on a device. */
+  /** The helper or error line, spoken with the control on a device, then what a Tooltip around it says. */
   hint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
@@ -59,7 +59,7 @@ export const UploadButton = React.forwardRef<View, UploadButtonProps>(function U
     dimmed: disabled,
     isUploading: derived.isUploading,
     describedBy: derived.describedBy,
-    hint: derived.error ?? helperText,
+    hint: [derived.error ?? helperText, tooltipHint(props)].filter(Boolean).join(' ') || undefined,
     testID: resolveTestId(props),
     style,
     onOpen: open,

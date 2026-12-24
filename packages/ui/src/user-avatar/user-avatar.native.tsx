@@ -40,6 +40,7 @@ export function UserAvatar(props: UserAvatarProps): React.ReactElement {
   );
 }
 (UserAvatar as TooltipHoldRuled).takesTooltipHold = true;
+(UserAvatar as TooltipHoldRuled<UserAvatarProps>).drawsNoControlWith = ({ onClick }) => onClick === undefined;
 (UserAvatar as InlineLevel).inlineLevel = true;
 
 /** The signed-in user on a card: avatar, name and e-mail, and the sign-out action. */
