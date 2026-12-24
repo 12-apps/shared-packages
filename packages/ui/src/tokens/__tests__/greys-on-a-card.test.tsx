@@ -10,8 +10,12 @@ import { exactSeen } from './measure';
 import { CarouselArrows, CarouselIndicators } from '../../components/data-display/Carousel/Carousel.parts';
 import { RegionMap } from '../../components/data-display/RegionMap/RegionMap';
 import { REGION_MAP_COPY } from '../../components/data-display/RegionMap/RegionMap.fixtures';
+import { Stepper } from '../../components/data-display/Stepper/Stepper';
+import { circlePaint } from '../../components/data-display/Stepper/Stepper.paint';
 import { CommandList } from '../../components/form/Command/Command';
+import { Slider } from '../../components/form/Slider/Slider';
 import { Card } from '../../components/layout/Card/Card';
+import { WorkflowStep } from '../../components/utility/WorkflowStep/WorkflowStep';
 import { createTheme, type Theme, ThemeProvider, useTheme } from '../../mui/styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { alpha } from '../color';
@@ -32,6 +36,8 @@ const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', '
 /** A part in each accent, under the accent's own name. */
 const inEveryRole = (part: (color: (typeof ROLES)[number]) => React.ReactNode): React.ReactNode =>
   ROLES.map((color) => <div key={color} data-testid={color}>{part(color)}</div>);
+/** What a colour reads at on the stop it shows least on. */
+const weakest = (color: string, stops: [string, string][]): number => Math.min(...stops.map(([ground]) => exactSeen(color, ground)));
 const nothing = (): void => undefined;
 
 describe.each(THEMES)('a grey on a gradient Card, %s', (_name, options) => {
@@ -100,5 +106,52 @@ describe.each(THEMES)('a grey on a gradient Card, %s', (_name, options) => {
         expect(exactSeen(edge, ground), `${color} disc's edge: ${edge} on ${ground}`).toBeGreaterThanOrEqual(nonText);
       }
     }
+  });
+
+  /** The page's grey under a step still ahead, its disabled one and the one under a pointer. */
+  const typedStep = mode === 'dark' ? { idle: grey[700], hover: grey[600], disabled: grey[800] } : { idle: grey[300], hover: grey[400], disabled: grey[300] };
+
+  it('the circle and the line of a step still ahead, and of a disabled one', () => {
+    const steps = [{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }, { id: 'c', label: 'c', disabled: true }];
+    const around: Theme[] = [];
+    const Read = (): null => {
+      around.push(useTheme());
+      return null;
+    };
+    const stops = onCard(<><Read /><Stepper steps={steps} activeId="a" /></>);
+    const [idle, disabled] = [1, 2].map((index) => getComputedStyle(screen.getByTestId(`stepper-step-icon-${index}`)));
+    const line = getComputedStyle(screen.getAllByTestId(/^stepper-connector/)[0]!).backgroundColor;
+    const { hover } = circlePaint(around.at(-1)!, false);
+    for (const stop of stops) {
+      reads('idle', [idle!.backgroundColor, typedStep.idle], stop);
+      reads('line', [line, typedStep.idle], stop);
+      reads('disabled', [disabled!.backgroundColor, typedStep.disabled], stop);
+      reads('hovered', [hover.backgroundColor, typedStep.hover], stop);
+    }
+    const { primary, disabled: dim } = theme.palette.text;
+    reads('number', [idle!.color, primary], [idle!.backgroundColor, typedStep.idle], text);
+    reads('hovered number', [hover.color, primary], [hover.backgroundColor, typedStep.hover], text);
+    reads('disabled number', [disabled!.color, dim], [disabled!.backgroundColor, typedStep.disabled]);
+  });
+
+  it.each(['default', 'filled', 'minimal'] as const)('the grey circles and lines of a workflow, %s', (variant) => {
+    const stops = onCard(<WorkflowStep data-testid="flow" color="neutral" variant={variant} currentStep={1} steps={['a', 'b', 'c', 'd'].map((id) => ({ id, title: id, status: 'pending' as const }))} />);
+    const fill = (part: string): CSSStyleDeclaration => getComputedStyle(screen.getByTestId(`flow-${part}`));
+    for (const stop of stops) {
+      reads('done', [fill('indicator-0').backgroundColor, typedRole('neutral')], stop);
+      reads('done line', [fill('connector-0').backgroundColor, typedRole('neutral')], stop);
+      reads('ahead', [fill('indicator-2').backgroundColor, typedStep.idle], stop);
+      reads('line ahead', [fill('connector-2').backgroundColor, typedStep.idle], stop);
+    }
+    const [done, ahead] = [fill('indicator-0'), fill('indicator-2')];
+    expect(exactSeen(done.color, done.backgroundColor), 'done number').toBeGreaterThanOrEqual(text);
+    reads('number ahead', [ahead.color, theme.palette.text.secondary], [ahead.backgroundColor, typedStep.idle], text);
+  });
+
+  it('a disabled slider, no stronger than an enabled one', () => {
+    const stops = onCard(<><Slider data-testid="off" disabled value={40} /><Slider data-testid="on" value={40} /></>);
+    const drawn = (id: string): string => getComputedStyle(screen.getByTestId(id).closest('.MuiSlider-root') ?? screen.getByTestId(id).querySelector('.MuiSlider-root')!).color;
+    for (const stop of stops) reads('disabled', [drawn('off'), grey[400]], stop);
+    expect(weakest(drawn('off'), stops)).toBeLessThan(weakest(drawn('on'), stops) + 0.1);
   });
 });

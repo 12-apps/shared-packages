@@ -6,10 +6,11 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { themeContrast } from '../../../tokens/contrast';
 import { tintOf } from '../../../tokens/declared-role';
+import { keptLine } from '../../../tokens/held-line';
 import { absoluteInk, inkPair, neutralTones } from '../../../tokens/ink';
 import { pageAround } from '../../../tokens/page-around';
 import { edgeShade } from '../../../tokens/role-shade';
-import { paletteKey } from '../../../tokens/scales';
+import { accentFor, paletteKey } from '../../../tokens/scales';
 import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 
 type StepColor = NonNullable<WorkflowStepProps['color']>;
@@ -40,7 +41,7 @@ interface StepPalette {
 export const stepPalette = (theme: Theme, color?: StepColor): StepPalette => {
   const key = paletteKey(color || 'primary');
   if (key === 'grey') {
-    const main = neutralTones(theme).emphasis;
+    const { main } = accentFor(theme, 'neutral');
     return {
       main,
       contrastText: theme.palette.getContrastText(main),
@@ -65,23 +66,23 @@ interface StepState {
 
 /** What a step still ahead is filled with, its connector too: the track by day, the idle step's at night. */
 export function pendingFill(theme: Theme): string {
-  return theme.palette.mode === 'dark' ? stepFills(theme).idle : neutralTones(theme).track;
+  return theme.palette.mode === 'dark' ? stepFills(theme).idle : keptLine(theme, neutralTones(theme).track);
 }
 
 /**
  * A pending step: the quiet track by day. At night that light grey sat under
  * light text (1.22:1), so the fill is the idle step's (FUT-8133). `outlined`
- * paints no fill, and keeps its border.
+ * paints no fill, and keeps its border. The fill is seen against what is `around` the workflow (FUT-8028).
  */
-function pendingColors(theme: Theme, variant: WorkflowStepProps['variant']) {
+function pendingColors(theme: Theme, variant: WorkflowStepProps['variant'], around: Theme) {
   const { track } = neutralTones(theme);
   const ink = theme.palette.text.secondary;
-  const fill = pendingFill(theme);
-  if (theme.palette.mode !== 'dark') return { backgroundColor: fill, borderColor: fill, textColor: ink };
+  const ground = variant === 'outlined' ? theme : around;
+  const fill = pendingFill(ground);
   return {
     backgroundColor: fill,
-    borderColor: variant === 'outlined' ? track : fill,
-    textColor: stepInkOver(theme, fill, ink, inkPair(theme)),
+    borderColor: variant === 'outlined' && theme.palette.mode === 'dark' ? track : fill,
+    textColor: stepInkOver(ground, fill, ink, inkPair(theme)),
   };
 }
 
@@ -112,6 +113,7 @@ export const stepColors = (
   theme: Theme,
   palette: StepPalette,
   { isActive, isCompleted, isError, variant }: StepState,
+  around: Theme = theme,
 ): StepColors => {
   if (isError) {
     return {
@@ -138,7 +140,7 @@ export const stepColors = (
     };
   }
 
-  return pendingColors(theme, variant);
+  return pendingColors(theme, variant, around);
 };
 
 /**

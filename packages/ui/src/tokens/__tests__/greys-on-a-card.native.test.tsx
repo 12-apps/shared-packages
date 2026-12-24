@@ -10,7 +10,9 @@ import { exactSeen } from './measure';
 import { PILL } from '../../components/data-display/Carousel/Carousel.metrics';
 import { CarouselArrows, CarouselIndicators } from '../../components/data-display/Carousel/Carousel.parts.native';
 import { RegionMap } from '../../components/data-display/RegionMap/RegionMap.native';
+import { Stepper } from '../../components/data-display/Stepper/Stepper.native';
 import { CommandList } from '../../components/form/Command/index.native';
+import { Slider } from '../../components/form/Slider/Slider.native';
 import { Card } from '../../components/layout/Card/Card.native';
 import { UiThemeContext } from '../../provider/ui-theme-context';
 import { useUiTheme } from '../../provider/use-ui-theme.native';
@@ -94,5 +96,25 @@ describe.each(THEMES)('a grey on a native gradient Card, %s', (_name, options) =
     for (const [ground] of stops) {
       expect(exactSeen(edge, ground), `edge ${edge} on ${ground}`).toBeGreaterThanOrEqual(nonText);
     }
+  });
+
+  it('the circle and the line of a step still ahead, and of a disabled one', () => {
+    const stops = onCard(<Stepper steps={[{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }, { id: 'c', label: 'c', disabled: true }]} activeId="a" />);
+    const dark = theme.mode === 'dark';
+    const fill = (index: number): string => getComputedStyle(screen.getByTestId(`stepper-step-icon-${index}`)).backgroundColor;
+    const line = getComputedStyle(screen.getAllByTestId(/^stepper-connector/)[0]!).backgroundColor;
+    for (const stop of stops) {
+      reads('idle', [fill(1), dark ? grey[700] : grey[300]], stop);
+      reads('line', [line, dark ? grey[700] : grey[300]], stop);
+      reads('disabled', [fill(2), dark ? grey[800] : grey[300]], stop);
+    }
+    reads('number', [getComputedStyle(screen.getByText('2')).color, text.primary], [fill(1), dark ? grey[700] : grey[300]], theme.contrast.text);
+    reads('disabled number', [getComputedStyle(screen.getByText('3')).color, text.disabled], [fill(2), dark ? grey[800] : grey[300]]);
+  });
+
+  it('the filled part of a disabled slider', () => {
+    const stops = onCard(<Slider dataTestId="off" disabled value={40} />);
+    const { backgroundColor } = getComputedStyle(screen.getByTestId('off-track'));
+    for (const stop of stops) reads('disabled', [backgroundColor, grey[400]], stop);
   });
 });

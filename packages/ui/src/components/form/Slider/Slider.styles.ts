@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
+import { keptEdge } from '../../../tokens/held-line';
 import type { HeldStops } from '../../../tokens/pair';
 import { stopsOf } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
@@ -264,6 +265,8 @@ export const sliderSx = (theme: Theme, flags: SliderFlags): CSSObject => {
 
   return {
     color: palette.main,
+    // MUI greys a disabled slider out; that grey is kept as visible on the stops of a gradient Card (FUT-8028).
+    '&.Mui-disabled': { color: keptEdge(theme, theme.palette.grey[400]) },
     height: rem(theme, geometry.heightPx),
     '& .MuiSlider-track': trackPart(input),
     '& .MuiSlider-rail': railPart(input),

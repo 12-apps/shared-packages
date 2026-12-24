@@ -58,7 +58,7 @@ const StepItem = styled(Box, {
 }));
 
 const StepIndicator = styled(Box, {
-  shouldForwardProp: (prop) => !['size', 'variant', 'color', 'isActive', 'isCompleted', 'isError', 'interactive', 'animated', 'disabled', 'ring', 'rim'].includes(prop as string),
+  shouldForwardProp: (prop) => !['size', 'variant', 'color', 'isActive', 'isCompleted', 'isError', 'interactive', 'animated', 'disabled', 'ring', 'rim', 'around'].includes(prop as string),
 })<{
   size: WorkflowStepProps['size'];
   variant: WorkflowStepProps['variant'];
@@ -73,7 +73,9 @@ const StepIndicator = styled(Box, {
   ring: string;
   /** A coloured rim on the circle's own paper, where it is not the page's shade. */
   rim?: string;
-}>(({ theme, size, variant, color, isActive, isCompleted, isError, interactive, animated, disabled, ring, rim }) => {
+  /** The theme of what holds the circle, where its fill is seen. */
+  around: Theme;
+}>(({ theme, size, variant, color, isActive, isCompleted, isError, interactive, animated, disabled, ring, rim, around }) => {
   const indicatorSize = indicatorSizeFor(size);
   const palette = stepPalette(theme, color);
   const { backgroundColor, borderColor, textColor } = stepColors(theme, palette, {
@@ -81,7 +83,7 @@ const StepIndicator = styled(Box, {
     isCompleted,
     isError,
     variant,
-  });
+  }, around);
 
   return {
     width: rem(theme, indicatorSize),
@@ -271,6 +273,7 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
         ref={ref}
         ring={ring}
         rim={rimShade(around, color, state)}
+        around={around}
         size={size}
         variant={variant}
         color={color}
