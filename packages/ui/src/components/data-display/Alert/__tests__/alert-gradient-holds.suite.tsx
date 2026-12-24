@@ -32,18 +32,28 @@ const THEMES: [string, UiThemeOptions][] = [
   ['dark at 7', { mode: 'dark', contrast: { text: 7 } }],
 ];
 const PLACES = ['page', 'box', 'card'] as const;
-const WORDS = ['quiet', 'role', 'neutral text', 'neutral ghost', 'primary text', 'primary ghost'] as const;
+const WORDS = ['title', 'description', 'quiet', 'role', 'neutral text', 'neutral ghost', 'primary text', 'primary ghost'] as const;
 
 const over = (color: string, ground: string): string => {
   const { values } = decomposeColor(color);
   return blend(ground, recomposeColor({ type: 'rgb', values: values.slice(0, 3) }), values[3] ?? 1);
 };
 
+/** The Alert's own words. */
+const OWN = ['title', 'description'];
+
+/** The colour of the words as drawn, their own opacity with it. */
+const inkOf = (words: HTMLElement): string => {
+  const { color, opacity } = getComputedStyle(words);
+  const { values } = decomposeColor(color);
+  return recomposeColor({ type: 'rgba', values: [values[0] ?? 0, values[1] ?? 0, values[2] ?? 0, (values[3] ?? 1) * Number(opacity || 1)] });
+};
+
 export function describeHeldInGradient(name: string, { Provider, Box, Card, Alert, Text, Button, id, painted, moving }: HeldParts): void {
   afterEach(cleanup);
 
   const alert = (
-    <Alert variant="gradient" title="title" {...{ [id]: 'alert' }}>
+    <Alert variant="gradient" title="title" description="description" {...{ [id]: 'alert' }}>
       <Text color="secondary">quiet</Text>
       <Text color="primary">role</Text>
       <Button color="neutral" variant="text">neutral text</Button>
@@ -72,13 +82,14 @@ export function describeHeldInGradient(name: string, { Provider, Box, Card, Aler
       render(<Provider theme={theme}>{placed[place]}</Provider>);
       const still = painted(screen.getByTestId('alert')).flatMap((fill) => behind(place).map((ground) => over(fill, ground)));
       const tinted = moving ? [...still, ...still.map((fill) => blend(fill, '#000', POINTER_STATES.press.tintAlpha))] : still;
-      const grounds = moving ? [...tinted, ...tinted.map((fill) => blend(fill, '#fff', GRADIENT.shimmerAlpha))] : tinted;
-      const lowest = (ink: string): number => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));
-      // Where neither black nor white makes the ratio on all of it, the better of the two is all there is.
-      const asked = Math.min(theme.contrast.text, Math.max(lowest('#fff'), lowest('#000')));
-      const low = WORDS.map((words) => [words, getComputedStyle(screen.getByText(words)).color] as const)
-        .filter(([, ink]) => lowest(ink) < asked - 0.02)
-        .map(([words, ink]) => `${words}: ${ink} reads ${lowest(ink).toFixed(2)} of ${asked.toFixed(2)}`);
+      const lit = (fills: string[]): string[] => (moving ? [...fills, ...fills.map((fill) => blend(fill, '#fff', GRADIENT.shimmerAlpha))] : fills);
+      const lowest = (ink: string, words: string): number =>
+        // The Alert's own words step on under a pointer (`alert-pointer-ink-gradient`), so their resting ink is read at rest.
+        Math.min(...lit(OWN.includes(words) ? still : tinted).map((ground) => exactSeen(ink, ground)));
+      const asked = theme.contrast.text;
+      const low = WORDS.map((words) => [words, inkOf(screen.getByText(words))] as const)
+        .filter(([words, ink]) => lowest(ink, words) < asked - 0.02)
+        .map(([words, ink]) => `${words}: ${ink} reads ${lowest(ink, words).toFixed(2)} of ${asked.toFixed(2)}`);
       expect(low).toEqual([]);
     });
   });
