@@ -43,7 +43,7 @@ import type { InlineLevel } from '../platform/inline-level';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 import { SOCIAL_BRAND } from '../tokens/ink.core';
 import type { UiTheme } from '../tokens/theme';
-import { tooltipHold, type TooltipHoldRuled } from '../platform/tooltip-press';
+import { tooltipHint, tooltipHold, type TooltipHoldRuled } from '../platform/tooltip-press';
 
 /** A provider's brand paint: at rest, pressed (the web's hover), and its label's ink. */
 interface BrandPaint {
@@ -143,6 +143,7 @@ export const SocialLoginButton = React.forwardRef<View, SocialLoginButtonProps>(
         disabled={disabled}
         onClick={onClick}
         {...tooltipHold(given)}
+        accessibilityHint={tooltipHint(given)}
         icon={<Logo color={logoColour(provider, ink, inactive)} />}
         dataTestId={dataTestId}
         fullWidth={fullWidth}

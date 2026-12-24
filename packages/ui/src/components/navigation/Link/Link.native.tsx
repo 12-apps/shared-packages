@@ -7,7 +7,7 @@ import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
-import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -84,6 +84,7 @@ export function Link({
   const testID = resolveTestId(ids, LINK_TEST_ID);
   const press = usePress(to, { inert, external, replace, state, onClick });
   const { onPressIn, onLongPress } = ids as TooltipHold;
+  const hint = tooltipHint(ids);
 
   if (appearance === 'button') {
     return (
@@ -97,6 +98,7 @@ export function Link({
         minTapHeight={minTapHeight}
         disabled={disabled}
         role="link"
+        accessibilityHint={hint}
         {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
         onClick={press}
         onPressIn={onPressIn}
@@ -112,6 +114,7 @@ export function Link({
     <RNText
       role="link"
       aria-label={ariaLabel}
+      accessibilityHint={hint}
       aria-disabled={disabled || undefined}
       onPress={press}
       onPressIn={onPressIn}

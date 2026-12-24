@@ -14,7 +14,7 @@ import {
   type PressChildProps,
 } from './press-holder.native';
 import { takesNoPress, type NoPressRuled } from './takes-no-press';
-import type { TakesTooltipPress } from './tooltip-press';
+import { isOwnControl, type TakesTooltipPress } from './tooltip-press';
 import type { MeasurableNode } from './use-anchored-panel.native';
 
 const styles = StyleSheet.create({
@@ -92,7 +92,9 @@ function kindOf(child: TriggerChild, active: boolean): Kind {
   if (!active || takesNoPress(child) || keepsItsTouch(child)) return 'inert';
   if (changesByPress(child)) return 'changed';
   if (operatesItself(child)) return 'inert';
-  return takesItsPress(child) ? 'control' : 'plain';
+  if (takesItsPress(child)) return 'control';
+  // Its press shows in no prop, so there is none to add the toggle to.
+  return isOwnControl(child) ? 'inert' : 'plain';
 }
 
 const idOf = (testID: string | undefined): object => (testID === undefined ? {} : { testID, 'data-testid': testID });

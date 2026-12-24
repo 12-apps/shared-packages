@@ -7,7 +7,7 @@ import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, buttonPalette } from '../Button
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
-import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -140,6 +140,7 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
       onClick={onClick}
       onPressIn={onPressIn}
       onLongPress={onLongPress}
+      accessibilityHint={tooltipHint(props)}
       dataTestId={dataTestId}
       {...(testID !== undefined && { testID })}
       aria-label={nameOf(text)}
