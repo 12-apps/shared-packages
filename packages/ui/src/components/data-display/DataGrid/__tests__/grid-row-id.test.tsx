@@ -6,9 +6,13 @@
  * objects then had its selection keyed by position, so a sort moved the check
  * onto whichever row landed in that slot. Main has always returned
  * `row.id ?? index`; this file holds it there.
+ *
+ * FUT-8608: a row with no id keyed and selected as its bare index, the same
+ * value as a row whose id is that number, so React warned of twin keys and
+ * ticking one row ticked both. The string "1" and the number 1 shared a key.
  */
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { PT_BR_DATA_GRID_COPY } from '../../../../pt-BR';
 import { DataGrid } from '../DataGrid';
@@ -56,5 +60,59 @@ describe('DataGrid — a row with an object id', () => {
 
     expect(checkboxOf('Alface').checked).toBe(true);
     expect(checkboxOf('Beterraba').checked).toBe(false);
+  });
+});
+
+interface LooseRow extends Record<string, unknown> {
+  id?: string | number;
+  name: string;
+}
+
+const looseColumns: GridColumn<LooseRow>[] = [{ id: 'name', header: 'Nome' }];
+
+describe('DataGrid — rows with no id, a falsy id or ids of two types (FUT-8608)', () => {
+  let errors: MockInstance<typeof console.error>;
+  beforeEach(() => {
+    errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    errors.mockRestore();
+  });
+  const duplicateKeyWarnings = () => errors.mock.calls.filter((call) => call.map(String).join(' ').includes('same key'));
+
+  const draw = (looseRows: LooseRow[]) =>
+    render(
+      <DataGrid
+        emptyText="Nenhum dado por aqui"
+        copy={PT_BR_DATA_GRID_COPY}
+        rows={looseRows}
+        columns={looseColumns}
+        selection={{ mode: 'multi' }}
+      />,
+    );
+
+  it('ticks only the row with no id, with no duplicate key', () => {
+    draw([{ id: 1, name: 'Com id' }, { name: 'Sem id' }]);
+    fireEvent.click(checkboxOf('Sem id'));
+    expect(checkboxOf('Sem id').checked).toBe(true);
+    expect(checkboxOf('Com id').checked).toBe(false);
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+
+  it('keeps id 0 as its own row', () => {
+    draw([{ id: 5, name: 'Cinco' }, { id: 0, name: 'Zero' }, { id: 1, name: 'Um' }]);
+    fireEvent.click(checkboxOf('Zero'));
+    expect(checkboxOf('Zero').checked).toBe(true);
+    expect(checkboxOf('Um').checked).toBe(false);
+    expect(checkboxOf('Cinco').checked).toBe(false);
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+
+  it('keeps the number 1 and the string "1" apart in key and selection', () => {
+    draw([{ id: 1, name: 'Número' }, { id: '1', name: 'Texto' }]);
+    fireEvent.click(checkboxOf('Texto'));
+    expect(checkboxOf('Texto').checked).toBe(true);
+    expect(checkboxOf('Número').checked).toBe(false);
+    expect(duplicateKeyWarnings()).toEqual([]);
   });
 });

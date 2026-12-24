@@ -14,6 +14,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import { rem } from '../../../tokens/relative';
+import { rowReactKey } from '../../../utils/row-identity';
 
 import { GridRow, HeaderCell } from './DataGrid.cells';
 import { GRID_HEADER_HEIGHT } from './DataGrid.metrics';
@@ -67,7 +68,7 @@ function HeaderControls<T extends Record<string, unknown>>({
   );
 }
 
-/** The caller's `getRowId`, or the row's own `id`, or its index. */
+/** The caller's `getRowId`, or the row's own `id`, or `\u0000row-<index>` (see `rowIdOf` in DataGrid.state). */
 export function rowIdOf<T extends Record<string, unknown>>(
   props: DataGridProps<T>,
   row: T,
@@ -147,7 +148,7 @@ export function GridBody<T extends Record<string, unknown>>(
         const rowId = rowIdOf(props, row, index);
         return (
           <GridRow
-            key={rowId}
+            key={rowReactKey(rowId)}
             row={row}
             index={index}
             rowId={rowId}

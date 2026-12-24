@@ -12,6 +12,8 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 
+import { rowIdWithFallback } from '../../../utils/row-identity';
+
 import {
   GRID_COMPACT_MIN_ROW,
   GRID_COMPACT_RATIO,
@@ -80,16 +82,18 @@ export interface GridState<T extends Record<string, unknown>> extends GridRowFla
   onSort: (columnId: string) => void;
 }
 
-/** A row's id: `getRowId`, else `row.id`, else its index. */
+/**
+ * A row's selection and expansion id: `getRowId`, else `row.id` when it is
+ * present (`0` and `''` included), else the NUL-prefixed `\u0000row-<index>`,
+ * which no caller id equals (FUT-8608). Its React key is `rowReactKey` of it.
+ */
 export function rowIdOf<T>(
   row: T,
   index: number,
   getRowId?: (row: T, index: number) => string | number,
 ): string | number {
   if (getRowId) return getRowId(row, index);
-  // Whatever type the caller's `id` is (an object id included), it is the
-  // row's identity: falling back to the index would move a selection on sort.
-  return (row as { id?: string | number }).id ?? index;
+  return rowIdWithFallback(row, index);
 }
 
 /** The row height a density implies, in design px. */
