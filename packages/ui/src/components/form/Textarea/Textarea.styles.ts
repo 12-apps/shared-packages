@@ -1,9 +1,12 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { themeContrast } from '../../../tokens/contrast';
+import { tintOf, tintStep } from '../../../tokens/declared-role';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { edgeShade } from '../../../tokens/role-shade';
 
 const glowAnimation = (theme: Theme) => keyframes`
   0% {
@@ -47,9 +50,11 @@ type ResolvedPalette = {
   dark: string;
   light: string;
   contrastText: string;
+  /** The role as typed, where the theme's contrast moved it. */
+  declared?: object;
 };
 
-type PartialPalette = { main: string; dark?: string; light?: string; contrastText?: string };
+type PartialPalette = { main: string; dark?: string; light?: string; contrastText?: string; declared?: object };
 
 // `neutral` is not a MUI palette entry, so it is the controls' neutral tone.
 const neutralPalette = (theme: Theme): ResolvedPalette => controlNeutral(theme);
@@ -64,6 +69,7 @@ const withFallbacks = (theme: Theme, palette: PartialPalette): ResolvedPalette =
   dark: pick(palette?.dark, palette?.main, theme.palette.primary.dark),
   light: pick(palette?.light, palette?.main, theme.palette.primary.light),
   contrastText: pick(palette?.contrastText, absoluteInk(theme).white),
+  declared: palette?.declared,
 });
 
 export const getColorFromTheme = (theme: Theme, color: string): ResolvedPalette => {
@@ -79,6 +85,21 @@ export const getColorFromTheme = (theme: Theme, color: string): ResolvedPalette 
   };
 
   return withFallbacks(theme, colorMap[color] || theme.palette.primary);
+};
+
+/**
+ * `palette` as the edge of a field that lays its own `paper` draws it: on a filled Box, in the
+ * shades that read on that fill ({@link edgeShade}).
+ */
+export const edgePalette = (around: Theme, { palette: { background } }: Theme, palette: ResolvedPalette): ResolvedPalette => {
+  const { nonText } = themeContrast(around);
+  const edge = (typed: string, shade: string): string => edgeShade(around, { typed, shade }, background.paper, nonText, absoluteInk(around));
+  return {
+    ...palette,
+    main: edge(tintOf(palette), palette.main),
+    dark: edge(tintStep(palette, 'dark'), palette.dark),
+    light: edge(tintStep(palette, 'light'), palette.light),
+  };
 };
 
 // glass, gradient and glow are independent flags that each layer styles onto the

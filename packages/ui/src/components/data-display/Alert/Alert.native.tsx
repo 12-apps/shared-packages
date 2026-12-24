@@ -23,9 +23,9 @@ import {
   messageTextStyle,
   titleStyle,
 } from './Alert.look.native';
-import { CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
+import { alertPalette, CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
 import type { AlertProps, AlertVariant } from './Alert.types.native';
-import { alertGround } from './own-ground';
+import { alertEdge, alertGround } from './own-ground';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -33,6 +33,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { tintOf } from '../../../tokens/declared-role';
+import { themeUnder } from '../../../tokens/page-around';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -204,7 +205,7 @@ function useDismiss(onClose: (() => void) | undefined): { open: boolean; gone: b
   return { open: !closing, gone, close, onCollapsed };
 }
 
-const AlertOnPaper = React.forwardRef<View, AlertProps>((alertProps, ref) => {
+const AlertOnPaper = React.forwardRef<View, AlertProps & { edgeColor: string }>(({ edgeColor, ...alertProps }, ref) => {
   const {
     variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, animate,
     // `role`, `announce` and `aria-live` all leave here and are resolved
@@ -215,7 +216,7 @@ const AlertOnPaper = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   const theme = useUiTheme();
   const testId = resolveTestId(others, 'alert') as string;
   const rest = withoutTestIdProps(others);
-  const look = alertLook(theme, { variant, color, glow, pulse });
+  const look = alertLook(theme, { variant, color, glow, pulse, edge: edgeColor });
   const fadeIn = useFadeIn(animate);
   const dismiss = useDismiss(onClose);
   const announcement = resolveAnnouncement(alertProps, variant);
@@ -253,9 +254,10 @@ AlertOnPaper.displayName = 'AlertOnPaper';
 /** The alert paints a ground of its own ({@link alertGround}), and what it holds is drawn on that. */
 export const Alert = React.forwardRef<View, AlertProps>((props, ref) => {
   const theme = useUiTheme();
+  const { variant, color } = resolveAlertProps(props);
   return (
-    <OnPageTheme {...alertGround(theme, resolveAlertProps(props).variant)}>
-      <AlertOnPaper ref={ref} {...props} />
+    <OnPageTheme {...alertGround(theme, variant)}>
+      <AlertOnPaper ref={ref} {...props} edgeColor={alertEdge(theme, alertPalette(themeUnder(theme), color ?? variant))} />
     </OnPageTheme>
   );
 });

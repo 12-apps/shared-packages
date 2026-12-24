@@ -8,6 +8,7 @@ import React, { lazy, Suspense, useState } from 'react';
 
 import { TEXTAREA_MIN_ROWS, TEXTAREA_SIZES } from './Textarea.metrics';
 import {
+  edgePalette,
   getColorFromTheme,
   textareaEmphasisStyles } from './Textarea.styles';
 
@@ -76,9 +77,11 @@ const StyledTextarea = styled(TextareaAutosize, {
   if (!around) return {};
   // A field of paper is a page of its own; a glass one stands on what is behind it.
   const theme = themeUnder(around, !glass);
-  const colorPalette = getColorFromTheme(theme, customColor);
+  const edges = (color: string) => (glass ? getColorFromTheme(theme, color) : edgePalette(around, theme, getColorFromTheme(theme, color)));
+  const colorPalette = edges(customColor);
   // What the edge reads: the error when there is one, else the colour asked for.
-  const edge = error ? { rest: theme.palette.error.main, hover: theme.palette.error.dark } : { rest: colorPalette.main, hover: colorPalette.main };
+  const shown = error ? edges('danger') : colorPalette;
+  const edge = { rest: shown.main, hover: error ? shown.dark : shown.main };
 
   // No min-height here: the box's height is counted in LINES of its own text
   // (`minRows`). A pixel floor broke that twice over — it ignored the font, and
