@@ -24,6 +24,7 @@ import {
   otpFitBox,
 } from './InputOTP.metrics';
 import type { InputOTPProps } from './InputOTP.types.native';
+import { NO_BROWSER_OUTLINE } from '../Input/Input.look.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -126,6 +127,9 @@ function boxStyle(theme: UiTheme, size: SizeValue, accent: string, state: BoxSta
     fontWeight: '600',
     textAlign: 'center',
     padding: 0,
+    // The box's own border marks focus; without this react-native-web adds the
+    // browser's `auto` ring inside it as well (FUT-8116).
+    ...NO_BROWSER_OUTLINE,
   };
 }
 
