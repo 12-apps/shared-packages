@@ -22,6 +22,7 @@ import {
   slotTestIds,
   type CardSurfaceProps,
 } from "./card-surface";
+import { OnCardGround, useCardGround } from "./card-surface-ground";
 import { BASE_CARD } from "./card-surface.metrics";
 import { contentGaps } from "./base-card.layout";
 import type { BaseCardOwnProps } from "./base-card.base";
@@ -200,10 +201,9 @@ function useCardShell(props: BaseCardProps) {
 }
 
 export function BaseCard(props: BaseCardProps): React.JSX.Element {
-  const { aspectRatio = "4:3", selected = false } = props;
-  const { menu, onToggleSelect, onClick } = props;
+  const { aspectRatio = "4:3", selected = false, menu, onToggleSelect, onClick } = props;
   const { selectable, actionable, theme, slot, scale, drag } = useCardShell(props);
-  const dataTestId = props.testId;
+  const ground = useCardGround({ variant: props.variant, selected, selectable });
   const checkboxTestId = slot("checkbox");
   const pad = BASE_CARD.pad;
 
@@ -211,7 +211,7 @@ export function BaseCard(props: BaseCardProps): React.JSX.Element {
     <Card
       variant="outlined"
       onClick={onClick}
-      dataTestId={dataTestId}
+      dataTestId={props.testId}
       className={props.className}
       aria-label={props["aria-label"]}
       aria-disabled={actionable ? undefined : true}
@@ -247,34 +247,36 @@ export function BaseCard(props: BaseCardProps): React.JSX.Element {
         }),
       }}
     >
-      {/* Bottom-left, opposite the menu and clear of the checkbox — a grip in
-          the same corner as a control that toggles selection means every drag
-          starts with a near-miss on it. */}
-      {drag.draggable && (
-        <Box sx={{ position: "absolute", bottom: sxRem(4), left: sxRem(4), zIndex: 2 }}>
-          <DragHandle
-            handleProps={drag.handleProps}
-            gated={drag.handleProps !== undefined}
-            testId={slot("drag")}
-          />
-        </Box>
-      )}
-      <CardOverlays
-        selected={selected}
-        onToggleSelect={selectable ? onToggleSelect ?? (() => {}) : undefined}
-        checkboxTestId={checkboxTestId}
-        menu={menu}
-      />
-      <CardContents
-        image={props.image}
-        imageFallback={props.imageFallback}
-        title={props.title}
-        subtitle={props.subtitle}
-        overlays={selectable || menu != null}
-        pad={pad}
-      >
-        {props.children}
-      </CardContents>
+      <OnCardGround theme={ground.theme}>
+        {/* Bottom-left, opposite the menu and clear of the checkbox — a grip in
+            the same corner as a control that toggles selection means every drag
+            starts with a near-miss on it. */}
+        {drag.draggable && (
+          <Box sx={{ position: "absolute", bottom: sxRem(4), left: sxRem(4), zIndex: 2 }}>
+            <DragHandle
+              handleProps={drag.handleProps}
+              gated={drag.handleProps !== undefined}
+              testId={slot("drag")}
+            />
+          </Box>
+        )}
+        <CardOverlays
+          selected={selected}
+          onToggleSelect={selectable ? onToggleSelect ?? (() => {}) : undefined}
+          checkboxTestId={checkboxTestId}
+          menu={menu}
+        />
+        <CardContents
+          image={props.image}
+          imageFallback={props.imageFallback}
+          title={props.title}
+          subtitle={props.subtitle}
+          overlays={selectable || menu != null}
+          pad={pad}
+        >
+          {props.children}
+        </CardContents>
+      </OnCardGround>
     </Card>
   );
 }
