@@ -16,6 +16,8 @@ export interface FakeChainRole extends ChainRoleRow {
   archivedAt: Date | null;
 }
 
+type LinkWhere = Parameters<RbacChainDb['membershipRole']['findMany']>[0]['where'];
+
 interface FakeMembership {
   userId: string;
   clientId: string;
@@ -45,7 +47,7 @@ function matchesValue(
 function roleMatches(row: FakeChainRole, where: ChainRoleWhere): boolean {
   return (
     row.archivedAt === null &&
-    (where.id === undefined || row.id === where.id) &&
+    (where.id === undefined || (typeof where.id === 'string' ? row.id === where.id : where.id.in.includes(row.id))) &&
     matchesValue(row.clientId, where.clientId) &&
     matchesValue(row.name, where.name)
   );
@@ -69,7 +71,7 @@ function assignmentMatches(row: ChainAssignmentRow, where: ChainAssignmentWhere)
 const notHere = (): Promise<never> => Promise.reject(new Error('fake-chain-db holds no five-model rows'));
 const FIVE_MODEL_TX = {
   role: { findMany: notHere, updateMany: notHere },
-  membership: { findMany: notHere, createMany: notHere },
+  membership: { findMany: notHere, createManyAndReturn: notHere },
   membershipRole: { findMany: notHere, createMany: notHere, deleteMany: notHere },
 };
 
@@ -130,17 +132,20 @@ export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {
       },
     },
     membershipRole: {
-      findMany: ({ where }) => {
+      // The joined read only: the flat read of links is the network team's, on `./contract/state-chain-db`.
+      findMany: (({ where, select }: { where: LinkWhere; select: object }) => {
+        if ('membershipId' in select) return notHere();
         const rows: ChainMembershipRoleRow[] = [];
         for (const m of memberships) {
-          const wanted = 'roleId' in where ? m.roleId === where.roleId : m.userId === where.membership.userId;
+          const wanted =
+            'roleId' in where ? m.roleId === where.roleId : 'userId' in where.membership && m.userId === where.membership.userId;
           const r = roles.find((candidate) => candidate.id === m.roleId);
           if (wanted && r) {
             rows.push({ membership: { userId: m.userId, clientId: m.clientId, active: m.active }, role: { ...r } });
           }
         }
         return Promise.resolve(rows);
-      },
+      }) as never,
     },
     // Rolls the grants back when `fn` throws, as Postgres does.
     $transaction: async (fn) => {

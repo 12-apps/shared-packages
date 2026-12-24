@@ -5,7 +5,7 @@
  * people given an access above it (T-Q2). Invites ride along and count in no
  * number (R-Q12).
  */
-import { CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
+import type { ChainRoleRow } from './chain-db';
 import { RbacApiError, messagesOf, type RbacActor, type RbacUserIdentity } from './context';
 import { judgeAtPlace, managesAt, networkViewer, type NetworkViewer } from './network-team-judge';
 import type {
@@ -15,18 +15,17 @@ import type {
   NetworkTeamSnapshot,
   RbacNetworkAccess,
 } from './network-team-port';
-import { scopeOfPlace } from './network-team-port';
 import {
   networkGates,
   placesHolding,
   readHoldings,
   readTree,
+  treeRole,
   viewerPermissions,
   type NetworkHolding,
   type NetworkTeamCtx,
   type NetworkTree,
 } from './network-team-tree';
-import { chainRoleKey, resolveChainRoles } from './role-chain';
 import { createRoleDisplay } from './role-display';
 
 type NetworkTeamView = 'person' | 'place';
@@ -50,14 +49,13 @@ export async function readNetworkTeam(
   const readable = new Set(placesHolding(permissions, networkGates(ctx).readTeam));
   if (readable.size === 0) throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
   const visible = new Set([...readable].flatMap((id) => [id, ...tree.ancestors(id)]));
-  const { holdings } = await readHoldings(ctx, tree);
+  const { holdings, roles: live } = await readHoldings(ctx, tree);
   const viewer = networkViewer(ctx, actor, permissions, holdings);
-  const [roleRows, identities, invites] = await Promise.all([
-    readRoles(ctx, tree),
+  const [identities, invites] = await Promise.all([
     ctx.config.directory.getUsers([...new Set(holdings.map((holding) => holding.userId))]),
     ctx.port.invites ? ctx.port.invites(tree.places.filter((p) => readable.has(p.id)).map((p) => p.id)) : [],
   ]);
-  const roles = panelRoles(ctx, tree, roleRows);
+  const roles = panelRoles(ctx, tree, panelRows(tree, live));
   const names = new Map(identities.map((identity) => [identity.id, identity]));
   const shown = holdings.filter((holding) => readable.has(holding.placeId));
   const snapshot: NetworkTeamSnapshot = {
@@ -67,20 +65,15 @@ export async function readNetworkTeam(
     invites: [...invites],
     viewer: {
       managePlaceIds: tree.places.filter((place) => managesAt(ctx, viewer, place.id)).map((place) => place.id),
-      grantableRoles: await grantableRoles(ctx, tree, viewer, roles),
+      grantableRoles: grantableRoles(ctx, tree, viewer, roles, live),
     },
   };
   if (view === 'place') snapshot.blocks = blocksOf(tree, readable, holdings, names);
   return snapshot;
 }
 
-/** The live roles owned at the tree's places: the root's, and each store's own `one_store` role. */
-async function readRoles(ctx: NetworkTeamCtx, tree: NetworkTree): Promise<ChainRoleRow[]> {
-  const client = await ctx.chain.chainDb();
-  const rows = await client.role.findMany({
-    where: { clientId: { in: tree.places.map((place) => place.id) }, archivedAt: null },
-    select: CHAIN_ROLE_SELECT,
-  });
+/** Of the tree's live roles, the panel's: the root's, and each store's own `one_store` role. */
+function panelRows(tree: NetworkTree, rows: readonly ChainRoleRow[]): ChainRoleRow[] {
   return rows.filter((row) => row.clientId === tree.root.id || row.level === 'one_store');
 }
 
@@ -98,21 +91,19 @@ function panelRoles(ctx: NetworkTeamCtx, tree: NetworkTree, rows: readonly Chain
   });
 }
 
-/** The roles the viewer may give at one of the places they manage at least (one read). */
-async function grantableRoles(
+/** The roles the viewer may give at one of the places they manage at least, over the roles already read. */
+function grantableRoles(
   ctx: NetworkTeamCtx,
   tree: NetworkTree,
   viewer: NetworkViewer,
   roles: readonly NetworkTeamRole[],
-): Promise<string[]> {
+  live: readonly ChainRoleRow[],
+): string[] {
   const managed = tree.places.filter((place) => managesAt(ctx, viewer, place.id));
   const names = [...new Set(roles.map((role) => role.name))];
-  const requests = managed.flatMap((place) => names.map((name) => ({ name, scope: scopeOfPlace(place) })));
-  if (requests.length === 0) return [];
-  const resolved = await resolveChainRoles(ctx.chain, requests);
   return names.filter((name) =>
     managed.some((place) => {
-      const role = resolved.get(chainRoleKey({ name, scope: scopeOfPlace(place) })) ?? null;
+      const role = treeRole(tree, live, name, place);
       return role !== null && judgeAtPlace(ctx, tree, viewer, { kind: 'grant', place, roleName: name, role }) === null;
     }),
   );

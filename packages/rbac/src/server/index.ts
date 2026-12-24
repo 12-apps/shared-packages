@@ -16,6 +16,7 @@ export {
   paginationMeta,
   type PaginationMeta,
   type RbacActor,
+  type RbacAuditBatchSink,
   type RbacAuditEntry,
   type RbacAuditSink,
   type RbacGatePermissions,
