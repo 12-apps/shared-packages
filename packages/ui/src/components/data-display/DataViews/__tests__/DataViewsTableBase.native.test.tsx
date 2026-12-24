@@ -14,12 +14,15 @@ import type {
   DataViewPersistence,
   DataViewRouter,
   DataViewServer,
+  FilterFieldConfig,
   SavedViewSummary,
 } from "../data-views-types";
+import type { QuickFilterConfig } from "../data-views-quick-types";
 
 /**
  * FUT-7943: the native table, end to end through the public entry — the
- * controls a host's user drives (sort, page, select, switch a view, save one)
+ * controls a host's user drives (filter, sort, page, select, switch a view,
+ * save one)
  * reach the host's wiring as the web's do.
  */
 
@@ -27,15 +30,27 @@ interface Row extends Record<string, unknown> {
   id: string;
   pedido: string;
   total: number;
+  situacao: string;
 }
 
 const copy = PT_BR_DATA_VIEWS_COPY;
 
 const ROWS: Row[] = [
-  { id: "1", pedido: "Comanda 1", total: 30 },
-  { id: "2", pedido: "Comanda 2", total: 10 },
-  { id: "3", pedido: "Comanda 3", total: 20 },
+  { id: "1", pedido: "Comanda 1", total: 30, situacao: "aberta" },
+  { id: "2", pedido: "Comanda 2", total: 10, situacao: "fechada" },
+  { id: "3", pedido: "Comanda 3", total: 20, situacao: "aberta" },
 ];
+
+const SITUACAO: FilterFieldConfig<Row> = {
+  id: "situacao",
+  label: "Situação",
+  options: [
+    { value: "aberta", label: "Aberta" },
+    { value: "fechada", label: "Fechada" },
+  ],
+};
+
+const FECHADAS: QuickFilterConfig = { id: "fechadas", label: "Fechadas", fieldId: "situacao", value: "fechada" };
 
 const COLUMNS: DataViewColumn<Row>[] = [
   { id: "pedido", header: "Comanda", accessor: "pedido", searchable: true },
@@ -133,6 +148,24 @@ describe("DataViewsTableBase (native), end to end", () => {
     renderTable();
     expect(screen.getByTestId("comandas")).toBeTruthy();
     expect(drawnOrder()).toEqual(["Comanda 1", "Comanda 2", "Comanda 3"]);
+  });
+
+  it("filters the rows by the bar's keyword search", async () => {
+    renderTable({ inlineFilters: true, fields: [SITUACAO] });
+    // Every node is laid out at the window's width here, so the bar has no room
+    // for the box: the search sheds to its magnifier, and a press opens it.
+    fireEvent.click(await waitFor(() => screen.getByTestId("comandas-search-all-collapsed")));
+    enterText("comandas-search-all", "Comanda 2");
+    // The box commits after its debounce (`SEARCH_DEBOUNCE_MS`), as the web's does.
+    await waitFor(() => expect(drawnOrder()).toEqual(["Comanda 2"]), { timeout: 3000 });
+  });
+
+  it("filters the rows by a quick chip on the bar, and back", async () => {
+    renderTable({ inlineFilters: true, fields: [SITUACAO], quickFilters: [FECHADAS] });
+    fireEvent.click(screen.getByTestId("comandas-quick-fechadas"));
+    await waitFor(() => expect(drawnOrder()).toEqual(["Comanda 2"]));
+    fireEvent.click(screen.getByTestId("comandas-quick-fechadas"));
+    await waitFor(() => expect(drawnOrder()).toEqual(["Comanda 1", "Comanda 2", "Comanda 3"]));
   });
 
   it("sorts the rows from the display panel's sort tab", async () => {
