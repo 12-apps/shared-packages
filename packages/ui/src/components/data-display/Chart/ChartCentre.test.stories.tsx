@@ -93,7 +93,7 @@ export const NewWordsWhileHidden: Story = {
     const donut = await canvas.findByTestId('donut');
     await waitFor(() => expect(wordsOf(donut)).toEqual(['Total', 'R$ 100']), { timeout: 5000 });
     await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
-    await expect(canvas.getByTestId('around')).not.toBeVisible();
+    await waitFor(() => expect(canvas.getByTestId('around')).not.toBeVisible());
     await userEvent.click(canvas.getByRole('button', { name: 'Next' }));
     await waitFor(() => expect(wordsOf(donut)).toEqual(['Total', LONGER]));
     await waitFor(() => expect(lines(donut)[1]!.width).toBeGreaterThan(100));
