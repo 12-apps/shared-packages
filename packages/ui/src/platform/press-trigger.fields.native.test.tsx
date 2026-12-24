@@ -17,6 +17,7 @@ import { Calendar } from '../components/form/Calendar/index.native';
 import { CategorySelect } from '../components/form/CategorySelect/index.native';
 import { CepField } from '../components/form/CepField/index.native';
 import { CommandInput } from '../components/form/Command/index.native';
+import { CreatableSelect } from '../components/form/CreatableSelect/index.native';
 import { DateRangePicker } from '../components/form/DateRangePicker/index.native';
 import { Input } from '../components/form/Input/index.native';
 import { Input as OutlinedInput } from '../components/form/Input/outlined/index.native';
@@ -103,6 +104,7 @@ const FIELDS: [name: string, field: React.ReactElement][] = [
   ['AddressAutocomplete', <AddressAutocomplete key="d" copy={PT_BR_ADDRESS_AUTOCOMPLETE_COPY} onSelect={vi.fn()} />],
   ['CepField', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="" onChange={none} />],
   ['CepField with onChange', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="01310-100" onChange={vi.fn()} />],
+  ['CreatableSelect', <CreatableSelect key="v" options={OPTIONS} value={null} onChange={none} createOptionLabel={String} />],
   ['PhoneInput', <PhoneInput key="h" copy={PT_BR_PHONE_INPUT_COPY} />],
   ['TableFilter.Keyword', <TableFilter.Keyword key="k" value="" onChange={none} />],
   ['TableFilter.RangeField', <TableFilter.RangeField key="r" label="Total" value={{}} onChange={none} />],

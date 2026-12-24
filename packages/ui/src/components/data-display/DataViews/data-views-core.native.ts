@@ -106,6 +106,30 @@ export { DataViewsPagination } from "./data-views-pagination.native";
 export { PinnedSlot, pinnedMarkOf, type PinnedMark, type PinnedSlotProps } from "./data-views-pinned-slot.native";
 export { stickyGridHeader, stickyToolbarProps } from "./data-views-sticky-head.native";
 export { stillNodeOf, useStillAnchor, type StillBox } from "./data-views-still-anchor.native";
+export { DataViewsDisplayPanel, type DataViewsDisplayPanelProps, type DisplayPanelView } from "./data-views-display-panel.native";
+export { ViewFooter } from "./data-views-view-footer.native";
+export { ViewActions, ViewHeader, ViewsList } from "./data-views-view-nav.native";
+export type { ViewNavHandlers } from "./data-views-display-panel.types";
+export { DisplayTab, Dot, SortTab, TabHeading, Tile } from "./data-views-display-tabs.native";
+export { ColumnsTab, type ColumnsTabProps } from "./data-views-columns-tab.native";
+export {
+  availableLayouts,
+  densityTiles,
+  directionLabels,
+  displayTabs,
+  moved,
+  LAYOUT_TILE_LABELS,
+  type DensityTile,
+  type DisplayTabKey,
+} from "./data-views-display.core";
+export {
+  ALL_FORMATS,
+  exportRequest,
+  runExport,
+  type DataViewExport,
+  type DataViewExportFormat,
+  type DataViewExportRequest,
+} from "./data-views-export.core";
 export { BaseListCard, type BaseListCardProps } from "./base-list-card.native";
 export { CardBody, type CardBodyProps } from "./data-views-card-body.native";
 export {

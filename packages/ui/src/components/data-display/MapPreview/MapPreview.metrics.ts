@@ -65,3 +65,22 @@ export const ROUTE = {
 } as const;
 
 export const SEARCH_MAX_WIDTH = 400;
+
+/** A control's drawn face, a `small` icon button on the web. */
+export const CONTROL_FACE = 32;
+
+/** The height a web map needs for a piece this tall to stand under the five controls. */
+const roomUnderControls = (piece: number): number => {
+  const edge = 16;
+  const gap = 8;
+  return edge + 5 * (CONTROL_FACE + gap) + piece + edge;
+};
+
+/**
+ * On the web, the bottom row ends before the controls on a map too short for the
+ * scale under them, and on a narrow one too short for three lines of coordinates.
+ */
+export const TIGHT_MAP = {
+  height: roomUnderControls(28),
+  narrow: { width: 528, height: roomUnderControls(88) },
+} as const;

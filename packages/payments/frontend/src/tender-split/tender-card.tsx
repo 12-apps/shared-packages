@@ -2,33 +2,13 @@
 
 import { Box, ButtonBase, IconButton, InputBase, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import type { FocusEvent, ReactNode } from 'react';
+import type { FocusEvent } from 'react';
 
 import { CloseIcon } from '../components/checkout/icons';
 import type { TenderSplitCopy } from './copy';
+import type { TenderOption } from './tender-split.base';
 
-/**
- * One tender the host takes in person.
- *
- * `label` and `icon` are the host's own words and glyph: which tenders a store
- * takes and what it calls them is its catalogue, never this package's.
- * `givesChange` marks the tender that may be typed above the bill, the excess
- * being change handed back — cash, in every host so far.
- */
-export interface TenderOption<T extends string> {
-  readonly id: T;
-  readonly label: string;
-  /** The glyph on the card; `null` for a host that draws none. */
-  readonly icon: ReactNode;
-  readonly givesChange: boolean;
-  /**
-   * What the WHOLE bill costs paid in this tender, in whole cents, when the
-   * host prices tenders apart (FUT-4416: a discount for Pix or cash). The card
-   * says it, and a split prices each tender's share at it, pro rata. Absent
-   * (or not a positive whole number) ⇒ the bill's own total, as before.
-   */
-  readonly priceCents?: number;
-}
+export type { TenderOption };
 
 const CARD_RADIUS = 1.5;
 

@@ -34,6 +34,7 @@ import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { MotionSections } from './MotionSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
+import { PasswordStrengthSection } from './PasswordStrengthSection';
 import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
@@ -42,6 +43,7 @@ import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
+import { SectionNavSection } from './SectionNavSection';
 import { SequenceResolverSection } from './SequenceResolverSection';
 import { SettingsSection } from './SettingsSection';
 import { ShareBarSection } from './ShareBarSection';
@@ -63,6 +65,7 @@ import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { ScheduleDragSection } from './ScheduleDragSection';
 import { ScheduleGridSection } from './ScheduleSections';
+import { TenderSplitSection } from './TenderSplitSection';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
 import {
@@ -279,6 +282,7 @@ export function Gallery(): React.JSX.Element {
       <SettingsSection />
       <PortableEntriesSection />
       <CardTerminalSection />
+      <TenderSplitSection />
       <RecordSections />
       <TableFilterSection />
       <HeadingSection />
@@ -321,6 +325,7 @@ export function Gallery(): React.JSX.Element {
       <SidebarSection />
       <CommandSection />
       <NavigationMenuSection />
+      <SectionNavSection />
       <VirtualListSection />
       <PullRefreshSection />
       <GridAndMenuSections />
@@ -340,6 +345,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
     <>
       <InputSection />
       <FormSection />
+      <PasswordStrengthSection />
       <PhoneInputSection />
       <CepFieldSection />
       <TextareaSection />

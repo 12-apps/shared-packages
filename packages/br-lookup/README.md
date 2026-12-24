@@ -14,7 +14,7 @@ back to manual typing.
 |---|---|
 | `createGeocoder({ fetch, userAgent })` | a typed address to latitude, longitude and `house` or `street` precision (OpenStreetMap Nominatim, Brazil only, 8 s unless the call passes `timeoutMs`, no cache) |
 | `hasEnoughToGeocode`, `composeQuery`, `precisionOf` | the geocoder's rules, for a caller that needs one of them alone |
-| `createCnpjLookup({ fetch, userAgent, respell })` | `lookupCnpj` and `lookupCnpjLegalName` (BrasilAPI, 4 s, cached for an hour) |
+| `createCnpjLookup({ fetch, userAgent, respell })` | `lookupCnpj` and `lookupCnpjLegalName` (BrasilAPI, 4 s). `lookupCnpj` caches a company and a "no record" (404) for an hour, never a provider failure; `lookupCnpjLegalName` caches only a name |
 | `createGtinLookup({ searchFetch, productFetch, userAgent, readGtin })` | `searchGtinByName` and `describeGtin` (Open Food Facts, 4 s, cached for an hour, misses included) |
 
 Types: `AddressParts`, `Coordinates`, `PointPrecision`, `CnpjCompany`, `GtinCandidate`.
