@@ -406,6 +406,51 @@ export const DrawingsBehindTheWords: Story = {
   },
 };
 
+// Under 208 px the column of controls stands closer, or the fifth is cut. Both
+// stories below read the web's own places: a native control is a finger tall,
+// touches the next and goes on in a second column (NATIVE-NOTES.md).
+const columnIn = (canvasElement: HTMLElement) => {
+  const inside = within(canvasElement);
+  const map = inside.getByTestId('static-map-view').getBoundingClientRect();
+  const boxes = CONTROLS.map((id) => inside.getByTestId(id).getBoundingClientRect());
+  const round = (px: number) => Math.round(px * 10) / 10;
+  return {
+    top: round((boxes[0]?.top ?? NaN) - map.top),
+    right: round(map.right - (boxes[0]?.right ?? NaN)),
+    gaps: boxes.slice(1).map((box, index) => round(box.top - (boxes[index]?.bottom ?? NaN))),
+    whole: boxes.every((box) => box.top >= map.top && box.bottom <= map.bottom),
+    unheard: CONTROLS.filter((id) => !topAt(canvasElement, id, 0.5, 0.5)),
+  };
+};
+
+export const FiveControlsInAShortMap: Story = {
+  tags: ['native-skip'],
+  render: (args) => (
+    <div style={{ width: 390 }}>
+      <MapPreview {...args} center={defaultCenter} height="200px" showControls animated={false} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(columnIn(canvasElement)).toEqual({ top: 8, right: 8, gaps: [4, 4, 4, 4], whole: true, unheard: [] }),
+    );
+  },
+};
+
+export const ControlsAtTheDefaultHeight: Story = {
+  tags: ['native-skip'],
+  render: (args) => (
+    <div style={{ width: 390 }}>
+      <MapPreview {...args} center={defaultCenter} showControls animated={false} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(columnIn(canvasElement)).toEqual({ top: 16, right: 16, gaps: [8, 8, 8, 8], whole: true, unheard: [] }),
+    );
+  },
+};
+
 // 7. Theme Variation Tests
 export const ThemeVariations: Story = {
   render: () => <MapPreview copy={PT_BR_MAP_PREVIEW_COPY} center={defaultCenter} variant="glass" showControls={true} />,

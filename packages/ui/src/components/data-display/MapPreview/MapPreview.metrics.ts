@@ -69,12 +69,22 @@ export const SEARCH_MAX_WIDTH = 400;
 /** A control's drawn face, a `small` icon button on the web. */
 export const CONTROL_FACE = 32;
 
+/** The web's column of controls: its room to the map's edges, and between two of them. */
+const COLUMN = { edge: 16, gap: 8 } as const;
+
 /** The height a web map needs for a piece this tall to stand under the five controls. */
-const roomUnderControls = (piece: number): number => {
-  const edge = 16;
-  const gap = 8;
-  return edge + 5 * (CONTROL_FACE + gap) + piece + edge;
-};
+const roomUnderControls = (piece: number): number =>
+  COLUMN.edge + 5 * (CONTROL_FACE + COLUMN.gap) + piece + COLUMN.edge;
+
+/**
+ * On the web, a map under this height cuts the fifth control, so there the
+ * column stands closer to the edges and to itself: whole from 192 up.
+ */
+export const SHORT_MAP = {
+  height: COLUMN.edge + 5 * CONTROL_FACE + 4 * COLUMN.gap,
+  edge: 8,
+  gap: 4,
+} as const;
 
 /**
  * On the web, the bottom row ends before the controls on a map too short for the
