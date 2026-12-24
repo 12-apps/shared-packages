@@ -266,4 +266,37 @@ describe('NS5 the people a save names', () => {
     expect(response.status).toBe(422);
     expect(seen).toEqual(['ghost']);
   });
+
+  it('a check of a grant for someone held only by an org: grant opens no write and reads no user (R2 F5)', async () => {
+    const { w, ops } = await warmed();
+    const seen = lookups(w);
+    const statements = await statementsOf(w, ops, () =>
+      save(w.h, 'own', [{ userId: 'gm', grant: [{ place: 'S2', role: 'Sommelier' }] }], true),
+    );
+    expect(seen).toEqual([]);
+    expect(statements).toEqual([...HOLDINGS].sort());
+  });
+
+  it('a revoke from someone held only by an org: grant reads no user (R2 F5)', async () => {
+    const { w } = await warmed();
+    expect((await save(w.h, 'own', [{ userId: 'gm', grant: [{ place: 'G', role: 'Sommelier' }] }])).status).toBe(200);
+    const seen = lookups(w);
+    const response = await save(w.h, 'own', [{ userId: 'gm', revoke: [{ place: 'G', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(200);
+    expect(seen).toEqual([]);
+  });
+
+  it('a check of a revoke for a person the tree does not hold opens no transaction (R2 F5)', async () => {
+    const { w } = await warmed();
+    w.h.directory.set('zoe', { id: 'zoe', email: 'zoe@rede.test', name: 'Zoe Nova', image: null });
+    let opened = 0;
+    const open = w.chain.db.$transaction.bind(w.chain.db);
+    w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) => {
+      opened += 1;
+      return open(fn);
+    }) as typeof open;
+    const response = await save(w.h, 'own', [{ userId: 'zoe', revoke: [{ place: 'S2', role: 'Sommelier' }] }], true);
+    expect(response.status).toBe(200);
+    expect(opened).toBe(0);
+  });
 });
