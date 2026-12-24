@@ -291,7 +291,7 @@ function PopoverInside(): React.JSX.Element {
           <Text>{NOTICE}</Text>
         </Popover>
       </Pressable>
-      <Dialog open={open === 'dialog'} size="xs" onClose={close} dataTestId="popover-dialog">
+      <Dialog open={open === 'dialog'} size="xs" onClose={close} dataTestId="popover-dialog" aria-label="Editar item">
         <DialogHeader title="Editar item" />
         <DialogContent>
           <Button ref={setAnchor} testID="popover-dialog-add">
