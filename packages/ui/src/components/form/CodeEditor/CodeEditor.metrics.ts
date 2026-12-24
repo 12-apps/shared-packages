@@ -27,9 +27,6 @@ export const CODE_EDITOR_CHAR_WIDTH = 0.6;
 /** The language badge's text, and the glyph beside it. */
 export const CODE_EDITOR_BADGE = { fontSize: 12, glyph: 14, letterSpacing: 0.05 } as const;
 
-/** An action button: a `size="small"` `IconButton`, a 20px glyph in 5px of padding. */
-export const CODE_EDITOR_ACTION = { glyph: 20, padding: 5 } as const;
-
 /** How long the copy button says it copied. */
 export const CODE_EDITOR_COPIED_MS = 2000;
 

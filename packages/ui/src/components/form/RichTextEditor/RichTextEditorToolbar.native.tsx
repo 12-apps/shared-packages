@@ -1,13 +1,12 @@
 import * as React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { ToolbarFormatsConfig } from './RichTextEditor.base';
 import { COUNTER_WARNING_RATIO, limitWordsOf } from './RichTextEditor.base';
 import type { RichTextFormat } from './RichTextEditor.bridge.native';
-import { actionInk, actionRoundColor } from './RichTextEditor.look.native';
-import { RICH_TEXT_ACTION, RICH_TEXT_TOOLBAR_HEIGHT } from './RichTextEditor.metrics';
+import { actionInk, activeGround } from './RichTextEditor.look.native';
+import { RICH_TEXT_TOOLBAR_HEIGHT } from './RichTextEditor.metrics';
 import type { RichTextEditorLabels } from '../../../copy/labels';
-import { Icon } from '../../../icons/Icon.native';
 import type { IconGlyph } from '../../../icons/Icon.types';
 import Code from '../../../icons/glyphs/Code';
 import FormatBold from '../../../icons/glyphs/FormatBold';
@@ -19,8 +18,7 @@ import FormatStrikethrough from '../../../icons/glyphs/FormatStrikethrough';
 import FormatUnderlined from '../../../icons/glyphs/FormatUnderlined';
 import Image from '../../../icons/glyphs/Image';
 import Link from '../../../icons/glyphs/Link';
-import { useFocusRing } from '../../../platform/focus-ring.native';
-import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
+import { SmallIconAction } from '../../../platform/small-icon-action.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text } from '../../typography/Text/index.native';
 
@@ -71,35 +69,21 @@ interface ActionProps {
   onPress: (key: RichTextFormat) => void;
 }
 
-/** A `size="small"` `IconButton` in its 40dp press box. */
+/** A `size="small"` `IconButton`: a toggle that is on is tinted, a disabled one greyed. */
 function Action({ item, label, pressed, disabled, onPress }: ActionProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { focused, handlers } = useFocusRing();
   const active = pressed === true;
   return (
-    <Pressable
-      {...handlers}
-      role="button"
-      aria-label={label}
-      aria-pressed={pressed}
-      aria-disabled={disabled || undefined}
-      disabled={disabled}
+    <SmallIconAction
+      glyph={item.glyph}
+      label={label}
       testID={`toolbar-${item.key}`}
       onPress={() => onPress(item.key)}
-      style={styles.pressBox}
-    >
-      {({ pressed: down }) => (
-        <View
-          style={[
-            styles.round,
-            { backgroundColor: actionRoundColor(theme, active, down && !disabled) },
-            { outlineColor: theme.palette.primary.main, outlineWidth: focused ? 2 : 0 },
-          ]}
-        >
-          <Icon glyph={item.glyph} size={RICH_TEXT_ACTION.glyph} color={actionInk(theme, active, disabled)} />
-        </View>
-      )}
-    </Pressable>
+      ink={actionInk(theme, active, disabled)}
+      ground={activeGround(theme, active)}
+      pressed={pressed}
+      disabled={disabled}
+    />
   );
 }
 
@@ -199,9 +183,6 @@ const styles = StyleSheet.create({
     minHeight: RICH_TEXT_TOOLBAR_HEIGHT,
     borderBottomWidth: 1,
   },
-  /** The 40dp press box, laid out. A solid 0 outline keeps a browser's own focus ring off it: the ring is the round's. */
-  pressBox: { width: TAP_FLOOR_PX, height: TAP_FLOOR_PX, alignItems: 'center', justifyContent: 'center', outlineStyle: 'solid', outlineWidth: 0 },
-  round: { padding: RICH_TEXT_ACTION.padding, borderRadius: 9999, outlineStyle: 'solid', outlineOffset: 0 },
   separator: { width: 1, alignSelf: 'stretch', marginVertical: 8 },
   spacer: { flexGrow: 1 },
   counter: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0 },

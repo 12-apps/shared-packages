@@ -54,10 +54,9 @@ export function frameStyle(theme: UiTheme, state: FrameState): ViewStyle {
   };
 }
 
-/** A toolbar button's round: the selected wash while its format is on, the hover wash while held. */
-export function actionRoundColor(theme: UiTheme, active: boolean, down: boolean): string | undefined {
-  if (active) return alpha(theme.palette.primary.main, ACTIVE_FORMAT_ALPHA);
-  return down ? theme.palette.action.hover : undefined;
+/** A toolbar button's round at rest: the selected wash while its format is on (a press washes the others). */
+export function activeGround(theme: UiTheme, active: boolean): string | undefined {
+  return active ? alpha(theme.palette.primary.main, ACTIVE_FORMAT_ALPHA) : undefined;
 }
 
 /** A toolbar glyph's ink. */

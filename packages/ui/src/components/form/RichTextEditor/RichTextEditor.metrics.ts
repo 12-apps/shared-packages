@@ -17,6 +17,3 @@ export const ACTIVE_FORMAT_ALPHA = 0.08;
 
 /** The toolbar's least height, MUI's dense `Toolbar` at 48. */
 export const RICH_TEXT_TOOLBAR_HEIGHT = 48;
-
-/** A toolbar button, MUI's `IconButton size="small"`: a 20 glyph in a 5 padding. */
-export const RICH_TEXT_ACTION = { glyph: 20, padding: 5 } as const;
