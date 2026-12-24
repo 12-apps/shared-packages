@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { LayoutChangeEvent, ScrollView } from 'react-native';
 
-import { fieldOf, type FieldScroller, type ScrollerNode } from './focused-field.native';
+import { noteField, type FieldScroller, type ScrollerNode } from './focused-field.native';
 
 export type ScrollViewProps = React.ComponentProps<typeof ScrollView> & { ref?: React.Ref<ScrollView> };
 
@@ -15,9 +15,7 @@ export function useFieldScroller(): {
     ref: (node: ScrollView | null): void => {
       at.current.node = node as unknown as ScrollerNode | null;
     },
-    onFocus: (event: { nativeEvent: object }): void => {
-      at.current.field = fieldOf(event);
-    },
+    onFocus: (event: { nativeEvent: object }): void => noteField(at.current, event),
   }));
   return { at, props };
 }

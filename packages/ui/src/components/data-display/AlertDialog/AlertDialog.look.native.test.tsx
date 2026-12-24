@@ -559,6 +559,9 @@ describe('AlertDialog (native) room', () => {
     /** A 320 x 300 phone: the column is 234 high, and 542 of it is laid out, with `button` at `top`. */
     const openShort = (props: Partial<AlertDialogProps>, button: 'cancel' | 'confirm', top: number): Host => {
       ask(props);
+      return standShort(button, top);
+    };
+    const standShort = (button: 'cancel' | 'confirm', top: number): Host => {
       stand(part(`${button}-button`), top, 56);
       return standScroller(outer(), 0, 234, 542);
     };
@@ -620,6 +623,47 @@ describe('AlertDialog (native) room', () => {
       await roomIs(260);
       await roomIs(200);
       expect(scroller.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('keeps the place the person scrolled to when a title arrives, and scrolls again only as it reopens', async () => {
+      const { rerender } = ask({ title: undefined });
+      const scroller = standShort('confirm', 400);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      await measureAll(scroller);
+      expect(scroller.scrollTo).toHaveBeenCalledTimes(1);
+      scroller.scrollTo.mockClear();
+      rerender(tree());
+      await settle(() => lay(part('title').parentElement as Element, 280));
+      expect(scroller.scrollTo).not.toHaveBeenCalled();
+
+      rerender(tree({ open: false }));
+      await waitFor(() => expect(screen.queryByTestId('alert-dialog')).not.toBeInTheDocument());
+      rerender(tree());
+      const again = standShort('confirm', 400);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      await measureAll(again);
+      expect(again.scrollTo.mock.calls).toEqual([[{ y: 230, animated: false }]]);
+    });
+
+    describe('over a page whose field a device still says has the focus', () => {
+      beforeEach(() => {
+        // A device keeps it as the button takes the focus; a browser does not.
+        vi.spyOn(TextInput.State, 'currentlyFocusedField').mockReturnValue(document.createElement('input') as never);
+      });
+
+      it('scrolls to the button all the same', async () => {
+        const scroller = openShort({}, 'confirm', 400);
+        await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+        await measureAll(scroller);
+        expect(scroller.scrollTo.mock.calls).toEqual([[{ y: 230, animated: false }]]);
+      });
+
+      it('takes the focus itself when the button turns inactive', async () => {
+        const { rerender } = ask();
+        await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+        rerender(tree({ loading: true }));
+        await waitFor(() => expect(paper()).toHaveFocus());
+      });
     });
   });
 

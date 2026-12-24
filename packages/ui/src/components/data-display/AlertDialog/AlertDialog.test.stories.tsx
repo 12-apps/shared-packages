@@ -1,6 +1,6 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Sheet } from '../Sheet';
@@ -1011,4 +1011,37 @@ export const OpensOnCancelInView667x240Long: Story = {
   ...inWindow(667, 240),
   render: () => <DialogWrapper {...LONG_QUESTION} initialFocus="cancel" />,
   play: opensInView('cancel'),
+};
+
+const page = new EventTarget();
+
+/** The title comes from the page after the dialog has opened, as one still loading does. */
+const LateTitle = ({ title, ...props }: DialogWrapperProps) => {
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    const arrive = () => setArrived(true);
+    page.addEventListener('title', arrive);
+    return () => page.removeEventListener('title', arrive);
+  }, []);
+  return <DialogWrapper {...props} title={arrived ? title : undefined} />;
+};
+
+export const LateTitleKeepsThePlace667x240: Story = {
+  ...inWindow(667, 240),
+  render: () => <LateTitle {...LONG_QUESTION} initialFocus="cancel" />,
+  play: async (context) => {
+    await opensInView('cancel')(context);
+    const dialog = within(document.body).getByRole('alertdialog');
+    const close = within(dialog).getByTestId('alert-dialog-close-button');
+    const top = () => dialog.getBoundingClientRect().top;
+
+    // The person goes back to the top (the web never left it), and the title arrives there.
+    close.scrollIntoView({ block: 'center' });
+    await waitFor(() => expect(close.getBoundingClientRect().top).toBeGreaterThanOrEqual(top()));
+    page.dispatchEvent(new Event('title'));
+    const title = await within(dialog).findByRole('heading', { name: LONG_QUESTION.title });
+    await settled(dialog, title);
+    await expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(top());
+    await expect(close.getBoundingClientRect().top).toBeGreaterThanOrEqual(top());
+  },
 };
