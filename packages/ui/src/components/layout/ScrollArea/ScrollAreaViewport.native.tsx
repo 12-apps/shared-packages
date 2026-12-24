@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 
 import type { ScrollOrientation } from './ScrollArea.base';
-import { SCROLL_AREA } from './ScrollArea.metrics';
-import { useSidewaysKeys, type useScrollPosition } from './ScrollArea.hooks.native';
+import { NATIVE_LOADING_OPACITY, SCROLL_AREA } from './ScrollArea.metrics';
+import type { useScrollPosition } from './ScrollArea.hooks.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { ScrollScope } from '../../../platform/scroll-scope.native';
@@ -51,15 +51,30 @@ const regionA11y = (label: string, busy: boolean, disabled: boolean) => ({
     : { accessibilityLabel: label, accessibilityState: { busy } }),
 });
 
+/**
+ * One element of a browser scrolls both ways, and React Native's `ScrollView`
+ * one: there a diagonal swipe or wheel moves both axes, a press is the
+ * browser's alone, and so are the arrow keys. A device needs two scrollers.
+ */
+const SCROLLS_BOTH_WAYS = { flexDirection: 'row', overflowX: 'auto' } as unknown as ViewStyle;
+
+const directionLook = (orientation: ScrollOrientation): ViewStyle | undefined =>
+  Platform.OS === 'web' && orientation === 'both' ? SCROLLS_BOTH_WAYS : undefined;
+
 /** The scroller's own look. */
 const regionLook = (loading: boolean, disabled: boolean): ViewStyle => ({
-  opacity: loading ? SCROLL_AREA.loadingOpacity : 1,
   pointerEvents: disabled || loading ? 'none' : 'auto',
   // The ring is drawn over the content: without this a browser adds its own around it,
   // and its `auto` style pays no heed to the width.
   outlineStyle: 'solid',
   outlineWidth: 0,
 });
+
+/**
+ * The content fades, not the scroller: in a browser a refresh control wraps the
+ * scroller in a copy of its style, which would fade the content twice.
+ */
+const contentFade = (loading: boolean): ViewStyle => ({ opacity: loading ? NATIVE_LOADING_OPACITY : 1 });
 
 /**
  * The focus of the area itself: a focused field inside it draws its own ring.
@@ -102,20 +117,18 @@ function FocusRing({ testId }: { testId: string }): React.JSX.Element {
 interface SidewaysScrollerProps extends Pick<ScrollAreaViewportProps, 'position' | 'noteHeight' | 'padding' | 'testId'> {
   /** What it does like the vertical scroller around it. */
   behaviour: ScrollViewProps;
-  scrollerRef: React.Ref<ScrollView>;
   /** The area's width without its padding: the content is at least this wide. */
   inside: number;
   children: React.ReactNode;
 }
 
-/** The sideways scroller of a two-way area, inside the vertical one: React Native's scrolls one way only. */
+/** The sideways scroller of a device's two-way area, inside the vertical one: React Native's scrolls one way only. */
 function SidewaysScroller({
-  behaviour, scrollerRef, position, noteHeight, padding, inside, testId, children,
+  behaviour, position, noteHeight, padding, inside, testId, children,
 }: SidewaysScrollerProps): React.JSX.Element {
   return (
     <ScrollView
       {...behaviour}
-      ref={scrollerRef}
       horizontal
       onScroll={position.onAxisScroll('x')}
       onContentSizeChange={(width) => {
@@ -132,16 +145,22 @@ function SidewaysScroller({
 }
 
 /** How the content lies in the scroller that carries the region. */
-function contentBox({ orientation, padding, empty, viewportWidth }: Pick<ScrollAreaViewportProps, 'orientation' | 'padding' | 'empty'> & {
+function contentBox({ orientation, padding, empty, viewportWidth, nested }: Pick<ScrollAreaViewportProps, 'orientation' | 'padding' | 'empty'> & {
   viewportWidth: number;
+  nested: boolean;
 }): ViewStyle {
   // The sideways scroller fills a taller area, so a swipe under short content moves it too.
-  if (orientation === 'both') return { flexGrow: 1 };
+  if (nested) return { flexGrow: 1 };
+  // As wide as its widest line, and no narrower than the area.
+  if (orientation === 'both') return { padding, minWidth: '100%', flexShrink: 0, alignSelf: 'flex-start' };
   // A column, as in a vertical area, at least as wide as the area.
   if (orientation === 'horizontal') return { padding, minWidth: viewportWidth, flexDirection: 'column' };
   if (!empty) return { padding };
   return { padding, flexGrow: 1, minHeight: SCROLL_AREA.emptyMinHeight + 2 * padding, alignItems: 'center', justifyContent: 'center' };
 }
+
+/** Android scrolls sideways with a native view of its own; elsewhere the view is the same. */
+const focusHost = (sideways: boolean): string => (Platform.OS === 'android' && sideways ? 'sideways' : 'down');
 
 /** A disabled or loading area keeps the pull, and cannot be pulled. */
 const canBePulled = (disabled: boolean, loading: boolean): boolean => !disabled && !loading;
@@ -149,18 +168,16 @@ const canBePulled = (disabled: boolean, loading: boolean): boolean => !disabled 
 /**
  * The view that scrolls. It is the same one for every direction, so it keeps the
  * keyboard's focus, and its content what was typed, when the direction changes;
- * `both` puts the content in a sideways scroller of its own.
+ * on a device `both` puts the content in a sideways scroller of its own.
  */
 export function ScrollAreaViewport({
   regionLabel, orientation, disabled, loading, alwaysShowScrollbar, padding, empty, testId,
   setScroller, position, noteHeight, onResize, children,
 }: ScrollAreaViewportProps): React.JSX.Element {
   const theme = useUiTheme();
-  const both = orientation === 'both';
+  const nested = orientation === 'both' && Platform.OS !== 'web';
   const sideways = orientation === 'horizontal';
-  // Android scrolls sideways with a native view of its own; elsewhere the view is the same.
-  const { focused, handlers } = useOwnFocus(Platform.OS === 'android' && sideways ? 'sideways' : 'down');
-  const { inner, regionKeys, innerFocus } = useSidewaysKeys(disabled, position.scroller);
+  const { focused, handlers } = useOwnFocus(focusHost(sideways));
   const [viewportWidth, setViewportWidth] = React.useState(0);
   const { palette } = theme;
   const { refreshControl, inside: scope } = useScrollerRefresh({ eligible: !sideways, pullable: canBePulled(disabled, loading) });
@@ -190,10 +207,9 @@ export function ScrollAreaViewport({
     ...behaviour,
     ...regionA11y(regionLabel, loading, disabled),
     ...handlers,
-    ...regionKeys,
     onLayout: measure,
     testID: `${testId}-viewport`,
-    style: regionLook(loading, disabled),
+    style: [regionLook(loading, disabled), directionLook(orientation)],
   };
   // Bare text beside a sideways scroll wraps at the area's width.
   const maxWidth = orientation !== 'vertical' && inside > 0 ? inside : undefined;
@@ -207,17 +223,17 @@ export function ScrollAreaViewport({
         ref={setNode}
         refreshControl={refreshControl}
         {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
-        onScroll={both ? position.onAxisScroll('y') : position.onScroll}
+        onScroll={nested ? position.onAxisScroll('y') : position.onScroll}
         onContentSizeChange={(_width, height) => {
           position.content.current = { ...position.content.current, height };
-          if (!both) noteHeight('content', height);
+          if (!nested) noteHeight('content', height);
         }}
-        contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth })}
+        contentContainerStyle={[contentBox({ orientation, padding, empty, viewportWidth, nested }), contentFade(loading)]}
       >
         <RefreshScopeProvider value={scope}>
           <ScrollScope at={at} when={!sideways}>
-            {both ? (
-              <SidewaysScroller behaviour={{ ...behaviour, ...innerFocus }} scrollerRef={inner} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
+            {nested ? (
+              <SidewaysScroller behaviour={behaviour} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
                 {content}
               </SidewaysScroller>
             ) : content}

@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-n
 
 import { claimFocus } from '../../../platform/focused-field.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { PaperHugsContext } from '../../../platform/paper-hug.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -69,7 +70,9 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
               <View aria-hidden testID={dataTestId ? `${dataTestId}-grip` : undefined} style={dialogSheetGrip(theme)} />
               <DialogTitledContext.Provider value>
                 <DialogHeader title={title} closeLabel={closeLabel} onClose={onClose} dataTestId={dataTestId} />
-                <DialogContent>{children}</DialogContent>
+                <PaperHugsContext.Provider value>
+                  <DialogContent>{children}</DialogContent>
+                </PaperHugsContext.Provider>
               </DialogTitledContext.Provider>
               {hasFooter(footer) ? (
                 <View testID={dataTestId ? `${dataTestId}-footer` : undefined} style={footerStyle(theme)}>

@@ -106,7 +106,7 @@ export const useCommandPalette = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<globalThis.HTMLUListElement>(null);
 
-  const { searchQuery, setSearchQuery, filteredCommands, groupedCommands, executeCommand, recentCommandIds } =
+  const { searchQuery, setSearchQuery, recentCommands: recentRows, filteredCommands, groupedCommands, executeCommand } =
     usePaletteState({ commands, showRecent, recentCommands, onCommandExecute, onClose, generalLabel });
 
   useSelectionReset({ open, searchQuery, searchInputRef, setSearchQuery, setSelectedIndex });
@@ -131,6 +131,6 @@ export const useCommandPalette = ({
     filteredCommands,
     groupedCommands,
     executeCommand,
-    recentCommandIds,
+    recentRows,
   };
 };
