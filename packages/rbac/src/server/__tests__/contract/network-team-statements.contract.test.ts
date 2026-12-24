@@ -119,3 +119,36 @@ describe('NS4 a save that only revokes', () => {
     expect(statements).toEqual([...HOLDINGS, 'membershipRole.deleteMany'].sort());
   });
 });
+
+describe('NS5 the people a save names', () => {
+  /** The ids the save looked up in the host's user directory (each lookup is a users read on a host). */
+  function lookups(w: World): string[] {
+    const seen: string[] = [];
+    const get = w.h.directory.get.bind(w.h.directory);
+    w.h.directory.get = (id: string) => {
+      seen.push(id);
+      return get(id);
+    };
+    return seen;
+  }
+
+  it('reads no user for a person enrolled at a store of the tree', async () => {
+    const { w } = await warmed();
+    const seen = lookups(w);
+    const response = await save(w.h, 'own', [{ userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(200);
+    expect(seen).toEqual([]);
+  });
+
+  it('looks up only the person the tree does not enrol', async () => {
+    const { w } = await warmed();
+    w.h.directory.set('zoe', { id: 'zoe', email: 'zoe@rede.test', name: 'Zoe Nova', image: null });
+    const seen = lookups(w);
+    const response = await save(w.h, 'own', [
+      { userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] },
+      { userId: 'zoe', grant: [{ place: 'S2', role: 'Sommelier' }] },
+    ]);
+    expect(response.status).toBe(200);
+    expect(seen).toEqual(['zoe']);
+  });
+});

@@ -139,7 +139,7 @@ export async function planNetworkSave(
   input: NetworkAccessSaveInput,
 ): Promise<NetworkSavePlan> {
   const tree = await readTree(ctx, actor);
-  const [permissions, { holdings, members, disabled, roles }] = await Promise.all([
+  const [permissions, { holdings, members, disabled, enrolled, roles }] = await Promise.all([
     viewerPermissions(ctx, actor, tree),
     readHoldings(ctx, tree),
   ]);
@@ -150,18 +150,32 @@ export async function planNetworkSave(
     .filter((entry) => !tree.byId.has(entry.place))
     .map((entry) => ({ path: `${entry.path}.place`, message: ctx.words.placeOutside }));
   const userIds = [...new Set(input.people.map((person) => person.userId))];
-  const identities = await ctx.config.directory.getUsers(userIds);
+  // A person enrolled at a store of the tree has a user row (the membership's
+  // key), so only the others are looked up: a save among the network's own
+  // people reads no user (FUT-8306, the statement budget).
+  const strangers = userIds.filter((id) => !enrolled.has(id));
+  const identities = strangers.length > 0 ? await ctx.config.directory.getUsers(strangers) : [];
   const judged = inside.map((entry) => {
     const place = tree.byId.get(entry.place) as RbacNetworkPlace;
     return { entry, place, role: treeRole(tree, roles, entry.role, place) };
   });
-  const known = new Map(identities.map((identity) => [identity.id, identity.name ?? identity.email]));
+  const known = new Set([...enrolled, ...identities.map((identity) => identity.id)]);
   const unknown = input.people.flatMap((person, i) =>
     known.has(person.userId) ? [] : [{ path: `people.${i}.userId`, message: ctx.words.unknownPerson }],
   );
-  const nameOf = (id: string) => known.get(id) ?? id;
-  const problems = [...unknown, ...outside, ...entryProblems(ctx, tree, viewer, judged, { holdings, disabled, nameOf })];
-  if (problems.length > 0) throw new RbacApiError(422, ctx.words.saveRefused, problems);
+  const problemsNaming = (nameOf: (id: string) => string) => [
+    ...unknown,
+    ...outside,
+    ...entryProblems(ctx, tree, viewer, judged, { holdings, disabled, nameOf }),
+  ];
+  if (problemsNaming((id) => id).length > 0) {
+    // A refusal names the people it is about: their names are read only then.
+    const names = new Map([
+      ...identities.map((identity) => [identity.id, identity.name ?? identity.email] as const),
+      ...(await namesOf(ctx, userIds.filter((id) => enrolled.has(id)))),
+    ]);
+    throw new RbacApiError(422, ctx.words.saveRefused, problemsNaming((id) => names.get(id) ?? id));
+  }
   const tier: RbacActorTier = {
     role: null,
     isPlatformActor: platformActorOf(actor),
@@ -169,6 +183,12 @@ export async function planNetworkSave(
     isBounded: boundedByCeiling(actor),
   };
   return { ...planOf(tree, judged, holdings, members), tier };
+}
+
+/** The names a refusal shows, by user id: the name, else the e-mail. */
+async function namesOf(ctx: NetworkTeamCtx, userIds: readonly string[]): Promise<Map<string, string>> {
+  const identities = userIds.length > 0 ? await ctx.config.directory.getUsers(userIds) : [];
+  return new Map(identities.map((identity) => [identity.id, identity.name ?? identity.email]));
 }
 
 function planOf(

@@ -109,6 +109,8 @@ interface NetworkHoldings {
   members: ReadonlyMap<string, string>;
   /** `"<userId> <storeId>"` of every disabled membership: the store's own call, never the network's. */
   disabled: ReadonlySet<string>;
+  /** Every user with a membership at a store of the tree, active or not: their user row exists. */
+  enrolled: ReadonlySet<string>;
   /** The live roles owned at the tree's places: what the panel lists and a grant resolves to. */
   roles: ChainRoleRow[];
 }
@@ -172,7 +174,8 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
   const disabled = new Set(
     memberships.filter((row) => !row.active).map((row) => memberKey(row.userId, row.clientId)),
   );
-  return { holdings: [...atStores, ...atOrgs], members, disabled, roles };
+  const enrolled = new Set(memberships.map((row) => row.userId));
+  return { holdings: [...atStores, ...atOrgs], members, disabled, enrolled, roles };
 }
 
 /** The role a name resolves to at a place of the tree: the place's own, else the root's (R2-2). */
