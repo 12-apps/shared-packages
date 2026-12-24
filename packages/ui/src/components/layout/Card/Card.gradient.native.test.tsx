@@ -90,12 +90,13 @@ describe('native gradient Card (FUT-8028)', () => {
       const { hover: _hover, declared, ...rest } = value as { hover?: string; declared?: { to?: object } };
       const { to: _to, ...typed } = { ...rest, ...declared };
       const moved = (['main', 'light'] as const).filter((shade) => inside[key]?.[shade] !== (typed as { main?: string; light?: string })[shade]);
-      const { disabled, ...untouched } = typed as { disabled?: string };
+      const faint = ['disabled', 'hover', 'selected', 'focus', 'disabledBackground'] as const;
+      const untouched = Object.fromEntries(Object.entries(typed).filter(([slot]) => !faint.some((name) => name === slot)));
       if (moved.length === 0 && !['grey', 'text'].includes(key)) expect(inside[key], key).toMatchObject(key === 'action' ? untouched : typed);
-      // The actions' disabled ink follows a stop that moved, at rest or hovered: it shows there as well as the typed one did on the typed stop.
+      // The actions' disabled ink and their washes follow a stop that moved, at rest or hovered: they show there as well as the typed ones did on the typed stop.
       if (key === 'action') for (const [at, ground] of (theme?.grounds ?? []).entries()) {
         const then = theme?.typedOn?.[at] ?? ground;
-        expect(shown(theme?.palette.action.disabled ?? '', ground), `action.disabled on ${ground}`).toBeGreaterThanOrEqual(shown(disabled ?? '', then) - 0.02);
+        for (const slot of faint) expect(shown(theme?.palette.action[slot] ?? '', ground), `action.${slot} on ${ground}`).toBeGreaterThanOrEqual(shown(page.palette.action[slot], then) - 0.02);
       }
       // The page's two inks are calculated on the stops as soon as one of them moved.
       if (key === 'text') for (const shade of ['primary', 'secondary'] as const) {
