@@ -34,10 +34,10 @@ export interface BadgePaint {
   uppercase: boolean;
 }
 
-/** The chip a variant paints, as React Native styles. */
 /** The variants that paint the palette's fill; the others let the page or the paper through. */
 export const ON_FILL = new Set<BadgeVariant>(['default', 'count', 'gradient', 'destructive', 'success', 'warning']);
 
+/** The chip a variant paints, as React Native styles. */
 function variantPaint(
   theme: UiTheme,
   variant: BadgeVariant,
@@ -129,7 +129,6 @@ export function badgeAnchorStyle(position: BadgePosition): ViewStyle {
   };
 }
 
-/** The chip itself: MUI's paper ring, its size, and the variant's paint. */
 /** The ground of what a badge holds on its role's fill; null where it paints a wash or an outline. */
 export function badgeGround(theme: UiTheme, variant: BadgeVariant, color: ColorValue): Ground | null {
   if (!ON_FILL.has(variant)) return null;
@@ -139,6 +138,7 @@ export function badgeGround(theme: UiTheme, variant: BadgeVariant, color: ColorV
   return { fills: [variantPaint(theme, variant, accent).box.backgroundColor as string], typed: [tintOf(own[variant] ?? accent)] };
 }
 
+/** The chip itself: MUI's paper ring, its size, and the variant's paint. */
 export function badgeBoxStyle(theme: UiTheme, a: BadgeBoxArgs): ViewStyle {
   const metrics = BADGE_SIZES[a.size];
   const accent = badgePalette(theme, a.color);

@@ -1,7 +1,7 @@
 /**
  * WHAT A FILLED PART HOLDS, READ ON THE FILL IT PAINTS (FUT-8028), the same for the web and the native build: a
  * Text, a Heading and a Link inside a Button, a Chip, a Badge, a Toggle and an Avatar, on the page, in a Box a
- * role fills and in a gradient Card. A Heading reads the theme as it is handed down, so it is not read in that Card.
+ * role fills and in a gradient Card.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
@@ -82,11 +82,10 @@ export function describeWordsOnAFill(name: string, parts: FilledParts): void {
       const inks: Record<string, string> = { Text: ui.palette.text.primary, 'muted Text': ui.palette.text.secondary, Heading: ui.palette.text.primary, Link: tintOf(ui.palette.primary) };
 
       it.each(SURFACES.flatMap((surface) => FILLED.map(([part, draw]) => [part, surface, draw] as const)))('reads on the fill of %s, %s', (part, surface, draw) => {
-        const pairs = PAIRS.filter(({ held }) => surface !== 'gradient Card' || held !== 'Heading');
-        const drawn = pairs.map(({ role, held, word }) => <React.Fragment key={word}>{draw(role, HELD[held]!(word))}</React.Fragment>);
+        const drawn = PAIRS.map(({ role, held, word }) => <React.Fragment key={word}>{draw(role, HELD[held]!(word))}</React.Fragment>);
         const placed = { page: drawn, 'primary Box': <Box bg="primary">{drawn}</Box>, 'gradient Card': <Card variant="gradient" interactive>{drawn}</Card> }[surface];
         render(<NavigationProvider binding={binding}><Provider theme={ui}>{placed}</Provider></NavigationProvider>);
-        const low = pairs.flatMap(({ role, held, word }) => {
+        const low = PAIRS.flatMap(({ role, held, word }) => {
           const node = screen.getByText(word);
           const paint = paintUnder(node);
           expect(paint.length).toBeGreaterThan(0);

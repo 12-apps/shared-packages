@@ -10,7 +10,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { Text } from './Text';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import { getContrastRatio } from '../../../tokens/color';
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { declaredPair } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { Badge } from '../../data-display/Badge/Badge';
@@ -34,7 +36,11 @@ const pageInk = () => {
 };
 
 // jsdom cascades by document order, not specificity: the Text's own rule is written first, as the browser weighs it.
-beforeAll(() => void pageInk());
+beforeAll(() => {
+  pageInk();
+  const { error, success, warning, primary } = theme.palette;
+  [error, success, warning, primary].forEach(({ main }) => show(<OnPageTheme paper={false} fill={main}><Text>a</Text></OnPageTheme>).unmount());
+});
 
 describe('a Text in a filled Button', () => {
   it.each(['solid', 'gradient'] as const)('%s: takes the button\'s ink, which holds on its fill', (variant) => {
@@ -80,14 +86,21 @@ describe('a Text in the bubble of a Badge', () => {
     },
   );
 
-  it.each(['outline', 'secondary', 'glass'] as const)('%s: keeps the page\'s, inside a filled Button too', (variant) => {
+  it.each(['outline', 'secondary', 'glass'] as const)('%s: keeps the page\'s, and inside a filled Button reads on the fill behind it', (variant) => {
     const page = pageInk();
+    const { unmount } = show(<Badge variant={variant} content={<Text data-testid="text">9</Text>}>a</Badge>);
+    expect(inkOf('text')).toBe(page);
+    unmount();
     show(
-      <Button variant="solid" color="danger">
+      <Button variant="solid" color="danger" data-testid="button">
         <Badge variant={variant} content={<Text data-testid="text">9</Text>}><Text data-testid="anchor">a</Text></Badge>
       </Button>,
     );
-    expect(inkOf('text')).toBe(page);
+    const painted = (node: Element) => getComputedStyle(node).backgroundColor;
+    const behind = painted(screen.getByTestId('button'));
+    const [r = 0, g = 0, b = 0, wash = 1] = decomposeColor(painted(screen.getByTestId('text').closest('.MuiBadge-badge') as Element)).values;
+    const ground = blend(behind, `rgb(${r}, ${g}, ${b})`, wash);
+    expect(exactSeen(inkOf('text'), ground)).toBeGreaterThanOrEqual(4.5);
     expect(inkOf('anchor')).not.toBe(page);
   });
 });
