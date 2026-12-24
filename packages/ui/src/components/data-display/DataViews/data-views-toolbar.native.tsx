@@ -13,6 +13,7 @@ import type { DisplayPanelView } from "./data-views-display-panel.types";
 import { DataViewsExportMenu } from "./data-views-export.native";
 import type { DataViewExport } from "./data-views-export.core";
 import { BulkActions } from "./data-views-grid-helpers.native";
+import type { OverflowSplit } from "./data-views-overflow.native";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state.core";
 import type { InlineLevel } from "../../../platform/inline-level";
@@ -21,7 +22,7 @@ import { ContentToolbar, FilterTrigger } from "../../layout/ContentToolbar/index
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
 
-/** The web's `GridToolbarProps`, without the DOM-only `barRef`. */
+/** The web's `GridToolbarProps`, with the native split's `measureProps` for the DOM-only `barRef`. */
 export interface GridToolbarProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
   selectedRows: T[];
@@ -64,6 +65,13 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
   counterHidden?: boolean;
   /** The band takes the page's ground; the ScrollView pins it (`stickyToolbarProps`). */
   sticky?: boolean;
+  /**
+   * The overflow ladder's measure (`useFilterOverflow`), spread on the controls
+   * row INSIDE the band's padding: `onLayout` reports the border box, and the
+   * web's `barRef` ResizeObserver reads the content box, so both measure the
+   * unpadded row.
+   */
+  measureProps?: OverflowSplit<T>["measureProps"];
 }
 
 /** The result counter (`copy.display.counter`), then the rule dividing the reading of the list from the controls. */
@@ -139,33 +147,35 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
       testID={`${testIdPrefix}-toolbar`}
     >
       <Box bordered="bottom" borderColor="divider" py={1.25} px={2}>
-        <ContentToolbar
-          selectAllLabel={copy.selection.selectAll}
-          selectAllText={copy.selection.selectAllOnPage}
-          clearAllText={copy.filters.clearAll}
-          hasSelection={selectedRows.length > 0}
-          selectedCount={selectedRows.length}
-          selectedCountLabel={copy.selection.selectedCount}
-          selectAll={props.selectAll}
-          clearSelection={props.clearSelection}
-          selectAllTestId={`${testIdPrefix}-select-all`}
-          clearAllTestId={`${testIdPrefix}-clear-all`}
-          selectionExtra={props.selectionExtra}
-          allSelected={props.allOnPageSelected}
-          actions={
-            <BulkActions
-              rowActions={props.rowActions}
-              bulkActions={props.bulkActions}
-              selectedRows={selectedRows}
-              clearSelection={props.clearSelection}
-              testIdPrefix={testIdPrefix}
-            />
-          }
-          leadingControls={props.filterControls}
-          // Selection takes the whole line: no search, filters, Exibir or Exportar once a row is ticked.
-          exclusiveSelection
-          rightControls={<ToolbarRightControls {...props} />}
-        />
+        <Box {...props.measureProps}>
+          <ContentToolbar
+            selectAllLabel={copy.selection.selectAll}
+            selectAllText={copy.selection.selectAllOnPage}
+            clearAllText={copy.filters.clearAll}
+            hasSelection={selectedRows.length > 0}
+            selectedCount={selectedRows.length}
+            selectedCountLabel={copy.selection.selectedCount}
+            selectAll={props.selectAll}
+            clearSelection={props.clearSelection}
+            selectAllTestId={`${testIdPrefix}-select-all`}
+            clearAllTestId={`${testIdPrefix}-clear-all`}
+            selectionExtra={props.selectionExtra}
+            allSelected={props.allOnPageSelected}
+            actions={
+              <BulkActions
+                rowActions={props.rowActions}
+                bulkActions={props.bulkActions}
+                selectedRows={selectedRows}
+                clearSelection={props.clearSelection}
+                testIdPrefix={testIdPrefix}
+              />
+            }
+            leadingControls={props.filterControls}
+            // Selection takes the whole line: no search, filters, Exibir or Exportar once a row is ticked.
+            exclusiveSelection
+            rightControls={<ToolbarRightControls {...props} />}
+          />
+        </Box>
       </Box>
     </Box>
   );

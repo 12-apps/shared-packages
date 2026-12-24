@@ -1,5 +1,3 @@
-import { View } from "react-native";
-
 import { TableFilter } from "../../layout/TableFilter/index.native";
 import { Stack } from "../../layout/Stack/index.native";
 
@@ -153,36 +151,35 @@ function ShellToolbarBand<T extends Record<string, unknown>>({
   const { c, testIdPrefix, inlineFilters = false } = props;
   const { inlineVisible, filterProps, split, onControlOpenChange } = filters;
   return (
-    // The overflow ladder measures this band, as the web measures its bar through `barRef`.
-    <View {...split.measureProps}>
-      <ShellToolbar
-        c={c}
-        rows={props.rows}
-        sortKinds={props.sortKinds}
-        displayView={props.displayView}
-        exportConfig={props.exportConfig}
-        filterControls={
-          inlineVisible ? (
-            <InlineFilterControls
-              {...filterProps}
-              split={split}
-              activeFilterCount={c.activeFilterCount}
-              onControlOpenChange={onControlOpenChange}
-            />
-          ) : undefined
-        }
-        testIdPrefix={testIdPrefix}
-        rowActions={props.rowActions}
-        bulkActions={props.bulkActions}
-        selectionExtra={resolveSelectionExtra(props)}
-        allOnPageSelected={allOnPageSelected(c, props.getRowId)}
-        toolbarRightSlot={props.toolbarRightSlot}
-        compactControls={inlineFilters && split.compactControls}
-        counterHidden={filters.counterHidden}
-        showInline={inlineFilters}
-        sticky={props.stickyToolbar === true}
-      />
-    </View>
+    // The ladder measures the band's controls row, as the web measures its bar through `barRef`.
+    <ShellToolbar
+      measureProps={split.measureProps}
+      c={c}
+      rows={props.rows}
+      sortKinds={props.sortKinds}
+      displayView={props.displayView}
+      exportConfig={props.exportConfig}
+      filterControls={
+        inlineVisible ? (
+          <InlineFilterControls
+            {...filterProps}
+            split={split}
+            activeFilterCount={c.activeFilterCount}
+            onControlOpenChange={onControlOpenChange}
+          />
+        ) : undefined
+      }
+      testIdPrefix={testIdPrefix}
+      rowActions={props.rowActions}
+      bulkActions={props.bulkActions}
+      selectionExtra={resolveSelectionExtra(props)}
+      allOnPageSelected={allOnPageSelected(c, props.getRowId)}
+      toolbarRightSlot={props.toolbarRightSlot}
+      compactControls={inlineFilters && split.compactControls}
+      counterHidden={filters.counterHidden}
+      showInline={inlineFilters}
+      sticky={props.stickyToolbar === true}
+    />
   );
 }
 
