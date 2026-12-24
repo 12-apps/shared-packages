@@ -1,6 +1,3 @@
-import DarkModeIcon from '@mui/icons-material/DarkMode';
-import HomeIcon from '@mui/icons-material/Home';
-import NotificationsIcon from '@mui/icons-material/Notifications';
 import Avatar from '@mui/material/Avatar/index.js';
 import Box from '@mui/material/Box/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
@@ -11,6 +8,10 @@ import React from 'react';
 import { Menubar } from './Menubar';
 import type { MenubarItem } from './Menubar.types';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
+import { Icon } from '../../../icons/Icon';
+import DarkModeIcon from '../../../icons/glyphs/DarkMode';
+import HomeIcon from '../../../icons/glyphs/Home';
+import NotificationsIcon from '../../../icons/glyphs/Notifications';
 
 const meta: Meta<typeof Menubar> = {
   args: { ariaLabel: 'Navegação principal' },
@@ -53,7 +54,7 @@ const sampleMenuItems: MenubarItem[] = [
 
 const Logo = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <HomeIcon />
+    <Icon glyph={HomeIcon} />
     <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
       AppName
     </Typography>
@@ -63,10 +64,10 @@ const Logo = () => (
 const EndContent = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
     <IconButton color="inherit" size="small">
-      <NotificationsIcon />
+      <Icon glyph={NotificationsIcon} />
     </IconButton>
     <IconButton color="inherit" size="small">
-      <DarkModeIcon />
+      <Icon glyph={DarkModeIcon} />
     </IconButton>
     <Avatar sx={{ width: 32, height: 32 }}>U</Avatar>
   </Box>
@@ -285,7 +286,7 @@ export const CustomContent: Story = {
       {
         id: 'dashboard',
         label: 'Dashboard',
-        icon: <HomeIcon fontSize="small" />,
+        icon: <Icon glyph={HomeIcon} size="sm" />,
         action: () => {},
       },
     ];

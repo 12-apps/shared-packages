@@ -1,7 +1,3 @@
-import DarkModeIcon from '@mui/icons-material/DarkMode';
-import HomeIcon from '@mui/icons-material/Home';
-import NotificationsIcon from '@mui/icons-material/Notifications';
-import SettingsIcon from '@mui/icons-material/Settings';
 import Avatar from '@mui/material/Avatar/index.js';
 import Box from '@mui/material/Box/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
@@ -12,6 +8,11 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Menubar } from './Menubar';
 import type { MenubarItem } from './Menubar.types';
+import { Icon } from '../../../icons/Icon';
+import DarkModeIcon from '../../../icons/glyphs/DarkMode';
+import HomeIcon from '../../../icons/glyphs/Home';
+import NotificationsIcon from '../../../icons/glyphs/Notifications';
+import SettingsIcon from '../../../icons/glyphs/Settings';
 
 const meta: Meta<typeof Menubar> = {
   args: { ariaLabel: 'Navegação principal' },
@@ -50,7 +51,7 @@ const basicMenuItems: MenubarItem[] = [
 
 const Logo = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <HomeIcon />
+    <Icon glyph={HomeIcon} />
     <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
       TestApp
     </Typography>
@@ -60,10 +61,10 @@ const Logo = () => (
 const EndContent = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
     <IconButton color="inherit" size="small" data-testid="notifications-btn">
-      <NotificationsIcon />
+      <Icon glyph={NotificationsIcon} />
     </IconButton>
     <IconButton color="inherit" size="small" data-testid="darkmode-btn">
-      <DarkModeIcon />
+      <Icon glyph={DarkModeIcon} />
     </IconButton>
     <Avatar sx={{ width: 32, height: 32 }} data-testid="avatar">
       U
@@ -125,7 +126,7 @@ export const FormInteraction: Story = {
       {
         id: 'settings',
         label: 'Settings',
-        icon: <SettingsIcon fontSize="small" />,
+        icon: <Icon glyph={SettingsIcon} size="sm" />,
         children: [
           { id: 'profile', label: 'Profile Settings', action: fn() },
           { id: 'preferences', label: 'Preferences', action: fn() },
