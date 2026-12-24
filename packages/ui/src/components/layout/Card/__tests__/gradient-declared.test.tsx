@@ -106,8 +106,8 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
   it.each(Object.entries(THEMES))('%s: what the web Card holds is calculated on its stops', (_name, options) => {
     const ui = createUiTheme(options);
     const { text, nonText } = ui.contrast;
-    let inside: Theme | undefined;
-    const Probe = () => { inside = useTheme(); return null; };
+    const seen: { theme?: Theme } = {};
+    const Probe = () => { seen.theme = useTheme(); return null; };
     render(
       <ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>
         <Card variant="gradient" interactive>
@@ -118,7 +118,7 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
         </Card>
       </ThemeProvider>,
     );
-    const grounds = inside?.grounds ?? [];
+    const { grounds = [] } = seen.theme ?? {};
     expect(grounds.length).toBeGreaterThan(1);
     for (const id of ['neutral', 'primary']) {
       const button = screen.getByTestId(id);
@@ -303,8 +303,8 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
 
   it('gives a plain Card and a dialog inside it the theme of the page', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme()));
-    const seen: Record<string, readonly string[] | undefined> = {};
-    const Probe = ({ at }: { at: string }) => { seen[at] = useTheme().grounds; return null; };
+    const handed = new Map<string, readonly string[] | undefined>();
+    const Probe = ({ at }: { at: string }) => { handed.set(at, useTheme().grounds); return null; };
     render(
       <ThemeProvider theme={theme}>
         <Card variant="gradient">
@@ -318,9 +318,9 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
         </Card>
       </ThemeProvider>,
     );
-    expect(seen.gradient?.length).toBeGreaterThan(0);
-    expect(seen.again).toEqual(seen.gradient);
-    expect(seen.clear).toEqual(seen.gradient);
-    for (const at of ['card', 'modal', 'paper', 'panel', 'row']) expect(seen[at], at).toBeUndefined();
+    expect(handed.get('gradient')?.length).toBeGreaterThan(0);
+    expect(handed.get('again')).toEqual(handed.get('gradient'));
+    expect(handed.get('clear')).toEqual(handed.get('gradient'));
+    for (const at of ['card', 'modal', 'paper', 'panel', 'row']) expect(handed.get(at), at).toBeUndefined();
   });
 });

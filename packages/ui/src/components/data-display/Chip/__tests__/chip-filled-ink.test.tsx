@@ -94,9 +94,9 @@ describe('an Avatar inside a chip', () => {
         <Card variant="gradient"><Chip label="Etiqueta" color="primary" avatarSrc="x.png" /></Card>
       </ThemeProvider>,
     );
-    const chip = screen.getByTestId('chip');
-    const { color, backgroundColor } = getComputedStyle(chip.querySelector('.MuiChip-avatar') as Element);
-    expect(getContrastRatio(backgroundColor, getComputedStyle(chip).backgroundColor)).toBeGreaterThanOrEqual(3);
+    const tag = screen.getByTestId('chip');
+    const { color, backgroundColor } = getComputedStyle(tag.querySelector('.MuiChip-avatar') as Element);
+    expect(getContrastRatio(backgroundColor, getComputedStyle(tag).backgroundColor)).toBeGreaterThanOrEqual(3);
     expect(getContrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -282,8 +282,7 @@ describe('a component that fills an MUI `Fab` itself', () => {
 
 describe("on a gradient Card, MUI's own solids are calculated on its stops", () => {
   const page = createTheme(muiThemeOptionsFrom(createUiTheme({})));
-  const stops = ['#6366f1', '#8b5cf6'];
-  const card = themeOnGrounds(page, stops);
+  const card = themeOnGrounds(page, ['#6366f1', '#8b5cf6']);
   const { main, hover, contrastText } = solidRole(onGrounds(card), onGrounds(card).palette.info);
 
   it.each([
@@ -297,7 +296,9 @@ describe("on a gradient Card, MUI's own solids are calculated on its stops", () 
   });
 
   it('and stand on them better than the page\'s hover does', () => {
-    const least = (fill: string) => Math.min(...stops.map((stop) => exactSeen(fill, stop)));
+    const { grounds = [] } = card;
+    expect(grounds).toHaveLength(2);
+    const least = (fill: string) => Math.min(...grounds.map((stop) => exactSeen(fill, stop)));
     expect(least(hover)).toBeGreaterThan(least(solidRole(page, page.palette.info).hover));
   });
 });

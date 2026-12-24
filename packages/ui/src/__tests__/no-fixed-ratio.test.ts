@@ -61,7 +61,8 @@ const fixedRatios = (file: string, code: string): string[] => {
   return found;
 };
 
-const sources = ['src', '.storybook'].flatMap((folder) =>
+/* eslint-disable test-flakiness/no-unmocked-fs -- the package's own sources are what this reads */
+const sourceFiles = () => ['src', '.storybook'].flatMap((folder) =>
   readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
     .map((name) => relative(ROOT, join(ROOT, folder, name)))
     .filter((name) => /\.tsx?$/.test(name) && !/__tests__|\.test\.|\.d\.ts$/.test(name)),
@@ -69,15 +70,17 @@ const sources = ['src', '.storybook'].flatMap((folder) =>
 
 describe('no contrast ratio is written outside the default theme', () => {
   it('reads every source file of the package, web, native and Storybook', () => {
-    expect(sources).toContain(DEFINITION);
-    expect(sources).toContain('.storybook/step-contrast.ts');
-    expect(sources.some((name) => name.endsWith('.native.tsx'))).toBe(true);
+    const files = sourceFiles();
+    expect(files).toContain(DEFINITION);
+    expect(files).toContain('.storybook/step-contrast.ts');
+    expect(files.some((name) => name.endsWith('.native.tsx'))).toBe(true);
 
-    const found = sources
+    const found = files
       .filter((name) => name !== DEFINITION)
       .flatMap((name) => fixedRatios(name, readFileSync(join(ROOT, name), 'utf8')));
     expect(found).toEqual([]);
   });
+  /* eslint-enable test-flakiness/no-unmocked-fs */
 
   it.each([
     ['a comparison', 'const ok = getContrastRatio(ink, fill) >= 4.5;'],
