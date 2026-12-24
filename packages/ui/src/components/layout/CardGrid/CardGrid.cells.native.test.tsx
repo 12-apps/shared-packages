@@ -1,18 +1,47 @@
 /** The cell each card gets. jsdom lays nothing out, so the grid keeps the columns it has before it is measured: `cardWidth`. */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Platform, Text, TextInput, View } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CardGridVariant } from './CardGrid.base';
 import { CardGrid } from './CardGrid.native';
 import { PT_BR_SETTING_CARD_COPY as COPY, PT_BR_SETTING_SWITCH_COPY as SWITCH_COPY } from '../../../pt-BR';
+import { Card } from '../Card/Card.native';
 import { SettingCard } from '../SettingCard/SettingCard.native';
 import { SettingGrid } from '../SettingCard/SettingGrid.native';
 import { SettingGroup } from '../SettingCard/SettingGroup.native';
 import { SettingToggle } from '../SettingCard/SettingToggle.native';
 
-afterEach(() => vi.restoreAllMocks());
+let laidOut: Set<() => void>;
+class Observer {
+  constructor(private readonly told: (entries: unknown[]) => void) {}
+  private readonly seen = new Set<Element>();
+  private readonly run = (): void => this.told([...this.seen].map((target) => ({ target })));
+  observe(target: Element): void {
+    this.seen.add(target);
+    laidOut.add(this.run);
+  }
+  unobserve(target: Element): void {
+    this.seen.delete(target);
+  }
+  disconnect(): void {
+    laidOut.delete(this.run);
+  }
+}
+beforeEach(() => {
+  laidOut = new Set();
+  vi.stubGlobal('ResizeObserver', Observer);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+/** The width every box says it has, and the grid told of it. */
+const layOut = (width: number): void => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(width);
+  act(() => laidOut.forEach((run) => run()));
+};
 
 const flip = { checked: true, onChange: vi.fn(), copy: SWITCH_COPY };
 const card = (testID: string, children: React.ReactNode = null) => (
@@ -49,7 +78,7 @@ describe('a component that draws several cards', () => {
     expect(widths('inner', 'held')).toEqual(['', '']);
   });
 
-  it('leaves an open card in its own column, as the web does, and keeps its draft as the cards change', async () => {
+  it('gives an open card the row, as the web does, and keeps its draft as the cards change', async () => {
     const pair = (more: boolean) => (
       <CardGrid cardWidth={130} gridTestId="cards">
         <Pair more={more} />
@@ -58,11 +87,11 @@ describe('a component that draws several cards', () => {
     const Pair = ({ more }: { more: boolean }) => <>{card('a', <TextInput testID="draft" />)}{more ? card('b') : null}</>;
     const { rerender } = render(pair(true));
     await press('a-edit');
-    expect(widths('a', 'b')).toEqual(['130px', '130px']);
+    expect(widths('a', 'b')).toEqual(['100%', '130px']);
     fireEvent.change(id('draft'), { target: { value: '45' } });
     rerender(pair(false));
     expect(widths('a')).toEqual(['']);
-    expect(cells()[0]).toHaveStyle({ width: '130px' });
+    expect(cells()[0]).toHaveStyle({ width: '100%' });
     expect(id('draft')).toHaveValue('45');
   });
 
@@ -84,14 +113,74 @@ describe('a component that draws several cards', () => {
 });
 
 describe('a card on its own', () => {
-  it('sits in its cell without filling it', async () => {
-    draw([card('a'), card('b')]);
+  // Two 130 columns in 358: `fixed` leaves 20.5 at each side of the row, `fluid` nothing.
+  it.each([['fixed', '130px', '317px'], ['fluid', '171px', '358px']] as const)(
+    'takes the row from the first column to the last while it is open (%s)',
+    async (variant, column, row) => {
+      draw([card('a'), card('b'), <Family key="f" />], variant);
+      await press('a-edit');
+      expect(widths('card')).toEqual(['130px']);
+      layOut(358);
+      await waitFor(() => expect(cells()[0]).toHaveStyle({ width: row }));
+      expect(cells()[1]).toHaveStyle({ width: column });
+      await press('card-edit');
+      expect(widths('card', 'toggle')).toEqual([row, column]);
+      await press('a-cancel');
+      expect(cells()[0]).toHaveStyle({ width: column });
+    },
+  );
+
+  it('keeps the only column of a box narrower than a card while it is open', async () => {
+    draw([card('a')]);
     await press('a-edit');
-    expect(cells().map(({ style }) => style.width)).toEqual(['130px', '130px']);
-    expect(id('a')).not.toHaveStyle({ flexGrow: 1 });
+    layOut(100);
+    await waitFor(() => expect(cells()[0]).toHaveStyle({ width: '130px' }));
   });
 
-  it('still gives the row of a SettingGrid around the card grid to an open one', async () => {
+  it.each([
+    ['a Card', <Card key="c">{card('a')}</Card>],
+    ['a SettingGrid', <SettingGrid key="s">{card('a')}</SettingGrid>],
+    ['a CardGrid', <CardGrid key="g" cardWidth={90}>{card('a')}</CardGrid>],
+  ])('leaves the column of %s that holds an open one, as the web does', async (_name, holder) => {
+    draw([holder, <React.Fragment key="more"><Card testID="other">b</Card></React.Fragment>]);
+    await press('a-edit');
+    expect(cells().map(({ style }) => style.width)).toEqual(['130px', '130px']);
+  });
+
+  it('leaves the column of a Card that holds an open one among several', async () => {
+    const Two = () => <><Card testID="one">{card('a')}</Card><Card testID="two">b</Card></>;
+    draw(<Two />);
+    await press('a-edit');
+    expect(widths('one', 'two')).toEqual(['130px', '130px']);
+  });
+
+  it('keeps its column in the scroll row while it is open', async () => {
+    draw([card('a'), card('b')], 'scroll');
+    await press('a-edit');
+    expect(cells().map((each) => (each.firstElementChild as HTMLElement).style.width)).toEqual(['130px', '130px']);
+  });
+
+  it.each(['fixed', 'fluid', 'scroll'] as const)('is as tall as its row, as each of the settings pieces is, and a plain Card is not (%s)', (variant) => {
+    draw([
+      card('card'),
+      <SettingToggle key="toggle" title="toggle" {...flip} testID="toggle" />,
+      <SettingGroup key="group" title="group" {...flip} inactiveHint="Ative" testID="group">{null}</SettingGroup>,
+      <Card key="plain" testID="plain">plain</Card>,
+    ], variant);
+    for (const piece of ['card', 'toggle', 'group']) expect(id(piece)).toHaveStyle({ flexGrow: 1 });
+    expect(id('plain')).not.toHaveStyle({ flexGrow: 1 });
+  });
+
+  it("fills the box a browser's scroll row puts around its cell, and a device, which has none, grows no cell", () => {
+    draw(card('a'), 'scroll');
+    expect(cells()[0]!.firstElementChild).toHaveStyle({ flexGrow: 1 });
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    render(<CardGrid cardWidth={130} variant="scroll">{card('b')}</CardGrid>);
+    expect(id('b').parentElement).toHaveStyle({ width: '130px' });
+    expect(id('b').parentElement).not.toHaveStyle({ flexGrow: 1 });
+  });
+
+  it('takes the row of its own grid and that of a SettingGrid around it while it is open', async () => {
     render(
       <SettingGrid testID="s">
         <CardGrid cardWidth={130} gridTestId="cards"><Family /></CardGrid>
@@ -99,11 +188,12 @@ describe('a card on its own', () => {
       </SettingGrid>,
     );
     const outer = id('s-grid').firstElementChild as HTMLElement;
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(1000);
-    act(() => window.dispatchEvent(new Event('resize')));
+    layOut(1000);
     await press('card-edit');
-    expect(outer.style.width).toBe('100%');
-    expect(widths('card')).toEqual(['130px']);
+    await waitFor(() => expect(outer.style.width).toBe('100%'));
+    // Six 130 columns in 1000, 140 left over: 23.33 a column, half of it at each side.
+    expect(parseFloat(id('card').style.width)).toBeCloseTo(1000 - 140 / 6, 3);
+    expect(widths('toggle')).toEqual(['130px']);
   });
 
   it.each(['fixed', 'fluid'] as const)('fills the row of a card grid in a SettingGrid, by each of the settings pieces (%s)', (variant) => {
