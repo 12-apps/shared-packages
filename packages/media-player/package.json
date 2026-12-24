@@ -33,8 +33,8 @@
     }
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/eslint-config": "^1.22.0",
+    "@12-apps/typescript-config": "^1.21.0",
     "@testing-library/react": "^16.1.0",
     "@types/node": "^22.10.6",
     "@types/react": "19.2.2",
