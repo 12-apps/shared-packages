@@ -1,13 +1,20 @@
 import type { TimelineBaseProps, TimelineItem } from './Timeline.base';
+import { TIMELINE_METRICS as M } from './Timeline.metrics';
 
 /** WHAT A TIMELINE SHOWS, decided once for both renderers. */
 
 export type TimelineVariant = NonNullable<TimelineBaseProps['variant']>;
 export type TimelineOrientation = NonNullable<TimelineBaseProps['orientation']>;
 
-/** Only a description earns an entry its toggle; `compact` prints it outright. */
-export const hasToggle = (item: TimelineItem, variant: TimelineVariant): boolean =>
-  Boolean(item.description) && variant !== 'compact';
+/** What an entry holds behind its card earns it a toggle. `compact` hides nothing it could open, and `detailed` hides nothing. */
+export function hasToggle(item: TimelineItem, variant: TimelineVariant): boolean {
+  if (variant === 'compact') return false;
+  if (item.description) return true;
+  return variant !== 'detailed' && (Boolean(item.action) || metadataLines(item).length > 0);
+}
+
+/** How long an entry waits before it slides in. */
+export const entranceDelayMs = (index: number): number => Math.min(index * M.slide.staggerMs, M.slide.maxDelayMs);
 
 export const areDetailsOpen = (isExpanded: boolean, variant: TimelineVariant): boolean =>
   isExpanded || variant === 'detailed';
