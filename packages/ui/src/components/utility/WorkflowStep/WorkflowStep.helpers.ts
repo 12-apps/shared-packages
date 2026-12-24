@@ -82,6 +82,13 @@ function pendingColors(theme: Theme, variant: WorkflowStepProps['variant']) {
 }
 
 /**
+ * Whether the circle lies on a grey or a paper of the page's rather than on the role: what it
+ * writes and rims reads there, whatever filled surface the workflow stands on (FUT-8028).
+ */
+export const paintsOwnGround = ({ isActive, isCompleted, isError, variant }: StepState): boolean =>
+  variant === 'outlined' || !(isError || isCompleted || (isActive && variant === 'filled'));
+
+/**
  * An indicator is one of four things, in priority order: failed, done, the step
  * you are on, or still ahead. Only the active one respects `variant` — an active
  * outlined step stays hollow with a coloured rim.

@@ -2,6 +2,7 @@ import { ThemeContext } from '@emotion/react';
 import { ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
+import { alertOnPage } from './alert-on-page';
 import type {} from '../tokens/contrast';
 import { pageAround } from '../tokens/page-around';
 import { onGrounds } from '../tokens/palette-role';
@@ -31,7 +32,7 @@ export const usePageTheme = (): Theme => {
 };
 
 /** {@link groundTheme}, with the paper of every MUI part inside a page again. */
-export const themeOnFill = (theme: Theme, ground: Ground): Theme => ({ ...groundTheme(theme, ground), components: withPagePaper((pageAround(theme) ?? theme).components) });
+export const themeOnFill = (theme: Theme, ground: Ground): Theme => withPagePapers(pageAround(theme) ?? theme, groundTheme(theme, ground));
 
 /**
  * What leaves a filled surface, or lies on a paper of its own inside it, is drawn on the page again:
@@ -82,14 +83,13 @@ const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement
   );
 });
 
-/** The defaults of `components`, with {@link PagePaper} as the root of every MUI `Paper`. */
-const withPagePaper = (components: Theme['components']): Theme['components'] => ({
-  ...components,
-  MuiPaper: { ...components?.MuiPaper, defaultProps: { ...components?.MuiPaper?.defaultProps, component: PagePaper } },
-});
+/** `surface` on `page`, with {@link PagePaper} as the root of every MUI `Paper` and every `Alert` drawn on the page. */
+const withPagePapers = (page: Theme, surface: Theme): Theme => {
+  const { components } = page;
+  const MuiPaper = { ...components?.MuiPaper, defaultProps: { ...components?.MuiPaper?.defaultProps, component: PagePaper } };
+  return { ...surface, components: { ...components, MuiPaper, MuiAlert: alertOnPage(page, surface) } };
+};
 
 /** `page` with `grounds` behind what is drawn. Only {@link useHeldTheme} calculates on them ({@link surfaceTheme}). */
-export const themeOnGrounds = (page: Theme, grounds: readonly string[], typedOn: readonly string[] = grounds): Theme => ({
-  ...surfaceTheme(page, grounds, typedOn),
-  components: withPagePaper(page.components),
-});
+export const themeOnGrounds = (page: Theme, grounds: readonly string[], typedOn: readonly string[] = grounds): Theme =>
+  withPagePapers(page, surfaceTheme(page, grounds, typedOn));

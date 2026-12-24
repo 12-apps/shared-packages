@@ -23,6 +23,8 @@ export interface GroundParts {
   CarouselArrows: Any;
   Blockquote: Any;
   Breadcrumbs: Any;
+  /** The web build's alone: no native build draws one. */
+  WorkflowStep?: Any;
 }
 
 const binding: React.ComponentProps<typeof NavigationProvider>['binding'] = { useHref: (to) => to, useLocation: () => ({ pathname: '/', search: '', hash: '' }), useNavigate: () => () => undefined, useParams: () => ({}) };
@@ -57,27 +59,43 @@ const seenUnder = (node: Element | null, page: string): string[] => {
 };
 
 const COPY = { previous: 'a', next: 'b', previousSlide: 'a', nextSlide: 'b', goToSlide: () => 'c', slide: () => 'd', showMore: 'e', moreItems: 'f' };
+const STEPS = ['um', 'dois', 'tres'].map((title) => ({ title, status: 'pending' }));
 const CRUMBS = [{ label: 'inicio', href: '/a' }, { label: 'lojas', href: '/b' }, { label: 'atual' }];
 
 /** Where a mark is, the ink the host typed for it, and whether it is a word or a glyph. */
 type Mark = [name: string, find: (root: HTMLElement) => Element | null, typed: (ui: UiTheme, role: Role) => string, kind: 'text' | 'nonText'];
+type Row = [part: string, draw: (color: Role) => React.ReactElement, marks: Mark[]];
 const svg = (inside: string) => (root: HTMLElement): Element | null => root.querySelector(`${inside} svg`.trim());
 const word = (label: string) => (root: HTMLElement): Element | null => Array.from(root.querySelectorAll('*')).filter((node) => node.textContent === label || node.textContent === `— ${label}`).at(-1) ?? null;
 const accent = (ui: UiTheme, role: Role): string => tintOf(ui.palette[role]);
 const primary = (ui: UiTheme): string => ui.palette.text.primary;
 const muted = (ui: UiTheme): string => ui.palette.text.secondary;
+/** The circle of the step a flow is on: the number is its word, its rim its mark. */
+const step = (at: number) => (root: HTMLElement): Element | null => root.querySelectorAll('[aria-label^="Step "]')[at] ?? null;
 const ARROW = '[data-testid="carousel-next-button"]';
 
+/** A flow on its second step: `outlined` writes every number in the page's ink, the others the current one in the role. */
+const stepRows = (Flow: Any): Row[] =>
+  (['default', 'minimal', 'outlined'] as const).map((variant) => [
+    `a workflow, ${variant}`,
+    (color) => <Flow steps={STEPS} currentStep={1} color={color} variant={variant} interactive />,
+    [
+      ['current step', step(1), variant === 'outlined' ? primary : accent, 'text'],
+      ...(variant === 'outlined' ? ([['step ahead', step(2), primary, 'text']] as Mark[]) : []),
+    ],
+  ]);
+
 export function describeOwnGroundMarks(name: string, parts: GroundParts): void {
-  const { Provider, Box, Card, Text, Carousel, CarouselArrows, Blockquote, Breadcrumbs } = parts;
+  const { Provider, Box, Card, Text, Carousel, CarouselArrows, Blockquote, Breadcrumbs, WorkflowStep } = parts;
   const items = ['1', '2'].map((id) => ({ id, content: <><Text>{`texto ${id}`}</Text><Text color="secondary">{`apoio ${id}`}</Text></> }));
 
-  const DRAWN: [string, (color: Role) => React.ReactElement, Mark[]][] = [
+  const DRAWN: Row[] = [
     ['a Carousel', (color) => <Carousel copy={COPY} items={items} color={color} />, [['arrow', svg(ARROW), accent, 'nonText']]],
     ['a glass Carousel', (color) => <Carousel copy={COPY} items={items} color={color} variant="glass" />, [['arrow', svg(ARROW), accent, 'nonText'], ['words', word('texto 1'), primary, 'text'], ['muted words', word('apoio 1'), muted, 'text']]],
     ['arrows on a surface', (color) => <CarouselArrows copy={COPY} color={color} variant="surface" onPrev={() => undefined} onNext={() => undefined} />, [['arrow', svg(ARROW), primary, 'nonText']]],
     ['a citation', (color) => <Blockquote variant="citation" color={color} author="autora" source="fonte">palavra</Blockquote>, [['mark', svg(''), accent, 'nonText'], ['words', word('palavra'), primary, 'text'], ['author', word('autora'), primary, 'text'], ['source', word('fonte'), muted, 'text']]],
     ['a glass breadcrumb bar', (color) => <Breadcrumbs variant="glass" separatorType="arrow" copy={COPY} color={color} items={CRUMBS} />, [['separator', svg('[data-testid="breadcrumbs"]'), (ui, role) => (name === 'native' ? accent(ui, role) : muted(ui)), 'nonText'], ['crumb', word('lojas'), muted, 'text'], ['current', word('atual'), (ui) => accent(ui, 'primary'), 'text']]],
+    ...(WorkflowStep ? stepRows(WorkflowStep) : []),
   ];
 
   describe(`marks on a ground a part paints (${name})`, () => {

@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Box } from '../../components/layout/Box/Box';
 import { Card } from '../../components/layout/Card/Card';
 import MuiAlert from '@mui/material/Alert/index.js';
-import { createTheme, ThemeProvider } from '../../mui/styles';
+import { createTheme, type Theme, ThemeProvider, useTheme } from '../../mui/styles';
+import { exactSeen } from '../../tokens/__tests__/measure';
+import { surfaceAround } from '../../tokens/page-around';
 import { createUiTheme, type UiThemeOptions } from '../../tokens/theme';
 import { muiThemeOptionsFrom } from '../mui-bridge';
 
@@ -39,5 +41,23 @@ describe.each(THEMES)('a raw MUI Alert, %s', (_name, options) => {
   ])('paints in %s as on the page', (_where, hold) => {
     render(<ThemeProvider theme={theme}>{alerts('page')}{hold(alerts('held'))}</ThemeProvider>);
     for (const { severity, variant } of KINDS) expect(paint(`held ${severity} ${variant}`), `${severity} ${variant}`).toEqual(paint(`page ${severity} ${variant}`));
+  });
+
+  it('paints a paper of its own in a clickable gradient Card as on the page, and an outlined one reads there no worse than on the stops as typed', () => {
+    const within: { theme?: Theme } = {};
+    const Read = (): null => {
+      within.theme = useTheme();
+      return null;
+    };
+    render(<ThemeProvider theme={theme}>{alerts('page')}<Card variant="gradient" interactive><Read />{alerts('held')}</Card></ThemeProvider>);
+    const { grounds, typedOn } = surfaceAround(within.theme!)!;
+    for (const { severity, variant } of KINDS) {
+      const [held, page] = [paint(`held ${severity} ${variant}`), paint(`page ${severity} ${variant}`)];
+      if (variant !== 'outlined') expect(held, `${severity} ${variant}`).toEqual(page);
+      else for (const [part, asked] of [['color', 4.5], ['borderTopColor', 3], ['icon', 3]] as const) {
+        const least = grounds.map((ground, i) => exactSeen(held[part]!, ground) - Math.min(asked, exactSeen(page[part]!, typedOn[i]!)));
+        expect(Math.min(...least), `${severity} ${part} ${page[part]} -> ${held[part]}`).toBeGreaterThan(-0.02);
+      }
+    }
   });
 });
