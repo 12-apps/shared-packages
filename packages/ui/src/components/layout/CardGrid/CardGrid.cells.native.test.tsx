@@ -103,6 +103,15 @@ describe('a component that draws several cards', () => {
     expect(widths('a', 'b', 'c', 'd')).toEqual(['', '', '', '']);
   });
 
+  it('keeps the row for an open card when one that a Card holds closes', async () => {
+    const Mixed = () => <>{card('a')}<Card>{card('b')}</Card><Text>Nota</Text></>;
+    draw(<Mixed />);
+    for (const button of ['a-edit', 'b-edit', 'b-cancel']) await press(button);
+    expect(cells()[0]).toHaveStyle({ width: '100%' });
+    await press('a-cancel');
+    expect(cells()[0]).toHaveStyle({ width: '130px' });
+  });
+
   it('keeps one cell for it in the scroll row, as the web does', () => {
     draw(<Family />, 'scroll');
     expect(cells()).toHaveLength(1);
