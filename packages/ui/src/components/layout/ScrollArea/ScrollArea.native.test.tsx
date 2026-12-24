@@ -682,6 +682,50 @@ describe('ScrollArea (native) back to the top', () => {
     expect(scrollTo.mock.contexts[0]).toBe(viewport());
   });
 
+  describe('used from a keyboard', () => {
+    /** The browser's verdict on a focus: jsdom matches no `:focus-visible`. */
+    const goBack = async (how: 'key' | 'mouse', props: Partial<ScrollAreaProps> = {}): Promise<ReturnType<typeof vi.spyOn>> => {
+      motion(true);
+      render(<Area {...withButton} {...props} />);
+      await settle();
+      scroll(viewport(), { top: 200 });
+      vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
+      act(() => (topButton() as HTMLElement).focus());
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      fireEvent.click(topButton() as HTMLElement);
+      return focus;
+    };
+
+    it.each(['vertical', 'both'] as const)('leaves the focus on the region, ring and all, once the button is gone, %s', async (orientation) => {
+      const focus = await goBack('key', { orientation });
+      expect(viewport()).toHaveFocus();
+      expect(ring()).not.toBeNull();
+      // Without this the browser would move the page to the area, in the middle of the way back.
+      expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      scroll(viewport(), { top: 0 });
+      await waitFor(() => expect(topButton()).toBeNull());
+      expect(viewport()).toHaveFocus();
+    });
+
+    it('takes no focus for a mouse', async () => {
+      const focus = await goBack('mouse');
+      expect(scrollTo).toHaveBeenCalled();
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it.each(['ios', 'android'] as const)('asks %s for no focus, whose scroller takes no such command', (os) => {
+      onPlatform(os, () => {
+        render(<Area {...withButton} />);
+        scroll(viewport(), { top: 200 });
+        focusByKeyboard(topButton() as HTMLElement);
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        fireEvent.click(topButton() as HTMLElement);
+        expect(scrollTo).toHaveBeenCalled();
+        expect(focus).not.toHaveBeenCalled();
+      });
+    });
+  });
+
   it('hands the caller the same scroller', () => {
     const scrollRef = React.createRef<ScrollView>();
     render(<Area orientation="both" scrollRef={scrollRef} />);
