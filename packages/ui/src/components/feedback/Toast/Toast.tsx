@@ -125,8 +125,8 @@ const buildToastStyles = (theme: Theme, variant: NonNullable<ToastProps['variant
   return baseStyles;
 };
 
-/** MUI's `Paper` puts what it holds on the page again; the glass keeps the theme around it. */
-const SEE_THROUGH = { component: 'div' } as const;
+/** MUI's `Alert` and its `Paper` are drawn on the page again; the glass keeps the `theme` around it. */
+const drawnOn = (theme: Theme, glass: boolean) => (glass ? ({ component: 'div', theme } as const) : {});
 
 const ToastOnGround: React.FC<ToastProps> = ({
   id = '',
@@ -149,7 +149,7 @@ const ToastOnGround: React.FC<ToastProps> = ({
 
   return (
     <Alert
-      {...(glass ? SEE_THROUGH : {})}
+      {...drawnOn(theme, glass)}
       data-testid={dataTestId}
       icon={renderVariantIcon(theme, variant)}
       severity={toastSeverity(variant)}
