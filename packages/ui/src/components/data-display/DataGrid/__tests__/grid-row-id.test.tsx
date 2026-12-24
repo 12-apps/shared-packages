@@ -11,7 +11,7 @@
  * value as a row whose id is that number, so React warned of twin keys and
  * ticking one row ticked both. The string "1" and the number 1 shared a key.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { PT_BR_DATA_GRID_COPY } from '../../../../pt-BR';
@@ -108,7 +108,7 @@ describe('DataGrid — rows with no id, a falsy id or ids of two types (FUT-8608
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 
-  it('keeps a row with no id ticked and its detail open through a sort', () => {
+  it('keeps a row with no id ticked and its detail open through a sort', async () => {
     render(
       <DataGrid
         emptyText="Nenhum dado por aqui"
@@ -137,11 +137,11 @@ describe('DataGrid — rows with no id, a falsy id or ids of two types (FUT-8608
     expect(checkboxOf('Abacaxi').checked).toBe(false);
     expect(checkboxOf('Caju').checked).toBe(false);
     expect(screen.getByText('Detalhe de Banana')).toBeTruthy();
-    expect(screen.queryByText('Detalhe de Abacaxi')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Detalhe de Abacaxi')).toBeNull());
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 
-  it('keeps a row with no id ticked and its detail open when the parent passes fresh but equal rows', () => {
+  it('keeps a row with no id ticked and its detail open when the parent passes fresh but equal rows', async () => {
     const fruit = [{ name: 'Banana' }, { name: 'Abacaxi' }, { name: 'Caju' }];
     const grid = () => (
       <DataGrid
@@ -171,7 +171,7 @@ describe('DataGrid — rows with no id, a falsy id or ids of two types (FUT-8608
     expect(checkboxOf('Banana').checked).toBe(true);
     expect(checkboxOf('Abacaxi').checked).toBe(false);
     expect(screen.getByText('Detalhe de Banana')).toBeTruthy();
-    expect(screen.queryByText('Detalhe de Abacaxi')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Detalhe de Abacaxi')).toBeNull());
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 

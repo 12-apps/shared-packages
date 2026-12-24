@@ -19,11 +19,8 @@ type Row = { id?: string | number; name: string };
 
 const columns: ColumnConfig[] = [{ key: 'name', label: 'Nome' }];
 
-const noId: Row = { name: 'Sem id' };
-const zero: Row = { id: 0, name: 'Zero' };
-const one: Row = { id: 1, name: 'Um' };
-const textOne: Row = { id: '1', name: 'Texto' };
-const rows: Row[] = [noId, zero, one, textOne];
+/** A fresh set of rows for each test: no id, the id 0, the number 1 and the string "1". */
+const makeRows = (): Row[] => [{ name: 'Sem id' }, { id: 0, name: 'Zero' }, { id: 1, name: 'Um' }, { id: '1', name: 'Texto' }];
 
 function checkboxOf(name: string): HTMLInputElement {
   const row = screen.getByText(name).closest('tr');
@@ -31,7 +28,7 @@ function checkboxOf(name: string): HTMLInputElement {
   return within(row).getByRole('checkbox') as HTMLInputElement;
 }
 
-const tickedNames = () => rows.filter((row) => checkboxOf(row.name).checked).map((row) => row.name);
+const tickedNames = (rows: readonly Row[]) => rows.filter((row) => checkboxOf(row.name).checked).map((row) => row.name);
 
 describe('Table — rows with no id, a falsy id or ids of two types (FUT-8608)', () => {
   let errors: MockInstance<typeof console.error>;
@@ -62,12 +59,14 @@ describe('Table — rows with no id, a falsy id or ids of two types (FUT-8608)',
   );
 
   it('draws every row with no duplicate key', () => {
+    const rows = makeRows();
     render(draw(rows, []));
     expect(rows.map((row) => screen.getByText(row.name))).toHaveLength(4);
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 
   it('ticks only the row with no id, with one selection', () => {
+    const rows = makeRows();
     const onSelectionChange = vi.fn();
     const view = render(draw(rows, [], onSelectionChange));
     fireEvent.click(checkboxOf('Sem id'));
@@ -78,17 +77,19 @@ describe('Table — rows with no id, a falsy id or ids of two types (FUT-8608)',
     expect(String(selected[0]).startsWith('\u0000row-')).toBe(true);
 
     view.rerender(draw(rows, selected));
-    expect(tickedNames()).toEqual(['Sem id']);
+    expect(tickedNames(rows)).toEqual(['Sem id']);
   });
 
   it('ticks the id 0 and the string "1" as their own rows', () => {
+    const rows = makeRows();
     const view = render(draw(rows, [0]));
-    expect(tickedNames()).toEqual(['Zero']);
+    expect(tickedNames(rows)).toEqual(['Zero']);
     view.rerender(draw(rows, ['1']));
-    expect(tickedNames()).toEqual(['Texto']);
+    expect(tickedNames(rows)).toEqual(['Texto']);
   });
 
   it('lets a controlled table with inline-mapped data tick a row with no id, and keep it', () => {
+    const rows = makeRows();
     /** A parent that maps its rows into new but equal objects on every render. */
     function Parent() {
       const [selected, setSelected] = useState<(string | number)[]>([]);
@@ -96,9 +97,9 @@ describe('Table — rows with no id, a falsy id or ids of two types (FUT-8608)',
     }
     render(<Parent />);
     fireEvent.click(checkboxOf('Sem id'));
-    expect(tickedNames()).toEqual(['Sem id']);
+    expect(tickedNames(rows)).toEqual(['Sem id']);
     fireEvent.click(checkboxOf('Zero'));
-    expect(tickedNames()).toEqual(['Sem id', 'Zero']);
+    expect(tickedNames(rows)).toEqual(['Sem id', 'Zero']);
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 });

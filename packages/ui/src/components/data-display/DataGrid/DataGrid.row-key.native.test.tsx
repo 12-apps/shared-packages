@@ -88,7 +88,8 @@ describe('DataGrid (native) — a row with an object id keeps its own key', () =
 
 type LooseRow = { name: string };
 const looseColumns: GridColumn<LooseRow>[] = [{ id: 'name', header: 'Name', accessor: 'name', enableSort: true }];
-const fruit: LooseRow[] = [{ name: 'Banana' }, { name: 'Abacaxi' }, { name: 'Caju' }];
+/** A fresh set of rows with no id for each test. */
+const makeFruit = (): LooseRow[] => [{ name: 'Banana' }, { name: 'Abacaxi' }, { name: 'Caju' }];
 
 /** The names of the rows drawn as selected. */
 const selectedNames = () =>
@@ -99,6 +100,7 @@ const selectedNames = () =>
 
 describe('DataGrid (native) — a row with no id keeps its tick (FUT-8608)', () => {
   it('keeps the tick through the grid’s own sort and fresh but equal rows from the parent', () => {
+    const fruit = makeFruit();
     const grid = () => (
       <UiProvider theme={createUiTheme()}>
         <DataGrid<LooseRow>
@@ -148,6 +150,7 @@ describe('DataGrid (native) — a row with no id keeps its tick (FUT-8608)', () 
   });
 
   it('selects all of a filtered grid by the caller’s ids of the rows it shows', () => {
+    const fruit = makeFruit();
     const onChangeSelected = vi.fn();
     render(
       <UiProvider theme={createUiTheme()}>
@@ -166,6 +169,7 @@ describe('DataGrid (native) — a row with no id keeps its tick (FUT-8608)', () 
   });
 
   it('keeps a plain-body row’s node through a sort and fresh but equal rows', () => {
+    const fruit = makeFruit();
     const grid = () => (
       <UiProvider theme={createUiTheme()}>
         <DataGrid<LooseRow>

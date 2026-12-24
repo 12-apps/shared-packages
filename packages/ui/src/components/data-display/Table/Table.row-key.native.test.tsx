@@ -18,11 +18,8 @@ type Row = { id?: string | number; name: string };
 
 const columns: TableProps['columns'] = [{ key: 'name', label: 'Nome' }];
 
-const noId: Row = { name: 'Sem id' };
-const zero: Row = { id: 0, name: 'Zero' };
-const one: Row = { id: 1, name: 'Um' };
-const textOne: Row = { id: '1', name: 'Texto' };
-const rows: Row[] = [noId, zero, one, textOne];
+/** A fresh set of rows for each test: no id, the id 0, the number 1 and the string "1". */
+const makeRows = (): Row[] => [{ name: 'Sem id' }, { id: 0, name: 'Zero' }, { id: 1, name: 'Um' }, { id: '1', name: 'Texto' }];
 
 /** The row element that shows `name`. */
 function rowOf(name: string): HTMLElement {
@@ -31,7 +28,7 @@ function rowOf(name: string): HTMLElement {
   return row as HTMLElement;
 }
 
-const tickedNames = () => rows.filter((row) => rowOf(row.name).getAttribute('aria-selected') === 'true').map((row) => row.name);
+const tickedNames = (rows: readonly Row[]) => rows.filter((row) => rowOf(row.name).getAttribute('aria-selected') === 'true').map((row) => row.name);
 
 const LAYOUTS: Array<[string, Partial<TableProps>]> = [
   ['plain', {}],
@@ -71,12 +68,14 @@ describe.each(LAYOUTS)('native Table, %s — rows with no id, a falsy id or ids 
   );
 
   it('draws every row with no duplicate key', () => {
+    const rows = makeRows();
     render(draw(rows, []));
     expect(rows.map((row) => rowOf(row.name))).toHaveLength(4);
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 
   it('ticks only the row with no id, with one selection', () => {
+    const rows = makeRows();
     const onSelectionChange = vi.fn();
     const view = render(draw(rows, [], onSelectionChange));
     fireEvent.click(screen.getByRole('checkbox', { name: 'select row 1' }));
@@ -87,15 +86,16 @@ describe.each(LAYOUTS)('native Table, %s — rows with no id, a falsy id or ids 
     expect(String(selected[0]).startsWith('\u0000row-')).toBe(true);
 
     view.rerender(draw(rows, selected));
-    expect(tickedNames()).toEqual(['Sem id']);
+    expect(tickedNames(rows)).toEqual(['Sem id']);
   });
 
   it('ticks the id 0 and the string "1" as their own rows, and select-all takes each row once', () => {
+    const rows = makeRows();
     const onSelectionChange = vi.fn();
     const view = render(draw(rows, [0], onSelectionChange));
-    expect(tickedNames()).toEqual(['Zero']);
+    expect(tickedNames(rows)).toEqual(['Zero']);
     view.rerender(draw(rows, ['1'], onSelectionChange));
-    expect(tickedNames()).toEqual(['Texto']);
+    expect(tickedNames(rows)).toEqual(['Texto']);
 
     view.rerender(draw(rows, [], onSelectionChange));
     fireEvent.click(screen.getByRole('checkbox', { name: 'select all' }));
@@ -105,6 +105,7 @@ describe.each(LAYOUTS)('native Table, %s — rows with no id, a falsy id or ids 
   });
 
   it('lets a controlled table with inline-mapped data tick a row with no id, and keep it', () => {
+    const rows = makeRows();
     /** A parent that maps its rows into new but equal objects on every render. */
     function Parent() {
       const [selected, setSelected] = useState<(string | number)[]>([]);
@@ -112,9 +113,9 @@ describe.each(LAYOUTS)('native Table, %s — rows with no id, a falsy id or ids 
     }
     render(<Parent />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'select row 1' }));
-    expect(tickedNames()).toEqual(['Sem id']);
+    expect(tickedNames(rows)).toEqual(['Sem id']);
     fireEvent.click(screen.getByRole('checkbox', { name: 'select row 2' }));
-    expect(tickedNames()).toEqual(['Sem id', 'Zero']);
+    expect(tickedNames(rows)).toEqual(['Sem id', 'Zero']);
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 });
