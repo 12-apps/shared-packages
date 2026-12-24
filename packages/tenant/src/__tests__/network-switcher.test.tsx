@@ -398,6 +398,20 @@ describe('the sections', () => {
     expect(within(dialog).getByTestId('switcher-row-x').getAttribute('aria-current')).toBe('true');
   });
 
+  it('draws the current place in the body ink with a check', async () => {
+    mount();
+    const dialog = await openSwitcher();
+    const current = within(dialog).getByTestId('switcher-row-x');
+    const other = within(dialog).getByTestId('switcher-row-net');
+    const currentName = within(current).getByText('Extra');
+    const otherName = within(other).getByText('Net');
+    // `primary` on `selected` is 3.8:1 by day and under 3:1 by night: the name keeps the body ink.
+    expect(getComputedStyle(currentName).color).toBe(getComputedStyle(otherName).color);
+    expect(getComputedStyle(currentName).fontWeight).not.toBe(getComputedStyle(otherName).fontWeight);
+    expect(within(current).getByTestId('switcher-current-check').getAttribute('data-icon')).toBe('Check');
+    expect(within(dialog).getAllByTestId('switcher-current-check')).toHaveLength(1);
+  });
+
   it('with three units or fewer opens the whole tree and leaves the recent places out', async () => {
     mount(fakeClient(), { recent: ['u1'], current: { id: 'u3', name: 'Unit three' } });
     const dialog = await openSwitcher();

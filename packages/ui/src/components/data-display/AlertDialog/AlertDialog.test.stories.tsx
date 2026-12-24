@@ -1,6 +1,6 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Sheet } from '../Sheet';
@@ -872,5 +872,176 @@ export const QuestionOverHeldSheet: Story = {
     await userEvent.click(page.getByTestId('held-question-cancel-button'));
     await waitFor(() => expect(page.queryByRole('alertdialog')).toBeNull());
     await expect(page.getByTestId('held-form')).toBeVisible();
+  },
+};
+
+const LONG_QUESTION = {
+  variant: 'destructive',
+  title: 'Tem certeza de que quer cancelar a comanda inteira da mesa 12, com todos os itens que já foram para a cozinha?',
+  description: Array.from(
+    { length: 8 },
+    (_, index) => `Item ${index + 1}: esta ação não pode ser desfeita e o cliente será avisado do cancelamento.`,
+  ).join(' '),
+  confirmText: 'Sim, cancelar a comanda inteira',
+  cancelText: 'Não, voltar para o atendimento da mesa',
+} as const;
+
+const SHORT_QUESTION = {
+  variant: 'destructive',
+  title: 'Remover a comanda 12?',
+  description: 'Os itens saem da conta da mesa.',
+  confirmText: 'Remover',
+  cancelText: 'Cancelar',
+} as const;
+
+/** The same size for the runner (`realWindow`) and for a person looking at the story. */
+const inWindow = (width: number, height: number): Pick<Story, 'parameters' | 'globals'> => {
+  const name = `${width}x${height}`;
+  return {
+    parameters: {
+      layout: 'fullscreen',
+      realWindow: { width, height },
+      viewport: { options: { [name]: { name, styles: { width: `${width}px`, height: `${height}px` } } } },
+    },
+    globals: { viewport: { value: name, isRotated: false } },
+  };
+};
+
+const STILL_READS = 20;
+
+/**
+ * Waits until none of `elements` has moved for 20 reads: the transition, the
+ * words measured, the scroll. Only the ones named: the web's ripple never rests.
+ */
+const settled = async (...elements: HTMLElement[]) => {
+  const reads: string[] = [];
+  await waitFor(
+    () => {
+      const places = elements.map((element) => element.getBoundingClientRect());
+      reads.push(places.map(({ top, height }) => `${top},${height}`).join(';'));
+      const last = reads.slice(-STILL_READS);
+      expect({ reads: last.length, places: new Set(last).size }).toEqual({ reads: STILL_READS, places: 1 });
+    },
+    { interval: 20, timeout: 5000 },
+  );
+};
+
+/** Opens the dialog by a press and reads, once, whether the button with the focus is wholly inside it. */
+const opensInView =
+  (opener: 'cancel' | 'confirm'): NonNullable<Story['play']> =>
+  async ({ canvasElement, parameters }) => {
+    // A window of another size would prove nothing.
+    await expect({ width: window.innerWidth, height: window.innerHeight }).toEqual(parameters.realWindow);
+    await userEvent.click(within(canvasElement).getByTestId('open-dialog'));
+    const dialog = await within(document.body).findByRole('alertdialog');
+    const focused = await within(dialog).findByTestId(`alert-dialog-${opener}-button`);
+    await waitFor(() => expect(focused).toHaveFocus());
+    await settled(dialog, focused);
+
+    const paper = dialog.getBoundingClientRect();
+    const box = focused.getBoundingClientRect();
+    await expect(paper.top).toBeGreaterThanOrEqual(0);
+    await expect(paper.bottom).toBeLessThanOrEqual(parameters.realWindow.height);
+    await expect(box.top).toBeGreaterThanOrEqual(paper.top);
+    await expect(box.bottom).toBeLessThanOrEqual(paper.bottom);
+    await waitFor(() => expect(focused).toHaveFocus());
+  };
+
+export const OpensInView320x300Short: Story = {
+  ...inWindow(320, 300),
+  render: () => <DialogWrapper {...SHORT_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensInView320x300Long: Story = {
+  ...inWindow(320, 300),
+  render: () => <DialogWrapper {...LONG_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensInView320x400Long: Story = {
+  ...inWindow(320, 400),
+  render: () => <DialogWrapper {...LONG_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensInView320x480Long: Story = {
+  ...inWindow(320, 480),
+  render: () => <DialogWrapper {...LONG_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensInView667x240Long: Story = {
+  ...inWindow(667, 240),
+  render: () => <DialogWrapper {...LONG_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensInView667x320Long: Story = {
+  ...inWindow(667, 320),
+  render: () => <DialogWrapper {...LONG_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensInView667x375Long: Story = {
+  ...inWindow(667, 375),
+  render: () => <DialogWrapper {...LONG_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensInView320x568Long: Story = {
+  ...inWindow(320, 568),
+  render: () => <DialogWrapper {...LONG_QUESTION} />,
+  play: opensInView('confirm'),
+};
+
+export const OpensOnCancelInView320x300Short: Story = {
+  ...inWindow(320, 300),
+  render: () => <DialogWrapper {...SHORT_QUESTION} initialFocus="cancel" />,
+  play: opensInView('cancel'),
+};
+
+export const OpensOnCancelInView320x300Long: Story = {
+  ...inWindow(320, 300),
+  render: () => <DialogWrapper {...LONG_QUESTION} initialFocus="cancel" />,
+  play: opensInView('cancel'),
+};
+
+export const OpensOnCancelInView667x240Long: Story = {
+  ...inWindow(667, 240),
+  render: () => <DialogWrapper {...LONG_QUESTION} initialFocus="cancel" />,
+  play: opensInView('cancel'),
+};
+
+const page = new EventTarget();
+
+/** The title comes from the page after the dialog has opened, as one still loading does. */
+const LateTitle = ({ title, ...props }: DialogWrapperProps) => {
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    const arrive = () => setArrived(true);
+    page.addEventListener('title', arrive);
+    return () => page.removeEventListener('title', arrive);
+  }, []);
+  return <DialogWrapper {...props} title={arrived ? title : undefined} />;
+};
+
+export const LateTitleKeepsThePlace667x240: Story = {
+  ...inWindow(667, 240),
+  render: () => <LateTitle {...LONG_QUESTION} initialFocus="cancel" />,
+  play: async (context) => {
+    await opensInView('cancel')(context);
+    const dialog = within(document.body).getByRole('alertdialog');
+    const close = within(dialog).getByTestId('alert-dialog-close-button');
+    const top = () => dialog.getBoundingClientRect().top;
+
+    // The person goes back to the top (the web never left it), and the title arrives there.
+    close.scrollIntoView({ block: 'center' });
+    await waitFor(() => expect(close.getBoundingClientRect().top).toBeGreaterThanOrEqual(top()));
+    page.dispatchEvent(new Event('title'));
+    const title = await within(dialog).findByRole('heading', { name: LONG_QUESTION.title });
+    await settled(dialog, title);
+    await expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(top());
+    await expect(close.getBoundingClientRect().top).toBeGreaterThanOrEqual(top());
   },
 };
