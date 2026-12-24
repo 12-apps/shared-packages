@@ -12,6 +12,7 @@ import { HoverCard } from '../components/data-display/HoverCard/index.native';
 import { InteractiveTooltip } from '../components/data-display/InteractiveTooltip/index.native';
 import { Autocomplete } from '../components/form/Autocomplete/index.native';
 import { Calendar } from '../components/form/Calendar/index.native';
+import { CategorySelect } from '../components/form/CategorySelect/index.native';
 import { CepField } from '../components/form/CepField/index.native';
 import { CommandInput } from '../components/form/Command/index.native';
 import { DateRangePicker } from '../components/form/DateRangePicker/index.native';
@@ -30,7 +31,14 @@ import { UploadButton } from '../components/form/UploadButton/index.native';
 import { BoxInput } from '../components/layout/BoxInput/index.native';
 import { MultiSelectDropdown } from '../components/layout/ContentToolbar/index.native';
 import { TableFilter, TableFilterContext } from '../components/layout/TableFilter/index.native';
-import { PT_BR_AUTOCOMPLETE_COPY, PT_BR_CEP_FIELD_COPY, PT_BR_PHONE_INPUT_COPY, PT_BR_TABLE_FILTER_COPY, PT_BR_UPLOAD_BUTTON_COPY } from '../pt-BR';
+import {
+  PT_BR_AUTOCOMPLETE_COPY,
+  PT_BR_CATEGORY_SELECT_COPY,
+  PT_BR_CEP_FIELD_COPY,
+  PT_BR_PHONE_INPUT_COPY,
+  PT_BR_TABLE_FILTER_COPY,
+  PT_BR_UPLOAD_BUTTON_COPY,
+} from '../pt-BR';
 
 let layout: LaidOut;
 beforeEach(() => {
@@ -124,6 +132,21 @@ describe.each(PIECES)('%s (native), round a control with a touch of its own', (_
     const { container } = render(draw(control));
     tap(screen.getByRole('combobox'));
     expect(screen.getByText('Pix')).toBeTruthy();
+    expect(isOpen()).toBe(false);
+    expectNoButtonRound(container);
+  });
+
+  it('leaves a CategorySelect to open its panel', () => {
+    const { container } = render(
+      draw(
+        <CategorySelect
+          mode="single" copy={PT_BR_CATEGORY_SELECT_COPY} dataTestId="category" label="Categoria" value={null} onChange={none}
+          options={[{ id: 'a', name: 'Bebidas' }]}
+        />,
+      ),
+    );
+    tap(screen.getByTestId('category-trigger'));
+    expect(screen.getByText('Bebidas')).toBeTruthy();
     expect(isOpen()).toBe(false);
     expectNoButtonRound(container);
   });
