@@ -7,7 +7,7 @@ import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn, worstRatio } from '../../../tokens/hold-contrast';
 import { tintOf, tintStep } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
-import { solidRole, stopsOf } from '../../../tokens/palette-role';
+import { solidGround, solidRole, stopsOf } from '../../../tokens/palette-role';
 import { accentFor } from '../../../tokens/scales';
 import { COLOR_VALUES, type ColorValue } from '../../../tokens/vocabulary';
 import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from '../../data-display/Chip/Chip.metrics';
@@ -118,25 +118,30 @@ export const pageInksInBubble = (theme: Theme, fill: string, ink: string): CSSOb
   return pageInksOn(theme, { within: '.MuiTooltip-tooltip', fills: [fill], ink, hover: blend(fill, ink, action.hoverOpacity) });
 };
 
-interface FilledGround {
+interface FilledStops {
   from: string;
   hover: string;
   ink: string;
-  inks: CSSObject;
+  /** `from` and `hover` as the host typed them. */
+  typed: readonly [string, string];
 }
+
+/** The two fills of {@link filledGround} and the one ink on both. */
+export const filledStops = (theme: Theme, color: ColorValue, gradient?: 'main' | 'light'): FilledStops => {
+  const role = accentFor(theme, color);
+  const { main, light, hover: end, contrastText } = (gradient ? solidRole : solidGround)(theme, role);
+  const typed = [gradient === 'light' ? tintStep(role, 'light') : tintOf(role), tintStep(role, 'dark')] as const;
+  const ends = gradient === 'light' ? stopsOf(theme, [light, end], contrastText, absoluteInk(theme), typed) : { ink: contrastText, fills: [main, end] };
+  const [from = main, hover = end] = ends.fills;
+  return { from, hover, ink: ends.ink, typed };
+};
 
 /**
  * A ground filled with a role, held as a filled chip's is: what it paints, or where its `gradient`
  * starts, the `hover` it ends on, and the one ink of what sits on it. From `light` the two ends are
  * held together.
  */
-export const filledGround = (theme: Theme, color: ColorValue, within: string, gradient?: 'main' | 'light'): FilledGround => {
-  const role = accentFor(theme, color);
-  const { main, light, hover: end, contrastText } = solidRole(theme, role);
-  const ends =
-    gradient === 'light'
-      ? stopsOf(theme, [light, end], contrastText, absoluteInk(theme), [tintStep(role, 'light'), tintStep(role, 'dark')])
-      : { ink: contrastText, fills: [main, end] };
-  const [ink, [from = main, hover = end]] = [ends.ink, ends.fills];
-  return { from, hover, ink, inks: { color: ink, ...pageInksOn(theme, { within, fills: gradient ? [from, hover] : [from], ink, hover }) } };
+export const filledGround = (theme: Theme, color: ColorValue, within: string, gradient?: 'main' | 'light'): FilledStops & { inks: CSSObject } => {
+  const { from, hover, ink, typed } = filledStops(theme, color, gradient);
+  return { from, hover, ink, typed, inks: { color: ink, ...pageInksOn(theme, { within, fills: gradient ? [from, hover] : [from], ink, hover }) } };
 };

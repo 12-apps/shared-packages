@@ -5,12 +5,13 @@ import { MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { inkOverWash, pageGrounds } from '../../../tokens/hold-contrast';
+import { inkOverWash, pageGrounds, washAway, worstRatio } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
 import { onSurface, themeUnder } from '../../../tokens/page-around';
 import { onGrounds } from '../../../tokens/palette-role';
 import { accentFor, rem } from '../../../tokens/scales';
-import { filledGround } from '../Button/Button.on-ground';
+import type { Ground } from '../../../tokens/surface-theme';
+import { filledGround, filledStops } from '../Button/Button.on-ground';
 
 type Size = NonNullable<MenubarProps['size']>;
 type Variant = NonNullable<MenubarProps['variant']>;
@@ -32,16 +33,17 @@ const accentOf = (theme: Theme, color: Color) =>
 /**
  * The ink of a bar that shows the page through: `contrastText` is chosen for the
  * role's own fill, and white on a see-through bar read 1.00:1 on a light page.
- * `paper` is how much of the paper the bar lays over what is under it: once in
- * its padding, twice under the words, as the bar and its toolbar both wear it.
+ * `paper` is how much of the paper the bar lays over what is under it.
  */
 const seeThroughInk = (around: Theme, paper: number): string => {
   // What a filled Box paints is behind the bar as much as a gradient Card's stops are.
   const theme = onSurface(around);
   const { background, text } = theme.palette;
-  const under = paper === 0 ? pageGrounds(theme) : pageGrounds(theme).map((ground) => blend(ground, background.paper, paper));
-  return inkOverWash(text.primary, background.paper, under, paper, absoluteInk(theme), themeContrast(theme).text);
+  return inkOverWash(text.primary, background.paper, pageGrounds(theme), paper, absoluteInk(theme), themeContrast(theme).text);
 };
+
+/** The share of the paper a glass bar lays over what is behind it. */
+const glassPaper = (theme: Theme, glass: boolean): string => alpha(theme.palette.background.paper, glass ? 0.1 : 0.8);
 
 /** A bar filled with a role. A menu is a portal, or its own paper. */
 const onFill = (theme: Theme, color: Color, gradient = false) => filledGround(theme, color, '.MuiToolbar-root', gradient ? 'light' : undefined);
@@ -73,7 +75,7 @@ interface MenubarStyleFlags {
  */
 const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSObject> = {
   glass: (theme, { glass }) => ({
-    backgroundColor: alpha(theme.palette.background.paper, glass ? 0.1 : 0.8),
+    backgroundColor: glassPaper(theme, glass),
     color: seeThroughInk(theme, glass ? 0.1 : 0.8),
     backdropFilter: `blur(${rem(theme, 20)})`,
     borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}`,
@@ -106,13 +108,46 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
   default: (theme, { blur }) => ({ ...(blur && { backdropFilter: `blur(${rem(theme, 10)})` }) }),
 };
 
+/**
+ * The hover of an entry. MUI washes it with the primary colour; where the bar's ink no longer
+ * reads over that wash, the wash is laid away from the ink, as a quiet Button's is.
+ */
+export const entryHover = (bar: Theme, ink: string): CSSObject => {
+  const theme = onSurface(bar);
+  const { text } = themeContrast(theme);
+  const typed = { color: theme.palette.primary.main, share: theme.palette.action.hoverOpacity };
+  const washed = pageGrounds(theme).map((ground) => blend(ground, typed.color, typed.share));
+  if (worstRatio(ink, washed, text) >= text) return {};
+  const { color, share } = washAway(ink, typed, theme, absoluteInk(theme));
+  return { '@media (hover: hover)': { '&:hover': { '--variant-textBg': alpha(color, share) } } };
+};
+
 const isPaperBar = ({ variant, color, transparent }: MenubarStyleFlags): boolean =>
   color === 'neutral' && !transparent && variant !== 'glass' && variant !== 'gradient';
 
+/** The theme the bar takes its own paint from: a bar of paper is a page of its own, any other stands on what is behind it. */
+const barTheme = (around: Theme, flags: MenubarStyleFlags): Theme => (isPaperBar(flags) ? themeUnder(around) : onGrounds(around));
+
+/** What the bar hands to what it holds: the colour it paints, the page on a bar of paper, or what is behind a transparent one. */
+export const barGround = (around: Theme, flags: MenubarStyleFlags): { paper: boolean; fill?: string | Ground | null } => {
+  const { variant, color, glass, gradient, transparent } = flags;
+  if (isPaperBar(flags)) return { paper: true, fill: null };
+  const theme = barTheme(around, flags);
+  if (variant === 'glass') return { paper: false, fill: glassPaper(theme, glass) };
+  // A wash around a transparent bar is still behind what it holds.
+  if (transparent && variant !== 'gradient') return { paper: false, fill: around.washedOn ? undefined : null };
+  const blended = variant === 'gradient' && gradient;
+  const { from, hover, typed } = filledStops(theme, color === 'neutral' ? 'primary' : color, blended ? 'light' : undefined);
+  return { paper: false, fill: blended ? { fills: [from, hover], typed } : { fills: [from], typed: [typed[0]] } };
+};
+
+/** The bar inside an `AppBar` that wears the same styles: a see-through paper is laid once, by the `AppBar`. */
+export const innerBarStyles = (bar: CSSObject, variant: Variant): CSSObject =>
+  variant === 'glass' ? { ...bar, backgroundColor: 'transparent', backdropFilter: 'none' } : bar;
+
 export const barStyles = (around: Theme, flags: MenubarStyleFlags): CSSObject => {
   const { variant, size, color, glow, pulse, transparent } = flags;
-  // A bar of paper is a page of its own; any other stands on what is behind it.
-  const theme = isPaperBar(flags) ? themeUnder(around) : onGrounds(around);
+  const theme = barTheme(around, flags);
 
   return {
     transition: theme.transitions.create(['all'], {

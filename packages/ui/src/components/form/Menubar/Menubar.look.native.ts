@@ -3,11 +3,13 @@ import type { ViewStyle } from 'react-native';
 import { BAR_ELEVATION, GLOW, MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf, tintStep } from '../../../tokens/declared-role';
 import { inkOverWash, pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { onSurface, pageAround } from '../../../tokens/page-around';
-import { onGrounds, solidRole } from '../../../tokens/palette-role';
+import { onGrounds, solidGround } from '../../../tokens/palette-role';
 import { halo } from '../../../tokens/shadow';
+import type { Ground } from '../../../tokens/surface-theme';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { gradientPaint } from '../Button/Button.native.paint';
 
@@ -44,7 +46,7 @@ function filledLook(theme: UiTheme, accent: UiPaletteColor, blended = false): Ba
     const { container, pressed, label } = gradientPaint([accent.light, accent.dark], accent, theme);
     return { bar: container, ink: String(label.color), pressed: String(pressed.backgroundColor) };
   }
-  const { main, contrastText, hover } = solidRole(theme, accent);
+  const { main, contrastText, hover } = solidGround(theme, accent);
   return { bar: { backgroundColor: main }, ink: contrastText, pressed: hover };
 }
 
@@ -96,10 +98,26 @@ function surfaceLook(theme: UiTheme, props: MenubarProps): BarLook {
 const isPaperBar = ({ variant, color = 'neutral', transparent = false }: MenubarProps): boolean =>
   color === 'neutral' && !transparent && variant !== 'glass' && variant !== 'gradient';
 
+/** The theme the bar takes its own paint from: a bar of paper is a page of its own, any other stands on what is behind it. */
+const barTheme = (around: UiTheme, props: MenubarProps): UiTheme => (isPaperBar(props) ? (pageAround(around) ?? around) : onGrounds(around));
+
+/** The fill of a bar of `accent` as the host typed it: a blended one paints its first stop. */
+const typedFill = (accent: UiPaletteColor, { variant, gradient = false }: MenubarProps): string =>
+  variant === 'gradient' && gradient ? tintStep(accent, 'light') : tintOf(accent);
+
+/** What the bar hands to what it holds, as the web's `barGround`: `painted` is the fill of its own look. */
+export function barGround(around: UiTheme, props: MenubarProps, painted: ViewStyle['backgroundColor']): { paper: boolean; fill?: string | Ground | null } {
+  const { variant, color = 'neutral', transparent = false } = props;
+  if (isPaperBar(props)) return { paper: true, fill: null };
+  if (variant === 'glass') return { paper: false, fill: String(painted) };
+  // A wash around a transparent bar is still behind what it holds.
+  if (transparent && variant !== 'gradient') return { paper: false, fill: around.washedOn ? undefined : null };
+  return { paper: false, fill: { fills: [String(painted)], typed: [typedFill(accentOf(barTheme(around, props), color), props)] } };
+}
+
 export function barLook(around: UiTheme, props: MenubarProps): BarLook {
   const { variant, color = 'neutral', glow = false, gradient = false } = props;
-  // A bar of paper is a page of its own; any other stands on what is behind it.
-  const theme = isPaperBar(props) ? (pageAround(around) ?? around) : onGrounds(around);
+  const theme = barTheme(around, props);
   const accent = accentOf(theme, color);
   const glowing: ViewStyle = glow ? { boxShadow: halo(GLOW.radius, alpha(accent.main, GLOW.alpha)) } : {};
   const { bar, ...inks } = variant === 'gradient' ? filledLook(theme, accent, gradient) : surfaceLook(theme, props);

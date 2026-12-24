@@ -140,7 +140,7 @@ const heldInk = (page: Page, ink: string, { stops, seen, text, ends }: Handing):
 const handedInks = (page: Page, inks: Inks, handing: Handing, calculates: boolean): Inks => {
   const { stops, seen, text, ends } = handing;
   const kept = (ink: string): string => (losesOn(ink, seen, text) ? inFormOf(ink, keptOn(ink, absoluteOver(seen.grounds, ends), seen, text)) : ink);
-  if (!calculates) return { ...inks, primary: kept(inks.primary), secondary: kept(inks.secondary) };
+  if (!calculates) return { ...inks, primary: kept(inks.primary), secondary: kept(inks.secondary), ...(moved(stops) ? handedFaint(page, inks, handing) : {}) };
   if (!moved(stops)) return inks;
   return { ...inks, primary: heldInk(page, inks.primary, handing), secondary: heldInk(page, inks.secondary, handing), ...handedFaint(page, inks, handing) };
 };
@@ -168,7 +168,9 @@ const paletteOn = (page: Page, stops: MovedGrounds, calculates: boolean, fromPag
   const { grey, text: typedInks } = page.palette;
   const inks = typedInks && handedInks(page, typedInks, handing, calculates);
   const marks = handedMarks(page, (typed) => handedMark(typed, stops, { nonText, ends }));
-  const action = marks.action && calculates && moved(stops) ? { action: handedAction(page, marks.action, inks?.primary, handing) } : {};
+  // On a fill that moved and only holds what it is given, a disabled ink is all that is calculated.
+  const acted = calculates ? handedAction : (_: Page, given: NonNullable<Page['palette']['action']>) => ({ ...given, ...handedFaint(page, given, handing) });
+  const action = marks.action && moved(stops) ? { action: acted(page, marks.action, inks?.primary, handing) } : {};
   return { ...Object.fromEntries(roles), ...marks, ...action, ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}), ...(inks ? { text: inks } : {}) };
 };
 

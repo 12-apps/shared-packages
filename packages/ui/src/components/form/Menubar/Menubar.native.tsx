@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ActivityIndicator, Animated, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { BarButton, BarMenu, pickItem, type BarButtonProps } from './Menubar.item.native';
-import { barLook, barPadding, openLook, type BarLook } from './Menubar.look.native';
+import { barGround, barLook, barPadding, openLook, type BarLook } from './Menubar.look.native';
 import { GROUP_SIZE, MENUBAR_SIZES, PULSE, SPINNER_SIZE } from './Menubar.metrics';
 import { MenubarSeparator } from './Menubar.separator.native';
 import type { MenubarGroupProps, MenubarItem, MenubarProps } from './Menubar.types.native';
@@ -123,7 +123,7 @@ export function Menubar(props: MenubarProps): React.JSX.Element {
     { gap: theme.spacing(1) },
   ];
   const content = (
-    <OnPageTheme paper={props.variant !== 'glass' && !props.transparent}>
+    <OnPageTheme {...barGround(theme, props, bar.backgroundColor)}>
       <BarContent {...props} {...inks} />
     </OnPageTheme>
   );

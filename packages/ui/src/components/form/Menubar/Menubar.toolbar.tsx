@@ -88,6 +88,7 @@ export const MenubarToolbar: React.FC<MenubarToolbarProps> = ({
               <MenubarItemView
                 key={item.id}
                 item={item}
+                ink={String(barSx.color)}
                 size={size}
                 disabled={disabled}
                 isOpen={activeMenu === item.id}

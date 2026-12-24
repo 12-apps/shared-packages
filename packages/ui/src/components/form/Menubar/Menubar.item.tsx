@@ -10,12 +10,14 @@ import MenuItem from '@mui/material/MenuItem/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { sizeStyles } from './Menubar.styles';
+import { entryHover, sizeStyles } from './Menubar.styles';
 import type { MenubarItem, MenubarProps } from './Menubar.types';
 import { sxRem } from '../../../tokens/relative';
 
 export interface MenubarItemViewProps {
   item: MenubarItem;
+  /** The bar's own ink, which the entry writes in. */
+  ink: string;
   size: NonNullable<MenubarProps['size']>;
   disabled: boolean;
   isOpen: boolean;
@@ -56,6 +58,7 @@ const DropdownItem: React.FC<{ child: MenubarItem; onActivate: (item: MenubarIte
  */
 export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
   item,
+  ink,
   size,
   disabled,
   isOpen,
@@ -97,7 +100,7 @@ export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
         endIcon={hasChildren ? <KeyboardArrowDownIcon /> : null}
         aria-haspopup={hasChildren ? 'menu' : undefined}
         aria-expanded={hasChildren ? isOpen : undefined}
-        sx={{ color: 'inherit', textTransform: 'none', ...sizeStyles(theme, size) }}
+        sx={{ color: 'inherit', textTransform: 'none', ...sizeStyles(theme, size), ...entryHover(theme, ink) }}
       >
         {item.label}
       </Button>

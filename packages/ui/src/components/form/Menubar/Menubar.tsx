@@ -15,7 +15,7 @@ import { OnPageTheme } from '../../../provider/PageTheme';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { useMenubarMenus } from './Menubar.hooks';
-import { barStyles } from './Menubar.styles';
+import { barGround, barStyles, innerBarStyles } from './Menubar.styles';
 import { MenubarToolbar } from './Menubar.toolbar';
 
 import type {
@@ -58,16 +58,15 @@ export const Menubar: React.FC<MenubarProps> = (props) => {
 
   const isVertical = orientation === 'vertical';
 
-  const barSx = barStyles(theme, {
-    variant, size, color, glow, pulse, glass, gradient, blur, transparent, elevation,
-  });
+  const flags = { variant, size, color, glow, pulse, glass, gradient, blur, transparent, elevation };
+  const barSx = barStyles(theme, flags);
 
   const content = (
-    // MUI's AppBar gives its Paper a root of its own, so the bar puts the page back itself.
-    <OnPageTheme paper={variant !== 'glass' && !transparent}>
+    // MUI's AppBar gives its Paper a root of its own, so the bar hands down what it paints itself.
+    <OnPageTheme {...barGround(theme, flags)}>
       <MenubarToolbar
         ariaLabel={ariaLabel}
-        barSx={barSx}
+        barSx={isVertical ? barSx : innerBarStyles(barSx, variant)}
         items={items}
         size={size}
         orientation={orientation}

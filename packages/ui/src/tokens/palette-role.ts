@@ -141,6 +141,21 @@ const overGrounds = <T extends SolidShades>(theme: SolidTheme, role: T, held: T 
   return over === held ? held : (calculatedRole(role, over) as T & HeldSolid);
 };
 
+/**
+ * {@link solidRole} for a ground (a bar) that never takes the role's `hover` itself: its fill is judged as it rests.
+ * Judged as a pair, a bar on a Box of its own colour left it for a hover it does not paint, and what the bar holds
+ * then stood on neither. The `hover` stays with the Buttons it is laid under.
+ */
+export function solidGround<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
+  const onPage = solidOnPage(theme, role);
+  const moved = theme.heldOn ? undefined : surfaceAround(theme);
+  if (!moved) return onPage;
+  const { main, contrastText } = typedSteps(role);
+  const rest = { main: onPage.main, contrastText: onPage.contrastText, hover: onPage.main };
+  const over = solidOver({ main, dark: main, contrastText }, rest, moved, resolveContrast(theme.contrast), themeEnds(theme));
+  return over.main === rest.main && over.contrastText === rest.contrastText ? onPage : solidRole(theme, role);
+}
+
 /** The solid fill of `fill`, at rest and hovered, as painted and as typed: what a mark on a selected pill stands on. */
 const fillUnder = (theme: SolidTheme, fill: SolidShades): MovedGrounds => {
   const [{ main, hover }, was] = [solidRole(theme, fill), typedSteps(fill)];
