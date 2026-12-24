@@ -124,9 +124,10 @@ export const LongContent: Story = {
  * warm cream by day, a deep red by night. Only the page changes, so the
  * paper-only story above still shows the library's own look.
  */
-const tintedPage = (outer: Theme): Theme =>
+const tintedPage = (outer: Partial<Theme>): Theme =>
+  // The native Storybook mounts no MUI theme, so there `outer` has no palette: the page is the light one.
   createTheme(outer, {
-    palette: { background: { default: outer.palette.mode === 'dark' ? '#5e1113' : '#fdf8f2' } },
+    palette: { background: { default: outer.palette?.mode === 'dark' ? '#5e1113' : '#fdf8f2' } },
   });
 
 /** The toggle's OFF track, on the card (`background.paper`) and flat on the page (`background.default`). */
