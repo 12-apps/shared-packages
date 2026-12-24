@@ -22,7 +22,7 @@ const card = (testID: string, props: Partial<CardProps> = {}) => (
   <Card key={testID} testID={testID} {...props}>{props.children ?? testID}</Card>
 );
 const setting = (testID: string, children: React.ReactNode = null) => (
-  <SettingCard key={testID} title={testID} copy={COPY} onSave={vi.fn()} testID={testID} closedPreview={children} />
+  <SettingCard key={testID} title={testID} copy={COPY} onSave={vi.fn()} testID={testID} closedPreview={children}>{null}</SettingCard>
 );
 const grid = (children: React.ReactNode, { variant, cardWidth = 130 }: { variant?: CardGridVariant; cardWidth?: number } = {}) => (
   <CardGrid cardWidth={cardWidth} variant={variant} gridTestId="cards">{children}</CardGrid>
@@ -130,7 +130,7 @@ describe('a card on its own (native)', () => {
   ])('gives its node to the ref of the host once, object or function (%s)', (_kind, props) => {
     const object = React.createRef<View>();
     const told = vi.fn((_node: View | null): void => undefined);
-    const draw = () => <>{card('a', props)}<Card ref={object} testID="b" {...props} /><Card ref={told} testID="c" {...props} /></>;
+    const draw = () => <>{card('a', props)}<Card ref={object} testID="b" {...props}>b</Card><Card ref={told} testID="c" {...props}>c</Card></>;
     const { rerender, unmount } = render(grid(<One>{draw()}</One>));
     rerender(grid(<One>{draw()}</One>, { cardWidth: 200 }));
     expect(object.current).toBe(id('b'));
