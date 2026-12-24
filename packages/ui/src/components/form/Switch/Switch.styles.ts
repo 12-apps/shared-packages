@@ -37,8 +37,9 @@ import {
   type SwitchLook,
 } from './Switch.metrics';
 import type { SwitchVariant } from './Switch.base';
+import { checkedStops } from './Switch.checked';
 
-import { onGrounds, stopsOf } from '../../../tokens/palette-role';
+import type { DeclaredRole } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import type { HeldStops } from '../../../tokens/pair';
 import { rem } from '../../../tokens/relative';
@@ -52,6 +53,8 @@ interface ColorPalette {
   dark?: string;
   light?: string;
   contrastText?: string;
+  /** The role as the host typed it, where its colours were calculated. */
+  declared?: DeclaredRole;
 }
 
 /** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */
@@ -83,6 +86,7 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
     dark: palette.dark || palette.main || primary.dark,
     light: palette.light || palette.main || primary.light,
     contrastText: palette.contrastText || absoluteInk(theme).white,
+    declared: palette.declared,
   };
 };
 
@@ -144,11 +148,9 @@ const rippleOverlay = (palette: ColorPalette): CSSObject => ({
  * conventional look in both modes.
  */
 export const checkedPaint = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): HeldStops => {
-  const fills = flags.gradient
-    ? [palette.light || palette.main, palette.main, palette.dark || palette.main]
-    : [palette.main];
+  const stops = flags.gradient ? [palette.light || palette.main, palette.main, palette.dark || palette.main] : undefined;
 
-  return stopsOf(onGrounds(theme), fills, palette.contrastText || absoluteInk(theme).white, absoluteInk(theme));
+  return checkedStops(theme, { ...palette, contrastText: palette.contrastText || absoluteInk(theme).white }, stops, absoluteInk(theme));
 };
 
 const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => checkedPaint(theme, flags, palette).ink;

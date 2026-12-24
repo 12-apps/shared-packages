@@ -1,6 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { SwitchBaseProps } from './Switch.base';
+import { checkedStops } from './Switch.checked';
 import {
   DISABLED,
   IOS_THUMB_SHADOW,
@@ -24,7 +25,7 @@ import {
   type SwitchLook,
 } from './Switch.metrics';
 import { alpha } from '../../../tokens/color';
-import { onGrounds, stopsOf } from '../../../tokens/palette-role';
+import type { DeclaredRole } from '../../../tokens/declared-role';
 import type { HeldStops } from '../../../tokens/pair';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -41,6 +42,8 @@ export interface SwitchPalette {
   dark: string;
   light: string;
   contrastText: string;
+  /** The role as the host typed it, where its colours were calculated. */
+  declared?: DeclaredRole;
 }
 
 export interface SwitchState {
@@ -64,6 +67,7 @@ export function switchPalette(theme: UiTheme, color: ColorValue): SwitchPalette 
     dark: palette.dark,
     light: palette.light,
     contrastText: palette.contrastText || NEUTRAL_CONTRAST,
+    declared: palette.declared,
   };
 }
 
@@ -134,9 +138,7 @@ export function trackStyle(
  * So the gradient case is ONE fill, which is the one it paints.
  */
 export function checkedPaint(theme: UiTheme, paint: SwitchPaint, palette: SwitchPalette): HeldStops {
-  const fills = [paint.gradient ? palette.light || palette.main : palette.main];
-
-  return stopsOf(onGrounds(theme), fills, palette.contrastText || NEUTRAL_CONTRAST);
+  return checkedStops(theme, { ...palette, contrastText: palette.contrastText || NEUTRAL_CONTRAST }, paint.gradient ? [palette.light || palette.main] : undefined);
 }
 
 const disabledTrackOpacity = (state: SwitchState): number => {

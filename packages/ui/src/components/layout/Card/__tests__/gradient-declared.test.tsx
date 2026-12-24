@@ -172,7 +172,13 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       const { to: _to, ...typed } = { ...rest, ...declared };
       const inside = (seen.theme?.palette as unknown as Record<string, { main?: string; light?: string; hover?: string } | undefined>)[key];
       const moved = (['main', 'light'] as const).filter((shade) => inside?.[shade] !== (typed as { main?: string; light?: string })[shade]);
-      if (moved.length === 0 && !['grey', 'text'].includes(key)) expect(inside, key).toMatchObject(typed);
+      const stopMoved = grounds.some((ground, i) => ground !== seen.theme?.typedOn?.[i]);
+      // An icon in `action.active`, and the washes under it, are held on a stop that moved, and are the page's on one that did not.
+      if (key === 'action' && stopMoved) {
+        const { action, text } = seen.theme?.palette ?? page.palette;
+        for (const ground of grounds) expect(exactSeen(action.active, ground), 'action.active').toBeGreaterThanOrEqual(ui.contrast.text - near);
+        for (const wash of [action.hover, action.selected, action.focus]) for (const ground of grounds) expect(exactSeen(text.primary, inkOn(wash, ground)), `text on ${wash}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
+      } else if (moved.length === 0 && !['grey', 'text'].includes(key)) expect(inside, key).toMatchObject(typed);
       // The page's two inks are calculated on the stops as soon as one of them moved.
       if (key === 'text') for (const shade of ['primary', 'secondary'] as const) {
         const ink = String(seen.theme?.palette.text[shade]);

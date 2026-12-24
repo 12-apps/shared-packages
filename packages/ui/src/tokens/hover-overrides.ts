@@ -1,13 +1,21 @@
 import type { Components, CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
 import { alpha } from './color';
+import { resolveContrast } from './contrast.core';
 import { tintOf } from './declared-role';
+import { worstRatio } from './hold-contrast';
+import { ABSOLUTE_INK } from './ink.core';
 import { onGrounds, solidRole } from './palette-role';
 
 /** What MUI hands a theme variant's `props` matcher: the component's own props, read loosely. */
 interface PaintProps {
   color?: string;
   variant?: string;
+}
+
+/** An Alert names its role by `severity` where no `color` is given. */
+interface AlertProps extends PaintProps {
+  severity?: string;
 }
 
 /** The palette role `color` names, when it is one (`default`, `inherit` and `standard` are not). */
@@ -79,7 +87,22 @@ const selectedRow = (onTouch: boolean) => ({
   })) }] as never,
 });
 
+/**
+ * A filled Alert in dark mode lies on `dark`, but MUI chooses its ink against `main`, and a `main` moved to hold its
+ * own pair can ask for the other end. The ink stays MUI's where it reads on the fill painted, else the end that reads better.
+ */
+const alertInk = ({ theme, ownerState = {}, ...props }: { theme: Theme; ownerState?: AlertProps } & AlertProps): CSSObject => {
+  const role = roleOf(theme, ownerState.color ?? props.color ?? ownerState.severity ?? props.severity ?? 'success');
+  if (!role || theme.palette.mode !== 'dark') return {};
+  const { text } = resolveContrast(theme.contrast);
+  const { white, black } = { ...ABSOLUTE_INK, ...theme.palette.common };
+  const typed = theme.palette.getContrastText(role.main);
+  const reads = (ink: string): number => worstRatio(ink, [role.dark], text);
+  return reads(typed) >= text ? {} : { color: [white, black].reduce((best, end) => (reads(end) > reads(best) ? end : best), typed) };
+};
+
 const OVERRIDES: Components<Theme> = {
+  MuiAlert: { variants: [{ props: ({ variant: look }: PaintProps) => look === 'filled', style: alertInk }] as never },
   MuiMenuItem: selectedRow(true),
   MuiListItemButton: selectedRow(true),
   MuiTableRow: selectedRow(false),
@@ -143,5 +166,6 @@ const OVERRIDES: Components<Theme> = {
  * solid colour it shows on paper, under the ink chosen with it: on a glass dialog the ground
  * showed through and the label read 4.80, then 4.37. MUI also washes a selected row in `main`: that
  * wash is laid from the brand as typed, or muted text on it would read lower than before `main` moved.
+ * A filled Alert's ink is read on the fill it paints ({@link alertInk}).
  */
 export const hoverFillOverrides = (): Components<Theme> => OVERRIDES;

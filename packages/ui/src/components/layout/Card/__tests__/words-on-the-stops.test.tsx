@@ -1,3 +1,5 @@
+import ToggleButton from '@mui/material/ToggleButton/index.js';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup/index.js';
 import { cleanup, render, screen } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, expect, it } from 'vitest';
@@ -37,9 +39,9 @@ const styleOf = (text: string): CSSStyleDeclaration => window.getComputedStyle(s
 
 /** A bare string takes the CSS ink around it, and the Card's own was calculated on the Card's stops, not on the wash laid over them. */
 it.each(
-  ([['light', false], ['dark', false], ['dark', true]] as const).flatMap(([mode, interactive]) => (['Box', 'RowButton'] as const).map((part) => ({ mode, interactive, part }))),
-)('a bare string in a washed $part of a gradient Card reads on it, $mode, clickable $interactive', ({ mode, interactive, part }) => {
-  const { stops, asked } = inCard(mode, part === 'Box' ? <Box bg="selected">solta</Box> : <RowButton aria-label="linha" onClick={() => undefined} bg="selected">solta</RowButton>, interactive);
+  ([['light', false], ['light', true], ['dark', false], ['dark', true]] as const).flatMap(([mode, interactive]) => (['Box', 'RowButton'] as const).flatMap((part) => (['selected', 'hover'] as const).map((bg) => ({ mode, interactive, part, bg })))),
+)('a bare string in a $part washed $bg of a gradient Card reads on it, $mode, clickable $interactive', ({ mode, interactive, part, bg }) => {
+  const { stops, asked } = inCard(mode, part === 'Box' ? <Box bg={bg}>solta</Box> : <RowButton aria-label="linha" onClick={() => undefined} bg={bg}>solta</RowButton>, interactive);
   const { color, backgroundColor } = styleOf('solta');
   for (const stop of stops) expect(exactSeen(color, inkOn(backgroundColor, stop)), stop).toBeGreaterThanOrEqual(asked);
 });
@@ -52,4 +54,10 @@ it('a Box that lays nothing in a gradient Card leaves its string in the ink of t
 it('a colour the caller states for a washed Box in a gradient Card stays', () => {
   inCard('light', <><Box bg="selected" sx={{ color: 'rgb(1, 2, 3)' }}>por sx</Box><Box bg="selected" color="rgb(4, 5, 6)">por prop</Box></>);
   expect([styleOf('por sx').color, styleOf('por prop').color]).toEqual(['rgb(1, 2, 3)', 'rgb(4, 5, 6)']);
+});
+
+/** MUI's own toggles write their word in `action.active`, which the Card hands on held as its other words are. */
+it.each(['light', 'dark'] as const)('a word in the page\'s icon ink reads on every stop of a clickable gradient Card, %s', (mode) => {
+  const { stops, asked } = inCard(mode, <ToggleButtonGroup><ToggleButton value="a">cru</ToggleButton></ToggleButtonGroup>, true);
+  for (const stop of stops) expect(exactSeen(styleOf('cru').color, stop), stop).toBeGreaterThanOrEqual(asked);
 });
