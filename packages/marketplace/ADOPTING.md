@@ -1662,9 +1662,9 @@ marketplace no longer has it. Leave it out when the marketplace cannot. One that
 OPTIONAL, on top of section 27: a category the store archives or deletes is taken off iFood,
 its products moved first, and a restore brings it back. Unbound, everything is as before.
 
-**Do not bind the model in production before the DELETE was tried on the iFood test
-merchant.** It was never sent to iFood, in any environment: its path, its answers and what it
-does to the items are from iFood's API reference.
+**Do not bind the model in production before this removal ran end to end on the iFood test
+merchant.** Only the DELETE of an empty category was tried there, by a direct call (2026-12-24:
+200, then 404 on its items). What it does to the items is from iFood's API reference.
 
 - **What to bind.** Section 27's `categories` port and models, and the
   `marketplaceCatalogueCategoryRemoval` model (`prisma:sync-partials`; the migration
