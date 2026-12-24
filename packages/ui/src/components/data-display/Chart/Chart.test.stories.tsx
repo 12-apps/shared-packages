@@ -233,3 +233,67 @@ export const RadarSeriesOnly: Story = {
     await expect(filled()).toEqual([0.6]);
   },
 };
+
+/** Every name beside a radar, and that each is inside the drawing. */
+const radarNames = (canvasElement: HTMLElement): Array<string | null> => {
+  const drawing = canvasElement.querySelector('svg.recharts-surface')!.getBoundingClientRect();
+  return [...canvasElement.querySelectorAll('.recharts-polar-angle-axis-tick-value')].map((name) => {
+    const { left, right } = name.getBoundingClientRect();
+    expect(left).toBeGreaterThanOrEqual(drawing.left);
+    expect(right).toBeLessThanOrEqual(drawing.right);
+    return name.textContent;
+  });
+};
+
+const SKILLS = ['JavaScript', 'React', 'Node.js', 'Python', 'Database', 'DevOps'];
+
+/** The names beside a radar are read whole: its circle gives way to them, and only to them. */
+export const RadarNamesInside: Story = {
+  // It reads recharts' own elements. Native's is in `ChartRound.native.test.tsx`: 'makes its circle smaller for a long name'.
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  args: { type: 'radar', data: SKILLS.map((skill, i) => ({ skill, level: 90 - 5 * i })), xAxisKey: 'skill', animate: false },
+  play: async ({ canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect();
+    try {
+      for (const width of [320, 390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        await waitFor(() => {
+          // The card's own padding and the page's are inside the width.
+          expect(Math.abs(width - 64 - box('svg.recharts-surface').width)).toBeLessThan(35);
+          expect(radarNames(canvasElement)).toEqual(SKILLS);
+          // The values across the axis are not written over each other, however small the circle.
+          const values = [...canvasElement.querySelectorAll('.recharts-polar-radius-axis-tick-value')].filter((value) => value.textContent);
+          const places = values.map((value) => value.getBoundingClientRect());
+          expect(places.length).toBeGreaterThan(1);
+          for (const [i, place] of places.slice(1).entries()) expect(place.left).toBeGreaterThanOrEqual(places[i]!.right - 3);
+        });
+      }
+      // Where they fit, the circle is recharts' own: 80% of the height that the margins and the legend leave.
+      const left = box('svg.recharts-surface').height - 40 - box('.recharts-legend-wrapper').height;
+      await waitFor(() => expect(box('.recharts-polar-angle-axis-line').height).toBeCloseTo(0.8 * left, 0));
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+/** A name that half the circle still leaves no room for ends in an ellipsis, inside the drawing. */
+export const RadarNameTooLong: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  args: {
+    type: 'radar',
+    data: ['Preço', 'Atendimento no balcão da loja do centro', 'Entrega'].map((tema, i) => ({ tema, nota: 9 - i })),
+    xAxisKey: 'tema',
+    animate: false,
+  },
+  play: async ({ canvasElement }) => {
+    canvasElement.style.width = '320px';
+    try {
+      await waitFor(() => expect(radarNames(canvasElement)).toEqual(['Preço', expect.stringMatching(/^Atend.*…$/), 'Entrega']));
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};

@@ -13,11 +13,8 @@ import {
   LineChart,
   Pie,
   PieChart,
-  PolarAngleAxis,
   PolarGrid,
-  PolarRadiusAxis,
   Radar,
-  RadarChart,
   Scatter,
   ScatterChart,
   Tooltip,
@@ -29,6 +26,7 @@ import type { ChartProps, ChartSeries } from './Chart.types';
 import { ChartLegendContent, ChartTooltipContent } from './ChartComposables';
 import { buildChartContext, type ChartRenderContext } from './chart-context';
 import { pieCenterLabel } from './chart-pie-centre';
+import { NamedRadar } from './chart-radar-names';
 import { remPx } from '../../../tokens/relative';
 
 /**
@@ -213,11 +211,8 @@ function renderPie(ctx: ChartRenderContext): React.ReactElement {
 
 function renderRadar(ctx: ChartRenderContext): React.ReactElement {
   return (
-    <RadarChart {...ctx.commonProps}>
+    <NamedRadar ctx={ctx}>
       <PolarGrid stroke={ctx.gridStroke} />
-      {/* The axis's style carries the text's fill, and its outline is a closed shape. */}
-      <PolarAngleAxis dataKey={ctx.props.xAxisKey ?? 'name'} style={ctx.axisStyle} axisLine={{ style: { fill: 'none' } }} />
-      <PolarRadiusAxis style={ctx.axisStyle} />
       {chartExtras(ctx)}
       {ctx.chartSeries.map((s, index) => (
         <Radar
@@ -230,7 +225,7 @@ function renderRadar(ctx: ChartRenderContext): React.ReactElement {
           animationDuration={ctx.animationDuration}
         />
       ))}
-    </RadarChart>
+    </NamedRadar>
   );
 }
 

@@ -4,6 +4,7 @@ import { useChartHeight, usePlotArea } from 'recharts';
 import { PIE, presetOf } from './Chart.metrics';
 import type { ChartRenderContext } from './chart-context';
 import { centreTexts } from './chart-reading.base';
+import { cutWords, faceOf, ROUNDING, widthOf, type Face } from './chart-words';
 import { uiInk } from '../../../tokens/ink';
 import { remPx } from '../../../tokens/relative';
 
@@ -21,8 +22,6 @@ const REACH = { up: 0.46, down: 0.26 } as const;
 const SIDE_BLANK = 0.06;
 /** A line's height over its type size, where the lines are stacked. */
 const CENTRE_LINE = 1.5;
-/** In px. Widths are rounded, and an exact fit would be cut short. */
-const ROUNDING = 1;
 
 type CentreText = ReturnType<typeof centreTexts>[number];
 
@@ -34,42 +33,8 @@ function standsInHole({ part }: CentreText, length: number, hole: { radius: numb
   return length - SIDE_BLANK * size <= 2 * Math.sqrt(Math.max(0, hole.radius ** 2 - away ** 2));
 }
 
-/** The type the page gives the centre, read from its style, so that it is known while the chart is hidden too. */
-interface Face {
-  style: string;
-  family: string;
-  /** The type size and the space after each letter, in px. */
-  size: number;
-  spacing: number;
-}
-
-function faceOf(text: Element): Face {
-  const { fontStyle, fontFamily, fontSize, letterSpacing } = getComputedStyle(text);
-  return { style: fontStyle, family: fontFamily, size: parseFloat(fontSize) || 0, spacing: parseFloat(letterSpacing) || 0 };
-}
-
-/** The letters as a person counts them: an accent or a flag is one with what it is made of. */
-const lettersOf = (words: string): string[] => ('Segmenter' in Intl ? Array.from(new Intl.Segmenter().segment(words), ({ segment }) => segment) : Array.from(words));
-
-let pen: CanvasRenderingContext2D | null = null;
-
-/** How wide a line is at its full size, in px, whether or not it is drawn. 0 where no canvas can tell. */
-function widthOf(words: string, part: CentreText['part'], face: Face): number {
-  pen ??= document.createElement('canvas').getContext('2d');
-  if (!pen) return 0;
-  // An SVG text draws a run of spaces as one, and none at its ends.
-  const drawn = words.replace(/[ \t\r\n]+/g, ' ').replace(/^ | $/g, '');
-  const { em, fontWeight } = CENTRE_TYPE[part];
-  pen.font = `${face.style} ${fontWeight} ${face.size * em}px ${face.family}`;
-  return pen.measureText(drawn).width + lettersOf(drawn).length * face.spacing;
-}
-
-/** The most letters that fit in `room` with an ellipsis after them. */
-function cutWords(words: string, room: number, width: (words: string) => number): string {
-  const letters = lettersOf(words);
-  const cuts = letters.map((_, i) => `${letters.slice(0, i + 1).join('').trimEnd()}…`);
-  return cuts.filter((cut) => width(cut) <= room).at(-1) ?? '…';
-}
+/** The type of one of the centre's lines, at its full size. */
+const lineFace = (face: Face, part: CentreText['part']): Face => ({ ...face, weight: CENTRE_TYPE[part].fontWeight, size: face.size * CENTRE_TYPE[part].em });
 
 /**
  * A donut's centre. A pair or a title that fits stands about the middle of the
@@ -87,7 +52,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
   React.useLayoutEffect(() => {
     if (!text.current) return;
     const face = faceOf(text.current);
-    const next = { face, lengths: parts.map(({ part, words }) => widthOf(words, part, face)) };
+    const next = { face, lengths: parts.map(({ part, words }) => widthOf(words, lineFace(face, part))) };
     setMeasured((last) => (JSON.stringify(last) === JSON.stringify(next) ? last : next));
   });
   // A web font that arrives, or a style sheet that changes, makes the text another width with no render.
@@ -126,7 +91,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
             y={inPlace ? height / 2 + CENTRE_SHIFT[part] * type : stacked[i]}
             style={{ fontSize: `${em * share}em`, fontWeight, fill: part === 'label' ? ctx.theme.palette.text.secondary : ink }}
           >
-            {isCut && measured ? cutWords(words, room / share, (cut) => widthOf(cut, part, measured.face)) : words}
+            {isCut && measured ? cutWords(words, room / share, (cut) => widthOf(cut, lineFace(measured.face, part))) : words}
           </tspan>
         );
       })}
