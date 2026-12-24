@@ -10,7 +10,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The content dims at once while it loads, to 0.9, so the area's own text keeps 4.5:1 with the package's theme; the web fades it over 300ms, to 0.5.
 - A press on the scroll-to-top button shows the colour the web shows under the mouse, because a device has no hover; there is no ripple.
 - The scroll-to-top arrow takes the ink that reads on its background; the web draws it in MUI's default button ink.
-- `smoothScroll` drives the scroll-to-top button only; a host that scrolls through `scrollRef` says `animated` itself. A person who asked for less motion goes back at once.
+- `smoothScroll` drives the scroll-to-top button only; a host that scrolls through `scrollRef` says `animated` itself. In a browser, a `scrollTo` with no `x` also takes a `both` area back to its left edge, which is react-native-web's default: such a host passes the `x` to keep. The button keeps the sideways place. A person who asked for less motion goes back at once.
 - `onScroll` gives React Native's event (`nativeEvent.contentOffset`), and `scrollRef` a `ScrollView`: on a device, the vertical one when `orientation` is `both`.
 - A `VirtualList` or `VirtualGrid` inside is not handed the area's scroller, as the web does; neither has a native build yet (FUT-7815).
 - On Android an area with a height of its own ends where the soft keyboard starts, so `onResize` reports the smaller size; one as tall as its content leaves the keyboard to the scroller around it. A sideways area does nothing about the keyboard.

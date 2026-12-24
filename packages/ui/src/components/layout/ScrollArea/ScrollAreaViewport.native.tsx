@@ -61,13 +61,18 @@ const directionLook = (orientation: ScrollOrientation): ViewStyle | undefined =>
 
 /** The scroller's own look. */
 const regionLook = (loading: boolean, disabled: boolean): ViewStyle => ({
-  opacity: loading ? NATIVE_LOADING_OPACITY : 1,
   pointerEvents: disabled || loading ? 'none' : 'auto',
   // The ring is drawn over the content: without this a browser adds its own around it,
   // and its `auto` style pays no heed to the width.
   outlineStyle: 'solid',
   outlineWidth: 0,
 });
+
+/**
+ * The content fades, not the scroller: in a browser a refresh control wraps the
+ * scroller in a copy of its style, which would fade the content twice.
+ */
+const contentFade = (loading: boolean): ViewStyle => ({ opacity: loading ? NATIVE_LOADING_OPACITY : 1 });
 
 /**
  * The focus of the area itself: a focused field inside it draws its own ring.
@@ -216,7 +221,7 @@ export function ScrollAreaViewport({
           position.content.current = { ...position.content.current, height };
           if (!nested) noteHeight('content', height);
         }}
-        contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth, nested })}
+        contentContainerStyle={[contentBox({ orientation, padding, empty, viewportWidth, nested }), contentFade(loading)]}
       >
         <RefreshScopeProvider value={scope}>
           {nested ? (

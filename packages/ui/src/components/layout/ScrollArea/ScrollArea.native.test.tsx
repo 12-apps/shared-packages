@@ -19,6 +19,7 @@ import {
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScrollArea, type ScrollAreaProps } from './index.native';
+import { PullRefresh } from '../../utility/PullRefresh/index.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
@@ -320,6 +321,8 @@ describe('ScrollArea (native) direction', () => {
     setPlatform(os);
     render(<Area orientation="both" contentPadding={1} />);
     expect(scrollers.get('scroll-area-viewport')).toMatchObject({ automaticallyAdjustKeyboardInsets: true });
+    // The browser's one scroller is a row, open both ways; a device's outer one stays a column.
+    expect(viewport()).toHaveStyle({ flexDirection: 'column', overflowX: 'hidden' });
     expect(contentOf(viewport())).toHaveStyle({ flexGrow: '1' });
     expect(contentOf(sideways())).toHaveStyle({ paddingLeft: '8px', paddingTop: '8px', alignItems: 'flex-start' });
   });
@@ -415,11 +418,16 @@ describe('ScrollArea (native) states', () => {
     rerender(<Area loading {...withButton} />);
     expect(topButton()).toBeNull();
     expect(viewport()).toHaveAttribute('aria-busy', 'true');
-    expect(viewport()).toHaveStyle({ opacity: '0.9', pointerEvents: 'none' });
+    expect(viewport()).toHaveStyle({ pointerEvents: 'none' });
+    expect(contentOf(viewport())).toHaveStyle({ opacity: '0.9' });
     const spinner = screen.getByRole('progressbar', { hidden: true });
     expect(spinner.closest('[aria-hidden="true"]')).toHaveStyle({ pointerEvents: 'none' });
     expect(spinner.innerHTML).toContain(theme.palette.primary.main);
   });
+
+  /** How strongly `node` is drawn: every faded element around it fades it once more. */
+  const strength = (node: HTMLElement | null): number =>
+    node ? Number(getComputedStyle(node).opacity || 1) * strength(node.parentElement) : 1;
 
   /** The contrast of `node`'s text at `opacity`, on the page it lies on. */
   const contrastAt = (node: HTMLElement, opacity: number, page: string): number => {
@@ -427,28 +435,38 @@ describe('ScrollArea (native) states', () => {
     return getContrastRatio(blend(page, color, (decomposeColor(color).values[3] ?? 1) * opacity), page);
   };
 
-  it.each(['light', 'dark'] as const)('keeps its own text readable while loading, %s', (mode) => {
-    const theme = createUiTheme({ mode });
-    const { default: page, paper } = theme.palette.background;
-    render(
-      <UiProvider theme={theme}>
-        <Area loading>Texto solto</Area>
-        <Area loading emptyContent="Nada aqui">{null}</Area>
-      </UiProvider>,
-    );
-    for (const text of ['Texto solto', 'Nada aqui']) {
-      const node = screen.getByText(text);
-      const opacity = Number(getComputedStyle(node.closest('[role="region"]') as HTMLElement).opacity);
-      expect(contrastAt(node, opacity, page)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastAt(node, opacity, paper)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
+  // A browser's refresh control wraps the scroller and takes a copy of its style.
+  const pulls: Array<[string, (areas: React.JSX.Element) => React.JSX.Element]> = [
+    ['alone', (areas) => areas],
+    ['inside PullRefresh', (areas) => (
+      <PullRefresh refreshing={false} onRefresh={vi.fn()} labels={{ pulling: 'Puxe', armed: 'Solte', refreshing: 'Atualizando' }}>{areas}</PullRefresh>
+    )],
+  ];
 
-  it('dims by as much as the faintest of that text allows', () => {
-    const theme = createUiTheme({ mode: 'light' });
-    render(<UiProvider theme={theme}><Area loading emptyContent="Nada aqui">{null}</Area></UiProvider>);
-    const opacity = Number(getComputedStyle(viewport()).opacity);
-    expect(contrastAt(screen.getByText('Nada aqui'), opacity - 0.01, theme.palette.background.default)).toBeLessThan(4.5);
+  describe.each(pulls)('%s', (_name, wrap) => {
+    it.each(['light', 'dark'] as const)('keeps its own text readable while loading, %s', (mode) => {
+      const theme = createUiTheme({ mode });
+      const { default: page, paper } = theme.palette.background;
+      render(
+        <UiProvider theme={theme}>
+          {wrap(<Area loading>Texto solto</Area>)}
+          {wrap(<Area loading orientation="both">Texto largo</Area>)}
+          {wrap(<Area loading emptyContent="Nada aqui">{null}</Area>)}
+        </UiProvider>,
+      );
+      for (const text of ['Texto solto', 'Texto largo', 'Nada aqui']) {
+        const node = screen.getByText(text);
+        expect(contrastAt(node, strength(node), page)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastAt(node, strength(node), paper)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it('dims by as much as the faintest of that text allows', () => {
+      const theme = createUiTheme({ mode: 'light' });
+      render(<UiProvider theme={theme}>{wrap(<Area loading emptyContent="Nada aqui">{null}</Area>)}</UiProvider>);
+      const node = screen.getByText('Nada aqui');
+      expect(contrastAt(node, strength(node) - 0.01, theme.palette.background.default)).toBeLessThan(4.5);
+    });
   });
 
   it('centres what stands in for missing content, in the quieter ink', () => {
@@ -645,6 +663,23 @@ describe('ScrollArea (native) back to the top', () => {
     scroll(viewport(), { top: 200 });
     fireEvent.click(topButton() as HTMLElement);
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior });
+    expect(scrollTo.mock.contexts[0]).toBe(viewport());
+  });
+
+  it('keeps the sideways place of a two-way area', async () => {
+    await scrolledDown({ orientation: 'both' });
+    scroll(viewport(), { left: 300 });
+    fireEvent.click(topButton() as HTMLElement);
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 300, behavior: 'auto' });
+    expect(scrollTo.mock.contexts[0]).toBe(viewport());
+  });
+
+  it.each(['ios', 'android'] as const)('sends only the vertical scroller of a two-way area back on %s', async (os) => {
+    setPlatform(os);
+    await scrolledDown({ orientation: 'both' });
+    scroll(sideways(), { left: 300 });
+    fireEvent.click(topButton() as HTMLElement);
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 0, behavior: 'auto' });
     expect(scrollTo.mock.contexts[0]).toBe(viewport());
   });
 
