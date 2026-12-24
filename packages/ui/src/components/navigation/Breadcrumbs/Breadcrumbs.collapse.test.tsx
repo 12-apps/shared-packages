@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Breadcrumbs } from './Breadcrumbs';
 import { collapseItems } from './Breadcrumbs.collapse';
@@ -41,5 +41,36 @@ describe('Breadcrumbs on the web', () => {
       'N3',
     ]);
     expect(screen.getByText('N4').closest('[aria-current="page"]')).not.toBeNull();
+  });
+
+  describe('leaves the package\'s own collapse as it is, with none of MUI\'s on top', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const places = () => screen.getAllByRole('listitem').map((place) => place.textContent);
+
+    it.each([
+      ['menu', 9, 10],
+      ['menu', 9, 12],
+      ['menu', 10, 12],
+      ['menu', 12, 15],
+      ['ellipsis', 8, 10],
+      ['ellipsis', 9, 12],
+      ['ellipsis', 12, 15],
+    ] as const)('%s, maxItems %i, %i crumbs', (collapseBehavior, maxItems, count) => {
+      const items = crumbs(count);
+      const { displayItems } = collapseItems({ items, effectiveMaxItems: maxItems, collapseBehavior });
+      render(<Breadcrumbs {...{ copy, items, maxItems, collapseBehavior }} />);
+      // MUI's own is a button; the package's menu and crumbs are not.
+      expect(screen.queryAllByRole('button')).toEqual([]);
+      expect(screen.getAllByRole('listitem').filter((place) => !place.hasAttribute('aria-hidden'))).toHaveLength(displayItems.length);
+      expect(places().at(-1)).toBe(`N${count - 1}`);
+    });
+
+    it('on a phone, by mobileMaxItems', () => {
+      const media = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() };
+      vi.stubGlobal('matchMedia', () => media);
+      render(<Breadcrumbs copy={copy} items={crumbs(12)} maxItems={3} mobileMaxItems={9} />);
+      expect(screen.queryAllByRole('button')).toEqual([]);
+      expect(places().filter((label) => /^N\d+$/.test(label ?? ''))).toEqual(['N0', 'N5', 'N6', 'N7', 'N8', 'N9', 'N10', 'N11']);
+    });
   });
 });
