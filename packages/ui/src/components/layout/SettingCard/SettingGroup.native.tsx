@@ -7,9 +7,9 @@ import { useAsyncSwitch } from './SettingCard.save';
 import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingGroupProps } from './SettingCard.types.native';
 import { SettingGroupContext } from './SettingGroup.context';
-import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
+import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -54,7 +54,7 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
         style={dependentsLook(theme, active)}
       >
         <SettingGroupContext.Provider value={context}>
-          <SettingCellContext.Provider value={place.inside}>{renderTextChildren(children, bodyTextLook(theme))}</SettingCellContext.Provider>
+          <GridCellContext.Provider value={place.inside}>{renderTextChildren(children, bodyTextLook(theme))}</GridCellContext.Provider>
         </SettingGroupContext.Provider>
       </Box>
     </View>

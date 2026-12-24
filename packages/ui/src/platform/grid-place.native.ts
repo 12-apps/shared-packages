@@ -1,18 +1,20 @@
 import * as React from 'react';
 import type { View, ViewStyle } from 'react-native';
 
-import { useKeptNode } from '../../../platform/control-press';
+import { useKeptNode } from './control-press';
 
 type HoldRow = () => () => void;
 
 /**
- * What a native `SettingGrid`'s cell tells the cards in it. The web needs none
- * of this: its grid gives every box in it a column and stretches it, and finds
- * an open card with `:has()`.
+ * What a cell of a native grid (`SettingGrid`, `CardGrid`) tells the cards in
+ * it. The web needs none of this: its grids give every box in them a column,
+ * and `SettingGrid`'s finds an open card with `:has()`.
  */
-export interface SettingCell {
+export interface GridCellInfo {
   /** Whether a card here is the cell's own content, and so fills its height. */
   fills: boolean;
+  /** Whether what holds an open card takes the whole row of this grid. */
+  opensToRow: boolean;
   /** The cards that take a column EACH: a component that draws several puts them all in one cell. */
   columns: readonly string[];
   /** One column's width. */
@@ -25,7 +27,7 @@ export interface SettingCell {
   settle?: () => void;
 }
 
-export const SettingCellContext = React.createContext<SettingCell | null>(null);
+export const GridCellContext = React.createContext<GridCellInfo | null>(null);
 
 export const NO_COLUMNS: readonly string[] = [];
 
@@ -51,17 +53,17 @@ interface GridPlace {
   /** One column or the row, as tall as the row's tallest card, in a grid. Nothing anywhere else. */
   look: ViewStyle | null;
   /** The context for what the card holds: a card in there is not the cell's own, though an open one still takes the row. */
-  inside: SettingCell | null;
+  inside: GridCellInfo | null;
 }
 
-function placeLook(cell: SettingCell | null, id: string, { held, fill }: { held: boolean; fill: boolean }): ViewStyle | null {
-  if (cell?.columns.includes(id)) return { width: held ? '100%' : cell.width };
+function placeLook(cell: GridCellInfo | null, id: string, { held, fill }: { held: boolean; fill: boolean }): ViewStyle | null {
+  if (cell?.columns.includes(id)) return { width: held && cell.opensToRow ? '100%' : cell.width };
   return fill && cell?.fills ? FILL : null;
 }
 
 /** A card's place in the grid around it, if any. `open` takes the whole row, with no frame drawn in one column. */
 export function useGridPlace(host: React.ForwardedRef<View>, { open = false, fill = true } = {}): GridPlace {
-  const cell = React.useContext(SettingCellContext);
+  const cell = React.useContext(GridCellContext);
   const id = React.useId();
   const own = React.useRef<View>(null);
   const ref = useKeptNode(own, host);
@@ -71,6 +73,6 @@ export function useGridPlace(host: React.ForwardedRef<View>, { open = false, fil
   React.useLayoutEffect(() => join?.(id, own), [id, join]);
   React.useLayoutEffect(() => cell?.settle?.());
   React.useLayoutEffect(() => (open && inGrid ? holdRow() : undefined), [open, inGrid, holdRow]);
-  const inside = React.useMemo(() => (inGrid ? { fills: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, holdRow]);
+  const inside = React.useMemo(() => (inGrid ? { fills: false, opensToRow: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, holdRow]);
   return { ref, look: placeLook(cell, id, { held, fill }), inside };
 }

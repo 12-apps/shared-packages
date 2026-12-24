@@ -11,6 +11,7 @@ import {
   type CardColumns,
 } from "./CardGrid.metrics";
 import { flatChildren, type FlatChild } from "../../../platform/flat-children";
+import { GridCell } from "../../../platform/grid-cell.native";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasure } from "../WidthQuery/useMeasure.native";
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -48,9 +49,9 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
     <View testID={testID} onLayout={onLayout} style={{ paddingBottom: GRID.paddingBottomPx * scale }}>
       <View style={row}>
         {cells.map(({ key, child }) => (
-          <View key={key} style={{ width: columns.cardWidth, flexShrink: 0 }}>
+          <GridCell key={key} width={columns.cardWidth} style={{ flexShrink: 0 }}>
             {child}
-          </View>
+          </GridCell>
         ))}
       </View>
     </View>

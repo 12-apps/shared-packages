@@ -1,15 +1,17 @@
 import * as React from 'react';
 import { PixelRatio, Platform, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
+import { bodyTextLook } from './SettingCard.look.native';
 import { SETTING_CARD, SETTING_GRID_GAP_UNITS } from './SettingCard.metrics';
 import { partTestId } from './SettingCard.part-id';
 import type { SettingGridProps } from './SettingCard.types.native';
-import { SettingGridCell } from './SettingGrid.cell.native';
-import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { flatChildren } from '../../../platform/flat-children';
+import { GridCell } from '../../../platform/grid-cell.native';
+import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { laidOutSize } from '../../../platform/laid-out-size.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { renderTextChildren } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -76,7 +78,7 @@ export const SettingGrid = React.forwardRef<View, SettingGridProps>(function Set
   const place = useGridPlace(ref, { fill: false });
 
   return (
-    <SettingCellContext.Provider value={place.inside}>
+    <GridCellContext.Provider value={place.inside}>
       <View ref={place.ref} role={label ? 'region' : undefined} aria-label={label} testID={testId} style={[{ minWidth: 0 }, place.look, style]}>
         <View
           {...measured}
@@ -85,13 +87,13 @@ export const SettingGrid = React.forwardRef<View, SettingGridProps>(function Set
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}
         >
           {flatChildren(children).map(({ key, child }) => (
-            <SettingGridCell key={key} width={column} gap={gap}>
-              {child}
-            </SettingGridCell>
+            <GridCell key={key} width={column} style={{ gap }} fills opensToRow>
+              {renderTextChildren(child, bodyTextLook(theme))}
+            </GridCell>
           ))}
         </View>
       </View>
-    </SettingCellContext.Provider>
+    </GridCellContext.Provider>
   );
 });
 
