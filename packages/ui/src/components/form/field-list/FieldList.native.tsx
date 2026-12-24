@@ -45,10 +45,10 @@ function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
   );
 }
 
-function Message({ text, busy }: FieldListMessage): React.JSX.Element {
+function Message({ text, busy, testID }: FieldListMessage): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <View style={rowStyle(theme, { washed: false, disabled: false })}>
+    <View testID={testID} style={rowStyle(theme, { washed: false, disabled: false })}>
       {busy === true ? (
         <ActivityIndicator
           // iOS has two sizes and no number between them.

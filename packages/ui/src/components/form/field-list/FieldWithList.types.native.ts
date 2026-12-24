@@ -18,6 +18,7 @@ export interface FieldListRow {
 export interface FieldListMessage {
   text: string;
   busy?: boolean | undefined;
+  testID?: string | undefined;
 }
 
 export interface FieldWithListProps {
