@@ -126,4 +126,4 @@ export function gradientStops(
 }
 
 /** `inline`'s own line on a phone or a touch screen: 40px, a fingertip's reach (docs RESPONSIVE §4.2). */
-export const INLINE_TAP_HEIGHT = 40;
+export { TAP_FLOOR_PX as INLINE_TAP_HEIGHT } from '../../../platform/tap-reach';
