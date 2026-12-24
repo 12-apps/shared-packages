@@ -401,6 +401,7 @@ Components for providing feedback to users about system state and actions.
 **Purpose**: Display toast notifications with Sonner library
 **Use Cases**: Success messages, error notifications, quick feedback
 **Features**: Multiple variants, auto-dismiss, actions, stacking
+**Native**: yes
 **Location**: `src/components/feedback/Sonner`
 **Docs**: `src/components/feedback/Sonner/Sonner.md`
 
@@ -424,6 +425,7 @@ Components for providing feedback to users about system state and actions.
 **Purpose**: Display brief notifications
 **Use Cases**: Action confirmations, alerts, temporary messages
 **Features**: Auto-dismiss, positioning, variants, actions
+**Native**: yes
 **Location**: `src/components/feedback/Toast`
 **Docs**: `src/components/feedback/Toast/Toast.md`
 
@@ -462,6 +464,7 @@ Components for user input and form interactions.
 **Purpose**: Input with dropdown suggestions
 **Use Cases**: Search inputs, selection from large lists, filtering
 **Features**: Fuzzy search, multiple selection, custom rendering, async options
+**Native**: yes
 **Location**: `src/components/form/Autocomplete`
 **Docs**: `src/components/form/Autocomplete/Autocomplete.md`
 
@@ -500,6 +503,7 @@ Components for user input and form interactions.
 **Purpose**: CEP input that masks, looks the address up and hands it back to fill the form
 **Use Cases**: Delivery/checkout address forms, supplier and store-location forms
 **Features**: `#####-###` mask, debounced race-safe lookup injected via `onLookup`, live-region status, degrades to a plain input, `size` (the `Input` scale) and `labelPlacement` (`above` | `inside`) to sit level with `Input`s
+**Native**: yes
 **Location**: `src/components/form/CepField`
 **Docs**: `src/components/form/CepField/CepField.md`
 
@@ -633,6 +637,7 @@ Components for user input and form interactions.
 **Use Cases**: A product's category, kitchen station, add-on product, recipe component — any field that opens a focused choice of its own (the trigger is the caller's)
 **Features**: Centred 520px dialog on a pointer, bottom sheet under `CategorySelect`'s breakpoint; kicker + title (names the dialog), case-insensitive search over `searchText`, tree indent that flattens while searching (`meta` carries the path), selected row tinted with a check, create row when no label matches exactly, empty text, foot note; ↑↓/Enter/Esc; opens above a `StackedModal` stack (`stackedOverlayZIndex`); all copy from the caller
 **Types**: `PickerSheetItem`, `PickerSheetProps`
+**Native**: yes
 **Location**: `src/components/form/PickerSheet`
 **Docs**: `src/components/form/PickerSheet/PickerSheet.md`
 
@@ -700,6 +705,13 @@ Components for user input and form interactions.
 **Features**: Single/multiple selection, orientation; `look="framed"` (the parts in one hairline frame, equal, one line each); on the grouped and framed looks a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
+
+### TotalForm
+**Purpose**: A whole form with its state, validation, submit and fields bound by name
+**Use Cases**: Create and edit forms, address forms, forms in steps
+**Features**: `FormContainer` (`initialValues`, `schema`, async `onSubmit` with `setFieldErrors`), `TextField`, `SelectField`, `CategoryField`, `Fields.ToggleField`, `Fields.CepField` (fills the address), `SubmitButton` (waits while sending, shows `progress`), `FormErrorSnackbar`; a refused submit focuses the first invalid field; held by `useFormHold` (see FormHold)
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
+**Location**: `src/components/form/total-form`
 
 ### FilePicker
 **Purpose**: The file input with no look, opened from the press of any control
@@ -1260,6 +1272,7 @@ General-purpose utility components.
 **Features**: Captures `beforeinstallprompt`, iOS Add to Home Screen fallback, dismissal memory, headless `usePwaInstall` hook
 **Location**: `src/components/utility/InstallPrompt`
 **Docs**: `src/components/utility/InstallPrompt/InstallPrompt.md`
+**Native**: yes, and it renders nothing by design: a device runs the installed app; `usePwaInstall` and the capture helpers are inert (`NATIVE-NOTES.md`)
 
 ### Portal
 **Purpose**: Render children outside parent DOM hierarchy
@@ -1338,6 +1351,7 @@ General-purpose utility components.
 **Features**: Status indicators, connections, custom content
 **Location**: `src/components/utility/WorkflowStep`
 **Docs**: `src/components/utility/WorkflowStep/WorkflowStep.md`
+**Native**: yes (gaps in `NATIVE-NOTES.md`)
 
 ---
 

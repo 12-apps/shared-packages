@@ -219,6 +219,7 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
 /** A `masked` code is never read. */
 (InputOTP as NoPressRuled<InputOTPProps>).readsWhenOffAs = ({ variant, value }) => (variant === 'masked' ? {} : readsValue(value));
 (InputOTP as KeepsTouch).keepsItsTouch = true;
+(InputOTP as NoPressRuled<InputOTPProps>).coveredWhenOffWith = () => true;
 InputOTP.displayName = 'InputOTP';
 (InputOTP as InlineLevel).inlineLevel = false;
 

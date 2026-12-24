@@ -13,7 +13,6 @@ import type { CardGridProps } from "./CardGrid.types.native";
 import { EN_US_UI_LABELS } from "../../../en-US.labels";
 import { flatChildren, type FlatChild } from "../../../platform/flat-children";
 import { GridCell } from "../../../platform/grid-cell.native";
-import { GridCellContext } from "../../../platform/grid-place.native";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasure } from "../WidthQuery/useMeasure.native";
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -36,11 +35,11 @@ const WRAP_SLACK = 1;
  */
 function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutProps & { columnsFor: typeof fixedColumns }): React.JSX.Element {
   const { width, onLayout } = useMeasure<View>();
-  // The cards of a card grid that is itself a cell of a `SettingGrid` fill their row, as that grid's own do.
-  const fills = React.useContext(GridCellContext)?.fills;
   const gap = GRID.gapPx * scale;
   const card = cardWidth * scale;
   const columns: CardColumns = width === null ? { cardWidth: card, columnGap: gap, inset: 0 } : columnsFor(width, card, gap);
+  // From the first column's start to the last one's end, which is not all of the row: `fixed` leaves some at each side.
+  const openWidth = width === null ? "100%" : Math.max(columns.cardWidth, width - 2 * columns.inset);
   const row: ViewStyle = {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -53,7 +52,7 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
     <View testID={testID} onLayout={onLayout} style={{ paddingBottom: GRID.paddingBottomPx * scale }}>
       <View style={row}>
         {cells.map(({ key, child }) => (
-          <GridCell key={key} width={columns.cardWidth} fills={fills}>
+          <GridCell key={key} width={columns.cardWidth} openWidth={openWidth} fills>
             {child}
           </GridCell>
         ))}
@@ -69,6 +68,9 @@ interface ScrollingRowProps extends LayoutProps {
 
 /** A browser stops on a row that scrolls when nothing in it takes focus, and says these there. A device never stops on it. */
 const rowA11y = (label: string | undefined) => (Platform.OS === "web" ? { role: "group" as const, "aria-label": label } : null);
+
+/** Under `pagingEnabled` react-native-web puts a box around each child: that box is as tall as the row, and the cell fills it. */
+const railCell = (): ViewStyle | undefined => (Platform.OS === "web" ? { flexGrow: 1 } : undefined);
 
 /**
  * `scroll`: a horizontal rail that settles on a card's start. A device snaps by
@@ -94,9 +96,9 @@ function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth, label }: 
       contentContainerStyle={{ columnGap: gap, paddingBottom: GRID.paddingBottomPx * scale }}
     >
       {cells.map(({ key, child }) => (
-        <View key={key} style={{ width: track }}>
+        <GridCell key={key} width={track} style={railCell()} fills stacks>
           {child}
-        </View>
+        </GridCell>
       ))}
     </ScrollView>
   );

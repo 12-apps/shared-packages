@@ -10,6 +10,7 @@ import { isRouterClick } from '../../navigation/Link/Link.helpers';
 import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
+import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 type PressableLinkProps = Omit<BoxLinkRouteProps, 'to' | 'replace' | 'state' | 'href'> & {
   linkRef: React.Ref<View>;
@@ -86,6 +87,8 @@ export const BoxLink: React.ForwardRefExoticComponent<BoxLinkProps & React.RefAt
 );
 
 BoxLink.displayName = 'BoxLink';
+(BoxLink as TooltipHoldRuled).takesTooltipHold = true;
+(BoxLink as TooltipHoldRuled<BoxLinkProps>).drawsNoControlWith = ({ to, href }) => to === undefined && href === undefined;
 (BoxLink as RowReadable).rowReadable = true;
 // An inline `<a>` on the web, whose line is its content's, until its props lay it out as something else.
 (BoxLink as InlineLevel).inlineLevel = (props) =>

@@ -4,25 +4,12 @@ import React, { useId } from 'react';
 
 import { FormControl, FormLabel, FormMessage } from '../../Form';
 import { ToggleGroup } from '../../ToggleGroup';
-import type { ToggleOption } from '../../ToggleGroup';
 import { useFormBusy } from '../../FormHold/FormHold';
 import { useFormContext } from '../FormContext';
 import { describedByWith } from './described-by';
+import type { ToggleFieldProps } from './Fields.base';
 
-/** Props for the `total-form` {@link ToggleField}. */
-export interface ToggleFieldProps {
-  /** Field name; also the key into the form's values/errors. */
-  name: string;
-  /** The mutually-exclusive options (one is always selected). */
-  options: ToggleOption[];
-  /** Optional visible label rendered above the toggle. */
-  label?: string;
-  /**
-   * Ids of the caller's own description for the group (a hint, say). They
-   * stay first; the error message's id is added after them while it shows.
-   */
-  'aria-describedby'?: string;
-}
+export type { ToggleFieldProps } from './Fields.base';
 
 /**
  * Exclusive toggle (segmented control) bound to {@link useFormContext} — a

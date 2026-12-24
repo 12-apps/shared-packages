@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type ScrollView, type ViewStyle } from 'react-native';
 
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
@@ -18,6 +18,7 @@ import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -254,11 +255,11 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
 /**
  * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
  * layout and content-size change, and taps that reach a control while the
- * keyboard is open.
+ * keyboard is open. A plain `scroll` box leaves those taps to React Native.
  */
 function useKeptEnd(keep: boolean, frameLayout: (event: LayoutChangeEvent) => void) {
   const scroller = React.useRef<ScrollView>(null);
-  if (!keep) return { onLayout: frameLayout };
+  if (!keep) return { onLayout: frameLayout, keyboardShouldPersistTaps: undefined };
   const toEnd = () => scroller.current?.scrollToEnd({ animated: false });
   return { ref: scroller, onLayout: bothLayouts(toEnd, frameLayout), onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
 }
@@ -377,10 +378,10 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
       <QueryProbe probe={probe} padding={[padded, padding]} />
-      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
+      <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {direct ? inner : <View style={[styles.content, styles.unpositioned, arranging]} onLayout={arrangedLayout}>{inner}</View>}
-      </ScrollView>
+      </FieldScrollView>
     </View>
   );
 });

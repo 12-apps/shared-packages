@@ -499,19 +499,127 @@ export const RadarValuesClearOfNames: Story = {
   },
 };
 
-/** Right to left the names are not where the rule above has them, so no value is left out for one. */
+/** Right to left, a radar's names and values stand where they do left to right, so the same values are left out. */
 export const RadarValuesRightToLeft: Story = {
   tags: ['native-skip'],
   parameters: { layout: 'padded' },
   render: () => (
-    <div dir="rtl" style={{ width: 390 }}>
-      <Chart type="radar" data={topicRows(TOPICS)} xAxisKey="topic" animate={false} />
-    </div>
+    <>
+      {[3, 4, 8].flatMap((rows) =>
+        (['ltr', 'rtl'] as const).map((dir) => (
+          <div key={`${dir}-${rows}`} data-testid={`${dir}-${rows}`} dir={dir}>
+            <Chart type="radar" data={topicRows([...TOPICS, 'Limpeza', 'Sabor', 'Tempo', 'Porção'].slice(0, rows))} xAxisKey="topic" animate={false} />
+          </div>
+        )),
+      )}
+    </>
   ),
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    /** Each word beside the circle or on its axis, and its box in the drawing. */
+    const placesOf = (id: string) => {
+      const drawing = canvas.getByTestId(id).querySelector('svg.recharts-surface')!;
+      const { left, top } = drawing.getBoundingClientRect();
+      return [...drawing.querySelectorAll('.recharts-polar-angle-axis-tick-value, .recharts-polar-radius-axis-tick-value')]
+        .filter((text) => text.textContent)
+        .map((text) => ({ text: text.textContent, box: text.getBoundingClientRect() }))
+        .map(({ text, box }) => ({ text, at: [box.left - left, box.right - left, box.top - top, box.bottom - top] }));
+    };
+    try {
+      for (const width of [320, 390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        await atRest(canvasElement);
+        for (const rows of [3, 4, 8]) {
+          const [ltr, rtl] = [placesOf(`ltr-${rows}`), placesOf(`rtl-${rows}`)];
+          await expect(rtl.map(({ text }) => text)).toEqual(ltr.map(({ text }) => text));
+          for (const [i, { at }] of rtl.entries()) for (const [side, edge] of at.entries()) await expect(Math.abs(edge - ltr[i]!.at[side]!)).toBeLessThanOrEqual(1);
+        }
+      }
+      const values = [...canvas.getByTestId('rtl-4').querySelectorAll('.recharts-polar-radius-axis-tick-value')].map((text) => text.textContent);
+      await expect(values).toEqual(['0', '3', '6', '9']);
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+/** A page that turns with no render leaves a radar's names and values where they were, whichever way it read. */
+export const RadarPageTurns: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      {(['ltr', 'rtl'] as const).map((dir) => (
+        <div key={dir} data-testid={dir} dir={dir}>
+          <Chart type="radar" data={topicRows(TOPICS)} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    try {
+      for (const width of [390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        for (const [from, to] of [['ltr', 'rtl'], ['rtl', 'ltr']] as const) {
+          const page = canvas.getByTestId(from);
+          const edges = () => {
+            const { left } = page.querySelector('svg.recharts-surface')!.getBoundingClientRect();
+            return [...page.querySelectorAll('.recharts-polar-angle-axis-tick-value, .recharts-polar-radius-axis-tick-value')]
+              .map((text) => text.getBoundingClientRect())
+              .flatMap((box) => [box.left - left, box.right - left]);
+          };
+          page.dir = from;
+          await atRest(canvasElement);
+          const before = edges();
+          await expect(before.length).toBeGreaterThan(TOPICS.length * 2);
+          page.dir = to;
+          await atRest(canvasElement);
+          const after = edges();
+          await expect(after.length).toBe(before.length);
+          for (const [i, edge] of after.entries()) await expect(Math.abs(edge - before[i]!)).toBeLessThanOrEqual(1);
+          page.dir = from;
+        }
+      }
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+const LONG_TOPICS = topicRows(['Variedade de pratos do almoço executivo', 'Qualidade', 'Entrega', 'Pedidos']);
+
+/** Capitals and a space between words make the names wider: they stay in the drawing, whether they were there or are put on with no render. */
+export const RadarNamesInAnotherCase: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      {([undefined, { textTransform: 'uppercase' }, { wordSpacing: 10 }] as const).map((style) => (
+        <div key={JSON.stringify(style)} data-testid={Object.keys(style ?? { plain: true })[0]} style={{ width: 320, ...style }}>
+          <Chart type="radar" data={LONG_TOPICS} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
     await atRest(canvasElement);
-    const values = [...canvasElement.querySelectorAll('.recharts-polar-radius-axis-tick-value')].map((text) => text.textContent);
-    await expect(values).toEqual(['0', '3', '6', '9', '12']);
+    const plain = canvas.getByTestId('plain');
+    const first = radarNames(plain);
+    for (const [property, value] of [
+      ['textTransform', 'uppercase'],
+      ['wordSpacing', '10px'],
+    ] as const) {
+      const fromTheStart = radarNames(canvas.getByTestId(property));
+      await expect(fromTheStart[0]).toMatch(/^Variedade de.*…$/);
+      // Fewer letters have room than without the style.
+      await expect(fromTheStart[0]!.length).toBeLessThan(first[0]!.length);
+      plain.style[property] = value;
+      await waitFor(() => expect(radarNames(plain)).toEqual(fromTheStart));
+      plain.style[property] = '';
+      await waitFor(() => expect(radarNames(plain)).toEqual(first));
+    }
   },
 };
 

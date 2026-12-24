@@ -182,24 +182,18 @@ export const CollapsedItemsInteraction: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
-    await step('Verify collapsed items indicator', async () => {
-      // Check if ellipsis or menu button is present
-      const nav = canvas.getByRole('navigation');
-      const menuButton = within(nav).queryByRole('button', { name: /more/i });
-
-      if (menuButton) {
-        await expect(menuButton).toBeInTheDocument();
-
-        await step('Open collapsed items menu', async () => {
-          await userEvent.click(menuButton);
-
-          // Wait for menu to open
-          await waitFor(() => {
-            const menu = canvas.queryByRole('menu');
-            expect(menu).toBeInTheDocument();
-          });
-        });
-      }
+    await step('Open the collapsed items with the keyboard', async () => {
+      const trigger = canvas.getByRole('button', { name: PT_BR_BREADCRUMB_COPY.showMore });
+      await userEvent.tab();
+      await userEvent.tab();
+      await waitFor(() => expect(trigger).toHaveFocus());
+      // The whole page: the native list is a menu drawn over it, outside the canvas.
+      const page = within(canvasElement.ownerDocument.body);
+      // Closed, the web keeps its list in the page and hides it; the native one is not there.
+      for (const row of page.queryAllByTestId('breadcrumbs-collapsed-item-0')) await waitFor(() => expect(row).not.toBeVisible());
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(page.getByTestId('breadcrumbs-collapsed-item-0')).toBeVisible());
+      await expect(page.getByTestId('breadcrumbs-collapsed-item-0')).toHaveTextContent('Level 2');
     });
   },
 };

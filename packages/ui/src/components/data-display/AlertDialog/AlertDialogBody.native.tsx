@@ -2,8 +2,9 @@ import * as React from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
-import { useFieldScroller, useLessRoom } from '../../../platform/field-scroller.native';
-import { revealFocusedField, revealView } from '../../../platform/focused-field.native';
+import { useFieldScroller } from '../../../platform/field-scroller.native';
+import { revealView } from '../../../platform/focused-field.native';
+import { ScrollScope, useKeepFieldInView } from '../../../platform/scroll-scope.native';
 
 interface Heights {
   header: number;
@@ -79,38 +80,42 @@ export function AlertDialogBody({
     if (opening.current) void revealView(opening.current, outer.at.current);
   }, [shown, measuredAll, opening, outer.at]);
 
-  const onLessRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
+  const onLessRoom = useKeepFieldInView(outer.at);
   const onRoom = (event: LayoutChangeEvent): void => {
     onHeight('room')(event);
     onLessRoom(event);
   };
 
   return (
-    <ScrollView
-      {...outer.props}
-      style={styles.column}
-      contentContainerStyle={[styles.columnContent, { minHeight: columnMinHeight(heights) }]}
-      alwaysBounceVertical={false}
-      keyboardShouldPersistTaps="handled"
-      onLayout={onRoom}
-    >
-      {close}
-      <View onLayout={onHeight('header')}>{header}</View>
+    <ScrollScope at={outer.at}>
       <ScrollView
-        {...inner.props}
-        testID={contentTestID}
-        style={styles.words}
-        contentContainerStyle={contentPadding}
-        // With nothing left of its own to scroll, a drag here belongs to the column.
+        {...outer.props}
+        style={styles.column}
+        contentContainerStyle={[styles.columnContent, { minHeight: columnMinHeight(heights) }]}
         alwaysBounceVertical={false}
-        nestedScrollEnabled
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={(_width, height) => measured('words', height)}
+        onLayout={onRoom}
       >
-        {children}
+        {close}
+        <View onLayout={onHeight('header')}>{header}</View>
+        <ScrollScope at={inner.at}>
+          <ScrollView
+            {...inner.props}
+            testID={contentTestID}
+            style={styles.words}
+            contentContainerStyle={contentPadding}
+            // With nothing left of its own to scroll, a drag here belongs to the column.
+            alwaysBounceVertical={false}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={(_width, height) => measured('words', height)}
+          >
+            {children}
+          </ScrollView>
+        </ScrollScope>
+        <View onLayout={onHeight('footer')}>{footer}</View>
       </ScrollView>
-      <View onLayout={onHeight('footer')}>{footer}</View>
-    </ScrollView>
+    </ScrollScope>
   );
 }
 

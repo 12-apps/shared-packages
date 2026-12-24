@@ -9,7 +9,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `variant="glass"` has no blur behind it, only its translucent surface and border.
 - The hover styles are not drawn.
 - `nowrap` and `truncate` both cut plain text at one line with an ellipsis. On the web `nowrap` runs on, and `truncate` alone wraps.
-- An icon element keeps its own colour and size. On the web it takes the label's ink through CSS inheritance, which React Native has not: pass an `<Icon size color>` in the ink you want.
+- The house `Icon` with no `color` is drawn in the label's ink, as on the web, also in a fragment. Any other icon, and an `Icon` inside a view or a component of yours, keeps its own colour: React Native has no CSS inheritance, so give it the ink you want. Every icon keeps its own size.
 - An element child is drawn as it is: it is not cut by `nowrap` or `truncate`, and the label is then not one stop for a screen reader, so a link inside it can be reached.
 - In a column the filled, outlined and glass surfaces stretch to its width. Give the column `align="start"` for a surface as wide as its words.
 - In a row, a label of several words gives way down to its widest piece, as on the web. React Native has no `min-width: auto`, so the label draws its pieces once more, unseen and unread, with its own padding, border, gaps, mark and icon room and those of the caller's `style`, and measures that: any font, weight, capitals and the reader's own text size count. A padding, a margin or a gap in percent is not counted, so with one the words can break or leave the label. The first frame of such a label does not give way, so in a tight row the control beside it moves in one frame later.
@@ -25,6 +25,5 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - Inside a `Tooltip`, a label with an `htmlFor` opens the hint on a long press: its tap goes to the field. `disabled`, a tap opens the hint too, the field is not focused and the label's own `onClick` is not called.
 - The words of a component child cannot be read (`<Label><Words /></Label>`), nor those of a `Text` or a link with one in it. Such an element keeps the width it is drawn at in a row, so it does not wrap there: write the words in the label itself when they are long. A label with a component child does not name its field unless it has an `aria-label` or an `accessibilityLabel`.
 - The label is never a button nor a stop of the tab order, also with an `onClick`, as a browser's `<label>` is not.
-- A label that gains or loses its press after it is mounted (an `onClick` or an `htmlFor` given later) mounts its children again, so a child with a state of its own loses it. The web keeps it. Give the label the same press from the start.
 - On iOS the `loading` spinner is the system's small one at every `size`.
 - What a screen reader groups, the measured width, the glow and a press opening the keyboard were checked only through react-native-web in a browser, not on a device.

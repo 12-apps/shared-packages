@@ -2,7 +2,7 @@ import * as React from 'react';
 import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -58,8 +58,8 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
  * outside any `SafeAreaView`, or the inset is padded twice.
  *
  * There is no page column on a device: `column` and `screen` both span the
- * root view; `screen` also pads the side insets (a landscape notch). With no
- * portal to turn off, `disablePortal` changes nothing here.
+ * root view; `screen` also pads the side insets (a landscape notch). `disablePortal`
+ * moves nothing here; it says a form around the layer is still its form.
  */
 export function FixedLayer({
   children,
@@ -69,6 +69,7 @@ export function FixedLayer({
   label,
   surface,
   layer = 'appBar',
+  disablePortal,
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
@@ -85,7 +86,7 @@ export function FixedLayer({
       onLayout={onLayout}
       style={[styles.layer, placement, background]}
     >
-      <NoRefreshScope>{children}</NoRefreshScope>
+      <OverlayScope inPage={disablePortal}>{children}</OverlayScope>
     </View>
   );
 }

@@ -10,6 +10,7 @@ import { Button } from '../../form/Button/Button.native';
 import { buttonPalette, quietInk } from '../../form/Button/Button.metrics';
 import { Text } from '../../typography/Text/Text.native';
 import { Box } from '../Box/Box.native';
+import { tooltipHint, tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** The funnel's size, as the web draws it. */
 const ICON_PX = 16;
@@ -23,16 +24,17 @@ const COUNT_TYPE_PX = 11.2;
  * the panel it opens is the caller's. Every colour goes through a prop
  * (`color`, `bg`), never a style, so Android draws it as iOS does.
  */
-export function FilterTrigger({
-  open,
-  onOpenChange,
-  hasActiveFilters = false,
-  activeCount = 0,
-  label = PT_BR_UI_LABELS.contentToolbar.filters,
-  openFiltersLabel,
-  closeFiltersLabel,
-  'data-testid': testId = 'toggle-filters-btn',
-}: FilterTriggerProps): React.JSX.Element {
+export function FilterTrigger(props: FilterTriggerProps): React.JSX.Element {
+  const {
+    open,
+    onOpenChange,
+    hasActiveFilters = false,
+    activeCount = 0,
+    label = PT_BR_UI_LABELS.contentToolbar.filters,
+    openFiltersLabel,
+    closeFiltersLabel,
+    'data-testid': testId = 'toggle-filters-btn',
+  } = props;
   const theme = useUiTheme();
   const active = activeCount > 0 || hasActiveFilters;
   const color = active ? 'primary' : 'neutral';
@@ -48,6 +50,8 @@ export function FilterTrigger({
       aria-expanded={open}
       aria-label={filterToggleName(open, openFiltersLabel, closeFiltersLabel)}
       onPress={() => onOpenChange(!open)}
+      accessibilityHint={tooltipHint(props)}
+      {...tooltipHold(props)}
       icon={<Icon name="FilterList" size={ICON_PX} color={ink} />}
       iconPosition="left"
     >
@@ -73,4 +77,5 @@ export function FilterTrigger({
   );
 }
 
+(FilterTrigger as TooltipHoldRuled).takesTooltipHold = true;
 (FilterTrigger as InlineLevel).inlineLevel = true;

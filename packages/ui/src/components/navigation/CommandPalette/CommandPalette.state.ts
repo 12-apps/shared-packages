@@ -20,7 +20,8 @@ export const groupByCategory = (
   commands: PaletteCommand[],
   generalLabel: string = EN_US_COMMAND_PALETTE_COPY.general,
 ): Record<string, PaletteCommand[]> => {
-  const groups: Record<string, PaletteCommand[]> = {};
+  // No prototype: a plain object already has a `constructor` and a `toString`, which are no groups.
+  const groups = Object.create(null) as Record<string, PaletteCommand[]>;
 
   for (const command of commands) {
     const category = command.category || generalLabel;

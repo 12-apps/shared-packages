@@ -87,7 +87,7 @@ Swipe-to-dismiss is `Sheet`'s default and still works.
 
 ## One brand colour is enough
 
-`seedColor` takes a single hex and the mark derives its own gradient from it, by
+`seedColor` takes a single colour, a hex or any spelling of `hsl()`, and the mark derives its own gradient from it, by
 rotating the seed's hue toward the warm side and lifting its lightness. With no
 seed it derives from the theme's primary instead, so an app with no per-tenant
 colour needs to pass nothing.

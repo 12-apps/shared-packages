@@ -105,6 +105,7 @@ export function CreatableSelect({
           label={label}
           rows={listRows(rules, rowId, dataTestId)}
           activeIndex={rules.activeIndex}
+          query={rules.text}
           onHover={rules.highlight}
           message={message}
           spoken={spokenOf(rules, message, countLabel)}

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { expect, fn, within } from 'storybook/test';
 
 import { Calendar } from './Calendar.native';
@@ -71,7 +71,7 @@ export const HostDaysKeepTheMonthInside: Story = {
   },
 };
 
-/** A `fullWidth` month that its host hugs is as wide as a week of the host's days, and no wider than the room. */
+/** A `fullWidth` month takes the room of a host that hugs it, so a week of the host's days stands apart where the room is enough. */
 export const FullWidthKeepsHostDaysApart: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
@@ -111,6 +111,36 @@ export const FullWidthKeepsHostDaysApart: Story = {
     await expect(calendar.left).toBeGreaterThanOrEqual(host.left);
     await expect(calendar.right).toBeLessThanOrEqual(host.right);
     await expect(new Set(days.map(({ top }) => top)).size).toBe(1);
+  },
+};
+
+const OWN_PLACES: ReadonlyArray<[string, ViewStyle]> = [
+  ['width', { width: 300 }],
+  ['max-width', { maxWidth: 300 }],
+  ['auto-margins', { marginHorizontal: 'auto' }],
+];
+
+/** A `fullWidth` calendar whose own style says how wide it is, or where it stands, stays in the middle of a host that centres it. */
+export const FullWidthKeepsItsOwnPlace: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <View testID="around" style={{ width: 700, alignItems: 'center' }}>
+      {OWN_PLACES.map(([name, style]) => (
+        <Calendar key={name} testID={name} fullWidth ariaLabel={name} value={new Date(2026, 8, 14)} onChange={fn()} style={style} />
+      ))}
+    </View>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const host = canvas.getByTestId('around').getBoundingClientRect();
+    for (const [name] of OWN_PLACES) {
+      const { left, width } = canvas.getByTestId(name).getBoundingClientRect();
+      // Only `width` sets it: the others are as wide as their words, up to 300 for `max-width`.
+      if (name === 'width') await expect(width).toBe(300);
+      if (name === 'max-width') await expect(width).toBeLessThanOrEqual(300);
+      await expect(width).toBeLessThan(host.width - 200);
+      await expect(Math.abs(left + width / 2 - (host.left + host.width / 2))).toBeLessThan(1);
+    }
   },
 };
 

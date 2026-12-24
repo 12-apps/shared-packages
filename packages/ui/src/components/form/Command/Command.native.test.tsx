@@ -295,6 +295,12 @@ describe('Command on React Native: the list', () => {
     expect(rows()).toEqual(['command-item-export']);
   });
 
+  it.each(['constructor', 'toString', '__proto__'])('draws a group named %s like any other', (category) => {
+    show({ items: [...items, { id: 'odd', label: 'Outro', category }] });
+    expect(within(screen.getByTestId(`command-group-${category}`)).getByText('Outro')).toBeInTheDocument();
+    expect(rows()).toEqual(['command-item-home', 'command-item-orders', 'command-item-export', 'command-item-odd']);
+  });
+
   it('groups by category, or not at all', async () => {
     const { rerender } = show();
     expect(within(screen.getByTestId('command-group-Navegação')).getByText('Pedidos')).toBeInTheDocument();

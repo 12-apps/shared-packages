@@ -13,10 +13,11 @@ import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { helperStyle } from '../Input/Input.look.native';
-import { Input, Line } from '../Input/Input.native';
+import { Input, Line, fieldCovered } from '../Input/Input.native';
 
 /** The trailing icon, which turns green once the number validates; none for a caller that passes `null`. */
 function ValidityIcon({ icon, isValid }: { icon: React.ReactNode; isValid: boolean }): React.JSX.Element {
@@ -113,6 +114,9 @@ export function PhoneInput(props: PhoneInputProps): React.JSX.Element {
   );
 }
 
+// Off, its country list is off too: only an `icon` of the caller's with a press of its own still works.
+(PhoneInput as NoPressRuled<PhoneInputProps>).coveredWhenOffWith = ({ icon }) => fieldCovered({ endAdornment: icon });
+(PhoneInput as NoPressRuled<PhoneInputProps>).holdsOwnControlWith = ({ icon }) => !fieldCovered({ endAdornment: icon });
 (PhoneInput as KeepsTouch).keepsItsTouch = true;
 (PhoneInput as InlineLevel).inlineLevel = false;
 PhoneInput.displayName = 'PhoneInput';

@@ -4,7 +4,7 @@ import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
@@ -69,7 +69,7 @@ export function TopLayer({
       onRequestClose={portals.onRequestClose}
       aria-label={label}
     >
-      <NoRefreshScope>
+      <OverlayScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View
             testID={dataTestId}
@@ -81,7 +81,7 @@ export function TopLayer({
             {children}
           </View>
         </PortalRoot>
-      </NoRefreshScope>
+      </OverlayScope>
     </Modal>
   );
 }

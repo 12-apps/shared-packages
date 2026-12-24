@@ -70,7 +70,7 @@ function assignmentMatches(row: ChainAssignmentRow, where: ChainAssignmentWhere)
 /** The five-model writes this fake does not hold: the network save runs on `./contract/state-chain-db`. */
 const notHere = (): Promise<never> => Promise.reject(new Error('fake-chain-db holds no five-model rows'));
 const FIVE_MODEL_TX = {
-  role: { findMany: notHere, updateMany: notHere },
+  role: { findMany: notHere, createMany: notHere, updateMany: notHere },
   membership: { findMany: notHere, createManyAndReturn: notHere },
   membershipRole: { findMany: notHere, createMany: notHere, deleteMany: notHere },
 };

@@ -1,4 +1,4 @@
-import { hslToRgb } from '../../../tokens/color';
+import { blend, hslToRgb, recomposeColor } from '../../../tokens/color';
 
 /**
  * Turning ONE brand colour into the mark's fill.
@@ -73,11 +73,55 @@ function hslToHex({ h, s, l }: Hsl): string {
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
+/** `hsl(H S L)`, with its `/ A`. A sign on any of the three, a unit or none on the hue. */
+const SPACED_HSL =
+  /^hsla?\(\s*([-+]?\d*\.?\d+)(deg|grad|rad|turn)?\s+([-+]?\d*\.?\d+)%?\s+([-+]?\d*\.?\d+)%?\s*(?:\/\s*(\d*\.?\d+)(%?)\s*)?\)$/iu;
+
+/** `hsl(H, S, L)`, with its `, A`. */
+const COMMA_HSL =
+  /^hsla?\(\s*([-+]?\d*\.?\d+)(deg|grad|rad|turn)?\s*,\s*(\d*\.?\d+)%\s*,\s*(\d*\.?\d+)%\s*(?:,\s*(\d*\.?\d+)(%?)\s*)?\)$/iu;
+
+const DEGREES_IN: Record<string, number> = { deg: 1, grad: 0.9, rad: 180 / Math.PI, turn: 360 };
+
+/** Rounded far below what a channel shows, so that no exponent is written: a device reads none. */
+const plainNumber = (value: number): number => Number(value.toFixed(6));
+
+/** A hue in degrees from 0 to 360. */
+function plainHue(hue: string, unit = 'deg'): number {
+  const degrees = Number(hue) * (DEGREES_IN[unit.toLowerCase()] ?? 1);
+  return plainNumber(((degrees % 360) + 360) % 360);
+}
+
+/** A saturation or a lightness, kept from 0 to 100: past that a channel is no two hex digits, and a browser and a device paint two colours. */
+const plainPercent = (value: string): number => Math.min(100, Math.max(0, Number(value)));
+
+/** Whether a colour with commas is already in the one spelling: no unit, no alpha in percent, no hue below 0, nothing over 100%. */
+const isPlain = ([, hue = '', unit, s, l, , percent]: RegExpExecArray): boolean =>
+  !unit && !percent && !hue.startsWith('-') && Number(s) <= 100 && Number(l) <= 100;
+
+/**
+ * An `hsl()` colour in the one spelling every parser here reads: commas, and a
+ * hue in degrees from 0 to 360. MUI's parser and the tokens' split on commas
+ * and take the hue as it is, and a device's knows no unit and no alpha in percent. A colour already
+ * spelled so, and any other, comes back untouched.
+ */
+export function commaHsl(color: string): string {
+  const comma = COMMA_HSL.exec(color);
+  const match = comma ?? SPACED_HSL.exec(color);
+  if (!match) return color;
+  const [, hue = '', unit, s = '', l = '', a, percent] = match;
+  if (comma && isPlain(comma)) return color;
+  const channels = [plainHue(hue, unit), plainPercent(s), plainPercent(l)];
+  if (a === undefined) return recomposeColor({ type: 'hsl', values: channels });
+  return recomposeColor({ type: 'hsla', values: [...channels, plainNumber(Number(a) / (percent ? 100 : 1))] });
+}
+
 /** A renderer's own colour parser: MUI's on the web, the tokens' on a device. It throws on what it cannot read. */
 export type Decompose = (color: string) => { type: string; values: readonly (number | undefined)[] };
 
-/** `[r, g, b]` in 0–255 from any CSS colour `decompose` can parse, or `null`. */
-export function toRgb(color: string, decompose: Decompose): [number, number, number] | null {
+/** `[r, g, b]` in 0–255 from any CSS colour `decompose` can parse, and any spelling of `hsl()`, or `null`. */
+export function toRgb(spelled: string, decompose: Decompose): [number, number, number] | null {
+  const color = commaHsl(spelled);
   try {
     const { type, values } = decompose(color);
     const [r, g, b] = values;
@@ -88,6 +132,23 @@ export function toRgb(color: string, decompose: Decompose): [number, number, num
     // A CSS variable, a colour name the parser does not know, a typo in a
     // tenant's config. The caller falls back rather than painting nothing.
     return null;
+  }
+}
+
+/**
+ * The colour the eye sees where `spelled` is painted on `ground`: laid over it
+ * when it has an alpha, and as it is, in the one spelling, when it is opaque or
+ * cannot be read.
+ */
+export function seenOver(ground: string, spelled: string, decompose: Decompose): string {
+  const color = commaHsl(spelled);
+  try {
+    const written = decompose(color).values[3];
+    if (written === undefined) return color;
+    const alpha = color.endsWith('%)') ? written / 100 : written;
+    return alpha < 1 ? blend(ground, color, alpha) : color;
+  } catch {
+    return color;
   }
 }
 
@@ -106,7 +167,7 @@ export function highlightWith(seed: string, decompose: Decompose): string {
 
 /** The mark's fill as CSS: the seed, running into its derived highlight. */
 export function gradientWith(seed: string, decompose: Decompose): string {
-  return `linear-gradient(${GRADIENT_ANGLE}, ${seed} 0%, ${highlightWith(seed, decompose)} 100%)`;
+  return `linear-gradient(${GRADIENT_ANGLE}, ${commaHsl(seed)} 0%, ${highlightWith(seed, decompose)} 100%)`;
 }
 
 /**

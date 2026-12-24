@@ -53,6 +53,12 @@ describe('PasswordStrength scoring', () => {
     expect([0, 19, 54, 94].map(drawn)).toEqual(['iiiii', 'aiiii', 'ccaii', 'cccca']);
   });
 
+  it('completes the last step too at 100, and not before', () => {
+    const last = (strength: number): string | undefined => stepStates(strength).at(-1);
+    expect([81, 99, 100].map(last)).toEqual(['active', 'active', 'completed']);
+    expect(stepStates(100)).toEqual(Array(5).fill('completed'));
+  });
+
   it('counts a requirement that is off as met, and leaves it out of the list', () => {
     const letters = { minLength: 6, lowercase: true };
     expect(evaluateRequirements('abcdef', letters)).toEqual({

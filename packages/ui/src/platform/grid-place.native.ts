@@ -3,7 +3,8 @@ import { StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-nat
 
 import { useKeptNode } from './control-press';
 
-type HoldRow = () => () => void;
+/** `own`: the card asking is the grid's own item, not something that a card or a grid in it holds. */
+type HoldRow = (own?: boolean) => () => void;
 
 /**
  * What a cell of a native grid (`SettingGrid`, `CardGrid`) tells the cards in
@@ -13,8 +14,10 @@ type HoldRow = () => () => void;
 export interface GridCellInfo {
   /** Whether a card here fills the height: it is the cell's own content, or only in a card that does not fill it itself. */
   fills: boolean;
-  /** Whether what holds an open card takes the whole row of this grid. */
-  opensToRow: boolean;
+  /** The width of an open card here: the whole row. Nothing in a grid that gives it none. */
+  openWidth?: ViewStyle['width'];
+  /** Whether what holds an open card takes that width too, as `SettingGrid`'s `:has()` has it on the web. */
+  opensHolder: boolean;
   /** The cards that take a column EACH: a component that draws several puts them all in one cell. */
   columns: readonly string[];
   /** One column's width. */
@@ -35,17 +38,18 @@ export const NO_COLUMNS: readonly string[] = [];
 
 const FILL: ViewStyle = { flexGrow: 1 };
 
-/** Whether something in here holds the whole row, and how to hold it: here and in all that is `around`. */
-export function useHeldRow(around: HoldRow | undefined): { held: boolean; holdRow: HoldRow } {
+/** Whether something in here holds the whole row, and how to hold it: here, unless `ownOnly` and it is no item of this grid, and in all that is `around`. */
+export function useHeldRow(around: HoldRow | undefined, ownOnly = false): { held: boolean; holdRow: HoldRow } {
   const [holds, setHolds] = React.useState(0);
-  const holdRow = React.useCallback(() => {
-    setHolds((count) => count + 1);
-    const release = around?.();
+  const holdRow = React.useCallback<HoldRow>((own = false) => {
+    const taken = own || !ownOnly ? 1 : 0;
+    setHolds((count) => count + taken);
+    const release = around?.(own);
     return () => {
-      setHolds((count) => count - 1);
+      setHolds((count) => count - taken);
       release?.();
     };
-  }, [around]);
+  }, [around, ownOnly]);
   return { held: holds > 0, holdRow };
 }
 
@@ -117,8 +121,11 @@ interface PlaceOptions {
   fill?: boolean;
 }
 
-function placeLook(cell: GridCellInfo | null, id: string, { style, held, fill }: PlaceOptions & { held: boolean }): StyleProp<ViewStyle> {
-  if (cell?.columns.includes(id)) return inColumn(style, held && cell.opensToRow ? '100%' : cell.width, cell.row);
+function placeLook(cell: GridCellInfo | null, id: string, { style, open, held, fill }: PlaceOptions & { held: boolean }): StyleProp<ViewStyle> {
+  if (cell?.columns.includes(id)) {
+    const opened = cell.opensHolder ? held : open;
+    return inColumn(style, (opened && cell.openWidth) || cell.width, cell.row);
+  }
   return fill && cell?.fills ? [FILL, style] : style;
 }
 
@@ -134,7 +141,7 @@ export function useGridPlace(host: React.ForwardedRef<View>, { style, open = fal
   const fills = !fill && cell?.fills === true;
   React.useLayoutEffect(() => join?.(id, own), [id, join]);
   React.useLayoutEffect(() => cell?.settle?.());
-  React.useLayoutEffect(() => (open && inGrid ? holdRow() : undefined), [open, inGrid, holdRow]);
-  const inside = React.useMemo(() => (inGrid ? { fills, opensToRow: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, fills, holdRow]);
-  return { ref, look: placeLook(cell, id, { style, held, fill }), inside };
+  React.useLayoutEffect(() => (open && inGrid ? holdRow(true) : undefined), [open, inGrid, holdRow]);
+  const inside = React.useMemo(() => (inGrid ? { fills, opensHolder: false, columns: NO_COLUMNS, holdRow: () => holdRow() } : null), [inGrid, fills, holdRow]);
+  return { ref, look: placeLook(cell, id, { style, open, held, fill }), inside };
 }

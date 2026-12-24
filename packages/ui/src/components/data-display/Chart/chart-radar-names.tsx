@@ -12,15 +12,33 @@ interface Fit {
   /** Every which value of its axis has room to be written on the smaller one. */
   every: number;
   cut: Record<string, string>;
-  /** The type of the axis, and where each name is written about the middle of the circle: no value is written over one. None right to left. */
+  /** The type of the axis, and where each name is written about the middle of the circle: no value is written over one. */
   face?: Face;
   names: ReturnType<typeof radarNames>;
+  /** The page reads right to left, where a text starts at its right end. */
+  isMirrored: boolean;
 }
 
-/** Set in the type of the axis and watched for its size: long enough that another font makes it another width. */
-const SAMPLE = 'Hamburgefonstiv';
+/** Set in the type of the axis and watched for its size: long enough that another font makes it another width, as capitals or a space between words do. */
+const SAMPLE = 'Hamburgefonstiv quando';
 
 const writtenAs = (cut: Fit['cut'], name: string): string => (Object.hasOwn(cut, name) ? cut[name]! : name);
+
+/** The end of a text that recharts means, named as the page reads: the name goes away from the circle, and the value down from its axis. */
+const anchorOf = (anchor: BaseTickContentProps['textAnchor'], isMirrored: boolean): BaseTickContentProps['textAnchor'] => {
+  if (!isMirrored) return anchor;
+  if (anchor === 'start') return 'end';
+  return anchor === 'end' ? 'start' : anchor;
+};
+
+/** What recharts gives a tick: the style of its axis too, which its type leaves out. */
+type TickProps = BaseTickContentProps & { style?: React.CSSProperties };
+
+/** How a text of an axis is set. Its direction is fixed with its end, so a page that turns with no render moves neither. */
+const setAs = ({ textAnchor, style }: TickProps, isMirrored: boolean): Pick<TickProps, 'textAnchor' | 'style'> => ({
+  textAnchor: anchorOf(textAnchor, isMirrored),
+  style: { ...style, direction: isMirrored ? 'rtl' : 'ltr' },
+});
 
 /** Shows nothing: it measures the names in the type of the axis, and tells the radar around it what they need. */
 function NameRoom({ ctx, onFit }: { ctx: ChartRenderContext; onFit: (next: (last: Fit) => Fit) => void }): React.ReactElement {
@@ -42,9 +60,8 @@ function NameRoom({ ctx, onFit }: { ctx: ChartRenderContext; onFit: (next: (last
     const em = parseFloat(face.type);
     const every = isSmaller ? tickStep(outer, RADAR.valueTicks, em) : 1;
     const written = radarNames({ cx: 0, cy: 0, outer }, names.map((name) => writtenAs(cut, name)), rowAngles(names), em, measure);
-    // Right to left, the page writes a name the other way from its place, so not where these are.
     const isMirrored = getComputedStyle(mark.current).direction === 'rtl';
-    const next: Fit = { outer: isSmaller ? outer : undefined, every, cut, face, names: isMirrored ? [] : written };
+    const next: Fit = { outer: isSmaller ? outer : undefined, every, cut, face, names: written, isMirrored };
     onFit((last) => (JSON.stringify(last) === JSON.stringify(next) ? last : next));
   });
   // A style that changes the font around the radar makes the names another width with no render.
@@ -69,20 +86,29 @@ function NameRoom({ ctx, onFit }: { ctx: ChartRenderContext; onFit: (next: (last
 
 /** A radar whose circle gives way to the names beside it, as far as half its size. */
 export function NamedRadar({ ctx, children }: { ctx: ChartRenderContext; children: React.ReactNode }): React.ReactElement {
-  const [{ outer, every, cut, face, names }, setFit] = React.useState<Fit>({ every: 1, cut: {}, names: [] });
+  const [{ outer, every, cut, face, names, isMirrored }, setFit] = React.useState<Fit>({ every: 1, cut: {}, names: [], isMirrored: false });
+  /** recharts' own text of a name. A function: an object would give every name one anchor. */
+  const nameTick = React.useCallback(
+    (props: TickProps) => (
+      <Text {...props} {...setAs(props, isMirrored)} className="recharts-polar-angle-axis-tick-value">
+        {writtenAs(cut, String(props.payload.value))}
+      </Text>
+    ),
+    [cut, isMirrored],
+  );
   /** recharts' own text of a value, or nothing where the circle has no room for it or a name stands in its way. */
   const valueTick = React.useCallback(
-    (props: BaseTickContentProps) => {
+    (props: TickProps) => {
       const text = String(props.payload.value);
       const tick = { x: props.payload.coordinate, text, length: face ? widthOf(text, face) + ROUNDING : 0 };
       if (props.index % every !== 0 || (face && names.some((name) => touches(tick, 0, name, parseFloat(face.type))))) return null;
       return (
-        <Text {...props} className="recharts-polar-radius-axis-tick-value">
+        <Text {...props} {...setAs(props, isMirrored)} className="recharts-polar-radius-axis-tick-value">
           {text}
         </Text>
       );
     },
-    [every, face, names],
+    [every, face, names, isMirrored],
   );
   return (
     <RadarChart {...ctx.commonProps} outerRadius={outer}>
@@ -91,7 +117,7 @@ export function NamedRadar({ ctx, children }: { ctx: ChartRenderContext; childre
         dataKey={ctx.props.xAxisKey ?? 'name'}
         style={ctx.axisStyle}
         axisLine={{ style: { fill: 'none' } }}
-        tickFormatter={(name: unknown) => writtenAs(cut, String(name))}
+        tick={nameTick}
       />
       <PolarRadiusAxis style={ctx.axisStyle} tick={valueTick} />
       {children}
