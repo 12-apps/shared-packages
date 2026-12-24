@@ -81,3 +81,42 @@ describe('DataGrid (native) — a row with an object id keeps its own key', () =
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 });
+
+type LooseRow = { name: string };
+const looseColumns: GridColumn<LooseRow>[] = [{ id: 'name', header: 'Name', accessor: 'name', enableSort: true }];
+const fruit: LooseRow[] = [{ name: 'Banana' }, { name: 'Abacaxi' }, { name: 'Caju' }];
+
+/** The names of the rows drawn as selected. */
+const selectedNames = () =>
+  screen
+    .getAllByTestId(/^datagrid-row-\d+$/)
+    .filter(row => row.getAttribute('aria-selected') === 'true')
+    .map(row => row.textContent ?? '');
+
+describe('DataGrid (native) — a row with no id keeps its tick (FUT-8608)', () => {
+  it('keeps the tick through the grid’s own sort and fresh but equal rows from the parent', () => {
+    const grid = () => (
+      <UiProvider theme={createUiTheme()}>
+        <DataGrid<LooseRow>
+          rows={fruit.map(row => ({ ...row }))}
+          columns={looseColumns}
+          emptyText="Nothing"
+          copy={EN_US_DATA_GRID_COPY}
+          sorting={{ mode: 'client' }}
+          selection={{ mode: 'multi' }}
+        />
+      </UiProvider>
+    );
+    const view = render(grid());
+    fireEvent.click(screen.getByTestId('datagrid-row-0-select'));
+    expect(selectedNames()).toEqual(['Banana']);
+
+    fireEvent.click(screen.getByTestId('datagrid-header-name-sort'));
+    expect(drawnNames()).toEqual(['Abacaxi', 'Banana', 'Caju']);
+    expect(selectedNames()).toEqual(['Banana']);
+
+    view.rerender(grid());
+    expect(selectedNames()).toEqual(['Banana']);
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+});

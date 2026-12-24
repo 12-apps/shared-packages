@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { rowKeyOf } from './DataGrid.row-key';
 import { rowIdOf } from './DataGrid.state';
 
-const keysOf = (rows: readonly Record<string, unknown>[]) => rows.map((row, index) => rowKeyOf(row, index));
+const idAt = (row: Record<string, unknown>, index: number) => rowIdOf(row, index);
+const keysOf = (rows: readonly Record<string, unknown>[]) => rows.map((row, index) => rowKeyOf(idAt, row, index));
 
 describe('DataGrid rowKeyOf', () => {
   it('keys a row with no id apart from a row whose id is its index', () => {
@@ -20,10 +21,11 @@ describe('DataGrid rowKeyOf', () => {
     expect(rows.map((row, index) => rowIdOf(row, index))).toEqual([1, keys[1]]);
   });
 
-  it('keeps a row with no id on the same id and key after it moves', () => {
+  it('falls back to the caller’s index, not the drawn one, when given', () => {
     const noId = { name: 'no id' };
-    expect(rowIdOf(noId, 1)).toBe(rowIdOf(noId, 0));
-    expect(rowKeyOf(noId, 1)).toBe(rowKeyOf(noId, 0));
+    expect(rowIdOf(noId, 0, undefined, 4)).toBe('\u0000row-4');
+    expect(rowIdOf({ ...noId }, 2, undefined, 4)).toBe(rowIdOf(noId, 0, undefined, 4));
+    expect(rowIdOf({ id: 9 }, 0, undefined, 4)).toBe(9);
   });
 
   it('keeps id 0 as the row’s id and key', () => {
@@ -39,6 +41,6 @@ describe('DataGrid rowKeyOf', () => {
 
   it('keys by the caller’s getRowId when given', () => {
     const rows = [{ code: 'a' }, { code: 7 }];
-    expect(rows.map((row, index) => rowKeyOf(row, index, r => r.code))).toEqual(['a', '\u0000number-7']);
+    expect(rows.map((row, index) => rowKeyOf((r: { code: string | number }, i: number) => rowIdOf(r, i, (x) => x.code), row, index))).toEqual(['a', '\u0000number-7']);
   });
 });

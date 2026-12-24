@@ -11,7 +11,7 @@ type RowKey = string | number;
 
 /**
  * A row's selection identity: the caller's extractor, else its `id` when it is
- * present (`0` and `''` included), else the NUL-prefixed `\u0000row-<n>`,
+ * present (`0` and `''` included), else the NUL-prefixed `\u0000row-<index>`,
  * which no caller id equals (FUT-8608). Its React key is `rowReactKey` of it.
  */
 export const rowKeyOf = (

@@ -75,6 +75,12 @@ export interface GridState<T extends Record<string, unknown>> extends GridRowFla
   designRowHeight: number;
   visibleColumns: GridColumn<T>[];
   processedRows: T[];
+  /**
+   * The id of the processed row at `index`: `rowIdOf` with the row's index in
+   * the caller's `rows` as its fallback, so a row with no id keeps its id
+   * through a sort, a filter, a page and fresh but equal row objects.
+   */
+  rowIdAt: (row: T, index: number) => string | number;
   /** Is this the row `pinnedRowId` resolved to? Always false when none is pinned. */
   isPinnedRow: (row: T) => boolean;
   virtualized: boolean;
@@ -83,17 +89,45 @@ export interface GridState<T extends Record<string, unknown>> extends GridRowFla
 }
 
 /**
- * A row's selection and expansion id: `getRowId`, else `row.id` when it is
- * present (`0` and `''` included), else the NUL-prefixed `\u0000row-<n>`,
- * which no caller id equals (FUT-8608). Its React key is `rowReactKey` of it.
+ * A row's selection and expansion id: `getRowId(row, index)`, else `row.id`
+ * when it is present (`0` and `''` included), else the NUL-prefixed
+ * `\u0000row-<sourceIndex>`, which no caller id equals (FUT-8608).
+ * `sourceIndex` is the row's index in the caller's `rows`, before the grid's
+ * own sort, filter and page, so the id stays on the row through them and
+ * through fresh but equal row objects; it defaults to `index`. Its React key
+ * is `rowReactKey` of it.
  */
 export function rowIdOf<T>(
   row: T,
   index: number,
   getRowId?: (row: T, index: number) => string | number,
+  sourceIndex: number = index,
 ): string | number {
   if (getRowId) return getRowId(row, index);
-  return rowIdWithFallback(row, index);
+  return rowIdWithFallback(row, sourceIndex);
+}
+
+/**
+ * `rowIdOf` bound to this render's `rows` and `getRowId`: a drawn row's id
+ * from its position in the processed rows. The caller's index of each row
+ * object is looked up once per `rows` (the first time an object appears).
+ */
+function useRowIdAt<T extends Record<string, unknown>>(
+  props: GridStateProps<T>,
+): (row: T, index: number) => string | number {
+  const { rows, getRowId } = props;
+  const sourceIndex = useMemo(() => {
+    const map = new Map<T, number>();
+    if (getRowId) return map;
+    rows.forEach((row, index) => {
+      if (!map.has(row)) map.set(row, index);
+    });
+    return map;
+  }, [rows, getRowId]);
+  return useCallback(
+    (row: T, index: number) => rowIdOf(row, index, getRowId, sourceIndex.get(row) ?? index),
+    [getRowId, sourceIndex],
+  );
 }
 
 /** The row height a density implies, in design px. */
@@ -280,12 +314,14 @@ export function useGridState<T extends Record<string, unknown>>(props: GridState
   const virtualized =
     (props.virtualizeRows ?? true) && processedRows.length > VIRTUALIZATION_THRESHOLD;
   const onSort = useSortHandler(props, sortBy, filters, setInternalSortBy);
+  const rowIdAt = useRowIdAt(props);
 
   return {
     density,
     designRowHeight,
     visibleColumns,
     processedRows,
+    rowIdAt,
     isPinnedRow: isPinned ?? NEVER_PINNED,
     virtualized,
     sortBy,

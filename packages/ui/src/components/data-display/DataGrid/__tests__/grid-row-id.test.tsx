@@ -141,6 +141,40 @@ describe('DataGrid — rows with no id, a falsy id or ids of two types (FUT-8608
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 
+  it('keeps a row with no id ticked and its detail open when the parent passes fresh but equal rows', () => {
+    const fruit = [{ name: 'Banana' }, { name: 'Abacaxi' }, { name: 'Caju' }];
+    const grid = () => (
+      <DataGrid
+        emptyText="Nenhum dado por aqui"
+        copy={PT_BR_DATA_GRID_COPY}
+        rows={fruit.map((row) => ({ ...row }))}
+        columns={looseColumns}
+        selection={{ mode: 'multi' }}
+        sorting={{ mode: 'client' }}
+        expansion={{ render: (row) => <span>Detalhe de {row.name}</span> }}
+      />
+    );
+    const view = render(grid());
+    fireEvent.click(checkboxOf('Banana'));
+    const bananaRow = screen.getByText('Banana').closest('tr');
+    if (!bananaRow) throw new Error('no row for Banana');
+    fireEvent.click(within(bananaRow).getByRole('button', { name: PT_BR_DATA_GRID_COPY.expandRow }));
+
+    view.rerender(grid());
+    expect(screen.getByText('Banana').closest('tr')).toBe(bananaRow);
+    expect(checkboxOf('Banana').checked).toBe(true);
+    expect(screen.getByText('Detalhe de Banana')).toBeTruthy();
+
+    // Fresh rows again, then the grid's own sort: the row still holds both.
+    view.rerender(grid());
+    fireEvent.click(screen.getByRole('button', { name: PT_BR_DATA_GRID_COPY.sortBy('Nome') }));
+    expect(checkboxOf('Banana').checked).toBe(true);
+    expect(checkboxOf('Abacaxi').checked).toBe(false);
+    expect(screen.getByText('Detalhe de Banana')).toBeTruthy();
+    expect(screen.queryByText('Detalhe de Abacaxi')).toBeNull();
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+
   it('keeps the number 1 and the string "1" apart in key and selection', () => {
     draw([{ id: 1, name: 'Número' }, { id: '1', name: 'Texto' }]);
     fireEvent.click(checkboxOf('Texto'));

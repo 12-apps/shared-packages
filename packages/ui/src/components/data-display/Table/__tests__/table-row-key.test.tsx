@@ -3,11 +3,13 @@
  * `row.id || index`: a row with no id took the key and the selection of the
  * row whose id was its index, a falsy id was replaced by its index, and the
  * number 1 and the string "1" shared a React key. A row with no id must also
- * stay selected when the caller sorts its rows, so its fallback is held by the
- * row object, never by its position.
+ * stay selected when its parent passes new but equal row objects (rows mapped
+ * inline on every render), so its fallback is its index in `data`, never the
+ * row object.
  */
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { Table } from '../Table';
@@ -41,7 +43,11 @@ describe('Table — rows with no id, a falsy id or ids of two types (FUT-8608)',
   });
   const duplicateKeyWarnings = () => errors.mock.calls.filter((call) => call.map(String).join(' ').includes('same key'));
 
-  const draw = (data: Row[], selectedRows: (string | number)[], onSelectionChange = vi.fn()) => (
+  const draw = (
+    data: Row[],
+    selectedRows: (string | number)[],
+    onSelectionChange: (next: (string | number)[]) => void = vi.fn(),
+  ) => (
     <ThemeProvider theme={createTheme()}>
       <Table
         emptyText="Nenhum dado"
@@ -82,14 +88,17 @@ describe('Table — rows with no id, a falsy id or ids of two types (FUT-8608)',
     expect(tickedNames()).toEqual(['Texto']);
   });
 
-  it('keeps a row with no id ticked when the caller sorts the rows', () => {
-    const onSelectionChange = vi.fn();
-    const view = render(draw(rows, [], onSelectionChange));
+  it('lets a controlled table with inline-mapped data tick a row with no id, and keep it', () => {
+    /** A parent that maps its rows into new but equal objects on every render. */
+    function Parent() {
+      const [selected, setSelected] = useState<(string | number)[]>([]);
+      return draw(rows.map((row) => ({ ...row })), selected, setSelected);
+    }
+    render(<Parent />);
     fireEvent.click(checkboxOf('Sem id'));
-    const selected = onSelectionChange.mock.calls[0]![0] as (string | number)[];
-
-    view.rerender(draw([...rows].reverse(), selected));
     expect(tickedNames()).toEqual(['Sem id']);
+    fireEvent.click(checkboxOf('Zero'));
+    expect(tickedNames()).toEqual(['Sem id', 'Zero']);
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 });

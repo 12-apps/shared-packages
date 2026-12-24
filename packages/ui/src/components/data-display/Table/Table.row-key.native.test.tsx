@@ -3,9 +3,11 @@
  * virtual rows (the FlatList path, `virtualScrolling` with a numeric
  * `containerHeight`). A row with no id keyed as its bare index, the key of the
  * row whose id was that number; the number 1 and the string "1" shared a key;
- * and a row with no id must stay selected when the caller sorts its rows.
+ * and a row with no id must stay selected when its parent passes new but equal
+ * row objects (rows mapped inline on every render).
  */
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { Table } from './Table.native';
@@ -50,7 +52,11 @@ describe.each(LAYOUTS)('native Table, %s — rows with no id, a falsy id or ids 
   const duplicateKeyWarnings = () =>
     [...errors.mock.calls, ...warnings.mock.calls].filter((call) => /same key|duplicate key/i.test(call.map(String).join(' ')));
 
-  const draw = (data: Row[], selectedRows: (string | number)[], onSelectionChange = vi.fn()) => (
+  const draw = (
+    data: Row[],
+    selectedRows: (string | number)[],
+    onSelectionChange: (next: (string | number)[]) => void = vi.fn(),
+  ) => (
     <UiProvider>
       <Table
         emptyText="Nada aqui"
@@ -98,14 +104,17 @@ describe.each(LAYOUTS)('native Table, %s — rows with no id, a falsy id or ids 
     expect(new Set(all).size).toBe(4);
   });
 
-  it('keeps a row with no id ticked when the caller sorts the rows', () => {
-    const onSelectionChange = vi.fn();
-    const view = render(draw(rows, [], onSelectionChange));
+  it('lets a controlled table with inline-mapped data tick a row with no id, and keep it', () => {
+    /** A parent that maps its rows into new but equal objects on every render. */
+    function Parent() {
+      const [selected, setSelected] = useState<(string | number)[]>([]);
+      return draw(rows.map((row) => ({ ...row })), selected, setSelected);
+    }
+    render(<Parent />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'select row 1' }));
-    const selected = onSelectionChange.mock.calls[0]![0] as (string | number)[];
-
-    view.rerender(draw([...rows].reverse(), selected));
     expect(tickedNames()).toEqual(['Sem id']);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'select row 2' }));
+    expect(tickedNames()).toEqual(['Sem id', 'Zero']);
     expect(duplicateKeyWarnings()).toEqual([]);
   });
 });

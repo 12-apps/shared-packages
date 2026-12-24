@@ -18,16 +18,10 @@ describe('rowIdWithFallback', () => {
     expect(new Set(ids).size).toBe(2);
   });
 
-  it('keeps a row with no id on the same id at any position, as a sort or page moves it', () => {
-    const noId = { name: 'no id' };
-    const other = { name: 'other' };
-    expect(rowIdWithFallback(noId, 0)).toBe(rowIdWithFallback(noId, 7));
-    expect(rowIdWithFallback(other, 0)).not.toBe(rowIdWithFallback(noId, 0));
-    expect(missingRowId(noId, 3)).toBe(rowIdWithFallback(noId, 0));
-  });
-
-  it('falls back to the index for a row that is not an object', () => {
-    expect(missingRowId('a', 2)).toBe('\u0000row-index-2');
+  it('gives a row with no id its index in the caller’s rows, whatever object holds it', () => {
+    expect(rowIdWithFallback({ name: 'no id' }, 3)).toBe('\u0000row-3');
+    expect(rowIdWithFallback({ name: 'no id' }, 3)).toBe(rowIdWithFallback({ name: 'no id' }, 3));
+    expect(missingRowId(3)).toBe('\u0000row-3');
   });
 
   it('keeps 0 and the empty string as ids', () => {
@@ -37,7 +31,7 @@ describe('rowIdWithFallback', () => {
 
   it('treats a null id as missing', () => {
     const row = { id: null };
-    expect(idsOf([row, { id: 0 }])).toEqual([missingRowId(row, 0), 0]);
+    expect(idsOf([row, { id: 0 }])).toEqual([missingRowId(0), 0]);
   });
 
   it('keeps an object id as it is', () => {

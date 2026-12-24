@@ -7,10 +7,12 @@
  * - The row id (`rowIdWithFallback`) is what selection and expansion hold. It
  *   is the caller's own value when there is one: `getRowId` or
  *   `rowKeyExtractor`, else `row.id` when it is neither `undefined` nor `null`
- *   (so `0` and `''` stay ids). A row with no id gets `\u0000row-<n>`, a
- *   sequence number held by the row object itself, so its tick and its open
- *   detail stay on it through a sort, a filter or a page change. The leading
- *   NUL keeps it from equalling any caller id, number or string.
+ *   (so `0` and `''` stay ids). A row with no id gets `\u0000row-<i>`, where
+ *   `i` is its index in the CALLER's rows, before any sort, filter or page of
+ *   the component's own: so its tick and its open detail stay on it through
+ *   the DataGrid's own sort, and through a parent that passes new but equal
+ *   row objects. The leading NUL keeps it from equalling any caller id, number
+ *   or string.
  * - The React key (`rowReactKey`) is a string made from the row id. A string id
  *   is its own key, and every other type gets a NUL-prefixed tag. The number
  *   `1` keys as `\u0000number-1` and the string `"1"` keys as `"1"`. The rule
@@ -22,39 +24,27 @@
 /** The NUL prefix every made-up id or key starts with; a caller id never does. */
 const NAMESPACE = '\u0000';
 
-/** A sequence number per row object with no id, so the row keeps its id across sorts and pages. */
-const missingIdRows = new WeakMap<object, number>();
-let nextMissingIdRow = 0;
-
 /** A sequence number per object id, so the same id object keeps the same key across sorts. */
 const objectIdKeys = new WeakMap<object, number>();
 let nextObjectIdKey = 0;
 
 /**
- * The id given to a row that has none: `\u0000row-<n>`, where `n` belongs to
- * the row object for as long as it lives, whatever position a sort, a filter
- * or a page puts it at. A row that is not an object (which no row type
- * allows) falls back to `\u0000row-index-<index>`. A caller that rebuilds its
- * row objects on every render gets new ids, so it passes `getRowId` instead.
+ * The id given to a row that has none: `\u0000row-<index>`, where `index` is
+ * the row's position in the caller's rows (never in a sorted, filtered or
+ * paged view of them).
  */
-export function missingRowId(row: unknown, index: number): string {
-  if ((typeof row !== 'object' || row === null) && typeof row !== 'function') return `${NAMESPACE}row-index-${index}`;
-  let seq = missingIdRows.get(row);
-  if (seq === undefined) {
-    seq = nextMissingIdRow++;
-    missingIdRows.set(row, seq);
-  }
-  return `${NAMESPACE}row-${seq}`;
+export function missingRowId(index: number): string {
+  return `${NAMESPACE}row-${index}`;
 }
 
 /**
  * A row's own `id` when it is present (`0` and `''` included), else its
- * `missingRowId`. Whatever type the caller's `id` is (an object id included),
- * it is kept: a position would move a selection on sort.
+ * `missingRowId` of `index`, the row's position in the caller's rows.
+ * Whatever type the caller's `id` is (an object id included), it is kept.
  */
 export function rowIdWithFallback<Id = string | number>(row: unknown, index: number): Id {
   const id = (row as { id?: unknown } | null | undefined)?.id;
-  return (id ?? missingRowId(row, index)) as Id;
+  return (id ?? missingRowId(index)) as Id;
 }
 
 /**

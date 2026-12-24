@@ -22,12 +22,11 @@ describe('Table rowKeyOf', () => {
     expect(rows.map((row, index) => selected.includes(rowKeyOf(row, index)))).toEqual([false, true]);
   });
 
-  it('keeps a row with no id selected when the caller reorders the rows', () => {
-    const noId = { name: 'no id' };
-    const other = { name: 'other' };
-    const selected = toggleSelection([], rowKeyOf(noId, 0), true);
-    const sorted = [other, noId];
-    expect(sorted.map((row, index) => selected.includes(rowKeyOf(row, index)))).toEqual([false, true]);
+  it('keeps a row with no id selected when the caller passes new but equal row objects', () => {
+    const rows = [{ name: 'a' }, { name: 'b' }];
+    const selected = toggleSelection([], rowKeyOf(rows[1]!, 1), true);
+    const fresh = rows.map((row) => ({ ...row }));
+    expect(fresh.map((row, index) => selected.includes(rowKeyOf(row, index)))).toEqual([false, true]);
   });
 
   it('keeps 0 and the empty string as ids', () => {
