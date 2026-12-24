@@ -237,9 +237,11 @@ var THEME_TYPES = {
   quoteBackground: 'string', codeBackground: 'string', fontFamily: 'string',
   fontSizePx: 'number', lineHeight: 'number', spacingPx: 'number'
 };
+// An optional string field: a type tag for hasTypes, never words a person reads.
+var OPTIONAL_STRING = 'string?';
 var INIT_TYPES = {
   value: 'string', placeholder: 'string', maxLength: 'number?', readOnly: 'boolean', disabled: 'boolean',
-  label: 'string?', minHeightPx: 'number'
+  label: OPTIONAL_STRING, minHeightPx: 'number'
 };
 var SHAPES = {
   init: function (m) { return hasTypes(m.init, INIT_TYPES) && hasTypes(m.init.theme, THEME_TYPES); },
