@@ -7,7 +7,7 @@ import { Box } from "../../../mui/Box";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../pt-BR";
 import { BaseCard } from "./base-card";
 import { DataViewsCopyProvider } from "./data-views-copy-context";
-import { cardGridTracks } from "./data-views-grid-helpers";
+import { cardGridTracks } from "./data-views-card-tracks";
 import { CARD_ASPECT_RATIOS, type CardAspectRatio } from "./data-views-types";
 
 /**
