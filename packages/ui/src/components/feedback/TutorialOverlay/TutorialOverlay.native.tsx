@@ -8,6 +8,7 @@ import { TutorialStepBody } from './TutorialOverlay.parts.native';
 import { TutorialStage } from './TutorialOverlay.stage.native';
 import type { TutorialOverlayProps } from './TutorialOverlay.types.native';
 import { useTutorialSteps } from './useTutorialSteps';
+import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { hearPageKeys, type WebKeyEvent } from '../../../platform/web-keys';
@@ -34,6 +35,37 @@ function useDeviceBack(onSkip: () => void, shown: boolean): void {
   useEscapeKey(onSkip, { active: shown && Platform.OS !== 'web' });
 }
 
+interface CarriedFocus {
+  primaryRef: React.RefObject<View | null>;
+  onPlaced: () => void;
+  onNext: () => void;
+  onPrev: () => void;
+  onRestart: () => void;
+}
+
+/**
+ * A step moved from its own card's buttons mounts a new card, and the button
+ * that had the focus goes with the old one: the new card's main button takes
+ * the focus once the card is placed, as the web's does, rather than the page.
+ */
+function useCarriedFocus(go: { onNext: () => void; onPrev: () => void; onRestart: () => void }): CarriedFocus {
+  const primaryRef = React.useRef<View>(null);
+  const carry = React.useRef(false);
+  const { onNext, onPrev, onRestart } = go;
+  const onPlaced = React.useCallback(() => {
+    if (!carry.current) return;
+    carry.current = false;
+    focusOn(primaryRef.current);
+  }, []);
+  return React.useMemo(() => {
+    const carried = (move: () => void) => () => {
+      carry.current = true;
+      move();
+    };
+    return { primaryRef, onPlaced, onNext: carried(onNext), onPrev: carried(onPrev), onRestart: carried(onRestart) };
+  }, [onPlaced, onNext, onPrev, onRestart]);
+}
+
 /**
  * THE GUIDED TOUR, ON REACT NATIVE: a layer over the whole app (through the
  * `PortalHost`) that rings each step's target and sets its card beside it.
@@ -56,6 +88,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
   const { currentStep, currentStepData: step, isLastStep, handleNext, handlePrev, handleSkip, handleRestart } = tour;
   useDeviceBack(handleSkip, active && step !== undefined);
   useTourKeys(props.allowKeyboardNavigation && active, handleNext, handlePrev, handleSkip);
+  const focus = useCarriedFocus({ onNext: handleNext, onPrev: handlePrev, onRestart: handleRestart });
 
   if (!active || !step || steps.length === 0) return null;
 
@@ -76,6 +109,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
           layerRef={layerRef as React.RefObject<MeasurableNode | null>}
           variant={variant}
           animated={animated}
+          onPlaced={focus.onPlaced}
         >
           <TutorialStepBody
             copy={copy}
@@ -86,10 +120,11 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
             allowSkip={allowSkip}
             showProgress={showProgress}
             requiresActionBeforeNext={Boolean(step.requiresAction) && !isLastStep}
-            onNext={handleNext}
-            onPrev={handlePrev}
+            onNext={focus.onNext}
+            onPrev={focus.onPrev}
             onSkip={handleSkip}
-            onRestart={handleRestart}
+            onRestart={focus.onRestart}
+            primaryRef={focus.primaryRef}
           />
         </TutorialStage>
         {showProgress ? (

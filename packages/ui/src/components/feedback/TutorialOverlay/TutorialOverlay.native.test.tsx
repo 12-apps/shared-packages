@@ -232,6 +232,38 @@ describe('TutorialOverlay (native)', () => {
       expect(styleOf(label).color).toBe('rgba(0, 0, 0, 0.87)');
     });
 
+    it('keeps the focus in the card across Next and Back: the new card’s main button takes it once placed', () => {
+      draw();
+      settle(0);
+      const next = screen.getByTestId('tutorial-next-button');
+      act(() => {
+        // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+        next.focus();
+      });
+      press('tutorial-next-button');
+      settle(1);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+      expect(screen.getByTestId('tutorial-step-title').textContent).toBe('O caixa');
+      press('tutorial-next-button');
+      settle(2);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-finish-button')).toHaveFocus();
+      press('tutorial-prev-button');
+      settle(1);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+    });
+
+    it('leaves the focus where it is when the step moves from the page’s keys', () => {
+      draw();
+      settle(0);
+      act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
+      settle(1);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(document.body).toHaveFocus();
+    });
+
     it('restarts from the first step, and cannot restart there', () => {
       draw();
       expect(screen.getByTestId('tutorial-restart-button').getAttribute('aria-disabled')).toBe('true');

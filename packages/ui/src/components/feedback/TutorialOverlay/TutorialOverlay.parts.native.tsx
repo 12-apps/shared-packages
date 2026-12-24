@@ -25,6 +25,8 @@ export interface TutorialStepBodyProps {
   onPrev: () => void;
   onSkip: () => void;
   onRestart: () => void;
+  /** The step's main button, Next or Finish: where the focus goes when a step is moved from the card. */
+  primaryRef?: React.Ref<View>;
 }
 
 type NavProps = Omit<TutorialStepBodyProps, 'step' | 'showProgress'>;
@@ -70,7 +72,7 @@ function NavStart({ copy, currentStep, stepCount, allowSkip, onSkip, onRestart }
 
 /** Back, and next or finish, on the end side. */
 function NavEnd(props: NavProps): React.JSX.Element {
-  const { copy, currentStep, stepCount, isLastStep, requiresActionBeforeNext, onNext, onPrev } = props;
+  const { copy, currentStep, stepCount, isLastStep, requiresActionBeforeNext, onNext, onPrev, primaryRef } = props;
   const theme = useUiTheme();
   const onPrimary = theme.palette.primary.contrastText;
   return (
@@ -90,6 +92,7 @@ function NavEnd(props: NavProps): React.JSX.Element {
         <Button
           size="sm"
           onPress={onNext}
+          ref={primaryRef}
           style={FINISH_FILL}
           testID="tutorial-finish-button"
           iconPosition="right"
@@ -103,6 +106,7 @@ function NavEnd(props: NavProps): React.JSX.Element {
         <Button
           size="sm"
           onPress={onNext}
+          ref={primaryRef}
           disabled={requiresActionBeforeNext}
           accessibilityHint={requiresActionBeforeNext ? copy.requiresAction : undefined}
           testID="tutorial-next-button"
