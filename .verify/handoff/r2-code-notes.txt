@@ -1,0 +1,9 @@
+R2 code, paused. Read so far: the whole fix diff, all new tests, measuring hooks, portal store, RN 0.83.1 ReadOnlyNode/ScrollView. Nothing run yet, no checkout made yet, report.md not started, entries 3906-3922 all open.
+By reading only (to confirm by running):
+- Every raw Modal in src native files is either HostlessModal or has a PortalRoot (TopLayer, Modal, UsableModal, StackedModal, modal-layer).
+- RN 0.83.1: ScrollView assigns getInnerViewRef on the host instance; parentNode exists; peers are >=0.79, below 0.82 no parentNode -> whole box, notice kept (documented).
+To try next:
+- anchor inside overflow hidden that is not a ScrollView (accordion, carousel, collapsed content) in a Dialog: base cuts the notice, head keeps it. Find a library case and run on head and base.
+- native-driven entrances: measureInWindow on Fabric and the new cut by the window.
+- mutants: pressAt at -> locationX/Y; homeOf undefined; HostlessModal provider; levelOf; partInView break/contains; frame loop stop on close.
+- native-parity --check after the NATIVE-NOTES change.
