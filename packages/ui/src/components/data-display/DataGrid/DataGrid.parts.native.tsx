@@ -208,7 +208,7 @@ const HeaderControls = <T extends Record<string, unknown>>({ drawn }: { drawn: G
               testID={`${drawn.testID}-select-all`}
               onChange={(_event, checked) =>
                 state.setSelectedRowIds(
-                  checked ? state.processedRows.map((row, index) => rowIdOf(row, index, props.getRowId)) : [],
+                  checked ? state.processedRows.map((row, index) => state.rowIdAt(row, index)) : [],
                 )
               }
             />
