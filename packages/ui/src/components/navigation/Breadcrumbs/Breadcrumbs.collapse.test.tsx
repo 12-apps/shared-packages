@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { userEvent } from 'storybook/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Breadcrumbs } from './Breadcrumbs';
@@ -58,6 +59,34 @@ describe('Breadcrumbs on the web', () => {
     expect(screen.getByText('N4').closest('[aria-current="page"]')).not.toBeNull();
   });
 
+  describe('the "..." that opens the menu', () => {
+    const trigger = () => screen.getByRole('button', { name: 'Mostrar mais' });
+    const items = () => screen.getByTestId('breadcrumbs-collapsed-menu-items');
+
+    it.each(['{Enter}', ' '])('is the Tab stop after the first crumb, and %j opens it', async (key) => {
+      const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+      render(<form onSubmit={submit}><Breadcrumbs copy={copy} items={crumbs(5)} maxItems={3} /></form>);
+      expect(trigger()).toBe(screen.getByTestId('breadcrumbs-collapsed-menu'));
+      await userEvent.tab();
+      expect(screen.getByTestId('breadcrumbs-link-0')).toHaveFocus();
+      await userEvent.tab();
+      expect(trigger()).toHaveFocus();
+      expect(items()).toHaveStyle({ display: 'none' });
+      await userEvent.keyboard(key);
+      expect(items()).toHaveStyle({ display: 'block' });
+      expect(submit).not.toHaveBeenCalled();
+    });
+
+    it('keeps the look of a crumb, with nothing of a button in it', () => {
+      render(<Breadcrumbs copy={copy} items={crumbs(5)} maxItems={3} />);
+      const look = getComputedStyle(trigger());
+      const crumb = getComputedStyle(screen.getByTestId('breadcrumbs-link-0'));
+      for (const key of ['display', 'padding', 'borderRadius', 'fontSize', 'color', 'overflow'] as const) expect(look[key]).toBe(crumb[key]);
+      expect(look.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+      expect(look.borderWidth).toMatch(/^0(px)?$/);
+    });
+  });
+
   describe('leaves the package\'s own collapse as it is, with none of MUI\'s on top', () => {
     afterEach(() => vi.unstubAllGlobals());
     const places = () => screen.getAllByRole('listitem').map((place) => place.textContent);
@@ -74,8 +103,10 @@ describe('Breadcrumbs on the web', () => {
       const items = crumbs(count);
       const { displayItems } = collapseItems({ items, effectiveMaxItems: maxItems, collapseBehavior });
       render(<Breadcrumbs {...{ copy, items, maxItems, collapseBehavior }} />);
-      // MUI's own is a button; the package's menu and crumbs are not.
-      expect(screen.queryAllByRole('button')).toEqual([]);
+      // MUI's own is a button with no test id; the package's menu has one.
+      expect(screen.queryAllByRole('button').map((button) => button.dataset.testid)).toEqual(
+        collapseBehavior === 'menu' ? ['breadcrumbs-collapsed-menu'] : [],
+      );
       expect(screen.getAllByRole('listitem').filter((place) => !place.hasAttribute('aria-hidden'))).toHaveLength(displayItems.length);
       expect(places().at(-1)).toBe(`N${count - 1}`);
     });
@@ -101,7 +132,7 @@ describe('Breadcrumbs on the web', () => {
     it('on a phone, by mobileMaxItems', () => {
       onPhone();
       render(<Breadcrumbs copy={copy} items={crumbs(12)} maxItems={3} mobileMaxItems={9} />);
-      expect(screen.queryAllByRole('button')).toEqual([]);
+      expect(screen.queryAllByRole('button')).toEqual([screen.getByTestId('breadcrumbs-collapsed-menu')]);
       expect(places().filter((label) => /^N\d+$/.test(label ?? ''))).toEqual(['N0', 'N5', 'N6', 'N7', 'N8', 'N9', 'N10', 'N11']);
     });
   });

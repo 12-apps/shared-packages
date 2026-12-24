@@ -182,24 +182,14 @@ export const CollapsedItemsInteraction: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
-    await step('Verify collapsed items indicator', async () => {
-      // Check if ellipsis or menu button is present
-      const nav = canvas.getByRole('navigation');
-      const menuButton = within(nav).queryByRole('button', { name: /more/i });
-
-      if (menuButton) {
-        await expect(menuButton).toBeInTheDocument();
-
-        await step('Open collapsed items menu', async () => {
-          await userEvent.click(menuButton);
-
-          // Wait for menu to open
-          await waitFor(() => {
-            const menu = canvas.queryByRole('menu');
-            expect(menu).toBeInTheDocument();
-          });
-        });
-      }
+    await step('Open the collapsed items with the keyboard', async () => {
+      const trigger = canvas.getByRole('button', { name: PT_BR_BREADCRUMB_COPY.showMore });
+      await userEvent.tab();
+      await userEvent.tab();
+      await expect(trigger).toHaveFocus();
+      await expect(canvas.queryByRole('link', { name: 'Level 2' })).toBeNull();
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(canvas.getByRole('link', { name: 'Level 2' })).toBeVisible());
     });
   },
 };
