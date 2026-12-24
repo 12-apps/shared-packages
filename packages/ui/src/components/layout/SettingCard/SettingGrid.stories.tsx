@@ -1,11 +1,11 @@
 import Box from '@mui/material/Box/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { EN_US_SETTING_CARD_COPY, EN_US_SETTING_SWITCH_COPY } from '../../../en-US';
 import { NumberField } from '../../form/NumberField';
+import { Text } from '../../typography/Text';
 import { SettingCard } from './SettingCard';
 import { SettingGrid } from './SettingGrid';
 import { SettingToggle } from './SettingToggle';
@@ -67,7 +67,7 @@ function Cards({ prefix = 'card' }: { prefix?: string }): React.ReactElement {
         onSave={noop}
         dataTestId={`${prefix}-language`}
       >
-        <Typography variant="body2">A language picker goes here.</Typography>
+        <Text>A language picker goes here.</Text>
       </SettingCard>
       <SettingToggle
         copy={EN_US_SETTING_SWITCH_COPY}
@@ -84,7 +84,7 @@ function Cards({ prefix = 'card' }: { prefix?: string }): React.ReactElement {
         onSave={noop}
         dataTestId={`${prefix}-tz`}
       >
-        <Typography variant="body2">A zone picker goes here.</Typography>
+        <Text>A zone picker goes here.</Text>
       </SettingCard>
     </>
   );
@@ -143,7 +143,7 @@ export const ResponsiveByContainer: Story = {
     <Box sx={{ display: 'grid', gap: 4, p: 2 }}>
       {[360, 720, 1080].map((width) => (
         <Box key={width} sx={{ width, maxWidth: '100%', outline: '1px dashed', outlineColor: 'divider', p: 1 }}>
-          <Typography variant="overline">{`${width}px container`}</Typography>
+          <Text variant="overline">{`${width}px container`}</Text>
           <SettingGrid dataTestId={`grid-${width}`}>
             <Cards prefix={`w${width}`} />
           </SettingGrid>
