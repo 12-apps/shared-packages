@@ -7,7 +7,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
-import { focusRingSx, layoutToSx } from '../Box/Box';
+import { coversTheCard, focusRingSx, groundInk, layoutToSx } from '../Box/Box';
 import { boxGround } from '../Box/box-ground';
 import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 
@@ -61,8 +61,9 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
   const muiTheme = useTheme();
   const { layout } = splitBoxProps(boxProps);
   const resolved = layoutToSx(resolveBoxLayout(layout, uiTheme), muiTheme);
+  const ground = boxGround(layout, uiTheme);
   return (
-    <OnPageTheme {...boxGround(layout, uiTheme)}>
+    <OnPageTheme {...ground}>
       <MuiBox
         component="button"
         type="button"
@@ -72,7 +73,7 @@ export const RowButton: React.FC<RowButtonProps> = (props) => {
         aria-current={current ? 'true' : undefined}
         aria-pressed={pressed}
         data-testid={resolveTestId(layout)}
-        sx={[RESETS, resolved, ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
+        sx={[RESETS, ...(coversTheCard(uiTheme, ground) ? [groundInk] : []), resolved, ...focusRingSx(layout, muiTheme, uiTheme), ...statesFor(plain, layout.focusRing === undefined)] as SxProps<Theme>}
       >
         {children}
       </MuiBox>

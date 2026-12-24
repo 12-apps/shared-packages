@@ -15,9 +15,12 @@ import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
+import { pageAround } from '../../../tokens/page-around';
+import { wordInk } from '../../../tokens/palette-role';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
+import type { UiTheme } from '../../../tokens/theme';
 
 /**
  * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
@@ -173,12 +176,19 @@ function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
   return minus === undefined ? (value as MuiBoxProps['maxHeight']) : `calc(100dvh - ${minus}px)`;
 }
 
+/** Whether a part lays a ground of its own over a gradient Card, whose CSS ink was calculated on the Card's stops alone. */
+export const coversTheCard = (around: UiTheme, { paper, fill }: ReturnType<typeof boxGround>): boolean =>
+  Boolean(around.grounds && pageAround(around) && (paper || fill));
+
+/** The CSS ink a bare string inherits there: the text's, held on that ground as a `Text`'s is. The caller's own `color` wins. */
+export const groundInk = (theme: Theme): { color: string } => ({ color: wordInk(theme, theme.palette.text.primary) });
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
  */
-const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
-  ({ children, sx, maxHeight, ...props }, ref) => {
+const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps & { inked: boolean }>(
+  ({ children, sx, maxHeight, inked, ...props }, ref) => {
     const theme = useUiTheme();
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
@@ -186,6 +196,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const testId = resolveTestId(layout);
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
+      ...(inked && props.color === undefined ? [groundInk(muiTheme)] : []),
       resolved,
       ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme),
@@ -210,11 +221,15 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
 BoxElementView.displayName = 'BoxView';
 
-const BoxOnPaper = React.forwardRef<HTMLDivElement, BoxProps>((props, ref) => (
-  <OnPageTheme {...boxGround(props, useUiTheme())}>
-    <BoxElementView ref={ref} {...props} />
-  </OnPageTheme>
-));
+const BoxOnPaper = React.forwardRef<HTMLDivElement, BoxProps>((props, ref) => {
+  const theme = useUiTheme();
+  const ground = boxGround(props, theme);
+  return (
+    <OnPageTheme {...ground}>
+      <BoxElementView ref={ref} {...props} inked={coversTheCard(theme, ground)} />
+    </OnPageTheme>
+  );
+});
 
 BoxOnPaper.displayName = 'Box';
 
