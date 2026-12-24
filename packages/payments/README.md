@@ -146,6 +146,19 @@ theme's `background.paper`. In a split under 400px wide they stack full width
 with the confirm on top. The Tab order stays cancel, confirm. It is off by
 default.
 
+The panel keeps what is picked and typed to itself. Pass `picks` and `onPicks`
+when the host needs it: to say which tender passed the bill, to put an amount
+back, or to unmount the panel and bring it back as it was. `readTenderSplit`
+reads the picks as the panel does.
+
+```tsx
+const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);
+
+<TenderSplit {...split} picks={picks} onPicks={setPicks} />
+```
+
+`onPicks` alone only reports. Without either, nothing changes.
+
 The same import draws the panel in a React Native app: the `react-native`
 condition takes a build made of `@12-apps/ui`, with the same props, answers,
 words and cents. Install the peers `@12-apps/ui` and `react-native` there. Two

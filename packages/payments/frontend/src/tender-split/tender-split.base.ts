@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { TenderSplitCopy } from './copy';
-import type { TenderSplitAnswer, TenderSplitState } from './math';
+import type { TenderPick, TenderSplitAnswer, TenderSplitState } from './math';
 
 /**
  * What the web panel and the native one share: the contract a host writes
@@ -59,6 +59,19 @@ export interface TenderSplitProps<T extends string> {
    * a height it can fill (a sheet's body), and no scroller around it.
    */
   readonly pinActions?: boolean;
+  /**
+   * What is picked and typed, when the host holds it: the panel draws exactly
+   * these, so the host can put an amount back, or unmount the panel and bring
+   * it back as it was. Keep it current from `onPicks`, starting at `[]`. A pick
+   * the host puts there itself takes no focus. Omit it and the panel keeps its
+   * own.
+   */
+  readonly picks?: readonly TenderPick<T>[];
+  /**
+   * The picks after each tap, removal and keystroke, with or without `picks`.
+   * `readTenderSplit` reads them as the panel does.
+   */
+  readonly onPicks?: (picks: TenderPick<T>[]) => void;
   /** Prefix of every test id — `<id>-option-<tender>`, `<id>-confirm`, … */
   readonly dataTestId?: string;
 }

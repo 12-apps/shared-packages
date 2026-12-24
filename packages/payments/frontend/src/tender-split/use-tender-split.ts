@@ -25,15 +25,23 @@ export function useTenderSplit<T extends string>({
   totalCents,
   locale,
   currency,
-}: Pick<TenderSplitProps<T>, 'tenders' | 'totalCents' | 'locale' | 'currency'>): {
+  picks: held,
+  onPicks,
+}: Pick<TenderSplitProps<T>, 'tenders' | 'totalCents' | 'locale' | 'currency' | 'picks' | 'onPicks'>): {
   state: TenderSplitState<T>;
   money: MoneyFormats;
   cards: TenderCardState<T>[];
 } {
-  const [picks, setPicks] = useState<TenderPick<T>[]>([]);
-  // The tender whose card was just removed: its choice takes the focus back,
-  // so a keyboard never falls to the top of the dialog.
-  const [removed, setRemoved] = useState<T | null>(null);
+  const [own, setOwn] = useState<TenderPick<T>[]>([]);
+  const picks = held ?? own;
+  // The tender just picked or removed HERE: its amount, or its choice, takes
+  // the focus, so a keyboard never falls to the top of the dialog. Picks the
+  // host brought back moved no card, so they take none.
+  const [changed, setChanged] = useState<T | null>(null);
+  const change = (edit: (current: readonly TenderPick<T>[]) => TenderPick<T>[]): void => {
+    if (held === undefined) setOwn(edit);
+    onPicks?.(edit(picks));
+  };
   const money = useMemo(() => moneyFormats(locale, currency), [locale, currency]);
   const changing = useMemo(
     () => new Set(tenders.filter((tender) => tender.givesChange).map((t) => t.id)),
@@ -44,7 +52,6 @@ export function useTenderSplit<T extends string>({
   // on screen, so it is not sent either.
   const offered = picks.filter((pick) => tenders.some((tender) => tender.id === pick.tender));
   const state = readTenderSplit(offered, totalCents, (tender) => changing.has(tender), priceOf);
-  const lastPicked = offered[offered.length - 1]?.tender;
   const cards = tenders.map((tender): TenderCardState<T> => {
     const { id } = tender;
     const pick = offered.find((candidate) => candidate.tender === id);
@@ -53,22 +60,25 @@ export function useTenderSplit<T extends string>({
       return {
         tender,
         picked: false,
-        autoFocus: id === removed,
+        autoFocus: id === changed,
         price: price === null ? null : money.full(price),
-        onPick: () => setPicks((current) => withPicked(current, id)),
+        onPick: () => {
+          setChanged(id);
+          change((current) => withPicked(current, id));
+        },
       };
     }
     const shown = money.amount(state.amounts.get(id) ?? 0);
     return {
       tender,
       picked: true,
-      autoFocus: id === lastPicked,
+      autoFocus: id === changed,
       value: pick.typed ?? shown,
       shared: pick.typed === null,
-      onType: (typed) => setPicks((current) => withTyped(current, id, typed, shown)),
+      onType: (typed) => change((current) => withTyped(current, id, typed, shown)),
       onRemove: () => {
-        setRemoved(id);
-        setPicks((current) => withoutPicked(current, id));
+        setChanged(id);
+        change((current) => withoutPicked(current, id));
       },
     };
   });
