@@ -477,6 +477,72 @@ describe('keys', () => {
   });
 });
 
+describe('what is left of an older text', () => {
+  it('is no old rows to open while a picked place is on its way', async () => {
+    services.getDetails.mockReturnValue(held<AddressPlace>().promise);
+    draw();
+    await search();
+    press('ArrowDown');
+    press('Enter');
+    await settle();
+    expect(list()).toHaveLength(0);
+    fireEvent.click(field());
+    expect(list()).toHaveLength(0);
+  });
+
+  it('is no list once the location is asked for', async () => {
+    services.getCurrentPosition.mockReturnValue(held<typeof HERE>().promise);
+    draw({ getCurrentLocation: true });
+    focusOn(field());
+    expect(empty()).toEqual([COPY.typeToSearch]);
+    await locate();
+    expect(list()).toHaveLength(0);
+  });
+
+  it('is no list once the text is sent as it is', async () => {
+    draw();
+    await search();
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(list()).toHaveLength(0);
+  });
+
+  it('is no row for the return key to pick once more is typed', async () => {
+    draw();
+    await search();
+    press('ArrowDown');
+    write('paulista 9');
+    press('Enter');
+    expect(services.getDetails).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ formatted: 'paulista 9' }));
+  });
+
+  it('is no active row among the rows of the new text', async () => {
+    draw();
+    await search();
+    write('paulista 9');
+    press('ArrowDown');
+    expect(chosen()).toBe(0);
+    await settle(300);
+    expect(screen.queryAllByRole('option')).toHaveLength(2);
+    expect(chosen()).toBe(-1);
+  });
+
+  it('is no older onSelect: a place goes to the one the field has when it comes', async () => {
+    const place = held<AddressPlace>();
+    services.getDetails.mockReturnValue(place.promise);
+    const newer = vi.fn();
+    const view = draw();
+    await search();
+    press('ArrowDown');
+    press('Enter');
+    view.rerender(page({ onSelect: newer }));
+    await place.answer(PLACE);
+    expect(newer).toHaveBeenCalledExactlyOnceWith(DETAILS);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
 describe('the list', () => {
   it('names the field, the list and the row under the mouse', async () => {
     draw({ label: 'Entrega' });
