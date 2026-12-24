@@ -481,3 +481,33 @@ describe('Given a message the page does not know', () => {
     expect(view.editor.innerHTML).toBe('<p>a</p>');
   });
 });
+
+describe('Given a malformed host message', () => {
+  const MALFORMED: [string, unknown][] = [
+    ['a prototype key as the type', { type: 'hasOwnProperty' }],
+    ['a prototype key as the format', { type: 'format', format: 'constructor' }],
+    ['an init with no payload', { type: 'init' }],
+    ['an init with no theme', { type: 'init', init: { value: '<p>b</p>', placeholder: '', readOnly: false, disabled: false, minHeightPx: 1 } }],
+    ['an init with a theme of the wrong types', { type: 'init', init: { value: '<p>b</p>', placeholder: '', readOnly: false, disabled: false, minHeightPx: 1, theme: { ...THEME, fontSizePx: '16' } } }],
+    ['a setValue with a number', { type: 'setValue', value: 7 }],
+    ['a setEditable with strings', { type: 'setEditable', readOnly: 'true', disabled: 'false' }],
+    ['a setTheme with no theme', { type: 'setTheme' }],
+    ['a setLimit with a string', { type: 'setLimit', maxLength: '3' }],
+    ['a link with a number', { type: 'link', url: 5 }],
+    ['an image with an object', { type: 'image', url: { src: 'x' } }],
+    ['an array', ['init']],
+    ['null', null],
+  ];
+
+  it.each(MALFORMED)('then %s is ignored without a throw', (_name, message) => {
+    const subject = openPage({ value: '<p>a</p>', maxLength: 10 });
+    const api = (subject.window as unknown as { __richTextEditor: { receive: (json: string) => void } }).__richTextEditor;
+    const before = subject.sent.length;
+
+    expect(() => api.receive(JSON.stringify(message))).not.toThrow();
+    expect(subject.editor.innerHTML).toBe('<p>a</p>');
+    expect(subject.editor.getAttribute('contenteditable')).toBe('true');
+    expect(subject.window.document.documentElement.style.getPropertyValue('--rte-font-size')).toBe('16px');
+    expect(subject.sent.slice(before)).toEqual([]);
+  });
+});
