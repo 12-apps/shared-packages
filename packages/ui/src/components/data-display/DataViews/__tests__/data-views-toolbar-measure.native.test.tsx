@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
-import { layOut, type LaidOut } from "../../../../platform/__tests__/laid-out";
+import { layOut } from "../../../../platform/__tests__/laid-out";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { memoryStorage } from "../../../utility/Storage/Storage.base";
@@ -34,23 +34,21 @@ const px = (value: string): number => Number.parseFloat(value) || 0;
 
 /** What a box's ancestors take from its width: their horizontal padding and borders. */
 function insetAbove(node: HTMLElement): number {
-  let inset = 0;
-  for (let up = node.parentElement; up; up = up.parentElement) {
+  const ancestors: HTMLElement[] = [];
+  for (let up = node.parentElement; up; up = up.parentElement) ancestors.push(up);
+  return ancestors.reduce((inset, up) => {
     const style = getComputedStyle(up);
-    inset += px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth);
-  }
-  return inset;
+    return inset + px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth);
+  }, 0);
 }
-
-let layout: LaidOut | undefined;
-afterEach(() => layout?.undo());
 
 /**
  * jsdom lays nothing out: here every box is the window's width less what its
  * ancestors' padding takes, so a padded band and the row inside it differ.
  */
 async function renderAt(width: number): Promise<HTMLElement> {
-  layout = layOut({ width, height: 640 }, { width, height: 40 });
+  const layout = layOut({ width, height: 640 }, { width, height: 40 });
+  onTestFinished(() => layout.undo());
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
     configurable: true,
     get(this: HTMLElement) {
@@ -89,7 +87,7 @@ async function renderAt(width: number): Promise<HTMLElement> {
 describe("native DataViews toolbar: what the overflow ladder measures", () => {
   it("sheds the filter into Mais at 320, where the padded band leaves the row 288", async () => {
     const toolbar = await renderAt(320);
-    expect(within(toolbar).queryByTestId("comandas-filter-situacao")).toBeNull();
+    await waitFor(() => expect(within(toolbar).queryByTestId("comandas-filter-situacao")).toBeNull());
     expect(within(toolbar).getByTestId("comandas-more-badge")).toBeTruthy();
   });
 

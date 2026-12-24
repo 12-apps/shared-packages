@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { layOut, type LaidOut } from "../../../../platform/__tests__/laid-out";
+import { layOut } from "../../../../platform/__tests__/laid-out";
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { POPOVER_BORDER, POPOVER_EDGE_GAP } from "../../Popover/Popover.metrics";
@@ -32,11 +32,10 @@ const status: FilterFieldConfig<Row> = {
 
 /** A 390x844 phone: what the panel's room is read from. */
 const WINDOW = { width: 390, height: 844 };
-let layout: LaidOut | undefined;
-afterEach(() => layout?.undo());
 
 function renderOpen(): void {
-  layout = layOut(WINDOW, { width: 358, height: 400 });
+  const layout = layOut(WINDOW, { width: 358, height: 400 });
+  onTestFinished(() => layout.undo());
   render(
     <UiProvider>
       <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
