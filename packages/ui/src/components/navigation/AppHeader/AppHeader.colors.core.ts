@@ -1,3 +1,5 @@
+import { hslToRgb } from '../../../tokens/color';
+
 /**
  * Turning ONE brand colour into the mark's fill.
  *
@@ -72,15 +74,16 @@ function hslToHex({ h, s, l }: Hsl): string {
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
 /** A renderer's own colour parser: MUI's on the web, the tokens' on a device. It throws on what it cannot read. */
-export type Decompose = (color: string) => { values: readonly (number | undefined)[] };
+export type Decompose = (color: string) => { type: string; values: readonly (number | undefined)[] };
 
 /** `[r, g, b]` in 0–255 from any CSS colour `decompose` can parse, or `null`. */
 export function toRgb(color: string, decompose: Decompose): [number, number, number] | null {
   try {
-    const { values } = decompose(color);
+    const { type, values } = decompose(color);
     const [r, g, b] = values;
     if (r === undefined || g === undefined || b === undefined) return null;
-    return [r, g, b];
+    // An `hsl()` seed's channels are hue, saturation and lightness, not red, green and blue.
+    return type.startsWith('hsl') ? toRgb(hslToRgb(color), decompose) : [r, g, b];
   } catch {
     // A CSS variable, a colour name the parser does not know, a typo in a
     // tenant's config. The caller falls back rather than painting nothing.

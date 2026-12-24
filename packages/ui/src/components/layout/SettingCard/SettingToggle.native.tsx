@@ -6,8 +6,8 @@ import { useAsyncSwitch } from './SettingCard.save';
 import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
 import { useSettingGroup } from './SettingGroup.context';
-import { useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock, switchIsOwnStop } from './SettingSwitch.native';
+import { useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -33,7 +33,7 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   // Off, the row has nothing of its own to do: a `Tooltip` around it is heard through it.
   const { tooltipPress } = props as SettingToggleProps & TakesTooltipPress;
   const testId = resolveTestId(props);
-  const place = useGridPlace(ref, { fill: variant === 'card' });
+  const place = useGridPlace(ref, { style, fill: variant === 'card' });
   // The row and the switch each take their own touch.
   const hold = inactive ? undefined : tooltipHold(props);
 
@@ -43,7 +43,7 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
       {...target.props}
       {...(hold ?? tooltipPress)}
       testID={testId}
-      style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), place.look, target.look, style]}
+      style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), target.look, place.look]}
     >
       <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} hold={hold} />
     </Pressable>

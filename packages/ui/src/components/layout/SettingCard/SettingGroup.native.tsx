@@ -7,9 +7,9 @@ import { useAsyncSwitch } from './SettingCard.save';
 import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingGroupProps } from './SettingCard.types.native';
 import { SettingGroupContext } from './SettingGroup.context';
-import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock, switchIsOwnStop } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
+import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -40,10 +40,10 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const hold = disabled ? undefined : tooltipHold(props);
   const titleTap = { ...target, props: { ...target.props, ...(hold ?? tooltipPress) } };
   const testId = resolveTestId(props);
-  const place = useGridPlace(ref);
+  const place = useGridPlace(ref, { style });
 
   return (
-    <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look, style]}>
+    <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look]}>
       <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={titleTap} hold={hold} />
       {active ? null : (
         <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
@@ -60,7 +60,7 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
         style={dependentsLook(theme, active)}
       >
         <SettingGroupContext.Provider value={context}>
-          <SettingCellContext.Provider value={place.inside}>{renderTextChildren(children, bodyTextLook(theme))}</SettingCellContext.Provider>
+          <GridCellContext.Provider value={place.inside}>{renderTextChildren(children, bodyTextLook(theme))}</GridCellContext.Provider>
         </SettingGroupContext.Provider>
       </Box>
     </View>

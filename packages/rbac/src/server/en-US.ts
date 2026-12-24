@@ -84,4 +84,5 @@ export const EN_US_RBAC_NETWORK_MESSAGES: RbacNetworkMessages = {
   grantAndRevoke: (role) => `${role} was both given and taken at the same place. Choose one.`,
   lastNetworkOwner: 'The network needs at least one owner.',
   saveRefused: 'Nothing was saved. Fix the marked items.',
+  staleTeam: 'The team changed while you were saving. Nothing was saved: reload and try again.',
 };

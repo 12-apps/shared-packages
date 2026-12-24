@@ -431,6 +431,7 @@ Components for providing feedback to users about system state and actions.
 **Purpose**: Display guided tours and onboarding experiences
 **Use Cases**: Feature introduction, user onboarding, interactive tutorials
 **Features**: Step-by-step guidance, highlighting, skip options
+**Native**: yes. A step names its target by a `TutorialTarget` key or a ref, not a CSS selector; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/TutorialOverlay`
 **Docs**: `src/components/feedback/TutorialOverlay/TutorialOverlay.md`
 
@@ -453,6 +454,7 @@ Components for user input and form interactions.
 **Purpose**: Autocomplete for address input with Google Places API
 **Use Cases**: Address forms, location entry, shipping forms
 **Features**: Google Places integration, suggestions, validation
+**Native**: yes — `@12-apps/ui/form/AddressAutocomplete` resolves to `AddressAutocomplete.native.tsx` under Metro: the same field without `googleMapsApiKey`, over the address provider the app binds with `AddressServicesProvider`; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/AddressAutocomplete`
 **Docs**: `src/components/form/AddressAutocomplete/AddressAutocomplete.md`
 

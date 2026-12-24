@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Animated, Platform, Pressable, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 
-import { areDetailsOpen, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
+import { areDetailsOpen, entranceDelayMs, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import type { TimelineItem } from './Timeline.base';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import {
@@ -232,7 +232,7 @@ export function TimelineRow(props: TimelineRowProps): React.JSX.Element {
   const scale: Scale = (px) => px * fontScale;
   const horizontal = orientation === 'horizontal';
   const mirrored = isMirrored(index, alternating && !horizontal);
-  const arrived = useEntrance(animated, { durationMs: M.slide.durationMs, delayMs: index * M.slide.staggerMs });
+  const arrived = useEntrance(animated, { durationMs: M.slide.durationMs, delayMs: entranceDelayMs(index) });
   const slide = {
     opacity: arrived,
     transform: [{ translateX: arrived.interpolate({ inputRange: [0, 1], outputRange: [scale(M.slide.fromX), 0] }) }],

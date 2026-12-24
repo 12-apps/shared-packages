@@ -64,6 +64,8 @@ const WEB: Record<string, Row[]> = {
   AccordionActions: line,
   AccordionDetails: line,
   AccordionSummary: line,
+  AddressAutocomplete: line,
+  AddressServicesProvider: asItHolds,
   Alert: line,
   AlertDialog: nothingInPlace,
   AnimatedIcon: shares,
@@ -342,6 +344,9 @@ const WEB: Record<string, Row[]> = {
   TopLayer: nothingInPlace,
   // Out and unmounted it draws nothing; otherwise its views are blocks of their own, as the web's divs are.
   Transition: [[{ in: true }, 'line'], [{ in: false }, 'shares'], [{ in: false, unmountOnExit: false }, 'line']],
+  // The tour is drawn over the app, at the PortalHost; the wrapper is a box round what it holds.
+  TutorialOverlay: nothingInPlace,
+  TutorialTarget: asItHolds,
   UiProvider: asItHolds,
   // The web's button sits in a block of its own, as the drop area does.
   UploadButton: [...line, ...['outline', 'ghost', 'dropzone'].map((variant): Row => [{ variant }, 'line'])],

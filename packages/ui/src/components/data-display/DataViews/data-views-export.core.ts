@@ -52,8 +52,40 @@ export function exportRequest(
 }
 
 /**
+ * A column as Exportar reads it: a text `header` is its label, and `hideable:
+ * false` keeps it always shown. The controller's grid columns are the DataView
+ * columns spread, so they carry both.
+ */
+export interface ExportColumnSource {
+  id: string;
+  header?: unknown;
+  hideable?: boolean;
+}
+
+/**
+ * The columns the export names, in the operator's current order: every column
+ * shown on screen that carries a text header. A column that cannot be hidden is
+ * always shown; any other one only when `visibleColumns` lists it.
+ */
+export function exportColumns(
+  columnOrder: string[],
+  visibleColumns: string[],
+  labels: ExportColumnSource[],
+): { id: string; label: string }[] {
+  const byId = new Map(labels.map((col) => [col.id, col]));
+  return columnOrder.flatMap((id) => {
+    const col = byId.get(id);
+    if (!col || typeof col.header !== "string" || col.header === "") return [];
+    if (col.hideable !== false && !visibleColumns.includes(id)) return [];
+    return [{ id, label: col.header }];
+  });
+}
+
+/**
  * Runs the host's export with the busy flag held until it settles, rejected
- * included: a failed export must not leave the trigger spinning.
+ * included: a failed export must not leave the trigger spinning. A rejection
+ * is passed on untouched: the menu shows its error line and rethrows, so the
+ * host's unhandled-rejection handler still sees the host's own error.
  */
 export async function runExport(
   onExport: DataViewExport["onExport"],

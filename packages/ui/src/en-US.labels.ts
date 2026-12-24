@@ -158,4 +158,7 @@ export const EN_US_UI_LABELS: UiLabels = {
     months: "Months",
     years: "Years",
   },
+  cardGrid: {
+    scroll: "Items",
+  },
 };

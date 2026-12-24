@@ -12,51 +12,9 @@ const RECENT_LIMIT = 5;
 /** A category as the end of a test id. */
 export const slug = (value: string): string => value.toLowerCase().replace(/\s+/g, '-');
 
-// An id that is no longer among the commands is dropped.
+// An id that is no longer among the commands is dropped, and one given twice counts once.
 const commandsById = (commands: PaletteCommand[], ids: string[]): PaletteCommand[] =>
-  ids.map((id) => commands.find((command) => command.id === id)).filter(Boolean) as PaletteCommand[];
-
-/** The commands of the recent section, or `null` where there is no section. */
-export const recentSection = ({
-  commands,
-  searchQuery,
-  showRecent,
-  recentCommandIds,
-}: {
-  commands: PaletteCommand[];
-  searchQuery: string;
-  showRecent?: boolean;
-  recentCommandIds: string[];
-}): PaletteCommand[] | null =>
-  !searchQuery && showRecent && recentCommandIds.length > 0 ? commandsById(commands, recentCommandIds) : null;
-
-// Without a query the list is the recent commands first, then the rest; with one
-// it is whatever fuzzy search returns.
-export const filterCommands = ({
-  commands,
-  searchQuery,
-  fuse,
-  showRecent,
-  recentCommandIds,
-}: {
-  commands: PaletteCommand[];
-  searchQuery: string;
-  fuse: Fuse<PaletteCommand>;
-  showRecent?: boolean;
-  recentCommandIds: string[];
-}): PaletteCommand[] => {
-  if (searchQuery) {
-    return fuse.search(searchQuery).map((result) => result.item);
-  }
-
-  if (!showRecent || recentCommandIds.length === 0) {
-    return commands;
-  }
-
-  const recent = commandsById(commands, recentCommandIds);
-
-  return [...recent, ...commands.filter((command) => !recentCommandIds.includes(command.id))];
-};
+  [...new Set(ids)].map((id) => commands.find((command) => command.id === id)).filter(Boolean) as PaletteCommand[];
 
 export const groupByCategory = (
   commands: PaletteCommand[],
@@ -73,7 +31,42 @@ export const groupByCategory = (
   return groups;
 };
 
-// The fuzzy index and the two derived lists it feeds.
+/**
+ * What the list draws: the recent commands, then the rest by category. Each
+ * command has one place. `filteredCommands` is all of it in the order it is
+ * drawn, which is the order the keyboard moves in.
+ *
+ * With a query there are no recent commands, only what the fuzzy search returns.
+ */
+export const arrangeCommands = ({
+  commands,
+  searchQuery,
+  fuse,
+  showRecent,
+  recentCommandIds,
+  generalLabel,
+}: {
+  commands: PaletteCommand[];
+  searchQuery: string;
+  fuse: Fuse<PaletteCommand>;
+  showRecent?: boolean;
+  recentCommandIds: string[];
+  generalLabel?: string;
+}) => {
+  const found = searchQuery ? fuse.search(searchQuery).map((result) => result.item) : commands;
+  const recentCommands = !searchQuery && showRecent ? commandsById(commands, recentCommandIds) : [];
+  const groupedCommands = groupByCategory(
+    found.filter((command) => !recentCommands.some(({ id }) => id === command.id)),
+    generalLabel,
+  );
+  return {
+    recentCommands,
+    groupedCommands,
+    filteredCommands: [...recentCommands, ...Object.values(groupedCommands).flat()],
+  };
+};
+
+// The fuzzy index and the lists it feeds.
 const useCommandSearch = ({
   commands,
   searchQuery,
@@ -97,17 +90,10 @@ const useCommandSearch = ({
     [commands],
   );
 
-  const filteredCommands = useMemo(
-    () => filterCommands({ commands, searchQuery, fuse, showRecent, recentCommandIds }),
-    [searchQuery, commands, fuse, showRecent, recentCommandIds],
+  return useMemo(
+    () => arrangeCommands({ commands, searchQuery, fuse, showRecent, recentCommandIds, generalLabel }),
+    [searchQuery, commands, fuse, showRecent, recentCommandIds, generalLabel],
   );
-
-  const groupedCommands = useMemo(
-    () => groupByCategory(filteredCommands, generalLabel),
-    [filteredCommands, generalLabel],
-  );
-
-  return { filteredCommands, groupedCommands };
 };
 
 // Running a command records it as recent, fires the caller's callback and closes
@@ -153,7 +139,7 @@ export const usePaletteState = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [recentCommandIds, setRecentCommandIds] = useState<string[]>(recentCommands);
 
-  const { filteredCommands, groupedCommands } = useCommandSearch({
+  const lists = useCommandSearch({
     commands,
     searchQuery,
     showRecent,
@@ -163,5 +149,5 @@ export const usePaletteState = ({
 
   const executeCommand = useExecuteCommand({ setRecentCommandIds, onCommandExecute, onClose });
 
-  return { searchQuery, setSearchQuery, filteredCommands, groupedCommands, executeCommand, recentCommandIds };
+  return { searchQuery, setSearchQuery, ...lists, executeCommand };
 };

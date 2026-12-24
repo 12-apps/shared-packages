@@ -14,6 +14,7 @@ import { webKeyDown } from '../../../platform/web-keys';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import type { UiTheme } from '../../../tokens/theme';
 
 /** The two arrows' accessible names; an icon alone names nothing. */
 type MonthArrowLabels = Pick<CalendarLabels, 'previousMonth' | 'nextMonth'>;
@@ -25,7 +26,7 @@ const ARROWS = {
 
 export interface MonthArrowProps {
   to: keyof typeof ARROWS;
-  labels?: MonthArrowLabels;
+  labels: MonthArrowLabels;
   disabled: boolean;
   onPress: () => void;
 }
@@ -37,7 +38,7 @@ export function MonthArrow({ to, labels, disabled, onPress }: MonthArrowProps): 
   return (
     <Pressable
       role="button"
-      aria-label={labels?.[arrow.label]}
+      aria-label={labels[arrow.label]}
       testID={arrow.testId}
       disabled={disabled}
       onPress={onPress}
@@ -48,30 +49,41 @@ export function MonthArrow({ to, labels, disabled, onPress }: MonthArrowProps): 
   );
 }
 
-/** The month's name as a heading. A host's own header sits in its place, bare text included. */
-function MonthTitle({ title }: { title: React.ReactNode }): React.JSX.Element {
-  const theme = useUiTheme();
-  const text: TextStyle = {
-    ...muiTypeStyle(theme, 'h6'),
-    fontWeight: '700',
-    textAlign: 'center',
-    color: theme.palette.text.primary,
-  };
-  if (typeof title === 'string') {
-    return (
-      <RNText role="heading" {...webAria({ 'aria-level': 2 })} style={[styles.title, text]}>
-        {title}
-      </RNText>
-    );
-  }
+const HEADING = { role: 'heading', ...webAria({ 'aria-level': 2 }) } as const;
+
+const titleType = (theme: UiTheme): TextStyle => ({
+  ...muiTypeStyle(theme, 'h6'),
+  fontWeight: '700',
+  textAlign: 'center',
+  color: theme.palette.text.primary,
+});
+
+/** The month's name as a heading. */
+function MonthTitle({ name }: { name: string }): React.JSX.Element {
   return (
-    <View
-      role="heading"
-      {...webAria({ 'aria-level': 2 })}
-      {...webKeyDown(keepDayKeys)}
-      style={[styles.title, styles.hostTitle]}
-    >
-      {renderTextChildren(title, text)}
+    <RNText {...HEADING} style={[styles.title, titleType(useUiTheme())]}>
+      {name}
+    </RNText>
+  );
+}
+
+/**
+ * A host's own header in the name's place, cut short of the arrows. Bare text
+ * is a heading itself, because a device reads no role on a plain view.
+ */
+function HostTitle({ header }: { header: React.ReactNode }): React.JSX.Element {
+  const type = titleType(useUiTheme());
+  return (
+    <View {...webKeyDown(keepDayKeys)} style={[styles.title, styles.hostTitleClip]}>
+      {typeof header === 'string' ? (
+        <RNText {...HEADING} style={[styles.hostText, type]}>
+          {header}
+        </RNText>
+      ) : (
+        <View {...HEADING} style={styles.hostTitle}>
+          {renderTextChildren(header, type)}
+        </View>
+      )}
     </View>
   );
 }
@@ -116,7 +128,7 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
         testID="calendar-grid"
       >
         {matrix.weeks.map((week) => (
-          <View key={week[0]?.key} role="row" style={styles.week}>
+          <View key={week[0]?.key} role="row" style={[styles.week, dayContext.renderDay ? styles.hostWeek : null]}>
             {week.map((day, column) => (
               <CalendarDayCell key={day.key} day={day} column={column} context={dayContext} />
             ))}
@@ -136,17 +148,20 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
 export function MonthFrame({
   index,
   fill,
+  isAlone,
   keys,
   children,
 }: {
   index: number;
   fill: boolean;
+  /** No other month is drawn beside it. */
+  isAlone: boolean;
   /** Key handlers for everything inside, as `webKeyDown` and its siblings give them. */
   keys?: object;
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling]} {...keys}>
+    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling, isAlone && !fill ? styles.monthAlone : null]} {...keys}>
       {fill ? null : (
         <View aria-hidden style={styles.sizer}>
           {Array.from({ length: WEEK_COLUMNS }, (_, column) => (
@@ -164,7 +179,7 @@ export interface CalendarMonthProps extends MonthDaysProps {
   monthsToShow: number;
   renderHeader?: CalendarProps['renderHeader'];
   /** The arrows' accessible names. */
-  labels?: MonthArrowLabels;
+  labels: MonthArrowLabels;
   navigationDisabled: boolean;
   onPreviousMonth: () => void;
   onNextMonth: () => void;
@@ -190,14 +205,16 @@ export function CalendarMonth({
   const isLast = monthIndex === monthsToShow - 1;
 
   return (
-    <MonthFrame index={monthIndex} fill={dayContext.fullWidth}>
+    <MonthFrame index={monthIndex} fill={dayContext.fullWidth} isAlone={monthsToShow === 1}>
       <View testID="calendar-header" style={[styles.header, { marginBottom: theme.spacing(1) }]}>
         {isFirst ? (
           <MonthArrow to="previous" labels={labels} disabled={navigationDisabled} onPress={onPreviousMonth} />
         ) : null}
-        <MonthTitle
-          title={renderHeader ? renderHeader({ month, year }) : captionOf(getMonthName(month, year, locale), locale)}
-        />
+        {renderHeader ? (
+          <HostTitle header={renderHeader({ month, year })} />
+        ) : (
+          <MonthTitle name={captionOf(getMonthName(month, year, locale), locale)} />
+        )}
         {isLast ? (
           <MonthArrow to="next" labels={labels} disabled={navigationDisabled} onPress={onNextMonth} />
         ) : null}
@@ -212,8 +229,12 @@ const MONTH_WIDTH = WEEK_COLUMNS * TOUCH_TARGET;
 
 const COLUMN: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 };
 
+const HOST_TITLE_ROOM = { ring: 4, glow: 20 } as const;
+
 const styles = StyleSheet.create({
   month: { flexGrow: 1, flexShrink: 1, flexBasis: MONTH_SIZE.basis, minWidth: 0 },
+  // Alone, a phone's layout engine gives a hugged month its basis and no more. Two of this would stack where two fit.
+  monthAlone: { flexBasis: MONTH_WIDTH },
   monthCeiling: { maxWidth: MONTH_WIDTH },
   sizer: { flexDirection: 'row', flexWrap: 'wrap', height: 0 },
   sizerColumn: { width: TOUCH_TARGET },
@@ -222,7 +243,21 @@ const styles = StyleSheet.create({
   title: { ...COLUMN, minWidth: 'auto' },
   // A host's own header gives way instead: one it cuts short to a line would push the next arrow out of the month.
   hostTitle: { minWidth: 0, alignItems: 'center' },
+  hostText: { alignSelf: 'center' },
+  // What gives no way is cut here. The box reaches past its place, moving nothing: sideways by a focus ring, 2 wide
+  // and 2 away, and over and under by a glow, where no arrow stands.
+  hostTitleClip: {
+    minWidth: 0,
+    overflow: 'hidden',
+    pointerEvents: 'box-none',
+    paddingHorizontal: HOST_TITLE_ROOM.ring,
+    marginHorizontal: -HOST_TITLE_ROOM.ring,
+    paddingVertical: HOST_TITLE_ROOM.glow,
+    marginVertical: -HOST_TITLE_ROOM.glow,
+  },
+  // Over the host's header, whose box reaches into the arrows' own spare room.
   arrow: {
+    zIndex: 1,
     width: TOUCH_TARGET,
     height: TOUCH_TARGET,
     borderRadius: TOUCH_TARGET / 2,
@@ -230,5 +265,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   week: { flexDirection: 'row' },
+  // In a browser, a host's days widen a month that hugs them, but never past the room there is, as the sizer's pieces
+  // do. They ask for no room of the line itself, so it never breaks.
+  hostWeek: { flexWrap: 'wrap' },
   weekday: { ...COLUMN, minHeight: WEEKDAY_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
 });

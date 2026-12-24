@@ -62,6 +62,8 @@ const TestEnvironment = ({ children }: { children: React.ReactNode }) => (
 );
 
 export const BasicInteraction: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [showTutorial, setShowTutorial] = React.useState(true);
     const onCompleteMock = fn();
@@ -119,6 +121,8 @@ export const BasicInteraction: Story = {
 };
 
 export const FormInteraction: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [showTutorial, setShowTutorial] = React.useState(true);
 
@@ -176,6 +180,8 @@ export const FormInteraction: Story = {
 };
 
 export const KeyboardNavigation: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [showTutorial, setShowTutorial] = React.useState(true);
 
@@ -220,6 +226,8 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReaderTest: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => (
     <TestEnvironment>
       <TutorialOverlay copy={PT_BR_TUTORIAL_COPY}
@@ -258,6 +266,8 @@ export const ScreenReaderTest: Story = {
 };
 
 export const FocusManagement: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [showTutorial, setShowTutorial] = React.useState(false);
 
@@ -302,6 +312,8 @@ export const FocusManagement: Story = {
 };
 
 export const ResponsiveDesign: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   parameters: {
     viewport: {
       options: {
@@ -341,6 +353,8 @@ export const ResponsiveDesign: Story = {
 };
 
 export const ThemeVariations: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => (
     <TestEnvironment>
       <TutorialOverlay copy={PT_BR_TUTORIAL_COPY}
@@ -375,6 +389,8 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [variant, setVariant] = React.useState<'tooltip' | 'modal' | 'highlight' | 'spotlight'>(
       'tooltip',
@@ -432,6 +448,8 @@ export const VisualStates: Story = {
 };
 
 export const PerformanceTest: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const stepCount = 10;
 
@@ -474,6 +492,8 @@ export const PerformanceTest: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [testCase, setTestCase] = React.useState('empty');
 
@@ -544,6 +564,8 @@ export const EdgeCases: Story = {
 };
 
 export const IntegrationTest: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [tutorials, setTutorials] = React.useState<{
       onboarding: boolean;
