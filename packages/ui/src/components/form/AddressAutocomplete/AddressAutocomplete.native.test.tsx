@@ -189,6 +189,19 @@ describe('the search', () => {
     expect(alerts()).toHaveLength(0);
   });
 
+  it('is back at its first suggestion when a new answer comes, wherever a hand had scrolled the last one', async () => {
+    draw();
+    await search('paulista');
+    const listbox = screen.getByRole('listbox');
+    fireEvent.scroll(listbox, { target: { scrollTop: 120 } });
+    services.getPredictions.mockResolvedValue([AUGUSTA]);
+    write('augusta');
+    expect(listbox).toHaveProperty('scrollTop', 120);
+    await settle(300);
+    expect(row(0)).toHaveTextContent('Rua Augusta');
+    expect(listbox).toHaveProperty('scrollTop', 0);
+  });
+
   it('drops an answer that comes after a newer text was asked for', async () => {
     const older = held<AddressPrediction[]>();
     services.getPredictions.mockReturnValueOnce(older.promise);

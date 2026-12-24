@@ -123,6 +123,16 @@ describe('opening and leaving the list', () => {
     expect(isOpen()).toBe(true);
   });
 
+  it('is back at the first option on a new letter, wherever a hand had scrolled the list', () => {
+    render(<Host />);
+    write('e');
+    const list = screen.getByRole('listbox');
+    fireEvent.scroll(list, { target: { scrollTop: 120 } });
+    write('es');
+    expect(rows()).toEqual(['Cafés', 'Doces']);
+    expect(list).toHaveProperty('scrollTop', 0);
+  });
+
   it('on the web the focus alone opens nothing, and on a device it does', () => {
     render(<Host />);
     focus();

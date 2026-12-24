@@ -112,6 +112,16 @@ describe('the list', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ label: 'Caju' }));
   });
 
+  it('is back at its first option on a new letter, wherever a hand had scrolled it', () => {
+    draw();
+    enter('a');
+    const list = screen.getByTestId('suggestions-list');
+    fireEvent.scroll(list, { target: { scrollTop: 120 } });
+    enter('ab');
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+    expect(list).toHaveProperty('scrollTop', 0);
+  });
+
   it('never points at an option that a shorter list no longer has', () => {
     draw();
     enter('a');
