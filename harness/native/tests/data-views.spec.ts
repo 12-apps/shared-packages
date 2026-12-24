@@ -75,7 +75,8 @@ for (const width of [320, 390] as const) {
       await expect(table.getByText('Comanda 21', { exact: true })).toBeVisible();
       await page.screenshot({ path: `${shots}-page2.png`, fullPage: true });
 
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      // The root's own content width against its own box: no page-level horizontal scroll.
+      const overflow = await page.locator('html').evaluate((element) => element.scrollWidth - element.clientWidth);
       expect(overflow).toBeLessThanOrEqual(0);
     });
   }

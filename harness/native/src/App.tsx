@@ -27,6 +27,17 @@ function queryParam(name: string): string | null {
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
 const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
 
+/** The views drawn by one section with no query of their own. */
+const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
+  camera: () => <CameraSection />,
+  autocomplete: () => <AutocompleteSections />,
+  'creatable-select': () => <CreatableSelectSections />,
+  'select-list': () => <SelectListSections />,
+  'email-previews': () => <EmailPreviewsSection />,
+  tutorial: () => <TutorialOverlaySection />,
+  'data-views': () => <DataViewsSection />,
+};
+
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view }: { view: string | null }): React.JSX.Element {
   switch (view) {
@@ -36,26 +47,14 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
           <OverlaySections />
         </Stack>
       );
-    case 'camera':
-      return <CameraSection />;
-    case 'autocomplete':
-      return <AutocompleteSections />;
-    case 'creatable-select':
-      return <CreatableSelectSections />;
-    case 'select-list':
-      return <SelectListSections />;
     case 'form-kinds':
       return <FormKinds open={queryParam('open')} />;
-    case 'email-previews':
-      return <EmailPreviewsSection />;
     case 'total-form':
       return <TotalFormSections form={queryParam('form')} />;
-    case 'tutorial':
-      return <TutorialOverlaySection />;
-    case 'data-views':
-      return <DataViewsSection />;
-    default:
-      return <Gallery />;
+    default: {
+      const Plain = view !== null && Object.hasOwn(PLAIN_VIEWS, view) ? PLAIN_VIEWS[view] : undefined;
+      return Plain ? <Plain /> : <Gallery />;
+    }
   }
 }
 
