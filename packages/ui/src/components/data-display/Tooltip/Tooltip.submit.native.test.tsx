@@ -77,9 +77,11 @@ interface FormOptions {
   onSubmit?: () => void | Promise<void>;
   held?: boolean;
   title?: string;
+  /** A second submit button, which sends the form as Enter in a field does. */
+  other?: React.ReactNode;
 }
 
-const form = (child: React.ReactElement, { onSubmit = () => undefined, held = false, title = HINT }: FormOptions = {}): React.JSX.Element => (
+const form = (child: React.ReactElement, { onSubmit = () => undefined, held = false, title = HINT, other }: FormOptions = {}): React.JSX.Element => (
   <UiProvider>
     <PortalHost>
       <FormContainer initialValues={NO_VALUES} onSubmit={onSubmit}>
@@ -87,6 +89,7 @@ const form = (child: React.ReactElement, { onSubmit = () => undefined, held = fa
         <Tooltip title={title} dataTestId="tip">
           {child}
         </Tooltip>
+        {other}
         <FormMessage id="note">{NOTE}</FormMessage>
       </FormContainer>
     </PortalHost>
@@ -198,6 +201,98 @@ describe.each(SUBMITS)('a %s that is off', (_name, make) => {
   });
 });
 
+describe.each(SUBMITS)('a %s whose form goes busy and free again under the finger', (_name, make) => {
+  const child = make();
+
+  it.each([
+    ['opens the hint and sends nothing, held for long', 600, 0, HINT],
+    ['sends once and opens no hint, let go soon', 50, 1, undefined],
+  ])('%s', async (_case, ms, sent, shown) => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(form(child, { onSubmit }));
+    await down(words(), 100);
+    rerender(form(child, { onSubmit, held: true }));
+    await act(() => vi.advanceTimersByTimeAsync(ms));
+    rerender(form(child, { onSubmit }));
+    await up(words());
+    expect(onSubmit).toHaveBeenCalledTimes(sent);
+    expect(bubble()).toBe(shown);
+  });
+
+  it('opens the hint and sends nothing more, held while the form is sent by another way', async () => {
+    const waiting: (() => void)[] = [];
+    const onSubmit = vi.fn(() => new Promise<void>((resolve) => void waiting.push(resolve)));
+    render(form(child, { onSubmit, other: <Button type="submit">Enviar</Button> }));
+    await down(words(), 100);
+    await act(async () => void fireEvent.click(screen.getByText('Enviar')));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    await act(async () => waiting.forEach((finish) => finish()));
+    await up(words());
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(bubble()).toBe(HINT);
+  });
+
+  it.each([
+    ['begun before the hint', 100, 600],
+    ['begun after it', 600, 100],
+  ])('keeps the hint open, let go in a busy spell %s, and closes it on the next tap', async (_case, before, after) => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(form(child, { onSubmit }));
+    await down(words(), before);
+    rerender(form(child, { onSubmit, held: true }));
+    await act(() => vi.advanceTimersByTimeAsync(after));
+    // The cover came under the pointer, so a browser clicks what holds both it and the button.
+    await act(async () => {
+      fireEvent.mouseUp(screen.getByTestId('tip-cover'), { button: 0 });
+      fireEvent.click(screen.getByTestId('tip-trigger'), { detail: 1 });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(bubble()).toBe(HINT);
+    await press(screen.getByTestId('tip-cover'), 50);
+    expect(bubble()).toBeUndefined();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('closes the hint on the next tap when no click followed the hold, as on a phone', async () => {
+    const { rerender } = render(form(child));
+    await down(words(), 100);
+    rerender(form(child, { held: true }));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    fireEvent.mouseUp(words(), { button: 0 });
+    expect(bubble()).toBe(HINT);
+    await press(screen.getByTestId('tip-cover'), 50);
+    expect(bubble()).toBeUndefined();
+  });
+
+  it('opens the hint for a click with no press before it, after an earlier hold', async () => {
+    const { rerender } = render(form(child));
+    await press(words(), 600);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(bubble()).toBeUndefined();
+    rerender(form(child, { held: true }));
+    fireEvent.click(screen.getByTestId('tip-trigger'));
+    expect(bubble()).toBe(HINT);
+    fireEvent.click(screen.getByTestId('tip-trigger'));
+    expect(bubble()).toBeUndefined();
+  });
+
+  it('takes no hold for its own `disabled`, given under the finger', async () => {
+    const { rerender } = render(form(child));
+    await down(words(), 100);
+    rerender(form(make({ disabled: true })));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(bubble()).toBeUndefined();
+  });
+
+  it('closes the hint on the second tap while the form holds it', async () => {
+    render(form(child, { held: true }));
+    await press(screen.getByTestId('tip-cover'), 50);
+    expect(bubble()).toBe(HINT);
+    await press(screen.getByTestId('tip-cover'), 50);
+    expect(bubble()).toBeUndefined();
+  });
+});
+
 describe('a form that is being sent', () => {
   it.each([50, 600])('has its SubmitButton open the hint and send nothing more, pressed for %i ms', async (ms) => {
     const onSubmit = vi.fn(neverDone);
@@ -301,4 +396,15 @@ it("takes a `describedBy` that is no id on a component of the caller's", () => {
   const Own = ({ describedBy }: { describedBy: React.ReactNode }): React.JSX.Element => <SubmitButton>{describedBy}</SubmitButton>;
   render(form(<Own describedBy={<Text>Salvar</Text>} />));
   expect(hintOf('tip-trigger')).toBe(HINT);
+});
+
+it('gives a hold of its own to no child that takes no press', () => {
+  const seen = vi.fn();
+  const Plain = (props: { children: string }): React.JSX.Element => {
+    seen(Object.keys(props));
+    return <Text>{props.children}</Text>;
+  };
+  render(form(<Plain>Prato do dia</Plain>));
+  expect(seen).toHaveBeenCalled();
+  expect(seen).not.toHaveBeenCalledWith(expect.arrayContaining(['onLongPress']));
 });
