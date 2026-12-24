@@ -78,7 +78,8 @@ const roomUnderControls = (piece: number): number =>
 
 /**
  * On the web, a map under this height cuts the fifth control, so there the
- * column stands closer to the edges and to itself: whole from 192 up.
+ * column and the bottom row stand closer to the edges, each with a smaller gap.
+ * At the normal spacing the column is whole from 192 up.
  */
 export const SHORT_MAP = {
   height: COLUMN.edge + 5 * CONTROL_FACE + 4 * COLUMN.gap,
