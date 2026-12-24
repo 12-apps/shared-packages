@@ -410,6 +410,24 @@ describe('Given a paste', () => {
   });
 });
 
+describe('Given a paste on a field that is read-only or disabled', () => {
+  it.each([
+    [true, false],
+    [false, true],
+  ])('then (readOnly %s, disabled %s) the paste changes nothing and sends no change', (readOnly, disabled) => {
+    const subject = openPage({ value: '<p>a</p>', readOnly, disabled });
+    subject.select(textOf(subject, 'p'), 1);
+    const event = new subject.window.Event('paste', { cancelable: true, bubbles: true });
+    Object.assign(event, { clipboardData: { getData: (kind: string) => (kind === 'text/plain' ? 'ZZ' : '') } });
+
+    subject.fire(subject.editor, event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(subject.editor.innerHTML).toBe('<p>a</p>');
+    expect(subject.changes()).toEqual([]);
+  });
+});
+
 describe('Given the field is read-only or disabled', () => {
   it.each([
     [true, false],

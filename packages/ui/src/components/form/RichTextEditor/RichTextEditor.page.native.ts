@@ -103,6 +103,8 @@ editor.addEventListener('input', settle);
 editor.addEventListener('compositionend', settle);
 editor.addEventListener('paste', function (event) {
   event.preventDefault();
+  // A read-only or disabled field still takes focus, and a paste still fires on it.
+  if (!isEditable()) return;
   var data = event.clipboardData;
   var html = data ? data.getData('text/html') : '';
   var holder = freshBody();
