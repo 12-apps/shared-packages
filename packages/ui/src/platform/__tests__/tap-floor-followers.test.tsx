@@ -9,6 +9,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DAY_RULER_METRICS } from '../../components/data-display/DayRuler/DayRuler.metrics';
+import { SCHEDULE_NAME_METRICS } from '../../components/data-display/ScheduleGrid/ScheduleGrid.metrics';
 import { chipTapSlop } from '../../components/data-display/Chip/Chip.look.native';
 import { CHIP_DELETE_TARGET_PX, CHIP_SIZES, CHIP_TAP_FLOOR_PX } from '../../components/data-display/Chip/Chip.metrics';
 import {
@@ -21,6 +23,7 @@ import { HEADER_BUTTON_MIN_TAP } from '../../components/form/HeaderButton/Header
 import { RichTextEditor } from '../../components/form/RichTextEditor';
 import { ROW_TAP_FLOOR_PX } from '../../components/form/SearchPalette/SearchPalette.metrics';
 import { TAP_TARGET_MIN } from '../../components/form/Switch/Switch.metrics';
+import { FIT_PART } from '../../components/form/ToggleGroup/ToggleGroup.metrics';
 import { MULTI_SELECT } from '../../components/layout/ContentToolbar/MultiSelectDropdown.metrics';
 import { SETTING_CARD } from '../../components/layout/SettingCard/SettingCard.metrics';
 import { TargetCard } from '../../components/layout/TargetCard/TargetCard';
@@ -51,6 +54,10 @@ describe('the shared tap floor', () => {
       infoTapTarget: SETTING_CARD.infoTapTarget,
       tabCloseTarget: TAB_CLOSE.target,
       clearTarget: MULTI_SELECT.pill.clearTarget,
+      scheduleNameHitArea: SCHEDULE_NAME_METRICS.button.hitArea,
+      dayRulerBlockHitArea: DAY_RULER_METRICS.block.hitArea,
+      toggleFitMinWidth: FIT_PART.minWidth,
+      toggleFitMinHeight: FIT_PART.minHeight,
     }).toEqual({
       CHIP_TAP_FLOOR_PX: MOVED_FLOOR,
       CHIP_DELETE_TARGET_PX: MOVED_FLOOR,
@@ -62,6 +69,10 @@ describe('the shared tap floor', () => {
       infoTapTarget: MOVED_FLOOR,
       tabCloseTarget: MOVED_FLOOR,
       clearTarget: MOVED_FLOOR,
+      scheduleNameHitArea: MOVED_FLOOR,
+      dayRulerBlockHitArea: MOVED_FLOOR,
+      toggleFitMinWidth: MOVED_FLOOR,
+      toggleFitMinHeight: MOVED_FLOOR,
     });
   });
 
