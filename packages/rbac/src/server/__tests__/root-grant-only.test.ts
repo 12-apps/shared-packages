@@ -160,6 +160,16 @@ describe('the pure layer', () => {
   const store: RoleAssignment = { role: 'OWNER', scope: 'S1', permissions: '*' };
   const root: RoleAssignment = { role: 'ADMIN', scope: 'org:R', permissions: [ROOT_ONLY] };
 
+  it('a GLOBAL grant confers it even where the host walks GLOBAL to a parent', () => {
+    // The global scope is always a root, whatever a host's walk answers for it.
+    const walksGlobal: CanContext = {
+      ...marked,
+      scopeParent: (scope) => (scope === 'GLOBAL' ? 'org:R' : scopeParent(scope)),
+    };
+    const platform: RoleAssignment = { role: 'OPS', scope: 'GLOBAL', permissions: [ROOT_ONLY] };
+    expect(canWith([platform], ROOT_ONLY, 'S1', walksGlobal)).toBe(true);
+  });
+
   it('permissionsFor leaves a root-only id out of a wildcard below the root', () => {
     const held = permissionsFor([store], 'S1', marked);
     expect(held.has(ROOT_ONLY)).toBe(false);
