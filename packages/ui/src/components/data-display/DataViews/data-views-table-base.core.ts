@@ -170,7 +170,7 @@ export function buildDisplayView({
     onReset: () => (activeView ? ctl.applyView(activeView) : ctl.selectMain()),
     // Only offer "Atualizar" when there IS a view to update — otherwise the
     // single footer button is a plain "Salvar visão".
-    onUpdate: activeView ? () => ctl.openEdit(activeView) : undefined,
+    onUpdate: activeView ? () => ctl.openUpdate(activeView) : undefined,
     onSaveAs: ctl.openCreate,
     // The views themselves, not a dropdown: the panel renders them in its own
     // body (see `data-views-view-nav`), so there is no second popover to clip
