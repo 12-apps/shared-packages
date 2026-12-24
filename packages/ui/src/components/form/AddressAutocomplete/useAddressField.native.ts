@@ -1,14 +1,13 @@
 import * as React from 'react';
 
-import { freeSoloAddress, toAddressDetails } from './AddressAutocomplete.mapper';
+import { freeSoloAddress } from './AddressAutocomplete.mapper';
 import { ADDRESS_DEBOUNCE_MS } from './AddressAutocomplete.metrics';
 import { addressOptionLabel, MIN_QUERY_LENGTH } from './AddressAutocomplete.rules';
-import { positionInTime, useNewestRequest, type IsCurrent } from './address-requests.native';
+import { detailsOfPosition, detailsOfPrediction, Failure, predictionsFor } from './address-answers.native';
+import { useNewestRequest, type IsCurrent } from './address-requests.native';
 import type {
   AddressAutocompleteProps,
-  AddressCoordinates,
   AddressDetails,
-  AddressPlace,
   AddressPrediction,
   AddressServices,
 } from './AddressAutocomplete.types.native';
@@ -56,38 +55,6 @@ export interface AddressFieldState {
 
 /** Too short a text, its outer spaces not counted, is not searched for. */
 export const needsMoreText = (text: string): boolean => text.trim().length <= MIN_QUERY_LENGTH;
-
-const detailsOf = (place: AddressPlace, fallback: string, coordinates?: AddressCoordinates): AddressDetails =>
-  toAddressDetails({
-    components: place.components,
-    formatted: place.formatted || fallback,
-    coordinates: coordinates ?? place.coordinates ?? { lat: 0, lng: 0 },
-  });
-
-/** An answer the field shows as an error, in its own words. */
-class Failure extends Error {}
-
-const orFail = async <T,>(call: () => Promise<T>, words: string): Promise<T> => {
-  try {
-    return await call();
-  } catch {
-    throw new Failure(words);
-  }
-};
-
-async function detailsOfPrediction(services: AddressServices, prediction: AddressPrediction, messages: Messages): Promise<AddressDetails> {
-  const place = await orFail(async () => services.getDetails(prediction), messages.addressDetailsFailed);
-  if (place === null) throw new Failure(messages.addressDetailsNotFound);
-  return detailsOf(place, addressOptionLabel(prediction));
-}
-
-async function detailsOfPosition(services: AddressServices, messages: Messages): Promise<AddressDetails> {
-  const position = await orFail(() => positionInTime(services), messages.locationFailed);
-  const place = await orFail(async () => services.reverseGeocode(position), messages.locationAddressFailed);
-  if (place === null) throw new Failure(messages.locationAddressFailed);
-  // The device's own fix is more precise than the geocoded place's.
-  return detailsOf(place, '', position);
-}
 
 interface ListState extends Pick<AddressFieldState, 'open' | 'activeIndex' | 'setActiveIndex' | 'openList' | 'closeList'> {
   /** An arrow key among `count` rows. */
@@ -168,7 +135,7 @@ function useSuggestions(latest: Latest, request: RequestState, list: ListState):
     const { services, restrictions, messages } = latest.current;
     const wanted = { input: typed.trim(), country: restrictions?.country, types: restrictions?.types ?? [] };
     try {
-      const rows = await services.getPredictions(wanted);
+      const rows = await predictionsFor(services, wanted);
       if (!isCurrent()) return;
       setAnswer({ text: typed, rows });
       list.setActiveIndex(-1);
@@ -249,7 +216,8 @@ export function useAddressField(options: FieldOptions): AddressFieldState {
     }
     list.closeList();
     if (text === '' || text === told.current) return;
-    request.begin(null);
+    // A search on its way goes on, as on the web: its answer is for this text. A location gives way to it.
+    if (request.pending !== 'suggestions') request.begin(null);
     told.current = text;
     options.onSelect(freeSoloAddress(text));
   };

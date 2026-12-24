@@ -43,8 +43,9 @@ export interface AddressPositionOptions {
 /**
  * THE PORT: how the app finds addresses, and the device.
  *
- * Four calls, each of which answers by a promise. A rejected promise, or a call
- * that throws, is the field's own error message; the reason is not shown.
+ * Four calls, each of which answers by a promise. A rejected promise, a call
+ * that throws, or an answer that cannot be read is the field's own error
+ * message; the reason is not shown.
  */
 export interface AddressServices {
   /** The suggestions for a text. None is an empty list, not an error. */

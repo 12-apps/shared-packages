@@ -400,6 +400,103 @@ describe('the current location', () => {
   });
 });
 
+describe('an answer the port’s types do not allow, as JSON may be', () => {
+  /** What the port answers at run time, whatever its types say. */
+  const json = (value: unknown): never => value as never;
+  /** The shape of an address with nothing to read in its place. */
+  const partless = { street: '', city: '', state: '', country: '', postalCode: '' };
+
+  it.each([
+    ['nothing', undefined],
+    ['null', null],
+    ['an object', { predictions: [] }],
+    ['a row that is null', [PAULISTA, null]],
+    ['a row with no words', [{ place_id: 'p1' }]],
+    ['a row whose words are not a text', [{ ...PAULISTA, structured_formatting: { main_text: {}, secondary_text: '' } }]],
+  ])('is a failed search for suggestions that are %s, and the next search works', async (_name, answer) => {
+    services.getPredictions.mockResolvedValueOnce(json(answer));
+    draw();
+    await search();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.fetchSuggestionsFailed!);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(list()).toHaveLength(0);
+    await search('augusta');
+    expect(alerts()).toHaveLength(0);
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
+
+  it('draws suggestions whose two lines are null from their description', async () => {
+    services.getPredictions.mockResolvedValue(json([{ ...PAULISTA, structured_formatting: null }]));
+    draw();
+    await search();
+    expect(within(row(0)).getByText('Avenida Paulista')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['nothing', undefined, COPY.addressDetailsNotFound],
+    ['one with a part of no type', { formatted: 'Rua A', components: [{ long_name: 'A' }] }, COPY.addressDetailsFailed],
+    ['one whose parts are not a list', { formatted: 'Rua A', components: {} }, COPY.addressDetailsFailed],
+  ])('is a failed pick for a place that is %s', async (_name, answer, words) => {
+    services.getDetails.mockResolvedValue(json(answer));
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(words!);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no parts', { formatted: 'Rua A, SP', coordinates: HERE }, { formatted: 'Rua A, SP', coordinates: HERE }],
+    ['null parts', { formatted: 'Rua A, SP', components: null, coordinates: null }, { formatted: 'Rua A, SP', coordinates: { lat: 0, lng: 0 } }],
+    ['nothing in it', {}, { formatted: PAULISTA.description, coordinates: { lat: 0, lng: 0 } }],
+    ['words and a point that are neither', { formatted: 7, coordinates: {} }, { formatted: PAULISTA.description, coordinates: { lat: 0, lng: 0 } }],
+  ])('fills the field from a picked place with %s, as far as it can be read', async (_name, answer, told) => {
+    services.getDetails.mockResolvedValue(json(answer));
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...partless, ...told });
+    expect(field()).toHaveValue(told.formatted);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it('fills the field from a place at the location with no parts', async () => {
+    services.reverseGeocode.mockResolvedValue(json({ formatted: 'Rua A, SP' }));
+    draw({ getCurrentLocation: true });
+    await locate();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...partless, formatted: 'Rua A, SP', coordinates: HERE });
+    expect(field()).toHaveValue('Rua A, SP');
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+  });
+
+  it('tells the parts of a place at the location that has no line of its own', async () => {
+    services.reverseGeocode.mockResolvedValue({ formatted: '', components: PLACE.components });
+    draw({ getCurrentLocation: true });
+    await locate();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...DETAILS, formatted: '', coordinates: HERE });
+  });
+
+  it.each([
+    ['address that is nothing', () => services.reverseGeocode.mockResolvedValue(json(undefined)), COPY.locationAddressFailed],
+    ['address with nothing in it', () => services.reverseGeocode.mockResolvedValue(json({})), COPY.locationAddressFailed],
+    ['address with a part of no type', () => services.reverseGeocode.mockResolvedValue(json({ formatted: 'Rua A', components: [null] })), COPY.locationAddressFailed],
+    ['position that is nothing', () => services.getCurrentPosition.mockResolvedValue(json(undefined)), COPY.locationFailed],
+    ['position with no point', () => services.getCurrentPosition.mockResolvedValue(json({ coords: HERE })), COPY.locationFailed],
+  ])('is a failed location for the %s, and the text stays', async (_name, arrange, words) => {
+    arrange();
+    draw({ getCurrentLocation: true, defaultValue: 'Rua Augusta' });
+    await locate();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(words!);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(field()).toHaveValue('Rua Augusta');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
 describe('what is typed and sent as it is', () => {
   it('is told once, as an address with no parts', () => {
     draw();
@@ -415,14 +512,70 @@ describe('what is typed and sent as it is', () => {
     expect(list()).toHaveLength(0);
   });
 
-  it('stops the search that was on its way', async () => {
+  it('lets the search that was on its way go on, and lists its answer when the list is opened again', async () => {
+    draw();
+    await search('paulista');
+    services.getPredictions.mockResolvedValue([AUGUSTA]);
+    write('augusta');
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ formatted: 'augusta' }));
+    await settle(300);
+    expect(services.getPredictions).toHaveBeenLastCalledWith(expect.objectContaining({ input: 'augusta' }));
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(list()).toHaveLength(0);
+    fireEvent.click(field());
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(row(0)).toHaveTextContent('Rua Augusta, 20');
+  });
+
+  it('keeps the answer of a search that was already sent', async () => {
+    const answer = held<AddressPrediction[]>();
+    draw();
+    await search('paulista');
+    services.getPredictions.mockReturnValue(answer.promise);
+    await search('augusta');
+    press('Enter');
+    await answer.answer([AUGUSTA]);
+    fireEvent.click(field());
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(row(0)).toHaveTextContent('Rua Augusta, 20');
+  });
+
+  it('drops a location that was on its way', async () => {
+    const position = held<typeof HERE>();
+    services.getCurrentPosition.mockReturnValue(position.promise);
+    draw({ getCurrentLocation: true, defaultValue: 'Sítio do Vô' });
+    await locate();
+    press('Enter');
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    await position.answer(HERE);
+    await settle();
+    expect(field()).toHaveValue('Sítio do Vô');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ formatted: 'Sítio do Vô' }));
+  });
+
+  it('is told again once it was changed and typed again', () => {
     draw();
     focusOn(field());
     write('Sítio do Vô');
     press('Enter');
-    await settle(300);
-    expect(services.getPredictions).not.toHaveBeenCalled();
-    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    write('Sítio');
+    write('Sítio do Vô');
+    press('Enter');
+    expect(onSelect.mock.calls.map(([address]) => address.formatted)).toEqual(['Sítio do Vô', 'Sítio do Vô']);
+  });
+
+  it('is not the words of a picked suggestion whose place is on its way', async () => {
+    const place = held<AddressPlace | null>();
+    services.getDetails.mockReturnValue(place.promise);
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    press('Enter');
+    expect(onSelect).not.toHaveBeenCalled();
+    await place.answer(PLACE);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(DETAILS);
   });
 
   it('is not told again for an address that was picked', async () => {

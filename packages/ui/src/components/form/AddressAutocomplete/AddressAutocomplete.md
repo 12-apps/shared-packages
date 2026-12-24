@@ -187,8 +187,9 @@ const services: AddressServices = {
 </AddressServicesProvider>;
 ```
 
-Each call answers by a promise. One that rejects, or throws, shows the field's
-own message from `copy`; the reason is not shown. `getDetails` and
+Each call answers by a promise. One that rejects or throws, or whose answer
+cannot be read, shows the field's own message from `copy`; the reason is not
+shown. A place with no `components` is an address with no parts. `getDetails` and
 `reverseGeocode` answer `null` for a place that is not there. An answer that
 comes after something newer was asked is dropped. `getCurrentPosition` asks for
 the permission itself, and rejects when it is refused.
