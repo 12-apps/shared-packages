@@ -58,12 +58,6 @@ type ExportEntry = Record<string, unknown>;
 const readExports = (path: string) =>
   (JSON.parse(readFileSync(path, 'utf8')) as { exports: Record<string, ExportEntry | string> }).exports;
 
-/**
- * The ui locale packs: plain constants with one build for every device, which
- * is why they carry no `react-native` condition. Pinned below to stay data.
- */
-const LOCALE_PACKS = ['@12-apps/ui/pt-BR', '@12-apps/ui/en-US'];
-
 describe('the portable network team entry', () => {
   it('re-exports the very screen, copies and memory port of @12-apps/rbac/react', () => {
     expect(portable.NetworkTeamScreen).toBe(full.NetworkTeamScreen);
@@ -102,14 +96,19 @@ describe('what the portable network team entry reaches at run time', () => {
 
   it('imports react and @12-apps/ui entries with a native build, and nothing else', () => {
     const uiExports = readExports(join(pkgRoot, '../ui/package.json'));
-    const refused = [...bare].filter(([spec]) => {
-      if (spec === 'react') return false;
-      if (LOCALE_PACKS.includes(spec)) return false;
-      if (!spec.startsWith('@12-apps/ui/')) return true;
-      const entry = uiExports[`./${spec.slice('@12-apps/ui/'.length)}`];
+    /**
+     * The ui locale packs: plain constants with one build for every device, which
+     * is why they carry no `react-native` condition. Pinned below to stay data.
+     */
+    const localePacks = new Set(['@12-apps/ui/pt-BR', '@12-apps/ui/en-US']);
+    const refused = [...bare].filter(([name]) => {
+      if (name === 'react') return false;
+      if (localePacks.has(name)) return false;
+      if (!name.startsWith('@12-apps/ui/')) return true;
+      const entry = uiExports[`./${name.slice('@12-apps/ui/'.length)}`];
       return typeof entry !== 'object' || !('react-native' in entry);
     });
-    expect(refused.map(([spec, from]) => `${spec} (from ${from})`)).toEqual([]);
+    expect(refused.map(([name, from]) => `${name} (from ${from})`)).toEqual([]);
   });
 
   it('takes from a ui locale pack only data: the packs import nothing by value', () => {
