@@ -8,6 +8,8 @@ import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import React from 'react';
 
 import {
+  barEdge,
+  barGround,
   breadcrumbsBarStyles,
   sizeIconMap } from './Breadcrumbs.styles';
 import { BreadcrumbEntry } from './BreadcrumbEntry';
@@ -16,14 +18,15 @@ import { collapseItems } from './Breadcrumbs.collapse';
 import { resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA } from './Breadcrumbs.metrics';
 import type { BreadcrumbsProps } from './Breadcrumbs.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { sxRem } from '../../../tokens/relative';
 
 // Animation keyframes
 const StyledBreadcrumbs = styled(MuiBreadcrumbs, {
   shouldForwardProp: (prop) =>
-    prop !== 'size' && prop !== 'color' && prop !== 'visualStyle' && prop !== 'elevation' })<{ size?: string; color?: string; visualStyle?: string; elevation?: number }>(
-  ({ theme, size, color, visualStyle, elevation = 0 }) => ({
-    ...breadcrumbsBarStyles({ theme, size, color, visualStyle, elevation }) }),
+    prop !== 'size' && prop !== 'color' && prop !== 'visualStyle' && prop !== 'elevation' && prop !== 'edge' })<{ size?: string; color?: string; visualStyle?: string; elevation?: number; edge?: string }>(
+  ({ theme, size, color, visualStyle, elevation = 0, edge }) => ({
+    ...breadcrumbsBarStyles({ theme, size, color, visualStyle, elevation, edge }) }),
 );
 
 const AnimatedSeparator = styled(Box)(() => ({
@@ -94,38 +97,41 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
       collapseBehavior });
 
     return (
-      <StyledBreadcrumbs
-        ref={ref}
-        separator={finalSeparator}
-        // What is drawn is collapsed already: MUI, left to its own limit, would do it again.
-        maxItems={shouldCollapse ? displayItems.length : effectiveMaxItems}
-        size={size}
-        color={color}
-        visualStyle={variant}
-        elevation={elevation}
-        aria-label={ariaLabel || EN_US_UI_LABELS.breadcrumbs.navigation}
-        role="navigation"
-        data-testid={dataTestId || 'breadcrumbs'}
-        {...props}
-      >
-        {displayItems.map((item, index) => (
-          <BreadcrumbEntry
-            copy={copy}
-            key={index}
-            item={item}
-            index={index}
-            itemCount={displayItems.length}
-            collapsedItems={collapsedItems}
-            collapseBehavior={collapseBehavior}
-            separator={finalSeparator}
-            showHomeIcon={showHomeIcon}
-            iconSize={iconSize}
-            size={size}
-            variant={variant}
-            dataTestId={dataTestId}
-          />
-        ))}
-      </StyledBreadcrumbs>
+      <OnPageTheme paper={variant === 'elevated'} fill={barGround(theme, variant)}>
+        <StyledBreadcrumbs
+          ref={ref}
+          separator={finalSeparator}
+          // What is drawn is collapsed already: MUI, left to its own limit, would do it again.
+          maxItems={shouldCollapse ? displayItems.length : effectiveMaxItems}
+          size={size}
+          color={color}
+          visualStyle={variant}
+          elevation={elevation}
+          edge={barEdge(theme, variant)}
+          aria-label={ariaLabel || EN_US_UI_LABELS.breadcrumbs.navigation}
+          role="navigation"
+          data-testid={dataTestId || 'breadcrumbs'}
+          {...props}
+        >
+          {displayItems.map((item, index) => (
+            <BreadcrumbEntry
+              copy={copy}
+              key={index}
+              item={item}
+              index={index}
+              itemCount={displayItems.length}
+              collapsedItems={collapsedItems}
+              collapseBehavior={collapseBehavior}
+              separator={finalSeparator}
+              showHomeIcon={showHomeIcon}
+              iconSize={iconSize}
+              size={size}
+              variant={variant}
+              dataTestId={dataTestId}
+            />
+          ))}
+        </StyledBreadcrumbs>
+      </OnPageTheme>
     );
   },
 );

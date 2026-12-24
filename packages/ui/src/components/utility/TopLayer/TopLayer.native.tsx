@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { BackHandler, Modal, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { PageModal } from '../../../provider/PageTheme.native';
 import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
@@ -62,7 +63,7 @@ export function TopLayer({
   return (
     // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
     // so it carries the name.
-    <Modal
+    <PageModal
       visible={open}
       transparent
       onShow={countShown}
@@ -82,7 +83,7 @@ export function TopLayer({
           </View>
         </PortalRoot>
       </OverlayScope>
-    </Modal>
+    </PageModal>
   );
 }
 

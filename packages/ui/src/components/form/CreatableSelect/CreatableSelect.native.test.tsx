@@ -13,6 +13,7 @@ import { CreatableSelect, type CreatableSelectProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip.native';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
@@ -222,7 +223,7 @@ describe('picking', () => {
     const wash = () => screen.getByTestId(`${ID}-option-coffee`).style.backgroundColor;
     const painted = (opacity: number): string => {
       const probe = document.createElement('i');
-      probe.style.backgroundColor = alpha(theme.palette.primary.main, opacity);
+      probe.style.backgroundColor = alpha(tintOf(theme.palette.primary), opacity);
       return probe.style.backgroundColor;
     };
     expect(wash()).toBe(painted(0.12));

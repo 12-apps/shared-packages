@@ -9,8 +9,8 @@ import type { TabsProps } from './Tabs.types.native';
 import { TabsPanel } from './TabsPanel.native';
 import { useRevealSelected, type RevealSelected } from './use-reveal-selected.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 const styles = StyleSheet.create({
@@ -102,6 +102,7 @@ function Tab({ item, selected, disabled, ruled, paint, testID, controls, closeTa
   // A screen reader stops at the tab and cannot reach the button inside it, so
   // closing is also one of the tab's own actions there.
   const closing = item.closable === true && !disabled;
+  const Label = selected && paint.paper ? OnPageTheme : React.Fragment;
   return (
     <Pressable
       {...focusProps}
@@ -122,14 +123,16 @@ function Tab({ item, selected, disabled, ruled, paint, testID, controls, closeTa
     >
       {({ pressed }) => (
         <>
-          <TabLabel
-            item={item}
-            disabled={disabled}
-            closeTabLabel={closeTabLabel}
-            onSolid={selected && paint.solid}
-            onClose={onClose}
-            textStyle={paint.label({ selected, disabled, pressed })}
-          />
+          <Label>
+            <TabLabel
+              item={item}
+              disabled={disabled}
+              closeTabLabel={closeTabLabel}
+              onSolid={selected && paint.solid}
+              onClose={onClose}
+              textStyle={paint.label({ selected, disabled, pressed })}
+            />
+          </Label>
           {selected && paint.indicator ? <View style={[styles.inert, paint.indicator]} /> : null}
         </>
       )}
@@ -167,7 +170,7 @@ function paintArgs(props: TabsProps, viewportWidth: number | undefined): TabsPai
 
 function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JSX.Element {
   const { items, value, onChange, onTabClose, closeTabLabel, disabled = false, scrollable = false } = props;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const vertical = props.orientation === 'vertical';
   const tabs = React.useRef(new Map<string, View>());
   const reveal = useRevealSelected({ enabled: scrollable, value, vertical, tabs });
@@ -221,7 +224,7 @@ function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JS
  */
 export const Tabs = React.forwardRef<View, TabsProps>(function Tabs(props, ref) {
   const { items, value, variant = 'default', density, showDividers = false, tabPanelProps, style } = props;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const testId = resolveTestId(props, 'tabs') ?? 'tabs';
 
   return (

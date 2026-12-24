@@ -235,7 +235,7 @@ export const nameTextStyle = (theme: UiTheme, size: number): TextStyle =>
 export const metaTextStyle = (theme: UiTheme, size: number, tone: 'default' | 'warning'): TextStyle => ({
   ...textStyle(theme, {
     size,
-    color: tone === 'warning' ? signalInk(theme, 'warning', theme.palette.background.default) : theme.palette.text.secondary,
+    color: tone === 'warning' ? signalInk(theme, 'warning') : theme.palette.text.secondary,
   }),
   marginTop: theme.spacing(0.25),
 });

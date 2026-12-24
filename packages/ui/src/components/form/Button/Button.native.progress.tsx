@@ -7,7 +7,8 @@ import { BUTTON_SPINNER_SIZE } from './Button.metrics';
 import { buttonProgressColors } from './Button.progress.colors';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { webData } from '../../../platform/web-data';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
+import { declaredPair } from '../../../tokens/declared-role';
 import type { UiPaletteColor } from '../../../tokens/theme';
 
 /** MUI's `transitions.duration.short`, which the web's fill grows over. */
@@ -60,7 +61,7 @@ export function ProgressLabel({
   label: TextStyle;
   idFor?: (suffix: string) => string;
 }): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   return (
     <View testID={idFor?.('progress-label')} style={[styles.label, { gap: theme.spacing(1) }]}>
       {progress.fraction === null ? (
@@ -96,6 +97,7 @@ export function ProgressContent({
   label: TextStyle;
   idFor: (suffix: string) => string;
 }): React.JSX.Element {
+  const theme = useHeldTheme();
   const { fraction } = progress;
   const percent = Math.round(Math.min(1, Math.max(0, fraction ?? 0)) * 100);
   return (
@@ -103,7 +105,7 @@ export function ProgressContent({
       {fraction === null ? null : (
         // Decorative: the label carries the words, `aria-busy` the state.
         <View aria-hidden testID={idFor('progress-track')} style={[styles.clip, { borderRadius: radius }]}>
-          <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText).fill} testID={idFor('progress-fill')} />
+          <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text, declaredPair(palette)).fill} testID={idFor('progress-fill')} />
         </View>
       )}
       <ProgressLabel progress={progress} label={label} idFor={idFor} />

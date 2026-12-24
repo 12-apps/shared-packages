@@ -1,18 +1,18 @@
 /**
  * The heat map's colours, chosen for CONTRAST in the theme they are drawn in
  * (FUT-4063). A tint is flattened onto the card's ground, and the ink is the
- * first candidate that reads at 4.5:1 on it — the role's own dark shade in a
+ * first candidate that reads at the theme's `contrast.text` on it — the role's own dark shade in a
  * light theme, its light shade in a dark one, then the palette's contrast text
  * — so a host palette or night mode never leaves a figure unreadable. Both
  * renderers call it: it reads only what their two themes share.
  */
-import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { blend, decomposeColor } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { tintOf } from '../../../tokens/declared-role';
+import { worstRatio } from '../../../tokens/hold-contrast';
 import { contrastText } from '../../../tokens/ink-over';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
-
-/** The text contrast the figures are held to (WCAG AA, body size). */
-const READABLE_CONTRAST = 4.5;
 
 /** A colour's own opacity, 1 when it states none. */
 function opacityOf(color: string): number {
@@ -35,7 +35,7 @@ export function tintOver(theme: RendererTheme, color: string, amount: number): s
 }
 
 /**
- * The first ink that reads at {@link READABLE_CONTRAST} on `background`; when
+ * The first ink that reads at `minimum` on `background`; when
  * none does, the one that reads best. The palette's own contrast text is
  * always the last candidate, so there is always an answer.
  */
@@ -43,12 +43,12 @@ export function readableInk(
   theme: RendererTheme,
   background: string,
   candidates: readonly string[],
-  /** The contrast to reach: 4.5:1 for body text, 3:1 for LARGE text (a KPI figure). */
-  minimum = READABLE_CONTRAST,
+  /** The contrast to reach: the theme's `text`; LARGE text (a KPI figure) passes its `large`. */
+  minimum = resolveContrast(theme.contrast).text,
 ): string {
-  const last = theme.palette.getContrastText?.(background) ?? contrastText(background);
+  const last = theme.palette.getContrastText?.(background) ?? contrastText(background, resolveContrast(theme.contrast).large);
   const inks = [...candidates, last];
-  const scored = inks.map((ink) => ({ ink, ratio: getContrastRatio(flatten(ink, background), background) }));
+  const scored = inks.map((ink) => ({ ink, ratio: worstRatio(ink, [background], minimum) }));
   const passing = scored.find((entry) => entry.ratio >= minimum);
   if (passing) return passing.ink;
   return scored.reduce((best, entry) => (entry.ratio > best.ratio ? entry : best)).ink;
@@ -78,6 +78,6 @@ export function heatMapToneColors(tone: HeatMapTone, theme: RendererTheme): { ba
     return { backgroundColor, color: readableInk(theme, backgroundColor, [theme.palette.text.secondary]) };
   }
   const { role, amount } = TINTS[tone];
-  const backgroundColor = tintOver(theme, theme.palette[role].main, amount);
+  const backgroundColor = tintOver(theme, tintOf(theme.palette[role]), amount);
   return { backgroundColor, color: readableInk(theme, backgroundColor, [roleInk(theme, role)]) };
 }

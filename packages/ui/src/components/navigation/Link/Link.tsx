@@ -8,6 +8,7 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { useExternalOpener, useNavigate } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
+import { roleAsText, wordInk } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -97,6 +98,12 @@ export const linkTapStyles =
     return { paddingBlock: spare, marginBlock: `calc(-1 * ${spare})` };
   };
 
+const linkInk = (theme: Theme): CSSObject => ({ color: wordInk(theme, roleAsText(theme, theme.palette.primary)) });
+
+/** What the anchor says of itself: its ink was picked for the page, and a disabled one keeps the ink of an off control. */
+const ON_PAGE = { color: 'primary', 'data-on-ground': 'primary' } as const;
+const OFF = { color: 'text.disabled', 'aria-disabled': true } as const;
+
 /**
  * A link to a screen of the host, on the host's router (`NavigationProvider`).
  *
@@ -138,12 +145,11 @@ export function Link({
       href={target}
       {...newTab}
       underline="hover"
-      color={disabled ? 'text.disabled' : 'primary'}
-      aria-disabled={disabled || undefined}
+      {...(disabled ? OFF : ON_PAGE)}
       aria-label={ariaLabel}
       onClick={handleClick}
       data-testid={testId}
-      sx={tapFloor === undefined ? undefined : linkTapStyles(tapFloor)}
+      sx={[!disabled && linkInk, tapFloor !== undefined && linkTapStyles(tapFloor)]}
     >
       {children}
     </MuiLink>

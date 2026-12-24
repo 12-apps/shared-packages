@@ -9,9 +9,14 @@ import { Button } from '../Button/Button.native';
 import { Icon } from '../../../icons/Icon.native';
 import Add from '../../../icons/glyphs/Add';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { inkOn } from '../../../tokens/hold-contrast';
+import { Box } from '../../layout/Box/Box.native';
+import { Card } from '../../layout/Card/Card.native';
+import { Text as HouseText } from '../../typography/Text/Text.native';
 
 const theme = createUiTheme();
 const icon = <Text testID="glyph">g</Text>;
@@ -319,6 +324,30 @@ describe('HeaderButton (native)', () => {
     atWidth(1200);
     render(<HeaderButton text="Voltar" icon={icon} variant={variant} color={color} />);
     expect(styleOf(screen.getByText('Voltar')).color).toBe(painted(headerButtonInk(theme, { variant, color })));
+  });
+
+  it.each(['contained', 'outlined', 'text'] as const)('draws the icon of a %s button on a gradient Card in the ink of its label', (variant) => {
+    atWidth(1200);
+    const seven = createUiTheme({ contrast: { text: 7 } });
+    render(
+      <UiThemeContext.Provider value={seven}>
+        <Card variant="gradient"><HeaderButton text="Voltar" icon="+" variant={variant} /></Card>
+      </UiThemeContext.Provider>,
+    );
+    expect(styleOf(screen.getByText('+')).color).toBe(styleOf(screen.getByText('Voltar')).color);
+  });
+
+  it.each(['light', 'dark'] as const)('reads a glyph written for the fill on the grey of a disabled button, on a painted Box, %s', (mode) => {
+    atWidth(1200);
+    const ui = createUiTheme({ mode });
+    const { primary, action } = ui.palette;
+    render(
+      <UiThemeContext.Provider value={ui}>
+        <Box bg="primary"><HeaderButton text="Voltar" disabled icon={<HouseText color="primary" ink="onFill">+</HouseText>} /></Box>
+      </UiThemeContext.Provider>,
+    );
+    const grey = inkOn(action.disabledBackground, primary.main);
+    expect(getContrastRatio(styleOf(screen.getByText('+')).color, grey)).toBeGreaterThanOrEqual(ui.contrast.text);
   });
 
   it('shares its line', () => {

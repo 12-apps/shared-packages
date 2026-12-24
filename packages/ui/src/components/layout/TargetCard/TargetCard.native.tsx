@@ -5,6 +5,7 @@ import { targetCardLayout } from './TargetCard.base';
 import { TARGET_CARD_METRICS } from './TargetCard.metrics';
 import type { TargetCardProps } from './TargetCard.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
@@ -29,23 +30,25 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
   // Before the box props, so a `radius` of the caller's replaces it.
   const corner: ViewStyle = { borderRadius: theme.radius.md * TARGET_CARD_METRICS.radiusFactor };
   return (
-    <Pressable
-      ref={ref}
-      role="button"
-      onPress={onClick}
-      testID={resolveTestId(layout)}
-      style={({ pressed }) => [corner, resolved as ViewStyle, targetCardPressed(theme, pressed)]}
-    >
-      {icon ? (
-        <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {icon}
-        </View>
-      ) : null}
-      <Text variant="body" size="lg" weight="semibold">
-        {heading}
-      </Text>
-      {children}
-    </Pressable>
+    <OnPageTheme>
+      <Pressable
+        ref={ref}
+        role="button"
+        onPress={onClick}
+        testID={resolveTestId(layout)}
+        style={({ pressed }) => [corner, resolved as ViewStyle, targetCardPressed(theme, pressed)]}
+      >
+        {icon ? (
+          <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {icon}
+          </View>
+        ) : null}
+        <Text variant="body" size="lg" weight="semibold">
+          {heading}
+        </Text>
+        {children}
+      </Pressable>
+    </OnPageTheme>
   );
 });
 

@@ -14,6 +14,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import { rem } from '../../../tokens/relative';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rowReactKey } from '../../../utils/row-identity';
 
 import { GridRow, HeaderCell } from './DataGrid.cells';
@@ -77,23 +78,25 @@ export function GridHeader<T extends Record<string, unknown>>(
   const headerHeight = rem(theme, props.headerHeight ?? GRID_HEADER_HEIGHT);
   const sortable = sorting.mode === 'client' || sorting.mode === 'server';
   return (
-    <TableHead data-slot="header">
-      <TableRow data-slot="header-row" role="row">
-        <HeaderControls {...section} />
-        {model.visibleColumns.map((column) => (
-          <HeaderCell
-            key={column.id}
-            column={column}
-            sort={model.sortBy.find((entry) => entry.id === column.id)}
-            sortable={column.enableSort !== false && sortable}
-            stickyHeader={stickyHeader}
-            headerHeight={headerHeight}
-            onSort={model.onSort}
-            copy={props.copy}
-          />
-        ))}
-      </TableRow>
-    </TableHead>
+    <OnPageTheme>
+      <TableHead data-slot="header">
+        <TableRow data-slot="header-row" role="row">
+          <HeaderControls {...section} />
+          {model.visibleColumns.map((column) => (
+            <HeaderCell
+              key={column.id}
+              column={column}
+              sort={model.sortBy.find((entry) => entry.id === column.id)}
+              sortable={column.enableSort !== false && sortable}
+              stickyHeader={stickyHeader}
+              headerHeight={headerHeight}
+              onSort={model.onSort}
+              copy={props.copy}
+            />
+          ))}
+        </TableRow>
+      </TableHead>
+    </OnPageTheme>
   );
 }
 

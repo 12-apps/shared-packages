@@ -17,6 +17,7 @@ import { useTutorialOverlay } from './TutorialOverlay.hooks';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { TutorialStepBody } from './TutorialStepBody';
 import type { TutorialOverlayProps } from './TutorialOverlay.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 // Animation keyframes — the ring's sheen is the absolute white; its reach follows the type scale.
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -257,7 +258,7 @@ export const TutorialOverlay: FC<TutorialOverlayProps> = (componentProps) => {
   return (
     <Portal>
       <Overlay allowClickThrough={allowClickThrough} data-testid="tutorial-overlay">
-        {showProgress && <ProgressBar variant="determinate" value={progress} />}
+        {showProgress && <OnPageTheme><ProgressBar variant="determinate" value={progress} /></OnPageTheme>}
 
         <TutorialLayers
           variant={variant}

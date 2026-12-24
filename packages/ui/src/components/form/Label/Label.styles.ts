@@ -4,6 +4,7 @@ import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { LABEL_ALPHA, LABEL_GAP_UNITS, LABEL_GLOW_BLUR, LABEL_PULSE, LABEL_SIZES, LABEL_WEIGHTS } from './Label.metrics';
 import type { LabelProps } from './Label.types';
+import { tintOf } from '../../../tokens/declared-role';
 import { accentFor, rem } from '../../../tokens/scales';
 
 type Size = NonNullable<LabelProps['size']>;
@@ -58,7 +59,7 @@ const rippleStyles = (theme: Theme): CSSObject => ({
     width: 0,
     height: 0,
     borderRadius: '50%',
-    backgroundColor: alpha(theme.palette.primary.main, 0.3),
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.3),
     transform: 'translate(-50%, -50%)',
     transition: 'width 0.6s, height 0.6s',
   },
@@ -70,6 +71,8 @@ interface SurfaceInput {
   flags: LabelStyleFlags;
   /** The resolved text colour, or the primary accent when it resolves to none. */
   accent: string;
+  /** What the washes are laid from. */
+  wash: string;
 }
 
 /**
@@ -81,17 +84,17 @@ interface SurfaceInput {
  * the `onClick ? {…} : {}` in every arm was saying.
  */
 const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
-  filled: ({ theme, flags, accent }) => ({
-    backgroundColor: alpha(accent, LABEL_ALPHA.filled),
+  filled: ({ theme, flags, wash }) => ({
+    backgroundColor: alpha(wash, LABEL_ALPHA.filled),
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
-    '&:hover': flags.clickable ? { backgroundColor: alpha(accent, 0.15) } : {},
+    '&:hover': flags.clickable ? { backgroundColor: alpha(wash, 0.15) } : {},
   }),
 
-  outlined: ({ theme, flags, accent }) => ({
+  outlined: ({ theme, flags, accent, wash }) => ({
     border: `1px solid ${alpha(accent, LABEL_ALPHA.outline)}`,
     borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
-      ? { borderColor: accent, backgroundColor: alpha(accent, 0.05) }
+      ? { borderColor: accent, backgroundColor: alpha(wash, 0.05) }
       : {},
   }),
 
@@ -161,6 +164,13 @@ const textLayout = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
   };
 };
 
+/** What a label's wash is laid from: its colour as typed, where the theme moved it to be read as text. */
+const washColor = (theme: Theme, flags: LabelStyleFlags): string => {
+  if (flags.error) return tintOf(theme.palette.error);
+  if (flags.disabled || flags.color === 'neutral') return textColor(theme, flags);
+  return tintOf(accentFor(theme, flags.color));
+};
+
 export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
   const { variant, size, clickable } = flags;
   const color = textColor(theme, flags);
@@ -180,7 +190,7 @@ export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => 
       },
     }),
     ...(flags.ripple && clickable && rippleStyles(theme)),
-    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, accent }),
+    ...(SURFACES[variant] ?? SURFACES.default)({ theme, flags, accent, wash: washColor(theme, flags) }),
   };
 };
 

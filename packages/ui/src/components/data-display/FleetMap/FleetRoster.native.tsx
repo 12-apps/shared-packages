@@ -19,6 +19,7 @@ import type { FleetFreshness, FleetMapCopy, FleetUnit } from './FleetMap.types.n
 import { newGeometry, useKeptInView, type RosterGeometry } from './use-kept-in-view.native';
 import { webAria, webRole } from '../../../platform/aria';
 import { webKeyDown } from '../../../platform/web-keys';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -72,7 +73,7 @@ function RowText({
   freshness,
   testId,
 }: Pick<RowProps, 'unit' | 'copy' | 'freshness' | 'testId'>): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
 
   // Dropped rather than rendered empty: a phone that reports no accuracy radius
   // would otherwise print a trailing separator with nothing after it.
@@ -136,7 +137,7 @@ function FleetRow({
   optionId,
   testId,
 }: RowProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
 
   const measure = React.useCallback(
     (event: LayoutChangeEvent) => {

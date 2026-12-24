@@ -29,6 +29,7 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 
@@ -237,7 +238,9 @@ export const NavigationMenu = React.forwardRef<View, NavigationMenuProps>((given
       style={[shellStyle(theme, look), mega && maxWidth !== undefined ? { maxWidth } : null, style]}
     >
       <View style={sheetStyle(theme, look)}>
-        <Body {...props} look={look} onToggle={toggle} />
+        <OnPageTheme paper={!minimal}>
+          <Body {...props} look={look} onToggle={toggle} />
+        </OnPageTheme>
       </View>
     </View>
   );

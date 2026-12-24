@@ -23,13 +23,17 @@ import {
   messageTextStyle,
   titleStyle,
 } from './Alert.look.native';
-import { CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
+import { alertPalette, CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
 import type { AlertProps, AlertVariant } from './Alert.types.native';
+import { alertEdge, alertGround } from './own-ground';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { tintOf } from '../../../tokens/declared-role';
+import { themeUnder } from '../../../tokens/page-around';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -159,25 +163,29 @@ interface ContentProps {
   description?: string;
   children?: React.ReactNode;
   ink: string;
+  /** The pane lets through what is behind it, so its content stays on the theme around it. */
+  seeThrough: boolean;
   testId: string;
 }
 
-function AlertContent({ title, description, children, ink, testId }: ContentProps): React.JSX.Element {
+function AlertContent({ title, description, children, ink, seeThrough, testId }: ContentProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <View style={messageSlotStyle(theme)}>
-      {title ? (
-        <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, ink, Boolean(description))}>
-          {title}
-        </RNText>
-      ) : null}
-      {description ? (
-        <RNText testID={testIdFor(testId, 'message')} style={descriptionStyle(theme, ink)}>
-          {description}
-        </RNText>
-      ) : null}
-      {renderTextChildren(children, messageTextStyle(theme, ink))}
-    </View>
+    <OnPageTheme paper={!seeThrough}>
+      <View style={messageSlotStyle(theme)}>
+        {title ? (
+          <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, ink, Boolean(description))}>
+            {title}
+          </RNText>
+        ) : null}
+        {description ? (
+          <RNText testID={testIdFor(testId, 'message')} style={descriptionStyle(theme, ink)}>
+            {description}
+          </RNText>
+        ) : null}
+        {renderTextChildren(children, messageTextStyle(theme, ink))}
+      </View>
+    </OnPageTheme>
   );
 }
 
@@ -197,7 +205,7 @@ function useDismiss(onClose: (() => void) | undefined): { open: boolean; gone: b
   return { open: !closing, gone, close, onCollapsed };
 }
 
-export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
+const AlertOnPaper = React.forwardRef<View, AlertProps & { edgeColor: string }>(({ edgeColor, ...alertProps }, ref) => {
   const {
     variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, animate,
     // `role`, `announce` and `aria-live` all leave here and are resolved
@@ -208,7 +216,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   const theme = useUiTheme();
   const testId = resolveTestId(others, 'alert') as string;
   const rest = withoutTestIdProps(others);
-  const look = alertLook(theme, { variant, color, glow, pulse });
+  const look = alertLook(theme, { variant, color, glow, pulse, edge: edgeColor });
   const fadeIn = useFadeIn(animate);
   const dismiss = useDismiss(onClose);
   const announcement = resolveAnnouncement(alertProps, variant);
@@ -226,9 +234,9 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
         style={[look.root, fadeIn, style]}
         {...rest}
       >
-        {pulse ? <Pulse color={look.palette.main} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
+        {pulse ? <Pulse color={tintOf(look.palette)} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
         {showIcon ? <IconSlot variant={variant} icon={icon} color={look.iconColor} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
-        <AlertContent title={title} description={description} ink={look.ink} testId={testId}>
+        <AlertContent title={title} description={description} ink={look.ink} seeThrough={variant === 'glass'} testId={testId}>
           {children}
         </AlertContent>
         {closable ? (
@@ -238,6 +246,19 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
         ) : null}
       </Animated.View>
     </Collapse>
+  );
+});
+
+AlertOnPaper.displayName = 'AlertOnPaper';
+
+/** The alert paints a ground of its own ({@link alertGround}), and what it holds is drawn on that. */
+export const Alert = React.forwardRef<View, AlertProps>((props, ref) => {
+  const theme = useUiTheme();
+  const { variant, color } = resolveAlertProps(props);
+  return (
+    <OnPageTheme {...alertGround(theme, variant)}>
+      <AlertOnPaper ref={ref} {...props} edgeColor={alertEdge(theme, alertPalette(themeUnder(theme), color ?? variant))} />
+    </OnPageTheme>
   );
 });
 

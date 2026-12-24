@@ -3,9 +3,11 @@ import MuiAccordion from '@mui/material/Accordion/index.js';
 import MuiAccordionActions from '@mui/material/AccordionActions/index.js';
 import MuiAccordionDetails from '@mui/material/AccordionDetails/index.js';
 import MuiAccordionSummary from '@mui/material/AccordionSummary/index.js';
-import { alpha, useTheme } from '@mui/material/styles/index.js';
+import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { ReplaceTheme, themeOnFill } from '../../../provider/PageTheme';
+import { surfaceAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 
 import {
@@ -17,7 +19,7 @@ import {
   ACCORDION_SUMMARY,
   ACCORDION_TRANSITION,
 } from './Accordion.metrics';
-import { accordionVariantStyles } from './Accordion.styles';
+import { accordionVariantStyles, glassFills } from './Accordion.styles';
 import type { 
   AccordionActionsProps, 
   AccordionDetailsProps, 
@@ -25,6 +27,19 @@ import type {
   AccordionSummaryProps} from './Accordion.types';
 
 const ICON_TRANSITION = `transform ${ACCORDION_TRANSITION.ms / 1000}s cubic-bezier(${ACCORDION_TRANSITION.bezier.join(', ')})`;
+
+/** The theme on `fills`, see-through papers over the filled surface around; null on the page, and for a part with a solid paper. */
+function useSeeThroughTheme(fills: ((theme: Theme) => string[]) | null): Theme | null {
+  const theme = useTheme();
+  return React.useMemo(() => (fills && surfaceAround(theme) ? themeOnFill(theme, { fills: fills(theme) }) : null), [fills, theme]);
+}
+
+/** Each child under `theme`, one by one: MUI reads the first as the header. */
+const eachUnder = (theme: Theme | null, children: React.ReactNode): React.ReactNode =>
+  theme ? React.Children.map(children, (child) => <ReplaceTheme theme={theme}>{child}</ReplaceTheme>) : children;
+
+const actionsFill = (theme: Theme): string => alpha(theme.palette.background.paper, ACCORDION_ACTIONS.backgroundAlpha);
+const actionsFills = (theme: Theme): string[] => [actionsFill(theme)];
 
 export const Accordion: React.FC<AccordionProps> = ({
   children,
@@ -38,6 +53,7 @@ export const Accordion: React.FC<AccordionProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  const glass = useSeeThroughTheme(variant === 'glass' ? glassFills : null);
 
   return (
     <MuiAccordion
@@ -48,11 +64,12 @@ export const Accordion: React.FC<AccordionProps> = ({
       data-testid={testId}
       sx={{
         ...accordionVariantStyles(theme, variant),
+        ...(glass && { color: glass.palette.text.primary }),
         ...sx,
       }}
       {...props}
     >
-      {children}
+      {eachUnder(glass, children) as typeof children}
     </MuiAccordion>
   );
 };
@@ -154,6 +171,7 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
   ...props
 }) => {
   const theme = useTheme();
+  const inside = useSeeThroughTheme(actionsFills);
 
   return (
     <MuiAccordionActions 
@@ -162,8 +180,9 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
       sx={{
         padding: theme.spacing(ACCORDION_ACTIONS.paddingYUnits, ACCORDION_ACTIONS.paddingXUnits),
         borderTop: `${ACCORDION_HAIRLINE}px solid ${alpha(theme.palette.divider, ACCORDION_RULE_ALPHA)}`,
-        backgroundColor: alpha(theme.palette.background.paper, ACCORDION_ACTIONS.backgroundAlpha),
+        backgroundColor: actionsFill(theme),
         backdropFilter: `blur(${rem(theme, ACCORDION_ACTIONS.blurPx)})`,
+        ...(inside && { color: inside.palette.text.primary }),
         // Animate button entries
         '& > *': {
           transition: 'all 0.2s ease-in-out',
@@ -174,7 +193,7 @@ export const AccordionActions: React.FC<AccordionActionsProps> = ({
       }}
       {...props}
     >
-      {children}
+      {eachUnder(inside, children)}
     </MuiAccordionActions>
   );
 };

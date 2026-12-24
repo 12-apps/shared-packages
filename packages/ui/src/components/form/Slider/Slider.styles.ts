@@ -3,6 +3,9 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
+import { keptEdge } from '../../../tokens/held-line';
+import type { HeldStops } from '../../../tokens/pair';
+import { stopsOf } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
@@ -188,6 +191,9 @@ const bubbleTransformFor = (gradient: boolean) => {
  * with one square corner — so its contents are counter-rotated; the gradient
  * look is a plain rounded box and needs neither rotation.
  */
+const bubbleGradient = (theme: Theme, palette: ColorPalette): HeldStops =>
+  stopsOf(theme, [palette.light ?? palette.main, palette.main], palette.contrastText ?? absoluteInk(theme).white, absoluteInk(theme));
+
 const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
   const { gradient, glass, customSize } = flags;
   const scale = labelScaleFor(customSize);
@@ -202,8 +208,9 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
     borderRadius: gradient ? rem(theme, 8) : '50% 50% 50% 0',
     backgroundColor: bubbleBackground(palette, Boolean(gradient), Boolean(glass)),
     background: gradient
-      ? `linear-gradient(135deg, ${palette.light}, ${palette.main})`
+      ? `linear-gradient(135deg, ${bubbleGradient(theme, palette).fills.join(', ')})`
       : 'unset',
+    color: gradient ? bubbleGradient(theme, palette).ink : undefined,
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,
@@ -258,6 +265,8 @@ export const sliderSx = (theme: Theme, flags: SliderFlags): CSSObject => {
 
   return {
     color: palette.main,
+    // MUI greys a disabled slider out; that grey is kept as visible on the stops of a gradient Card (FUT-8028).
+    '&.Mui-disabled': { color: keptEdge(theme, theme.palette.grey[400]) },
     height: rem(theme, geometry.heightPx),
     '& .MuiSlider-track': trackPart(input),
     '& .MuiSlider-rail': railPart(input),

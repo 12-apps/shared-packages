@@ -1,8 +1,13 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { ROW, TRIGGER } from './CategorySelect.metrics';
+import { ACCENT_ALPHA, ROW, TRIGGER } from './CategorySelect.metrics';
+import { onWashGround } from './wash-ground';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import { inkOn } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
+import { inkOnWashes } from '../../../tokens/wash-ink.core';
 
 /** What the pieces of a native `CategorySelect` share: the web's numbers in the theme's ink. */
 
@@ -16,6 +21,27 @@ export const reachPast = (size: number): number => Math.max(0, Math.ceil((TOUCH 
 export const px = (theme: UiTheme, design: number): number => design * theme.density.factor;
 
 export const accent = (theme: UiTheme, share: number): string => alpha(theme.palette.primary.main, share);
+
+/** A wash words are read on, from the brand as the host typed it, as the web's. */
+export const wash = (theme: UiTheme, share: number): string => alpha(tintOf(theme.palette.primary), share);
+
+const heldOnWash = (theme: UiTheme, ink: string, washes: readonly (readonly number[])[]): string =>
+  inkOnWashes(
+    { page: onWashGround(theme), paper: theme.palette.background.paper, text: theme.contrast.text, ends: ABSOLUTE_INK },
+    ink,
+    washes,
+    tintOf(theme.palette.primary),
+  );
+
+/** The accent ink held on the grounds it is read on: `washes`, each the alphas painted one over the other. */
+export const accentInk = (theme: UiTheme, washes: readonly (readonly number[])[]): string =>
+  heldOnWash(theme, theme.palette.primary.dark, washes);
+
+/** The muted ink held on the pinned tray, solid as it shows there: only a solid ink can be held. */
+export const mutedOnTray = (theme: UiTheme): string => {
+  const tray = inkOn(wash(theme, ACCENT_ALPHA.pinnedTray), theme.palette.background.paper);
+  return heldOnWash(theme, inkOn(theme.palette.text.secondary, tray), [[ACCENT_ALPHA.pinnedTray]]);
+};
 
 export const type = (theme: UiTheme, size: number, color: string): TextStyle => ({
   fontFamily: theme.typography.fontFamily,

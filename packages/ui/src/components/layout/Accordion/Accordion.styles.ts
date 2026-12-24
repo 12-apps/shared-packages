@@ -1,6 +1,8 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { inkOn } from '../../../tokens/hold-contrast';
+import { pageAround } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 
 import type { AccordionVariant } from './Accordion.base';
@@ -13,6 +15,16 @@ import {
 } from './Accordion.metrics';
 
 const BASE_TRANSITION = `all ${ACCORDION_TRANSITION.ms / 1000}s cubic-bezier(${ACCORDION_TRANSITION.bezier.join(', ')})`;
+
+/** The default panel under the pointer. Inside a filled surface the wash lies over the panel's paper, which its words are inked for. */
+const hoverGround = (theme: Theme): string => {
+  const wash = alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA);
+  return pageAround(theme) ? inkOn(wash, theme.palette.background.paper) : wash;
+};
+
+/** The see-through papers a glass panel paints: at rest, hovered and open. */
+export const glassFills = (theme: Theme): string[] =>
+  Object.values(ACCORDION_GLASS.background).map((share) => alpha(theme.palette.background.paper, share));
 
 // Deliberately unannotated: the inferred union of literals assigns to MUI's
 // `sx`, whereas a `CSSObject` return type does not survive being spread into it.
@@ -82,7 +94,7 @@ export const accordionVariantStyles = (theme: Theme, variant: AccordionVariant) 
       return {
         transition: BASE_TRANSITION,
         '&:hover': {
-          backgroundColor: alpha(theme.palette.action.hover, ACCORDION_HOVER_ALPHA),
+          backgroundColor: hoverGround(theme),
         },
       };
   }

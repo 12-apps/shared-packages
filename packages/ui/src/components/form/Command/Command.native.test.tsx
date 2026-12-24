@@ -9,6 +9,7 @@ import { flushSync } from 'react-dom';
 import { AccessibilityInfo, Modal, Platform, Pressable, StyleSheet, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import { inksFor, paperStyle } from './Command.look.native';
 import {
   Command,
   CommandEmpty,
@@ -26,7 +27,9 @@ import * as keyboard from '../../../platform/keyboard-overlap.native';
 import * as ring from '../../../platform/pulse-ring.native';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, getContrastRatio } from '../../../tokens/color';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/vocabulary';
@@ -399,7 +402,7 @@ describe('Command on React Native: the rows', () => {
 
   it('are washed while pressed, more so when selected, and tall enough to tap', () => {
     part(<CommandList items={items} selectedId="home" showCategories={false} />);
-    const { main } = light.palette.primary;
+    const main = tintOf(light.palette.primary);
     expect(pressStyle('command-item-orders', false).backgroundColor).toBeUndefined();
     expect(pressStyle('command-item-orders', true)).toMatchObject({ backgroundColor: alpha(main, 0.08), minHeight: 40 });
     expect(pressStyle('command-item-home', true)).toMatchObject({ backgroundColor: alpha(main, 0.16) });
@@ -655,6 +658,20 @@ describe('Command on React Native: the look', () => {
     }
   });
 
+  it.each(['#A7F3D0', '#1E3A8A', 'rgba(21, 101, 192, 0.4)'])('holds its words on the gradient of %s, a pressed row too', (primary) => {
+    for (const mode of ['light', 'dark'] as const) {
+      for (const text of [4.5, 7]) {
+        const theme = createUiTheme({ mode, contrast: { text }, palette: { primary } });
+        const surface = { variant: 'gradient', color: 'primary' } as const;
+        const fill = paperStyle(theme, surface).backgroundColor as string;
+        const inks = inksFor(theme, surface);
+        for (const ground of [fill, blend(fill, inks.wash, 0.08), blend(fill, inks.wash, 0.16)]) {
+          expect(exactSeen(inks.text, ground)).toBeGreaterThanOrEqual(text);
+        }
+      }
+    }
+  });
+
   it.each([light, dark])('keeps every text on the plain paper at 4.5:1 or more ($mode)', (theme) => {
     show({}, theme);
     for (const words of ['Pedidos', 'Navegação', 'Ir para a página inicial', 'Ctrl+H']) {
@@ -848,7 +865,7 @@ describe('the parts of Command on React Native, each on its own', () => {
     part(<CommandList items={items} selectedId="home" onSelect={onSelect} data-testid="alone" />);
     expect(row('home')).toHaveAttribute('aria-selected', 'true');
     expect(row('orders')).not.toHaveAttribute('aria-selected');
-    expect(row('home')).toHaveStyle({ backgroundColor: css(alpha(light.palette.primary.main, 0.12)) });
+    expect(row('home')).toHaveStyle({ backgroundColor: css(alpha(tintOf(light.palette.primary), 0.12)) });
     expect(typeOf('Início')).toMatchObject({ fontWeight: '600', fontSize: 14 });
     expect(typeOf('Pedidos')).toMatchObject({ fontWeight: '400', fontSize: 14 });
     await isGone(() => screen.queryByText('Ctrl+H'));

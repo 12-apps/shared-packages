@@ -7,6 +7,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
+import Svg from 'react-native-svg';
 import { describe, expect, it } from 'vitest';
 
 import { css, drawnContrast, OFF_LOOKS, OFF_WAYS, READABLE } from './off-pairs';
@@ -31,6 +32,17 @@ describe.each(['light', 'dark'] as const)('a chosen part that is off, %s theme',
       expect({ ink, ground }).toEqual({ ink: css(pair.ink), ground: css(pair.ground ?? action.selected) });
       expect(drawnContrast(ink, ground, background.paper)).toBeGreaterThanOrEqual(READABLE);
     });
+  });
+
+  it.each(['fill', 'quiet'] as const)('%s: its icon keeps the ink of its label', (selection) => {
+    const options = [{ value: 'kg', label: 'Por kg', icon: <Svg testID="icon" stroke="currentColor" /> }];
+    render(
+      <UiProvider theme={theme}>
+        <ToggleGroup disabled selection={selection} value="kg" options={options} />
+      </UiProvider>,
+    );
+    const inherited = window.getComputedStyle(screen.getByTestId('icon').parentElement as Element).color;
+    expect(inherited).toBe(window.getComputedStyle(screen.getByText('Por kg')).color);
   });
 
   it('an unchosen part that is off keeps the disabled ink', () => {

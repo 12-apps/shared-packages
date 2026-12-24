@@ -11,7 +11,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { CODE_EDITOR_CHROME } from '../../../tokens/ink.core';
 import { withDefaults } from '../../../utils/withDefaults';
 
@@ -109,7 +109,7 @@ function useFocusReturn(isFullscreen: boolean) {
 export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
   const props = withDefaults(rawProps, DEFAULTS) as ResolvedProps;
   const { copy, language, readOnly, showToolbar, placeholder } = props;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const rootId = resolveTestId(props, 'code-editor') ?? 'code-editor';
   const testId = makeTestId(resolveTestId(props));
   const chrome = CODE_EDITOR_CHROME[resolveEditorScheme(props.theme, theme.mode)];
@@ -128,34 +128,36 @@ export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
       onLayout={fullscreen ? undefined : (event) => setPlaceHeight(event.nativeEvent.layout.height)}
       style={[frameStyle(theme), fullscreen ? { flex: 1, borderRadius: 0, borderWidth: 0 } : null]}
     >
-      {showToolbar ? (
-        <EditorToolbar
-          copy={copy}
-          language={language}
+      <OnPageTheme>
+        {showToolbar ? (
+          <EditorToolbar
+            copy={copy}
+            language={language}
+            readOnly={readOnly}
+            isWrapped={isWrapped}
+            isCopied={copier.isCopied}
+            isFullscreen={fullscreen}
+            canCopy={copier.canCopy}
+            testId={testId}
+            onCopy={copier.copy}
+            onWrapToggle={() => setIsWrapped((wrapped) => !wrapped)}
+            onFullscreenToggle={toggleFullscreen}
+            fullscreenRef={fullscreenButton}
+          />
+        ) : null}
+        <EditorBody
+          value={draft}
+          onChangeText={change}
           readOnly={readOnly}
-          isWrapped={isWrapped}
-          isCopied={copier.isCopied}
-          isFullscreen={fullscreen}
-          canCopy={copier.canCopy}
+          lineNumbers={props.lineNumbers}
+          fontSize={props.fontSize}
+          wrapped={isWrapped}
+          placeholder={placeholder}
+          chrome={chrome}
+          height={fullscreen ? undefined : Math.max(CODE_EDITOR_MIN_HEIGHT, editorHeight(props.height))}
           testId={testId}
-          onCopy={copier.copy}
-          onWrapToggle={() => setIsWrapped((wrapped) => !wrapped)}
-          onFullscreenToggle={toggleFullscreen}
-          fullscreenRef={fullscreenButton}
         />
-      ) : null}
-      <EditorBody
-        value={draft}
-        onChangeText={change}
-        readOnly={readOnly}
-        lineNumbers={props.lineNumbers}
-        fontSize={props.fontSize}
-        wrapped={isWrapped}
-        placeholder={placeholder}
-        chrome={chrome}
-        height={fullscreen ? undefined : Math.max(CODE_EDITOR_MIN_HEIGHT, editorHeight(props.height))}
-        testId={testId}
-      />
+      </OnPageTheme>
     </View>
   );
 

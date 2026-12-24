@@ -3,13 +3,14 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { NavigationMenuBaseProps } from './NavigationMenu.base';
 import { RAIL_WIDTH } from './NavigationMenu.metrics';
 import { alpha, blend } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { ATTENTION_INK } from '../../../tokens/ink.core';
 import { inkOver } from '../../../tokens/ink-over';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, WHITE, drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { focusRing } from '../../layout/SettingsLayout/SettingsLayout.shell.native';
-import { openInk } from '../../layout/SettingsLayout/SettingsLayout.look.native';
+import { openInk, openWash } from '../../layout/SettingsLayout/SettingsLayout.look.native';
 
 type Variant = NonNullable<NavigationMenuBaseProps['variant']>;
 type Size = NonNullable<NavigationMenuBaseProps['size']>;
@@ -98,11 +99,11 @@ export function sheetStyle(theme: UiTheme, { variant, minimal }: RowLook): ViewS
   };
 }
 
-function rowGround({ palette }: UiTheme, look: RowLook, { active, pressed }: RowState): ViewStyle {
-  const wash = (opacity: number): ViewStyle => ({ backgroundColor: alpha(palette.primary.main, opacity) });
+function rowGround(theme: UiTheme, look: RowLook, { active, pressed }: RowState): ViewStyle {
+  const wash = (opacity: number): ViewStyle => ({ backgroundColor: openWash(theme, opacity) });
   if (active) return wash(pressed && !look.minimal ? WASH.activePressed : WASH.active);
   if (pressed && !look.minimal) return wash(WASH.pressed);
-  return look.variant === 'horizontal' ? { backgroundColor: alpha(palette.background.paper, 0.6) } : {};
+  return look.variant === 'horizontal' ? { backgroundColor: alpha(theme.palette.background.paper, 0.6) } : {};
 }
 
 function pressedStyle({ minimal }: RowLook, { disabled, pressed }: RowState): ViewStyle {
@@ -129,11 +130,15 @@ export function rowStyle(theme: UiTheme, look: RowLook, state: RowState): ViewSt
   };
 }
 
+/** The open row's ink, held on both of its washes. */
+const activeInk = (theme: UiTheme): string =>
+  openInk(theme, [WASH.active, WASH.activePressed].map((opacity) => openWash(theme, opacity)));
+
 export const rowInk = (theme: UiTheme, active: boolean): string =>
-  active ? openInk(theme) : theme.palette.text.primary;
+  active ? activeInk(theme) : theme.palette.text.primary;
 
 export const iconInk = (theme: UiTheme, active: boolean): string =>
-  active ? openInk(theme) : theme.palette.action.active;
+  active ? activeInk(theme) : theme.palette.action.active;
 
 export const iconSlotStyle = ({ size, collapsed }: RowLook): ViewStyle => ({
   minWidth: collapsed ? 0 : ICON_SLOT,
@@ -186,7 +191,7 @@ export const badgeTextStyle = (theme: UiTheme): TextStyle => ({
   fontWeight: '600',
   textAlign: 'center',
   maxWidth: '100%',
-  color: inkOver([ATTENTION_INK.from, ATTENTION_INK.to], WHITE),
+  color: inkOver([ATTENTION_INK.from, ATTENTION_INK.to], WHITE, theme.contrast.text),
 });
 
 /** The rule between two items: across a column, upright in a bar. */
@@ -198,7 +203,7 @@ export function dividerStyle(theme: UiTheme, variant: Variant): ViewStyle {
 }
 
 const barGround = ({ palette }: UiTheme): ViewStyle => ({
-  backgroundColor: alpha(palette.primary.main, WASH.bar),
+  backgroundColor: alpha(tintOf(palette.primary), WASH.bar),
   borderColor: alpha(palette.primary.main, 0.2),
 });
 
@@ -225,7 +230,7 @@ export const collapseControlStyle = (
   borderWidth: 1,
   borderRadius: theme.spacing(1.5),
   ...(pressed
-    ? { backgroundColor: alpha(theme.palette.primary.main, WASH.pressed), transform: [{ scale: 0.98 }] }
+    ? { backgroundColor: alpha(tintOf(theme.palette.primary), WASH.pressed), transform: [{ scale: 0.98 }] }
     : {}),
   ...(focused ? focusRing(theme) : {}),
 });
@@ -278,7 +283,8 @@ export const megaStripStyle = ({ palette }: UiTheme): ViewStyle => ({
 export const megaTitleStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'h6'),
   fontWeight: '600',
-  color: openInk(theme),
+  // On the sheet itself, with no wash under it.
+  color: openInk(theme, [openWash(theme, 0)]),
 });
 
 /** The short rule under a section's title. */

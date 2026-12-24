@@ -15,14 +15,14 @@ import ListItemIcon from '@mui/material/ListItemIcon/index.js';
 import ListItemText from '@mui/material/ListItemText/index.js';
 import TextField from '@mui/material/TextField/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
+import { alpha, ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React, { useMemo } from 'react';
 
 import { useCommandPalette } from './Command.hooks';
 import { COMMAND_MAX_HEIGHT } from './Command.metrics';
 import { CommandEmpty, CommandLoading } from './Command.parts';
 import { groupItems, resolveCommandProps } from './Command.state';
-import { commandPaperStyles, commandSizeStyles } from './Command.styles';
+import { commandInkTheme, commandPaperStyles, commandSizeStyles } from './Command.styles';
 import type {
   CommandGroupProps,
   CommandInputProps,
@@ -30,6 +30,9 @@ import type {
   CommandListProps,
   CommandProps,
 } from './Command.types';
+import { usePageTheme } from '../../../provider/PageTheme';
+import { heldEdge } from '../../../tokens/held-line';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
 export { CommandEmpty, CommandLoading, CommandSeparator } from './Command.parts';
@@ -49,7 +52,7 @@ const makeTestId = (dataTestId?: string) => (suffix: string) =>
 export const Command: React.FC<CommandProps> = (rawProps) => {
   const props = resolveCommandProps(rawProps);
   const { open, onOpenChange, variant, dataTestId } = props;
-  const theme = useTheme();
+  const theme = usePageTheme();
   const testId = makeTestId(dataTestId);
 
   const { internalValue, filteredItems, highlightedId, handleValueChange, handleSelect, handleKeyDown } =
@@ -73,7 +76,7 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
       TransitionComponent={variant === 'glass' ? Fade : Grow}
       onClick={props.onClick}
     >
-      <Box sx={{ p: 0 }}>
+      <ThemeProvider theme={commandInkTheme(theme, variant, props.color)}><Box sx={{ p: 0 }}>
         <CommandInput
           placeholder={props.placeholder}
           value={internalValue}
@@ -101,9 +104,9 @@ export const Command: React.FC<CommandProps> = (rawProps) => {
             showDescriptions={props.showDescriptions}
             testId={testId}
           />
-          {props.children}
+          <ThemeProvider theme={theme}>{props.children}</ThemeProvider>
         </DialogContent>
-      </Box>
+      </Box></ThemeProvider>
     </Dialog>
   );
 };
@@ -288,12 +291,12 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
         py: 1.5,
         px: 2,
         '&:hover': {
-          backgroundColor: alpha(theme.palette.primary.main, 0.08),
+          backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
         },
         '&.Mui-selected': {
-          backgroundColor: alpha(theme.palette.primary.main, 0.12),
+          backgroundColor: alpha(tintOf(theme.palette.primary), 0.12),
           '&:hover': {
-            backgroundColor: alpha(theme.palette.primary.main, 0.16),
+            backgroundColor: alpha(tintOf(theme.palette.primary), 0.16),
           },
         },
         ...style,
@@ -325,6 +328,7 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
           sx={{
             height: sxRem(20),
             fontSize: rem(theme, 11.2),
+            borderColor: heldEdge(theme, theme.palette.grey[theme.palette.mode === 'light' ? 400 : 700]),
             ml: 1,
           }}
         />

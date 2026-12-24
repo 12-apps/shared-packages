@@ -4,10 +4,12 @@ import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView } from 'react-nat
 
 import { SCREEN_EDGES } from './Screen.base';
 import type { ScreenProps } from './Screen.types.native';
+import { boxGround } from '../Box/box-ground';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -55,24 +57,26 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
   const { refreshControl, inside } = useScrollerRefresh({ eligible: scroll });
   const contentStyle = [styles.content, nativeBoxLayout(resolveBoxLayout({ ...layout, direction: 'column' }, theme)), contentContainerStyle];
   return (
-    <ScreenBoundary>
-      <View ref={ref} testID={testID} {...rest} style={[styles.fill, nativeBoxLayout(resolveBoxLayout({ bg }, theme)), style]}>
-        <SafeAreaView edges={safeAreaEdges} style={styles.fill}>
-          <KeyboardAvoidingView style={styles.fill} enabled={keyboardAvoiding}
-            behavior={keyboardBehavior(keyboardAvoiding)} keyboardVerticalOffset={keyboardVerticalOffset}>
-            {scroll ? (
-              <FieldScrollView keyboardDismissMode={keyboardDismissMode()} {...scrollViewProps}
-                {...viewportOwn(scrollViewProps, testID, refreshControl)}
-                style={styles.fill} contentContainerStyle={contentStyle}
-                horizontal={false} automaticallyAdjustKeyboardInsets={false}
-                automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never">
-                <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>
-              </FieldScrollView>
-            ) : <View style={[styles.fill, contentStyle]}>{children}</View>}
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </View>
-    </ScreenBoundary>
+    <OnPageTheme {...boxGround({ bg }, theme)}>
+      <ScreenBoundary>
+        <View ref={ref} testID={testID} {...rest} style={[styles.fill, nativeBoxLayout(resolveBoxLayout({ bg }, theme)), style]}>
+          <SafeAreaView edges={safeAreaEdges} style={styles.fill}>
+            <KeyboardAvoidingView style={styles.fill} enabled={keyboardAvoiding}
+              behavior={keyboardBehavior(keyboardAvoiding)} keyboardVerticalOffset={keyboardVerticalOffset}>
+              {scroll ? (
+                <FieldScrollView keyboardDismissMode={keyboardDismissMode()} {...scrollViewProps}
+                  {...viewportOwn(scrollViewProps, testID, refreshControl)}
+                  style={styles.fill} contentContainerStyle={contentStyle}
+                  horizontal={false} automaticallyAdjustKeyboardInsets={false}
+                  automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never">
+                  <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>
+                </FieldScrollView>
+              ) : <View style={[styles.fill, contentStyle]}>{children}</View>}
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        </View>
+      </ScreenBoundary>
+    </OnPageTheme>
   );
 });
 Screen.displayName = 'Screen';

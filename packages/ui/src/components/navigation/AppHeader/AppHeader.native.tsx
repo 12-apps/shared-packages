@@ -9,6 +9,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useBreakpointUp } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -159,7 +160,7 @@ export function AppHeader({
   const row = <HeaderContent {...content} dataTestId={dataTestId} />;
 
   return (
-    <>
+    <OnPageTheme>
       <View
         role="banner"
         testID={dataTestId}
@@ -175,7 +176,7 @@ export function AppHeader({
         <OverlayScope when={fixed} inPage>{row}</OverlayScope>
       </View>
       {needsSpacer ? <View aria-hidden testID={`${dataTestId}-spacer`} style={{ height }} /> : null}
-    </>
+    </OnPageTheme>
   );
 }
 

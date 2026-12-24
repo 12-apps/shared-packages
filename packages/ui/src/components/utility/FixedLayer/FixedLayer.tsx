@@ -2,6 +2,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { surfaces } from '../../../tokens/surfaces';
 import { Portal } from '../Portal';
@@ -282,7 +283,7 @@ export function FixedLayer({
       data-fixed-layer-edge={edge}
       style={style}
     >
-      {children}
+      <OnPageTheme paper={Boolean(surface)}>{children}</OnPageTheme>
     </div>
   );
 

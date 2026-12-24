@@ -2,7 +2,8 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { heldColors } from './Button.held.colors';
 import { buttonProgressColors } from './Button.progress.colors';
-import type { ButtonProps } from './Button.types.native';
+import type { ButtonProps, ButtonVariant } from './Button.types.native';
+import { declaredPair } from '../../../tokens/declared-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { useFormBusy } from '../FormHold/FormHold';
 
@@ -45,8 +46,28 @@ export function waitingPaint(theme: UiTheme, activity: ButtonActivity, palette: 
     return { container: { backgroundColor, borderColor: 'transparent' }, label: { color } };
   }
   if (activity === 'progress') {
-    const { track } = buttonProgressColors(palette.main, palette.contrastText);
+    const { track } = buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text, declaredPair(palette));
     return { container: { backgroundColor: track, borderColor: 'transparent' }, label: { color: palette.contrastText } };
   }
   return null;
+}
+
+interface DisabledPaint {
+  container: ViewStyle;
+  pressed: ViewStyle;
+  label: TextStyle;
+}
+
+/** MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. */
+export function disabledPaint(theme: UiTheme, variant: ButtonVariant): DisabledPaint {
+  const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
+  return {
+    container: filled
+      ? { backgroundColor: theme.palette.action.disabledBackground, borderWidth: 0 }
+      : variant === 'outline'
+        ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
+        : { backgroundColor: 'transparent' },
+    pressed: {},
+    label: { color: theme.palette.action.disabled },
+  };
 }

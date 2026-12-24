@@ -56,7 +56,7 @@ export function ScheduleNameCell({ row, sx, role, sizes }: ScheduleNameCellProps
         named
       )}
       {row.meta ? (
-        <Box component="span" sx={metaSx(row.metaTone ?? 'default', sizes.meta)} title={row.meta}>
+        <Box component="span" data-schedule-meta={row.metaTone ?? 'default'} sx={metaSx(sizes.meta)} title={row.meta}>
           {row.meta}
         </Box>
       ) : null}

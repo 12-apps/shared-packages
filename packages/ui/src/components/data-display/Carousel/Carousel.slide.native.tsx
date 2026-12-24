@@ -11,6 +11,7 @@ import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -117,7 +118,7 @@ function CarouselSlide({ item, index, variant, clickable, onSelect }: CarouselSl
         }
       : undefined;
   const inside = (
-    <>
+    <OnPageTheme paper={variant === 'cards'}>
       {item.image ? (
         <Image
           source={{ uri: item.image }}
@@ -129,7 +130,7 @@ function CarouselSlide({ item, index, variant, clickable, onSelect }: CarouselSl
         />
       ) : null}
       <SlideCaption {...item} />
-    </>
+    </OnPageTheme>
   );
 
   if (!clickable) return <View style={[styles.body, card]}>{inside}</View>;

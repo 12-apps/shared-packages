@@ -5,7 +5,7 @@ import type { BreadcrumbItemBase } from './Breadcrumbs.base';
 import { BreadcrumbEntry } from './BreadcrumbEntry.native';
 import { collapseItems } from './Breadcrumbs.collapse';
 import { makeTestId, resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
-import { barStyle, listStyle, type CrumbLook } from './Breadcrumbs.look.native';
+import { barGround, barStyle, listStyle, type CrumbLook } from './Breadcrumbs.look.native';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA, separatorGap } from './Breadcrumbs.metrics';
 import type { BreadcrumbItem, BreadcrumbsProps } from './Breadcrumbs.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -13,6 +13,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { iconSize, type IconName } from '../../../icons/Icon.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -50,6 +51,30 @@ function Separator({ look: { theme, size }, type, color, custom }: SeparatorProp
     <View aria-hidden style={style}>
       {custom ? renderTextChildren(custom, text) : builtIn}
     </View>
+  );
+}
+
+type EntryProps = React.ComponentProps<typeof BreadcrumbEntry>;
+
+interface TrailProps extends Omit<EntryProps, 'item' | 'index' | 'isLast'> {
+  displayItems: BreadcrumbItemBase[];
+  separatorType: SeparatorType;
+  separator: React.ReactNode;
+  color: SeparatorProps['color'];
+}
+
+/** The crumbs and the marks between them, in the theme of the bar they lie on. */
+function Trail({ displayItems, separatorType, separator, color, look: outside, ...entry }: TrailProps): React.JSX.Element {
+  const look: CrumbLook = { ...outside, theme: useUiTheme() };
+  return (
+    <>
+      {displayItems.map((item, index) => (
+        <React.Fragment key={index}>
+          {index > 0 && <Separator look={look} type={separatorType} color={color} custom={separator} />}
+          <BreadcrumbEntry {...entry} item={item} index={index} isLast={index === displayItems.length - 1} look={look} />
+        </React.Fragment>
+      ))}
+    </>
   );
 }
 
@@ -96,21 +121,19 @@ export const Breadcrumbs = React.forwardRef<View, BreadcrumbsProps>(function Bre
       style={[barStyle(look, elevation), style]}
     >
       <View role="list" style={listStyle(look)}>
-        {displayItems.map((item: BreadcrumbItemBase, index) => (
-          <React.Fragment key={index}>
-            {index > 0 && <Separator look={look} type={separatorType} color={color} custom={separator} />}
-            <BreadcrumbEntry
-              item={item}
-              index={index}
-              isLast={index === displayItems.length - 1}
-              collapsedItems={collapsedItems}
-              showHomeIcon={showHomeIcon}
-              look={look}
-              copy={copy}
-              testId={testId}
-            />
-          </React.Fragment>
-        ))}
+        <OnPageTheme paper={variant === 'elevated'} fill={barGround(look)}>
+          <Trail
+            displayItems={displayItems}
+            collapsedItems={collapsedItems}
+            showHomeIcon={showHomeIcon}
+            separatorType={separatorType}
+            separator={separator}
+            color={color}
+            look={look}
+            copy={copy}
+            testId={testId}
+          />
+        </OnPageTheme>
       </View>
     </View>
   );

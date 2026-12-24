@@ -2,6 +2,7 @@ import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-nati
 
 import { applyBelow } from './Box/box-below';
 import { useContainerWidths } from './Box/box-container.native';
+import { boxGround } from './Box/box-ground';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layout';
 import { useMaxHeight } from './Box/box-max-height.native';
 import { cornerStyle, elevationOf } from './Box/Box.native';
@@ -66,6 +67,7 @@ export function useFixedElement<P extends WithCorner<BoxBaseProps>>(props: P) {
     style,
     rest,
     inert: layout.inert === true,
+    ground: boxGround(layout, theme),
     common: {
       testID: resolveTestId(layout),
       ...(layout.focusable ? { tabIndex: -1 as const } : {}),

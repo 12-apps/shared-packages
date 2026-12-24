@@ -7,7 +7,8 @@ import {
   CODE_EDITOR_LINE_HEIGHT,
 } from './CodeEditor.metrics';
 import { alpha } from '../../../tokens/color';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { tintOf } from '../../../tokens/declared-role';
+import { paperEdge } from '../../../tokens/field-edge.core';
 import { CODE_EDITOR_CHROME, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -21,7 +22,7 @@ export const monospaceFamily = (theme: UiTheme): string | undefined =>
 export const frameStyle = (theme: UiTheme): ViewStyle => ({
   backgroundColor: theme.palette.background.paper,
   borderWidth: 1,
-  borderColor: resolveFieldEdge(theme.palette.divider, theme.palette.background.paper),
+  borderColor: paperEdge(theme, theme.contrast.nonText),
   borderRadius: theme.radius.field,
   boxShadow: ELEVATION_SHADOWS[2],
   overflow: 'hidden',
@@ -46,7 +47,7 @@ export const badgeStyle = (theme: UiTheme): ViewStyle => ({
   paddingVertical: theme.spacing(0.5),
   paddingHorizontal: theme.spacing(1),
   borderRadius: theme.radius.md,
-  backgroundColor: alpha(theme.palette.primary.main, 0.1),
+  backgroundColor: alpha(tintOf(theme.palette.primary), 0.1),
 });
 
 export const badgeTextStyle = (theme: UiTheme): TextStyle => ({

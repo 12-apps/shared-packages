@@ -16,6 +16,7 @@ import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -81,7 +82,7 @@ function lookFor(theme: UiTheme, fill: UiPaletteColor, rows: boolean): RowLook {
       borderWidth: 1,
       borderRadius: theme.spacing(2),
       borderColor: chosen && !off ? fill.main : theme.palette.divider,
-      backgroundColor: off ? theme.palette.action.hover : chosen ? alpha(fill.main, SELECTED_OPACITY) : 'transparent',
+      backgroundColor: off ? theme.palette.action.hover : chosen ? alpha(tintOf(fill), SELECTED_OPACITY) : 'transparent',
     }),
     label: (off) => ({
       fontSize: body.fontSize,

@@ -5,7 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import { inkOn, worstRatio } from "../../../../tokens/hold-contrast";
+import { createUiTheme } from "../../../../tokens/theme";
 import { lineOf } from "../../../form/Form/Form.inline.native";
+import { Box } from "../../../layout/Box/Box.native";
+import { Text } from "../../../typography/Text/Text.native";
 import { BaseCard } from "../base-card.native";
 import { CARD_SURFACE } from "../card-surface.metrics";
 import { DataViewsCopyProvider } from "../data-views-copy-context";
@@ -52,6 +56,23 @@ describe("BaseCard (native)", () => {
     const surface = surfaceOf("card");
     expect(surface).toHaveStyle({ borderTopWidth: "2px", borderTopStyle: "solid" });
     expect(screen.getByTestId("card-checkbox")).toBeInTheDocument();
+  });
+
+  it.each(["light", "dark"] as const)("on a Box a role fills, what a selected tile holds reads on its wash over that fill, %s (FUT-8028)", (mode) => {
+    const theme = createUiTheme({ mode });
+    render(
+      <UiProvider theme={theme}>
+        <WithCopy>
+          <Box bg="primary" testID="fill">
+            <BaseCard testId="card" selectable selected onToggleSelect={() => {}}><Text color="danger" testID="word">a</Text></BaseCard>
+          </Box>
+        </WithCopy>
+      </UiProvider>,
+    );
+    const paint = (testId: string): CSSStyleDeclaration => getComputedStyle(screen.getByTestId(testId));
+    const under = inkOn(theme.palette.action.selected, paint("fill").backgroundColor);
+    const reads = (ink: string): number => worstRatio(ink, [under], theme.contrast.text);
+    expect(reads(paint("word").color)).toBeGreaterThanOrEqual(Math.min(theme.contrast.text, Math.max(reads("#ffffff"), reads("#000000"))) - 0.02);
   });
 
   it("drops a stale selection when the card is not selectable, and shows no checkbox", () => {

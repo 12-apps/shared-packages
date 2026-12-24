@@ -9,6 +9,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, blend } from '../../../tokens/color';
 import { contrastText } from '../../../tokens/ink-over';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { solidRole } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `Zoom`: grown in and shrunk away, or simply there for a person who asked for less motion. */
@@ -45,8 +46,9 @@ function useZoom(visible: boolean, reduced: boolean) {
 }
 
 function buttonLook(theme: UiTheme, glass: boolean, pressed: boolean, focused: boolean): ViewStyle {
-  const { main, dark } = theme.palette.primary;
-  const solid = pressed ? dark : main;
+  const { main } = theme.palette.primary;
+  const role = solidRole(theme, theme.palette.primary);
+  const solid = pressed ? role.hover : role.main;
   return {
     width: SCROLL_TO_TOP.size,
     height: SCROLL_TO_TOP.size,
@@ -62,10 +64,12 @@ function buttonLook(theme: UiTheme, glass: boolean, pressed: boolean, focused: b
 }
 
 /** The arrow's ink: the palette's over the solid colour, and over glass the one the page behind it asks for. */
-const arrowInk = ({ palette }: UiTheme, glass: boolean): string =>
-  glass
-    ? contrastText(blend(palette.background.default, palette.primary.main, SCROLL_AREA.glass.rest))
-    : palette.primary.contrastText;
+const arrowInk = (theme: UiTheme, glass: boolean): string => {
+  const { background, primary } = theme.palette;
+  return glass
+    ? contrastText(blend(background.default, primary.main, SCROLL_AREA.glass.rest), theme.contrast.large)
+    : solidRole(theme, primary).contrastText;
+};
 
 export interface ScrollToTopButtonProps {
   visible: boolean;
@@ -74,7 +78,8 @@ export interface ScrollToTopButtonProps {
   /** How far the button sits from the area's end. */
   bottom: number;
   testId: string;
-  onPress: () => void;
+  /** Whether the button shows a keyboard's focus, which goes when the button does. */
+  onPress: (byKeyboard: boolean) => void;
 }
 
 export function ScrollToTopButton({
@@ -93,7 +98,7 @@ export function ScrollToTopButton({
         aria-label={label}
         testID={testId}
         hitSlop={SCROLL_TO_TOP.hitSlop}
-        onPress={onPress}
+        onPress={() => onPress(focused)}
         {...handlers}
         style={({ pressed }) => buttonLook(theme, glass, pressed, focused)}
       >

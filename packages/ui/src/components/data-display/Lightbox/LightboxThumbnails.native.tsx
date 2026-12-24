@@ -5,9 +5,10 @@ import type { LightboxItem } from './Lightbox.base';
 import type { EdgeInsets } from './Lightbox.insets.native';
 import { isImageItem } from './Lightbox.logic';
 import { EDGE, PANEL, THUMBNAIL } from './Lightbox.metrics';
-import { CONTROL_GROUND, GLYPH_INK, THUMBNAIL_TILE } from './Lightbox.paint.native';
+import { CONTROL_GROUND, glyphInk, THUMBNAIL_TILE } from './Lightbox.paint.native';
 import { useLightboxCopy } from './lightbox-copy-context';
 import { Icon } from '../../../icons/Icon.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 export interface LightboxThumbnailsProps {
   items: LightboxItem[];
@@ -20,6 +21,7 @@ export interface LightboxThumbnailsProps {
 /** The filmstrip. It scrolls sideways, so it sits outside the view that hears swipes. */
 export function LightboxThumbnails({ items, currentIndex, insets, testId, onSelect }: LightboxThumbnailsProps): React.JSX.Element {
   const copy = useLightboxCopy();
+  const glyph = glyphInk(useUiTheme());
   return (
     <View pointerEvents="box-none" style={[styles.place, { bottom: EDGE + insets.bottom }]}>
       <ScrollView
@@ -40,12 +42,12 @@ export function LightboxThumbnails({ items, currentIndex, insets, testId, onSele
               accessibilityState={{ selected: index === currentIndex }}
               hitSlop={PANEL.stripGap / 2}
               onPress={() => onSelect(index)}
-              style={[styles.frame, index === currentIndex && styles.current]}
+              style={[styles.frame, index === currentIndex && { borderColor: glyph }]}
             >
               {isImageItem(item) ? (
                 <Image source={{ uri: item.src }} resizeMode="cover" fadeDuration={0} accessible={false} aria-label={label} style={styles.photo} />
               ) : (
-                <Icon name="PlayArrow" size={THUMBNAIL.glyph} color={GLYPH_INK} />
+                <Icon name="PlayArrow" size={THUMBNAIL.glyph} color={glyph} />
               )}
             </Pressable>
           );
@@ -70,6 +72,5 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: THUMBNAIL_TILE,
   },
-  current: { borderColor: GLYPH_INK },
   photo: { width: '100%', height: '100%' },
 });

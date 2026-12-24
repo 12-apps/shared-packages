@@ -2,6 +2,7 @@ import Box from '@mui/material/Box/index.js';
 import { alpha, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { tintOf } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 
 import type { PlaneBox, PlanePoint, Projection } from './RegionMap.helpers';
@@ -229,7 +230,7 @@ export function PinCircles({ at, radii, theme }: { at: PlanePoint; radii: readon
           cx={at.x}
           cy={at.y}
           r={radius}
-          fill={alpha(theme.palette.primary.main, M.pinCircle.fillAlpha)}
+          fill={alpha(tintOf(theme.palette.primary), M.pinCircle.fillAlpha)}
           stroke={theme.palette.primary.main}
           strokeWidth={M.pinCircle.stroke}
           vectorEffect="non-scaling-stroke"

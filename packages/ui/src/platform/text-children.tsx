@@ -54,6 +54,8 @@ export function renderTextChildren(
   numberOfLines?: number,
   /** Passed to each run, for a fixed-height surface whose text may grow only so far (a virtual row's cell). */
   maxFontSizeMultiplier?: number,
+  /** Draws an element child; as given, when left out. */
+  drawElement: (child: React.ReactNode) => React.ReactNode = (child) => child,
 ): React.ReactNode {
   const out: React.ReactNode[] = [];
   let run: Array<string | number> = [];
@@ -74,7 +76,7 @@ export function renderTextChildren(
       continue;
     }
     flush();
-    out.push(child);
+    out.push(drawElement(child));
   }
   flush();
 

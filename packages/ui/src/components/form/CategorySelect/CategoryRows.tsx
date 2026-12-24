@@ -5,12 +5,10 @@ import Box from '@mui/material/Box/index.js';
 import type { CategorySelectCopy } from '../../../copy';
 import { CheckGlyph, DisclosureGlyph } from './CategoryIcons';
 import { highlightSegments, type CategoryCheckState } from './category-tree';
+import { checkboxBarSx, checkboxSx, radioSx } from './CategorySelect.marks';
 import {
-  checkboxBarSx,
-  checkboxSx,
   chevronButtonSx,
   markSx,
-  radioSx,
   rowIndent,
   rowMetaSx,
   rowNameSx,

@@ -141,6 +141,17 @@ describe('Calendar (native): the month', () => {
     expect(screen.getByText('Escolha a data de entrega')).toHaveAttribute('dir', 'auto');
   });
 
+  it("lets a week of the host's days widen the month only as far as its host has room", () => {
+    const { rerender } = render(<Single value={MARCH_14} renderDay={({ date }) => `d${date.getDate()}`} />);
+    const cell = must(screen.getByText('d14').parentElement);
+    // A line that may break asks for no more than one day, and one of columns that ask for nothing never breaks.
+    expect(cell.parentElement).toHaveStyle({ flexWrap: 'wrap' });
+    expect(cell).toHaveStyle({ flexBasis: '0px', minWidth: '0px', flexGrow: 1, alignItems: 'center' });
+    // The stories measure it in a browser: `HostDaysKeepTheMonthInside` and `FullWidthKeepsHostDaysApart`.
+    rerender(<Single value={MARCH_14} />);
+    expect(screen.getByTestId('calendar-date-14').closest('[role="row"]')).not.toHaveStyle({ flexWrap: 'wrap' });
+  });
+
   it("stands the previous arrow over the host's header, whose box reaches into it", () => {
     render(<Single value={MARCH_14} renderHeader={() => 'Escolha o mês da entrega'} />);
     const place = must([...header().children].find((piece) => piece.contains(screen.getByRole('heading', { level: 2 }))));

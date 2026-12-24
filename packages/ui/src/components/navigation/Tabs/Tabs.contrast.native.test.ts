@@ -73,7 +73,7 @@ describe.each(['light', 'dark'] as const)('what Tabs paints reads, %s', (mode) =
   });
 
   it('the badge', () => {
-    const { ground, ink } = solidLook(theme.palette.danger);
+    const { ground, ink } = solidLook(theme, theme.palette.danger);
     expect(ratio(ink, ground)).toBeGreaterThanOrEqual(TEXT);
   });
 
@@ -84,5 +84,45 @@ describe.each(['light', 'dark'] as const)('what Tabs paints reads, %s', (mode) =
     expect(ratio(plain.ink, background.paper, ...washed(plain))).toBeGreaterThanOrEqual(GLYPH);
     expect(ratio(plain.ink, background.paper, groundOf('enclosed', off), ...washed(plain))).toBeGreaterThanOrEqual(GLYPH);
     expect(ratio(solid.ink, primary.main, ...washed(solid))).toBeGreaterThanOrEqual(GLYPH);
+  });
+});
+
+describe.each(['light', 'dark'] as const)('a theme that declares 7:1 for text, %s', (mode) => {
+  const theme = createUiTheme({ mode, contrast: { text: 7 } });
+  const pill = tabsPaint(theme, {
+    variant: 'pills',
+    size: 'md',
+    density: 'normal',
+    color: 'primary',
+    orientation: 'horizontal',
+    scrollable: false,
+    centered: false,
+    viewportWidth: undefined,
+  });
+
+  it.each([false, true])('a selected pill, pressed %s', (pressed) => {
+    const state = { selected: true, disabled: false, pressed };
+    const ground = pill.tab(state).backgroundColor as string;
+    expect(ratio(pill.label(state).color as string, ground)).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(['neutral', 'warning', 'danger'] as const)('a %s count', (tone) => {
+    const { ground, ink } = countLook(theme, tone);
+    expect(ratio(ink, theme.palette.background.paper, ground)).toBeGreaterThanOrEqual(7);
+  });
+});
+
+/** The badge hangs over the pill's corner on its own opaque fill, so the label is read on that fill. */
+describe.each([3, 4.5, 7])('the floating badge and the counts under a declared %s:1', (text) => {
+  it.each(['light', 'dark'] as const)('hold it on their own ground, %s', (mode) => {
+    const theme = createUiTheme({ mode, contrast: { text } });
+    const badge = solidLook(theme, theme.palette.danger);
+    expect(ratio(badge.ink, badge.ground)).toBeGreaterThanOrEqual(text);
+    for (const tone of ['neutral', 'warning', 'danger'] as const) {
+      const { ground, ink } = countLook(theme, tone);
+      for (const under of [theme.palette.background.paper, theme.palette.primary.main]) {
+        expect(ratio(ink, under, ground), tone).toBeGreaterThanOrEqual(text);
+      }
+    }
   });
 });

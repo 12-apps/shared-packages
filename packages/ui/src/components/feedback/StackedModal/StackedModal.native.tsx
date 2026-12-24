@@ -1,7 +1,6 @@
 import * as React from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   StyleSheet,
   Text as RNText,
@@ -17,6 +16,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { PageModal } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -297,7 +297,7 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
   const layout = panelLayout(theme, props, panel);
 
   return (
-    <Modal
+    <PageModal
       visible={Boolean(open)}
       transparent
       onRequestClose={portals.onRequestClose}
@@ -326,7 +326,7 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
           </View>
         </PortalRoot>
       </OverlayScope>
-    </Modal>
+    </PageModal>
   );
 }
 

@@ -30,7 +30,7 @@ function surfaceOf(theme: UiTheme, variant: InteractiveTooltipVariant): Surface 
         border: alpha(theme.palette.divider, BORDER_ALPHA.glass),
       };
     default:
-      return { ground: inverseSurface, ink: contrastText(inverseSurface) };
+      return { ground: inverseSurface, ink: contrastText(inverseSurface, theme.contrast.large) };
   }
 }
 
@@ -41,6 +41,8 @@ export interface BubbleLook {
   text: TextStyle;
   radius: number;
   border: number;
+  /** The bubble's fill, which what the host puts in it is read on. */
+  ground: string;
 }
 
 export function bubbleLook(
@@ -81,5 +83,6 @@ export function bubbleLook(
     },
     radius,
     border: border ? 1 : 0,
+    ground,
   };
 }

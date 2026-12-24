@@ -22,6 +22,7 @@ import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 import { ToastHost, ToastHostItem } from '../toast-host/ToastHost.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 export { ToastProvider, useToast } from './Toast.provider.native';
 
@@ -70,14 +71,7 @@ function ToastActions({ action, closeLabel, ink, testID, onClose }: {
   );
 }
 
-/**
- * The native `Toast`. On its own it is drawn in place, with exactly the props
- * it is given; `ToastContainer` draws the raised ones at the screen's edge.
- *
- * An error interrupts the screen reader and everything else waits its turn. The
- * role is `alert` for all of them, as on the web, and `aria-live` says which.
- */
-export function Toast({
+function ToastOnPaper({
   id = '',
   message,
   variant = 'default',
@@ -115,6 +109,21 @@ export function Toast({
         onClose={handleClose}
       />
     </View>
+  );
+}
+
+/**
+ * The native `Toast`. On its own it is drawn in place, with exactly the props
+ * it is given; `ToastContainer` draws the raised ones at the screen's edge.
+ *
+ * An error interrupts the screen reader and everything else waits its turn. The
+ * role is `alert` for all of them, as on the web, and `aria-live` says which. Its paper is opaque, glass or not, so all of it is drawn on the page.
+ */
+export function Toast(props: ToastProps): React.JSX.Element {
+  return (
+    <OnPageTheme>
+      <ToastOnPaper {...props} />
+    </OnPageTheme>
   );
 }
 

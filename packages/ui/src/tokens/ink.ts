@@ -16,6 +16,7 @@ import {
   TIMING_PHASES,
 } from './ink.core';
 import { neutralStep } from './neutral-tones';
+import { roleOnGrounds } from './palette-role';
 
 /**
  * EVERY COLOUR A COMPONENT DRAWS, BY ROLE (FUT-2593, under FUT-2585).
@@ -168,11 +169,11 @@ export interface NeutralAccent {
  * controls have always been one step darker.
  */
 export function controlNeutral(theme: Theme): NeutralAccent {
-  return { main: neutralStep(theme, 700), dark: neutralStep(theme, 800), light: neutralStep(theme, 500), contrastText: theme.palette.common.white };
+  return roleOnGrounds(theme, { main: neutralStep(theme, 700), dark: neutralStep(theme, 800), light: neutralStep(theme, 500), contrastText: theme.palette.common.white });
 }
 
 /** The softer neutral a notice or a progress track draws with — 500 on a 300 ground, 700 pressed. */
 export function softNeutral(theme: Theme): NeutralAccent {
   const main = neutralStep(theme, 500);
-  return { main, light: neutralStep(theme, 300), dark: neutralStep(theme, 700), contrastText: theme.palette.getContrastText(main) };
+  return roleOnGrounds(theme, { main, light: neutralStep(theme, 300), dark: neutralStep(theme, 700), contrastText: theme.palette.getContrastText(main) });
 }

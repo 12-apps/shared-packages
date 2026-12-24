@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { layOut, type LaidOut } from './__tests__/laid-out';
 import { HoverCard } from '../components/data-display/HoverCard/index.native';
 import { InteractiveTooltip } from '../components/data-display/InteractiveTooltip/index.native';
+import { AddressAutocomplete, AddressServicesProvider } from '../components/form/AddressAutocomplete/index.native';
+import { mockAddressServices } from '../components/form/AddressAutocomplete/mock-services.native';
 import { Autocomplete } from '../components/form/Autocomplete/index.native';
 import { Calendar } from '../components/form/Calendar/index.native';
 import { CategorySelect } from '../components/form/CategorySelect/index.native';
@@ -34,6 +36,7 @@ import { BoxInput } from '../components/layout/BoxInput/index.native';
 import { MultiSelectDropdown } from '../components/layout/ContentToolbar/index.native';
 import { TableFilter, TableFilterContext } from '../components/layout/TableFilter/index.native';
 import {
+  PT_BR_ADDRESS_AUTOCOMPLETE_COPY,
   PT_BR_AUTOCOMPLETE_COPY,
   PT_BR_CATEGORY_SELECT_COPY,
   PT_BR_CEP_FIELD_COPY,
@@ -99,6 +102,7 @@ const FIELDS: [name: string, field: React.ReactElement][] = [
   ['CommandInput', <CommandInput key="c" />],
   ['NumberField', <NumberField key="n" label="Mesas" value={4} onChange={none} />],
   ['Autocomplete', <Autocomplete key="u" copy={PT_BR_AUTOCOMPLETE_COPY} value="" onChange={none} suggestions={[]} />],
+  ['AddressAutocomplete', <AddressAutocomplete key="d" copy={PT_BR_ADDRESS_AUTOCOMPLETE_COPY} onSelect={vi.fn()} />],
   ['CepField', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="" onChange={none} />],
   ['CepField with onChange', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="01310-100" onChange={vi.fn()} />],
   ['CreatableSelect', <CreatableSelect key="v" options={OPTIONS} value={null} onChange={none} createOptionLabel={String} />],
@@ -116,7 +120,11 @@ const FIELDS: [name: string, field: React.ReactElement][] = [
 
 describe.each(PIECES)('%s (native), round a field', (_piece, draw) => {
   it.each(FIELDS)('leaves a tap on %s to its typing: the focus stays and nothing opens', (_name, field) => {
-    const { container } = render(<TableFilterContext.Provider value={FILTER}>{draw(field)}</TableFilterContext.Provider>);
+    const { container } = render(
+      <AddressServicesProvider services={mockAddressServices}>
+        <TableFilterContext.Provider value={FILTER}>{draw(field)}</TableFilterContext.Provider>
+      </AddressServicesProvider>,
+    );
     const typed = container.querySelector<HTMLElement>('input, textarea')!;
     tap(typed);
     expect(isOpen()).toBe(false);

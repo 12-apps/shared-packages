@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 
 import { plotHeightPx, presetOf } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
+import { tintStep } from '../../../tokens/declared-role';
 import { uiInk } from '../../../tokens/ink';
 import { accentFor, rem, remPx } from '../../../tokens/scales';
 
@@ -90,7 +91,7 @@ function variantSurface(theme: Theme, options: VariantOptions): SxStyles {
     case 'gradient':
       return {
         background: options.gradient
-          ? `linear-gradient(135deg, ${alpha(accentFor(theme, options.color).light, 0.05)}, ${alpha(accentFor(theme, options.color).dark, 0.05)})`
+          ? `linear-gradient(135deg, ${alpha(tintStep(accentFor(theme, options.color), 'light'), 0.05)}, ${alpha(tintStep(accentFor(theme, options.color), 'dark'), 0.05)})`
           : theme.palette.background.paper,
       };
     case 'elevated':

@@ -1,17 +1,21 @@
 import MuiButton from '@mui/material/Button/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
-import { styled, useTheme } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { resolveButtonProps } from './Button.helpers';
+import { yieldToGround } from './Button.on-ground';
 import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { OnPageTheme, useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { pageAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 import {
   buttonEmphasisStyles,
   buttonVariantStyles,
@@ -24,7 +28,9 @@ import {
   buttonLabelStartStyles,
   buttonEmphasis,
   buttonInline,
+  onFillText,
 } from './Button.styles';
+import { buttonGround } from './Button.variants';
 import { focusRippleFor } from './Button.focus';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
@@ -44,8 +50,10 @@ const StyledButton = styled(MuiButton, {
   busy?: boolean;
   underline?: boolean;
   labelAlign?: ButtonProps['labelAlign'];
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign }) => {
+  'data-own-paint'?: string;
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign, 'data-own-paint': ownPaint }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
+  const painted = buttonVariantStyles(theme, customVariant, colorPalette, customColor);
 
   return {
     textTransform: 'none',
@@ -58,7 +66,8 @@ const StyledButton = styled(MuiButton, {
     // A pulse button keeps MUI's ripple layer (over the label), so it keeps MUI's ripple colour too.
     ...pressRippleStyles(theme, pulse ? undefined : customVariant, buttonInk(theme, customVariant, colorPalette, customColor), colorPalette.main),
     ...iconAlignmentStyles(theme),
-    ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
+    ...onFillText(customVariant),
+    ...(ownPaint === undefined ? painted : yieldToGround(painted)),
     ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
     ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
@@ -157,19 +166,22 @@ const iconSlotStyle = (theme: Theme, loading: boolean | undefined): React.CSSPro
 function ButtonLabel({
   loading,
   theme,
+  ground,
   testId,
   children,
 }: {
   loading: boolean;
   theme: Theme;
+  ground: Ground | null;
   testId: (suffix: string) => string | undefined;
   children: React.ReactNode;
 }): React.ReactElement {
-  if (!loading) return <>{children}</>;
+  const held = <OnPageTheme paper={false} fill={ground}>{children}</OnPageTheme>;
+  if (!loading) return held;
   return (
     <>
       <span style={LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
-        {children}
+        {held}
       </span>
       <span style={LOADING_SPINNER_STYLE}>
         <CircularProgress size={rem(theme, 16)} color="inherit" data-testid={testId('loading')} />
@@ -177,6 +189,17 @@ function ButtonLabel({
     </>
   );
 }
+
+/**
+ * The fill its label and icon stand on: a disabled, busy or held button paints a grey or a wash of its own.
+ * A disabled gradient keeps its stops as typed; inside a filled surface its icon is inked for them.
+ */
+const groundOf = (theme: Theme, press: ReturnType<typeof useButtonPress>, { variant, color = 'primary' }: Pick<ButtonProps, 'variant' | 'color'>): Ground | null => {
+  if (press.busy || press.held) return null;
+  const ground = buttonGround(theme, variant, getColorFromTheme(theme, color), color);
+  if (!press.disabled && !press.ariaDisabled) return ground;
+  return variant === 'gradient' && pageAround(theme) && ground?.typed ? { fills: ground.typed } : null;
+};
 
 /** What the button holds: its progress while one runs, else its label. */
 function ButtonContent({
@@ -218,15 +241,17 @@ function iconSlot({
   progress,
   loading,
   theme,
+  ground,
   testId,
 }: Pick<ButtonProps, 'icon' | 'progress' | 'loading'> & {
   theme: Theme;
+  ground: Ground | null;
   testId: (suffix: string) => string | undefined;
 }): React.ReactElement | undefined {
   if (!icon || progress) return undefined;
   return (
     <span data-testid={testId('icon')} style={iconSlotStyle(theme, loading)}>
-      {icon}
+      <OnPageTheme paper={false} fill={ground}>{icon}</OnPageTheme>
     </span>
   );
 }
@@ -250,6 +275,21 @@ function isIconOnly({ icon, children }: Pick<ButtonProps, 'icon' | 'children'>):
  */
 function buttonClassName(active: boolean | undefined, busy: boolean, className: string | undefined): string | undefined {
   return [active ? 'active' : '', busy ? 'Mui-disabled' : '', className].filter(Boolean).join(' ') || undefined;
+}
+
+/** Whether a `className` or an `sx` may colour the button too; a function or a list may hold any colour. */
+const mayBePainted = ({ className, sx }: Pick<ButtonProps, 'className' | 'sx'>): boolean =>
+  className !== undefined || (sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx));
+
+/**
+ * The colour a button with no fill states, `''` for the default: its ink was picked for the page, so a
+ * ground of another colour picks one that reads there (`pageInksOn`). Where a `className` or an `sx`
+ * may colour it too, it is named apart: the ground offers the ink, and a colour the caller typed wins.
+ * `data-glass` tells the one quiet variant that rests on a wash of its own.
+ */
+function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): { 'data-page-ink'?: string; 'data-own-paint'?: string; 'data-glass'?: '' } {
+  if (variant === 'solid' || variant === 'gradient') return {};
+  return { [mayBePainted({ className, sx }) ? 'data-own-paint' : 'data-page-ink']: color ?? '', ...(variant === 'glass' ? { 'data-glass': '' } : {}) };
 }
 
 /**
@@ -300,15 +340,15 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const ownTestId = resolveTestId(others, 'button');
     const testId = (suffix: string) => childTestId(others, suffix, 'button');
     const props = keepingFocus(withoutTestIdProps(others));
-    const theme = useTheme();
+    const theme = useHeldTheme();
+    const held = useHeldRoot();
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
+    const ground = groundOf(theme, press, { variant, color });
 
-    const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
+    const iconWithTestId = iconSlot({ icon, progress, loading, theme, ground, testId });
 
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
-
-    const mergedClassName = buttonClassName(active, press.busy, props.className);
 
     return (
       <StyledButton
@@ -341,10 +381,12 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
         data-testid={ownTestId}
         data-variant={variant}
+        {...held}
+        {...pageInk(rawProps)}
         {...props}
-        className={mergedClassName}
+        className={buttonClassName(active, press.busy, props.className)}
       >
-        <ButtonContent progress={progress} loading={loading} theme={theme} testId={testId}>
+        <ButtonContent progress={progress} loading={loading} theme={theme} ground={ground} testId={testId}>
           {children}
         </ButtonContent>
       </StyledButton>

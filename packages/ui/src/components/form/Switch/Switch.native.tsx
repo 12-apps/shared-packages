@@ -18,7 +18,7 @@ import {
   descriptionTextStyle,
   helperTextStyle,
   labelTextStyle,
-  checkedInk,
+  checkedPaint,
   switchPalette,
   thumbStyle,
   trackStyle,
@@ -32,13 +32,13 @@ import {
   SWITCH_PULSE,
   SWITCH_SPINNER,
   SWITCH_TRANSITION,
-  TRACK_LABEL,
   geometryOf,
   lookOf,
   showsTrackLabels,
   thumbTravel,
   type SwitchGeometry,
 } from './Switch.metrics';
+import { TrackLabels } from './Switch.track-labels.native';
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -93,34 +93,6 @@ function usePulse(enabled: boolean): { opacity?: Animated.AnimatedInterpolation<
     opacity: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, SWITCH_PULSE.minOpacity, 1] }),
     scale: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, SWITCH_PULSE.minScale, 1] }),
   };
-}
-
-/** The wording the `label` variant prints inside the track, both halves at once. */
-function TrackLabels({
-  theme,
-  onText,
-  offText,
-  contrastText,
-}: {
-  theme: UiTheme;
-  onText?: string;
-  offText?: string;
-  contrastText: string;
-}): React.JSX.Element {
-  const inset = theme.spacing(TRACK_LABEL.insetUnits);
-  const base = {
-    fontFamily: theme.typography.fontFamily,
-    fontSize: TRACK_LABEL.fontSize,
-    fontWeight: String(TRACK_LABEL.fontWeight) as 'normal',
-  };
-  return (
-    <View style={styles.trackLabels}>
-      <RNText style={[base, { color: contrastText, marginLeft: inset }]}>{onText ?? ''}</RNText>
-      <RNText style={[base, { color: theme.palette.text.secondary, marginRight: inset }]}>
-        {offText ?? ''}
-      </RNText>
-    </View>
-  );
 }
 
 /**
@@ -226,7 +198,8 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
           theme={theme}
           onText={onText}
           offText={offText}
-          contrastText={checkedInk(paint, palette)}
+          checked={checked}
+          contrastText={checkedPaint(theme, paint, palette).ink}
         />
       ) : null}
       {onIcon == null ? null : (
@@ -381,13 +354,6 @@ Switch.displayName = 'Switch';
 const styles = StyleSheet.create({
   labelBlock: {
     flex: 1,
-  },
-  trackLabels: {
-    ...StyleSheet.absoluteFill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    pointerEvents: 'none',
   },
   icon: {
     position: 'absolute',

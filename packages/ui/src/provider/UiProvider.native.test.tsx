@@ -29,13 +29,13 @@ describe('UiProvider (native)', () => {
   });
 
   it('accepts a built theme as is', () => {
-    const theme = createUiTheme({ palette: { primary: '#00897b' } });
+    const theme = createUiTheme({ palette: { primary: '#00695c' } });
     render(
       <UiProvider theme={theme}>
         <Probe />
       </UiProvider>,
     );
-    expect(screen.getByTestId('probe')).toHaveTextContent('light:#00897b:8');
+    expect(screen.getByTestId('probe')).toHaveTextContent('light:#00695c:8');
   });
 
   it('the nearest provider wins', () => {

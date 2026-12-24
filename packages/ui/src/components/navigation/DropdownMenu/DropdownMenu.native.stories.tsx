@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import * as React from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { CardKebab } from './CardKebab.native';
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
+import { Dialog, DialogActions, DialogContent } from '../../feedback/Dialog/index.native';
+import { Button } from '../../form/Button/index.native';
+import { Input } from '../../form/Input/index.native';
 
 /**
  * The native menu through the row's ⋮ (`CardKebab`): rename, a heading with the
@@ -49,5 +53,40 @@ export const RowMenuTapSize: Story = {
   play: async ({ canvasElement }) => {
     const trigger = await within(canvasElement).findByRole('button', { name: 'More actions' });
     await expect(trigger).toHaveStyle({ width: '40px', height: '40px' });
+  },
+};
+
+function RenameFromMenu(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  const close = (): void => setOpen(false);
+  return (
+    <>
+      <CardKebab menuLabel="More actions" items={[{ id: 'rename', label: 'Rename', onClick: () => setOpen(true) }]} />
+      <Dialog open={open} onClose={close} title="Rename the panel" dataTestId="native-menu-dialog">
+        <DialogContent>
+          <Input label="Name" fullWidth />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={close}>Save</Button>
+        </DialogActions>
+      </Dialog>
+    </>
+  );
+}
+
+/** An item that opens a Dialog is gone once it closes, so the focus goes back to the menu's own trigger. */
+export const DialogFromAnItem: Story = {
+  args: { menuLabel: 'More actions', items: [] },
+  render: () => <RenameFromMenu />,
+  play: async ({ canvasElement }) => {
+    const body = within(document.body);
+    const trigger = await within(canvasElement).findByRole('button', { name: 'More actions' });
+    await userEvent.click(trigger);
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Rename' }));
+    const paper = await body.findByTestId('native-menu-dialog');
+    await waitFor(() => expect(paper.contains(document.activeElement)).toBe(true));
+    await userEvent.click(await body.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(body.queryAllByTestId('native-menu-dialog')).toHaveLength(0));
+    await waitFor(() => expect(trigger).toHaveFocus());
   },
 };

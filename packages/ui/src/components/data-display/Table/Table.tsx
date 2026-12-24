@@ -29,8 +29,10 @@ import {
 import { useTableSelection, useVirtualScrolling } from './Table.hooks';
 import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
+import { TablePaper } from './Table.paper';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { tableStyles } from './Table.styles';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 
 // Helper function to get stripe color from theme
@@ -46,22 +48,13 @@ const StyledTable = styled(MuiTable, {
   stripeColor?: TableStripeColor;
   virtualised?: boolean;
 }>(({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor = 'neutral', virtualised }) => {
-  return tableStyles({
-    theme,
-    customVariant,
-    glow,
-    pulse,
-    hoverable,
-    density,
-    stickyHeader,
-    stripeColor,
-    virtualised });
+  return tableStyles({ theme, customVariant, glow, pulse, hoverable, density, stickyHeader, stripeColor, virtualised });
 });
 
 // Virtual Scrolling Hook
 const TableShell: React.FC<{
   innerRef: React.Ref<globalThis.HTMLTableElement>;
-  variant?: string;
+  variant?: TableProps['variant'];
   stripeColor?: TableStripeColor;
   glow?: boolean;
   pulse?: boolean;
@@ -98,8 +91,10 @@ const TableShell: React.FC<{
       stickyHeader={stickyHeader}
       {...rest}
     >
-      {header}
-      {children}
+      <TablePaper variant={variant}>
+        {header}
+        {children}
+      </TablePaper>
     </StyledTable>
   </TableContainer>
 );
@@ -205,10 +200,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
 
   return (
     <Box position="relative">
-      <TableContainer
-        style={containerStyle(theme, p)}
-        onScroll={windowHeight ? handleScroll : undefined}
-      >
+      <TableContainer style={containerStyle(theme, p)} onScroll={windowHeight ? handleScroll : undefined}>
         <StyledTable
           ref={innerRef}
           customVariant={p.variant}
@@ -221,38 +213,42 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
           virtualised={Boolean(windowHeight)}
           {...rest}
         >
-          <EnhancedTableHeader
-            columns={finalColumns}
-            data={p.data ?? []}
-            sortable={p.sortable}
-            sortConfig={p.sortConfig}
-            onSortChange={p.onSortChange}
-            selectable={p.selectable}
-            selectedRows={p.selectedRows}
-            onSelectAll={selection.handleSelectAll}
-            labels={p.labels}
-            density={p.density}
-            stickyHeader={p.stickyHeader}
-            headRef={headRef}
-          />
-          <EnhancedTableBody
-            data={p.data ?? []}
-            columns={finalColumns}
-            selectedRows={p.selectedRows}
-            onRowClick={p.onRowClick}
-            onRowFocus={p.onRowFocus}
-            onRowBlur={p.onRowBlur}
-            onSelectionChange={selection.handleSelectionChange}
-            rowKeyExtractor={p.rowKeyExtractor}
-            density={p.density}
-            selectable={p.selectable}
-            hoverable={p.hoverable}
-            renderRow={p.renderRow}
-            renderCell={p.renderCell}
-            virtualWindow={windowHeight ? visibleItems : undefined}
-            rowHeight={p.rowHeight}
-            labels={p.labels}
-          />
+          <TablePaper variant={p.variant}>
+            <OnPageTheme paper={Boolean(p.stickyHeader)}>
+<EnhancedTableHeader
+              columns={finalColumns}
+              data={p.data ?? []}
+              sortable={p.sortable}
+              sortConfig={p.sortConfig}
+              onSortChange={p.onSortChange}
+              selectable={p.selectable}
+              selectedRows={p.selectedRows}
+              onSelectAll={selection.handleSelectAll}
+              labels={p.labels}
+              density={p.density}
+              stickyHeader={p.stickyHeader}
+              headRef={headRef}
+            />
+            </OnPageTheme>
+            <EnhancedTableBody
+              data={p.data ?? []}
+              columns={finalColumns}
+              selectedRows={p.selectedRows}
+              onRowClick={p.onRowClick}
+              onRowFocus={p.onRowFocus}
+              onRowBlur={p.onRowBlur}
+              onSelectionChange={selection.handleSelectionChange}
+              rowKeyExtractor={p.rowKeyExtractor}
+              density={p.density}
+              selectable={p.selectable}
+              hoverable={p.hoverable}
+              renderRow={p.renderRow}
+              renderCell={p.renderCell}
+              virtualWindow={windowHeight ? visibleItems : undefined}
+              rowHeight={p.rowHeight}
+              labels={p.labels}
+            />
+          </TablePaper>
         </StyledTable>
       </TableContainer>
 
@@ -390,7 +386,7 @@ export const Table = React.forwardRef<globalThis.HTMLTableElement, TableProps>(
         stickyHeader={resolved.stickyHeader}
         {...rest}
       >
-        {children}
+        <TablePaper variant={resolved.variant}>{children}</TablePaper>
       </StyledTable>
     );
   },

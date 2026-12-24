@@ -7,6 +7,8 @@ import {
   lighten,
   recomposeColor,
 } from './color';
+import { edgeOnSurfaces, type GroundedTheme, inkOn, keptOn } from './hold-contrast';
+import { ABSOLUTE_INK } from './ink.core';
 
 /**
  * THE FIELD EDGE, WITH NO RENDERER BEHIND IT.
@@ -22,13 +24,10 @@ import {
  * `./color` is a faithful port of MUI's colour manipulator (asserted equal to
  * it in `./__tests__/color.test.ts`), so the string this returns is the string
  * the web has always emitted.
+ *
+ * `min` is always the caller's to pass: the contrast a control's own boundary owes the surface behind
+ * it (WCAG 2.1 SC 1.4.11), as the theme declares it (`contrast.nonText`). See `./field-edge.ts`.
  */
-
-/**
- * WCAG 2.1 SC 1.4.11 — the contrast a control's own boundary owes the surface
- * behind it. See `./field-edge.ts` for why 3:1 and why it is a floor.
- */
-export const MIN_UI_CONTRAST = 3;
 
 /** How far one step of the walk moves, and how many steps before it gives up. */
 const STEP = 0.05;
@@ -64,12 +63,12 @@ function flatten(colour: string, surface: string): string {
 /**
  * The resting boundary a control draws on `surface`, from the theme's own
  * `divider` as the seed: the seed itself when it already clears
- * {@link MIN_UI_CONTRAST}, otherwise the nearest tone of it that does.
+ * `min`, otherwise the nearest tone of it that does.
  */
-export function resolveFieldEdge(divider: string, surface: string): string {
+export function resolveFieldEdge(divider: string, surface: string, min: number): string {
   const ground = flatten(surface, '#FFFFFF');
   const seed = flatten(divider, ground);
-  if (getContrastRatio(seed, ground) >= MIN_UI_CONTRAST) return seed;
+  if (getContrastRatio(seed, ground) >= min) return seed;
 
   // Away from the surface, whichever way that is — so one rule serves both
   // modes, and a dark card in a light theme is still handled by the pair rather
@@ -79,11 +78,35 @@ export function resolveFieldEdge(divider: string, surface: string): string {
     // From the SEED each time rather than compounding the previous result, so
     // the walk lands on the nearest passing tone instead of overshooting past it.
     const candidate = away(seed, step * STEP);
-    if (getContrastRatio(candidate, ground) >= MIN_UI_CONTRAST) return candidate;
+    if (getContrastRatio(candidate, ground) >= min) return candidate;
   }
   // Unreachable for any real surface — black clears 21:1 on white and white
   // clears it on black — but a caller must never be handed `undefined`.
   return getLuminance(ground) > 0.5 ? '#000000' : '#FFFFFF';
+}
+
+/** What an edge reads of a theme: its divider, its paper and what lies behind the control. */
+export type EdgeTheme = GroundedTheme & { grounds?: readonly string[]; palette: { divider: string } };
+
+/** `edge`, chosen on the control's own paper, kept from sinking into the stops of a gradient Card around it that moved. */
+export const keptEdge = ({ palette, grounds, typedOn }: EdgeTheme, edge: string, min: number): string => {
+  if (!grounds || !typedOn) return edge;
+  const away = getLuminance(flatten(palette.background.paper, '#FFFFFF')) > 0.5 ? ABSOLUTE_INK.black : ABSOLUTE_INK.white;
+  return keptOn(edge, away, { grounds, typedOn }, min);
+};
+
+/** The resting boundary of a control that paints `surface` itself: {@link resolveFieldEdge} there, {@link keptEdge} on what is behind. */
+export const paperEdge = (theme: EdgeTheme, min: number, surface = theme.palette.background.paper): string =>
+  keptEdge(theme, resolveFieldEdge(theme.palette.divider, surface, min), min);
+
+/**
+ * The resting boundary of a control in `theme`: {@link resolveFieldEdge} on the paper, or, where the theme
+ * is calculated on other grounds (`heldOn`, inside a gradient Card), the divider held at `min` on those.
+ */
+export function controlEdge(theme: EdgeTheme, min: number): string {
+  const { palette: { divider, background }, heldOn } = theme;
+  if (!heldOn) return paperEdge(theme, min);
+  return edgeOnSurfaces(inkOn(divider, background.paper), heldOn, ABSOLUTE_INK, min);
 }
 
 /** The finer step {@link resolveFieldEdgeOnAll} refines with, once the coarse walk is not enough. */
@@ -124,10 +147,11 @@ const walkToClear = (
   seed: string,
   away: (colour: string, amount: number) => string,
   grounds: readonly string[],
+  min: number,
 ): string | null => {
   for (let step = 1; step <= FINE_STEPS; step += 1) {
     const candidate = away(seed, step * FINE_STEP);
-    if (weakestContrast(candidate, grounds) >= MIN_UI_CONTRAST) return candidate;
+    if (weakestContrast(candidate, grounds) >= min) return candidate;
   }
   return null;
 };
@@ -135,7 +159,7 @@ const walkToClear = (
 /**
  * The resting boundary for a control that can sit on SEVERAL grounds — a
  * setting's switch, drawn on a card (`background.paper`) or flat on the page
- * (`background.default`) — at 3:1 or more against every one of them
+ * (`background.default`) — at `min` or more against every one of them
  * (FUT-6181).
  *
  * `surfaces[0]` is the control's own surface. The seed is flattened against
@@ -152,23 +176,23 @@ const walkToClear = (
  *   light ground by half a ratio point.
  * - Grounds on opposite sides of mid-grey (a white card on a near-black page)
  *   can leave no tone on the walk that clears both. Then the first surface's
- *   own answer is returned: the control keeps its 3:1 on its own surface, as
+ *   own answer is returned: the control keeps its ratio on its own surface, as
  *   before, rather than trading it for a tone that fails everywhere.
  *   Grounds on ONE side of mid-grey — every theme's paper and page — always
  *   clear: the walk ends at black on a light pair and white on a dark one.
  */
-export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [string, ...string[]]): string {
+export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [string, ...string[]], min: number): string {
   const [surface] = surfaces;
   const grounds = surfaces.map((each) => flatten(each, '#FFFFFF'));
   const first = grounds[0] as string;
-  const own = resolveFieldEdge(divider, surface);
+  const own = resolveFieldEdge(divider, surface, min);
   // Where every ground is the first surface's luminance, the first surface is
   // `resolveFieldEdge`'s to judge, rounding included: re-measuring it unrounded
   // moved a 3.000 tone on a page that IS the paper (`#2e2e2e` on `#457f86`).
   // Once another ground counts, every ground is read off the screen, the paper
   // included, so a tone at 2.996 on the paper walks on.
   const others = grounds.filter((ground) => exactLuminance(ground) !== exactLuminance(first));
-  if (others.length === 0 || weakestContrast(own, grounds) >= MIN_UI_CONTRAST) return own;
+  if (others.length === 0 || weakestContrast(own, grounds) >= min) return own;
 
   const seed = flatten(divider, first);
   // Away from the first surface on the SEED's side of it first, so a dark seed
@@ -179,5 +203,5 @@ export function resolveFieldEdgeOnAll(divider: string, surfaces: readonly [strin
   const firstLum = exactLuminance(first);
   const darker = seedLum === firstLum ? getLuminance(first) > 0.5 : seedLum < firstLum;
   const [nearSide, farSide] = darker ? [darken, lighten] : [lighten, darken];
-  return walkToClear(seed, nearSide, grounds) ?? walkToClear(seed, farSide, grounds) ?? own;
+  return walkToClear(seed, nearSide, grounds, min) ?? walkToClear(seed, farSide, grounds, min) ?? own;
 }

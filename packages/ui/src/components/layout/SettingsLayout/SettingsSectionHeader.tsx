@@ -7,6 +7,7 @@ import React from 'react';
 import { SECTION_HEADER } from './SettingsLayout.metrics';
 import { displayAcrossRail, TOUCH_TARGET } from './SettingsLayout.styles';
 import type { SettingsLayoutProps, SettingsRailBreakpoint } from './SettingsLayout.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const { title: TITLE, description: DESCRIPTION } = SECTION_HEADER;
@@ -103,62 +104,65 @@ export function SettingsSectionHeader({
   testIdPrefix: string;
 }): React.JSX.Element {
   return (
-    <Box
-      data-testid={`${testIdPrefix}-section-header`}
-      sx={(theme) => ({
-        ...displayAcrossRail(theme, breakpoint, 'flex', 'none'),
-        alignItems: 'center',
-        gap: SECTION_HEADER.gap,
-        minWidth: 0,
-        // ITS OWN SURFACE, not the panel's.
-        //
-        // The header, the chip strip and the first card were all the same
-        // white, so nothing said where "you are here" ended and the screen
-        // began — the eye had only the type sizes to go on. A tint plus the
-        // rule below turns three stacked runs of text into two blocks.
-        //
-        // `paper` against a `default` panel rather than a hand-picked grey, so
-        // it tracks the host's theme (and its dark mode) instead of being a
-        // light-mode constant that goes wrong the moment the palette does.
-        bgcolor: 'background.paper',
-        px: SECTION_HEADER.padding,
-        pt: SECTION_HEADER.padding,
-        pb: SECTION_HEADER.padding,
-        mb: SECTION_HEADER.marginBottom,
-        borderRadius: SECTION_HEADER.radius,
-        // A rule under the header, because what follows it is the sibling strip
-        // — a row of other sections. Without a line the section's own name and
-        // the chip naming a DIFFERENT section sit in one undifferentiated
-        // block, which reads as one navigation rather than as "you are here"
-        // above "go elsewhere".
-        borderBottom: 1,
-        borderColor: 'divider',
-      })}
-    >
+    <OnPageTheme>
       <Box
-        component={linkComponent}
-        href={href}
-        aria-label={backLabel}
-        data-testid={`${testIdPrefix}-back`}
+        data-testid={`${testIdPrefix}-section-header`}
         sx={(theme) => ({
-          flex: '0 0 auto',
-          display: 'inline-flex',
+          ...displayAcrossRail(theme, breakpoint, 'flex', 'none'),
           alignItems: 'center',
-          justifyContent: 'center',
-          width: rem(theme, TOUCH_TARGET),
-          height: rem(theme, TOUCH_TARGET),
-          border: 1,
-          borderColor: 'divider',
-          borderRadius: SECTION_HEADER.backRadius,
+          gap: SECTION_HEADER.gap,
+          minWidth: 0,
+          // ITS OWN SURFACE, not the panel's.
+          //
+          // The header, the chip strip and the first card were all the same
+          // white, so nothing said where "you are here" ended and the screen
+          // began — the eye had only the type sizes to go on. A tint plus the
+          // rule below turns three stacked runs of text into two blocks.
+          //
+          // `paper` against a `default` panel rather than a hand-picked grey, so
+          // it tracks the host's theme (and its dark mode) instead of being a
+          // light-mode constant that goes wrong the moment the palette does.
+          bgcolor: 'background.paper',
           color: 'text.primary',
-          textDecoration: 'none',
-          '&:hover': { backgroundColor: theme.palette.action.hover },
+          px: SECTION_HEADER.padding,
+          pt: SECTION_HEADER.padding,
+          pb: SECTION_HEADER.padding,
+          mb: SECTION_HEADER.marginBottom,
+          borderRadius: SECTION_HEADER.radius,
+          // A rule under the header, because what follows it is the sibling strip
+          // — a row of other sections. Without a line the section's own name and
+          // the chip naming a DIFFERENT section sit in one undifferentiated
+          // block, which reads as one navigation rather than as "you are here"
+          // above "go elsewhere".
+          borderBottom: 1,
+          borderColor: 'divider',
         })}
       >
-        <ChevronLeftIcon fontSize="small" />
-      </Box>
+        <Box
+          component={linkComponent}
+          href={href}
+          aria-label={backLabel}
+          data-testid={`${testIdPrefix}-back`}
+          sx={(theme) => ({
+            flex: '0 0 auto',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: rem(theme, TOUCH_TARGET),
+            height: rem(theme, TOUCH_TARGET),
+            border: 1,
+            borderColor: 'divider',
+            borderRadius: SECTION_HEADER.backRadius,
+            color: 'text.primary',
+            textDecoration: 'none',
+            '&:hover': { backgroundColor: theme.palette.action.hover },
+          })}
+        >
+          <ChevronLeftIcon fontSize="small" />
+        </Box>
 
-      <HeaderText title={title} description={description} />
-    </Box>
+        <HeaderText title={title} description={description} />
+      </Box>
+    </OnPageTheme>
   );
 }

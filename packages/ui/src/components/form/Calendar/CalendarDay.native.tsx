@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, Text as RNText, View, type ViewStyle } from 'react-native';
 
 import type { DayBand } from './Calendar.band';
-import { bandColor, bandFor, endpointFill, endpointHoverFill } from './Calendar.band';
+import { bandColor, bandFor, endpointPaint } from './Calendar.band';
 import { isSameDay } from './Calendar.dates';
 import { colorFor, dayName, isEndpoint, type DayInk } from './Calendar.look';
 import { DAY_SIZE, TOUCH_TARGET, WEEK_COLUMNS } from './Calendar.metrics';
@@ -17,7 +17,7 @@ import { inText } from '../../typography/Text/in-text.native';
 const inkOf = (theme: UiTheme, ink: DayInk): string => {
   const { palette } = theme;
   const inks: Record<DayInk, string> = {
-    'primary.contrastText': palette.primary.contrastText,
+    'primary.contrastText': endpointPaint(theme).contrastText,
     'text.primary': palette.text.primary,
     'text.secondary': palette.text.secondary,
     'text.disabled': palette.text.disabled,
@@ -43,7 +43,10 @@ const capOf = (column: number): ViewStyle => {
 };
 
 const faceFill = (theme: UiTheme, day: DayRenderArgs, pressed: boolean): string => {
-  if (isEndpoint(day)) return pressed && !day.disabled ? endpointHoverFill(theme) : endpointFill(theme);
+  if (isEndpoint(day)) {
+    const { main, hover } = endpointPaint(theme);
+    return pressed && !day.disabled ? hover : main;
+  }
   return pressed && !day.disabled ? theme.palette.action.hover : 'transparent';
 };
 

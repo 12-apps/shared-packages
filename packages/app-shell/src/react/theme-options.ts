@@ -1,5 +1,5 @@
 import { createTheme } from '@12-apps/ui/mui/styles';
-import type { densityThemeOptions, DensityLevel } from '@12-apps/ui/tokens';
+import type { densityThemeOptions, DensityLevel, UiContrastOptions } from '@12-apps/ui/tokens';
 
 /**
  * The public shape {@link AppThemeOptions} takes, split out of `./theme` for
@@ -121,13 +121,22 @@ export interface AppThemeOptions {
    * looks like — a warm palette whose danger must not be the same red as its
    * primary, a design system that owns its own green.
    *
-   * A semantic stated here is used verbatim: it is never rotated away from the
-   * brand, on the same principle that {@link tokens} are never corrected. The
+   * A semantic stated here is never rotated away from the brand; like
+   * {@link tokens}, only its lightness moves, and only when it misses
+   * {@link contrast} under its ink. The
    * rotation guards the anchors this package supplies, which no host has
    * approved; a hex the host wrote down is a decision, and the factory does not
    * get to move it.
    */
   semantics?: Partial<Record<ThemeMode, SemanticTokens>>;
+  /**
+   * The contrast this theme declares, as `@12-apps/ui`'s `UiThemeOptions.contrast`:
+   * minimum WCAG ratios, defaults 4.5 (`text`), 3 (`large`) and 3 (`nonText`).
+   * Every role is calculated until its ink reads on it at `text` and it stands on
+   * the page at `nonText`; a host that wants a pale brand left as typed states
+   * `{ nonText: 1 }`. A tenant's seed is also held at `text` against the page.
+   */
+  contrast?: UiContrastOptions;
   /**
    * The host's own MUI component overrides, merged into the theme this builds.
    *

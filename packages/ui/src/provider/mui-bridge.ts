@@ -1,5 +1,6 @@
 import type { PaletteColor, Theme, ThemeOptions } from '@mui/material/styles/index.js';
 
+import { themeContrast } from '../tokens/contrast';
 import { cssLengthToPx, cssTrackingToEm, pxToCssRem } from '../tokens/css-units';
 import {
   checkboxRadioDensityOverrides,
@@ -17,6 +18,9 @@ import { densityFontSize, resolveDensityFactor } from '../tokens/density';
 import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
 import { fieldRadius } from '../tokens/field-radius';
+import { hoverFillOverrides } from '../tokens/hover-overrides';
+import { pageAround, surfaceAround } from '../tokens/page-around';
+import { surfaceTheme } from '../tokens/surface-theme';
 import { accentFor } from '../tokens/scales';
 import {
   FONT_WEIGHTS,
@@ -52,6 +56,8 @@ const slot = (color: PaletteColor): UiPaletteColor => ({
   light: color.light,
   dark: color.dark,
   contrastText: color.contrastText,
+  ...(color.hover ? { hover: color.hover } : {}),
+  ...(color.declared ? { declared: color.declared } : {}),
 });
 
 function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
@@ -98,6 +104,9 @@ function headingScaleFrom(steps: Record<HeadingLevel, UiHeadingStep>): HeadingSc
 
 /** The host's MUI theme in the shape the native renderer reads. */
 export function uiThemeFromMui(theme: Theme): UiTheme {
+  const page = pageAround(theme);
+  const around = surfaceAround(theme);
+  if (page && around && !theme.heldOn) return surfaceTheme(uiThemeFromMui(page), around.grounds, around.typedOn, !!theme.grounds, theme.fromPage);
   const { palette } = theme;
   const unit = cssLengthToPx(theme.spacing(1), 8);
   const md = cssLengthToPx(theme.shape.borderRadius, 4);
@@ -148,6 +157,9 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     // A bare MUI theme (never built through `createUiTheme`/`muiThemeOptionsFrom`)
     // carries no `theme.density` — read back as `'normal'`, factor `1`.
     density: theme.density ?? resolveDensityFactor(),
+    contrast: themeContrast(theme),
+    ...(theme.grounds && (page || !theme.pageTheme) ? { grounds: theme.grounds, typedOn: theme.typedOn } : {}),
+    ...(theme.washedOn ? { washedOn: theme.washedOn } : {}),
     typography: {
       fontFamily: theme.typography.fontFamily ?? WEB_FONT_FAMILY,
       monospaceFontFamily: WEB_MONOSPACE_FONT_FAMILY,
@@ -202,9 +214,12 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
       tableCellDensityOverrides(),
       paginationItemDensityOverrides(),
       sliderDensityOverrides(),
+      hoverFillOverrides(),
     ),
     spacing: ui.spacingUnit,
     density: ui.density,
+    contrast: { ...ui.contrast },
+    ...(ui.grounds ? { grounds: ui.grounds, typedOn: ui.typedOn } : {}),
     typography: {
       fontFamily: ui.typography.fontFamily ?? WEB_FONT_FAMILY,
       // MUI multiplies every `pxToRem` size by `fontSize / 14` — the lever a

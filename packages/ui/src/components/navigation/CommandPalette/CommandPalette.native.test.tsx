@@ -15,6 +15,7 @@ import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { PT_BR_COMMAND_PALETTE_COPY } from '../../../pt-BR';
 import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { DIALOG_PAPER_SHADOW } from '../../feedback/Dialog/Dialog.metrics';
 
@@ -292,12 +293,12 @@ describe('CommandPalette on React Native: the list', () => {
     rerender(element({ ...props, open: false }));
     rerender(element(props));
     expect(screen.getByTestId('command-palette-group-recent')).toHaveTextContent(PT_BR_COMMAND_PALETTE_COPY.recent);
-    expect(rows()).toEqual(['home', 'home', 'help']);
+    expect(rows()).toEqual(['home', 'help']);
   });
 
   it('puts the recent commands first, under their own title and over a line', async () => {
     const { rerender } = show({ recentCommands: ['help'] });
-    expect(rows()).toEqual(['help', 'help', 'home', 'orders', 'export']);
+    expect(rows()).toEqual(['help', 'home', 'orders', 'export']);
     expect(within(screen.getByTestId('command-palette-group-recent')).getByTestId('icon-History')).toBeInTheDocument();
     expect(screen.getByRole('separator')).toBe(screen.getByTestId('command-palette-divider'));
     search('ajuda');
@@ -313,6 +314,16 @@ describe('CommandPalette on React Native: the list', () => {
     show({ commands: [command('help', 'Ajuda')], recentCommands: ['help'] });
     expect(screen.getByTestId('command-palette-group-recent')).toBeInTheDocument();
     await isGone(() => screen.queryByRole('separator'));
+  });
+
+  it('draws no heading over no row: neither for unknown recents nor for a group the recents emptied', async () => {
+    const { unmount } = show({ recentCommands: ['gone'] });
+    await isGone(() => screen.queryByTestId('command-palette-group-recent'));
+    unmount();
+    show({ recentCommands: ['help', 'gone', 'lost', 'old'] });
+    await isGone(() => screen.queryByTestId('command-palette-group-geral'));
+    // Unknown ids take nothing from the line between the recents and the rest.
+    expect(screen.getByTestId('command-palette-divider')).toBeInTheDocument();
   });
 
   it('counts what it found, in the words of the host', () => {
@@ -552,7 +563,7 @@ describe('CommandPalette on React Native: the boxes', () => {
 
   it('washes the row under the finger', async () => {
     show();
-    const wash = { backgroundColor: alpha(light.palette.primary.main, 0.08) };
+    const wash = { backgroundColor: alpha(tintOf(light.palette.primary), 0.08) };
     expect(row('home')).not.toHaveStyle(wash);
     fireEvent.mouseDown(row('home'));
     await waitFor(() => expect(row('home')).toHaveStyle(wash));

@@ -207,6 +207,69 @@ createTheme(base, {
   like) are not migrated yet; that is a follow-up under FUT-2585, one component
   family per PR. New code reads `softSignal`.
 
+#### The theme's `contrast` (FUT-8028)
+
+Contrast is a parameter of the theme, like a colour. A host declares it once
+and every brand fill and every ink on one is COMPUTED from it:
+
+```ts
+createUiTheme({ contrast: { text: 7 }, palette: { primary: '#6366F1' } });
+createAppTheme('light', { contrast: { text: 7 } }); // @12-apps/app-shell/react
+createTheme({ contrast: { text: 7 } }); // MUI's own: the Button reads it, the palette stays MUI's
+```
+
+| key | default | what reads it |
+|---|---|---|
+| `text` | `4.5` (WCAG 1.4.3 AA) | the ink on every fill, and a role written as text |
+| `large` | `3` | white or dark ink where the fill is not ours to move: a colour goes under white while white reads at `large` |
+| `nonText` | `3` (WCAG 1.4.11) | a fill, a field's edge or a mark against what lies behind it |
+
+The numbers are minimums. Above 21 counts as 21 and below 1 as 1; a missing value,
+or one that is not a number, takes the default of its key. The defaults live in the
+definition of the default theme and nowhere else: `no-fixed-ratio.test.ts` fails on a
+contrast number written in a component, native included.
+
+- **One calculation, for rest, hover and press.** A pair is painted as typed only
+  where its ink reads on it at `text` AND the fill stands on the page and the paper
+  at `nonText`. Any other takes the nearest shade of the same hue that holds both,
+  with one ink for the three states. In light `#6366F1` is painted
+  `rgb(95, 97, 231)` (4.47:1 before) and `#8B5CF6` is painted `rgb(133, 88, 236)`
+  (4.23:1 before). Where no pair holds both, the text comes first. This is true of
+  every role: yours, the package's semantic ones, and a pair you state with its own
+  `contrastText`, whose ink is the first one tried.
+- **A pale brand on a white page gets darker, and a very dark one on a dark page
+  lighter**: they miss `nonText`. To keep such a fill, declare `nonText: 1`.
+- **`hover`, the fill under `contrastText` when hovered or pressed.** Every role
+  has it. It is the one you state, else `dark`, wherever that holds both numbers
+  and shows a change from `main`; else a computed shade that does. Paint
+  `themeHoverFill(theme, role)` (web) or `role.hover` (native) under
+  `contrastText`, never `dark`: `dark` is for text and borders. MUI's own solids
+  get it from `hoverFillOverrides()`, which `muiThemeOptionsFrom` and
+  `createAppTheme` already add; a plain `createTheme()` adds it to `components`
+  itself.
+- **A see-through seed is painted opaque under an ink.** What shows through a
+  fill changes how its ink reads, and the theme knows only its page and paper. A
+  seed with an alpha (`rgba(21, 101, 192, 0.6)`) stays as typed in the palette,
+  for text, borders and tints. A component that writes on it takes its fill, ink
+  and hover from `solidRole(theme, role)`, which starts from the colour it shows
+  on `background.paper`.
+- **A wash or a tint reads the brand as typed** (`tintOf(role)`), so it does not
+  move with the fill.
+- **Ink belongs to its own fill.** `contrastText` is for that role's `main` and
+  `hover`. On any other ground (glass, a tint, a wash, the page), take the ink
+  from the ground as it is painted, held with `holdContrast`. Natively, wrap
+  what a host puts on a fill in `OnFill`.
+- **What lies on a `gradient` Card is calculated on that Card.** The Card hands
+  its stops down as `theme.grounds`. Button, Chip, Badge, Toggle, Tabs and Text
+  calculate their fill and ink on them; any other component there reads each role
+  as you typed it. A paper inside the Card is the page again: use a `Box`
+  with a surface `bg`. One you paint by hand is not known to the theme,
+  and what lies on it is still calculated on the Card's stops.
+- **In a component**, read `theme.contrast` (`useUiTheme()`) or
+  `themeContrast(theme)` (web, `@12-apps/ui/tokens`), never a literal `4.5`. To
+  hold a colour of your own, use `holdContrast` or `solidRole` from the same
+  entry and pass the theme's value.
+
 #### The `density` theme knob (FUT-2764/2765)
 
 Because every size above is already RELATIVE to the theme, a single theme-level

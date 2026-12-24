@@ -112,7 +112,7 @@ export function progressPalette(theme: UiTheme, color: ColorValue): UiPaletteCol
       light: GREY[300],
       main: GREY[500],
       dark: GREY[700],
-      contrastText: contrastText(GREY[500]),
+      contrastText: contrastText(GREY[500], theme.contrast.large),
     };
   }
   return theme.palette[color];

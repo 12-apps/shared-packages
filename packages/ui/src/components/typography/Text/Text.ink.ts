@@ -22,8 +22,9 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  *
  * `onFill` is the role's `contrastText`: text on a `Box` filled with the
  * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
- * dark where `inverse` would draw it near-white (FUT-7441). The theme solves
- * `contrastText` against the role's `main`, which is what `bg` fills with.
+ * dark where `inverse` would draw it near-white (FUT-7441). The box paints the
+ * role as typed: where that ink misses the theme's number there, the theme's
+ * white or black that reads takes its place (`inkOnFill`).
  *
  * This file imports no MUI and no react-native: each renderer hands it the
  * three colours it reads, so the web and native cannot pick different inks.
@@ -62,10 +63,13 @@ export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): strin
   return source.role === undefined ? source.text.primary : roleInk(source.role, ink, source.mode);
 }
 
+/** A fixed step of a role, the same in both modes. */
+export const isStep = (ink: TextInk): ink is 'light' | 'dark' => ink === 'light' || ink === 'dark';
+
 /** A role's step: `main`, a fixed `light`/`dark` in both modes, the ink on its fill, or `onTint`'s dark by day and light by night. */
 function roleInk(role: InkRole, ink: TextInk, mode: InkSource['mode']): string {
   if (ink === 'main') return role.main;
   if (ink === 'onFill') return role.contrastText;
-  if (ink === 'light' || ink === 'dark') return role[ink];
+  if (isStep(ink)) return role[ink];
   return mode === 'dark' ? role.light : role.dark;
 }

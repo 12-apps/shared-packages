@@ -5,7 +5,7 @@ import { filterToggleName } from './FilterTrigger.base';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import { Button } from '../../form/Button/Button.native';
 import { buttonPalette, quietInk } from '../../form/Button/Button.metrics';
 import { Text } from '../../typography/Text/Text.native';
@@ -33,7 +33,7 @@ export function FilterTrigger({
   closeFiltersLabel,
   'data-testid': testId = 'toggle-filters-btn',
 }: FilterTriggerProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const active = activeCount > 0 || hasActiveFilters;
   const color = active ? 'primary' : 'neutral';
   // The funnel takes the label's own ink, as `currentColor` gives it on the web.

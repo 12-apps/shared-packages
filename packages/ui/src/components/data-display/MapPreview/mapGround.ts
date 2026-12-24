@@ -1,6 +1,9 @@
 import type { MapType } from './MapPreview.types';
 import type { MAP_SURFACE } from '../../../tokens/ink.core';
+import { blend } from '../../../tokens/color';
+import type { GroundedTheme } from '../../../tokens/hold-contrast';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
+import { surfaceAround } from '../../../tokens/page-around';
 
 /**
  * THE GROUND THE MAP STANDS ON, FOR BOTH RENDERERS (FUT-7843).
@@ -32,6 +35,22 @@ export const surfaceGround = (mapType: MapType, theme: GroundTheme, ink: GroundI
     return ground(tones.inverseSurface, tones.raised);
   }
   return ground(tones.surface, tones.faint);
+};
+
+/**
+ * {@link surfaceGround}, on the stops of a surface around. Terrain is see-through: where those stops moved it lies
+ * on the paper, so the marks on the map keep what they are drawn on (FUT-8028).
+ */
+export const laidGround = (
+  mapType: MapType,
+  theme: GroundTheme & GroundedTheme & { palette: { background: { paper: string } } },
+  ink: GroundInk,
+): Ground => {
+  const [from, to] = surfaceGround(mapType, theme, ink);
+  const { grounds = [], typedOn = [] } = surfaceAround(theme) ?? {};
+  if (mapType !== 'terrain' || grounds.every((stop, at) => stop === typedOn[at])) return [from, to];
+  const { paper } = theme.palette.background;
+  return ground(blend(paper, from.color, from.opacity), blend(paper, to.color, to.opacity));
 };
 
 export const tileGround = (mapType: MapType, theme: GroundTheme, ink: GroundInk): Ground => {

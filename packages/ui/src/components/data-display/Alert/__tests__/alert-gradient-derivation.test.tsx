@@ -14,8 +14,6 @@ import { Alert } from '../Alert';
 import {
   clearGradientCache,
   gradientDerivationCount,
-  GRADIENT_POINTER_CONTRAST,
-  GRADIENT_TARGET_CONTRAST,
   gradientBasisOf,
   gradientLook,
   gradientWorstContrast,
@@ -51,9 +49,9 @@ describe.each(['light', 'dark'] as const)('Given the %s-mode default palette', (
   it.each(['info', 'success', 'warning', 'danger'] as const)('derives a %s sweep that holds at rest, hover and press', (severity) => {
     const look = gradientLook(theme, getColorFromTheme(theme, severity));
     for (const end of [look.from, look.to]) {
-      expect(gradientWorstContrast(end, basis, 'rest')).toBeGreaterThanOrEqual(GRADIENT_TARGET_CONTRAST);
-      expect(gradientWorstContrast(end, basis, 'hover')).toBeGreaterThanOrEqual(GRADIENT_POINTER_CONTRAST);
-      expect(gradientWorstContrast(end, basis, 'press')).toBeGreaterThanOrEqual(GRADIENT_POINTER_CONTRAST);
+      expect(gradientWorstContrast(end, basis, 'rest')).toBeGreaterThanOrEqual(basis.min);
+      expect(gradientWorstContrast(end, basis, 'hover')).toBeGreaterThanOrEqual(basis.min);
+      expect(gradientWorstContrast(end, basis, 'press')).toBeGreaterThanOrEqual(basis.min);
     }
   });
 
@@ -94,8 +92,8 @@ describe('Given a stop and an ink', () => {
   it('moves a failing stop until it holds in every state, and no further than the next 1%', () => {
     const basis = basisOf('light');
     const out = stepStopForInk('#03a9f4', basis);
-    expect(gradientWorstContrast(out, basis, 'press')).toBeGreaterThanOrEqual(GRADIENT_POINTER_CONTRAST);
-    expect(gradientWorstContrast('#03a9f4', basis, 'rest')).toBeLessThan(GRADIENT_TARGET_CONTRAST + 2);
+    expect(gradientWorstContrast(out, basis, 'press')).toBeGreaterThanOrEqual(basis.min);
+    expect(gradientWorstContrast('#03a9f4', basis, 'rest')).toBeLessThan(basis.min + 2);
   });
 
   it.each(['#01579b', '#1b5e20', '#c62828', '#e65100'])('stops at the FIRST passing 1% mix of %s: one step less fails', (stop) => {

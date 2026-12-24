@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { blend, decomposeColor, getContrastRatio, recomposeColor } from '../../../../tokens/color';
+import { resolveContrast } from '../../../../tokens/contrast.core';
 import { CELEBRATION_GRADIENTS } from '../../../../tokens/ink.core';
 import { DARK_TEXT_PRIMARY } from '../../../../tokens/ink-over';
 import { finishInk } from '../TutorialOverlay.base';
@@ -13,7 +14,7 @@ const seen = (ink: string, fill: string): number => {
 
 describe('finishInk', () => {
   it('writes "Finalizar" in the dark ink over the mint, at AA (4.5:1) over both stops', () => {
-    const ink = finishInk(CELEBRATION_GRADIENTS.mint);
+    const ink = finishInk(CELEBRATION_GRADIENTS.mint, resolveContrast().text);
     expect(ink).toBe(DARK_TEXT_PRIMARY);
     const ratios = CELEBRATION_GRADIENTS.mint.map((stop) => seen(ink, stop));
     for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(4.5);
@@ -23,6 +24,6 @@ describe('finishInk', () => {
   });
 
   it('keeps white over a host’s dark celebration fill', () => {
-    expect(finishInk(['#1b5e20', '#0d47a1'])).toBe('#fff');
+    expect(finishInk(['#1b5e20', '#0d47a1'], resolveContrast().text)).toBe('#fff');
   });
 });

@@ -167,13 +167,15 @@ const effectStyles = (
   };
 };
 
+const colorOf = (theme: Theme, { $customColor }: IconStyleFlags): string => $customColor || theme.palette.primary.main;
+
 export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   const {
     $size, $fontSize, $animationVariant, $duration, $delay, $loop,
-    $glow, $glowColor, $customColor, $shadow, $ripple, $neon,
+    $glow, $glowColor, $shadow, $ripple, $neon,
   } = flags;
 
-  const color = $customColor || theme.palette.primary.main;
+  const color = colorOf(theme, flags);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
 

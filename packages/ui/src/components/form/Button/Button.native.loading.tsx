@@ -7,6 +7,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { childTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useOptionSlot } from '../../layout/ChoiceRow/option-slot.native';
+import { textOnFill } from '../../typography/Text/Text.on-fill.native';
 
 /**
  * The native Button's loading state (FUT-3646): the label and icon stay laid
@@ -69,17 +70,21 @@ function Label({
   loading,
   label,
   testID,
+  onFill,
   wrap,
   children,
 }: {
   loading: boolean | undefined;
   label: TextStyle;
+  /** The label sits on a brand fill, so a `Text` among the children writes in the label's ink. */
+  onFill: boolean;
   testID: string | undefined;
   /** A stacked option of a `ChoiceRow`, or a caller's `wrapLabel`: the label may take more lines. Elsewhere it is one line. */
   wrap?: boolean;
   children: React.ReactNode;
 }): React.ReactNode {
-  const text = wrap ? renderTextChildren(children, { ...label, ...styles.wrapping }) : renderTextChildren(children, label, 1);
+  const nested = onFill ? textOnFill(label.color as string) : undefined;
+  const text = renderTextChildren(children, wrap ? { ...label, ...styles.wrapping } : label, wrap ? undefined : 1, undefined, nested);
   return loading ? (
     <View style={wrap ? [styles.hidden, styles.wrapping] : styles.hidden} testID={testID}>
       {text}
@@ -100,6 +105,7 @@ export function ButtonContent({
   iconPosition,
   loading,
   label,
+  onFill,
   testID,
   wrap,
   children,
@@ -108,6 +114,7 @@ export function ButtonContent({
   iconPosition: 'left' | 'right' | undefined;
   loading: boolean | undefined;
   label: TextStyle;
+  onFill: boolean;
   testID?: string;
   /** The caller's `wrapLabel`: the label breaks into lines inside the button. */
   wrap?: boolean;
@@ -123,7 +130,7 @@ export function ButtonContent({
   return (
     <>
       {iconPosition === 'left' ? iconNode : null}
-      <Label loading={loading} label={label} testID={idFor('busy-label')} wrap={Boolean(wrap) || slot?.wrap}>
+      <Label loading={loading} label={label} onFill={onFill} testID={idFor('busy-label')} wrap={Boolean(wrap) || slot?.wrap}>
         {children}
       </Label>
       {iconPosition === 'right' ? iconNode : null}

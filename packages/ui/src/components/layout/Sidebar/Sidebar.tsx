@@ -12,6 +12,7 @@ import type {
 } from './Sidebar.types';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 /**
  * A width prop as CSS. `sx` reads a number of 1 or less as a fraction of the
@@ -86,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ...getVariantStyles(),
       }}
     >
-      {children}
+      <OnPageTheme paper={variant === 'fixed' || variant === 'glass'}>{children}</OnPageTheme>
     </Box>
   );
 };

@@ -1,20 +1,21 @@
 import Box from '@mui/material/Box/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
-import { styled } from '@mui/material/styles/index.js';
+import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, pendingFill, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorSizeFor, paintsOwnGround, pendingFill, rimShade, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
 import type {
   StepConnectorProps,
   StepContentProps,
   StepIndicatorProps,
   WorkflowStepProps,
 } from './WorkflowStep.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 
-// `outlined` shows the surface through a coloured rim; the other three fill it and
-// differ only in what border they keep.
+// `outlined` lays the page's paper inside a coloured rim, and writes on it in the page's ink;
+// the other three fill it and differ only in what border they keep.
 const indicatorVariantStyles = (
   theme: Theme,
   variant: WorkflowStepProps['variant'],
@@ -24,6 +25,7 @@ const indicatorVariantStyles = (
     return {
       border: `${rem(theme, 2)} solid ${borderColor}`,
       backgroundColor: theme.palette.background.paper,
+      color: theme.palette.text.primary,
     };
   }
 
@@ -56,7 +58,7 @@ const StepItem = styled(Box, {
 }));
 
 const StepIndicator = styled(Box, {
-  shouldForwardProp: (prop) => !['size', 'variant', 'color', 'isActive', 'isCompleted', 'isError', 'interactive', 'animated', 'disabled'].includes(prop as string),
+  shouldForwardProp: (prop) => !['size', 'variant', 'color', 'isActive', 'isCompleted', 'isError', 'interactive', 'animated', 'disabled', 'ring', 'rim', 'around'].includes(prop as string),
 })<{
   size: WorkflowStepProps['size'];
   variant: WorkflowStepProps['variant'];
@@ -67,7 +69,13 @@ const StepIndicator = styled(Box, {
   interactive: boolean;
   animated: boolean;
   disabled: boolean;
-}>(({ theme, size, variant, color, isActive, isCompleted, isError, interactive, animated, disabled }) => {
+  /** The focus ring, drawn outside the circle and so in the colours of what holds it. */
+  ring: string;
+  /** A coloured rim on the circle's own paper, where it is not the page's shade. */
+  rim?: string;
+  /** The theme of what holds the circle, where its fill is seen. */
+  around: Theme;
+}>(({ theme, size, variant, color, isActive, isCompleted, isError, interactive, animated, disabled, ring, rim, around }) => {
   const indicatorSize = indicatorSizeFor(size);
   const palette = stepPalette(theme, color);
   const { backgroundColor, borderColor, textColor } = stepColors(theme, palette, {
@@ -75,7 +83,7 @@ const StepIndicator = styled(Box, {
     isCompleted,
     isError,
     variant,
-  });
+  }, around);
 
   return {
     width: rem(theme, indicatorSize),
@@ -94,7 +102,7 @@ const StepIndicator = styled(Box, {
       : 'none',
     flexShrink: 0,
 
-    ...indicatorVariantStyles(theme, variant, { backgroundColor, borderColor, textColor }),
+    ...indicatorVariantStyles(theme, variant, { backgroundColor, borderColor: rim ?? borderColor, textColor }),
 
     // Interactive states
     ...(interactive && !disabled && {
@@ -103,7 +111,7 @@ const StepIndicator = styled(Box, {
         boxShadow: theme.shadows[2],
       },
       '&:focus-visible': {
-        outline: `${rem(theme, 2)} solid ${palette.main}`,
+        outline: `${rem(theme, 2)} solid ${ring}`,
         outlineOffset: rem(theme, 2),
       },
     }),
@@ -206,6 +214,16 @@ const StepConnector = styled(Box, {
   };
 });
 
+type IndicatorContent = Pick<StepIndicatorProps, 'step' | 'index' | 'isCompleted' | 'isError' | 'showNumbers' | 'showIcons' | 'completedIcon' | 'errorIcon'>;
+
+/** What the circle holds: the state's icon, else the step's, else its number. */
+const indicatorContent = ({ step, index, isCompleted, isError, showNumbers, showIcons, completedIcon, errorIcon }: IndicatorContent): React.ReactNode => {
+  if (isError && errorIcon) return errorIcon;
+  if (isCompleted && completedIcon) return completedIcon;
+  if (showIcons && step.icon) return step.icon;
+  return showNumbers ? index + 1 : null;
+};
+
 /**
  * Individual step indicator component
  */
@@ -230,6 +248,9 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
   'data-testid': dataTestId,
 }, ref) => {
   const isDisabled = Boolean(disabled || step.disabled);
+  const around = useTheme();
+  const ring = stepPalette(around, color).main;
+  const state = { isActive, isCompleted, isError, variant };
 
   const handleClick = useCallback(() => {
     if (interactive && !isDisabled && onClick) {
@@ -246,45 +267,34 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
     }
   }, [interactive, isDisabled, onClick, index, step]);
 
-  const renderIndicatorContent = () => {
-    if (isError && errorIcon) {
-      return errorIcon;
-    }
-    if (isCompleted && completedIcon) {
-      return completedIcon;
-    }
-    if (showIcons && step.icon) {
-      return step.icon;
-    }
-    if (showNumbers) {
-      return index + 1;
-    }
-    return null;
-  };
-
   return (
-    <StepIndicator
-      ref={ref}
-      size={size}
-      variant={variant}
-      color={color}
-      isActive={isActive}
-      isCompleted={isCompleted}
-      isError={isError}
-      interactive={interactive}
-      animated={animated}
-      disabled={isDisabled}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      role={interactive ? 'button' : undefined}
-      tabIndex={!interactive ? undefined : isDisabled ? -1 : 0}
-      aria-label={workflowLabels(labels).step(index + 1, step.title)}
-      aria-current={isActive ? 'step' : undefined}
-      aria-disabled={interactive && isDisabled ? true : undefined}
-      data-testid={dataTestId}
-    >
-      {renderIndicatorContent()}
-    </StepIndicator>
+    <OnPageTheme paper={paintsOwnGround(state)}>
+      <StepIndicator
+        ref={ref}
+        ring={ring}
+        rim={rimShade(around, color, state)}
+        around={around}
+        size={size}
+        variant={variant}
+        color={color}
+        isActive={isActive}
+        isCompleted={isCompleted}
+        isError={isError}
+        interactive={interactive}
+        animated={animated}
+        disabled={isDisabled}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        role={interactive ? 'button' : undefined}
+        tabIndex={!interactive ? undefined : isDisabled ? -1 : 0}
+        aria-label={workflowLabels(labels).step(index + 1, step.title)}
+        aria-current={isActive ? 'step' : undefined}
+        aria-disabled={interactive && isDisabled ? true : undefined}
+        data-testid={dataTestId}
+      >
+        {indicatorContent({ step, index, isCompleted, isError, showNumbers, showIcons, completedIcon, errorIcon })}
+      </StepIndicator>
+    </OnPageTheme>
   );
 });
 

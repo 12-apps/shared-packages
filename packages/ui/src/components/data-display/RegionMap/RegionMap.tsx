@@ -7,6 +7,7 @@ import type { RegionMapProps } from './RegionMap.types';
 import { RegionMapDrawing } from './RegionMapDrawing';
 import { RegionMapLegend } from './RegionMapLegend';
 import { RegionMapList } from './RegionMapList';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme';
 
 /** One empty list, so the default does not change identity per render. */
 const NO_IDS: readonly string[] = [];
@@ -56,6 +57,7 @@ export function RegionMap({
   dataTestId = 'region-map',
 }: RegionMapProps): React.JSX.Element | null {
   const theme = useTheme();
+  const page = usePageTheme();
   const model = useRegionMap({ regions, center, circles, reach, viewport, onToggle });
   const { view } = model;
   if (view === null && regions.length === 0) return null;
@@ -63,19 +65,21 @@ export function RegionMap({
     <Box className={className} data-testid={dataTestId}>
       {view && (
         <>
-          <RegionMapDrawing
-            model={{ ...model, view }}
-            overlay={overlay}
-            labelMode={labelMode}
-            showCenter={center !== null}
-            moving={center === null ? undefined : { center, pin, ghost, dots, copy }}
-            highlightedIds={highlightedIds}
-            maxHeight={maxHeight}
-            label={copy.mapLabel}
-            tappable={onToggle !== undefined}
-            testId={dataTestId}
-            theme={theme}
-          />
+          <OnPageTheme>
+            <RegionMapDrawing
+              model={{ ...model, view }}
+              overlay={overlay}
+              labelMode={labelMode}
+              showCenter={center !== null}
+              moving={center === null ? undefined : { center, pin, ghost, dots, copy }}
+              highlightedIds={highlightedIds}
+              maxHeight={maxHeight}
+              label={copy.mapLabel}
+              tappable={onToggle !== undefined}
+              testId={dataTestId}
+              theme={page}
+            />
+          </OnPageTheme>
           <RegionMapLegend
             copy={copy}
             outermostMetres={model.outermostMetres}

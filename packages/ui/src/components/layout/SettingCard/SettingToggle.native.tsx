@@ -10,6 +10,7 @@ import { SettingSwitchBlock } from './SettingSwitch.native';
 import { useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -23,7 +24,8 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
  */
 export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function SettingToggle(props, ref) {
   const { checked, onChange, copy, formatError, disabled = false, variant = 'card', style } = props;
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const page = usePageTheme();
   const group = useSettingGroup();
   const titleId = `${React.useId()}-title`;
   const state = useAsyncSwitch({ checked, onChange, formatError, fallback: copy.saveFailed });
@@ -33,14 +35,16 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   const place = useGridPlace(ref, { style, fill: variant === 'card' });
 
   return (
-    <Pressable
-      ref={place.ref}
-      {...target.props}
-      testID={testId}
-      style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), target.look, place.look]}
-    >
-      <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
-    </Pressable>
+    <OnPageTheme paper={variant === 'card'}>
+      <Pressable
+        ref={place.ref}
+        {...target.props}
+        testID={testId}
+        style={[variant === 'card' ? surfaceLook(page) : flatLook(around), target.look, place.look]}
+      >
+        <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
+      </Pressable>
+    </OnPageTheme>
   );
 });
 

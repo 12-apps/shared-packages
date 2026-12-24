@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
-import { buttonProgressColors } from './Button.progress.colors';
+import { buttonProgressColors, labelContrast } from './Button.progress.colors';
 import type { ButtonProgress, ButtonProps } from './Button.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -28,6 +28,22 @@ const fill = (): HTMLElement => screen.getByTestId('publish-progress-fill');
 afterEach(() => vi.restoreAllMocks());
 
 describe('Button progress (native)', () => {
+  it('paints a track and a fill that hold the contrast the theme declares (FUT-8028)', () => {
+    const strict = createUiTheme({ contrast: { text: 7 } });
+    const { main, contrastText } = strict.palette.info;
+    const bar = buttonProgressColors(main, contrastText, 7);
+    expect(Math.min(labelContrast(contrastText, bar.track), labelContrast(contrastText, bar.fill))).toBeGreaterThanOrEqual(7);
+    render(
+      <UiProvider theme={strict}>
+        <Button dataTestId="publish" color="info" progress={SENDING}>
+          Publicar
+        </Button>
+      </UiProvider>,
+    );
+    expect(button()).toHaveStyle({ backgroundColor: bar.track });
+    expect(fill()).toHaveStyle({ backgroundColor: bar.fill });
+  });
+
   it('says busy and disabled, and its label replaces the children', () => {
     render(view({ progress: SENDING }));
     expect(screen.getByRole('button', { name: SENDING.label })).toBe(button());
@@ -60,7 +76,7 @@ describe('Button progress (native)', () => {
   it('paints the track and the fill of the web, in the palette of the button', () => {
     render(view({ progress: SENDING, color: 'success', variant: 'outline' }));
     const { main, contrastText } = theme.palette.success;
-    const { track, fill: done } = buttonProgressColors(main, contrastText);
+    const { track, fill: done } = buttonProgressColors(main, contrastText, theme.contrast.text);
     expect(button()).toHaveStyle({ backgroundColor: track });
     expect(fill()).toHaveStyle({ backgroundColor: done });
     expect(screen.getByText(SENDING.label)).toHaveStyle({ color: contrastText });

@@ -1,6 +1,6 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { TOUCH, type PressState, accent, focusOutline, px, reachPast, ring, tightLine, type } from './CategorySelect.look.native';
+import { TOUCH, type PressState, accent, accentInk, focusOutline, px, reachPast, ring, tightLine, type, wash } from './CategorySelect.look.native';
 import { ACCENT_ALPHA, TRIGGER, TRIGGER_CHEVRON, TRIGGER_CLEAR, TRIGGER_COUNT } from './CategorySelect.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -25,13 +25,13 @@ export const triggerBoxStyle = ({ fullWidth, disabled }: TriggerState): ViewStyl
 });
 
 export const triggerInk = (theme: UiTheme, selected: boolean): string =>
-  selected ? theme.palette.primary.dark : theme.palette.text.primary;
+  selected ? accentInk(theme, [[ACCENT_ALPHA.soft]]) : theme.palette.text.primary;
 
 function triggerEdge(theme: UiTheme, { selected, open, focused, pressed }: TriggerState): string {
   const { primary, text, divider, background } = theme.palette;
   if (focused) return primary.main;
   if (open || selected) return accent(theme, ACCENT_ALPHA.edge);
-  return pressed ? text.disabled : resolveFieldEdge(divider, background.paper);
+  return pressed ? text.disabled : resolveFieldEdge(divider, background.paper, theme.contrast.nonText);
 }
 
 function triggerRing(theme: UiTheme, { open, focused }: TriggerState): ViewStyle {
@@ -50,7 +50,7 @@ export const triggerStyle = (theme: UiTheme, state: TriggerState): ViewStyle => 
   borderStyle: 'solid',
   borderColor: triggerEdge(theme, state),
   borderRadius: theme.radius.field,
-  backgroundColor: state.selected ? accent(theme, ACCENT_ALPHA.soft) : theme.palette.background.paper,
+  backgroundColor: state.selected ? wash(theme, ACCENT_ALPHA.soft) : theme.palette.background.paper,
   outlineStyle: 'solid',
   outlineWidth: 0,
   ...triggerRing(theme, state),

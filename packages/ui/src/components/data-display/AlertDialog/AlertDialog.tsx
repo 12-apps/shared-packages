@@ -12,6 +12,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { tintOf } from '../../../tokens/declared-role';
 import { neutralTones } from '../../../tokens/ink';
 import { useStyleAboveHeldSheets } from '../Sheet/use-style-above-held-sheets';
 
@@ -90,8 +91,8 @@ const StyledDialog = styled(Dialog, {
     // read. Same tint, opaque base.
     ...(customVariant === 'destructive' && {
       backgroundColor: theme.palette.background.paper,
-      backgroundImage: `linear-gradient(${alpha(theme.palette.error.main, ALERT_DIALOG_PAPER.destructiveTintAlpha)}, ${alpha(
-        theme.palette.error.main,
+      backgroundImage: `linear-gradient(${alpha(tintOf(theme.palette.error), ALERT_DIALOG_PAPER.destructiveTintAlpha)}, ${alpha(
+        tintOf(theme.palette.error),
         ALERT_DIALOG_PAPER.destructiveTintAlpha,
       )})`,
       border: hairline(theme.palette.error.main),

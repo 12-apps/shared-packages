@@ -10,6 +10,8 @@
  * is: a rule that needs that role takes the colour itself.
  */
 
+import type { UiContrastOptions } from './contrast.core';
+
 /** One role's four colours. */
 export interface RendererPaletteColor {
   main: string;
@@ -48,4 +50,6 @@ export interface RendererPalette {
 /** Any theme of the package: MUI's `Theme` on the web, `UiTheme` on a device. */
 export interface RendererTheme {
   palette: RendererPalette;
+  /** The ratios it declares; `resolveContrast` fills in what it leaves out. */
+  contrast?: UiContrastOptions;
 }

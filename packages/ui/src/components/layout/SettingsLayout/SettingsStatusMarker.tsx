@@ -20,11 +20,13 @@ import {
 } from './SettingsLayout.metrics';
 import { SR_ONLY_SX, STATUS_COLOR } from './SettingsLayout.styles';
 import { blend } from '../../../tokens/color';
+import { themeContrast } from '../../../tokens/contrast';
+import { tintOf } from '../../../tokens/declared-role';
+import { pageAround } from '../../../tokens/page-around';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
 export { visibleStatusWord } from './SettingsLayout.base';
-export { STATUS_WORD_MIN_CONTRAST } from './SettingsLayout.metrics';
 
 export type SettingsStatusMarkerProps = SettingsStatusMarkerBaseProps;
 
@@ -60,15 +62,18 @@ function markShape(status: Exclude<SettingsNavStatus, 'locked'>): Record<string,
 /**
  * The surfaces the word can sit on: the panel, the attention chip's soft
  * warning fill, and the selected row's primary wash, each as one opaque colour.
+ * In a gradient Card the panel is the Card, and the chip is on the page's theme.
  */
 export function statusWordSurfaces(theme: Theme): string[] {
   const paper = theme.palette.background.paper;
-  return [paper, softSignal(theme, 'warning'), blend(paper, theme.palette.primary.main, SELECTED_ROW_OPACITY)];
+  const wash = tintOf(theme.palette.primary);
+  if (pageAround(theme) && theme.grounds) return theme.grounds.flatMap((ground) => [ground, blend(ground, wash, SELECTED_ROW_OPACITY)]);
+  return [paper, softSignal(theme, 'warning'), blend(paper, wash, SELECTED_ROW_OPACITY)];
 }
 
 /** The word's ink on this theme: {@link readableStatusInk} over the surfaces above. */
 export function statusWordColor(theme: Theme): string {
-  return readableStatusInk(theme.palette, () => statusWordSurfaces(theme));
+  return readableStatusInk(theme.palette, () => statusWordSurfaces(theme), themeContrast(theme).text);
 }
 
 /**

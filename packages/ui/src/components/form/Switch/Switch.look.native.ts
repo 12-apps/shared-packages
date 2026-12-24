@@ -1,6 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { SwitchBaseProps } from './Switch.base';
+import { checkedStops } from './Switch.checked';
 import {
   DISABLED,
   IOS_THUMB_SHADOW,
@@ -24,7 +25,8 @@ import {
   type SwitchLook,
 } from './Switch.metrics';
 import { alpha } from '../../../tokens/color';
-import { inkOver } from '../../../tokens/theme';
+import type { DeclaredRole } from '../../../tokens/declared-role';
+import type { HeldStops } from '../../../tokens/pair';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -40,6 +42,8 @@ export interface SwitchPalette {
   dark: string;
   light: string;
   contrastText: string;
+  /** The role as the host typed it, where its colours were calculated. */
+  declared?: DeclaredRole;
 }
 
 export interface SwitchState {
@@ -63,6 +67,7 @@ export function switchPalette(theme: UiTheme, color: ColorValue): SwitchPalette 
     dark: palette.dark,
     light: palette.light,
     contrastText: palette.contrastText || NEUTRAL_CONTRAST,
+    declared: palette.declared,
   };
 }
 
@@ -88,7 +93,7 @@ export function trackStyle(
     ...StyleSheetAbsoluteFill,
     borderRadius: TRACK_RADIUS[look](geometry.height),
     backgroundColor: state.checked
-      ? palette.main
+      ? checkedPaint(theme, paint, palette).fills[0]
       : trackColor({ black: SWITCH_BLACK, disabled: theme.palette.action.disabled }, look),
     opacity: disabledTrackOpacity(state),
   };
@@ -102,7 +107,7 @@ export function trackStyle(
     };
   }
   if (paint.gradient) {
-    return { ...base, backgroundColor: gradientFirstStop(palette, state.checked) };
+    return { ...base, backgroundColor: state.checked ? base.backgroundColor : alpha(palette.light || palette.main, SWITCH_GRADIENT.resting.lightAlpha) };
   }
   if (paint.glow && state.checked) {
     return {
@@ -114,16 +119,16 @@ export function trackStyle(
 }
 
 /**
- * The ink on the CHECKED track — the thumb, and the `on` wording (FUT-1924).
+ * The CHECKED track's fill and the ink on it — the thumb, and the `on` wording (FUT-1924).
  *
  * Both halves of the component had a stated `#fff` here, and the checked track
  * is the one surface a tenant chooses: a pale brand got a white knob on a pale
  * bar, which reads as OFF while it is on.
  *
  * **The fills are THIS renderer's, not the web's, and they differ.** The web
- * paints a real three-stop gradient and hands `checkedInk` all three
+ * paints a real three-stop gradient and hands its own `checkedPaint` all three
  * (`Switch.styles.ts`); React Native has no gradient without a dependency, so
- * `trackStyle` shows `gradientFirstStop` — `palette.light`, FLAT — and
+ * `trackStyle` shows the first stop — `palette.light`, FLAT — and
  * `NATIVE-NOTES.md` records that as a known divergence. Passing the web's set
  * here would judge the ink against two fills native never draws, and the two
  * renderers then disagree on the same palette: measured on `#00897b`, the web
@@ -132,16 +137,8 @@ export function trackStyle(
  *
  * So the gradient case is ONE fill, which is the one it paints.
  */
-export function checkedInk(paint: SwitchPaint, palette: SwitchPalette): string {
-  const fills = [paint.gradient ? palette.light || palette.main : palette.main];
-
-  return inkOver(fills, palette.contrastText || NEUTRAL_CONTRAST);
-}
-
-/** The web's two gradients, at the stop a flat fill can show. */
-function gradientFirstStop(palette: SwitchPalette, checked: boolean): string {
-  if (checked) return palette.light || palette.main;
-  return alpha(palette.light || palette.main, SWITCH_GRADIENT.resting.lightAlpha);
+export function checkedPaint(theme: UiTheme, paint: SwitchPaint, palette: SwitchPalette): HeldStops {
+  return checkedStops(theme, { ...palette, contrastText: palette.contrastText || NEUTRAL_CONTRAST }, paint.gradient ? [palette.light || palette.main] : undefined);
 }
 
 const disabledTrackOpacity = (state: SwitchState): number => {
@@ -160,13 +157,13 @@ function thumbFill(
   theme: UiTheme,
 ): string {
   if (state.disabled) return theme.palette.grey[DISABLED.thumbGrey] ?? RESTING_THUMB;
-  return state.checked ? checkedInk(paint, palette) : RESTING_THUMB;
+  return state.checked ? checkedPaint(theme, paint, palette).ink : RESTING_THUMB;
 }
 
 /**
  * The knob: round for iOS and the default, squarer for Android and Material.
  * White while resting, the checked track's own ink once on — see
- * {@link RESTING_THUMB} and {@link checkedInk}.
+ * {@link RESTING_THUMB} and {@link checkedPaint}.
  */
 export function thumbStyle(
   theme: UiTheme,

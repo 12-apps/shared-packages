@@ -7,6 +7,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { sheen, softNeutral } from '../../../tokens/ink';
+import { tintOf } from '../../../tokens/declared-role';
 
 import type { AlertVariant } from './Alert.base';
 import { gradientLook } from './Alert.gradient';
@@ -254,16 +255,16 @@ export const alertLayoutStyles = (
  * The ratios live in `Alert.metrics.ts` (`SEMANTIC_SURFACE`), where the
  * native renderer reads the same three through the same colour arithmetic.
  */
-const semanticSurface = (theme: Theme, colorPalette: AlertPalette): CSSObject => {
+const semanticSurface = (theme: Theme, colorPalette: AlertPalette, edge: string): CSSObject => {
   const dark = theme.palette.mode === 'dark';
   return {
     backgroundColor: dark
-      ? darken(colorPalette.main, SEMANTIC_SURFACE.tint.dark)
-      : lighten(colorPalette.main, SEMANTIC_SURFACE.tint.light),
+      ? darken(tintOf(colorPalette), SEMANTIC_SURFACE.tint.dark)
+      : lighten(tintOf(colorPalette), SEMANTIC_SURFACE.tint.light),
     color: dark
       ? lighten(colorPalette.main, SEMANTIC_SURFACE.ink)
       : darken(colorPalette.main, SEMANTIC_SURFACE.ink),
-    border: `1px solid ${alpha(colorPalette.main, SEMANTIC_SURFACE.borderAlpha)}`,
+    border: `1px solid ${alpha(edge, SEMANTIC_SURFACE.borderAlpha)}`,
     '.MuiAlert-icon': {
       color: colorPalette.main,
     },
@@ -308,10 +309,11 @@ export const alertVariantStyles = (
   theme: Theme,
   customVariant: string | undefined,
   colorPalette: AlertPalette,
+  edge = colorPalette.main,
 ): CSSObject => ({
   ...(customVariant !== undefined &&
     SEMANTIC_VARIANTS.has(customVariant as AlertVariant) &&
-    semanticSurface(theme, colorPalette)),
+    semanticSurface(theme, colorPalette, edge)),
 
   ...(customVariant === 'glass' && {
     // 85%, not 10%. This is the variant that is MEANT to be see-through, and it

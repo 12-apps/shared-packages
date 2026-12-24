@@ -3,10 +3,11 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
+import { paintFor } from './Button.native';
 import { BUTTON_SIZES } from './Button.metrics';
-import { fillUnderInk } from './Button.hover';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { solidRole } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 
@@ -16,7 +17,7 @@ const theme = createUiTheme();
 const labelOf = (testId: string): HTMLElement =>
   screen.getByTestId(testId).querySelector('div, span') as HTMLElement;
 
-const held = (main: string): string => fillUnderInk(main, '#fff', { white: '#fff', black: '#000' });
+const held = (role: 'primary'): string => solidRole(theme, theme.palette[role]).main;
 
 describe('Button (native)', () => {
   it('renders a button role with its label under the default test id', () => {
@@ -166,11 +167,12 @@ describe('Button (native)', () => {
       </>,
     );
     // FUT-4894: white on #6366F1 is 4.47:1, so the rest fill is main stepped under its label to AA.
-    expect(screen.getByTestId('solid')).toHaveStyle({ backgroundColor: held('#6366F1') });
+    expect(screen.getByTestId('solid')).toHaveStyle({ backgroundColor: held('primary') });
     expect(labelOf('solid')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
+    // FUT-8028: the theme's own `main` is now that held fill, so the border follows it.
     // react-native-web writes the longhands.
-    expect(screen.getByTestId('outline')).toHaveStyle({ borderTopColor: 'rgb(99, 102, 241)', borderTopWidth: '1px' });
-    // quietInk: darken(main, 0.3) -> rgb(69, 71, 168)
+    expect(screen.getByTestId('outline')).toHaveStyle({ borderTopColor: held('primary'), borderTopWidth: '1px' });
+    // quietInk: darken(the declared main, 0.3) -> rgb(69, 71, 168)
     expect(labelOf('ghost')).toHaveStyle({ color: 'rgb(69, 71, 168)' });
     expect(screen.getByTestId('danger')).toHaveStyle({ backgroundColor: theme.palette.danger.main });
     expect(screen.getByTestId('neutral')).toHaveStyle({ backgroundColor: theme.palette.grey[700] });
@@ -183,6 +185,22 @@ describe('Button (native)', () => {
       </Button>,
     );
     expect(labelOf('neutral-outline')).toHaveStyle({ color: theme.palette.text.primary });
+  });
+
+  it('writes the label in its pressed ink while pressed, and back in the resting one after', async () => {
+    const at3 = createUiTheme({ contrast: { text: 3 } });
+    const { pressedInk, label } = paintFor(at3, 'outline', 'warning', at3.palette.warning, false);
+    expect(pressedInk).not.toBe(label.color);
+    render(
+      <UiProvider theme={at3}>
+        <Button dataTestId="w" variant="outline" color="warning">x</Button>
+      </UiProvider>,
+    );
+    expect(labelOf('w')).toHaveStyle({ color: String(label.color) });
+    fireEvent.mouseDown(screen.getByTestId('w'));
+    await waitFor(() => expect(labelOf('w')).toHaveStyle({ color: String(pressedInk) }));
+    fireEvent.mouseUp(screen.getByTestId('w'));
+    await waitFor(() => expect(labelOf('w')).toHaveStyle({ color: String(label.color) }));
   });
 
   it('rounds to one spacing unit and types at weight 500', () => {
@@ -207,9 +225,11 @@ describe('Button (native)', () => {
         <Button dataTestId="t">x</Button>
       </UiProvider>,
     );
-    // FUT-4894: white on #00897b is under 4.5:1 and dark ink gains over half a point (inkOver),
-    // so the label turns dark and the fill steps one 4% under it, to AA.
-    expect(screen.getByTestId('t')).toHaveStyle({ backgroundColor: 'rgb(10, 141, 128)' });
+    const own = createUiTheme({ palette: { primary: '#00897b' } });
+    // White on #00897b is under 4.5:1. The theme keeps white on a light page and darkens the
+    // fill to AA (FUT-8028), so the label does not turn dark on a brand that reads as text too.
+    expect(screen.getByTestId('t')).toHaveStyle({ backgroundColor: solidRole(own, own.palette.primary).main });
+    expect(labelOf('t')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
   });
 
   it('renders a pulse ring only while pulsing and enabled', async () => {

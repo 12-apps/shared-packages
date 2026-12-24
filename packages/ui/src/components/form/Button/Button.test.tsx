@@ -284,7 +284,8 @@ describe('Button — the gradient variant takes its ink from the palette', () =>
       </ThemeProvider>,
     );
 
-    expect(screen.getByTestId('mixed')).toHaveStyle({ color: 'rgba(0, 0, 0, 0.87)' });
+    // The full black: both stops stay as typed under it.
+    expect(screen.getByTestId('mixed')).toHaveStyle({ color: 'rgb(0, 0, 0)' });
     expect(screen.getByTestId('solid')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
   });
 });

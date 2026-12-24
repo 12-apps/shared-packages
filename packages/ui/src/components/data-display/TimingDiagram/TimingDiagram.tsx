@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, useTheme, type Theme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 
@@ -15,17 +15,23 @@ import {
   StackedView,
   WaterfallView,
 } from './TimingDiagram.views';
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { pageAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 
 // Styled components
+/** The frosted frame, from its first corner to the last. */
+const frameFills = (theme: Theme): string[] => [M.frame.paperAlpha, 0.8].map((share) => alpha(theme.palette.background.paper, share));
+
 const DiagramContainer = styled(Paper)(({ theme }) => ({
+  color: theme.palette.text.primary,
   padding: theme.spacing(M.frame.paddingUnits),
-  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, M.frame.paperAlpha)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
+  background: `linear-gradient(135deg, ${frameFills(theme).join(', ')})`,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
   border: `1px solid ${alpha(theme.palette.divider, M.frame.borderAlpha)}`,
   borderRadius: theme.shape.borderRadius * M.frame.radiusFactor,
-}));
+})) as typeof Paper;
 
 const Legend = styled(Box)(({ theme }) => ({
   display: 'flex',
@@ -72,9 +78,11 @@ export const TimingDiagram: FC<TimingDiagramProps> = ({
   // handshake, for instance — so it gets no bar and no legend entry.
   const phases = recordedPhases(data, copy);
   const View = VIEWS[variant];
+  const around = useTheme();
 
   return (
-    <DiagramContainer elevation={2} role="region" aria-label={copy.regionLabel} tabIndex={0}>
+    <OnPageTheme paper={false} fill={pageAround(around) ? { fills: frameFills(around) } : undefined}>
+    <DiagramContainer component="div" elevation={2} role="region" aria-label={copy.regionLabel} tabIndex={0}>
       <Typography variant="h6" fontWeight="bold" gutterBottom>
         {copy.heading}
       </Typography>
@@ -106,6 +114,7 @@ export const TimingDiagram: FC<TimingDiagramProps> = ({
         </Legend>
       )}
     </DiagramContainer>
+    </OnPageTheme>
   );
 };
 

@@ -258,8 +258,8 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
     });
   });
 
-  it('draws the field edge, the divider walked to 3:1 on paper', () => {
-    const edge = resolveFieldEdge(ui.palette.divider, ui.palette.background.paper);
+  it('draws the field edge, the divider walked to the ratio the theme declares', () => {
+    const edge = resolveFieldEdge(ui.palette.divider, ui.palette.background.paper, ui.contrast.nonText);
     expect(edge).not.toBe(ui.palette.divider);
     expect(resolveBoxLayout({ bordered: true, borderColor: 'field' }, ui)).toEqual({ borderWidth: 1, borderStyle: 'solid', borderColor: edge });
     render(<Box bordered borderColor="field" dataTestId="chip" />);

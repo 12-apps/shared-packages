@@ -224,11 +224,11 @@ describe('Dialog (native)', () => {
   it('paints glass, glow and the scrim with the web palette arithmetic', () => {
     const glass = look({ variant: 'glass' }).paper;
     expect(glass.backgroundColor).toBe('rgba(255, 255, 255, 0.1)');
-    expect(glass.borderColor).toBe('rgba(99, 102, 241, 0.2)');
+    expect(glass.borderColor).toBe('rgba(95, 97, 231, 0.2)');
     expect(shadows(glass)[0]).toMatchObject({ offsetY: 8, blurRadius: 32, color: 'rgba(0, 0, 0, 0.1)' });
 
     expect(shadows(look({ glow: true }).paper)).toEqual([
-      { offsetX: 0, offsetY: 0, blurRadius: 40, spreadDistance: 0, color: 'rgba(99, 102, 241, 0.3)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 40, spreadDistance: 0, color: 'rgba(95, 97, 231, 0.3)' },
     ]);
     // A glass paper declares its own shadow after the decorations, as the `sx` does.
     expect(shadows(look({ glow: true, variant: 'glass' }).paper)[0]).toMatchObject({ blurRadius: 32 });
@@ -494,6 +494,16 @@ describe('Dialog (native) under the soft keyboard (FUT-3021)', () => {
 
     keyboard('keyboardDidHide');
     await waitFor(() => expect(room(overlay, WINDOW)).toBe(before));
+  });
+
+  it('takes it off at once when it opens with the keyboard already up, which sends no event', async () => {
+    // react-native-web's `Keyboard` has no `metrics`: a device's has.
+    Object.assign(Keyboard, { metrics: () => ({ screenX: 0, screenY: WINDOW - KEYBOARD, width: 360, height: KEYBOARD }) });
+    render(<Dialog open dataTestId="late"><DialogContent>corpo</DialogContent></Dialog>);
+    Object.assign(Keyboard, { metrics: undefined });
+    const overlay = overlayOf('late');
+    layOut(overlay, WINDOW);
+    await waitFor(() => expect(overlay).toHaveStyle({ paddingBottom: `${16 + KEYBOARD}px` }));
   });
 
   it('lifts nothing when the window already ends at the keyboard', async () => {

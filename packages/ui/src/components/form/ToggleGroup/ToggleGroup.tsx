@@ -10,9 +10,12 @@ import { useKeepFocus } from './ToggleGroup.keep-focus';
 import { groupedSizing, SIZE_MAP, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { controlNeutral } from '../../../tokens/ink';
+import { themeUnder } from '../../../tokens/page-around';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, remPx, rems } from '../../../tokens/relative';
 import { cssLengthToPx } from '../../../tokens/css-units';
 
@@ -22,7 +25,7 @@ const glassPadding = (theme: Theme): string => rem(theme, 4);
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
     const neutral = controlNeutral(theme);
-    return { ...neutral, contrastText: theme.palette.getContrastText(neutral.main) };
+    return solidRole(theme, { ...neutral, contrastText: theme.palette.getContrastText(neutral.main) });
   }
 
   const colorMap = {
@@ -37,12 +40,14 @@ const getColorFromTheme = (theme: Theme, color: string) => {
   const palette = colorMap[color as keyof typeof colorMap] || theme.palette.primary;
 
   // Ensure palette has required properties
-  return {
+  return solidRole(theme, {
     main: palette.main,
     dark: palette.dark || palette.main,
     light: palette.light || palette.main,
     contrastText: palette.contrastText || theme.palette.getContrastText(palette.main),
-  };
+    hover: palette.hover,
+    declared: palette.declared,
+  });
 };
 
 /** The glass frame's radius: the field radius plus its padding, the buttons' margin and its border. */
@@ -82,9 +87,9 @@ type Palette = ReturnType<typeof getColorFromTheme>;
  * its focus-visible) out-rank a plain `.Mui-selected` rule and paint the chosen
  * option a translucent grey under white text: hovered — as it always is right
  * after a click — or focused, it stopped reading as chosen (FUT-3831). It keeps
- * its colour's fill, the darker step on hover, and keyboard focus adds a ring,
+ * its colour's fill, its `hover` step on hover, and keyboard focus adds a ring,
  * never a new fill. `steady` (the framed look) keeps the resting fill under the
- * pointer: a tap on a touch screen leaves the hover on, and the darker step of
+ * pointer: a tap on a touch screen leaves the hover on, and that step of
  * a warm brand reads as red.
  */
 function selectedSx(theme: Theme, palette: Palette, gradient: boolean, steady: boolean) {
@@ -93,12 +98,12 @@ function selectedSx(theme: Theme, palette: Palette, gradient: boolean, steady: b
     '&.Mui-selected': {
       backgroundColor: palette.main,
       color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${palette.main}, ${palette.dark})` }),
+      ...(gradient && { background: `linear-gradient(135deg, ${palette.main}, ${palette.hover})` }),
     },
     '&.Mui-selected:hover': {
-      backgroundColor: steady ? palette.main : palette.dark,
+      backgroundColor: steady ? palette.main : palette.hover,
       color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${steady ? palette.main : palette.dark}, ${palette.dark})` }),
+      ...(gradient && { background: `linear-gradient(135deg, ${steady ? palette.main : palette.hover}, ${palette.hover})` }),
     },
     '&.Mui-selected.Mui-focusVisible': { backgroundColor: palette.main, color: palette.contrastText },
     '&.Mui-focusVisible': { outline: `${ring} solid ${palette.main}`, outlineOffset: ring },
@@ -153,6 +158,23 @@ function framedSetup(theme: Theme, size: string, sizing: GroupedSizing, glass: b
   return { framed, sidePadding, glassy: glass && !framed };
 }
 
+/** Every look but the grouped one paints its own paper, and paper is a page of its own. */
+const paintsPaper = (look: ToggleGroupProps['look'] = 'grouped'): boolean => look !== 'grouped';
+
+/** What one part holds: its icon, then its label, which a framed part may shorten. */
+const PartContent = ({ option, framed }: { option: ToggleGroupProps['options'][number]; framed: boolean }): React.JSX.Element => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ...(framed ? FRAMED_CONTENT_SX : {}) }}>
+    {option.icon}
+    {framed ? (
+      <Box component="span" sx={FRAMED_LABEL_SX}>
+        {option.label}
+      </Box>
+    ) : (
+      option.label
+    )}
+  </Box>
+);
+
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
   (
     {
@@ -170,7 +192,8 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     },
     ref,
   ) => {
-    const theme = useTheme();
+    const painted = paintsPaper(props.look);
+    const theme = themeUnder(useTheme(), painted);
     const colorPalette = getColorFromTheme(theme, color);
     const keep = useKeepFocus(ref, { options, value, dataTestId, disabled: props.disabled === true });
     const sizing = groupedSizing(props);
@@ -178,50 +201,43 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     const { framed, sidePadding, glassy } = framedSetup(theme, size, sizing, glass, props.look);
 
     return (
-      <StyledToggleGroup
-        ref={keep.ref}
-        customColor={color}
-        customSize={size}
-        glass={glassy}
-        value={value}
-        exclusive={variant === 'exclusive' || variant === 'single'}
-        data-testid={dataTestId}
-        data-selection={selection === 'quiet' ? 'quiet' : undefined}
-        {...rest}
-        {...group}
-      >
-        {options.map((option) => (
-          <ToggleButton
-            key={option.value}
-            value={option.value}
-            disabled={option.disabled}
-            aria-label={option.ariaLabel}
-            data-testid={`${dataTestId}-item-${option.value}`}
-            sx={{
-              textTransform: 'none',
-              transition: 'all 0.3s ease',
-              ...partSizeSx(theme, size, sizing),
-              paddingTop: 0,
-              paddingBottom: 0,
-              ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme) } : {}),
+      <OnPageTheme paper={painted}>
+        <StyledToggleGroup
+          ref={keep.ref}
+          customColor={color}
+          customSize={size}
+          glass={glassy}
+          value={value}
+          exclusive={variant === 'exclusive' || variant === 'single'}
+          data-testid={dataTestId}
+          data-selection={selection === 'quiet' ? 'quiet' : undefined}
+          {...rest}
+          {...group}
+        >
+          {options.map((option) => (
+            <ToggleButton
+              key={option.value}
+              value={option.value}
+              disabled={option.disabled}
+              aria-label={option.ariaLabel}
+              data-testid={`${dataTestId}-item-${option.value}`}
+              sx={{
+                textTransform: 'none',
+                transition: 'all 0.3s ease',
+                ...partSizeSx(theme, size, sizing),
+                paddingTop: 0,
+                paddingBottom: 0,
+                ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme) } : {}),
 
-              ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
-              ...(framed ? framedDisabledSx(theme) : {}),
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ...(framed ? FRAMED_CONTENT_SX : {}) }}>
-              {option.icon}
-              {framed ? (
-                <Box component="span" sx={FRAMED_LABEL_SX}>
-                  {option.label}
-                </Box>
-              ) : (
-                option.label
-              )}
-            </Box>
-          </ToggleButton>
-        ))}
-      </StyledToggleGroup>
+                ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
+                ...(framed ? framedDisabledSx(theme) : {}),
+              }}
+            >
+              <PartContent option={option} framed={framed} />
+            </ToggleButton>
+          ))}
+        </StyledToggleGroup>
+      </OnPageTheme>
     );
   },
 );

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { PortalContext } from './portal-store.native';
 import type { PortalProps } from './Portal.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { pageAround } from '../../../tokens/page-around';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 
 const NO_HOST =
@@ -15,7 +16,9 @@ const NO_HOST =
  */
 export function Portal({ children, disablePortal = false }: PortalProps): React.JSX.Element | null {
   const host = React.useContext(PortalContext);
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  // What leaves a gradient Card is drawn on the page again.
+  const theme = pageAround(around) ?? around;
   const key = React.useId();
   const hosted = host !== null && !disablePortal;
   const orphaned = host === null && !disablePortal;

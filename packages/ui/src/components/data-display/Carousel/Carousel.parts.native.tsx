@@ -26,6 +26,7 @@ import type { CarouselArrowsProps, CarouselIndicatorsProps, CarouselThumbnailsPr
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -245,6 +246,7 @@ function Arrow({ side, label, testID, disabled, onPress, look, paint, style }: A
         styles.arrow,
         styles.middle,
         look,
+        paint.edge ? { borderWidth: 1, borderColor: paint.edge } : null,
         { backgroundColor: pressed ? paint.pressedGround : paint.ground, opacity: disabled ? ARROW_ALPHA.disabled : 1 },
         style,
       ]}
@@ -258,7 +260,8 @@ export function CarouselArrows(props: CarouselArrowsProps): React.JSX.Element | 
   const { copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size, variant, style } =
     withDefaults(props, ARROWS_DEFAULTS) as CarouselArrowsProps &
       Required<Pick<CarouselArrowsProps, keyof typeof ARROWS_DEFAULTS>>;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
+  const around = useUiTheme();
   // A phone or a tablet is the touch-only device this is about.
   if (hideOnTouch) return null;
 
@@ -271,7 +274,7 @@ export function CarouselArrows(props: CarouselArrowsProps): React.JSX.Element | 
     borderRadius: diameter / 2,
     transform: [{ translateY: -diameter / 2 }],
   };
-  const shared = { paint: arrowPaint(theme, color, surface), style };
+  const shared = { paint: arrowPaint(theme, color, surface, around), style };
 
   return (
     // No box of its own: the arrows are placed against the frame, as on the web.

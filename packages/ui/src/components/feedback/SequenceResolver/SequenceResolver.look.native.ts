@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import { DIALOG_BODY_PADDING_UNITS, DIALOG_CONTENT_PADDING_UNITS } from '../Dialog/Dialog.metrics';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
 import { blend } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -128,7 +129,7 @@ export function countBadgeStyle(theme: UiTheme): { box: ViewStyle; text: TextSty
       borderRadius: M.countBadge / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: blend(background.paper, danger.main, M.softSignalOpacity),
+      backgroundColor: blend(background.paper, tintOf(danger), M.softSignalOpacity),
     },
     text: {
       ...muiTypeStyle(theme, 'body1'),

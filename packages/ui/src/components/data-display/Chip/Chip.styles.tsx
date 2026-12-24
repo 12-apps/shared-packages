@@ -4,7 +4,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import React from 'react';
 
 import { chipKeyAction, type ChipKeyArgs } from './Chip.helpers';
-import { alpha, darken } from '@mui/material/styles/index.js';
+import { alpha } from '@mui/material/styles/index.js';
 
 import {
   CHIP_INLINE,
@@ -15,16 +15,22 @@ import {
   CHIP_SIZES,
   CHIP_TRANSITION_EASING,
   CHIP_TRANSITION_MS,
+  DELETE_ICON_ON_COLOR_ALPHA,
   HOVER_LIFT_PX,
   HOVER_SHADOW,
   SOFT_FOCUS_RING,
-  SOFT_GROUND_ALPHA,
-  SOFT_HOVER_ALPHA,
-  SOFT_WARNING_LIGHT_DARKEN,
 } from './Chip.metrics';
+import { softPair, type SoftPair } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
-import { shadowInk } from '../../../tokens/ink';
+import { themeContrast } from '../../../tokens/contrast';
+import { tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces, washAway } from '../../../tokens/hold-contrast';
+import { absoluteInk, shadowInk } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
+import { solidRole } from '../../../tokens/palette-role';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 
 /**
  * A chip is not a native control, so the two keyboard conventions it stands in
@@ -95,33 +101,35 @@ const paletteKey = (color: NonNullable<ChipProps['color']>): 'primary' | 'second
   return color === 'danger' ? 'error' : color;
 };
 
+/** The ground of what a filled chip holds; null where it paints a wash, an outline or a neutral. */
+export const chipGround = (theme: Theme, variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>): Ground | null => {
+  const key = variant === 'filled' ? paletteKey(color) : null;
+  return key && { fills: [solidRole(theme, theme.palette[key]).main], typed: [tintOf(theme.palette[key])] };
+};
+const softOf = (theme: Theme, key: Exclude<ReturnType<typeof paletteKey>, null>): SoftPair => {
+  const { light, dark } = theme.palette[key];
+  return softPair(theme, theme.palette.mode === 'dark' ? light : dark, tintOf(theme.palette[key]));
+};
+
 /**
  * `soft`: the colour's tint for a ground, and for ink the step that reads on it:
  * the `dark` step in light mode, the `light` step in dark mode (FUT-4442). The
  * ground is a 14% tint over the page, so on a near-black page the ink has to be
- * lighter than `main`; `dark` there is 2.6 to 3.9:1, `light` clears 4.5:1. In
- * light mode warning's `dark` is 3.25:1 on its tint, so it is darkened by
- * `SOFT_WARNING_LIGHT_DARKEN` (4.77:1, FUT-4464). The label, the icon and the
+ * lighter than `main`. `softPair` then moves that step until it reads at the theme's
+ * `contrast.text` (light warning's `dark`, FUT-4464). The label, the icon and the
  * delete glyph all take it.
  */
 const softStyles = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
   const key = paletteKey(color);
-  const ground = (theme: Theme): string =>
-    key ? alpha(theme.palette[key].main, SOFT_GROUND_ALPHA) : theme.palette.action.selected;
-  const ink = (theme: Theme): string => {
-    if (!key) return theme.palette.text.secondary;
-    if (theme.palette.mode === 'dark') return theme.palette[key].light;
-    // Warning's `dark` step is too light for its own tint (FUT-4464).
-    return key === 'warning' ? darken(theme.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN) : theme.palette[key].dark;
-  };
+  const ink = (theme: Theme): string => (key ? softOf(theme, key).ink : theme.palette.text.secondary);
   return {
-    backgroundColor: ground,
+    backgroundColor: (theme: Theme) => (key ? softOf(theme, key).rest : theme.palette.action.selected),
     color: ink,
     // A state is read at a glance: the label is set semibold.
     fontWeight: 600,
     '& .MuiChip-icon': { color: ink },
     '&.MuiChip-clickable:hover': {
-      backgroundColor: (theme: Theme) => (key ? alpha(theme.palette[key].main, SOFT_HOVER_ALPHA) : theme.palette.action.hover),
+      backgroundColor: (theme: Theme) => (key ? softOf(theme, key).hover : theme.palette.action.hover),
     },
     // `neutral` keeps MUI's glyph and focus exactly as they were.
     ...(key ? (accentedStates(key, ink) as object) : {}),
@@ -141,13 +149,39 @@ const accentedStates = (
 ): SxProps<Theme> => ({
   '& .MuiChip-deleteIcon': { color: ink, '&:hover': { color: ink } },
   '&.Mui-focusVisible': {
-    backgroundColor: (theme: Theme) => alpha(theme.palette[key].main, SOFT_GROUND_ALPHA),
+    backgroundColor: (theme: Theme) => softOf(theme, key).rest,
     outlineStyle: 'solid',
     outlineWidth: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.width),
     outlineColor: ink,
     outlineOffset: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.offset),
   },
 });
+
+/**
+ * `filled`: MUI's own chip, except where the calculated pair ({@link solidRole}) differs from
+ * the one MUI paints. A plain letter as the avatar takes the fill's ink, where MUI's grey read
+ * under 3; only primary and secondary give the avatar a ground of its own, and on a
+ * gradient Card that ground is the ink, since the `dark` of a role held there sank into its fill.
+ */
+const filledStyles = (color: NonNullable<ChipProps['color']>) => (theme: Theme): object => {
+  const key = paletteKey(color);
+  if (!key) return {};
+  const painted = theme.palette[key];
+  const { main, contrastText: ink, hover } = solidRole(theme, painted);
+  const ownGround = key === 'primary' || key === 'secondary';
+  return {
+    ...(main !== painted.main && { backgroundColor: main }),
+    ...(ownGround && theme.heldOn && { '& .MuiChip-avatar': { backgroundColor: ink, color: main } }),
+    ...(!ownGround && { '& .MuiChip-avatar:not(.MuiAvatar-root)': { color: ink } }),
+    ...(ink !== painted.contrastText && {
+      color: ink,
+      '& .MuiChip-deleteIcon': { color: alpha(ink, DELETE_ICON_ON_COLOR_ALPHA), '&:hover': { color: ink } },
+    }),
+    ...(hover !== painted.dark && {
+      '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': { backgroundColor: hover },
+    }),
+  };
+};
 
 /** Below `sm`, an acting chip is at least {@link CHIP_TAP_FLOOR_PX} tall; above it, its own height. */
 const tapFloorSx = (theme: Theme): SxProps<Theme> => ({
@@ -165,6 +199,27 @@ const dashedOutlineSx = (color: NonNullable<ChipProps['color']>): SxProps<Theme>
     borderStyle: 'dashed',
     borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.secondary),
   };
+};
+
+/** An unaccented outline's hairline: MUI's own on the page, held at the theme's `nonText` on grounds that are not. */
+const neutralLine = (theme: Theme): string | undefined => {
+  const { grey, mode } = theme.palette;
+  return theme.heldOn && edgeOnSurfaces(mode === 'dark' ? grey[700] : grey[400], theme.heldOn, absoluteInk(theme), themeContrast(theme).nonText);
+};
+
+/**
+ * An unaccented chip hovered or focused on grounds that are not the page. MUI lays the palette's `selected` again at an
+ * opacity of its own, which drops the share the theme calculated for these grounds, so the wash is calculated here.
+ */
+const neutralStates = (theme: Theme): object => {
+  if (!theme.heldOn) return {};
+  const { action, text } = theme.palette;
+  const typed = (pageAround(theme) ?? theme).palette.action.selected;
+  const washed = (opacity: number): object => {
+    const { color, share } = washAway(text.primary, { color: typed, share: action.selectedOpacity + opacity }, theme, absoluteInk(theme));
+    return { backgroundColor: alpha(color, share) };
+  };
+  return { '&.MuiChip-clickable:hover': washed(action.hoverOpacity), '&.Mui-focusVisible': washed(action.focusOpacity) };
 };
 
 /** The label's weight under `weight`; the native label reads the same numbers. */
@@ -200,6 +255,8 @@ const inlineSx = (variant: ChipProps['variant'], color: NonNullable<ChipProps['c
 const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const color = args.color ?? 'primary';
   const extras: [unknown, () => unknown][] = [
+    [args.variant === 'filled', () => filledStyles(color)],
+    [color === 'neutral' && args.variant !== 'outlined', () => neutralStates],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],
@@ -230,6 +287,7 @@ const chipLook = ({
       borderWidth: '1px',
       borderStyle: 'solid',
       backgroundColor: 'transparent',
+      ...(color === 'neutral' && { borderColor: neutralLine }),
     }),
     ...(selected &&
       variant === 'outlined' && {
@@ -281,12 +339,16 @@ const chipLook = ({
   };
 };
 
+/** The icon on the chip's fill, still the element MUI hands its class to. */
+const IconOnFill = ({ icon, ground, ...given }: { icon: ReactElement; ground: Ground | null }): ReactElement => (
+  <OnPageTheme paper={false} fill={ground}>{React.cloneElement(icon, given)}</OnPageTheme>
+);
+
 export const iconWithTestId = (
   icon: ChipProps['icon'],
   testId: string,
+  ground: Ground | null,
 ): ReactElement | undefined =>
   icon && React.isValidElement(icon)
-    ? React.cloneElement(icon as ReactElement, {
-        'data-testid': testId,
-      } as Record<string, unknown>)
+    ? <IconOnFill {...(icon.props as object)} {...{ 'data-testid': testId }} icon={icon as ReactElement} ground={ground} />
     : undefined;

@@ -4,9 +4,14 @@ import {
   DEFAULT_FIELD_RADIUS,
   fieldHeightOverrides,
   fieldOverrides,
+  hoverFillOverrides,
   mergeMuiComponents,
+  paletteRole,
+  resolveContrast,
   resolveDensityFactor,
   type DensityLevel,
+  type UiContrast,
+  type UiPaletteColor,
 } from '@12-apps/ui/tokens';
 
 import { brandHex, DEFAULT_SURFACES as CORE_SURFACES, readableInk, separateFromBrand } from '../core/brand-palette';
@@ -24,8 +29,7 @@ export {
   type PaletteOverride,
   type ThemeMode,
 } from './theme-options';
-import type { AppThemeOptions, ModeSurfaces, ModeTokens, PaletteOverride, SemanticTokens, ThemeMode } from './theme-options';
-import { DEFAULT_THEME_TOKENS as DEFAULT_TOKENS } from './theme-options';
+import { DEFAULT_THEME_TOKENS as DEFAULT_TOKENS, type AppThemeOptions, type ModeSurfaces, type ModeTokens, type PaletteOverride, type SemanticTokens, type ThemeMode } from './theme-options';
 
 /**
  * The shape `mergeMuiComponents` itself takes, derived the same way
@@ -78,18 +82,27 @@ export { DEFAULT_SURFACES } from '../core/brand-palette';
  * serve both jobs. `light` keeps their exact hex for anything that is purely
  * decorative and wants the vivid original.
  *
- * Only OVERRIDES are corrected. The platform's own tokens are design decisions
- * already made, and re-deriving them here would quietly restyle every screen from
- * a function nobody thinks of as owning that.
+ * Only OVERRIDES are corrected against the page. Every role, the platform's own
+ * tokens included, is then calculated by `@12-apps/ui`'s `paletteRole` from the
+ * theme's `contrast`: its ink reads on it at `text` and it stands on the page at
+ * `nonText`, the pair the native renderer computes from the same seed. A pair
+ * that already makes both is returned byte for byte.
  */
 function brandRole(
   seed: string | null | undefined,
   fallback: string,
-  surface: string,
-): { main: string; light?: string } {
+  { page, paper }: Grounds,
+  contrast: UiContrast,
+): UiPaletteColor {
   const hex = brandHex(seed);
-  if (!hex) return { main: fallback };
-  return { main: readableInk(hex, surface), light: hex };
+  if (!hex) return paletteRole(fallback, contrast, page, paper);
+  return paletteRole({ main: readableInk(hex, page, contrast.text), light: hex }, contrast, page, paper);
+}
+
+/** What a role is read on. The paper a host leaves out is the one MUI paints for the mode, never missing. */
+interface Grounds {
+  page: string;
+  paper: string;
 }
 
 /** MUI's default semantic hexes, restated so they can be reasoned about. */
@@ -99,6 +112,8 @@ const SEMANTIC_ANCHORS = {
   error: '#d32f2f',
   info: '#0288d1',
 } as const;
+
+type SemanticRoles = Record<keyof typeof SEMANTIC_ANCHORS, UiPaletteColor>;
 
 /**
  * The four meanings — the host's where it stated one, this package's otherwise,
@@ -131,8 +146,8 @@ const SEMANTIC_ANCHORS = {
  *
  * ## A semantic the HOST stated is never rotated
  *
- * Same rule as {@link brandRole} applies to `tokens`: a decision already made is
- * not re-derived. A host that says its danger is `#7C2A1C` has looked at its own
+ * A decision already made is not re-derived: only its pair with its ink is held
+ * at the theme's `contrast`, as {@link brandRole} does with `tokens`. A host that says its danger is `#7C2A1C` has looked at its own
  * palette and at its own primary, and a factory second-guessing that would move
  * a colour the designer chose for reasons this module cannot see. Rotation is
  * for the anchors THIS package supplies, which no host has approved.
@@ -140,15 +155,11 @@ const SEMANTIC_ANCHORS = {
 function semantics(
   brand: string | null | undefined,
   stated: SemanticTokens | undefined,
-): {
-  success: { main: string };
-  warning: { main: string };
-  error: { main: string };
-  info: { main: string };
-} {
-  const role = (key: keyof typeof SEMANTIC_ANCHORS): { main: string } => ({
-    main: stated?.[key] ?? separateFromBrand(SEMANTIC_ANCHORS[key], brand),
-  });
+  contrast: UiContrast,
+  { page, paper }: Grounds,
+): SemanticRoles {
+  const role = (key: keyof typeof SEMANTIC_ANCHORS): UiPaletteColor =>
+    paletteRole(stated?.[key] ?? separateFromBrand(SEMANTIC_ANCHORS[key], brand), contrast, page, paper);
   return {
     success: role('success'),
     warning: role('warning'),
@@ -183,21 +194,25 @@ function readingSurface(
   return options.surface?.[mode] ?? background?.default ?? CORE_SURFACES[mode];
 }
 
+/** What every role is calculated on. A host that states only `surface` has said what its brand is read against, so its paper is not guessed. */
+const groundsOf = (mode: ThemeMode, options: AppThemeOptions, background: ModeSurfaces | undefined): Grounds => ({
+  page: readingSurface(mode, options, background),
+  paper: background?.paper ?? options.surface?.[mode] ?? CORE_SURFACES[mode],
+});
+
 /** One role pair, as {@link brandRole} resolves it. */
-type BrandRoles = {
-  primary: { main: string; light?: string };
-  secondary: { main: string; light?: string };
-};
+type BrandRoles = { primary: UiPaletteColor; secondary: UiPaletteColor };
 
 /** The two roles a tenant can replace, both corrected against the same surface. */
 function brandRoles(
   override: PaletteOverride | null | undefined,
   tokens: ModeTokens,
-  surface: string,
+  grounds: Grounds,
+  contrast: UiContrast,
 ): BrandRoles {
   return {
-    primary: brandRole(override?.primary, tokens.primary, surface),
-    secondary: brandRole(override?.secondary, tokens.secondary, surface),
+    primary: brandRole(override?.primary, tokens.primary, grounds, contrast),
+    secondary: brandRole(override?.secondary, tokens.secondary, grounds, contrast),
   };
 }
 
@@ -222,35 +237,31 @@ function statedGrounds(
 /**
  * The palette half, resolved: host tokens or the platform's, the grounds the host
  * paints, its own meanings where it stated any, and the tenant seed corrected
- * against whichever surface applies.
+ * against whichever surface applies; every role reads on it.
  *
- * Its own function because the theme has two halves and only one of them is this.
- * It is also assembled from four named pieces rather than written out, and that
- * is the complexity ceiling doing its job rather than a style preference: every
- * `?.` and `??` counts, this resolves eight optional inputs, and spelled inline
- * it lands at 12 against a maximum of 10.
+ * Its own function because the theme has two halves and only one of them is this,
+ * and assembled from named pieces because every `?.` and `??` counts toward the
+ * complexity ceiling.
  */
 function themePalette(
   mode: ThemeMode,
   options: AppThemeOptions,
-): BrandRoles & {
+): BrandRoles & SemanticRoles & {
   mode: ThemeMode;
-  success: { main: string };
-  warning: { main: string };
-  error: { main: string };
-  info: { main: string };
   background?: ModeSurfaces;
   divider?: string;
 } {
   const tokens = options.tokens?.[mode] ?? DEFAULT_TOKENS[mode];
   const background = options.background?.[mode];
   const { override } = options;
+  const contrast = resolveContrast(options.contrast);
+  const grounds = groundsOf(mode, options, background);
 
   return {
     mode,
-    ...brandRoles(override, tokens, readingSurface(mode, options, background)),
+    ...brandRoles(override, tokens, grounds, contrast),
     // The EFFECTIVE primary, not just the tenant's — see {@link semantics}.
-    ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode]),
+    ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode], contrast, grounds),
     ...statedGrounds(background, options.divider?.[mode]),
   };
 }
@@ -333,10 +344,12 @@ function densityAppTheme(
 
   const theme = createTheme({
     palette: themePalette(mode, options),
+    contrast: resolveContrast(options.contrast),
     fieldRadius,
     ...densityOptions,
     fieldHeight: height,
     components: mergeMuiComponents(
+      hoverFillOverrides() as MergeableComponents,
       densityOptions.components ?? {},
       ...(explicitDiffers ? [fieldHeightOverrides(height)] : []),
       (options.components ?? {}) as MergeableComponents,
@@ -350,9 +363,8 @@ function densityAppTheme(
  * Build an MUI theme for the given mode using the shared design tokens.
  *
  * `override` lets a white-labelled host swap the palette while keeping every other
- * token identical — MUI's `augmentColor` derives the remaining shades and
- * `contrastText` from `main`, so a tenant hex needs no extra plumbing beyond the
- * legibility correction in {@link brandRole}.
+ * token identical — MUI's arithmetic derives the remaining shades and
+ * {@link brandRole} the `contrastText`, held at {@link AppThemeOptions.contrast}.
  *
  * `components` is the host's, laid over the field-radius overrides — see
  * {@link AppThemeOptions.components} and {@link AppThemeOptions.fieldRadius}.
@@ -375,9 +387,14 @@ export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptio
   const { fieldHeight = DEFAULT_FIELD_HEIGHT } = options;
   return createTheme({
     palette: themePalette(mode, options),
+    contrast: resolveContrast(options.contrast),
     fieldRadius,
     fieldHeight,
     // The field corner and height first, the host's own overrides over them.
-    components: { ...fieldOverrides(fieldRadius, fieldHeight), ...options.components },
+    // MUI's own solids hover on the palette's `hover` under both.
+    components: mergeMuiComponents(hoverFillOverrides() as MergeableComponents, {
+      ...fieldOverrides(fieldRadius, fieldHeight),
+      ...options.components,
+    } as MergeableComponents),
   });
 }

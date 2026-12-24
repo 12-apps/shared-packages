@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native';
 import Svg from 'react-native-svg';
 
-import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
+import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, gradientFace, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
 import { Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
@@ -28,6 +28,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 type Flags = Required<Pick<AnimatedIconBaseProps, keyof typeof ANIMATED_ICON_DEFAULTS>>;
@@ -62,7 +63,7 @@ function glyph(children: React.ReactNode, edge: number, color: string): React.Re
 }
 
 /** The holographic face's stops, as the web's gradient names them (its `error` is the danger here). */
-const holographicStops = ({ palette }: UiTheme): string[] => [palette.primary.main, palette.secondary.main, palette.danger.main, palette.warning.main, palette.primary.main];
+const holographicStops = ({ palette }: UiTheme): string[] => [palette.primary, palette.secondary, palette.danger, palette.warning, palette.primary].map(tintOf);
 
 /** The glyph's default ink. The holographic face sits behind the glyph here, not clipped to it as on the web. */
 const glyphInk = (flags: Flags, theme: UiTheme): string =>
@@ -79,6 +80,9 @@ const paperUnderWash = (flags: Pick<Flags, 'holographic' | 'gradient' | 'metalli
 const inkedGlyph = (children: React.ReactNode, edge: number, theme: UiTheme, flags: Flags, ownColor: string | undefined): React.ReactNode =>
   glyph(children, edge, ownColor ?? glyphInk(flags, theme));
 
+/** The icon's colour, and what its glyph is given: undefined leaves the glyph the ink of its face. */
+const inksOn = (theme: UiTheme, ownColor: string | undefined): { color: string; given: string | undefined } => ({ color: ownColor || theme.palette.primary.main, given: ownColor });
+
 /** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic; the paper disc first of all, under the glass too. */
 function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[] {
   const { palette } = theme;
@@ -91,7 +95,7 @@ function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[]
       <Surface key="metallic" testID="animated-icon-metallic" colors={metallicGreys(theme)} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
     ),
     flags.gradient && (
-      <Surface key="gradient" testID="animated-icon-gradient" colors={[palette.primary.main, palette.secondary.main]} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
+      <Surface key="gradient" testID="animated-icon-gradient" colors={gradientFace(theme).fills} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
     ),
     flags.holographic && (
       <Surface
@@ -204,7 +208,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
-  const color = ownColor || theme.palette.primary.main;
+  const { color, given } = inksOn(theme, ownColor);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);
@@ -218,7 +222,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
       {flags.glow && <Glow color={glowColor || color} ring={ring} durationMs={durationMs} moving={moving} />}
       {surfaces(theme, flags, ring)}
       {/* Its own view, so it is drawn over the surfaces before it. */}
-      <View style={styles.glyph}>{inkedGlyph(children, edge, theme, flags, ownColor)}</View>
+      <View style={styles.glyph}>{inkedGlyph(children, edge, theme, flags, given)}</View>
       {flags.ripple && moving && <Ripple color={color} ring={ring} durationMs={durationMs} moving={moving} />}
     </Animated.View>
   );

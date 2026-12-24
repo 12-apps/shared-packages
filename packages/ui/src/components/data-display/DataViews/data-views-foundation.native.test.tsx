@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { memoryStorage, type UiStorage } from '../../utility/Storage/Storage.base';
 import { StorageProvider } from '../../utility/Storage/Storage.native';
@@ -188,7 +189,7 @@ describe('the layout glyphs (native)', () => {
     const frame = screen.getByTestId('rows');
     expect(frame.style.width).toBe('40px');
     expect(frame.style.height).toBe('30px');
-    expect((frame.firstElementChild as HTMLElement).style.backgroundColor).toBe(written(theme.palette.primary.main));
+    expect((frame.firstElementChild as HTMLElement).style.backgroundColor).toBe(written(tintOf(theme.palette.primary)));
   });
 
   it('draws the table as three rows of three and a cards grid as two rows of n', () => {

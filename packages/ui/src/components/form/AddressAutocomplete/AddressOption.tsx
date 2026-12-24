@@ -4,61 +4,44 @@ import { alpha, styled } from '@mui/material/styles/index.js';
 import type { FC, HTMLAttributes } from 'react';
 import React from 'react';
 
+import { ADDRESS_OPTION_TEXT, ADDRESS_OPTION_UNITS } from './AddressAutocomplete.metrics';
+import { addressOptionLines } from './AddressAutocomplete.rules';
 import type { AddressOptionValue } from './AddressAutocomplete.types';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 
 // Module-local: styled() components cannot be exported across a module boundary
 // here without tripping TS2742.
 const SuggestionItem = styled(Box)(({ theme }) => ({
-  padding: theme.spacing(1.5),
+  padding: theme.spacing(ADDRESS_OPTION_UNITS.padding),
   display: 'flex',
   alignItems: 'flex-start',
-  gap: theme.spacing(1.5),
+  gap: theme.spacing(ADDRESS_OPTION_UNITS.gap),
   cursor: 'pointer',
   transition: theme.transitions.create(['background-color']),
   '&:hover': {
-    backgroundColor: alpha(theme.palette.primary.main, 0.08),
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
   },
 }));
 
 const LocationIconWrapper = styled(Box)(({ theme }) => ({
-  marginTop: theme.spacing(0.5),
+  marginTop: theme.spacing(ADDRESS_OPTION_UNITS.overIcon),
   color: theme.palette.text.secondary,
 }));
 
 const AddressText = styled(Box)(({ theme }) => ({
   flex: 1,
   '& .primary': {
-    fontSize: rem(theme, 14.4),
-    fontWeight: 500,
+    fontSize: rem(theme, ADDRESS_OPTION_TEXT.primary),
+    fontWeight: ADDRESS_OPTION_TEXT.primaryWeight,
     color: theme.palette.text.primary,
-    marginBottom: theme.spacing(0.25),
+    marginBottom: theme.spacing(ADDRESS_OPTION_UNITS.underPrimary),
   },
   '& .secondary': {
-    fontSize: rem(theme, 12.8),
+    fontSize: rem(theme, ADDRESS_OPTION_TEXT.secondary),
     color: theme.palette.text.secondary,
   },
 }));
-
-// Predictions carry the street line and the rest already split; freeSolo text has
-// to be split on the first comma to get the same two lines.
-const optionText = (option: AddressOptionValue) => {
-  if (typeof option === 'string') {
-    return {
-      testId: 'address-suggestion-text',
-      primary: option.split(',')[0],
-      secondary: option.split(',').slice(1).join(','),
-    };
-  }
-
-  return {
-    testId: 'address-prediction-text',
-    primary: option.structured_formatting?.main_text || option.description?.split(',')[0],
-    secondary:
-      option.structured_formatting?.secondary_text ||
-      option.description?.split(',').slice(1).join(','),
-  };
-};
 
 export interface AddressOptionProps {
   optionProps: HTMLAttributes<HTMLLIElement>;
@@ -67,7 +50,8 @@ export interface AddressOptionProps {
 }
 
 export const AddressOption: FC<AddressOptionProps> = ({ optionProps, option, index }) => {
-  const { testId, primary, secondary } = optionText(option);
+  const { primary, secondary } = addressOptionLines(option);
+  const testId = typeof option === 'string' ? 'address-suggestion-text' : 'address-prediction-text';
 
   return (
     <li {...optionProps} data-testid={`address-suggestion-${index}`}>

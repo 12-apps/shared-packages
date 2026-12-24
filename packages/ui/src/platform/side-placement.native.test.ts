@@ -40,6 +40,30 @@ describe('placeOnSide', () => {
   });
 
   it.each([
+    ['top', 'start', 180, 232, 20],
+    ['top', 'end', 120, 232, 80],
+    ['bottom', 'start', 180, 318, 20],
+    ['bottom', 'end', 120, 318, 80],
+    ['left', 'start', 72, 290, 10],
+    ['left', 'end', 72, 260, 40],
+    ['right', 'start', 228, 290, 10],
+    ['right', 'end', 228, 260, 40],
+  ] as const)('stands %s of the anchor in line with its %s, and points at its middle', (side, align, x, y, pointsAt) => {
+    expect(at({ side, align })).toEqual({ side, x, y, pointsAt, clear: true });
+  });
+
+  it('holds the edge that is in line, so a panel that grows stays in line', () => {
+    expect(placeOnSide({ ...input, align: 'start' }).x).toEqual({ at: 180, byEnd: false });
+    expect(placeOnSide({ ...input, align: 'end' }).x).toEqual({ at: 220, byEnd: true });
+    expect(placeOnSide({ ...input, side: 'right', align: 'end' }).y).toEqual({ at: 310, byEnd: true });
+  });
+
+  it('leaves the line rather than the window, and still points at the anchor', () => {
+    expect(at({ align: 'start', anchor: anchor(340, 290) })).toMatchObject({ x: 284, pointsAt: 76 });
+    expect(at({ align: 'end', anchor: anchor(20, 290) })).toMatchObject({ x: 16, pointsAt: 24 });
+  });
+
+  it.each([
     ['top', 'bottom', anchor(180, 40)],
     ['bottom', 'top', anchor(180, 560)],
     ['left', 'right', anchor(60, 290)],

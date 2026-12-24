@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React, { useState } from 'react';
 
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { useMenubarMenus } from './Menubar.hooks';
@@ -62,25 +63,28 @@ export const Menubar: React.FC<MenubarProps> = (props) => {
   });
 
   const content = (
-    <MenubarToolbar
-      ariaLabel={ariaLabel}
-      barSx={barSx}
-      items={items}
-      size={size}
-      orientation={orientation}
-      disabled={disabled}
-      loading={loading}
-      logo={logo}
-      endContent={endContent}
-      fullWidth={fullWidth}
-      activeMenu={activeMenu}
-      menuRefs={menuRefs}
-      onOpen={handleMenuOpen}
-      onActivate={handleItemClick}
-      onClose={handleMenuClose}
-      onFocus={onFocus}
-      onBlur={onBlur}
-    />
+    // MUI's AppBar gives its Paper a root of its own, so the bar puts the page back itself.
+    <OnPageTheme paper={variant !== 'glass' && !transparent}>
+      <MenubarToolbar
+        ariaLabel={ariaLabel}
+        barSx={barSx}
+        items={items}
+        size={size}
+        orientation={orientation}
+        disabled={disabled}
+        loading={loading}
+        logo={logo}
+        endContent={endContent}
+        fullWidth={fullWidth}
+        activeMenu={activeMenu}
+        menuRefs={menuRefs}
+        onOpen={handleMenuOpen}
+        onActivate={handleItemClick}
+        onClose={handleMenuClose}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      />
+    </OnPageTheme>
   );
 
   // A vertical bar is not an app bar: AppBar's fixed/sticky positioning assumes
@@ -153,6 +157,7 @@ export const MenubarGroup: React.FC<MenubarGroupProps> = ({
       <Button
         onClick={handleClick}
         disabled={disabled}
+        data-page-ink=""
         startIcon={icon}
         endIcon={<KeyboardArrowDownIcon />}
         className={className}

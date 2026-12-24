@@ -350,10 +350,42 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   `src/core/__tests__/api.test.ts`; treat a change to any of them as breaking.
   Consumers should compare `error.name === 'ApiError'` rather than using
   `instanceof`, which does not survive two copies of the class in one bundle.
-- **`brandRole` corrects only OVERRIDES, never the platform tokens.** A tenant's
+- **The theme declares its contrast, and the fills are computed from it.**
+  `contrast: { text, large, nonText }` defaults to WCAG AA (4.5 / 3 / 3); a number
+  is held between 1 and 21. Your `tokens`, the semantics (yours and the anchors)
+  and a tenant's seed are calculated from it: the ink reads on the fill at `text`
+  and the fill stands on your page and paper at `nonText`, at rest, hovered and
+  pressed. A colour that holds both is painted exactly as typed; another takes the
+  nearest shade of it that does, with one ink for the three states.
+  `createUiTheme({ contrast })` gives the native half the same pair.
+- **A pale brand on a white page gets darker, and a very dark one on a dark page
+  lighter.** They miss `nonText`. State `contrast: { nonText: 1 }` to keep the fill
+  of a brand whose ink already reads.
+- **A role also carries `hover`: the fill under its ink when hovered or pressed.**
+  It is `dark` wherever `dark` holds both numbers, and a computed shade where it
+  does not. `dark` itself is unchanged, for text and
+  borders. State your own (`{ main, contrastText, hover }` in `semantics`) and it is
+  kept wherever it holds both numbers. MUI's own contained Button, Fab, Chip and PaginationItem hover on it too:
+  this factory adds the overrides. A theme you build with a plain `createTheme()`
+  adds them itself: `components: hoverFillOverrides()`, from `@12-apps/ui/tokens`.
+  A hover you wrote yourself in `styleOverrides` for Fab, Chip or PaginationItem
+  loses to it when the role's `dark` misses the ratio, because MUI emits theme
+  `variants` after `styleOverrides`: state the role's `hover` instead.
+  Paint `palette.primary.hover ?? palette.primary.dark` under `contrastText`, never
+  `dark` alone.
+- **`brandRole` corrects a tenant's OVERRIDE against the page too.** A tenant's
   bright lime comes back as a deeper lime, because one tone has to serve both text
   and background; `palette.primary.light` keeps their exact hex for decoration.
-  Your own tokens are design decisions already made and are painted as given.
+  Your own tokens are held on the page at `nonText` only, as every role is.
+- **A see-through seed is painted opaque under an ink.** A seed with an alpha
+  (`rgba(21, 101, 192, 0.6)`) stays as typed in the palette, for text, borders
+  and tints. A Button, a Badge or a Menubar filled with it paints the colour it
+  shows on your paper, so `contrast.text` holds whatever is behind it. A
+  `contrastText` you state is the first ink tried, not an exemption.
+- **What you put on a `gradient` Card is calculated on that Card.** Its stops take
+  the place of the page for Button, Chip, Badge, Toggle, Tabs and Text, so a role
+  inside it can be another shade than outside. Any other component there reads the
+  role as you typed it.
 - **`density` alone applies nothing — pass `densityTheme` too.** `createAppTheme`
   refers to the density IMPLEMENTATION only by TYPE, so a host that never sets a
   density never has `density.ts` or the `density-overrides*` modules in its
@@ -397,14 +429,14 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
 - **`semantics` is for a product that has DECIDED what danger looks like.** The
   defaults are MUI's anchors and are right for most hosts. Pass
   `theme: { semantics: { light: { error: '#7C2A1C' } } }` per meaning, per mode —
-  the ones you omit keep the anchor. A hex you state here is used verbatim and is
-  never rotated away from the brand, on the same principle as `tokens`: a decision
-  already made is not re-derived.
+  the ones you omit keep the anchor. A hex you state here is never
+  rotated away from the brand, and like `tokens` it is painted as typed when it
+  holds the theme's `contrast`.
 - **A semantic is kept clear of YOUR primary, not only a tenant's.** The rotation
   reads the effective brand — the tenant's seed when there is one, your own token
   otherwise. So a platform primary sitting on the danger hue (`#D42B1F` is 4° off
   MUI's `#d32f2f`) moves danger out of its way on default-branded screens too,
-  which is most of the product. Your token itself is never moved.
+  which is most of the product. The rotation never moves your token itself.
 - **`shell.api.fetch` is bound to `shell.api.base`.** `fetch('/consent/status')`
   hits `${base}/consent/status`; pass surface-relative paths, not absolute ones.
   It is `apiFetch` + `joinApiPath`, both of which you can also import directly from

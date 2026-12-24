@@ -8,11 +8,12 @@ import { SELECT_ICON, SELECT_MENU, selectedWashAlpha } from './Select.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { INPUT_BORDER, inputPadding, MUI_INPUT_PADDING } from '../Input/Input.metrics';
 
 const theme = createUiTheme();
-const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 
 const OPTIONS = [
   { value: 'option1', label: 'Option 1' },
@@ -149,7 +150,7 @@ describe('Select (native)', () => {
     render(<Select dataTestId="s" options={OPTIONS} defaultValue="option1" />);
     openList('s-select');
     expect(screen.getByTestId('s-option-option1')).toHaveStyle({
-      backgroundColor: alpha(theme.palette.primary.main, selectedWashAlpha(theme)),
+      backgroundColor: alpha(tintOf(theme.palette.primary), selectedWashAlpha(theme)),
     });
     expect(screen.getByTestId('s-option-option3')).toHaveStyle({
       opacity: String(SELECT_MENU.disabledOpacity),
@@ -251,12 +252,12 @@ describe('Select (native)', () => {
 
   it('reads the provider theme for the box it draws while open', () => {
     render(
-      <UiProvider theme={{ palette: { primary: '#00897b' } }}>
+      <UiProvider theme={{ palette: { primary: '#00695c' } }}>
         <Select dataTestId="t" options={OPTIONS} />
       </UiProvider>,
     );
     openList('t-select');
-    expect(screen.getByTestId('t-select')).toHaveStyle({ borderTopColor: 'rgb(0, 137, 123)' });
+    expect(screen.getByTestId('t-select')).toHaveStyle({ borderTopColor: 'rgb(0, 105, 92)' });
   });
 
   it('draws the open list outside the field, so nothing on the page can cover or clip it', () => {

@@ -7,9 +7,12 @@ import { AppHeaderBrand } from './AppHeader.brand.native';
 import { brandGradient, highlightOf, initialsOf } from './AppHeader.colors.native';
 import { AppHeaderIdentity, AppHeaderStatus } from './AppHeader.identity.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { blend, getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { blend, getContrastRatio, decomposeColor, recomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
+
+/** A theme colour, in hex or calculated, as jsdom reports it. */
+const asRgb = (color: string): string => recomposeColor(decomposeColor(color));
 
 type Slop = { top: number; bottom: number };
 const drawPressable = vi.fn<(props: Record<string, unknown>) => void>();
@@ -82,7 +85,7 @@ describe('AppHeaderBrand (native)', () => {
     const primary = createUiTheme().palette.primary.main;
     render(<AppHeaderBrand name="A" dataTestId="none" />);
     const drawn = styleOf(byId('none')).backgroundColor;
-    expect(drawn).toBe(hexToRgb(primary));
+    expect(drawn).toBe(asRgb(primary));
     rerender(<AppHeaderBrand name="A" seedColor="tomate" />);
     expect(styleOf(byId('app-header-brand')).backgroundColor).toBe(drawn);
   });
@@ -141,7 +144,7 @@ describe('AppHeaderStatus (native)', () => {
     const dot = byId('app-header-status-dot');
     expect(dot).toHaveAttribute('aria-hidden', 'true');
     expect(styleOf(dot).width).toBe('8px');
-    expect(styleOf(dot).backgroundColor).toBe(hexToRgb(createUiTheme().palette[tone].main));
+    expect(styleOf(dot).backgroundColor).toBe(asRgb(createUiTheme().palette[tone].main));
   });
 
   it('has no dot without a tone, and drops empty segments', () => {
@@ -221,7 +224,7 @@ describe('AppHeaderIdentity (native)', () => {
     button.matches = () => true;
     fireEvent.focusIn(button);
     await waitFor(() => expect(styleOf(button).outlineWidth).toBe('2px'));
-    expect(styleOf(button).outlineColor).toBe(hexToRgb(createUiTheme().palette.primary.main));
+    expect(styleOf(button).outlineColor).toBe(asRgb(createUiTheme().palette.primary.main));
     fireEvent.focusOut(button);
     await waitFor(() => expect(styleOf(button).outlineWidth).not.toBe('2px'));
   });

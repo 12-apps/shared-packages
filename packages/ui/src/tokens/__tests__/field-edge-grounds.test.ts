@@ -14,8 +14,12 @@ import { describe, expect, it } from 'vitest';
 
 import { darken, decomposeColor, getContrastRatio, lighten } from '../color';
 import { fieldEdge, groundFieldEdge } from '../field-edge';
-import { MIN_UI_CONTRAST, resolveFieldEdge, resolveFieldEdgeOnAll } from '../field-edge.core';
+import { resolveContrast } from '../contrast.core';
+import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../field-edge.core';
 import { createUiTheme } from '../theme';
+
+/** What the default theme asks of a boundary. */
+const MIN_UI_CONTRAST = resolveContrast().nonText;
 
 /** A host theme whose page is tinted while its cards stay on the stock paper. */
 const tinted = (mode: 'light' | 'dark', page: string): Theme =>
@@ -81,8 +85,8 @@ describe('groundFieldEdge where nothing should move', () => {
 
   it.each(['light', 'dark'] as const)('is the paper-only edge for the native %s theme (createUiTheme)', (mode) => {
     const { palette } = createUiTheme({ mode });
-    expect(resolveFieldEdgeOnAll(palette.divider, [palette.background.paper, palette.background.default])).toBe(
-      resolveFieldEdge(palette.divider, palette.background.paper),
+    expect(resolveFieldEdgeOnAll(palette.divider, [palette.background.paper, palette.background.default], MIN_UI_CONTRAST)).toBe(
+      resolveFieldEdge(palette.divider, palette.background.paper, MIN_UI_CONTRAST),
     );
   });
 });
@@ -90,7 +94,7 @@ describe('groundFieldEdge where nothing should move', () => {
 describe('resolveFieldEdgeOnAll where the page is the paper, on any paper', () => {
   it('is resolveFieldEdge, byte for byte, where the paper-only tone is 3.000 rounded and under it unrounded', () => {
     // #2e2e2e on #457f86: the walk once ran here and crossed the paper to rgb(211, 211, 211).
-    expect(resolveFieldEdgeOnAll('#2e2e2e', ['#457f86', '#457f86'])).toBe(resolveFieldEdge('#2e2e2e', '#457f86'));
+    expect(resolveFieldEdgeOnAll('#2e2e2e', ['#457f86', '#457f86'], MIN_UI_CONTRAST)).toBe(resolveFieldEdge('#2e2e2e', '#457f86', MIN_UI_CONTRAST));
   });
 
   it('is resolveFieldEdge for every page-is-paper pair of a sweep of papers and dividers', () => {
@@ -100,7 +104,7 @@ describe('resolveFieldEdgeOnAll where the page is the paper, on any paper', () =
     for (let n = 0; n < 0x1000000; n += 0x0a3d71) {
       const paper = hex(n);
       for (const divider of dividers) {
-        expect(resolveFieldEdgeOnAll(divider, [paper, paper])).toBe(resolveFieldEdge(divider, paper));
+        expect(resolveFieldEdgeOnAll(divider, [paper, paper], MIN_UI_CONTRAST)).toBe(resolveFieldEdge(divider, paper, MIN_UI_CONTRAST));
       }
     }
   });
@@ -109,7 +113,7 @@ describe('resolveFieldEdgeOnAll where the page is the paper, on any paper', () =
     // The paper-only tone (#2e2e2e) fails the darker page, so the walk runs; it once
     // took a mid-tone paper's lightness as its direction and crossed to a light grey.
     expect(screenContrast('#2e2e2e', '#3a6a70')).toBeLessThan(MIN_UI_CONTRAST);
-    const edge = resolveFieldEdgeOnAll('#2e2e2e', ['#457f86', '#3a6a70']);
+    const edge = resolveFieldEdgeOnAll('#2e2e2e', ['#457f86', '#3a6a70'], MIN_UI_CONTRAST);
 
     expect(screenContrast(edge, '#000000')).toBeLessThan(screenContrast('#2e2e2e', '#000000'));
     expect(screenContrast(edge, '#457f86')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
@@ -122,7 +126,7 @@ describe('resolveFieldEdgeOnAll when the seed side cannot clear the page', () =>
     ['#808080', '#000000'],
     ['#c8792c', '#4f001c'],
   ])('crosses to the other side of %s to clear the page %s', (paper, page) => {
-    const edge = resolveFieldEdgeOnAll('#2e2e2e', [paper, page]);
+    const edge = resolveFieldEdgeOnAll('#2e2e2e', [paper, page], MIN_UI_CONTRAST);
 
     expect(screenContrast(edge, paper)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
     expect(screenContrast(edge, page)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
@@ -130,7 +134,7 @@ describe('resolveFieldEdgeOnAll when the seed side cannot clear the page', () =>
 
   it('reads the paper off the screen once a different page counts: 2.996 on it walks on', () => {
     const [paper, page] = ['#71847f', '#ee1c73'];
-    const edge = resolveFieldEdgeOnAll('#e0e0e0', [paper, page]);
+    const edge = resolveFieldEdgeOnAll('#e0e0e0', [paper, page], MIN_UI_CONTRAST);
 
     expect(screenContrast(edge, paper)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
     expect(screenContrast(edge, page)).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
@@ -180,14 +184,14 @@ describe('resolveFieldEdgeOnAll on a tinted page', () => {
   it('keeps the first surface its 3:1 when the grounds straddle mid-grey and no tone clears both', () => {
     // Under 3:1 against white needs a luminance over 0.3; 3:1 against #4a4a4a needs
     // one over 0.355 or under zero. No tone exists.
-    const edge = resolveFieldEdgeOnAll('rgba(0, 0, 0, 0.12)', ['#ffffff', '#4a4a4a']);
+    const edge = resolveFieldEdgeOnAll('rgba(0, 0, 0, 0.12)', ['#ffffff', '#4a4a4a'], MIN_UI_CONTRAST);
 
-    expect(edge).toBe(resolveFieldEdge('rgba(0, 0, 0, 0.12)', '#ffffff'));
+    expect(edge).toBe(resolveFieldEdge('rgba(0, 0, 0, 0.12)', '#ffffff', MIN_UI_CONTRAST));
     expect(getContrastRatio(edge, '#ffffff')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
   });
 
   it('clears both grounds when they straddle mid-grey far enough apart', () => {
-    const edge = resolveFieldEdgeOnAll('rgba(0, 0, 0, 0.12)', ['#ffffff', '#000000']);
+    const edge = resolveFieldEdgeOnAll('rgba(0, 0, 0, 0.12)', ['#ffffff', '#000000'], MIN_UI_CONTRAST);
 
     expect(getContrastRatio(edge, '#ffffff')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);
     expect(getContrastRatio(edge, '#000000')).toBeGreaterThanOrEqual(MIN_UI_CONTRAST);

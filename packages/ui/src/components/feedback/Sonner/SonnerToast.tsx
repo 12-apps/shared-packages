@@ -20,6 +20,7 @@ import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 import { sonnerAnnouncement } from './Sonner.core';
 import { SONNER, SONNER_ACTIONS, SONNER_GLASS, SONNER_MINIMAL, SONNER_TEXT } from './Sonner.metrics';
 import type { SonnerItem, SonnerProps } from './Sonner.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 const renderToastIcon = (theme: Theme, icon: SonnerProps['icon'], type: SonnerProps['type']) => {
   if (icon) return icon;
@@ -182,32 +183,34 @@ export const SonnerToast: React.FC<SonnerItem & { onDismiss: (id: string) => voi
           gap: SONNER.gapUnits,
         }}
       >
-        {renderToastIcon(theme, icon, type)}
+      <OnPageTheme>
+          {renderToastIcon(theme, icon, type)}
 
-        <ToastContent
-          title={title}
-          description={description}
-          important={important}
-          action={action}
-          cancel={cancel}
-        />
+          <ToastContent
+            title={title}
+            description={description}
+            important={important}
+            action={action}
+            cancel={cancel}
+          />
 
-        {closable && (
-          <IconButton
-            size="small"
-            onClick={handleDismiss}
-            aria-label={dismissLabel}
-            sx={{
-              ml: 'auto',
-              color: 'text.secondary',
-              '&:hover': {
-                backgroundColor: 'action.hover',
-              },
-            }}
-          >
-            <CloseIcon fontSize="small" />
-          </IconButton>
-        )}
+          {closable && (
+            <IconButton
+              size="small"
+              onClick={handleDismiss}
+              aria-label={dismissLabel}
+              sx={{
+                ml: 'auto',
+                color: 'text.secondary',
+                '&:hover': {
+                  backgroundColor: 'action.hover',
+                },
+              }}
+            >
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          )}
+      </OnPageTheme>
       </Box>
     </Collapse>
   );

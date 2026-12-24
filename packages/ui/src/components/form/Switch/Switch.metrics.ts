@@ -215,7 +215,7 @@ export const NEUTRAL_CONTRAST = ABSOLUTE_INK.white;
  * longer is: the resting track is `theme.palette.action.disabled` washed over
  * the page, which no tenant picks, and a white knob on it is the conventional
  * look in both modes. The CHECKED track is `palette.main`, a colour the tenant
- * does pick, and that is where a stated white was a defect. See `checkedInk`
+ * does pick, and that is where a stated white was a defect. See `checkedPaint`
  * in `Switch.styles.ts` and its native twin.
  */
 export const RESTING_THUMB = ABSOLUTE_INK.white;

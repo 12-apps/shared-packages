@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
 import { RadioGroup } from '../RadioGroup';
+import { tintOf } from '../../../../tokens/declared-role';
 
 afterEach(cleanup);
 
@@ -51,7 +52,7 @@ function descriptionContrast(theme: Theme, size: 'sm' | 'md'): { picked: number;
   const paper = theme.palette.background.paper;
   const card = screen.getByRole('radio', { checked: true });
   const tinted = over(paper, getComputedStyle(card).backgroundColor);
-  const ground = size === 'md' ? blend(tinted, theme.palette.primary.main, ROOMY_WASH) : tinted;
+  const ground = size === 'md' ? blend(tinted, tintOf(theme.palette.primary), ROOMY_WASH) : tinted;
   const [pickedNote, restingNote] = screen.getAllByText(/Mostra os pedidos/u);
   const ink = getComputedStyle(pickedNote as HTMLElement).color;
   const resting = getComputedStyle(restingNote as HTMLElement).color;

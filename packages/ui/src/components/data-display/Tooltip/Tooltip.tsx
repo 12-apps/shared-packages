@@ -5,9 +5,12 @@ import React from "react";
 
 import { TOOLTIP_MAX_WIDTH, TOOLTIP_WEIGHT, tooltipSize } from "./Tooltip.metrics";
 import type { TooltipProps } from "./Tooltip.types";
-import { holdContrast, LABEL_MIN_CONTRAST } from "../../form/Button/Button.hover";
+import { titleOnPage } from "../../../provider/PageTheme";
+import { themeContrast } from "../../../tokens/contrast";
+import { holdContrast } from "../../../tokens/hold-contrast";
 import { absoluteInk, neutralTones } from "../../../tokens/ink";
 import { rem, rems, sxRem } from "../../../tokens/relative";
+import { pageInksInBubble } from "../../form/Button/Button.on-ground";
 
 // Define pulse animation
 const pulseAnimation = keyframes`
@@ -35,21 +38,20 @@ const sizeStyles = (
 const variantStyles = (theme: Theme, variant?: string): CSSObject => {
   switch (variant) {
     case "default":
-      return {
-        backgroundColor: neutralTones(theme).inverseSurface,
-        color: absoluteInk(theme).white,
-      };
     case "dark":
       return {
         backgroundColor: neutralTones(theme).inverseSurface,
         color: absoluteInk(theme).white,
+        ...pageInksInBubble(theme, neutralTones(theme).inverseSurface, absoluteInk(theme).white),
       };
     case "light": {
       // White in both modes, so the text is held against it: a dark theme's `text.primary` is white.
       const ground = absoluteInk(theme).white;
+      const ink = holdContrast(theme.palette.text.primary, [ground], themeContrast(theme).text, absoluteInk(theme));
       return {
         backgroundColor: ground,
-        color: holdContrast(theme.palette.text.primary, [ground], LABEL_MIN_CONTRAST, absoluteInk(theme)),
+        color: ink,
+        ...pageInksInBubble(theme, ground, ink),
         border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
         boxShadow: theme.shadows[4],
       };
@@ -180,6 +182,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
           },
         }}
         {...props}
+        title={titleOnPage(props.title)}
       >
         {childWithTestId}
       </MuiTooltip>

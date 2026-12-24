@@ -26,6 +26,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 
 /** The clear link is one 18px line; this makes it 44 to a finger. */
 const CLEAR_HIT_SLOP = { top: 13, bottom: 13, left: 13, right: 13 };
@@ -102,7 +103,7 @@ const TableFilterPanel = ({
   children, onClearAll, ariaLabel = EN_US_UI_LABELS.tableFilter.filters, clearTestId,
 }: TableFilterPanelProps): React.JSX.Element => {
   const { open, onOpenChange, copy } = useTableFilterContext();
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const covering = useCovering();
   const progress = usePanelMotion(open);
   const [clears, setClears] = React.useState(0);
@@ -155,7 +156,9 @@ const TableFilterPanel = ({
               >
                 <RNText style={[filterText(theme, TABLE_FILTER.labelFont), styles.clearText]}>{copy.clearAllFilters}</RNText>
               </Pressable>
-              <ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider>
+              <OnPageTheme>
+                <ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider>
+              </OnPageTheme>
             </View>
           </FieldScrollView>
         </OverlayScope>

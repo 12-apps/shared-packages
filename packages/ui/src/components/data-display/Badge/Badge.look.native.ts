@@ -18,6 +18,11 @@ import {
   type BadgeSizeMetrics,
 } from './Badge.metrics';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { solidRole } from '../../../tokens/palette-role';
+import type { Ground } from '../../../tokens/surface-theme';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -29,26 +34,32 @@ export interface BadgePaint {
   uppercase: boolean;
 }
 
+/** The variants that paint the palette's fill; the others let the page or the paper through. */
+export const ON_FILL = new Set<BadgeVariant>(['default', 'count', 'gradient', 'destructive', 'success', 'warning']);
+
 /** The chip a variant paints, as React Native styles. */
 function variantPaint(
   theme: UiTheme,
   variant: BadgeVariant,
   accent: UiPaletteColor,
 ): BadgePaint {
-  const filled = (background: string, ink: string): BadgePaint => ({
-    box: { backgroundColor: background },
-    ink,
-    fontWeight: BADGE_FONT_WEIGHT,
-    uppercase: false,
-  });
+  const filled = (typed: UiPaletteColor): BadgePaint => {
+    const { main, contrastText } = solidRole(theme, { ...typed, contrastText: typed.contrastText || '#fff' });
+    return {
+      box: { backgroundColor: main },
+      ink: contrastText,
+      fontWeight: BADGE_FONT_WEIGHT,
+      uppercase: false,
+    };
+  };
   switch (variant) {
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { ...filled(accent.main, '#fff'), uppercase: true };
+      return { ...filled(accent), uppercase: true };
     case 'glass':
       return {
         box: {
-          backgroundColor: alpha(accent.main, GLASS_BACKGROUND_ALPHA),
+          backgroundColor: alpha(tintOf(accent), GLASS_BACKGROUND_ALPHA),
           borderWidth: 1,
           borderColor: alpha(accent.main, GLASS_BORDER_ALPHA),
         },
@@ -70,7 +81,7 @@ function variantPaint(
     case 'secondary':
       return {
         box: {
-          backgroundColor: alpha(accent.main, SECONDARY_BACKGROUND_ALPHA),
+          backgroundColor: alpha(tintOf(accent), SECONDARY_BACKGROUND_ALPHA),
           borderWidth: 1,
           borderColor: alpha(accent.main, SECONDARY_BORDER_ALPHA),
         },
@@ -80,15 +91,15 @@ function variantPaint(
       };
     case 'destructive':
       return {
-        ...filled(theme.palette.danger.main, theme.palette.danger.contrastText),
+        ...filled(theme.palette.danger),
         fontWeight: BADGE_DESTRUCTIVE_FONT_WEIGHT,
       };
     case 'success':
-      return filled(theme.palette.success.main, theme.palette.success.contrastText);
+      return filled(theme.palette.success);
     case 'warning':
-      return filled(theme.palette.warning.main, theme.palette.warning.contrastText);
+      return filled(theme.palette.warning);
     default:
-      return filled(accent.main, accent.contrastText || '#fff');
+      return filled(accent);
   }
 }
 
@@ -118,6 +129,15 @@ export function badgeAnchorStyle(position: BadgePosition): ViewStyle {
   };
 }
 
+/** The ground of what a badge holds on its role's fill; null where it paints a wash or an outline. */
+export function badgeGround(theme: UiTheme, variant: BadgeVariant, color: ColorValue): Ground | null {
+  if (!ON_FILL.has(variant)) return null;
+  const { danger, success, warning } = theme.palette;
+  const own: Partial<Record<BadgeVariant, UiPaletteColor>> = { destructive: danger, success, warning };
+  const accent = badgePalette(theme, color);
+  return { fills: [variantPaint(theme, variant, accent).box.backgroundColor as string], typed: [tintOf(own[variant] ?? accent)] };
+}
+
 /** The chip itself: MUI's paper ring, its size, and the variant's paint. */
 export function badgeBoxStyle(theme: UiTheme, a: BadgeBoxArgs): ViewStyle {
   const metrics = BADGE_SIZES[a.size];
@@ -130,7 +150,7 @@ export function badgeBoxStyle(theme: UiTheme, a: BadgeBoxArgs): ViewStyle {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: BADGE_BORDER_WIDTH,
-    borderColor: theme.palette.background.paper,
+    borderColor: theme.heldOn ? edgeOnSurfaces(theme.palette.background.paper, theme.heldOn, ABSOLUTE_INK, theme.contrast.nonText) : theme.palette.background.paper,
     ...(dot
       ? {
           width: metrics.dotSize,

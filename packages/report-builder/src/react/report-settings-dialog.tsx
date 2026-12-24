@@ -55,8 +55,8 @@ const RADIO_CARD_SX = {
 
 const RADIO_CARD_SELECTED_SX = {
   borderColor: "primary.main",
-  bgcolor: (theme: { palette: { primary: { main: string } } }) =>
-    alpha(theme.palette.primary.main, 0.06),
+  bgcolor: ({ palette: { primary } }: { palette: { primary: { main: string; declared?: { main: string } } } }) =>
+    alpha(primary.declared?.main ?? primary.main, 0.06),
 } as const;
 
 function RadioCard({

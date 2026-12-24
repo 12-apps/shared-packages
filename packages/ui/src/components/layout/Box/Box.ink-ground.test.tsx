@@ -4,7 +4,11 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
+import { Text } from '../../typography/Text/Text';
+import { Card } from '../Card/Card';
 
 /** `inverse-opaque` beside `inverse`, in both modes, and the web's silence on `androidElevation` (FUT-7072). */
 describe.each(['light', 'dark'] as const)('Box ink grounds (web, %s)', (mode) => {
@@ -39,5 +43,30 @@ describe('Box androidElevation (web)', () => {
     expect(layer).toHaveStyle({ zIndex: '40' });
     expect(layer).not.toHaveAttribute('androidElevation');
     expect(layer).not.toHaveAttribute('androidelevation');
+  });
+});
+
+/** A filled surface hands down an ink of its own; `inverse` stays the page's body ink, the ground its content is judged on (FUT-8028). */
+describe.each(['light', 'dark'] as const)('Box ink grounds in a clickable gradient Card (web, %s)', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+  const colours = (around: (part: React.ReactElement) => React.ReactElement, box: React.ComponentProps<typeof Box>): string[] => {
+    const { unmount } = render(
+      <ThemeProvider theme={theme}>
+        {around(
+          <Box {...box} dataTestId="ground">
+            <Text ink="inverse">Now</Text>
+          </Box>,
+        )}
+      </ThemeProvider>,
+    );
+    const drawn = [getComputedStyle(screen.getByTestId('ground')).backgroundColor, getComputedStyle(screen.getByText('Now')).color];
+    unmount();
+    return drawn;
+  };
+
+  it.each([{ bg: 'inverse' }, { bg: 'inverse-opaque' }, { tint: { color: 'text', alpha: 0.12 } }] as const)('%o is the ground and the ink of the page', (box) => {
+    const inCard = colours((part) => <Card variant="gradient" interactive>{part}</Card>, box);
+    expect(inCard[0]).toBe(colours((part) => part, box)[0]);
+    if ('bg' in box) expect(inCard[1]).toBe(colours((part) => part, box)[1]);
   });
 });

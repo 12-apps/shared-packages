@@ -11,7 +11,7 @@ import type { MapPreviewProps } from './MapPreview.types';
 import { MapScaleBar } from './MapDecorations';
 import { MapLayers } from './MapLayers';
 import { MapCoordinates, MapMarkers } from './MapMarkers';
-import { clearOfControls } from './mapSurface';
+import { clearOfControls, surfaceBackground } from './mapSurface';
 import { StaticMapView } from './StaticMapView';
 import { useMapPreview } from './useMapPreview';
 import { rem } from '../../../tokens/relative';
@@ -112,6 +112,7 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
           height={height}
           zoom={view.zoom}
           mapType={view.mapType}
+          background={surfaceBackground(view.mapType, theme)}
           // The built-in centre marker steps aside for an explicit marker list.
           marker={props.marker && props.markers.length === 0}
           markerPosition={view.markerPosition}

@@ -7,6 +7,7 @@ import { Heading, headingStyle } from './Heading.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { COLOR_VALUES } from '../../../tokens/vocabulary';
+import { roleAsText } from '../../../tokens/palette-role';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the
@@ -82,8 +83,8 @@ describe('Heading (native)', () => {
   it('maps colours the way the web does', () => {
     const ui = createUiTheme();
     expect(headingStyle(ui, base({ color: 'neutral' })).color).toBe(ui.palette.text.primary);
-    expect(headingStyle(ui, base({ color: 'primary' })).color).toBe(ui.palette.primary.main);
-    expect(headingStyle(ui, base({ color: 'secondary' })).color).toBe(ui.palette.secondary.main);
+    expect(headingStyle(ui, base({ color: 'primary' })).color).toBe(roleAsText(ui, ui.palette.primary));
+    expect(headingStyle(ui, base({ color: 'secondary' })).color).toBe(roleAsText(ui, ui.palette.secondary));
     expect(headingStyle(ui, base({ color: 'danger' })).color).toBe(ui.palette.danger.main);
     expect(headingStyle(ui, base({ color: 'info' })).color).toBe(ui.palette.info.main);
   });

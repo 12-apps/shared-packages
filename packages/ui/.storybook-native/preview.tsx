@@ -1,6 +1,8 @@
 import type { Preview } from '@storybook/react-native-web-vite';
 import React from 'react';
 
+import { AddressServicesProvider } from '../src/components/form/AddressAutocomplete/address-services.native';
+import { mockAddressServices } from '../src/components/form/AddressAutocomplete/mock-services.native';
 import type { NavigationBinding } from '../src/components/navigation/Link/Link.base';
 import { NavigationProvider } from '../src/components/navigation/Link/navigation-context';
 import { UiProvider } from '../src/provider/UiProvider.native';
@@ -8,9 +10,8 @@ import { createUiTheme } from '../src/tokens/theme';
 
 /**
  * The native preview mounts the native `UiProvider` — no MUI theme, no
- * CssBaseline, no emotion — with the same brand seeds the web preview passes
- * to `createTheme`. The web preview's `#6366F1`/`#8B5CF6` pair IS
- * `DEFAULT_BRAND.light`, so a story renders the same colours on both sides.
+ * CssBaseline, no emotion — with the `createUiTheme` the web preview feeds
+ * `createTheme`, so a story renders the same computed colours on both sides.
  */
 const light = createUiTheme({ mode: 'light' });
 const dark = createUiTheme({ mode: 'dark' });
@@ -36,7 +37,10 @@ const preview: Preview = {
     (Story, context) => (
       <UiProvider theme={context.globals.theme === 'dark' ? dark : light}>
         <NavigationProvider binding={stillRouter}>
-          <Story />
+          {/* The web field answers its stories from canned places by itself; the native one asks the app. */}
+          <AddressServicesProvider services={mockAddressServices}>
+            <Story />
+          </AddressServicesProvider>
         </NavigationProvider>
       </UiProvider>
     ),

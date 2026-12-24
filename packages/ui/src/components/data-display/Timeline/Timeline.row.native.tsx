@@ -31,6 +31,8 @@ import { webAria } from '../../../platform/aria';
 import { CSS_EASE, easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
+import { pageAround } from '../../../tokens/page-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 
@@ -209,7 +211,11 @@ function RowCard(props: TimelineRowProps & CardLook): React.JSX.Element {
   const press = onItemClick ? () => onItemClick(item) : undefined;
   const card = { role: 'article', 'aria-label': labels.item(item.title), testID: 'timeline-card' } as const;
   const look = cardStyle(theme, variant, orientation === 'horizontal');
-  const body = <CardBody {...props} press={press} />;
+  const body = (
+    <OnPageTheme paper={false} fill={pageAround(theme) ? String(look.backgroundColor) : undefined}>
+      <CardBody {...props} press={press} />
+    </OnPageTheme>
+  );
   if (!press) {
     return (
       <View {...card} style={look}>

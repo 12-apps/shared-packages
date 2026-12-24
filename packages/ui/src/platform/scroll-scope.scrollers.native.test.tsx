@@ -216,6 +216,33 @@ describe('FieldScrollView', () => {
     await waitFor(() => expect(moved.sentTo).toBe(348));
   });
 
+  it('counts a keyboard once in an overlay that already gave it its room', async () => {
+    // The keyboard was up as the overlay opened, so the scroller already ends where the keyboard starts.
+    Object.assign(Keyboard, { metrics: () => ({ screenY: 300 }) });
+    try {
+      render(<FieldScrollView><TextInput testID="field" autoFocus /><Probe /></FieldScrollView>);
+      await laidOut(640);
+      const field = screen.getByTestId('field');
+      act(() => TextInput.State.focusTextInput(field as never));
+      const moved = stand(field, scrollersOf(field)[0] as Element);
+      await laidOut(300);
+      await waitFor(() => expect(moved.sentTo).toBe(348));
+      // Asked again, by the form this time: the field is in view, so the same place is kept.
+      const again = vi.fn();
+      Object.assign(scrollersOf(field)[0] as Element, { scrollTo: again });
+      const probe = screen.getByTestId('probe');
+      place(probe, () => field.getBoundingClientRect().top, 40);
+      const asked = vi.fn((say: (...box: number[]) => void) => say(0, field.getBoundingClientRect().top, 320, 40));
+      Object.assign(probe, { measureInWindow: asked });
+      fireEvent.click(probe);
+      await waitFor(() => expect(asked).toHaveBeenCalled());
+      await act(async () => undefined);
+      expect(again).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(Keyboard, { metrics: undefined });
+    }
+  });
+
   it('moves the scroller around it too, when the one inside loses room and the focused field would stay out of view', async () => {
     render(<FieldScrollView testID="outer"><FieldScrollView testID="inner"><TextInput testID="field" /></FieldScrollView></FieldScrollView>);
     // The inner one is drawn last, so it is the one `laidOut` lays out.

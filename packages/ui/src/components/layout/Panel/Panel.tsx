@@ -6,6 +6,7 @@ import * as React from 'react';
 import { panelPart, type PanelAction, type PanelSubmit } from './Panel.base';
 import { PANEL_METRICS } from './Panel.metrics';
 import type { PanelProps } from './Panel.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
 import { Button } from '../../form/Button/Button';
@@ -111,27 +112,29 @@ export const Panel = React.forwardRef<HTMLElement, PanelProps>(function Panel(
 ) {
   const titleId = React.useId();
   return (
-    <Box ref={ref} component="section" {...formProps(onSubmit)} aria-labelledby={titleId} data-testid={dataTestId} sx={frameSx(maxWidth)}>
-      <Stack spacing={0.75} sx={{ px: 3, pt: 3, pb: 2, flexShrink: 0 }}>
-        <Box id={titleId}>{title}</Box>
-        {hint ? (
-          <Box data-testid={panelPart(dataTestId, 'hint')} sx={hintSx(narrowBelow)}>
-            {hint}
+    <OnPageTheme>
+      <Box ref={ref} component="section" {...formProps(onSubmit)} aria-labelledby={titleId} data-testid={dataTestId} sx={frameSx(maxWidth)}>
+        <Stack spacing={0.75} sx={{ px: 3, pt: 3, pb: 2, flexShrink: 0 }}>
+          <Box id={titleId}>{title}</Box>
+          {hint ? (
+            <Box data-testid={panelPart(dataTestId, 'hint')} sx={hintSx(narrowBelow)}>
+              {hint}
+            </Box>
+          ) : null}
+        </Stack>
+        <Box data-testid={panelPart(dataTestId, 'body')} sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', px: 3, pb: 2 }}>
+          {children}
+        </Box>
+        {aside ? (
+          <Box data-testid={panelPart(dataTestId, 'aside')} sx={{ px: 3, pb: 2, flexShrink: 0 }}>
+            {aside}
           </Box>
         ) : null}
-      </Stack>
-      <Box data-testid={panelPart(dataTestId, 'body')} sx={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', px: 3, pb: 2 }}>
-        {children}
+        {actions.length > 0 || submit ? (
+          <PanelFooter actions={actions} submit={submit} isForm={onSubmit !== undefined} narrowBelow={narrowBelow} dataTestId={dataTestId} />
+        ) : null}
       </Box>
-      {aside ? (
-        <Box data-testid={panelPart(dataTestId, 'aside')} sx={{ px: 3, pb: 2, flexShrink: 0 }}>
-          {aside}
-        </Box>
-      ) : null}
-      {actions.length > 0 || submit ? (
-        <PanelFooter actions={actions} submit={submit} isForm={onSubmit !== undefined} narrowBelow={narrowBelow} dataTestId={dataTestId} />
-      ) : null}
-    </Box>
+    </OnPageTheme>
   );
 });
 

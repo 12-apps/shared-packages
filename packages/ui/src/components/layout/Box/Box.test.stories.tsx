@@ -3,6 +3,7 @@ import React from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Box } from './Box';
+import { createUiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 
@@ -65,7 +66,7 @@ export const SurfaceAndBorder: Story = {
   render: () => <Box p={2} bg="primary" radius="lg" bordered dataTestId="surface" />,
   play: async ({ canvasElement }) => {
     const style = window.getComputedStyle(within(canvasElement).getByTestId('surface'));
-    await expect(style.backgroundColor).toBe('rgb(99, 102, 241)');
+    await expect(style.backgroundColor).toBe(createUiTheme().palette.primary.main);
     await expect(style.borderTopLeftRadius).toBe('8px');
     await expect(style.borderTopWidth).toBe('1px');
   },

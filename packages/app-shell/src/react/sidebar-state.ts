@@ -35,7 +35,7 @@ import type { Theme } from '@12-apps/ui/mui/styles';
  * beside it. A function of the theme, so it follows a tenant's brand colour and
  * both colour-scheme modes instead of being a second hard-coded grey.
  */
-export const sidebarPanelBg = (t: Theme): string => alpha(t.palette.primary.main, 0.04);
+export const sidebarPanelBg = ({ palette: { primary } }: Theme): string => alpha(primary.declared?.main ?? primary.main, 0.04);
 
 /**
  * The `localStorage` key for one sidebar's state: `prefix` and every `segment`,

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Modal as RNModal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
@@ -13,6 +13,7 @@ import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { PageModal, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { withDefaults } from '../../../utils/withDefaults';
 import { PortalRoot, useModalPortals } from '../../utility/Portal/PortalHost.native';
@@ -53,7 +54,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
     borderRadius, onClose, ...others
   } = withDefaults(rawProps, MODAL_DEFAULTS) as ResolvedProps;
 
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const { width, height } = useWindowDimensions();
   const testID = resolveTestId(others, 'modal') ?? 'modal';
   const { style, onRequestClose: callerRequestClose, ...modalProps } = withoutTestIdProps(others) as PassedThrough &
@@ -79,7 +80,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
   );
 
   return (
-    <RNModal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
+    <PageModal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
       <OverlayScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View style={look.overlay} onLayout={keyboard.onLayout}>
@@ -109,7 +110,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
           </View>
         </PortalRoot>
       </OverlayScope>
-    </RNModal>
+    </PageModal>
   );
 }
 

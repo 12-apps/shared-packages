@@ -1,6 +1,7 @@
 import type { ViewStyle } from 'react-native';
 
 import type { CardBorderRadius, CardVariant } from './Card.base';
+import { cardGradient, type CardGradient } from './Card.gradient';
 import {
   CARD_BORDER_WIDTH,
   CARD_GLASS,
@@ -15,6 +16,7 @@ import {
   neumorphicShadows,
 } from './Card.metrics';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { BLACK, WHITE, drop, halo, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -93,6 +95,10 @@ function sectionSurface(theme: UiTheme, lifted: boolean): Surface {
   };
 }
 
+/** The gradient's FIRST stop, the one React Native paints, and the grounds it puts behind what the Card holds. */
+export const nativeGradient = (theme: UiTheme, interactive: boolean): CardGradient =>
+  cardGradient(theme, [theme.palette.primary], interactive);
+
 /**
  * Each variant's resting surface and whatever it changes on hover — the same
  * split `Card.styles.ts` makes, in React Native's property names.
@@ -114,20 +120,22 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
       };
     case 'glass':
       return glassSurface(theme, lifted);
-    case 'gradient':
+    case 'gradient': {
+      const { rest, hover } = nativeGradient(theme, lifted);
       return {
         surface: {
-          backgroundColor: theme.palette.primary.main,
+          backgroundColor: rest[0],
           boxShadow: drop(
             CARD_GRADIENT.shadow.offsetY,
             CARD_GRADIENT.shadow.blurRadius,
-            alpha(theme.palette.primary.main, CARD_GRADIENT.shadow.alpha),
+            alpha(tintOf(theme.palette.primary), CARD_GRADIENT.shadow.alpha),
           ),
         },
         hover: {
-          backgroundColor: lifted ? theme.palette.primary.dark : theme.palette.primary.main,
+          backgroundColor: hover[0],
         },
       };
+    }
     case 'neumorphic':
       return neumorphicSurface(theme, lifted);
     case 'section':
@@ -139,9 +147,16 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
   }
 }
 
+/** The colours a see-through variant (`glass`, `section`) washes over what is behind the Card, at rest and lifted; nothing for one with a paper. */
+export const cardWashes = (theme: UiTheme, variant: CardVariant, interactive: boolean): string[] | undefined => {
+  if (variant !== 'glass' && variant !== 'section') return undefined;
+  const { surface, hover } = cardSurface(theme, variant, interactive);
+  return [...new Set([String(surface.backgroundColor), String(hover.backgroundColor)])];
+};
+
 /** The ink a card's own text inherits: `gradient` flips it, everything else is body ink. */
-export const cardInk = (theme: UiTheme, variant: CardVariant): string =>
-  variant === 'gradient' ? theme.palette.primary.contrastText : theme.palette.text.primary;
+export const cardInk = (theme: UiTheme, variant: CardVariant, interactive = false): string =>
+  variant === 'gradient' ? nativeGradient(theme, interactive).ink : theme.palette.text.primary;
 
 export interface CardLookArgs {
   variant: CardVariant;
@@ -184,7 +199,7 @@ export function cardLook(theme: UiTheme, a: CardLookArgs): CardLook {
 
   return {
     radius,
-    ink: cardInk(theme, a.variant),
+    ink: cardInk(theme, a.variant, a.interactive),
     container: {
       ...base,
       boxShadow: CARD_PAPER_SHADOW,

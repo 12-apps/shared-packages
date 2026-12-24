@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppHeaderDetails } from './AppHeader.details.native';
 import type { AppHeaderDetailsProps } from './AppHeader.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { getContrastRatio, decomposeColor, recomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 const ROWS: AppHeaderDetailsProps['rows'] = [
@@ -15,6 +15,9 @@ const ROWS: AppHeaderDetailsProps['rows'] = [
 ];
 const styleOf = (element: Element): CSSStyleDeclaration => window.getComputedStyle(element);
 const byId = (id: string): HTMLElement => screen.getByTestId(id);
+
+/** A theme colour, in hex or calculated, as jsdom reports it. */
+const asRgb = (color: string): string => recomposeColor(decomposeColor(color));
 
 function setWindow(width: number, height = 800): void {
   Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
@@ -163,7 +166,7 @@ describe('AppHeaderDetails (native)', () => {
   it('writes a toned value in its tone, and a plain one in the text ink', () => {
     show();
     const { success } = createUiTheme().palette;
-    expect([success.main, success.dark].map(hexToRgb)).toContain(screen.getByText('Aberto até 22h').style.color);
+    expect([success.main, success.dark].map(asRgb)).toContain(screen.getByText('Aberto até 22h').style.color);
     expect(screen.getByText(/^Rua Bela Cintra/).style.color).not.toBe(screen.getByText('Aberto até 22h').style.color);
   });
 
@@ -197,7 +200,7 @@ describe('AppHeaderDetails (native)', () => {
   it('paints the action in the colour it asks for', () => {
     show({ action: { label: 'Sair', onClick: () => undefined, color: 'danger' } });
     const danger = styleOf(byId('app-header-details-action')).backgroundColor;
-    expect(danger).toBe(hexToRgb(createUiTheme().palette.danger.main));
+    expect(danger).toBe(asRgb(createUiTheme().palette.danger.main));
   });
 
   it('has no footer without an action', () => {

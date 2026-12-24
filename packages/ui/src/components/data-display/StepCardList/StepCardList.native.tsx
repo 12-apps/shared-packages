@@ -26,9 +26,12 @@ import { focusOn } from '../../../platform/focus.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { mix } from '../../../tokens/color';
 import { MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
+import { pageAround } from '../../../tokens/page-around';
+import { groundTheme } from '../../../tokens/surface-theme';
 import type { UiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
 import { CARD_PAPER_SHADOW } from '../../layout/Card/Card.metrics';
@@ -255,11 +258,15 @@ interface StepItemProps extends RowProps, Pick<CurrentProps, 'arrived' | 'headin
   allOpen: boolean;
 }
 
+/** The theme on a waiting card inside a filled surface, which shows through its wash. */
+const waitingTheme = (theme: UiTheme): UiTheme => groundTheme(theme, { fills: [theme.palette.action.hover] });
+
 /** One list item: the card in the look of its state. */
 function StepItem({ item, number, testId, errorId, narrow, allOpen, ...open }: StepItemProps): React.JSX.Element {
   const theme = useUiTheme();
   const isCurrent = item.state === 'current' && !allOpen;
   const isOpen = isCurrent || allOpen;
+  const face = <ClosedFace item={item} number={number} testId={testId} errorId={errorId} narrow={narrow} />;
   return (
     <View
       role="listitem"
@@ -270,8 +277,10 @@ function StepItem({ item, number, testId, errorId, narrow, allOpen, ...open }: S
       <Card variant="outlined" style={cardLook(theme, isOpen ? 'current' : item.state)}>
         {isOpen ? (
           <CurrentBody item={item} number={number} quiet={allOpen} {...open} />
+        ) : item.state === 'todo' && pageAround(theme) ? (
+          <UiThemeContext.Provider value={waitingTheme(theme)}>{face}</UiThemeContext.Provider>
         ) : (
-          <ClosedFace item={item} number={number} testId={testId} errorId={errorId} narrow={narrow} />
+          face
         )}
       </Card>
     </View>

@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import { TOOLTIP } from './Chart.metrics';
 import type { ChartProps } from './Chart.types.native';
 import { alpha, blend } from '../../../tokens/color';
+import { tintStep } from '../../../tokens/declared-role';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { halo, WHITE } from '../../../tokens/shadow';
@@ -40,7 +41,7 @@ function variantSurface(theme: UiTheme, props: ChartProps): ViewStyle {
       };
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { backgroundColor: props.gradient ? alpha(accentOf(theme, props.color).light, 0.05) : ground };
+      return { backgroundColor: props.gradient ? alpha(tintStep(accentOf(theme, props.color), 'light'), 0.05) : ground };
     case 'elevated':
       return { backgroundColor: paper(theme, ground), boxShadow: ELEVATION_SHADOWS[4] };
     case 'minimal':
@@ -68,6 +69,12 @@ export function surfaceStyle(theme: UiTheme, props: ChartProps): ViewStyle {
     // The web's pulse animates the shadow itself, so no other shadow shows under it.
     ...(props.pulse ? { boxShadow: undefined } : {}),
   };
+}
+
+/** What the plot is drawn on: the card's own paper, or what is behind it seen through the card's wash. */
+export function chartGround({ backgroundColor }: ViewStyle, { variant, gradient }: ChartProps): { paper: boolean; fill?: string | null } {
+  if (variant !== 'glass' && variant !== 'minimal' && !(variant === 'gradient' && gradient)) return { paper: true };
+  return { paper: false, fill: backgroundColor === 'transparent' ? null : String(backgroundColor) };
 }
 
 /** The tooltip's own card, over the chart's. */

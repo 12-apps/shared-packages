@@ -4,6 +4,7 @@ import type { CommandPaletteProps } from './CommandPalette.types.native';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -133,7 +134,7 @@ export const rowStyle = (theme: UiTheme, on: { pressed: boolean; focused: boolea
   paddingHorizontal: theme.spacing(2),
   paddingVertical: theme.spacing(1),
   borderRadius: theme.radius.md,
-  backgroundColor: on.pressed ? alpha(theme.palette.primary.main, 0.08) : undefined,
+  backgroundColor: on.pressed ? alpha(tintOf(theme.palette.primary), 0.08) : undefined,
   outlineStyle: 'solid',
   outlineWidth: on.focused ? 2 : 0,
   outlineOffset: -2,

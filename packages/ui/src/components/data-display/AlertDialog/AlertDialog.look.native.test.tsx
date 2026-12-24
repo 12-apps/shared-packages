@@ -9,6 +9,7 @@ import { AlertDialog, type AlertDialogProps, type AlertDialogVariant } from './i
 import { Button } from '../../form/Button/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { dialogBackdrop } from '../../feedback/Dialog/Dialog.look.native';
@@ -80,7 +81,7 @@ describe('AlertDialog (native) paper', () => {
     cleanup();
     ask({ variant: 'destructive' }, theme);
     expect(paper()).toHaveStyle({
-      backgroundColor: blend(palette.background.paper, palette.danger.main, 0.05),
+      backgroundColor: blend(palette.background.paper, tintOf(palette.danger), 0.05),
       borderTopColor: alpha(palette.danger.main, 0.2),
     });
     cleanup();
@@ -96,7 +97,7 @@ describe('AlertDialog (native) paper', () => {
     ask({ glow: true });
     expect(paper().style.boxShadow).not.toBe(plain);
     expect(paper().style.boxShadow).toContain('0px 0px 30px 10px');
-    expect(paper().style.boxShadow).toContain('rgba(99,102,241,0.30)');
+    expect(paper().style.boxShadow).toContain('rgba(95,97,231,0.30)');
     expect(paper()).toHaveStyle({ overflowX: 'visible' });
   });
 
@@ -137,7 +138,7 @@ describe('alertDialogLook inks', () => {
   const grey = createUiTheme({ mode: 'light', palette: { background: { paper: '#8A8A8A' } } });
   const flat = (theme: UiTheme, variant: AlertDialogVariant): string[] => {
     const { paper: ground } = theme.palette.background;
-    if (variant === 'destructive') return [blend(ground, theme.palette.danger.main, 0.05)];
+    if (variant === 'destructive') return [blend(ground, tintOf(theme.palette.danger), 0.05)];
     if (variant === 'glass') return ['#000000', '#FFFFFF'].map((page) => blend(page, ground, 0.95));
     return [ground];
   };

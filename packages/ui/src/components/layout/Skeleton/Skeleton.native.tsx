@@ -38,6 +38,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { faintInk } from '../../../tokens/faint-mark';
 
 /** MUI's `pulseKeyframe` runs `ease-in-out`. */
 const PULSE_EASING = Easing.inOut(Easing.ease);
@@ -56,9 +57,8 @@ export function dimension(value: number | string | undefined): DimensionValue | 
 
 /** The tint the web writes: the body ink at the intensity's alpha, white in dark mode. */
 export const skeletonTint = (theme: UiTheme, intensity: SkeletonIntensity): string =>
-  alpha(
-    theme.mode === 'dark' ? COMMON_WHITE : theme.palette.text.primary,
-    SKELETON_INTENSITY_OPACITY[intensity],
+  faintInk(theme, ({ text }) =>
+    alpha(theme.mode === 'dark' ? COMMON_WHITE : text.primary, SKELETON_INTENSITY_OPACITY[intensity]),
   );
 
 /** MUI's radius per variant: a circle, a square rectangle, the theme's 4px on text. */

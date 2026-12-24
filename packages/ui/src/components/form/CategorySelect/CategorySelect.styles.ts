@@ -3,11 +3,13 @@ import { alpha, type CSSObject, type Theme } from '@mui/material/styles/index.js
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
+import { inkOn } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
 import {
   ACCENT_ALPHA,
-  CHECK_MARK,
   CHEVRON,
   CHIP,
   EMPTY,
@@ -27,21 +29,31 @@ import {
   TRIGGER_CLEAR,
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
+import { onWashGround } from './wash-ground';
 
 // Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
-/** Accent family, derived so a white-labelled palette carries through. */
-const accent = (theme: Theme) => ({
+/** The grounds the trigger's words are read on: its own tint. */
+const TRIGGER_WASHES = [[ACCENT_ALPHA.soft]];
+
+/** The lightest and the deepest ground of a chip: its own tint, and the hovered remove button's over the chip's over the tray's. */
+const CHIP_WASHES = [
+  [ACCENT_ALPHA.soft],
+  [ACCENT_ALPHA.pinnedTray, ACCENT_ALPHA.soft, ACCENT_ALPHA.chipRemoveHover],
+];
+
+/** Accent family, derived so a white-labelled palette carries through; its ink is held on `washes`. */
+const accent = (theme: Theme, washes: readonly (readonly number[])[]) => ({
   main: theme.palette.primary.main,
-  ink: theme.palette.primary.dark,
-  soft: alpha(theme.palette.primary.main, ACCENT_ALPHA.soft),
+  ink: inkOnPrimaryWash(onWashGround(theme), theme.palette.primary.dark, washes, tintOf(theme.palette.primary)),
+  soft: alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.soft),
   edge: alpha(theme.palette.primary.main, ACCENT_ALPHA.edge),
   ring: alpha(theme.palette.primary.main, ACCENT_ALPHA.ring),
 });
 
 /** The closed control. `selected` swaps it to the accent-tinted "has filter" skin. */
 export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSObject => {
-  const brand = accent(theme);
+  const brand = accent(theme, TRIGGER_WASHES);
   return {
     display: 'flex',
     alignItems: 'center',
@@ -164,8 +176,14 @@ export const panelHeadSx = (theme: Theme, sheet: boolean): CSSObject => ({
 export const pinnedSx = (theme: Theme): CSSObject => ({
   padding: rems(theme, PINNED.paddingY, PINNED.paddingX),
   borderBottom: `1px solid ${theme.palette.divider}`,
-  background: alpha(theme.palette.primary.main, ACCENT_ALPHA.pinnedTray),
+  background: alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.pinnedTray),
 });
+
+/** The muted ink held on the pinned tray, solid as it shows there: only a solid ink can be held. */
+const mutedOnTray = (theme: Theme): string => {
+  const tray = inkOn(alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.pinnedTray), theme.palette.background.paper);
+  return inkOnPrimaryWash(theme, inkOn(theme.palette.text.secondary, tray), [[ACCENT_ALPHA.pinnedTray]], tintOf(theme.palette.primary));
+};
 
 export const pinnedLabelSx = (theme: Theme): CSSObject => ({
   fontWeight: PINNED.labelFontWeight,
@@ -173,7 +191,7 @@ export const pinnedLabelSx = (theme: Theme): CSSObject => ({
   lineHeight: PINNED.labelLineHeight,
   letterSpacing: `${PINNED.labelLetterSpacingEm}em`,
   textTransform: 'uppercase',
-  color: theme.palette.text.secondary,
+  color: mutedOnTray(theme),
   marginBottom: rem(theme, PINNED.labelMarginBottom),
 });
 
@@ -187,7 +205,7 @@ export const chipWrapSx = (theme: Theme): CSSObject => ({
 
 /** A selected-category chip, in the pinned tray and the applied bar alike. */
 export const chipSx = (theme: Theme): CSSObject => {
-  const brand = accent(theme);
+  const brand = accent(theme, CHIP_WASHES);
   return {
     display: 'inline-flex',
     alignItems: 'center',
@@ -212,7 +230,7 @@ export const chipSx = (theme: Theme): CSSObject => {
       opacity: CHIP.removeOpacity,
       fontSize: rem(theme, CHIP.removeFontSize),
       lineHeight: CHIP.removeLineHeight,
-      '&:hover': { background: alpha(theme.palette.primary.main, ACCENT_ALPHA.chipRemoveHover), opacity: 1 },
+      '&:hover': { background: alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.chipRemoveHover), opacity: 1 },
     },
   };
 };
@@ -240,13 +258,13 @@ export const rowSx = (theme: Theme, active: boolean, sheet: boolean): CSSObject 
   border: 0,
   textAlign: 'left',
   font: 'inherit',
-  background: active ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow) : 'transparent',
+  background: active ? alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.activeRow) : 'transparent',
   boxShadow: active
     ? `inset 0 0 0 ${rem(theme, ROW.activeEdgeWidth)} ${alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRowEdge)}`
     : 'none',
   '&:hover': {
     background: active
-      ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow)
+      ? alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.activeRow)
       : theme.palette.action.hover,
   },
   '&:focus-visible': {
@@ -311,44 +329,6 @@ export const chevronButtonSx = (theme: Theme, open: boolean): CSSObject => ({
     transition: 'transform .15s',
     transform: open ? `rotate(${CHEVRON.openRotateDeg}deg)` : 'none',
   },
-});
-
-/** The tri-state checkbox: unchecked, checked, or the partial bar. */
-export const checkboxSx = (theme: Theme, state: 'off' | 'partial' | 'on'): CSSObject => ({
-  width: rem(theme, METRICS.boxSizePx),
-  height: rem(theme, METRICS.boxSizePx),
-  flex: '0 0 auto',
-  border: `${rem(theme, CHECK_MARK.borderWidth)} solid ${state === 'off' ? theme.palette.divider : theme.palette.primary.main}`,
-  borderRadius: rem(theme, CHECK_MARK.radius),
-  background: state === 'off' ? theme.palette.background.paper : theme.palette.primary.main,
-  display: 'grid',
-  placeItems: 'center',
-  transition: 'background .1s, border-color .1s',
-  '& svg': {
-    width: rem(theme, CHECK_MARK.iconSize),
-    height: rem(theme, CHECK_MARK.iconSize),
-    color: theme.palette.primary.contrastText,
-  },
-});
-
-/** The partial bar drawn inside a half-selected checkbox. */
-export const checkboxBarSx = (theme: Theme): CSSObject => ({
-  width: rem(theme, CHECK_MARK.barWidth),
-  height: rem(theme, CHECK_MARK.barHeight),
-  background: theme.palette.primary.contrastText,
-  borderRadius: rem(theme, CHECK_MARK.barRadius),
-});
-
-export const radioSx = (theme: Theme, on: boolean): CSSObject => ({
-  width: rem(theme, METRICS.boxSizePx),
-  height: rem(theme, METRICS.boxSizePx),
-  flex: '0 0 auto',
-  borderRadius: '50%',
-  background: theme.palette.background.paper,
-  border: on
-    ? `${rem(theme, CHECK_MARK.radioOnBorderWidth)} solid ${theme.palette.primary.main}`
-    : `${rem(theme, CHECK_MARK.borderWidth)} solid ${theme.palette.divider}`,
-  boxSizing: 'border-box',
 });
 
 export const sectionHeadSx = (theme: Theme): CSSObject => ({

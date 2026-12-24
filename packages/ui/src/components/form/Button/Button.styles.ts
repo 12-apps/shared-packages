@@ -3,12 +3,14 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
+import { themeContrast } from '../../../tokens/contrast';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
+import { pageGrounds } from '../../../tokens/hold-contrast';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
 import { glowBrightness } from './Button.hover';
-import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
+import { buttonInk, buttonLabelFills, variantStyles, variantTheme } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
 
 export { buttonInk } from './Button.variants';
@@ -61,6 +63,8 @@ export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => 
     dark: shade(palette, 'dark', fallback),
     light: shade(palette, 'light', fallback),
     contrastText: palette?.contrastText || absoluteInk(theme).white,
+    hover: palette?.hover,
+    declared: palette?.declared,
   };
 };
 
@@ -179,6 +183,15 @@ export const iconAlignmentStyles = (theme: Theme): CSSObject => ({
   },
 });
 
+/**
+ * A plain `Text` in a filled button writes in the button's ink: the page's read 3.17 on a
+ * brand fill the theme had darkened (FUT-8028). A badge's bubble inside it has its own.
+ */
+export const onFillText = (variant: string | undefined): CSSObject =>
+  variant === 'solid' || variant === 'gradient'
+    ? { '&:not(.Mui-disabled) [data-page-ink]:not(.MuiBadge-badge *)': { color: 'inherit' } }
+    : {};
+
 export const buttonVariantStyles = (
   theme: Theme,
   variant: string | undefined,
@@ -201,8 +214,8 @@ const GLOW_HOVER_BRIGHTNESS = 1.1;
 const glowFactor = (theme: Theme, look: number, variant: string | undefined, palette: ColorPalette, color: string): number => {
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return look;
-  const grounds = [theme.palette.background.default, theme.palette.background.paper];
-  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds);
+  const grounds = pageGrounds(variantTheme(theme, variant));
+  return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds, themeContrast(theme).text);
 };
 
 // Glow effect - applied with !important to override variant shadows. Its

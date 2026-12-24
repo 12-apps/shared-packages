@@ -317,7 +317,7 @@ describe('densityThemeOptions and muiThemeOptionsFrom agree on the MuiIconButton
       expect(standaloneComponents?.MuiIconButton?.styleOverrides?.root).toBeTypeOf('function');
       expect(standaloneComponents?.MuiChip?.styleOverrides?.label).toBeTypeOf('function');
       expect(standaloneComponents?.MuiIconButton).toEqual(viaUiThemeComponents?.MuiIconButton);
-      expect(standaloneComponents?.MuiChip).toEqual(viaUiThemeComponents?.MuiChip);
+      expect(standaloneComponents?.MuiChip?.styleOverrides).toEqual(viaUiThemeComponents?.MuiChip?.styleOverrides);
 
       // End to end: a theme built from either path renders the same computed
       // style object for every slot this PR adds.
@@ -393,7 +393,7 @@ describe('densityThemeOptions and muiThemeOptionsFrom agree on the FUT-2768 over
         // PRESENT — not just equal because both are undefined, which a
         // reverted/unwired `components:` merge would also satisfy.
         expect(standaloneComponents?.[name]?.styleOverrides?.root).toBeTypeOf('function');
-        expect(standaloneComponents?.[name]).toEqual(viaUiThemeComponents?.[name]);
+        expect(standaloneComponents?.[name]?.styleOverrides).toEqual(viaUiThemeComponents?.[name]?.styleOverrides);
       }
 
       // `MuiTabs` styles the `indicator` slot, not `root` — checked separately

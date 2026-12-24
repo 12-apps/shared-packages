@@ -8,10 +8,11 @@ import MuiDialogTitle from '@mui/material/DialogTitle/index.js';
 import Drawer, { type DrawerProps } from '@mui/material/Drawer/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import { type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { usePageTheme } from '../../../provider/PageTheme';
 import { focusDialogOnEntered } from './Dialog.focus';
 import { hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
 import { SheetGrip, sidePanelPaperOf, useDialogShape } from './Dialog.shape';
@@ -186,7 +187,7 @@ export const Dialog: React.FC<DialogProps> = (rawProps) => {
     children, variant, size, title, description, showCloseButton, closeLabel, backdrop, persistent,
     glass, gradient, glow, pulse, borderRadius, onClose, open, ...others
   } = withDialogDefaults(rawProps);
-  const theme = useTheme();
+  const theme = usePageTheme();
   // Every spelling of the test id the shared contract allows, mapped to the one
   // the DOM reads, and stripped from what is spread — `testID` is React
   // Native's name for it and is not a DOM attribute. The native `Dialog` does

@@ -7,6 +7,7 @@ import {
   glowPulseAnimation,
   pulseAnimation,
   shimmerAnimation } from './Badge.animations';
+import { badgeGradient } from './Badge.gradient';
 import {
   BADGE_BORDER_WIDTH,
   BADGE_CONTENT_GAP,
@@ -26,8 +27,13 @@ import {
 import type { BadgeSizeMetrics } from './Badge.metrics';
 import { badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
-import { sheen } from '../../../tokens/ink';
+import { themeContrast } from '../../../tokens/contrast';
+import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { absoluteInk, sheen } from '../../../tokens/ink';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 import { accentFor } from '../../../tokens/scales';
 
 export type BadgePalette = {
@@ -35,6 +41,8 @@ export type BadgePalette = {
   light?: string;
   dark?: string;
   contrastText?: string;
+  hover?: string;
+  declared?: DeclaredRole;
 };
 export type BadgeSizeStyles = ReturnType<typeof getSizeStyles>;
 
@@ -51,6 +59,20 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     neutral: accentFor(theme, 'neutral') };
 
   return colorMap[color] || theme.palette.primary;
+};
+
+/** The variants that paint one role, whatever `color` says. */
+const OWN_ROLE = { destructive: 'error', success: 'success', warning: 'warning' } as const;
+
+/** The ground of what a filled badge holds; null where it paints a wash or an outline. */
+export const badgeGround = (theme: Theme, variant: string, color: string): Ground | null => {
+  const own = OWN_ROLE[variant as keyof typeof OWN_ROLE];
+  if (own) return { fills: [theme.palette[own].main], typed: [tintOf(theme.palette[own])] };
+  if (!/^(default|count|gradient)$/.test(variant)) return null;
+  const role = getColorFromTheme(theme, color);
+  const { main, hover } = solidRole(theme, role);
+  const ends = variant === 'gradient' ? [hover] : [];
+  return { fills: [main, ...ends], typed: [tintOf(role), ...ends] };
 };
 
 // Read from the shared metrics, not restated: the native `Badge` reads the
@@ -152,7 +174,7 @@ const badgeAnimationStyles = ({
       ...(shimmer && {
         background:
           customVariant === 'gradient'
-            ? `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`
+            ? badgeGradient(theme, colorPalette).run
             : colorPalette.main,
         backgroundSize: shimmer ? `${rem(theme, 1000)} 100%` : 'auto',
         position: 'relative',
@@ -187,6 +209,25 @@ interface BadgeStyleArgs {
   hasIcon?: boolean;
 }
 
+/**
+ * What a bubble that paints a palette fill writes in: the ink that reads on it, for its
+ * own content and a plain `Text` inside it. Never the children the badge hangs on.
+ */
+const onFillStyles = (theme: Theme, variant: BadgeVariant | undefined, accent: BadgePalette): CSSObject => {
+  const { error, success, warning } = theme.palette;
+  const fills: Record<string, BadgePalette> = { default: accent, count: accent, gradient: accent, destructive: error, success, warning };
+  const role = fills[variant ?? ''];
+  if (!role?.contrastText) return {};
+  const { contrastText: ink } = solidRole(theme, { ...role, contrastText: role.contrastText });
+  return { color: ink, '& [data-page-ink]': { color: 'inherit' } };
+};
+
+/** The ring that cuts the chip out of what it sits on: the paper, held at `nonText` on grounds that are not the page. */
+const ring = (theme: Theme): string => {
+  const { paper } = theme.palette.background;
+  return theme.heldOn ? edgeOnSurfaces(paper, theme.heldOn, absoluteInk(theme), themeContrast(theme).nonText) : paper;
+};
+
 export const badgeStyles = ({
   theme,
   customVariant,
@@ -198,7 +239,8 @@ export const badgeStyles = ({
   shimmer,
   bounce,
   hasIcon }: BadgeStyleArgs): CSSObject => {
-  const colorPalette = getColorFromTheme(theme, customColor);
+  const typed = getColorFromTheme(theme, customColor);
+  const colorPalette = /^(default|count|gradient)$/.test(customVariant ?? '') ? solidRole(theme, typed) : typed;
   const sizeStyles = getSizeStyles(theme, customSize);
 
   return {
@@ -206,7 +248,7 @@ export const badgeStyles = ({
     '& .MuiBadge-badge': {
       transition: `all ${BADGE_TRANSITION_MS / 1000}s ${BADGE_TRANSITION_EASING}`,
       fontWeight: BADGE_FONT_WEIGHT,
-      border: `${rem(theme, BADGE_BORDER_WIDTH)} solid ${theme.palette.background.paper}`,
+      border: `${rem(theme, BADGE_BORDER_WIDTH)} solid ${ring(theme)}`,
       letterSpacing: `${BADGE_LETTER_SPACING_EM}em`,
       textTransform:
         customVariant === 'gradient' || customVariant === 'glass' ? 'uppercase' : 'none',
@@ -221,6 +263,7 @@ export const badgeStyles = ({
 
       // Adjust padding when icon is present
       ...badgeVariantStyles(theme, colorPalette, sizeStyles, customVariant),
+      ...onFillStyles(theme, customVariant, colorPalette),
       ...(hasIcon && {
         paddingLeft: sizeStyles.padding.split(' ')[1],
         display: 'inline-flex',

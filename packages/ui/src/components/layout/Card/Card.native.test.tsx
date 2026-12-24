@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Card } from './Card.native';
+import { cardGradient } from './Card.gradient';
 import { cardInk, cardLook, cardRadius, cardSurface, type CardLookArgs } from './Card.look.native';
 import {
   CARD_ACTIONS,
@@ -20,6 +21,7 @@ import {
   mediaHeight,
 } from './CardParts.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { onGrounds } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -89,12 +91,14 @@ describe('Card (native)', () => {
 
     const glass = cardSurface(theme, 'glass', false).surface;
     expect(glass.backgroundColor).toBe('rgba(255, 255, 255, 0.1)');
-    expect(glass.borderColor).toBe('rgba(99, 102, 241, 0.2)');
+    expect(glass.borderColor).toBe('rgba(95, 97, 231, 0.2)');
     expect(shadows(glass)[0]).toMatchObject({ offsetY: 8, blurRadius: 32, color: 'rgba(0, 0, 0, 0.1)' });
 
     const gradient = cardSurface(theme, 'gradient', false).surface;
-    expect(gradient.backgroundColor).toBe(theme.palette.primary.main);
-    expect(cardInk(theme, 'gradient')).toBe(theme.palette.primary.contrastText);
+    // The seed as typed, under the ink that reads on it (FUT-8028).
+    const calculated = cardGradient(theme, [theme.palette.primary], false);
+    expect(gradient.backgroundColor).toBe(calculated.rest[0]);
+    expect(cardInk(theme, 'gradient')).toBe(calculated.ink);
 
     const section = cardSurface(theme, 'section', false).surface;
     expect(section.backgroundColor).toBe('rgba(0, 0, 0, 0.02)');
@@ -115,10 +119,10 @@ describe('Card (native)', () => {
   it('haloes a glowing card at 20px and widens it to 30 under a press', () => {
     const glowing = look({ glow: true });
     expect(shadows(glowing.container)).toEqual([
-      { offsetX: 0, offsetY: 0, blurRadius: 20, spreadDistance: 0, color: 'rgba(99, 102, 241, 0.3)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 20, spreadDistance: 0, color: 'rgba(95, 97, 231, 0.3)' },
     ]);
     expect(shadows(glowing.pressed)).toEqual([
-      { offsetX: 0, offsetY: 0, blurRadius: 30, spreadDistance: 0, color: 'rgba(99, 102, 241, 0.4)' },
+      { offsetX: 0, offsetY: 0, blurRadius: 30, spreadDistance: 0, color: 'rgba(95, 97, 231, 0.4)' },
     ]);
     // A variant that declares its own shadow buries the glow, exactly as the
     // `sx` spread order does on the web.
@@ -191,13 +195,15 @@ describe('Card (native)', () => {
 
     const ink = cardInk(theme, 'gradient');
     // The bare text child, the header title and the body all paint in
-    // `primary.contrastText` \u2014 one `color` on the card on the web, a context here.
+    // the calculated ink \u2014 one `color` on the card on the web, a context here.
     expect(screen.getByText('solto')).toHaveStyle({ color: ink });
     expect(screen.getByTestId('hdr-title')).toHaveStyle({ color: ink });
     expect(screen.getByText('dentro')).toHaveStyle({ color: ink });
-    // MUI pins the subheader to `textSecondary`, so it does NOT follow the ink.
+    // MUI pins the subheader to `textSecondary`, so it does NOT follow the ink: it is that muted
+    // ink, calculated on the stop.
+    const { grounds } = cardGradient(theme, [theme.palette.primary], false);
     expect(screen.getByTestId('hdr-subtitle')).toHaveStyle({
-      color: theme.palette.text.secondary,
+      color: onGrounds({ ...theme, grounds }).palette.text.secondary,
     });
   });
 

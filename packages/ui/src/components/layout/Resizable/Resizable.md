@@ -80,6 +80,10 @@ props are the same, without `className`, plus:
 - The handles are always seen. Each has a 44 dp touch area outside the box, so
   the component is 44 dp larger than its box on each side with a handle.
 - A screen reader resizes with increment and decrement on a handle.
+- In a browser, `Tab` goes to each handle and draws a line around it, and an
+  arrow moves the handle that way by a twentieth of the way from min to max, on
+  that axis alone. On a corner, left and right change the width, up and down the
+  height. The native build has no `Shift` + arrow, `Enter`, `Space` or `Escape`.
 - Sizes, `onResize`'s included, are in dp. The other gaps are in
   `NATIVE-NOTES.md`.
 

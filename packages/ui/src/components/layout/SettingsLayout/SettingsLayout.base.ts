@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
-import { STATUS_WORD_INK_STEP, STATUS_WORD_INK_STEPS, STATUS_WORD_MIN_CONTRAST } from './SettingsLayout.metrics';
-import { darken, getContrastRatio, lighten } from '../../../tokens/color';
+import { STATUS_WORD_INK_STEP, STATUS_WORD_INK_STEPS } from './SettingsLayout.metrics';
+import { darken, lighten } from '../../../tokens/color';
+import { worstRatio } from '../../../tokens/hold-contrast';
 
 /**
  * How an entry is doing, as a marker beside its label.
@@ -323,19 +324,24 @@ export interface StatusWordPalette {
 /**
  * The word's ink: the darker step of `warning` on a light surface, the lighter
  * on a dark one, since `warning.main` itself is tuned to be a FILL. A theme
- * whose step still reads under 4.5:1 on any surface the word sits on (MUI's
+ * whose step still reads under `min` on any surface the word sits on (MUI's
  * default `warning.dark`, #e65100, is 3.79:1 on white) gets it moved towards
  * black, or white in dark mode, until it passes on all of them, and falls back
  * to the body text colour if no step does. `surfaces` is a function because a
- * colour it cannot decompose throws there too.
+ * colour it cannot decompose throws there too. `min` is the theme's declared
+ * `contrast.text`.
  */
-export function readableStatusInk(palette: StatusWordPalette, surfaces: () => readonly string[]): string {
+export function readableStatusInk(
+  palette: StatusWordPalette,
+  surfaces: () => readonly string[],
+  min: number,
+): string {
   const dark = palette.mode === 'dark';
   const start = dark ? palette.warning.light : palette.warning.dark;
   try {
     const grounds = surfaces();
     const passes = (ink: string): boolean =>
-      grounds.every((ground) => getContrastRatio(ink, ground) >= STATUS_WORD_MIN_CONTRAST);
+      grounds.every((ground) => worstRatio(ink, [ground], min) >= min);
     for (let step = 0; step <= STATUS_WORD_INK_STEPS; step += 1) {
       const shift = step * STATUS_WORD_INK_STEP;
       const ink = step === 0 ? start : dark ? lighten(start, shift) : darken(start, shift);

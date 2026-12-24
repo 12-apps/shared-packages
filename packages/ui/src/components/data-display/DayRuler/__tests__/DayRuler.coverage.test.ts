@@ -6,6 +6,9 @@
 import { createTheme, decomposeColor, getLuminance, type Theme } from "@mui/material/styles/index.js";
 import { describe, expect, it } from "vitest";
 
+import { muiThemeOptionsFrom } from "../../../../provider/mui-bridge";
+import { alpha } from "../../../../tokens/color";
+import { createUiTheme } from "../../../../tokens/theme";
 import { coverageCellSx, coverageStrength } from "../DayRuler.styles";
 
 type Rgb = [number, number, number];
@@ -51,6 +54,16 @@ describe("the staffed hour against the empty one", () => {
       const lum = [getLuminance(fill), getLuminance(ink)].sort((a, b) => b - a) as [number, number];
       expect((lum[0] + 0.05) / (lum[1] + 0.05)).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe("the wash under a count (FUT-8028)", () => {
+  it("is the success colour as typed, not the one moved to carry a label", () => {
+    const success = { main: "#4caf50", contrastText: "#ffffff" };
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { success } })));
+    expect(theme.palette.success.main).not.toBe(success.main);
+    const { backgroundColor } = (coverageCellSx(1) as (t: Theme) => { backgroundColor: string })(theme);
+    expect(alpha(backgroundColor, 1)).toBe(alpha(success.main, 1));
   });
 });
 

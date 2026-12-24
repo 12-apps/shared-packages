@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { blend } from './color';
+import { tintOf } from './declared-role';
 
 /**
  * THE SURFACE AND SOFT-SIGNAL ROLES (FUT-3098, under FUT-2585).
@@ -118,7 +119,7 @@ export function softSignal(theme: Theme, signal: SoftSignal): string {
   const stated = theme.uiSoftSignal?.[signal];
   if (stated !== undefined && stated !== '') return stated;
   const paper = theme.palette.background.paper;
-  const main = theme.palette[signal].main;
+  const main = tintOf(theme.palette[signal]);
   try {
     return blend(paper, main, SOFT_SIGNAL_OPACITY);
   } catch {

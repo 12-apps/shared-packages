@@ -3,6 +3,7 @@ import { keyframes, type SxProps, type Theme } from '@mui/material/styles/index.
 import * as React from 'react';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { sxRem } from '../../../tokens/relative';
 import { PULL_REFRESH_Z_INDEX, type PullRefreshIndicatorBaseProps } from './PullRefresh.base';
 import { PULL_REFRESH, PULL_REFRESH_GLYPH } from './PullRefresh.metrics';
@@ -71,23 +72,25 @@ export const PullRefreshIndicator = React.forwardRef<HTMLDivElement, PullRefresh
   ({ phase, status, offsetTop = 0, zIndex = PULL_REFRESH_Z_INDEX, dataTestId }, ref) => {
     const mounted = useMounted();
     return (
-      <Box ref={ref} data-testid={dataTestId} data-phase={phase} sx={chipSx(offsetTop, zIndex)}>
-        <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={glyphSx}>
-          <path
-            d={phase === 'refreshing' ? PULL_REFRESH_GLYPH.arc : PULL_REFRESH_GLYPH.arrow}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={PULL_REFRESH.stroke}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+      <OnPageTheme>
+        <Box ref={ref} data-testid={dataTestId} data-phase={phase} sx={chipSx(offsetTop, zIndex)}>
+          <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={glyphSx}>
+            <path
+              d={phase === 'refreshing' ? PULL_REFRESH_GLYPH.arc : PULL_REFRESH_GLYPH.arrow}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={PULL_REFRESH.stroke}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Box>
+          {/* The region has no label, which would be read in place of its words, and
+              the chip at rest is never hidden: the region must exist before it speaks. */}
+          <Box component="span" role="status" aria-live="polite" sx={VISUALLY_HIDDEN_SX}>
+            {mounted ? status : ''}
+          </Box>
         </Box>
-        {/* The region has no label, which would be read in place of its words, and
-            the chip at rest is never hidden: the region must exist before it speaks. */}
-        <Box component="span" role="status" aria-live="polite" sx={VISUALLY_HIDDEN_SX}>
-          {mounted ? status : ''}
-        </Box>
-      </Box>
+      </OnPageTheme>
     );
   },
 );

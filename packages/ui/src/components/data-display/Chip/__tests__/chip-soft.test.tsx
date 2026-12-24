@@ -5,11 +5,10 @@
  * would drop.
  */
 import { cleanup, render, screen } from "@testing-library/react";
-import { ThemeProvider, createTheme, darken } from "@mui/material/styles";
+import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Chip } from "../Chip";
-import { SOFT_WARNING_LIGHT_DARKEN } from "../Chip.metrics";
 
 const theme = createTheme();
 
@@ -27,7 +26,7 @@ describe("Chip variant soft", () => {
     const chip = soft("danger");
     expect(chip.className).toContain("MuiChip-filled");
     const style = getComputedStyle(chip);
-    expect(style.color).toBe("rgb(198, 40, 40)"); // error.dark
+    expect(style.color).toBe("rgb(182, 36, 36)"); // error.dark (198, 40, 40), down until it reads at 4.5 hovered too
     expect(style.backgroundColor).toBe("rgba(211, 47, 47, 0.14)"); // error.main at the soft alpha
     expect(style.fontWeight).toBe("600");
   });
@@ -163,10 +162,6 @@ describe("Chip variant soft in dark mode", () => {
     }
   });
 
-  it("keeps the dark step for light mode's ink (unchanged)", () => {
-    const chip = soft("danger");
-    expect(getComputedStyle(chip).color).toBe(rgbOf(theme.palette.error.dark));
-  });
 });
 
 describe("Chip variant soft in light mode, at rest (FUT-4464)", () => {
@@ -181,14 +176,14 @@ describe("Chip variant soft in light mode, at rest (FUT-4464)", () => {
     expect(inkContrast(light, screen.getByTestId(`light-${color}`))).toBeGreaterThanOrEqual(MIN_CONTRAST);
   });
 
-  it("darkens only warning's dark step; the other colours keep theirs", () => {
+  it("darkens warning's dark step, which misses the ratio; success keeps its own", () => {
     render(
       <ThemeProvider theme={light}>
         <Chip label="Aguardando" variant="soft" color="warning" dataTestId="light-w" />
         <Chip label="Ativo" variant="soft" color="success" dataTestId="light-s" />
       </ThemeProvider>,
     );
-    expect(getComputedStyle(screen.getByTestId("light-w")).color).toBe(darken(light.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN));
+    expect(getComputedStyle(screen.getByTestId("light-w")).color).toBe("rgb(174, 61, 0)"); // warning.dark is (230, 81, 0)
     expect(getComputedStyle(screen.getByTestId("light-s")).color).toBe(rgbOf(light.palette.success.dark));
   });
 });

@@ -26,8 +26,11 @@ import { easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
+import { pageAround } from '../../../tokens/page-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import { CHIP_FONT_SIZE, CHIP_RADIUS, CHIP_SIZES } from '../../data-display/Chip/Chip.metrics';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
@@ -43,7 +46,8 @@ function StrengthPill({ word, strength, animated }: { word: string; strength: nu
   const breath = pulsing
     ? { opacity: lap.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, MOTION.pulseOpacity, 1] }) }
     : null;
-  const ink = tonePalette(theme, strengthTone(strength)).main;
+  const tone = tonePalette(theme, strengthTone(strength));
+  const ink = tone.main;
   const chip = CHIP_SIZES.small;
   return (
     <Animated.View
@@ -54,7 +58,7 @@ function StrengthPill({ word, strength, animated }: { word: string; strength: nu
           minHeight: chip.height * fontScale,
           borderRadius: CHIP_RADIUS,
           borderColor: alpha(ink, PILL.borderAlpha),
-          backgroundColor: alpha(ink, PILL.backgroundAlpha),
+          backgroundColor: alpha(tintOf(tone), PILL.backgroundAlpha),
         },
         breath,
       ]}
@@ -164,7 +168,7 @@ function RequirementItem({
           paddingHorizontal: theme.spacing(1),
           borderRadius: theme.radius.md,
           backgroundColor: met
-            ? alpha(success.main, REQUIREMENT.metAlpha)
+            ? alpha(tintOf(success), REQUIREMENT.metAlpha)
             : alpha(action.disabled, REQUIREMENT.unmetAlpha),
           opacity: entrance,
           transform: [{ translateX: entrance.interpolate({ inputRange: [0, 1], outputRange: [MOTION.slideFrom, 0] }) }],
@@ -286,18 +290,20 @@ export function PasswordStrength({
         from={{ color: paper, opacity: CONTAINER.gradientFromAlpha }}
         to={{ color: paper, opacity: CONTAINER.gradientToAlpha }}
       />
-      <StrengthHeading
-        heading={copy.strengthHeading}
-        shown={showStrengthLabel}
-        word={word}
-        strength={strength}
-        animated={animated}
-      />
-      <StrengthMeter variant={variant} label={copy.strengthHeading} band={word} strength={strength} animated={animated} />
-      {showRequirements ? (
-        <Requirements copy={copy} value={value} requirements={requirements} animated={animated} />
-      ) : null}
-      {showSuggestions ? <Suggestions copy={copy} value={value} requirements={requirements} /> : null}
+      <OnPageTheme paper={false} fill={pageAround(theme) ? { fills: [alpha(paper, CONTAINER.gradientFromAlpha), alpha(paper, CONTAINER.gradientToAlpha)] } : undefined}>
+        <StrengthHeading
+          heading={copy.strengthHeading}
+          shown={showStrengthLabel}
+          word={word}
+          strength={strength}
+          animated={animated}
+        />
+        <StrengthMeter variant={variant} label={copy.strengthHeading} band={word} strength={strength} animated={animated} />
+        {showRequirements ? (
+          <Requirements copy={copy} value={value} requirements={requirements} animated={animated} />
+        ) : null}
+        {showSuggestions ? <Suggestions copy={copy} value={value} requirements={requirements} /> : null}
+      </OnPageTheme>
     </View>
   );
 }

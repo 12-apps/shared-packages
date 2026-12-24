@@ -27,7 +27,7 @@ vi.mock('react-native', async (importOriginal) => {
 });
 
 const theme = createUiTheme();
-const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 const PHONE = { fontScale: 1, pixelRatio: 1 };
 const box = (): HTMLElement => screen.getByRole('textbox');
 

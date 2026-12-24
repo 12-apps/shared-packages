@@ -3,6 +3,7 @@ import { alpha, lighten, type Theme } from "@mui/material/styles";
 import { useEffect, useLayoutEffect, useRef, type JSX, type ReactNode, type RefObject } from "react";
 
 import { useCheckoutComponents } from "../ui";
+import { tintOf } from "../../../tint-of";
 
 import { browserSettleDeps, keepClearOfBar, markOpenedByBuyer, revealRow } from "./reveal-row";
 
@@ -20,7 +21,7 @@ import { browserSettleDeps, keepClearOfBar, markOpenedByBuyer, revealRow } from 
  * is already this package's peer. Every row shares one `name`, so the online
  * and the door options are ONE group to the keyboard and to a screen reader.
  */
-const chosenTint = (theme: Theme): string => alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity);
+const chosenTint = (theme: Theme): string => alpha(tintOf(theme.palette.primary), theme.palette.action.selectedOpacity);
 
 /**
  * The fields opened inside a chosen row stand on the surface, not on its tint

@@ -6,6 +6,7 @@ import type { InteractiveTooltipVariant } from './InteractiveTooltip.base';
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 import { TOOLTIP_MAX_WIDTH, tooltipSize } from '../Tooltip/Tooltip.metrics';
+import { pageInksInBubble } from '../../form/Button/Button.on-ground';
 
 const pulseAnimation = keyframes`
   0% {
@@ -40,12 +41,14 @@ export const variantStyles = (theme: Theme, variant?: string): CSSObject => {
       return {
         backgroundColor: neutralTones(theme).inverseSurface,
         color: absoluteInk(theme).white,
+        ...pageInksInBubble(theme, neutralTones(theme).inverseSurface, absoluteInk(theme).white),
         boxShadow: dropped(theme, 'default'),
       };
     case 'dark':
       return {
         backgroundColor: absoluteInk(theme).black,
         color: absoluteInk(theme).white,
+        ...pageInksInBubble(theme, absoluteInk(theme).black, absoluteInk(theme).white),
         boxShadow: dropped(theme, 'dark'),
         border: `1px solid ${sheen(theme, BORDER_ALPHA.dark)}`,
       };
@@ -53,6 +56,7 @@ export const variantStyles = (theme: Theme, variant?: string): CSSObject => {
       return {
         backgroundColor: absoluteInk(theme).white,
         color: neutralTones(theme).inverseSurface,
+        ...pageInksInBubble(theme, absoluteInk(theme).white, neutralTones(theme).inverseSurface),
         border: `1px solid ${alpha(neutralTones(theme).subtle, BORDER_ALPHA.light)}`,
         boxShadow: dropped(theme, 'light'),
       };

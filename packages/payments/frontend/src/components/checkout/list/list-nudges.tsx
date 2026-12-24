@@ -4,6 +4,7 @@ import type { JSX } from "react";
 
 import { InfoOutlinedIcon } from "../icons";
 import { useCheckoutComponents } from "../ui";
+import { tintOf } from "../../../tint-of";
 
 import type { CheckoutListNudge } from "./price-types";
 
@@ -51,7 +52,7 @@ function Sentence({ nudge }: { nudge: CheckoutListNudge }): JSX.Element {
   );
 }
 
-const nudgeTint = (theme: Theme): string => alpha(theme.palette.primary.main, theme.palette.action.selectedOpacity);
+const nudgeTint = (theme: Theme): string => alpha(tintOf(theme.palette.primary), theme.palette.action.selectedOpacity);
 
 /**
  * The tinted strip, with its link at the right — or, on a row too narrow for

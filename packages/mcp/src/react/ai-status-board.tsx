@@ -80,7 +80,7 @@ function ConnectedControls({
           color: "success.contrastText",
         }}
       >
-        <Text variant="caption" weight="bold" as="span">
+        <Text variant="caption" weight="bold" as="span" color="success" ink="onFill">
           {copy.connected}
         </Text>
       </Box>

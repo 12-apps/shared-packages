@@ -89,6 +89,6 @@ export const dimsThePage = (variant: TutorialOverlayBaseProps['variant']): boole
  * The ink "Finalizar" writes in over its celebration fill, on both renderers:
  * of the product's two inks, the one that reads best over every stop
  * (`inkOver`). Over the default mint that is the dark ink, about 13:1; white
- * there was 1.3:1.
+ * there was 1.3:1. `min` is the theme's own contrast for a text.
  */
-export const finishInk = (stops: readonly string[]): string => inkOver(stops, LIGHT_TEXT_PRIMARY);
+export const finishInk = (stops: readonly string[], min: number): string => inkOver(stops, LIGHT_TEXT_PRIMARY, min);

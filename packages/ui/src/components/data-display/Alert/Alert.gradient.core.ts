@@ -1,4 +1,5 @@
-import { blend, darken, decomposeColor, getContrastRatio, lighten } from '../../../tokens/color';
+import { alpha, blend, darken, decomposeColor, lighten } from '../../../tokens/color';
+import { worstRatio } from '../../../tokens/hold-contrast';
 
 /**
  * THE GRADIENT'S DERIVATION, RENDERER-FREE (FUT-4516).
@@ -13,14 +14,9 @@ import { blend, darken, decomposeColor, getContrastRatio, lighten } from '../../
  * description (its own opacity) over the stop painted at its alpha on the paper,
  * with and without the shimmer's white wash UNDER the words (the web paints the
  * words above the `::before`, see `gradientStyles`), at rest, hovered and
- * pressed. Rest keeps a margin over AA, and so does the pointer floor, because
- * the sweep's interior is not its ends.
+ * pressed, each at the theme's `contrast.text` ({@link GradientBasis.min}).
  */
 
-/** AA is 4.5:1; the extra tenth is the margin the 1% steps and the colour parser's rounding eat. */
-export const GRADIENT_TARGET_CONTRAST = 4.6;
-/** What hover and press must hold: AA with a small margin, since the interior of the sweep dips below its ends. */
-export const GRADIENT_POINTER_CONTRAST = 4.55;
 /** How many equal parts of the sweep are judged: t = 0, 0.05 … 1. */
 const SWEEP_PARTS = 20;
 /** How finely an end is mixed toward its absolute: 1% per try. */
@@ -51,6 +47,10 @@ export interface GradientBasis {
   absolute: string;
   /** Which way the ends move: toward white in light mode, toward black in dark. */
   toward: 'white' | 'black';
+  /** The ratio the words hold: the theme's `contrast.text`. */
+  min: number;
+  /** What the alert lies on where that is not the page (a gradient Card), and the ratio its fill holds there. */
+  stand?: { grounds: readonly string[]; min: number };
 }
 
 const channelAlpha = (colour: string): number => decomposeColor(colour).values[3] ?? 1;
@@ -63,6 +63,8 @@ const channelAlpha = (colour: string): number => decomposeColor(colour).values[3
 export function gradientBasis(
   mode: 'light' | 'dark',
   colours: { paper: string; textPrimary: string; white: string; black: string },
+  min: number,
+  stand?: GradientBasis['stand'],
 ): GradientBasis {
   const dark = mode === 'dark';
   return {
@@ -73,6 +75,8 @@ export function gradientBasis(
     absolute: colours.black,
     side: dark ? null : 'black',
     toward: dark ? 'black' : 'white',
+    min,
+    ...(stand && { stand }),
   };
 }
 
@@ -90,17 +94,14 @@ export function gradientWorstContrast(stop: string, basis: GradientBasis, model:
   const inkRgb = blend(basis.ink, basis.absolute, step);
   const inkAlpha = channelAlpha(basis.ink) * (1 - step) + step;
   const ratios = surfaces.flatMap((surface) =>
-    [1, model.descriptionOpacity].map((opacity) => getContrastRatio(blend(surface, inkRgb, inkAlpha * opacity), surface)),
+    [1, model.descriptionOpacity].map((opacity) => worstRatio(alpha(inkRgb, inkAlpha * opacity), [surface], basis.min)),
   );
   return Math.min(...ratios);
 }
 
-/** Whether `stop` holds in every state: the target at rest, the margin floor under the pointer. */
+/** Whether `stop` holds in every state. */
 export function holdsInEveryState(stop: string, basis: GradientBasis, model: GradientModel): boolean {
-  return (
-    gradientWorstContrast(stop, basis, model, 'rest') >= GRADIENT_TARGET_CONTRAST &&
-    (['hover', 'press'] as const).every((state) => gradientWorstContrast(stop, basis, model, state) >= GRADIENT_POINTER_CONTRAST)
-  );
+  return (['rest', 'hover', 'press'] as const).every((state) => gradientWorstContrast(stop, basis, model, state) >= basis.min);
 }
 
 /**
@@ -121,13 +122,9 @@ export function sweepPoints(from: string, to: string): string[] {
   return Array.from({ length: SWEEP_PARTS + 1 }, (_, i) => blend(from, to, i / SWEEP_PARTS));
 }
 
-/** Whether every point of the sweep holds the pointer floor in every state. */
+/** Whether every point of the sweep holds in every state. */
 export function sweepHolds(from: string, to: string, basis: GradientBasis, model: GradientModel): boolean {
-  return sweepPoints(from, to).every((point) =>
-    (['rest', 'hover', 'press'] as const).every(
-      (state) => gradientWorstContrast(point, basis, model, state) >= GRADIENT_POINTER_CONTRAST,
-    ),
-  );
+  return sweepPoints(from, to).every((point) => holdsInEveryState(point, basis, model));
 }
 
 export interface GradientLook {
@@ -159,7 +156,8 @@ export const setGradientCacheLimit = (limit: number = DEFAULT_CACHE_LIMIT): void
 /** Everything the derivation reads, as one key: the two hue ends, the basis and the model's numbers. */
 const keyOf = (basis: GradientBasis, model: GradientModel, light: string, dark: string): string =>
   [
-    light, dark, basis.paper, basis.white, basis.ink, basis.tint, basis.absolute, basis.side, basis.toward,
+    light, dark, basis.paper, basis.white, basis.ink, basis.tint, basis.absolute, basis.side, basis.toward, basis.min,
+    basis.stand?.min, basis.stand?.grounds.join(' '),
     model.stopAlpha, model.shimmerAlpha, model.descriptionOpacity,
     model.states.hover.tintAlpha, model.states.hover.inkStep.black, model.states.hover.inkStep.white,
     model.states.press.tintAlpha, model.states.press.inkStep.black, model.states.press.inkStep.white,
@@ -175,10 +173,28 @@ function settle(ends: { from: string; to: string }, basis: GradientBasis, model:
   return next(ends, Math.round(1 / MIX_STEP));
 }
 
+/** The lowest ratio of the two ends, as painted, against what the alert lies on. */
+const standing = ({ from, to }: { from: string; to: string }, grounds: readonly string[], min: number, model: GradientModel): number =>
+  Math.min(...[from, to].flatMap((end) => grounds.map((ground) => worstRatio(blend(ground, end, model.stopAlpha), [ground], min))));
+
+/** Ends that hold the words moved on the same way until they stand on the basis' grounds, or to where they stand best. */
+function standApart(ends: { from: string; to: string }, basis: GradientBasis, model: GradientModel): { from: string; to: string } {
+  if (!basis.stand) return ends;
+  const { grounds, min } = basis.stand;
+  const mix = basis.toward === 'white' ? lighten : darken;
+  const tries = Array.from({ length: Math.round(1 / MIX_STEP) + 1 }, (_, i) => {
+    const moved = { from: mix(ends.from, i * MIX_STEP), to: mix(ends.to, i * MIX_STEP) };
+    return { moved, ratio: standing(moved, grounds, min, model) };
+  });
+  const best = tries.reduce((top, one) => (one.ratio > top.ratio ? one : top));
+  return (tries.find(({ ratio }) => ratio >= min) ?? best).moved;
+}
+
 /**
  * Both ends, each moved only as far as it needs, then both moved on together
  * while the INTERIOR of the sweep still dips under the floor (the middle of a
- * two-stop sRGB sweep is darker than the chord of its ends).
+ * two-stop sRGB sweep is darker than the chord of its ends), then on again
+ * where the alert lies on grounds that are not the page ({@link standApart}).
  *
  * Memoised on everything it reads: the styled callback runs on every render of
  * every gradient Alert, and the derivation is a few thousand contrast
@@ -190,7 +206,7 @@ export function deriveGradient(basis: GradientBasis, model: GradientModel, light
   if (hit !== undefined) return hit;
   computed += 1;
   const ends = { from: stepStopForInk(light, basis, model), to: stepStopForInk(dark, basis, model) };
-  const look: GradientLook = { ink: basis.ink, ...settle(ends, basis, model) };
+  const look: GradientLook = { ink: basis.ink, ...standApart(settle(ends, basis, model), basis, model) };
   if (cache.size >= cacheLimit) cache.delete(cache.keys().next().value as string);
   cache.set(key, look);
   return look;

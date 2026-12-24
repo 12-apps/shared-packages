@@ -25,11 +25,11 @@ import {
 } from './InputOTP.metrics';
 import type { InputOTPProps } from './InputOTP.types.native';
 import { webAria, webDisabled } from '../../../platform/aria';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { paperEdge } from '../../../tokens/field-edge.core';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
@@ -105,7 +105,7 @@ function useFitWidth(fit: InputOTPProps['fit'], side: number, length: number, se
 /** One box's paint: the web slot's square, border and type, from the same numbers. */
 function boxStyle(theme: UiTheme, size: SizeValue, accent: string, state: BoxState, footprint?: TextStyle): TextStyle {
   const side = fieldHeightPx(theme.fieldHeight, size);
-  const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  const edge = paperEdge(theme, theme.contrast.nonText);
   // Error and disabled outrank focus, as in MUI's outlined input (and the native `Input`).
   const borderColor = state.error
     ? theme.palette.danger.main
@@ -159,7 +159,8 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
     'aria-label': ariaLabel,
   } = props;
 
-  const theme = useUiTheme();
+  // The boxes are paper: their edges and digits are the page's, whatever the row stands on.
+  const theme = usePageTheme();
   const accent = accentOf(theme, color);
   const [focusedIndex, setFocusedIndex] = React.useState<number | null>(null);
   const separators = separatorCount(length, groupSize);

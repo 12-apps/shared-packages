@@ -75,7 +75,7 @@ export function AppHeaderBrand({
             lineHeight: edge,
             fontWeight: '700',
             letterSpacing: fontSize * INITIALS_TRACKING_EM,
-            color: readableInk(theme, seed, [contrastText(seed), LIGHT_TEXT_PRIMARY, DARK_TEXT_PRIMARY, '#000']),
+            color: readableInk(theme, seed, [contrastText(seed, theme.contrast.large), LIGHT_TEXT_PRIMARY, DARK_TEXT_PRIMARY, '#000']),
             userSelect: 'none',
           }}
         >

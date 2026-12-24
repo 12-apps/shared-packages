@@ -3,6 +3,8 @@ import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles/
 import { useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { tintOf } from '../../../tokens/declared-role';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
 
@@ -174,7 +176,7 @@ function slotSx(theme: Theme, lit: boolean, compact: boolean): SxProps<Theme> {
     color: lit ? 'primary.main' : 'text.secondary',
     // The current slot is marked by more than its colour: a tinted pill behind
     // its icon and a bolder label, so the state survives a colour-blind reading.
-    '&[data-lit="true"] [data-slot-pill]': { bgcolor: alpha(theme.palette.primary.main, SLOT_PILL.litAlpha) },
+    '&[data-lit="true"] [data-slot-pill]': { bgcolor: alpha(tintOf(theme.palette.primary), SLOT_PILL.litAlpha) },
     '& svg': { fontSize: rem(theme, SLOT_ICON_SIZE) },
     [NOT_LIVE]: { color: 'text.disabled' },
   } as SxProps<Theme>;
@@ -358,15 +360,17 @@ export function SectionNavBar({
         data-testid={dataTestId}
         sx={barSx(theme, open !== null, compact, animate)}
       >
-        {barSlots(destinations, more !== undefined, primary !== undefined).map((slot) => (
-          <BarSlotView
-            key={slot.kind === 'destination' ? `dest-${slot.destination.id}` : `menu-${slot.kind}`}
-            slot={slot}
-            primary={primary}
-            more={more}
-            context={{ open, toggle, close, linkComponent, copy, dataTestId, compact }}
-          />
-        ))}
+        <OnPageTheme>
+          {barSlots(destinations, more !== undefined, primary !== undefined).map((slot) => (
+            <BarSlotView
+              key={slot.kind === 'destination' ? `dest-${slot.destination.id}` : `menu-${slot.kind}`}
+              slot={slot}
+              primary={primary}
+              more={more}
+              context={{ open, toggle, close, linkComponent, copy, dataTestId, compact }}
+            />
+          ))}
+        </OnPageTheme>
       </Box>
       {sheetMenu ? (
         <SectionNavSheet

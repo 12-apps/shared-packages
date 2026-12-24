@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, Text as RNText, View, type TextStyle } from 'rea
 
 import type { TabCount, TabItem } from './Tabs.base';
 import { COUNT_PILL, TAB_BADGE, TAB_CLOSE, TAB_LABEL_GAP } from './Tabs.metrics';
-import { closeLook, countLook, solidLook } from './Tabs.paint.native';
+import { closeLook, countLook, dangerLook, solidLook } from './Tabs.paint.native';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnFill } from '../../../provider/OnFill.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
+import { tintOf } from '../../../tokens/declared-role';
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
@@ -39,9 +41,9 @@ const styles = StyleSheet.create({
   },
 });
 
-function Count({ count }: { count: TabCount }): React.JSX.Element {
-  const theme = useUiTheme();
-  const { ground, ink } = countLook(theme, count.tone ?? 'neutral');
+function Count({ count, onSolid }: { count: TabCount; onSolid: boolean }): React.JSX.Element {
+  const theme = useHeldTheme();
+  const { ground, ink } = countLook(theme, count.tone ?? 'neutral', onSolid);
   return (
     <View style={[styles.count, { paddingHorizontal: theme.spacing(COUNT_PILL.px), backgroundColor: ground }]}>
       <RNText
@@ -65,11 +67,11 @@ const badgeText = (badge: string | number): string | null => {
   return typeof badge === 'number' && badge > BADGE_MAX ? `${BADGE_MAX}+` : String(badge);
 };
 
-function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element | null {
-  const theme = useUiTheme();
+function FloatingBadge({ badge, onSolid }: { badge: string | number; onSolid: boolean }): React.JSX.Element | null {
+  const theme = useHeldTheme();
   const text = badgeText(badge);
   if (text === null) return null;
-  const { ground, ink } = solidLook(theme.palette.danger);
+  const { ground, ink } = dangerLook(theme, onSolid);
   return (
     <View style={[styles.badge, { backgroundColor: ground }]}>
       <RNText
@@ -87,7 +89,7 @@ function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element
 }
 
 function CloseButton({ label, disabled, onSolid, onClose }: { label: string; disabled: boolean; onSolid: boolean; onClose: () => void }): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   return (
     <Pressable
       role="button"
@@ -121,14 +123,19 @@ export interface TabLabelProps {
 
 /** A tab's label: icon, text, count, close affordance, and the badge over its corner. */
 export function TabLabel({ item, disabled, closeTabLabel, onSolid, onClose, textStyle }: TabLabelProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
+  const icon = renderTextChildren(item.icon, textStyle);
+  // The page's ink is lost on a pill's fill, and on the stops of a gradient Card: there the icon takes the label's.
+  const labelled = onSolid || theme.heldOn !== undefined;
+  const { primary } = theme.palette;
+  const fill = onSolid ? { fills: [solidLook(theme, primary).ground], typed: [tintOf(primary)] } : null;
   return (
     <View style={[styles.row, { gap: theme.spacing(TAB_LABEL_GAP) }]}>
-      {renderTextChildren(item.icon, textStyle)}
+      {labelled && icon ? <OnPageTheme paper={false} fill={fill}><OnFill ink={textStyle.color as string}>{icon}</OnFill></OnPageTheme> : icon}
       <RNText style={textStyle}>{item.label}</RNText>
-      {item.count !== undefined && <Count count={item.count} />}
+      {item.count !== undefined && <Count count={item.count} onSolid={onSolid} />}
       {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} onSolid={onSolid} onClose={onClose} />}
-      {item.badge !== undefined && <FloatingBadge badge={item.badge} />}
+      {item.badge !== undefined && <FloatingBadge badge={item.badge} onSolid={onSolid} />}
     </View>
   );
 }

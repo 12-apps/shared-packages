@@ -1,14 +1,14 @@
 import * as React from 'react';
 import { Pressable, View, type GestureResponderEvent, type LayoutChangeEvent, type ViewProps } from 'react-native';
 
-import { toggleFrame, toggleLabel, togglePaint } from './Toggle.look.native';
+import { toggleFrame, toggleGround, toggleLabel, togglePaint } from './Toggle.look.native';
 import { TOGGLE_ICON_GAP_PX, TOGGLE_TOUCH_PX } from './Toggle.metrics';
 import type { ToggleProps } from './Toggle.types.native';
 import { webAria } from '../../../platform/aria';
 import { useControlPress, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -54,8 +54,9 @@ function pressHandler({ value, onClick, onChange }: ToggleProps): (event: Gestur
  */
 export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props, ref) {
   const { variant = 'default', color = 'primary', size = 'md', icon, children, selected, disabled = false, fullWidth = false } = props;
-  const theme = useUiTheme();
-  const paint = togglePaint(theme, { variant, color, disabled, selected: Boolean(selected) });
+  const theme = useHeldTheme();
+  const state = { variant, color, disabled, selected: Boolean(selected) };
+  const paint = togglePaint(theme, state);
   const touch = useTouchArea(fieldHeightPx(theme.fieldHeight, size));
   const ids = testIds(props);
   const press = pressHandler(props);
@@ -83,13 +84,15 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
       onLayout={touch.onLayout}
       style={[toggleFrame(theme, size, fullWidth), paint.frame, props.style]}
     >
-      {icon ? (
-        <View testID={ids.icon} style={{ marginRight: children ? TOGGLE_ICON_GAP_PX : 0 }}>
-          {/* React Native draws no string or number outside a `Text`. */}
-          {renderTextChildren(inked(icon, paint.ink), toggleLabel(theme, size, paint.ink))}
-        </View>
-      ) : null}
-      {renderTextChildren(children, toggleLabel(theme, size, paint.ink))}
+      <OnPageTheme paper={false} fill={toggleGround(theme, state)}>
+        {icon ? (
+          <View testID={ids.icon} style={{ marginRight: children ? TOGGLE_ICON_GAP_PX : 0 }}>
+            {/* React Native draws no string or number outside a `Text`. */}
+            {renderTextChildren(inked(icon, paint.ink), toggleLabel(theme, size, paint.ink))}
+          </View>
+        ) : null}
+        {renderTextChildren(children, toggleLabel(theme, size, paint.ink))}
+      </OnPageTheme>
     </Pressable>
   );
 });

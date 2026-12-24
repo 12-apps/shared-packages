@@ -1,9 +1,14 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { createUiTheme } from '../../../tokens/theme';
+import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { FormContainer, SubmitButton } from '../total-form';
 import { Button } from './Button';
+import { buttonProgressColors, labelContrast } from './Button.progress.colors';
 
 /** FUT-4574's option C: the button is the bar of what it waits for. */
 describe('Button with progress', () => {
@@ -45,6 +50,37 @@ describe('Button with progress', () => {
       </Button>,
     );
     expect(screen.getByRole('button')).toBeEnabled();
+  });
+
+  it('paints the track, not the gradient its label cannot read on (FUT-8028)', () => {
+    render(
+      <Button dataTestId="b" variant="gradient" progress={progress}>
+        Publish
+      </Button>,
+    );
+    const button = screen.getByTestId('b');
+    expect(getComputedStyle(button).backgroundImage).toBe('none');
+    expect(emittedCss(button)).toMatch(/:hover[^{]*\{[^}]*background-image:\s*none/);
+    // The gradient's hover brightness would lift the track under its label.
+    expect(emittedCss(button)).toMatch(/:hover[^{]*\{[^}]*filter:\s*none/);
+    // The image goes at once, so nothing the label reads on may fade in after it.
+    expect(getComputedStyle(button).transition).not.toMatch(/all|color|background|filter/);
+  });
+
+  it('paints a track and a fill that hold the contrast the theme declares (FUT-8028)', () => {
+    const strict = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text: 7 } })));
+    const { main, contrastText } = strict.palette.info;
+    const bar = buttonProgressColors(main, contrastText, 7);
+    expect(Math.min(labelContrast(contrastText, bar.track), labelContrast(contrastText, bar.fill))).toBeGreaterThanOrEqual(7);
+    render(
+      <ThemeProvider theme={strict}>
+        <Button dataTestId="b" color="info" progress={progress}>
+          Publish
+        </Button>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('b')).toHaveStyle({ backgroundColor: bar.track });
+    expect(screen.getByTestId('b-progress-fill')).toHaveStyle({ backgroundColor: bar.fill });
   });
 
   it('draws a spinner and no fill when the fraction is unknown', () => {

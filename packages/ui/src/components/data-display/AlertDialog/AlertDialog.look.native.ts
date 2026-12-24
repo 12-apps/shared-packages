@@ -9,11 +9,12 @@ import {
   ALERT_DIALOG_PAPER,
 } from './AlertDialog.metrics';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import { holdContrast } from '../../../tokens/hold-contrast';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { BLACK, WHITE, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { DIALOG_PAPER_SHADOW } from '../../feedback/Dialog/Dialog.metrics';
-import { BOUNDARY_MIN_CONTRAST, holdContrast, LABEL_MIN_CONTRAST } from '../../form/Button/Button.hover';
 
 interface Edges {
   top: number;
@@ -75,7 +76,7 @@ export interface AlertDialogLook {
 function surfaceOf(theme: UiTheme, variant: AlertDialogVariant): { fill: string; grounds: string[] } {
   const { paper } = theme.palette.background;
   if (variant === 'destructive') {
-    const tinted = blend(paper, theme.palette.danger.main, ALERT_DIALOG_PAPER.destructiveTintAlpha);
+    const tinted = blend(paper, tintOf(theme.palette.danger), ALERT_DIALOG_PAPER.destructiveTintAlpha);
     return { fill: tinted, grounds: [tinted] };
   }
   if (variant === 'glass') {
@@ -86,19 +87,19 @@ function surfaceOf(theme: UiTheme, variant: AlertDialogVariant): { fill: string;
 }
 
 /** The color where it reads as it is painted, its own alpha counted; or else the nearest solid one that does. */
-function wordsInk(color: string, grounds: string[]): string {
+function wordsInk(color: string, grounds: string[], min: number): string {
   const opacity = decomposeColor(color).values[3] ?? 1;
   const painted = grounds.map((ground) => blend(ground, color, opacity));
-  if (painted.every((ink, index) => getContrastRatio(ink, grounds[index] as string) >= LABEL_MIN_CONTRAST)) return color;
-  return holdContrast(painted[0] as string, grounds, LABEL_MIN_CONTRAST, { white: WHITE, black: BLACK });
+  if (painted.every((ink, index) => getContrastRatio(ink, grounds[index] as string) >= min)) return color;
+  return holdContrast(painted[0] as string, grounds, min, { white: WHITE, black: BLACK });
 }
 
 export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glow: boolean, pulse: boolean): AlertDialogLook {
-  const { palette } = theme;
+  const { palette, contrast } = theme;
   const { fill, grounds } = surfaceOf(theme, variant);
   const destructive = variant === 'destructive';
   const glyph = (color: string): string =>
-    holdContrast(color, grounds, BOUNDARY_MIN_CONTRAST, { white: WHITE, black: BLACK });
+    holdContrast(color, grounds, contrast.nonText, { white: WHITE, black: BLACK });
   const radius = theme.spacing(ALERT_DIALOG_PAPER.radiusUnits);
   return {
     radius,
@@ -115,8 +116,8 @@ export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glo
       // It takes the focus only when no button can; the browser's ring round all of it says nothing.
       outlineWidth: 0,
     },
-    title: wordsInk(palette.text.primary, grounds),
-    description: wordsInk(palette.text.secondary, grounds),
+    title: wordsInk(palette.text.primary, grounds, contrast.text),
+    description: wordsInk(palette.text.secondary, grounds, contrast.text),
     icon: glyph(destructive ? palette.danger.main : palette.primary.main),
     close: glyph(neutralTones(theme).muted),
   };
