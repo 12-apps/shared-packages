@@ -4,7 +4,7 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { Linking, Platform, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, Platform, Text, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Autocomplete } from './Autocomplete.native';
@@ -172,8 +172,10 @@ describe('the list', () => {
     expect(labels()).toEqual(['Abacate', 'Abacaxi']);
   });
 
-  it.each(['web', 'android'] as const)('does not come back by itself with a field that was off for a while, on %s', (os) => {
+  it.each(['web', 'android', 'ios'] as const)('does not come back by itself with a field that was off for a while, on %s', (os) => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    // What iOS announces through, which react-native-web lacks.
+    Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: vi.fn() });
     const { rerender } = draw();
     enter('aba');
     rerender(page(<Subject disabled />));
