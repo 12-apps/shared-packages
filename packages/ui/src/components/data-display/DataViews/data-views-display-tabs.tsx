@@ -1,6 +1,5 @@
 "use client";
 
-import type { DataViewsCopy } from "./data-views-copy";
 import ArrowDownwardRoundedIcon from "@mui/icons-material/ArrowDownwardRounded";
 import ArrowUpwardRoundedIcon from "@mui/icons-material/ArrowUpwardRounded";
 import useMediaQuery from "@mui/material/useMediaQuery/index.js";
@@ -20,10 +19,14 @@ import {
   TableGlyph,
 } from "./data-views-glyphs";
 import {
-  useDataViewsLayout,
-  type DataViewsDensity,
-  type DataViewsLayout,
-} from "./data-views-layout-context";
+  availableLayouts,
+  densityTiles,
+  directionLabels,
+  LAYOUT_TILE_LABELS,
+  type DensityTile,
+} from "./data-views-display.core";
+import { DENSITY_PREVIEW_GAP } from "./data-views-display.metrics";
+import { useDataViewsLayout, type DataViewsLayout } from "./data-views-layout-context";
 import { sxRem } from "../../../tokens/relative";
 
 /**
@@ -87,23 +90,6 @@ function Tile({
 }
 
 /* ── Ordenar ─────────────────────────────────────────────────────────────── */
-
-/**
- * Direction labels read in the COLUMN'S OWN TERMS. "Crescente" on a currency
- * column is a puzzle the operator has to solve every time; "Menor → maior" is
- * not, and "Mais recente" is what someone actually means about a date.
- */
-const DIRECTION_LABELS: Record<string, [string, string]> = {
-  number: ["Menor → maior", "Maior → menor"],
-  currency: ["Menor → maior", "Maior → menor"],
-  date: ["Mais antigo", "Mais recente"],
-  text: ["A → Z", "Z → A"],
-};
-
-/** The direction wording for a sort field, falling back to alphabetical. */
-function directionLabels(kind: string | undefined): [string, string] {
-  return DIRECTION_LABELS[kind ?? "text"] ?? DIRECTION_LABELS.text!;
-}
 
 interface SortTabProps {
   fields: SortFieldDefinition[];
@@ -228,33 +214,17 @@ function SortFieldRow({
  */
 
 
-/** The density tiles, phrased for whichever layout is on screen. */
-function densityTiles(
-  layout: DataViewsLayout,
-  copy: DataViewsCopy,
-): { value: DataViewsDensity; label: string; gap: (theme: Theme) => string; columns: number }[] {
-  // A layout the pack does not key falls back to the table's words rather
-  // than rendering three blank tiles — a host adding a layout should still see
-  // a usable control while it writes the labels for it.
-  const labels = copy.display.densityLabels[layout] ?? copy.display.densityLabels.table;
-  return [
-    { value: "compact", label: labels?.compact ?? "compact", gap: sxRem(2), columns: 4 },
-    { value: "cozy", label: labels?.cozy ?? "cozy", gap: sxRem(5), columns: 3 },
-    { value: "comfortable", label: labels?.comfortable ?? "comfortable", gap: sxRem(8), columns: 2 },
-  ];
-}
-
 /** The preview for one density tile, in the terms that layout's density is in. */
 function densityGlyph(
   layout: DataViewsLayout,
-  tile: { gap: (theme: Theme) => string; columns: number },
+  tile: DensityTile,
   active: boolean,
 ): React.JSX.Element {
   if (layout === "cards") return <GridGlyph n={tile.columns} active={active} />;
   // A wider column means FEWER of them across the same board, so the
   // comfortable end draws two fat columns and the compact end four thin ones.
   if (layout === "board") return <ColumnsGlyph n={tile.columns} active={active} />;
-  return <RowsGlyph gap={tile.gap} active={active} />;
+  return <RowsGlyph gap={sxRem(DENSITY_PREVIEW_GAP[tile.value])} active={active} />;
 }
 
 /** The glyph for a layout tile. */
@@ -264,13 +234,6 @@ function layoutGlyph(layout: DataViewsLayout, active: boolean): React.JSX.Elemen
   if (layout === "cards") return <GridGlyph active={active} />;
   return <BoardGlyph active={active} />;
 }
-
-const LAYOUT_TILE_LABELS: Record<DataViewsLayout, string> = {
-  table: "Tabela",
-  list: "Lista",
-  cards: "Grade",
-  board: "Quadro",
-};
 
 /**
  * Format and density, both shown as PREVIEWS rather than words — see
@@ -317,12 +280,7 @@ function DensityTiles({ testIdPrefix }: { testIdPrefix: string }): React.JSX.Ele
 export function DisplayTab({ testIdPrefix }: { testIdPrefix: string }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { layout, setLayout, canUseCards, canUseList, canUseBoard } = useDataViewsLayout();
-  const available: DataViewsLayout[] = [
-    "table",
-    ...(canUseList ? (["list"] as const) : []),
-    ...(canUseCards ? (["cards"] as const) : []),
-    ...(canUseBoard ? (["board"] as const) : []),
-  ];
+  const available = availableLayouts({ canUseList, canUseCards, canUseBoard });
   return (
     <Box sx={{ p: 1 }}>
       <Text variant="caption" as="p">
