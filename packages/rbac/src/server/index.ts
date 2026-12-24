@@ -61,6 +61,12 @@ export {
   type RbacNetworkPlace,
   type RbacNetworkPort,
 } from './network-team-port';
+export {
+  type StoreChainPerson,
+  type StoreChainRead,
+  type StoreChainRole,
+  type StoreChainRoleHolder,
+} from './store-chain-read';
 export { PT_BR_RBAC_NETWORK_MESSAGES } from './pt-BR';
 export { EN_US_RBAC_NETWORK_MESSAGES } from './en-US';
 export {

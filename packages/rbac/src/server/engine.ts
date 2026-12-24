@@ -301,6 +301,7 @@ export function createDbEngine<P extends string>(config: RbacServerConfig<P>): R
       : (actorId) => resolveAssignments(config, actorId),
     globalScope: GLOBAL_SCOPE,
     ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
+    ...(config.scopeIsRoot ? { scopeIsRoot: config.scopeIsRoot } : {}),
     ...(config.ownership ? { ownership: config.ownership } : {}),
     assignmentResolver: async (subject, resourceType, context) => {
       const tenantFilter = assignmentTenantFilter(context.scope);
