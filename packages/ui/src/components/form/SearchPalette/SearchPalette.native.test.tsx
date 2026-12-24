@@ -124,8 +124,23 @@ describe('SearchPalette on React Native: the field', () => {
     expect(lastWith('role', 'combobox')).toMatchObject({
       returnKeyType: 'search',
       blurOnSubmit: false,
-      placeholderTextColor: light.palette.text.secondary,
     });
+  });
+
+  it('ends a long placeholder in an ellipsis, for the eye alone, until something is typed', async () => {
+    const { rerender } = show({ value: '' });
+    const drawn = () => screen.queryByText('Buscar páginas');
+    expect(lastWith('children', 'Buscar páginas')).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
+    expect(getComputedStyle(drawn() as Element).color).toBe(css(light.palette.text.secondary));
+    expect(drawn()?.closest('[aria-hidden="true"]')).toHaveStyle({ pointerEvents: 'none' });
+    expect(lastWith('role', 'combobox')).toMatchObject({ placeholderTextColor: 'transparent' });
+    rerender(element({ value: 'S' }));
+    await waitFor(() => expect(drawn()).toBeNull());
+  });
+
+  it('is named by its placeholder when it is given no name', () => {
+    show({ inputAriaLabel: undefined });
+    expect(field()).toHaveAttribute('aria-label', 'Buscar páginas');
   });
 
   it('fills the row, so the whole height takes the tap', () => {
@@ -334,6 +349,31 @@ describe('SearchPalette on React Native: the results', () => {
     show();
     const { style } = lastWith('keyboardShouldPersistTaps', 'handled') as { style: StyleProp<ViewStyle> };
     expect(StyleSheet.flatten(style)).toMatchObject({ flexShrink: 1, flexGrow: 0 });
+  });
+
+  it('keeps the active row in view as the arrows move it, the footer too, moving the list no more than it needs', () => {
+    const scroll = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scroll', { configurable: true, value: scroll });
+    // Three rows of 40 and the footer, in a list 100 high.
+    const tops = ['search-palette-result-0', 'search-palette-result-1', 'search-palette-result-2', 'search-palette-submit-all'];
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function top(this: HTMLElement) {
+      return Math.max(0, tops.indexOf(this.dataset['testid'] ?? '') * 40);
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    try {
+      show({ onSubmitAll: vi.fn() });
+      press('ArrowDown');
+      expect(scroll).not.toHaveBeenCalled();
+      press('ArrowDown');
+      expect(scroll).toHaveBeenLastCalledWith({ left: 0, top: 20, behavior: 'auto' });
+      press('ArrowDown');
+      expect(scroll).toHaveBeenLastCalledWith({ left: 0, top: 60, behavior: 'auto' });
+      expect(scroll).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
+    }
   });
 
   it('answers the first tap with the keyboard still up', () => {
