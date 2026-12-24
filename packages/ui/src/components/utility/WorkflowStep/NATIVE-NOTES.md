@@ -2,7 +2,7 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- A step's title and description wrap onto more lines instead of being cut with an ellipsis, so a long pt-BR title stays readable on a 320px phone.
+- An interactive indicator drawn under 40px (`xs`, `sm`, `md`) answers a press 40px across through `hitSlop`, the phone's tap floor; the circle itself keeps the web's size.
 - There is no hover state: the web's 1.1 scale and shadow on a hovered indicator have no pointer to follow on a phone.
 - `animated` is accepted and draws nothing more: a step's colours change at once, with no transition.
 - `className` is web-only, and `style` is a React Native view style for the bar, not a CSS style.

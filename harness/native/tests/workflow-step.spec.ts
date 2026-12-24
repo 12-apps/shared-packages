@@ -3,7 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * The published native `WorkflowStep`, rendered through react-native-web: a
  * progressbar whose indicators are buttons a browser presses with a click,
- * Enter or Space, a disabled step out of reach, and text that wraps at 320px.
+ * Enter or Space, a disabled step out of reach, and titles cut to their own
+ * step's box at 320px and 390px.
  */
 async function open(page: Page): Promise<void> {
   await page.goto('/');
@@ -51,7 +52,7 @@ test.describe('the native WorkflowStep', () => {
     await expect(first).toHaveCSS('outline-width', '2px');
   });
 
-  test('wraps its text inside a 320px phone, with no sideways scroll', async ({ page }) => {
+  test('keeps its text inside a 320px phone, with no sideways scroll', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await open(page);
     const section = page.getByTestId('section-workflow-step');
@@ -65,4 +66,28 @@ test.describe('the native WorkflowStep', () => {
     await expect(page.getByTestId('workflow-vertical')).toHaveAttribute('aria-valuenow', '2');
     await section.screenshot({ path: 'test-results/utility-workflow-step.png' });
   });
+
+  for (const width of [320, 390]) {
+    test(`draws no title over an indicator or a rule at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page);
+      await page.getByTestId('section-workflow-step').scrollIntoViewIfNeeded();
+      const overlaps = await page.getByTestId('workflow').evaluate((bar) => {
+        const boxOf = (el: Element) => el.getBoundingClientRect();
+        const pick = (kind: string) => [...bar.querySelectorAll(`[data-testid^="workflow-${kind}-"]`)];
+        const titles = pick('content').map((content) => content.firstElementChild!);
+        const marks = [...pick('indicator'), ...pick('connector')];
+        const hits: string[] = [];
+        for (const title of titles) {
+          const t = boxOf(title);
+          for (const mark of marks) {
+            const m = boxOf(mark);
+            if (t.left < m.right && m.left < t.right && t.top < m.bottom && m.top < t.bottom) hits.push(`${title.textContent} over ${mark.getAttribute('data-testid')}`);
+          }
+        }
+        return { hits, titles: titles.length, marks: marks.length };
+      });
+      expect(overlaps).toEqual({ hits: [], titles: 4, marks: 7 });
+    });
+  }
 });
