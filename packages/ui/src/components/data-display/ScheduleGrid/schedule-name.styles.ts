@@ -1,4 +1,4 @@
-import type { SxProps, Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { rem } from '../../../tokens/relative';
 import { SCHEDULE_NAME_METRICS as M } from './ScheduleGrid.metrics';
@@ -57,13 +57,18 @@ export function nameTextSx(size: number): SxProps<Theme> {
   return (theme: Theme) => ({ ...twoLines, fontSize: rem(theme, size), fontWeight: 500 });
 }
 
-/** The line under the name; `warning` in the signal's ink, readable on the page. */
-export function metaSx(tone: 'default' | 'warning', size: number): SxProps<Theme> {
+const metaInk = (theme: Theme, tone: 'default' | 'warning'): string => (tone === 'warning' ? signalInk(theme, 'warning') : theme.palette.text.secondary);
+
+/** The meta line's inks as `theme` calculates them, for the names under `within`: the view writes them, it knows the ground. */
+export const metaInksSx = (theme: Theme, within = ''): CSSObject =>
+  Object.fromEntries((['default', 'warning'] as const).map((tone) => [`& ${within} [data-schedule-meta="${tone}"]`, { color: metaInk(theme, tone) }]));
+
+/** The line under the name; its ink is the view's ({@link metaInksSx}). */
+export function metaSx(size: number): SxProps<Theme> {
   return (theme: Theme) => ({
     ...twoLines,
     fontSize: rem(theme, size),
     mt: 0.25,
-    color: tone === 'warning' ? signalInk(theme, 'warning', theme.palette.background.default) : theme.palette.text.secondary,
   });
 }
 

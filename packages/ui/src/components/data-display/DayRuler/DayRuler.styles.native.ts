@@ -3,6 +3,7 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import { coverageStrength, type DrawnBar } from './day-ruler-view';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 import { textStyle } from '../ScheduleGrid/ScheduleGrid.styles.native';
 import { signalInk } from '../ScheduleGrid/schedule-tones.base';
@@ -71,7 +72,7 @@ const cellBoxStyle = ({ scale }: RulerLook): ViewStyle => ({
 export function coverageCellStyle(look: RulerLook, count: number): ViewStyle {
   const { success, action } = look.theme.palette;
   const strength = coverageStrength(count);
-  return { ...cellBoxStyle(look), backgroundColor: strength > 0 ? alpha(success.main, strength) : action.hover };
+  return { ...cellBoxStyle(look), backgroundColor: strength > 0 ? alpha(tintOf(success), strength) : action.hover };
 }
 
 /** An hour the host marks is outlined; the hairline is always there, so a mark never shifts a count. */
@@ -81,7 +82,7 @@ export const footerCellStyle = (look: RulerLook, marked: boolean): ViewStyle => 
 });
 
 function footerInk(theme: UiTheme, marked: boolean, plain: string): string {
-  return marked ? signalInk(theme, 'warning', theme.palette.background.default) : plain;
+  return marked ? signalInk(theme, 'warning') : plain;
 }
 
 export const cellTextStyle = ({ theme }: RulerLook, marked = false): TextStyle =>

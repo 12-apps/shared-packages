@@ -1,6 +1,8 @@
-import { blend, darken, decomposeColor, getLuminance, lighten } from '../../../tokens/color';
+import { blend, darken, decomposeColor, lighten } from '../../../tokens/color';
 import { resolveContrast } from '../../../tokens/contrast.core';
 import { worstRatio } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { pageAround, surfaceAround, type Surfaced, type SurfaceKeys } from '../../../tokens/page-around';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
@@ -10,6 +12,12 @@ import type { ScheduleBlockTone } from './ScheduleGrid.types';
  * (`./schedule-tones.ts`), the native grid as view styles
  * (`./block-paint.native.ts`), so one tone reads the same on both.
  */
+
+/** A renderer's theme, and what a surface around it (a gradient Card, a filled Box) says of what lies behind. */
+type SurroundedTheme = RendererTheme & Surfaced & SurfaceKeys & { pageTheme?: RendererTheme & Surfaced };
+
+/** The theme for what is drawn on an opaque ground of the page's own colours, whatever surface is around it. */
+const onPage = (theme: SurroundedTheme): RendererTheme => pageAround(theme) ?? theme;
 
 /** A translucent colour as it shows over an opaque `ground`. */
 function flatten(ground: string, overlay: string): string {
@@ -23,35 +31,38 @@ export function cellGround(theme: RendererTheme): string {
   return flatten(theme.palette.background.default, theme.palette.action.hover);
 }
 
-/** The first ink that reads at `min` (the theme's `contrast.text`) on `ground`; none does, the one that reads best. */
-export function readableInk(ground: string, candidates: readonly string[], min: number): string {
+/** The first ink that reads at `min` (the theme's `contrast.text`) on every one of `grounds`; none does, the one that reads best. */
+function readableInk(grounds: readonly string[], candidates: readonly string[], min: number): string {
   let best = candidates[0] ?? '';
   let bestRatio = -1;
   for (const ink of candidates) {
-    const ratio = worstRatio(ink, [ground], min);
+    const ratio = worstRatio(ink, grounds, min);
     if (ratio >= min) return ink;
     if (ratio > bestRatio) [best, bestRatio] = [ink, ratio];
   }
   return best;
 }
 
-/** `color`, then ten steps of it towards whichever end reads on `ground` — the hue kept as long as it can be. */
-function deepening(color: string, ground: string): string[] {
-  const toward = getLuminance(ground) > LUMINANCE_MIDPOINT ? darken : lighten;
+/** `color`, then ten steps of it towards whichever end reads on `grounds` — the hue kept as long as it can be. */
+function deepening(color: string, grounds: readonly string[], min: number): string[] {
+  const toward = readableInk(grounds, [ABSOLUTE_INK.black, ABSOLUTE_INK.white], min) === ABSOLUTE_INK.black ? darken : lighten;
   return Array.from({ length: 11 }, (_, step) => (step === 0 ? color : toward(color, step / 10)));
 }
-
-/** Where black and white read equally well on a ground (WCAG luminance). */
-const LUMINANCE_MIDPOINT = 0.179;
 
 /**
  * The signal's readable ink on a ground that is not its own colour: its deep
  * step on a light ground, its light step on a dark one, deepened further until
  * it reads at the theme's `contrast.text` (MUI's `warning.dark` is 3.6:1 on a light cell).
+ *
+ * The ground is what the theme says is behind the part: the surface around it, else the page. A caller
+ * cannot name another; it only says which `wash` of its own lies between the two.
  */
-export function signalInk(theme: RendererTheme, signal: 'warning' | 'success', ground: string): string {
+export function signalInk(theme: SurroundedTheme, signal: 'warning' | 'success', wash?: string): string {
+  const behind = surfaceAround(theme)?.grounds ?? [theme.palette.background.default];
+  const grounds = wash === undefined ? behind : behind.map((ground) => flatten(ground, wash));
+  const { text } = resolveContrast(theme.contrast);
   const step = theme.palette.mode === 'dark' ? theme.palette[signal].light : theme.palette[signal].dark;
-  return readableInk(ground, deepening(step, ground), resolveContrast(theme.contrast).text);
+  return readableInk(grounds, deepening(step, grounds, text), text);
 }
 
 /**
@@ -84,38 +95,41 @@ export interface BlockTonePaint {
  */
 function inkOnFill(theme: RendererTheme, fill: string, incumbent: string, grounds: ScheduleToneGrounds): string {
   const { black, white } = grounds.absolutes();
-  return readableInk(fill, [incumbent, theme.palette.text.primary, black, white], resolveContrast(theme.contrast).text);
+  return readableInk([fill], [incumbent, theme.palette.text.primary, black, white], resolveContrast(theme.contrast).text);
 }
 
 /** The fill, ink and border of `tone`; `dashedPlan` is the ruler's escala block. */
-export function blockTonePaint(theme: RendererTheme, tone: ScheduleBlockTone, grounds: ScheduleToneGrounds, dashedPlan = false): BlockTonePaint {
+export function blockTonePaint(theme: SurroundedTheme, tone: ScheduleBlockTone, grounds: ScheduleToneGrounds, dashedPlan = false): BlockTonePaint {
   const { warning, success, text, action } = theme.palette;
   switch (tone) {
     case 'late':
       return { background: warning.main, ink: inkOnFill(theme, warning.main, warning.contrastText, grounds), border: warning.main, dashed: false };
     case 'away':
     case 'uncovered':
-      return { background: 'transparent', ink: signalInk(theme, 'warning', cellGround(theme)), border: warning.main, dashed: true };
+      return { background: 'transparent', ink: signalInk(theme, 'warning', action.hover), border: warning.main, dashed: true };
     case 'onduty':
-      return { background: grounds.onduty(), ink: text.primary, border: success.main, dashed: false };
+      return { background: grounds.onduty(), ink: onPage(theme).palette.text.primary, border: success.main, dashed: false };
     case 'plan':
     default:
       return dashedPlan
         ? { background: action.hover, ink: text.primary, border: text.secondary, dashed: true }
-        : { background: grounds.raised(), ink: text.primary, border: grounds.raisedEdge(), dashed: false };
+        : { background: grounds.raised(), ink: onPage(theme).palette.text.primary, border: grounds.raisedEdge(), dashed: false };
   }
 }
 
 /**
  * An OPAQUE ground for a ruler block's label where the block's own fill is
  * not opaque (the dashed plan's faint wash, the away / uncovered outline): the
- * fill flattened over the cell's ground, so the label reads the same and
+ * fill flattened over the page's cell, so the label reads the same and
  * whatever the track draws under the block — the "agora" line — never shows
- * through the text (FUT-3831). An opaque fill needs none: `undefined`.
+ * through the text (FUT-3831). An opaque fill needs none: `undefined`. The ground
+ * is the page's, so its ink is too: on a gradient Card the block's own ink is another.
  */
-export function dashedLabelGround(theme: RendererTheme, tone: ScheduleBlockTone): string | undefined {
-  if (tone === 'away' || tone === 'uncovered') return cellGround(theme);
-  if (tone === 'plan') return flatten(cellGround(theme), theme.palette.action.hover);
+export function dashedLabel(theme: SurroundedTheme, tone: ScheduleBlockTone): { ground: string; ink: string } | undefined {
+  const page = onPage(theme);
+  const { action, text } = page.palette;
+  if (tone === 'away' || tone === 'uncovered') return { ground: cellGround(page), ink: signalInk(page, 'warning', action.hover) };
+  if (tone === 'plan') return { ground: flatten(cellGround(page), action.hover), ink: text.primary };
   return undefined;
 }
 

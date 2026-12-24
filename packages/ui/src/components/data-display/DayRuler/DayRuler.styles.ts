@@ -3,7 +3,8 @@ import { alpha, type CSSObject, type SxProps, type Theme } from '@mui/material/s
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
-import { actualBarColor, blockToneStyles, breakHatch, dashedLabelGround } from '../ScheduleGrid/schedule-tones';
+import { metaInksSx } from '../ScheduleGrid/schedule-name.styles';
+import { actualBarColor, blockToneStyles, breakHatch, dashedLabel } from '../ScheduleGrid/schedule-tones';
 import type { ScheduleBlockTone } from '../ScheduleGrid/ScheduleGrid.types';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import { coverageStrength } from './day-ruler-view';
@@ -127,7 +128,7 @@ export const rowSx: SxProps<Theme> = (theme: Theme) => ({
   },
 });
 
-export const whoSx: SxProps<Theme> = { gridArea: 'who', minWidth: 0 };
+export const whoSx: SxProps<Theme> = (theme: Theme) => ({ gridArea: 'who', minWidth: 0, ...metaInksSx(theme) });
 
 export const actionsSx: SxProps<Theme> = (theme: Theme) => ({
   gridArea: 'actions',
@@ -222,59 +223,62 @@ export function blockSx(
   span: Span,
   opts: { selected: boolean; movable: boolean; hit: HitBounds },
 ): SxProps<Theme> {
-  return (theme: Theme): CSSObject => ({
-    ...blockToneStyles(theme, tone, true),
-    position: 'absolute',
-    left: `${span.at}%`,
-    width: `${span.share}%`,
-    top: rem(theme, M.block.top),
-    height: rem(theme, M.block.height),
-    boxSizing: 'border-box',
-    borderRadius: rem(theme, M.block.radius),
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: `0 ${rem(theme, M.block.paddingX)}`,
-    margin: 0,
-    font: 'inherit',
-    fontSize: rem(theme, M.block.font),
-    fontWeight: 500,
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    cursor: opts.movable ? 'grab' : 'pointer',
-    boxShadow: opts.selected ? `0 0 0 ${rem(theme, M.ring)} ${theme.palette.primary.main}` : 'none',
-    '&:focus-visible': { outline: `${rem(theme, M.ring)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, M.ringOffset) },
-    // The label sits above the "agora" line (drawn under the blocks): on a fill
-    // that is not opaque it takes an opaque ground, so the line never cuts it.
-    '& [data-dr-text]': {
-      position: 'relative',
+  return (theme: Theme): CSSObject => {
+    const label = dashedLabel(theme, tone);
+    return {
+      ...blockToneStyles(theme, tone, true),
+      position: 'absolute',
+      left: `${span.at}%`,
+      width: `${span.share}%`,
+      top: rem(theme, M.block.top),
+      height: rem(theme, M.block.height),
+      boxSizing: 'border-box',
+      borderRadius: rem(theme, M.block.radius),
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: `0 ${rem(theme, M.block.paddingX)}`,
+      margin: 0,
+      font: 'inherit',
+      fontSize: rem(theme, M.block.font),
+      fontWeight: 500,
+      whiteSpace: 'nowrap',
       overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      minWidth: 0,
-      backgroundColor: dashedLabelGround(theme, tone),
-    },
-    '& [data-dr-text="short"]': { display: 'none' },
-    // By pixels, at every width: the full text, else the start, else nothing — never a cut text.
-    '&[data-fit="short"] [data-dr-text="full"]': { display: 'none' },
-    '&[data-fit="short"] [data-dr-text="short"]': { display: 'inline' },
-    '&[data-fit="none"] [data-dr-text]': { display: 'none' },
-    [compact(theme)]: {
-      top: rem(theme, M.block.compactTop),
-      height: rem(theme, M.block.compactHeight),
-      // A 40px × 40px-or-wider hit area round the 20px bar, the look
-      // unchanged: the text never overflows (it fits or it is not shown), so
-      // the block need not clip.
-      overflow: 'visible',
-      '&::after': {
-        content: '""',
-        position: 'absolute',
-        top: '50%',
-        height: rem(theme, M.block.hitArea),
-        transform: 'translateY(-50%)',
-        ...hitBand(theme, span, opts.hit),
+      cursor: opts.movable ? 'grab' : 'pointer',
+      boxShadow: opts.selected ? `0 0 0 ${rem(theme, M.ring)} ${theme.palette.primary.main}` : 'none',
+      '&:focus-visible': { outline: `${rem(theme, M.ring)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, M.ringOffset) },
+      // The label sits above the "agora" line (drawn under the blocks): on a fill
+      // that is not opaque it takes an opaque ground, so the line never cuts it.
+      '& [data-dr-text]': {
+        position: 'relative',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        minWidth: 0,
+        ...(label ? { backgroundColor: label.ground, color: label.ink } : {}),
       },
-    },
-  });
+      '& [data-dr-text="short"]': { display: 'none' },
+      // By pixels, at every width: the full text, else the start, else nothing — never a cut text.
+      '&[data-fit="short"] [data-dr-text="full"]': { display: 'none' },
+      '&[data-fit="short"] [data-dr-text="short"]': { display: 'inline' },
+      '&[data-fit="none"] [data-dr-text]': { display: 'none' },
+      [compact(theme)]: {
+        top: rem(theme, M.block.compactTop),
+        height: rem(theme, M.block.compactHeight),
+        // A 40px × 40px-or-wider hit area round the 20px bar, the look
+        // unchanged: the text never overflows (it fits or it is not shown), so
+        // the block need not clip.
+        overflow: 'visible',
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          top: '50%',
+          height: rem(theme, M.block.hitArea),
+          transform: 'translateY(-50%)',
+          ...hitBand(theme, span, opts.hit),
+        },
+      },
+  };
+  };
 }
 
 export function handleSx(side: 'l' | 'r'): SxProps<Theme> {

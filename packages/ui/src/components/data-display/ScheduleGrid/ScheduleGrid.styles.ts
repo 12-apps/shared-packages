@@ -1,9 +1,11 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { CSSObject } from '@mui/material/styles/index.js';
 
+import { pageAround } from '../../../tokens/page-around';
 import { rem, sxRem } from '../../../tokens/relative';
 import { layoutBounds, trackCount } from './schedule-grid-layout';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
+import { metaInksSx } from './schedule-name.styles';
 import { blockToneStyles, breakHatch } from './schedule-tones';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
@@ -74,6 +76,8 @@ export function frameSx(dayCount: number, hasTotal: boolean): SxProps<Theme> {
           // Covers the gap after it too, so nothing scrolling shows between the name and the days.
           boxShadow: `${rem(theme, M.gap)} 0 0 ${theme.palette.background.default}`,
         },
+        // On that ground the meta reads as on the page, not as on a surface round the grid.
+        ...metaInksSx(pageAround(theme) ?? theme, '[role="rowheader"]'),
         // A group's title is pinned with the names. A sticky box stays inside its containing block,
         // and a group as wide as the visible days ran out of room long before the days did: past
         // that it slid off under the names ("COZINHA" read "IA"). The group is as wide as its rows.
@@ -179,7 +183,11 @@ export const groupTitleSx: SxProps<Theme> = {
 };
 
 /** A person's line: one grid row, then the gap below it. */
-export const personRowSx: SxPart = (theme: Theme) => ({ marginBottom: rem(theme, M.gap) });
+/**
+ * A person's row. Its name cell is drawn for the page, which is its ground once it is pinned; where it is not, the
+ * meta stands on what is round the grid (a gradient Card), so its ink is calculated there.
+ */
+export const personRowSx: SxPart = (theme: Theme) => ({ marginBottom: rem(theme, M.gap), ...metaInksSx(theme) });
 
 export const nameCellSx: SxProps<Theme> = {
   display: 'flex',

@@ -6,11 +6,11 @@ import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 
 /**
  * A marked footer's words (FUT-3882): the warning ink deepened until it reads
- * at 4.5:1 on the page — `warning.main` is 3.1:1 on white. The outline keeps
+ * at the theme's ratio on what is behind it — `warning.main` is 3.1:1 on white. The outline keeps
  * `warning.main`: a non-text mark needs 3:1.
  */
 export function footerInk(theme: Theme, marked: boolean, plain: string): string {
-  return marked ? signalInk(theme, 'warning', theme.palette.background.default) : plain;
+  return marked ? signalInk(theme, 'warning') : plain;
 }
 
 /** A group's count line (FUT-3882): plain counts on the hours' columns, a marked hour outlined in the warning ink. */

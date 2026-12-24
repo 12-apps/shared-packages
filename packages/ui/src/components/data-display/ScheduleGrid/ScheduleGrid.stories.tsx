@@ -159,12 +159,12 @@ function DayBand({ day }: { day: number }) {
           />
         ))}
       </Box>
-      {/* The words in the warning ink deepened to read at 4.5:1 on the page (the outline keeps warning.main). */}
+      {/* The words in the warning ink deepened to read at 4.5:1 on what is behind them (the outline keeps warning.main). */}
       <Box
         component="span"
         sx={(theme) => ({
           display: 'block',
-          color: short.length ? signalInk(theme, 'warning', theme.palette.background.default) : 'transparent',
+          color: short.length ? signalInk(theme, 'warning') : 'transparent',
           whiteSpace: 'nowrap',
         })}
       >

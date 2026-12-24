@@ -11,7 +11,9 @@ import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
-import { blockToneStyles, cellGround, signalInk } from '../schedule-tones';
+import { groundTheme } from '../../../../tokens/surface-theme';
+import { createUiTheme } from '../../../../tokens/theme';
+import { blockToneStyles, cellGround, dashedLabel, signalInk } from '../schedule-tones';
 import type { ScheduleBlockTone } from '../ScheduleGrid.types';
 
 const TONES: readonly ScheduleBlockTone[] = ['plan', 'late', 'away', 'uncovered', 'onduty'];
@@ -48,7 +50,17 @@ describe.each(MODES)('%s mode', (mode) => {
 
   it("the warning meta line under a name reads at 4.5:1 on the page", () => {
     const page = theme.palette.background.default;
-    expect(getContrastRatio(signalInk(theme, 'warning', page), page)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(signalInk(theme, 'warning'), page)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe.each(MODES)("a block's label on its own opaque ground, on a surface somebody fills, %s", (mode) => {
+  const page = createUiTheme({ mode });
+
+  it.each(['plan', 'away', 'uncovered'] as const)('the %s label is drawn, and reads, as on the page', (tone) => {
+    const label = dashedLabel(groundTheme(page, { fills: [page.palette.primary.main] }), tone);
+    expect(label).toEqual(dashedLabel(page, tone));
+    expect(getContrastRatio(over(label?.ground ?? '', label?.ink ?? ''), label?.ground ?? '')).toBeGreaterThanOrEqual(4.5);
   });
 });
 
