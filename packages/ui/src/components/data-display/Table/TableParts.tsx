@@ -11,6 +11,7 @@ import React, { useCallback } from 'react';
 
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
+import { rowReactKey } from '../../../utils/row-identity';
 
 import { tableRowHeight } from './Table.helpers';
 import { nextSortDirection, selectAllState } from './Table.model';
@@ -233,7 +234,7 @@ export const TableDataRow: React.FC<{
 
   return (
       <TableRow
-        key={String(rowKey)}
+        key={rowReactKey(rowKey)}
         selected={selected}
         className={selected ? 'selected' : ''}
         onClick={(event: React.MouseEvent<globalThis.HTMLTableRowElement>) => onRowClick?.(event, rowData)}

@@ -12,7 +12,6 @@ import { callerContent } from '../Table/TableParts.native';
 
 import { DataCell, RowControls, type GridDrawn } from './DataGrid.parts.native';
 import { PinnedAccent, PinnedLabel, pinnedRowWash } from './DataGrid.pinned.native';
-import { rowIdOf } from './DataGrid.state';
 
 /** An expanded row's detail, drawn only when the row is expanded and the caller lets it expand. */
 const RowDetail = <T extends Record<string, unknown>>({
@@ -50,7 +49,7 @@ export const GridBodyRow = <T extends Record<string, unknown>>({
   index: number;
 }): React.JSX.Element => {
   const { theme, props, state, widths } = drawn;
-  const rowId = rowIdOf(row, index, props.getRowId);
+  const rowId = state.rowIdAt(row, index);
   const selected = state.selectedRowIdsSet.has(rowId);
   const expanded = state.expandedRowIdsSet.has(rowId);
   const pinned = state.isPinnedRow(row);
