@@ -40,9 +40,8 @@ function Placed({ onDismiss, trigger, side, gap, edgeGap, testID, covered, child
   const window = useWindowDimensions();
   const panel = useSidePanel({ open: true, anchor: trigger.anchor, side, gap, edgeGap, covered });
   // The layer lies over the trigger, so a press there is the trigger's, which closes.
-  const pressAt = (event: GestureResponderEvent): void => {
-    const { locationX: x, locationY: y } = event.nativeEvent;
-    if (panel.anchorRect !== null && isOn(panel.anchorRect, { x, y })) trigger.press(event);
+  const pressAt = (event: GestureResponderEvent, at: { x: number; y: number }): void => {
+    if (panel.anchorRect !== null && isOn(panel.anchorRect, at)) trigger.press(event);
     else onDismiss();
   };
   return (
