@@ -50,7 +50,7 @@ export function CalendarSelectorsMonth({
   const escapeKeys = useSpentEscape(picking);
 
   return (
-    <MonthFrame index={0} fill={dayContext.fullWidth} keys={escapeKeys}>
+    <MonthFrame index={0} fill={dayContext.fullWidth} isAlone keys={escapeKeys}>
       <CalendarSelectorsCaption
         monthText={getMonthLabel(matrix.month, locale, 'long')}
         monthNames={MONTH_INDEXES.map((index) => getMonthLabel(index, locale, 'long'))}
