@@ -115,8 +115,9 @@ export const LiveControls: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.pointer({ keys: '[MouseLeft>]', target: canvas.getByText('Mesas') });
-    await expect(await within(document.body).findByTestId('link-content')).toBeVisible();
+    const bubble = await within(document.body).findByTestId('link-content');
     await userEvent.pointer({ keys: '[/MouseLeft]' });
+    await waitFor(() => expect(bubble).toBeVisible());
     await expect(canvas.getByTestId('router-last')).toHaveTextContent('nowhere yet');
   },
 };
