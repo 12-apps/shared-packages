@@ -163,15 +163,15 @@ interface ContentProps {
   description?: string;
   children?: React.ReactNode;
   ink: string;
-  /** The pane lets through what is behind it, so its content stays on the theme around it. */
-  seeThrough: boolean;
+  /** The gradient's fill as painted: a part in it that calculates its own ink does so on that. */
+  fill: string | null;
   testId: string;
 }
 
-function AlertContent({ title, description, children, ink, seeThrough, testId }: ContentProps): React.JSX.Element {
+function AlertContent({ title, description, children, ink, fill, testId }: ContentProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <OnPageTheme paper={!seeThrough}>
+    <OnPageTheme paper={false} fill={fill}>
       <View style={messageSlotStyle(theme)}>
         {title ? (
           <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, ink, Boolean(description))}>
@@ -236,7 +236,7 @@ const AlertOnPaper = React.forwardRef<View, AlertProps & { edgeColor: string }>(
       >
         {pulse ? <Pulse color={tintOf(look.palette)} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
         {showIcon ? <IconSlot variant={variant} icon={icon} color={look.iconColor} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
-        <AlertContent title={title} description={description} ink={look.ink} seeThrough={variant === 'glass'} testId={testId}>
+        <AlertContent title={title} description={description} ink={look.ink} fill={variant === 'gradient' ? (look.root.backgroundColor as string) : null} testId={testId}>
           {children}
         </AlertContent>
         {closable ? (

@@ -1,8 +1,10 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { alpha, blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
 import { absoluteInk } from '../../../tokens/ink';
 import { onGrounds } from '../../../tokens/palette-role';
+import type { Ground } from '../../../tokens/surface-theme';
 
 import {
   deriveGradient,
@@ -78,4 +80,29 @@ export const sweepHolds = (from: string, to: string, basis: GradientBasis): bool
 /** The gradient's ink and both ends for this theme and hue. */
 export function gradientLook(theme: Theme, palette: AlertPalette): GradientLook {
   return deriveGradient(gradientBasisOf(theme), GRADIENT_MODEL, palette.light || palette.main, palette.dark || palette.main);
+}
+
+interface SeeThrough {
+  color: string;
+  share: number;
+}
+
+/** `top` at `laid` over a colour that is see-through itself, as one see-through colour. */
+const laidOn = ({ color, share }: SeeThrough, top: string, laid: number): SeeThrough => {
+  const both = 1 - (1 - share) * (1 - laid);
+  return { color: blend(color, top, laid / both), share: both };
+};
+
+/**
+ * What the gradient paints under what the alert holds, for a part in it that calculates its own ink (a Button, a quiet
+ * Text): the ends of the sweep and its middle, at rest and pressed, with and without the shimmer. A hover is between the two.
+ */
+export function gradientGround(theme: Theme, palette: AlertPalette): Ground {
+  const { from, to } = gradientLook(theme, palette);
+  const { tint, white } = gradientBasisOf(theme);
+  const { stopAlpha: share, shimmerAlpha, states } = GRADIENT_MODEL;
+  const rest = [from, blend(from, to, 0.5), to].map((color) => ({ color, share }));
+  const still = [...rest, ...rest.map((fill) => laidOn(fill, tint, states.press.tintAlpha))];
+  const all = [...still, ...still.map((fill) => laidOn(fill, white, shimmerAlpha))];
+  return { fills: all.map((fill) => alpha(fill.color, fill.share)) };
 }
