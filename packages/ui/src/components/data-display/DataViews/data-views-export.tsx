@@ -12,6 +12,13 @@ import { Button } from "../../form/Button";
 import { Box } from "../../../mui/Box";
 import { Text } from "../../typography/Text";
 
+import {
+  ALL_FORMATS,
+  exportRequest,
+  runExport,
+  type DataViewExport,
+  type DataViewExportFormat,
+} from "./data-views-export.core";
 import type { DataViewQuery } from "./data-views-types";
 import { rem, sxRem } from "../../../tokens/relative";
 
@@ -30,37 +37,7 @@ import { rem, sxRem } from "../../../tokens/relative";
  * guess.
  */
 
-/** What a host can be asked to produce. */
-export type DataViewExportFormat = "xlsx" | "csv" | "json";
-
-/** The request handed to the host when the operator picks a format. */
-export interface DataViewExportRequest {
-  format: DataViewExportFormat;
-  /**
-   * The live query with `page: 1` and `pageSize` set to the whole matched
-   * total — i.e. "everything this filter selects", not this page.
-   */
-  query: DataViewQuery;
-  /**
-   * The selected row ids, when the operator has a selection. The host filters
-   * the re-queried rows to these; absent means the whole filtered set.
-   */
-  selectedIds?: Array<string | number>;
-  /** The visible columns, in the operator's current order. */
-  columns: { id: string; label: string }[];
-}
-
-/** Injected export. Absent ⇒ no Exportar control, exactly like `renderCard`. */
-export interface DataViewExport {
-  /** Runs the export. Awaited, so the trigger can show it is working. */
-  onExport: (request: DataViewExportRequest) => Promise<void> | void;
-  /** Formats to offer, in menu order. Defaults to all three. */
-  formats?: DataViewExportFormat[];
-}
-
-/** One line per format: what it is, and when to reach for it. */
-
-const ALL_FORMATS: DataViewExportFormat[] = ["xlsx", "csv", "json"];
+export type { DataViewExport, DataViewExportFormat, DataViewExportRequest } from "./data-views-export.core";
 
 interface ExportMenuProps {
   config: DataViewExport;
@@ -216,19 +193,7 @@ export function DataViewsExportMenu({
 
   const run = async (format: DataViewExportFormat): Promise<void> => {
     setAnchor(null);
-    setBusy(true);
-    try {
-      await config.onExport({
-        format,
-        // UNPAGINATED: page 1 of a page as large as the whole result. The host
-        // re-queries with this; nothing here reads the loaded rows.
-        query: { ...query, page: 1, pageSize: Math.max(1, totalCount) },
-        selectedIds: selectedIds.length > 0 ? [...selectedIds] : undefined,
-        columns,
-      });
-    } finally {
-      setBusy(false);
-    }
+    await runExport(config.onExport, exportRequest(format, query, totalCount, selectedIds, columns), setBusy);
   };
 
   return (
