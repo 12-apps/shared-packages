@@ -1,7 +1,7 @@
 /**
  * FUT-8315: the network-roles port over the package's own routes. Each call is
  * its route under the api base; a store's own role names its store; a refusal
- * keeps the server's sentence; a failed read rejects.
+ * keeps the server's sentence; a failed read, or a write with no answer, rejects.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +54,14 @@ describe('createNetworkRolesPort', () => {
     await expect(onName.createRole(NETWORK)).resolves.toEqual({ ok: false, message: 'Recusado', field: 'name' });
     const above = createNetworkRolesPort('/api', refuse({ error: 'Recusado' }));
     await expect(above.deleteRole('r')).resolves.toEqual({ ok: false, message: 'Recusado' });
+  });
+
+  it('a write with no answer (a dropped connection, no status) rejects, never a refusal', async () => {
+    const dropped = transport({ send: () => Promise.resolve({ ok: false as const, error: 'Sem conexão' }) });
+    const port = createNetworkRolesPort('/api', dropped);
+    await expect(port.createRole(NETWORK)).rejects.toThrow('Sem conexão');
+    await expect(port.saveRole('r', NETWORK)).rejects.toThrow('Sem conexão');
+    await expect(port.deleteRole('r')).rejects.toThrow('Sem conexão');
   });
 
   it('a failed read rejects with the transport’s error', async () => {
