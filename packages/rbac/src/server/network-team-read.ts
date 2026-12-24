@@ -26,15 +26,11 @@ import {
   type NetworkTeamCtx,
   type NetworkTree,
 } from './network-team-tree';
+import { panelLevelOf } from '../panel-level';
 import { createRoleDisplay } from './role-display';
+import { panelRows } from './role-records';
 
 type NetworkTeamView = 'person' | 'place';
-
-const PANEL_LEVEL: Record<string, NetworkTeamRole['level']> = {
-  every_store: 'stores',
-  management: 'management',
-  one_store: 'store',
-};
 
 /** How many first names a block's "from above" line carries. */
 const FROM_ABOVE_NAMES = 2;
@@ -72,18 +68,13 @@ export async function readNetworkTeam(
   return snapshot;
 }
 
-/** Of the tree's live roles, the panel's: the root's, and each store's own `one_store` role. */
-function panelRows(tree: NetworkTree, rows: readonly ChainRoleRow[]): ChainRoleRow[] {
-  return rows.filter((row) => row.clientId === tree.root.id || row.level === 'one_store');
-}
-
 function panelRoles(ctx: NetworkTeamCtx, tree: NetworkTree, rows: readonly ChainRoleRow[]): NetworkTeamRole[] {
   const catalog = ctx.config.catalog;
   const display = createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale);
   const templates = new Set(catalog.roleTemplates.map((role) => role.name));
   return rows.flatMap((row) => {
-    const level = PANEL_LEVEL[row.level];
-    if (level === undefined) return [];
+    const level = panelLevelOf(row.level);
+    if (level === null) return [];
     const kind = templates.has(row.name) ? 'SYSTEM' : 'CUSTOM';
     const label = display({ name: row.name, description: row.description, kind }).displayName;
     const own = row.clientId !== tree.root.id && row.clientId !== null;
