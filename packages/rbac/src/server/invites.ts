@@ -53,12 +53,17 @@ export interface RbacInvitesPort {
    * address resolved to an account. Optional, so an existing implementation
    * keeps compiling; omitted, the invite notification is skipped with a
    * written reason rather than sent to nobody.
+   *
+   * `inviteId` is the pending invite's id — the `invited` branch. The audit
+   * entry names the invite by it, never by the invitee's e-mail (FUT-8617).
+   * Optional for the same reason; omitted, the entry carries the fixed marker
+   * `"invite"`.
    */
   invite(
     tenantId: string,
     email: string,
     roles?: RbacInviteRoles,
-  ): Promise<{ status: 'added' | 'invited'; userId?: string }>;
+  ): Promise<{ status: 'added' | 'invited'; userId?: string; inviteId?: string }>;
   listPending(tenantId: string): Promise<RbacPendingInvite[]>;
   /** Cancel a pending invite by id. Idempotent. */
   cancel(tenantId: string, inviteId: string): Promise<void>;
