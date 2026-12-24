@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, waitFor, within } from 'storybook/test';
+import * as React from 'react';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Chart } from './Chart';
+import { Button } from '../../form/Button';
 
 const meta: Meta<typeof Chart> = {
   title: 'Charts/Chart/Tests',
@@ -397,6 +399,170 @@ export const RadarNamesInLateFont: Story = {
       document.fonts.delete(late);
       canvasElement.style.fontFamily = '';
       canvasElement.style.width = '';
+    }
+  },
+};
+
+/** A name at the top or the bottom has the whole width of the drawing, and one longer than that ends in an ellipsis. */
+export const RadarNameOverTheTop: Story = {
+  ...RadarRowWithNoName,
+  // It reads recharts' own elements. Native's is in `ChartRound.native.test.tsx`: 'cuts a name at the top at the edges of the drawing'.
+  tags: ['native-skip'],
+  args: { ...RadarRowWithNoName.args, data: topicRows(['Variedade de pratos do almoço', 'Preço', 'Atendimento de toda a equipe', 'Sabor']) },
+  play: async ({ canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect();
+    const drawnAt = async (width: number) => {
+      canvasElement.style.width = `${width}px`;
+      await atRest(canvasElement);
+      return box('svg.recharts-surface').width;
+    };
+    try {
+      const around = 500 - (await drawnAt(500));
+      const [top, , bottom] = [...canvasElement.querySelectorAll('.recharts-polar-angle-axis-tick-value')].map((name) => name.getBoundingClientRect().width);
+      // So that the first is cut before the second is.
+      await expect(top).toBeGreaterThan(bottom!);
+      for (const [length, names] of [
+        [top!, [expect.stringMatching(/^Variedade.*…$/), 'Preço', 'Atendimento de toda a equipe', 'Sabor']],
+        [bottom!, [expect.stringMatching(/^Variedade.*…$/), 'Preço', expect.stringMatching(/^Atendimento.*…$/), 'Sabor']],
+      ] as const) {
+        // Just over its room: cut. Just under: whole.
+        await drawnAt(around + Math.floor(length) - 1);
+        await expect(radarNames(canvasElement)).toEqual(names);
+        await drawnAt(around + Math.ceil(length) + 1);
+        await expect(radarNames(canvasElement)).toContain(length === top ? 'Variedade de pratos do almoço' : 'Atendimento de toda a equipe');
+      }
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+/** A value of the axis that would be written over a name is left out, and no other is. */
+export const RadarValuesClearOfNames: Story = {
+  ...RadarRowWithNoName,
+  tags: ['native-skip'],
+  render: () => (
+    <>
+      {[3, 4, 5, 6, 8].map((rows) => (
+        <div key={rows} data-testid={`rows-${rows}`}>
+          <Chart type="radar" data={topicRows([...TOPICS, 'Limpeza', 'Sabor', 'Tempo', 'Porção'].slice(0, rows))} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const textsOf = (rows: number, axis: 'angle' | 'radius') =>
+      [...canvas.getByTestId(`rows-${rows}`).querySelectorAll(`.recharts-polar-${axis}-axis-tick-value`)]
+        .filter((text) => text.textContent)
+        .map((text) => ({ text: text.textContent, box: text.getBoundingClientRect() }));
+    try {
+      for (const width of [320, 390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        await atRest(canvasElement);
+        for (const rows of [3, 4, 5, 6, 8]) {
+          const values = textsOf(rows, 'radius');
+          await expect(values.length).toBeGreaterThan(1);
+          for (const { box: name } of textsOf(rows, 'angle')) {
+            // A box is a little taller than its letters.
+            const over = values.filter(({ box }) => box.right - 2 > name.left && box.left + 2 < name.right && box.bottom - 2 > name.top && box.top + 2 < name.bottom);
+            await expect(over.map(({ text }) => text)).toEqual([]);
+          }
+        }
+      }
+      // Only four names and eight have one straight right, where the last value stands.
+      await expect([3, 4, 5, 6, 8].map((rows) => textsOf(rows, 'radius').map(({ text }) => text).join(' '))).toEqual([
+        '0 3 6 9 12',
+        '0 3 6 9',
+        '0 3 6 9 12',
+        '0 3 6 9 12',
+        '0 3 6 9',
+      ]);
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+const FONTED = topicRows(['Preço', 'Entrega rápida', 'Atendimento', 'Qualidade']);
+
+/** A radar that a press takes away. The font around it is changed by the page's style alone, never by a render. */
+const RadarInAFont = (): React.ReactElement => {
+  const [shown, setShown] = React.useState(true);
+  return (
+    <div data-testid="around" style={{ width: 340, fontFamily: 'sans-serif' }}>
+      <Button onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</Button>
+      {shown ? <Chart type="radar" data={FONTED} xAxisKey="topic" animate={false} /> : null}
+    </div>
+  );
+};
+
+/** The names are measured again when the font around the radar changes with no render, with no loop, and not after it has gone. */
+export const RadarNamesInAnotherFont: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => <RadarInAFont />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const around = canvas.getByTestId('around');
+    const wide = new FontFace('Loaded Wide', `url(data:font/ttf;base64,${WIDE_FONT})`);
+    const press = (name: string) => userEvent.click(canvas.getByRole('button', { name }));
+    const Real = window.ResizeObserver;
+    const watched = new Map<Element, ResizeObserver>();
+    const stopped = new Set<ResizeObserver>();
+    window.ResizeObserver = class extends Real {
+      override observe(target: Element, options?: ResizeObserverOptions) {
+        watched.set(target, this);
+        super.observe(target, options);
+      }
+      override disconnect() {
+        stopped.add(this);
+        super.disconnect();
+      }
+    };
+    // By hand, not a spy: a press reads thousands of styles, and a spy keeps a record of each.
+    const realStyle = window.getComputedStyle;
+    const reads = new Map<Element, number>();
+    window.getComputedStyle = (element, pseudo) => {
+      reads.set(element, (reads.get(element) ?? 0) + 1);
+      return realStyle.call(window, element, pseudo);
+    };
+    try {
+      // Loaded before it is used, so no `loadingdone` tells of the change.
+      document.fonts.add(await wide.load());
+      await atRest(canvasElement);
+      const first = radarNames(canvasElement);
+      await press('Hide');
+      await press('Show');
+      await atRest(canvasElement);
+      const [sample, observer] = [...watched].find(([element]) => element instanceof SVGTextElement)!;
+      // Nobody reads the watched words: not on the screen, nor through it.
+      await expect(sample).not.toBeVisible();
+      await expect(sample).toHaveAttribute('aria-hidden', 'true');
+      await expect(getComputedStyle(sample).display).not.toBe('none');
+
+      const measures = () => reads.get(sample) ?? 0;
+      const before = measures();
+      around.style.fontFamily = "'Loaded Wide', sans-serif";
+      await waitFor(() => expect(radarNames(canvasElement)).not.toEqual(first));
+      await atRest(canvasElement);
+      // Once for the change, and with each pass recharts takes to draw the new circle: 4 were counted. A loop has no end.
+      await expect(measures()).toBeGreaterThan(before);
+      await expect(measures() - before).toBeLessThanOrEqual(6);
+      const settled = measures();
+      await new Promise((resolve) => { setTimeout(resolve, 500); });
+      await expect(measures()).toBe(settled);
+
+      around.style.fontFamily = 'sans-serif';
+      await waitFor(() => expect(radarNames(canvasElement)).toEqual(first));
+
+      await expect(stopped.has(observer)).toBe(false);
+      await press('Hide');
+      await expect(stopped.has(observer)).toBe(true);
+    } finally {
+      document.fonts.delete(wide);
+      window.ResizeObserver = Real;
+      window.getComputedStyle = realStyle;
     }
   },
 };
