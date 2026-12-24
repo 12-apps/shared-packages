@@ -56,14 +56,14 @@ afterEach(() => void vi.useRealTimers());
 const field = () => screen.getByRole('combobox', { name: 'cliente' });
 const focusIt = () => act(() => HTMLElement.prototype.focus.call(field()));
 const blurIt = () => act(() => HTMLElement.prototype.blur.call(field()));
-const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
-const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+const write = (text: string) => fireEvent.change(field(), { target: { value: text } });
+const elapse = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 const isOpen = () => field().getAttribute('aria-expanded') === 'true';
 
 function drawOpen(props: FieldProps = {}): (next: FieldProps) => void {
   const { rerender } = render(<Field {...props} />);
   focusIt();
-  type('ap');
+  write('ap');
   expect(isOpen()).toBe(true);
   return (next) => rerender(<Field {...next} />);
 }
@@ -91,7 +91,7 @@ describe('Autocomplete: the field goes off with its list open', () => {
     const set = drawOpen();
     set({ disabled: true });
     set({ disabled: false });
-    type('app');
+    write('app');
     expect(isOpen()).toBe(true);
     set({ disabled: true });
     set({ disabled: false });
@@ -114,10 +114,10 @@ describe('Autocomplete: a focus that comes back at once', () => {
     render(<Field />);
     focusIt();
     blurIt();
-    wait(100);
+    elapse(100);
     focusIt();
-    wait(200);
-    type('ap');
+    elapse(200);
+    write('ap');
     expect(isOpen()).toBe(true);
   });
 
