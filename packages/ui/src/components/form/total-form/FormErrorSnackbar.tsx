@@ -4,19 +4,10 @@ import React from 'react';
 
 import { Toast } from '../../feedback/Toast';
 import { useFormContext } from './FormContext';
+import type { FormErrorSnackbarProps } from './total-form.base';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
-/** Props for {@link FormErrorSnackbar}. */
-export interface FormErrorSnackbarProps {
-  /** Message shown when the form has field errors. */
-  message?: string;
-  /**
-   * When given, the snackbar renders only while this is true AND the form has
-   * errors (a caller shows it after a failed submit, not while a step form is
-   * still being filled). Omit for the default: shown whenever errors exist.
-   */
-  show?: boolean;
-}
+export type { FormErrorSnackbarProps } from './total-form.base';
 
 /**
  * Surfaces form-level validation failures. Thin wrapper over the existing

@@ -701,6 +701,13 @@ Components for user input and form interactions.
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
+### TotalForm
+**Purpose**: A whole form with its state, validation, submit and fields bound by name
+**Use Cases**: Create and edit forms, address forms, forms in steps
+**Features**: `FormContainer` (`initialValues`, `schema`, async `onSubmit` with `setFieldErrors`), `TextField`, `SelectField`, `CategoryField`, `Fields.ToggleField`, `Fields.CepField` (fills the address), `SubmitButton` (waits while sending, shows `progress`), `FormErrorSnackbar`; a refused submit focuses the first invalid field; held by `useFormHold` (see FormHold)
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
+**Location**: `src/components/form/total-form`
+
 ### FilePicker
 **Purpose**: The file input with no look, opened from the press of any control
 **Use Cases**: A tile or a menu item that picks a file; `UploadButton` draws over the same input

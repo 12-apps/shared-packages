@@ -32,8 +32,9 @@ export type ButtonProps = ButtonBaseProps &
     progress?: ButtonProgress;
     /**
      * `submit` is held while its form is busy (`useFormBusy`); any other button
-     * stays pressable. It does not submit by itself on native yet (see
-     * `NATIVE-NOTES.md`): give it the `onClick` that saves.
+     * stays pressable. Inside a `total-form` `FormContainer` a press sends the
+     * form, after `onClick` and `onPress`; `event.preventDefault()` in either
+     * stops it. Outside one a press only runs the handlers.
      */
     type?: 'button' | 'submit' | 'reset';
     /** The busy spinner's accessible name; defaults to the labels pack's `loading`. */

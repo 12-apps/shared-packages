@@ -89,3 +89,36 @@ export const Framed: Story = {
     await expect(within(group).getByRole('button', { name: 'Windows' })).toHaveAttribute('aria-pressed', 'true');
   },
 };
+
+const OFF_CASES = [
+  { title: 'Plain' },
+  { title: 'Quiet', selection: 'quiet' as const },
+  { title: 'Framed', look: 'framed' as const },
+  { title: 'Segmented', look: 'segmented' as const },
+  { title: 'Segmented, field tone', look: 'segmented' as const, tone: 'field' as const },
+];
+const KILO_OFF = [OPTIONS[0]!, { ...OPTIONS[1]!, disabled: true }];
+
+/** Each look with its chosen part off, then with the whole group off. */
+function OffLooks(): React.JSX.Element {
+  const { palette } = useUiTheme();
+  return (
+    <View style={[styles.page, { backgroundColor: palette.background.default }]}>
+      {OFF_CASES.map(({ title, ...props }) => (
+        <View key={title}>
+          <Text style={{ color: palette.text.secondary }}>{title}</Text>
+          <ToggleGroup variant="exclusive" aria-label={`${title}, a part off`} options={KILO_OFF} value="kg" {...props} />
+          <ToggleGroup variant="exclusive" aria-label={`${title}, all off`} options={OPTIONS} value="kg" disabled {...props} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export const Off: Story = {
+  render: () => <OffLooks />,
+  play: async ({ canvasElement }) => {
+    const group = within(canvasElement).getByRole('group', { name: 'Plain, all off' });
+    await expect(within(group).getByRole('button', { name: 'Por kg' })).toHaveAttribute('aria-disabled', 'true');
+  },
+};

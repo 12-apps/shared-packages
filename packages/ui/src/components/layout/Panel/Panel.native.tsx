@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { panelPart, type PanelAction, type PanelSubmit } from './Panel.base';
 import { PANEL_METRICS } from './Panel.metrics';
@@ -9,6 +9,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { inText } from '../../typography/Text/in-text.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 
 interface FooterProps {
   actions: readonly PanelAction[];
@@ -108,9 +109,9 @@ export const Panel = React.forwardRef<View, PanelProps>(function Panel(
           </View>
         ) : null}
       </View>
-      <ScrollView testID={panelPart(dataTestId, 'body')} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
+      <FieldScrollView testID={panelPart(dataTestId, 'body')} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
         {inText(children)}
-      </ScrollView>
+      </FieldScrollView>
       {aside ? (
         <View testID={panelPart(dataTestId, 'aside')} style={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
           {inText(aside)}

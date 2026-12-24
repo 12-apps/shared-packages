@@ -693,6 +693,10 @@
       "default": "./dist/form/HeaderButton.js"
     },
     "./form/total-form": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/total-form/index.native.d.ts",
+        "default": "./dist/native/form/total-form.js"
+      },
       "types": "./dist/types/components/form/total-form/index.d.ts",
       "default": "./dist/form/total-form.js"
     },
