@@ -31,6 +31,23 @@ const PANEL_WIDTH = 320;
 /** Below `sm` the panel is the screen less this much each side (the web's 8px edge). */
 const PHONE_EDGE = 8;
 
+/** The trigger's count: filled in the primary ink once a field in here is applied. */
+function MoreBadge({ value, applied, testIdPrefix }: { value: number; applied: boolean; testIdPrefix: string }): React.JSX.Element {
+  return (
+    <Box px={0.75} radius="full" bg={applied ? "primary" : "selected"} dataTestId={`${testIdPrefix}-more-badge`}>
+      <Text
+        size={11}
+        weight={applied ? "bold" : undefined}
+        color={applied ? "primary" : "neutral"}
+        ink={applied ? "onFill" : undefined}
+        tabularNums
+      >
+        {value}
+      </Text>
+    </Box>
+  );
+}
+
 /** The trigger, badged with how many fields had no room, or how many of them are applied. */
 function MoreTrigger({
   count,
@@ -68,17 +85,7 @@ function MoreTrigger({
             {copy.filters.moreTriggerLabel}
           </Text>
         )}
-        <Box px={0.75} radius="full" bg={applied ? "primary" : "selected"} dataTestId={`${testIdPrefix}-more-badge`}>
-          <Text
-            size={11}
-            weight={applied ? "bold" : undefined}
-            color={applied ? "primary" : "neutral"}
-            ink={applied ? "onFill" : undefined}
-            tabularNums
-          >
-            {applied ? appliedCount : count}
-          </Text>
-        </Box>
+        <MoreBadge value={applied ? appliedCount : count} applied={applied} testIdPrefix={testIdPrefix} />
         {compact ? null : <Icon glyph={KeyboardArrowDownRounded} size="sm" color="inherit" />}
       </Box>
     </Button>
