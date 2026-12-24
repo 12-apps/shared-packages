@@ -327,6 +327,99 @@ describe.each(SUBMITS)('a %s whose form goes busy and free again under the finge
   });
 });
 
+const settle = async (send: () => void): Promise<void> => {
+  await act(async () => {
+    send();
+    await vi.advanceTimersByTimeAsync(0);
+  });
+};
+/** A mouse button down and up, with the click a browser gives for the first one alone. */
+const clicked = (node: HTMLElement, init: MouseEventInit): Promise<void> =>
+  settle(() => {
+    fireEvent.mouseDown(node, init);
+    fireEvent.mouseUp(node, init);
+    if (init.button === 0) fireEvent.click(node, { ...init, detail: 1 });
+    else fireEvent.contextMenu(node, init);
+  });
+/** A finger, and the mouse events a browser sends after it. */
+const touched = async (node: HTMLElement): Promise<void> => {
+  const touch = { identifier: 1, target: node, pageX: 0, pageY: 0, clientX: 0, clientY: 0 };
+  await settle(() => {
+    fireEvent.touchStart(node, { touches: [touch], targetTouches: [touch], changedTouches: [touch] });
+    fireEvent.touchEnd(node, { touches: [], targetTouches: [], changedTouches: [touch] });
+  });
+  await clicked(node, { button: 0 });
+};
+/** A key where the button is: on the button, or on the wrapper, a plain element that a browser gives no click for a key. */
+const keyed =
+  (name: 'Enter' | ' ') =>
+  (node: HTMLElement, wrapper: HTMLElement | null): Promise<void> =>
+    wrapper
+      ? settle(() => {
+          fireEvent.keyDown(wrapper, { key: name });
+          fireEvent.keyUp(wrapper, { key: name });
+        })
+      : key(node.closest('button') ?? node, name);
+
+const INPUTS = {
+  'a mouse': (node) => clicked(node, { button: 0 }),
+  'a Ctrl+click': (node) => clicked(node, { button: 0, ctrlKey: true }),
+  'the right button': (node) => clicked(node, { button: 2 }),
+  'a finger': (node) => touched(node),
+  Enter: keyed('Enter'),
+  Space: keyed(' '),
+  'a click with no press': (node, wrapper) => settle(() => void fireEvent.click(wrapper ?? node)),
+} satisfies Record<string, (node: HTMLElement, wrapper: HTMLElement | null) => Promise<void>>;
+
+type Hint = 'open' | 'closed';
+/** [input, hint before it, form, hint after it, sends]: what the Tooltip answered before a hold outlived a busy spell, so that
+ * no row is the exception that spell asked for (those are the cases above). */
+const ANSWERS: ReadonlyArray<readonly [keyof typeof INPUTS, Hint, 'busy' | 'idle', Hint, number]> = [
+  ['a mouse', 'open', 'busy', 'closed', 0],
+  ['a mouse', 'open', 'idle', 'closed', 1],
+  ['a mouse', 'closed', 'busy', 'open', 0],
+  ['a mouse', 'closed', 'idle', 'closed', 1],
+  ['a Ctrl+click', 'open', 'busy', 'closed', 0],
+  ['a Ctrl+click', 'open', 'idle', 'open', 0],
+  ['a Ctrl+click', 'closed', 'busy', 'open', 0],
+  ['a Ctrl+click', 'closed', 'idle', 'closed', 0],
+  ['the right button', 'open', 'busy', 'open', 0],
+  ['the right button', 'open', 'idle', 'open', 0],
+  ['the right button', 'closed', 'busy', 'closed', 0],
+  ['the right button', 'closed', 'idle', 'closed', 0],
+  ['a finger', 'open', 'busy', 'closed', 0],
+  ['a finger', 'open', 'idle', 'closed', 1],
+  ['a finger', 'closed', 'busy', 'open', 0],
+  ['a finger', 'closed', 'idle', 'closed', 1],
+  ['Enter', 'open', 'busy', 'closed', 0],
+  ['Enter', 'open', 'idle', 'closed', 1],
+  ['Enter', 'closed', 'busy', 'open', 0],
+  ['Enter', 'closed', 'idle', 'closed', 1],
+  ['Space', 'open', 'busy', 'open', 0],
+  ['Space', 'open', 'idle', 'closed', 1],
+  ['Space', 'closed', 'busy', 'closed', 0],
+  ['Space', 'closed', 'idle', 'closed', 1],
+  ['a click with no press', 'open', 'busy', 'closed', 0],
+  ['a click with no press', 'open', 'idle', 'open', 0],
+  ['a click with no press', 'closed', 'busy', 'open', 0],
+  ['a click with no press', 'closed', 'idle', 'closed', 0],
+];
+
+describe.each(SUBMITS)('a %s after a hold on it', (_name, make) => {
+  it.each(ANSWERS)('%s, the hint %s and the form %s: leaves the hint %s and sends %i', async (input, before, state, after, sends) => {
+    const child = make();
+    const onSubmit = vi.fn();
+    const { rerender } = render(form(child, { onSubmit }));
+    await press(words(), 600);
+    if (before === 'closed') await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(bubble() === undefined).toBe(before === 'closed');
+    rerender(form(child, { onSubmit, held: state === 'busy' }));
+    expect(screen.queryAllByTestId('tip-cover')).toHaveLength(state === 'idle' ? 0 : 1);
+    await INPUTS[input](screen.queryByTestId('tip-cover') ?? words(), state === 'busy' ? screen.getByTestId('tip-trigger') : null);
+    expect(bubble() === undefined).toBe(after === 'closed');
+    expect(onSubmit).toHaveBeenCalledTimes(sends);
+  });
+});
 describe('a form that is being sent', () => {
   it.each([50, 600])('has its SubmitButton open the hint and send nothing more, pressed for %i ms', async (ms) => {
     const onSubmit = vi.fn(neverDone);
