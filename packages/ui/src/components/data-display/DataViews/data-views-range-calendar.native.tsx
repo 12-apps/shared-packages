@@ -16,6 +16,7 @@ import { useDataViewsCopy } from './data-views-copy-context';
 import { openingMonth, rangeFromCalendar, rangeOf } from './data-views-range-calendar.core';
 import type { RangeValue } from './data-views-types';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { Calendar, type DateRange } from '../../form/Calendar/index.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -23,8 +24,8 @@ import { Text } from '../../typography/Text/Text.native';
 /** The popover is the surface: the calendar's own padding and shadow would draw a card in a card. */
 const FLAT = { padding: 0, boxShadow: 'none' } as const;
 
-/** The 40px target of the line's "Limpar", as the web's. */
-const LINE_TARGET = 40;
+/** The target of the line's "Limpar": the shared tap floor, as the web's. */
+const LINE_TARGET = TAP_FLOOR_PX;
 
 /**
  * The line under the calendar: the next step, or the applied window with
