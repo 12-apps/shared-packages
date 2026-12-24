@@ -1,3 +1,4 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -5,6 +6,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { MapPreview } from './MapPreview';
 import type { HeatmapPoint,MapMarker } from './MapPreview.types';
 import { PT_BR_MAP_PREVIEW_COPY } from '../../../pt-BR';
+import { densityThemeOptions } from '../../../tokens/density';
 
 const meta: Meta<typeof MapPreview> = {
   args: { copy: PT_BR_MAP_PREVIEW_COPY },
@@ -403,6 +405,90 @@ export const DrawingsBehindTheWords: Story = {
       });
       map.classList.remove('drawings-heard');
     }
+  },
+};
+
+// Under 208 px the controls and the bottom row stand closer, or the fifth control
+// is cut and the scale goes under the search field. The stories below read the
+// web's own places: a native control is a finger tall, touches the next and goes
+// on in a second column (NATIVE-NOTES.md). They are padded, not centred, so that
+// a window narrower than their box makes it narrower too.
+const columnIn = (canvasElement: HTMLElement) => {
+  const inside = within(canvasElement);
+  const map = inside.getByTestId('static-map-view').getBoundingClientRect();
+  const boxes = CONTROLS.map((id) => inside.getByTestId(id).getBoundingClientRect());
+  const coordinates = inside.getByTestId('coordinates-display').getBoundingClientRect();
+  const round = (px: number) => Math.round(px * 10) / 10;
+  return {
+    top: round((boxes[0]?.top ?? NaN) - map.top),
+    right: round(map.right - (boxes[0]?.right ?? NaN)),
+    gaps: boxes.slice(1).map((box, index) => round(box.top - (boxes[index]?.bottom ?? NaN))),
+    whole: boxes.every((box) => box.top >= map.top && box.bottom <= map.bottom),
+    unheard: CONTROLS.filter((id) => !topAt(canvasElement, id, 0.5, 0.5)),
+    coordinates: { left: round(coordinates.left - map.left), bottom: round(map.bottom - coordinates.bottom) },
+  };
+};
+
+export const FiveControlsInAShortMap: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: (args) => (
+    <div style={{ width: 390, maxWidth: '100%' }}>
+      <MapPreview {...args} center={defaultCenter} height="200px" showControls animated={false} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(columnIn(canvasElement)).toEqual({
+        top: 8,
+        right: 8,
+        gaps: [4, 4, 4, 4],
+        whole: true,
+        unheard: [],
+        coordinates: { left: 8, bottom: 8 },
+      }),
+    );
+  },
+};
+
+const comfortable = createTheme({ ...densityThemeOptions('comfortable') });
+
+export const ScaleClearOfTheSearchInAShortMap: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: (args) => (
+    <ThemeProvider theme={comfortable}>
+      <div style={{ width: 390, maxWidth: '100%' }}>
+        <MapPreview {...args} center={defaultCenter} height="200px" showControls showSearch animated={false} />
+      </div>
+    </ThemeProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = (id: string) => within(canvasElement).getByTestId(id).getBoundingClientRect();
+    await waitFor(() => expect(box('map-scale').top).toBeGreaterThanOrEqual(box('map-search').bottom));
+    expect(box('coordinates-display').top).toBeGreaterThanOrEqual(box('map-scale').bottom);
+  },
+};
+
+export const ControlsAtTheDefaultHeight: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: (args) => (
+    <div style={{ width: 390, maxWidth: '100%' }}>
+      <MapPreview {...args} center={defaultCenter} showControls animated={false} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(columnIn(canvasElement)).toEqual({
+        top: 16,
+        right: 16,
+        gaps: [8, 8, 8, 8],
+        whole: true,
+        unheard: [],
+        coordinates: { left: 16, bottom: 16 },
+      }),
+    );
   },
 };
 

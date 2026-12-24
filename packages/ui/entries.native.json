@@ -51,6 +51,7 @@
   "feedback/Sonner": "src/components/feedback/Sonner/index.native.ts",
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.native.ts",
   "feedback/Toast": "src/components/feedback/Toast/index.native.ts",
+  "feedback/TutorialOverlay": "src/components/feedback/TutorialOverlay/index.native.ts",
   "feedback/UploadProgress": "src/components/feedback/UploadProgress/index.native.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
   "form/Autocomplete": "src/components/form/Autocomplete/index.native.ts",

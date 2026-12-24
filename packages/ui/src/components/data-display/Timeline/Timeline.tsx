@@ -2,6 +2,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
+import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import type { FC } from 'react';
 import React from 'react';
 import { withToggled } from './timeline-model';
@@ -49,6 +50,7 @@ export const Timeline: FC<TimelineProps> = ({
   onItemClick,
   labels: labelOverrides }) => {
   const labels = resolveLabels(EN_US_UI_LABELS.timeline, labelOverrides);
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [expandedItems, setExpandedItems] = React.useState<ReadonlySet<string>>(new Set());
 
   const handleExpandClick = (itemId: string, event: React.MouseEvent) => {
@@ -70,7 +72,8 @@ export const Timeline: FC<TimelineProps> = ({
           variant={variant}
           orientation={orientation}
           showConnector={showConnector}
-          animated={animated}
+          animated={animated && !reduced}
+          reduced={reduced}
           alternating={alternating}
           isExpanded={expandedItems.has(item.id)}
           onItemClick={onItemClick}

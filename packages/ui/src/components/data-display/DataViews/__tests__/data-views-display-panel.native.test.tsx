@@ -22,7 +22,7 @@ import {
   ViewsList,
 } from "../data-views-core.native";
 import { availableLayouts, densityTiles, directionLabels, displayTabs, moved } from "../data-views-display.core";
-import { exportRequest, runExport } from "../data-views-export.core";
+import { exportColumns, exportRequest, runExport } from "../data-views-export.core";
 import { DataViewsLayoutProvider } from "../data-views-layout-context.native";
 import type { SavedViewSummary } from "../data-views-types";
 import type { DataViewsController } from "../use-data-views-state.core";
@@ -60,7 +60,17 @@ function controller(overrides: Partial<DataViewsController<Row>> = {}): DataView
 }
 
 const saved = (id: string, extra: Partial<SavedViewSummary> = {}): SavedViewSummary =>
-  ({ id, name: `Visão ${id}`, description: null, state: {}, shared: false, pinned: false, isDefault: false, isOwner: true, ...extra }) as SavedViewSummary;
+  ({
+    id,
+    name: `Visão ${id}`,
+    description: null,
+    state: {},
+    shared: false,
+    pinned: false,
+    isDefault: false,
+    isOwner: true,
+    ...extra,
+  }) as SavedViewSummary;
 
 function viewOf(extra: Partial<DisplayPanelView> = {}): DisplayPanelView {
   return {
@@ -391,10 +401,29 @@ describe("display and export cores", () => {
     expect(exportRequest("xlsx", query, 0, [4], []).selectedIds).toEqual([4]);
   });
 
-  it("lets go of the busy flag when the export fails", async () => {
+  it("lets go of the busy flag and passes the host's rejection on untouched when the export fails", async () => {
     const busy: boolean[] = [];
     const request = exportRequest("json", {} as Parameters<typeof exportRequest>[1], 1, [], []);
-    await expect(runExport(() => Promise.reject(new Error("falhou")), request, (b) => busy.push(b))).rejects.toThrow("falhou");
+    const failure = new Error("falhou");
+    await expect(runExport(() => Promise.reject(failure), request, (b) => busy.push(b))).rejects.toBe(failure);
     expect(busy).toEqual([true, false]);
+    await expect(runExport(() => Promise.resolve(), request, () => undefined)).resolves.toBeUndefined();
+  });
+
+  it("names the shown columns in the operator's order, the ones that cannot be hidden included", () => {
+    const labels = [
+      { id: "photo", header: "Foto", hideable: false },
+      { id: "name", header: "Nome" },
+      { id: "total", header: "Total" },
+      { id: "status", header: "Status" },
+      { id: "actions", header: "", hideable: false },
+    ];
+    const order = ["total", "photo", "status", "name", "actions"];
+    expect(exportColumns(order, ["name", "total"], labels)).toEqual([
+      { id: "total", label: "Total" },
+      { id: "photo", label: "Foto" },
+      { id: "name", label: "Nome" },
+    ]);
+    expect(exportColumns(["name", "ghost"], ["name", "ghost"], labels)).toEqual([{ id: "name", label: "Nome" }]);
   });
 });

@@ -1,0 +1,193 @@
+import * as React from 'react';
+import { Text, View } from 'react-native';
+
+import { finishInk } from './TutorialOverlay.base';
+import { contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
+import type { TutorialStep } from './TutorialOverlay.types.native';
+import type { TutorialCopy } from '../../../copy';
+import { EN_US_TUTORIAL_COPY } from '../../../en-US.feedback';
+import { Icon } from '../../../icons/Icon.native';
+import { CloseButton } from '../../../platform/close-button.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { CELEBRATION_GRADIENTS } from '../../../tokens/ink.core';
+import { Button, buttonLabelType } from '../../form/Button/Button.native';
+
+export interface TutorialStepBodyProps {
+  copy: TutorialCopy;
+  step: TutorialStep;
+  currentStep: number;
+  stepCount: number;
+  isLastStep: boolean;
+  allowSkip: boolean;
+  showProgress: boolean;
+  requiresActionBeforeNext: boolean;
+  onNext: () => void;
+  onPrev: () => void;
+  onSkip: () => void;
+  onRestart: () => void;
+  /** The step's main button, Next or Finish: where the focus goes when a step is moved from the card. */
+  primaryRef?: React.Ref<View>;
+}
+
+type NavProps = Omit<TutorialStepBodyProps, 'step' | 'showProgress'>;
+
+/** A gradient's first stop: React Native core has no gradient fill (NATIVE-NOTES.md). */
+const FINISH_FILL = { backgroundColor: CELEBRATION_GRADIENTS.mint[0] } as const;
+/** The ink over it, the web's too (`finishInk`): the one thing the Button cannot set, as `social-login-button` does. */
+const FINISH_INK = finishInk(CELEBRATION_GRADIENTS.mint);
+const ACTION_FILL = { backgroundColor: CELEBRATION_GRADIENTS.violet[0] } as const;
+
+/** Skip and start over, on the start side. */
+function NavStart({ copy, currentStep, stepCount, allowSkip, onSkip, onRestart }: NavProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const atStart = currentStep === 0;
+  return (
+    <View style={{ flexDirection: 'row', gap: theme.spacing(1) }}>
+      {allowSkip ? (
+        <Button variant="text" size="sm" onPress={onSkip} testID="tutorial-skip-button">
+          {copy.skip}
+        </Button>
+      ) : null}
+      {stepCount > 1 ? (
+        <Button
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          onPress={onRestart}
+          disabled={atStart}
+          aria-label={copy.restart}
+          testID="tutorial-restart-button"
+          icon={
+            <Icon
+              name="Refresh"
+              size={GLYPH.restart}
+              color={atStart ? theme.palette.action.disabled : theme.palette.action.active}
+            />
+          }
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** Back, and next or finish, on the end side. */
+function NavEnd(props: NavProps): React.JSX.Element {
+  const { copy, currentStep, stepCount, isLastStep, requiresActionBeforeNext, onNext, onPrev, primaryRef } = props;
+  const theme = useUiTheme();
+  const onPrimary = theme.palette.primary.contrastText;
+  return (
+    <View style={{ flexDirection: 'row', gap: theme.spacing(1), marginLeft: 'auto' }}>
+      {stepCount > 1 && currentStep > 0 ? (
+        <Button
+          variant="text"
+          size="sm"
+          onPress={onPrev}
+          testID="tutorial-prev-button"
+          icon={<Icon name="NavigateBefore" size={GLYPH.button} color={theme.palette.primary.main} />}
+        >
+          {copy.previous}
+        </Button>
+      ) : null}
+      {isLastStep ? (
+        <Button
+          size="sm"
+          onPress={onNext}
+          ref={primaryRef}
+          style={FINISH_FILL}
+          testID="tutorial-finish-button"
+          iconPosition="right"
+          icon={<Icon name="CheckCircle" size={GLYPH.button} color={FINISH_INK} />}
+        >
+          <Text style={[buttonLabelType(theme, 'sm'), { color: FINISH_INK }]} numberOfLines={1}>
+            {stepCount === 1 ? copy.complete : copy.finish}
+          </Text>
+        </Button>
+      ) : (
+        <Button
+          size="sm"
+          onPress={onNext}
+          ref={primaryRef}
+          disabled={requiresActionBeforeNext}
+          accessibilityHint={requiresActionBeforeNext ? copy.requiresAction : undefined}
+          testID="tutorial-next-button"
+          iconPosition="right"
+          icon={
+            <Icon
+              name="NavigateNext"
+              size={GLYPH.button}
+              color={requiresActionBeforeNext ? theme.palette.action.disabled : onPrimary}
+            />
+          }
+        >
+          {copy.next}
+        </Button>
+      )}
+    </View>
+  );
+}
+
+/** One dot a step, the current one larger. */
+function StepDots({ currentStep, stepCount }: { currentStep: number; stepCount: number }): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View
+      testID="tutorial-step-indicators"
+      aria-hidden
+      style={{ flexDirection: 'row', gap: theme.spacing(1), marginVertical: theme.spacing(2) }}
+    >
+      {Array.from({ length: stepCount }, (_, index) => (
+        <View key={index} testID={`tutorial-indicator-${index}`} style={dotStyle(theme, index, currentStep)} />
+      ))}
+    </View>
+  );
+}
+
+/** The card's content: title (and close), text, the count, the step's action, the dots and the controls. */
+export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Element {
+  const { copy, step, currentStep, stepCount, allowSkip, showProgress, onSkip } = props;
+  const theme = useUiTheme();
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <Text
+          role="heading"
+          nativeID={`tutorial-title-${currentStep}`}
+          testID="tutorial-step-title"
+          style={titleStyle(theme)}
+        >
+          {step.title}
+        </Text>
+        {allowSkip ? (
+          <View style={{ marginLeft: theme.spacing(1), marginTop: -theme.spacing(1), marginRight: -theme.spacing(1) }}>
+            <CloseButton
+              onPress={onSkip}
+              testID="tutorial-close-button"
+              label={copy.close ?? EN_US_TUTORIAL_COPY.close}
+            />
+          </View>
+        ) : null}
+      </View>
+      <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
+        {step.content}
+      </Text>
+      {showProgress ? (
+        <Text style={progressTextStyle(theme)}>
+          {(copy.progress ?? EN_US_TUTORIAL_COPY.progress)(currentStep + 1, stepCount)}
+        </Text>
+      ) : null}
+      {step.action ? (
+        <Button size="sm" onPress={step.action.onClick} style={ACTION_FILL} testID="tutorial-action-button">
+          {step.action.label}
+        </Button>
+      ) : null}
+      <StepDots currentStep={currentStep} stepCount={stepCount} />
+      <View
+        testID="tutorial-navigation"
+        style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: theme.spacing(1) }}
+      >
+        <NavStart {...props} />
+        <NavEnd {...props} />
+      </View>
+    </>
+  );
+}

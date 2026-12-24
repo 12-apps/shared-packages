@@ -63,6 +63,8 @@ export interface RbacNetworkMessages {
   lastNetworkOwner: string;
   /** The save refused: nothing was written. */
   saveRefused: string;
+  /** A membership the save read was removed while it saved (409): reload and try again. */
+  staleTeam: string;
 }
 
 /**

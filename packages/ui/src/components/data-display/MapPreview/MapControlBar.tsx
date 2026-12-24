@@ -12,6 +12,7 @@ import React from 'react';
 
 import { MAX_ZOOM, MIN_ZOOM } from './MapPreview.constants';
 import { resolveMapCopy } from './MapPreview.helpers';
+import { SHORT_MAP } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy';
 import { heldFocusRing } from '../../form/Button/Button.held';
@@ -27,6 +28,11 @@ const MapControls = styled(Box)(({ theme }) => ({
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(1),
+  [`@container map-preview (height < ${rem(theme, SHORT_MAP.height)})`]: {
+    top: rem(theme, SHORT_MAP.edge),
+    right: rem(theme, SHORT_MAP.edge),
+    gap: rem(theme, SHORT_MAP.gap),
+  },
 }));
 
 const ControlButton = styled(IconButton)(({ theme }) => ({

@@ -130,6 +130,10 @@ export {
   type DataViewExportFormat,
   type DataViewExportRequest,
 } from "./data-views-export.core";
+export { DataViewsExportMenu, type DataViewsExportMenuProps } from "./data-views-export.native";
+export { GridToolbar, type GridToolbarProps } from "./data-views-toolbar.native";
+export { ShellToolbar, type ShellToolbarProps } from "./data-views-shell-toolbar.native";
+export { ScopeTabsSlot, type ScopeTabsSlotProps } from "./data-views-scope-tabs.native";
 export { BaseListCard, type BaseListCardProps } from "./base-list-card.native";
 export { CardBody, type CardBodyProps } from "./data-views-card-body.native";
 export {

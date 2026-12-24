@@ -114,6 +114,7 @@ const WRITES = new Set([
   'membership.updateMany',
   'membership.deleteMany',
   'membership.createMany',
+  'membership.createManyAndReturn',
   'membershipRole.createMany',
   'membershipRole.deleteMany',
   'roleAssignment.deleteMany',
@@ -418,6 +419,22 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           created.push(rowId);
         }
         return { count: created.length };
+      },
+      async createManyAndReturn({ data, skipDuplicates }) {
+        const created: MembershipRow[] = [];
+        for (const item of data) {
+          const duplicate = state.memberships.some(
+            (row) => row.userId === item.userId && row.clientId === item.clientId,
+          );
+          if (duplicate) {
+            if (skipDuplicates) continue;
+            throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+          }
+          const row = { id: id(), ...item, createdAt: nextTimestamp() };
+          state.memberships.push(row);
+          created.push({ ...row });
+        }
+        return created;
       },
     },
     membershipRole: {
