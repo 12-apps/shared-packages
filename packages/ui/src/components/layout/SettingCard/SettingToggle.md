@@ -32,6 +32,7 @@ import { SettingToggle } from '@12-apps/ui/layout/SettingCard';
 | `summary` | `ReactNode` | — | Explanation under the title; the switch is `aria-describedby` it. Two lines at most — while it is cut, an [i] beside the title shows the rest. The whole text stays in the DOM, so the description a screen reader hears is complete. |
 | `variant` | `'card' \| 'row'` | `'card'` | `row` drops the surface — for a dependent row inside a [`SettingGroup`](./SettingGroup.md). |
 | `disabled` | `boolean` | `false` | Disables the switch, and the row's tap with it. Also disabled inside a `SettingGroup` whose main switch is off. |
+| `accessibilityHint` | `string` | — | iOS and Android only: read with the switch, after the summary and a save error. A `Tooltip` around the setting puts its title here. Does nothing on the web. |
 | `color` | `ColorValue` | `'primary'` | The switch's colour while on. Name another house colour (`success`, `neutral`, …) where the brand's primary would say something else on a settings screen — a red primary reads as "danger". |
 | `formatError` | `(error: unknown) => string \| undefined` | — | The sentence for a rejected save; `undefined` falls back to `copy.saveFailed`. |
 | `icon`, `dataTestId`, `className`, `sx` | | | As on `SettingCard`. Parts: `-switch`, `-title`, `-summary`, `-saving`, `-error`. |

@@ -8,7 +8,7 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 
-import { Input, fieldDescribingText, fieldValueRead } from '../Input/Input.native';
+import { Input, fieldCovered, fieldDescribingText, fieldValueRead } from '../Input/Input.native';
 import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helpers';
 import type { NumberFieldProps } from './NumberField.types.native';
 import { webAria } from '../../../platform/aria';
@@ -103,5 +103,7 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
   fieldDescribingText({ startAdornment, endAdornment: suffix, loading: false, helperText });
 (NumberField as HintRuled<NumberFieldProps>).ownHintWith = ({ hint, accessibilityHint }) => hintOf(hint, accessibilityHint);
 (NumberField as KeepsTouch).keepsItsTouch = true;
+(NumberField as NoPressRuled<NumberFieldProps>).coveredWhenOffWith = fieldCovered;
+(NumberField as NoPressRuled<NumberFieldProps>).visibleTextWith = (props) => (fieldCovered(props) ? props.label : undefined);
 NumberField.displayName = 'NumberField';
 (NumberField as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;

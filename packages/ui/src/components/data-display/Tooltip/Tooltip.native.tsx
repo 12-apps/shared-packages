@@ -25,7 +25,14 @@ import {
   useUnmarkedOnWeb,
   type PressChildProps,
 } from '../../../platform/press-holder.native';
-import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
+import {
+  coveredWhenOff,
+  coversPointer,
+  holdsOwnControl,
+  readsWhenOffAs,
+  takesNoPress,
+  visibleText,
+} from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { takesTooltipPressOff, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
@@ -41,6 +48,7 @@ type Press = (event: GestureResponderEvent) => void;
 interface ChildProps extends PressChildProps, TakesTooltipPress {
   onPressIn?: Press;
   'aria-describedby'?: string;
+  'aria-checked'?: PressableProps['aria-checked'];
   'aria-selected'?: boolean;
   'aria-pressed'?: PressableProps['aria-checked'];
   'aria-expanded'?: boolean;
@@ -103,8 +111,9 @@ function withLongPress(
 
 /** The states and the value the child element itself is given, as a `BoxButton` is. */
 function givenState(props: ChildProps): PressableProps {
-  const { 'aria-selected': selected, 'aria-pressed': pressed, 'aria-expanded': expanded, accessibilityValue } = props;
+  const { 'aria-checked': checked, 'aria-selected': selected, 'aria-pressed': pressed, 'aria-expanded': expanded, accessibilityValue } = props;
   return defined({
+    'aria-checked': checked,
     'aria-selected': selected ?? (typeof pressed === 'boolean' ? pressed : undefined),
     'aria-expanded': expanded,
     accessibilityValue,
@@ -129,6 +138,17 @@ function offRole(child: React.ReactElement<ChildProps>): PressableProps {
 }
 
 /**
+ * The name the wrapper of a control that is off is given: the one the control was
+ * handed, else on Android the words it shows. Android reads a wrapper with no
+ * name and the control inside it as two stops.
+ */
+function offName(child: React.ReactElement<ChildProps>): string | undefined {
+  const { 'aria-label': ariaLabel, accessibilityLabel } = child.props;
+  const shown = Platform.OS === 'android' && !holdsOwnControl(child) ? visibleText(child) : undefined;
+  return ariaLabel ?? accessibilityLabel ?? shown;
+}
+
+/**
  * What the wrapper of a control that is off is read as. iOS and Android read the
  * wrapper in place of what is inside it, so it carries the control's role (a
  * button unless it declares or rules another) and checked state, its name, that
@@ -139,13 +159,13 @@ function offRole(child: React.ReactElement<ChildProps>): PressableProps {
 function asOffControl(child: React.ReactElement<ChildProps>): PressableProps {
   if (!takesNoPress(child)) return {};
   if (Platform.OS === 'web') return { tabIndex: null as unknown as undefined };
-  const { loading, ...named } = child.props;
+  const { loading } = child.props;
   return {
     ...offRole(child),
     // `aria-disabled`, not `disabled`: the wrapper still takes the tap that opens the bubble.
     'aria-disabled': true,
     ...(loading === true && { 'aria-busy': true }),
-    'aria-label': named['aria-label'] ?? named.accessibilityLabel,
+    'aria-label': offName(child),
   };
 }
 
@@ -171,17 +191,22 @@ function shownChild(
   testID: string | undefined,
 ): React.ReactElement<ChildProps> {
   // A child that is its own stop is told the hint: the wrapper around it is not read.
-  if (noStop) return React.cloneElement(child, { accessibilityHint: hint });
+  if (noStop) {
+    const told = React.cloneElement(child, { accessibilityHint: hint });
+    return takesTooltipPressOff(child) ? withBubblePress(told, bubble) : told;
+  }
   if (takesPress) return withBubblePress(child, bubble);
   return active ? withLongPress(child, bubble, hint, testID) : child;
 }
 
 /**
- * Over a control that is off, so that a press on its label reaches the wrapper:
- * on react-native-web a disabled `<button>` lets nothing inside it be pressed.
+ * Over a control that is off, so that a press on it reaches the wrapper: on
+ * react-native-web a disabled `<button>` lets nothing inside it be pressed, and
+ * on a device a text box keeps the touch.
  */
 function Cover({ testID }: { testID: string | undefined }): React.JSX.Element {
-  return <View testID={testID} style={StyleSheet.absoluteFill} />;
+  // Not collapsable: Android draws no view of its own for one that only lays out, and no touch would land on it.
+  return <View testID={testID} collapsable={Platform.OS === 'web' ? undefined : false} style={StyleSheet.absoluteFill} />;
 }
 
 interface TriggerProps {
@@ -197,6 +222,16 @@ interface TriggerProps {
 }
 
 /**
+ * The child, inside a view on Android that hides its own stops while the wrapper
+ * is read by the words the child shows. The view is there in every state, so
+ * the child is never remounted.
+ */
+function Held({ hides, children }: { hides: boolean; children: React.ReactNode }): React.JSX.Element {
+  if (Platform.OS !== 'android') return <>{children}</>;
+  return <View importantForAccessibility={hides ? 'no-hide-descendants' : 'auto'}>{children}</View>;
+}
+
+/**
  * One `Pressable` around the child in every state, so a title or a `disabled`
  * that changes never remounts it. It is the press target itself only for a child
  * with no press of its own, and a stop only for one that does not operate itself.
@@ -204,8 +239,14 @@ interface TriggerProps {
  */
 function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
   const takesPress = active && !isPressable(child);
+  const off = takesPress && takesNoPress(child);
+  // Off, with a control of its own that stays on: a wrapper that is read would swallow that one.
+  const around = off && Platform.OS !== 'web' && holdsOwnControl(child);
   // A child that covers itself keeps its keyboard press, so it is the stop, not the wrapper.
-  const noStop = takesPress && (operatesItself(child) || coversPointer(child));
+  const noStop = takesPress && (around || operatesItself(child) || coversPointer(child));
+  // Named by the child's own words alone, which are then not read a second time inside.
+  const hides = off && !noStop && child.props['aria-label'] === undefined && offName(child) !== undefined;
+  const covered = off && (Platform.OS === 'web' || coveredWhenOff(child));
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {
@@ -222,8 +263,10 @@ function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNod
   const style = raised ? [wrapper.style as ViewStyle | undefined, { zIndex: theme.zIndex.modal }] : wrapper.style;
   return (
     <Pressable ref={onNode} {...wrapper} style={style}>
-      <HolderLayer value={raise}>{shownChild(child, { active, takesPress, noStop }, bubble, hint, testID)}</HolderLayer>
-      {takesPress && Platform.OS === 'web' && takesNoPress(child) && <Cover testID={coverTestID} />}
+      <Held hides={hides}>
+        <HolderLayer value={raise}>{shownChild(child, { active, takesPress, noStop }, bubble, hint, testID)}</HolderLayer>
+      </Held>
+      {covered && <Cover testID={coverTestID} />}
     </Pressable>
   );
 }
@@ -263,12 +306,12 @@ const joinWords = (...words: (string | undefined)[]): string | undefined => word
  * that text is (a `Select`).
  */
 function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode): string | undefined {
-  const { 'aria-describedby': describedBy, 'aria-label': ariaLabel, accessibilityLabel } = child.props;
+  const { 'aria-describedby': describedBy } = child.props;
   const { hint: message } = useLabelledBy({ id: undefined, describedBy, focus: undefined });
   const own = ownHint(child);
   const said = own ?? joinWords(message, plainText(title) ?? undefined);
   const unread = takesNoPress(child)
-    ? (ariaLabel ?? accessibilityLabel) !== undefined
+    ? offName(child) !== undefined
     : own === undefined && describingTextIsHint(child);
   return unread ? joinWords(describingText(child), said) : said;
 }

@@ -43,6 +43,7 @@ export const BoxInput = React.forwardRef<TextInput, BoxInputProps>(({ style: own
 });
 
 (BoxInput as KeepsTouch).keepsItsTouch = true;
+(BoxInput as NoPressRuled<BoxInputProps>).coveredWhenOffWith = () => true;
 BoxInput.displayName = 'BoxInput';
 (BoxInput as NoPressRuled<BoxInputProps>).readsWhenOffAs = fieldValueRead;
 (BoxInput as RowReadable).rowReadable = true;

@@ -11,8 +11,10 @@ import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import type { HintRuled } from '../../../platform/own-hint';
 import { resolveTestId } from '../../../platform/test-id';
-import { renderTextChildren } from '../../../platform/text-children';
+import { renderTextChildren, textContent } from '../../../platform/text-children';
+import type { TakesTooltipPress, TooltipPressRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -33,12 +35,15 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const active = checked && state.shown && !disabled;
   const context = React.useMemo(() => ({ inactive: !active }), [active]);
   const { controlRef, target } = useTapTarget(state, disabled);
+  // Off, the title has nothing of its own to do: a `Tooltip` around the group is heard through it.
+  const { tooltipPress } = props as SettingGroupProps & TakesTooltipPress;
+  const titleTap = disabled ? { ...target, props: { ...target.props, ...tooltipPress } } : target;
   const testId = resolveTestId(props);
   const place = useGridPlace(ref);
 
   return (
     <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look, style]}>
-      <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
+      <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={titleTap} />
       {active ? null : (
         <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
           <Icon name="InfoOutlined" size="xs" color={theme.palette.text.secondary} style={hintGlyphLook} />
@@ -62,5 +67,11 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
 });
 
 (SettingGroup as NoPressRuled<SettingGroupProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
+(SettingGroup as NoPressRuled<SettingGroupProps>).visibleTextWith = ({ title }) => title;
+(SettingGroup as NoPressRuled<SettingGroupProps>).holdsOwnControlWith = ({ titleAction }) => Boolean(titleAction);
+// Off, the line that says why the rows are inactive shows too.
+(SettingGroup as HintRuled<SettingGroupProps>).describingTextWith = ({ summary, inactiveHint }) =>
+  [textContent(summary), inactiveHint].filter(Boolean).join(' ') || undefined;
+(SettingGroup as TooltipPressRuled).takesTooltipPressOff = true;
 (SettingGroup as InlineLevel).inlineLevel = false;
 SettingGroup.displayName = 'SettingGroup';

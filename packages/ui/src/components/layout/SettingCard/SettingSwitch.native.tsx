@@ -32,7 +32,7 @@ import { Switch } from '../../form/Switch/Switch.native';
 type SettingSwitchState = ReturnType<typeof useAsyncSwitch>;
 
 export interface SettingSwitchBlockProps
-  extends Pick<SettingToggleProps, 'title' | 'titleAction' | 'icon' | 'summary' | 'copy' | 'color'> {
+  extends Pick<SettingToggleProps, 'title' | 'titleAction' | 'icon' | 'summary' | 'copy' | 'color' | 'accessibilityHint'> {
   disabled: boolean;
   state: SettingSwitchState;
   /** Names the title for the region that is labelled by it. */
@@ -72,14 +72,14 @@ function SettingTitle(props: SettingSwitchBlockProps & { theme: UiTheme }): Reac
 
 /** The switch itself, with the spinner beside it while a flip is saving. */
 function SettingControl(props: SettingSwitchBlockProps & { theme: UiTheme; describedBy: string }): React.JSX.Element {
-  const { title, summary, color, disabled, state, theme, testId, describedBy, controlRef } = props;
+  const { title, summary, accessibilityHint, color, disabled, state, theme, testId, describedBy, controlRef } = props;
   const { shown, saving, error, flip } = state;
   const { focused, handlers } = useFocusRing();
   const internals = React.useMemo(
     () => ({ ...settingSwitchInternals(theme, focused), controlRef }),
     [theme, focused, controlRef],
   );
-  const hint = [plainText(summary), error].filter(Boolean).join(' ');
+  const hint = [plainText(summary), error, accessibilityHint].filter(Boolean).join(' ');
   return (
     <View style={controlLook(theme)}>
       {saving ? (
