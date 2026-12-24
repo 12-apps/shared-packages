@@ -19,6 +19,7 @@ import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.
 import { holdContrast, pageGrounds, softOnGrounds } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { onSurface } from '../../../tokens/page-around';
 import { roleOnGrounds, solidRole } from '../../../tokens/palette-role';
 import type { Ground } from '../../../tokens/surface-theme';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -55,10 +56,11 @@ function seeThroughGrounds(theme: UiTheme, tone: UiPaletteColor, wash: number): 
 }
 
 /** A soft ink stands on a wash the toggle paints itself, so it is held for every colour, `primary` too. */
-function softLook(theme: UiTheme, tone: UiPaletteColor, share: number): { ground: string; ink: string } {
-  const { grounds, contrast } = theme;
+function softLook(around: UiTheme, tone: UiPaletteColor, share: number): { ground: string; ink: string } {
+  const theme = onSurface(around);
+  const { heldOn, contrast } = theme;
   const tint = tintOf(tone);
-  if (!grounds) return { ground: alpha(tint, share), ink: holdContrast(tone.main, seeThroughGrounds(theme, tone, share), contrast.text, ABSOLUTE_INK) };
+  if (!heldOn) return { ground: alpha(tint, share), ink: holdContrast(tone.main, seeThroughGrounds(theme, tone, share), contrast.text, ABSOLUTE_INK) };
   const { ink, washes } = softOnGrounds(tone.main, tint, [share], theme, contrast.text, ABSOLUTE_INK);
   return { ground: washes.map((wash) => alpha(wash.color, wash.share)).join(), ink };
 }
@@ -90,7 +92,8 @@ export function toggleGround(theme: UiTheme, { variant, color, selected }: Toggl
   return { fills: [solidRole(theme, tone).main], typed: [tintOf(tone)] };
 }
 
-function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
+function restPaint(around: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
+  const theme = onSurface(around);
   const { variant, color } = state;
   const { text } = theme.palette;
   if (variant === 'soft') {

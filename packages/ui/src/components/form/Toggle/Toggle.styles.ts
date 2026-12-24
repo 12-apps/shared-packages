@@ -11,9 +11,9 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { softOnGrounds, washAway } from '../../../tokens/hold-contrast';
+import { holdContrast, pageGrounds, softOnGrounds, washAway } from '../../../tokens/hold-contrast';
 import { type DeclaredRole, tintOf, tintStep } from '../../../tokens/declared-role';
-import { pageAround } from '../../../tokens/page-around';
+import { onSurface, pageAround } from '../../../tokens/page-around';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { roleInk, solidRole, stopsOf } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
@@ -80,22 +80,31 @@ const sizeStyles = (theme: Theme, customSize: string): CSSObject => {
 };
 
 /** A soft toggle: the role on its own tint, and held where the theme states grounds that are not the page. */
-const softLook = (theme: Theme, palette: TogglePalette, share: number): CSSObject => {
+const softLook = (around: Theme, palette: TogglePalette, share: number): CSSObject => {
+  const theme = onSurface(around);
   const tint = tintOf(palette);
   if (!theme.heldOn) return { backgroundColor: alpha(tint, share), color: palette.main };
   const { ink, washes } = softOnGrounds(palette.main, tint, [share], theme, themeContrast(theme).text, absoluteInk(theme));
   return { backgroundColor: washes.map((wash) => alpha(wash.color, wash.share))[0], color: ink };
 };
 
+/** An outline toggle's words: held on the bare fill of a Box, its wash there being laid away from them ({@link hoverWash}). */
+const outlineInk = (around: Theme, palette: TogglePalette): string => {
+  const theme = onSurface(around);
+  return theme === around ? roleInk(theme, palette) : holdContrast(palette.main, pageGrounds(theme), themeContrast(theme).text, absoluteInk(theme));
+};
+
 /** The hover wash of a toggle that is off: the role's tint on the page, and away from the words in `ink` on other grounds. */
-const hoverWash = (theme: Theme, palette: TogglePalette, ink: string): string => {
+const hoverWash = (around: Theme, palette: TogglePalette, ink: string): string => {
+  const theme = onSurface(around);
   const typed = { color: tintOf(palette), share: 0.08 };
   const { color, share } = theme.heldOn ? washAway(ink, typed, theme, absoluteInk(theme)) : typed;
   return alpha(color, share);
 };
 
 /** A selected soft toggle hovered on grounds that are not the page: MUI's own wash there is laid towards the words, so it is turned away from them. */
-const softHover = (theme: Theme, palette: TogglePalette): CSSObject => {
+const softHover = (around: Theme, palette: TogglePalette): CSSObject => {
+  const theme = onSurface(around);
   if (!theme.heldOn) return {};
   const { ink } = softOnGrounds(palette.main, tintOf(palette), [], theme, themeContrast(theme).text, absoluteInk(theme));
   const { action } = theme.palette;
@@ -198,7 +207,7 @@ export const variantStyles = (
       return {
         backgroundColor: 'transparent',
         border: `${rem(theme, TOGGLE_OUTLINE_BORDER_PX)} solid ${colorPalette.main}`,
-        color: roleInk(theme, colorPalette),
+        color: outlineInk(theme, colorPalette),
 
         '&.Mui-selected': {
           ...selectedFill(theme, colorPalette),

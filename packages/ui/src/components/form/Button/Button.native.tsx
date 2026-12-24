@@ -46,6 +46,7 @@ import { alpha } from '../../../tokens/color';
 import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { onSurface } from '../../../tokens/page-around';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { Ground } from '../../../tokens/surface-theme';
 import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -101,12 +102,15 @@ function neutralOutlineOn(theme: UiTheme, grounds: readonly string[]): Paint {
 }
 
 export function paintFor(
-  theme: UiTheme,
+  page: UiTheme,
   variant: ButtonVariant,
   color: ColorValue,
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
+  if (variant === 'solid') return solidPaint(palette, page);
+  if (variant === 'gradient') return gradientPaint(gradientStops(page, color, palette), palette, page);
+  const theme = onSurface(page);
   const wash = painted(washOf(theme, quietInk(theme, palette), tintOf(palette)));
   switch (variant) {
     case 'outline':
@@ -125,7 +129,7 @@ export function paintFor(
         label: { color: quietInk(theme, palette) },
         pressedInk: washedInk(quietInk(theme, palette), palette, theme),
       };
-    case 'glass':
+    default:
       return {
         container: {
           backgroundColor: painted(washOf(theme, groundInk(palette, theme), theme.palette.background.paper, GLASS_BACKGROUND_ALPHA)),
@@ -136,10 +140,6 @@ export function paintFor(
         // Held at AA as an outline's label is (FUT-4894).
         label: { color: groundInk(palette, theme) },
       };
-    case 'gradient':
-      return gradientPaint(gradientStops(theme, color, palette), palette, theme);
-    default:
-      return solidPaint(palette, theme);
   }
 }
 
@@ -288,6 +288,14 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   };
 }
 
+type Press = (event: GestureResponderEvent) => void;
+
+/** One press for the web's `onClick` and the native `onPress`. */
+const pressBoth = (onClick: Press | undefined, onPress: Press | null | undefined): Press => (event) => {
+  onClick?.(event);
+  onPress?.(event);
+};
+
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const resolved = resolveButtonProps(rawProps);
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
@@ -322,10 +330,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, wrapLabel, style: _st, ...pressable } =
     rest;
 
-  const handlePress = (event: GestureResponderEvent): void => {
-    onClick?.(event);
-    onPress?.(event);
-  };
+  const handlePress = pressBoth(onClick, onPress);
 
   const contentIn = (label: TextStyle) =>
     progress ? (
