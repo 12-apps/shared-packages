@@ -60,6 +60,8 @@ describe("RangePresets (native)", () => {
     expect(container).toBeEmptyDOMElement();
     render(withUi(<RangePresets presets={presets} value={{}} onChange={vi.fn()} testId="d" />));
     expect(screen.getByTestId("d-preset-today")).toHaveAttribute("aria-pressed", "false");
+    // The measuring line is clipped to the row, so labels wider than the screen never widen a page that scrolls.
+    expect(getComputedStyle(screen.getByTestId("d-presets-measures")).overflowX).toBe("hidden");
     expect((RangePresets as InlineLevel).inlineLevel).toBe(false);
   });
 

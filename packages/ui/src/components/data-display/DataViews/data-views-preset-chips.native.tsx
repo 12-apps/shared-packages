@@ -165,13 +165,23 @@ export function RangePresets({ presets, value, onChange, testId }: RangePresetsP
   const fits = presetsFitOneLine(width, widest, presets.length, theme.spacing(PRESET_GAP));
   return (
     <Box minWidth={0} onLayout={onRow} testID={`${testId}-presets-room`}>
-      {/* Each label at its natural width, out of sight and out of reach, for the fit. */}
-      <Box position="absolute" top={0} left={0} direction="row" opacity={0} aria-hidden pointerEvents="none">
-        {presets.map((preset, index) => (
-          <Box key={preset.id} onLayout={onPart(index)} testID={`${testId}-presets-measure-${preset.id}`}>
-            <ChipFace label={preset.label} active={false} pressed={false} />
-          </Box>
-        ))}
+      {/* Each label at its natural width, out of sight and out of reach, for the fit; clipped to the row, so a
+          line wider than the screen never widens what scrolls around it. */}
+      <Box
+        position="absolute"
+        inset={0}
+        overflow="hidden"
+        aria-hidden
+        pointerEvents="none"
+        testID={`${testId}-presets-measures`}
+      >
+        <Box position="absolute" top={0} left={0} direction="row" opacity={0}>
+          {presets.map((preset, index) => (
+            <Box key={preset.id} onLayout={onPart(index)} testID={`${testId}-presets-measure-${preset.id}`}>
+              <ChipFace label={preset.label} active={false} pressed={false} />
+            </Box>
+          ))}
+        </Box>
       </Box>
       {fits ? (
         <Box direction="row" gap={PRESET_GAP} testID={`${testId}-presets`}>
