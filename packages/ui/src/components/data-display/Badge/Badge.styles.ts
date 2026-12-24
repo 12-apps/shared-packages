@@ -28,11 +28,12 @@ import type { BadgeSizeMetrics } from './Badge.metrics';
 import { badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
 import { themeContrast } from '../../../tokens/contrast';
-import type { DeclaredRole } from '../../../tokens/declared-role';
+import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
 import { absoluteInk, sheen } from '../../../tokens/ink';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 import { accentFor } from '../../../tokens/scales';
 
 export type BadgePalette = {
@@ -58,6 +59,20 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     neutral: accentFor(theme, 'neutral') };
 
   return colorMap[color] || theme.palette.primary;
+};
+
+/** The variants that paint one role, whatever `color` says. */
+const OWN_ROLE = { destructive: 'error', success: 'success', warning: 'warning' } as const;
+
+/** The ground of what a filled badge holds; null where it paints a wash or an outline. */
+export const badgeGround = (theme: Theme, variant: string, color: string): Ground | null => {
+  const own = OWN_ROLE[variant as keyof typeof OWN_ROLE];
+  if (own) return { fills: [theme.palette[own].main], typed: [tintOf(theme.palette[own])] };
+  if (!/^(default|count|gradient)$/.test(variant)) return null;
+  const role = getColorFromTheme(theme, color);
+  const { main, hover } = solidRole(theme, role);
+  const ends = variant === 'gradient' ? [hover] : [];
+  return { fills: [main, ...ends], typed: [tintOf(role), ...ends] };
 };
 
 // Read from the shared metrics, not restated: the native `Badge` reads the

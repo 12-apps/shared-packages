@@ -38,15 +38,16 @@ import { tapFloors } from './Button.native.tap';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
-import { useHeldTheme } from '../../../provider/PageTheme.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { controlEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/declared-role';
+import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { Ground } from '../../../tokens/surface-theme';
 import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
 /** MUI's `min-width` for a button that carries a label. */
@@ -140,6 +141,14 @@ export function paintFor(
     default:
       return solidPaint(palette, theme);
   }
+}
+
+/** The ground of the label and icon: a filled button's fill at rest; null for one that lets the page through or is grey, held or busy. */
+function buttonGround(theme: UiTheme, { variant, color }: ResolvedProps, activity: ButtonActivity): Ground | null {
+  if (activity !== 'idle' || (variant !== 'solid' && variant !== 'gradient')) return null;
+  const palette = buttonPalette(theme, color);
+  const { backgroundColor } = paintFor(theme, variant, color, palette, false).container as { backgroundColor: string };
+  return { fills: [backgroundColor], typed: [variant === 'gradient' ? gradientStops(theme, color, palette)[0] : declaredPair(palette).main] };
 }
 
 function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, hasIcon: boolean): ViewStyle {
@@ -303,6 +312,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const loading = activity === 'loading';
   const filled = resolved.variant === 'solid' || resolved.variant === 'gradient';
   const look = buttonLook(theme, resolved, activity);
+  const ground = buttonGround(theme, resolved, activity);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
@@ -321,17 +331,19 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     progress ? (
       <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
     ) : (
-      <ButtonContent
-        icon={icon && filled ? <OnFill ink={look.inactive ? undefined : (look.label.color as string)}>{icon}</OnFill> : icon}
-        iconPosition={iconPosition}
-        loading={loading}
-        label={label}
-        onFill={filled && activity !== 'disabled'}
-        testID={testId}
-        wrap={wrapLabel}
-      >
-        {children}
-      </ButtonContent>
+      <OnPageTheme paper={false} fill={ground}>
+        <ButtonContent
+          icon={icon && filled ? <OnFill ink={look.inactive ? undefined : (look.label.color as string)}>{icon}</OnFill> : icon}
+          iconPosition={iconPosition}
+          loading={loading}
+          label={label}
+          onFill={filled && activity !== 'disabled'}
+          testID={testId}
+          wrap={wrapLabel}
+        >
+          {children}
+        </ButtonContent>
+      </OnPageTheme>
     );
 
   return (

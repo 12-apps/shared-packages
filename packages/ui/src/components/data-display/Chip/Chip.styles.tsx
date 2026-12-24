@@ -28,7 +28,9 @@ import { edgeOnSurfaces, washAway } from '../../../tokens/hold-contrast';
 import { absoluteInk, shadowInk } from '../../../tokens/ink';
 import { pageAround } from '../../../tokens/page-around';
 import { solidRole } from '../../../tokens/palette-role';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 
 /**
  * A chip is not a native control, so the two keyboard conventions it stands in
@@ -99,6 +101,11 @@ const paletteKey = (color: NonNullable<ChipProps['color']>): 'primary' | 'second
   return color === 'danger' ? 'error' : color;
 };
 
+/** The ground of what a filled chip holds; null where it paints a wash, an outline or a neutral. */
+export const chipGround = (theme: Theme, variant: ChipProps['variant'], color: NonNullable<ChipProps['color']>): Ground | null => {
+  const key = variant === 'filled' ? paletteKey(color) : null;
+  return key && { fills: [solidRole(theme, theme.palette[key]).main], typed: [tintOf(theme.palette[key])] };
+};
 const softOf = (theme: Theme, key: Exclude<ReturnType<typeof paletteKey>, null>): SoftPair => {
   const { light, dark } = theme.palette[key];
   return softPair(theme, theme.palette.mode === 'dark' ? light : dark, tintOf(theme.palette[key]));
@@ -332,12 +339,16 @@ const chipLook = ({
   };
 };
 
+/** The icon on the chip's fill, still the element MUI hands its class to. */
+const IconOnFill = ({ icon, ground, ...given }: { icon: ReactElement; ground: Ground | null }): ReactElement => (
+  <OnPageTheme paper={false} fill={ground}>{React.cloneElement(icon, given)}</OnPageTheme>
+);
+
 export const iconWithTestId = (
   icon: ChipProps['icon'],
   testId: string,
+  ground: Ground | null,
 ): ReactElement | undefined =>
   icon && React.isValidElement(icon)
-    ? React.cloneElement(icon as ReactElement, {
-        'data-testid': testId,
-      } as Record<string, unknown>)
+    ? <IconOnFill {...(icon.props as object)} {...{ 'data-testid': testId }} icon={icon as ReactElement} ground={ground} />
     : undefined;

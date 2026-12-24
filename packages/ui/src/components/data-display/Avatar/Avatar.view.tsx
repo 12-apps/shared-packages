@@ -27,8 +27,11 @@ import {
   avatarErrorPaint,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 
 export type { ContentType };
 
@@ -63,6 +66,12 @@ const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
 // read below draws it through the type scale.
 /** The failed portrait's fill and ink, held at the theme's ratio (see `avatarErrorPaint`). */
 const errorPaint = (theme: Theme) => avatarErrorPaint(theme, theme.palette.error);
+
+/** The ground of the avatar's content. */
+const avatarGround = (theme: Theme, { color, imageError }: Pick<AvatarViewProps, 'color' | 'imageError'>): Ground => {
+  const role = imageError ? theme.palette.error : getColorFromTheme(theme, color);
+  return { fills: [imageError ? errorPaint(theme).fill : role.main], typed: [tintOf(role)] };
+};
 
 const boxPx = (size: AvatarSize): number => (AVATAR_SIZES[size] || AVATAR_SIZES.md).box;
 
@@ -315,6 +324,7 @@ export interface AvatarViewProps {
 /** The avatar box itself: the styled MUI avatar plus the loading overlay. */
 function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
   const { showSpinner, dataTestId, clickable } = props;
+  const theme = useTheme();
   const testId = (suffix: string): string | undefined =>
     dataTestId ? `${dataTestId}-${suffix}` : undefined;
 
@@ -349,7 +359,7 @@ function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
           slotProps={{ img: { onError: props.handleImageError, onLoad: props.handleImageLoad } }}
         >
           {showSpinner ? null : (
-            <span data-testid={testId(props.contentType)}>{props.content}</span>
+            <span data-testid={testId(props.contentType)}><OnPageTheme paper={false} fill={avatarGround(theme, props)}>{props.content}</OnPageTheme></span>
           )}
         </StyledAvatar>
         {showSpinner && (

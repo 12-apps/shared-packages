@@ -6,13 +6,14 @@ import { chipRole, isClickable, makeTestId } from './Chip.helpers';
 import { chipMuiSize } from './Chip.metrics';
 import {
   avatarFor,
+  chipGround,
   chipStyles,
   iconWithTestId,
   makeKeyDownHandler,
 } from './Chip.styles';
 import type { ChipProps } from './Chip.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { useHeldRoot } from '../../../provider/PageTheme';
+import { OnPageTheme, useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
 
 type MuiChipColor =
   | 'primary'
@@ -109,17 +110,18 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   const testId = makeTestId(chipId);
   const clickable = isClickable(disabled, onClick, selectable);
   const held = useHeldRoot();
+  const ground = chipGround(useHeldTheme(), variant, color);
 
   return (
     <MuiChip
       ref={ref}
       {...held}
-      label={<span data-testid={testId('label')}>{label}</span>}
+      label={<span data-testid={testId('label')}><OnPageTheme paper={false} fill={ground}>{label}</OnPageTheme></span>}
       variant={muiVariantFor(variant)}
       size={chipMuiSize(size)}
       color={muiColorFor(color)}
       avatar={avatarFor(avatar, avatarSrc)}
-      icon={iconWithTestId(icon, testId('icon'))}
+      icon={iconWithTestId(icon, testId('icon'), ground)}
       onDelete={deletable ? onDelete : undefined}
       deleteIcon={deletable ? deleteControl(deleteLabel, testId('delete'), onDelete, disabled) : undefined}
       disabled={disabled}

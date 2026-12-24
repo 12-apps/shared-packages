@@ -11,9 +11,10 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
+import { OnPageTheme, useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 import {
   buttonEmphasisStyles,
   buttonVariantStyles,
@@ -28,6 +29,7 @@ import {
   buttonInline,
   onFillText,
 } from './Button.styles';
+import { buttonGround } from './Button.variants';
 import { focusRippleFor } from './Button.focus';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
@@ -163,19 +165,22 @@ const iconSlotStyle = (theme: Theme, loading: boolean | undefined): React.CSSPro
 function ButtonLabel({
   loading,
   theme,
+  ground,
   testId,
   children,
 }: {
   loading: boolean;
   theme: Theme;
+  ground: Ground | null;
   testId: (suffix: string) => string | undefined;
   children: React.ReactNode;
 }): React.ReactElement {
-  if (!loading) return <>{children}</>;
+  const held = <OnPageTheme paper={false} fill={ground}>{children}</OnPageTheme>;
+  if (!loading) return held;
   return (
     <>
       <span style={LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
-        {children}
+        {held}
       </span>
       <span style={LOADING_SPINNER_STYLE}>
         <CircularProgress size={rem(theme, 16)} color="inherit" data-testid={testId('loading')} />
@@ -183,6 +188,10 @@ function ButtonLabel({
     </>
   );
 }
+
+/** The fill its label and icon stand on: a disabled, busy or held button paints a grey or a wash of its own. */
+const groundOf = (theme: Theme, press: ReturnType<typeof useButtonPress>, { variant, color = 'primary' }: Pick<ButtonProps, 'variant' | 'color'>): Ground | null =>
+  press.disabled || press.ariaDisabled || press.busy || press.held ? null : buttonGround(theme, variant, getColorFromTheme(theme, color), color);
 
 /** What the button holds: its progress while one runs, else its label. */
 function ButtonContent({
@@ -224,15 +233,17 @@ function iconSlot({
   progress,
   loading,
   theme,
+  ground,
   testId,
 }: Pick<ButtonProps, 'icon' | 'progress' | 'loading'> & {
   theme: Theme;
+  ground: Ground | null;
   testId: (suffix: string) => string | undefined;
 }): React.ReactElement | undefined {
   if (!icon || progress) return undefined;
   return (
     <span data-testid={testId('icon')} style={iconSlotStyle(theme, loading)}>
-      {icon}
+      <OnPageTheme paper={false} fill={ground}>{icon}</OnPageTheme>
     </span>
   );
 }
@@ -324,8 +335,9 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const theme = useHeldTheme();
     const held = useHeldRoot();
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
+    const ground = groundOf(theme, press, { variant, color });
 
-    const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
+    const iconWithTestId = iconSlot({ icon, progress, loading, theme, ground, testId });
 
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
@@ -366,7 +378,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
         className={buttonClassName(active, press.busy, props.className)}
       >
-        <ButtonContent progress={progress} loading={loading} theme={theme} testId={testId}>
+        <ButtonContent progress={progress} loading={loading} theme={theme} ground={ground} testId={testId}>
           {children}
         </ButtonContent>
       </StyledButton>

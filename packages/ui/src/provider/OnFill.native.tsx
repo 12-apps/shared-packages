@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Platform, StyleSheet, Text as RNText, View } from 'react-native';
 import Svg from 'react-native-svg';
 
+import { useHeldTheme } from './PageTheme.native';
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
 
@@ -33,7 +34,10 @@ const Inherited = ({ ink, children }: { ink: string | undefined; children: React
  * the same tree, so what stands in the slot stays mounted.
  */
 export function OnFill({ ink, children }: { ink: string | undefined; children: React.ReactNode }): React.JSX.Element {
-  const theme = useUiTheme();
+  const own = useUiTheme();
+  const held = useHeldTheme();
+  // The ink replaces the palette, which is what tells a filled surface's theme: its other inks are calculated before that.
+  const theme = ink === undefined ? own : held;
   const value = React.useMemo(
     () => (ink === undefined ? theme : { ...theme, fillInk: ink, palette: { ...theme.palette, text: { ...theme.palette.text, primary: ink } } }),
     [theme, ink],
