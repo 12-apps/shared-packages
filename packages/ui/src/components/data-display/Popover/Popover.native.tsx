@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 
 import type { PopoverCorner } from './Popover.base';
 import { popoverPaper, spillsOver } from './Popover.look.native';
@@ -90,6 +90,12 @@ function AnchorWatch({ anchorEl, onMove }: Pick<PopoverProps, 'anchorEl'> & { on
   return null;
 }
 
+/** The box of the window, for a view whose own corner is at `origin`. */
+function windowBox(window: { width: number; height: number }, origin: { x: number; y: number } | null): ViewStyle {
+  const { x, y } = origin ?? { x: 0, y: 0 };
+  return { width: window.width, height: window.height, left: -x, top: -y };
+}
+
 /**
  * The notice: a layer the size of the window inside the view it is written in,
  * moved back to the window's corner by what the probe measures. It takes no
@@ -112,12 +118,7 @@ function Notice({ hosted = false, ...props }: PartProps & { hosted?: boolean }):
       testID={resolveTestId(props, POPOVER_TEST_ID)}
       style={[styles.probe, { zIndex: theme.zIndex.tooltip, opacity: open && origin !== null ? 1 : 0 }]}
     >
-      <View
-        style={[
-          styles.window,
-          { width: window.width, height: window.height, left: -(origin?.x ?? 0), top: -(origin?.y ?? 0) },
-        ]}
-      >
+      <View style={[styles.window, windowBox(window, origin)]}>
         <NoRefreshScope>
           <Paper {...props} panel={panel} />
         </NoRefreshScope>

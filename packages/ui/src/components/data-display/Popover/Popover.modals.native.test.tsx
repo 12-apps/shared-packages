@@ -1,5 +1,5 @@
 /** The native `Popover` inside something else: a notice in each modal of the library, and a paper in a `Pressable`. */
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { Pressable } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,9 +33,16 @@ const paper = (): HTMLElement => screen.getByTestId('popover-content-paper');
 const layers = (): HTMLElement[] => screen.queryAllByTestId('portal-host-layer');
 const inALayer = (element: HTMLElement): boolean => layers().some((layer) => layer.contains(element));
 
-const Aviso = ({ anchorEl, open = true, ...rest }: { anchorEl: ReturnType<typeof anchorAt>; open?: boolean; keepMounted?: boolean }) => (
+const Aviso = ({ anchorEl, open = true, ...rest }: { anchorEl: ReturnType<typeof anchorAt>; open?: boolean; keepMounted?: boolean; dataTestId?: string }) => (
   <Popover nonModal open={open} anchorEl={anchorEl} anchorOrigin={UNDER} {...rest}><Text>Aviso</Text></Popover>
 );
+
+/** An open notice that follows its anchor, beside the one under test: once it has asked again, so would that one have. */
+const Follower = ({ anchorEl }: { anchorEl: ReturnType<typeof anchorAt> }) => <Aviso anchorEl={anchorEl} dataTestId="follower" />;
+const asksAgain = (anchorEl: ReturnType<typeof anchorAt>): Promise<void> => {
+  const asked = anchorEl.measureInWindow.mock.calls.length;
+  return waitFor(() => expect(anchorEl.measureInWindow.mock.calls.length).toBeGreaterThan(asked + 1));
+};
 
 type Around = (children: React.ReactNode) => React.JSX.Element;
 const MODALS: Array<[string, Around]> = [
@@ -96,9 +103,15 @@ describe('Popover (native), a notice in a modal', () => {
 
   it('measures nothing while it is closed', async () => {
     const anchorEl = anchorAt(60, 200);
-    render(<Dialog open title="Item" onClose={noop}><Aviso open={false} keepMounted anchorEl={anchorEl} /></Dialog>);
+    const followed = anchorAt(0, 0);
+    render(
+      <Dialog open title="Item" onClose={noop}>
+        <Aviso open={false} keepMounted anchorEl={anchorEl} />
+        <Follower anchorEl={followed} />
+      </Dialog>,
+    );
     await waitFor(() => expect(inALayer(notice())).toBe(true));
-    await act(() => new Promise<void>((frame) => requestAnimationFrame(() => requestAnimationFrame(() => frame()))));
+    await asksAgain(followed);
     expect(anchorEl.measureInWindow).not.toHaveBeenCalled();
   });
 
@@ -111,11 +124,12 @@ describe('Popover (native), a notice in a modal', () => {
     )],
   ])('stays as it is inside a Portal in %s, as a tooltip does: it opens at its anchor and does not follow it', async (_name, around) => {
     const anchorEl = anchorAt(60, 200);
-    render(around(<Portal><Aviso anchorEl={anchorEl} /></Portal>));
+    const followed = anchorAt(0, 0);
+    render(around(<><Portal><Aviso anchorEl={anchorEl} /></Portal><Follower anchorEl={followed} /></>));
     await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 60, top: 220 }));
     expect(inALayer(notice())).toBe(true);
     const asked = anchorEl.measureInWindow.mock.calls.length;
-    await act(() => new Promise<void>((frame) => requestAnimationFrame(() => requestAnimationFrame(() => frame()))));
+    await asksAgain(followed);
     expect(anchorEl.measureInWindow).toHaveBeenCalledTimes(asked);
   });
 

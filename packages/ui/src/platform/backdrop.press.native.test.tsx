@@ -24,11 +24,11 @@ describe('Backdrop (native), a mouse after a finger', () => {
   it('answers the first press of the mouse after a tap, and each one after it, once', () => {
     const onPress = vi.fn();
     render(<Backdrop testID="b" onPress={onPress} />);
-    tap(backdrop());
-    expect(onPress).toHaveBeenCalledTimes(1);
-    clickAt(backdrop());
-    expect(onPress).toHaveBeenCalledTimes(2);
-    clickAt(backdrop());
+    const answered = [tap, clickAt, clickAt].map((press) => {
+      press(backdrop());
+      return onPress.mock.calls.length;
+    });
+    expect(answered).toEqual([1, 2, 3]);
     expect(onPress.mock.calls).toEqual([[], [], []]);
   });
 
