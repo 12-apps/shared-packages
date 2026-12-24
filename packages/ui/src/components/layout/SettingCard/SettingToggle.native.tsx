@@ -6,8 +6,8 @@ import { useAsyncSwitch } from './SettingCard.save';
 import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
 import { useSettingGroup } from './SettingGroup.context';
-import { useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
+import { useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -30,14 +30,14 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   const inactive = disabled || group.inactive;
   const { controlRef, target } = useTapTarget(state, inactive);
   const testId = resolveTestId(props);
-  const place = useGridPlace(ref, { fill: variant === 'card' });
+  const place = useGridPlace(ref, { style, fill: variant === 'card' });
 
   return (
     <Pressable
       ref={place.ref}
       {...target.props}
       testID={testId}
-      style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), place.look, target.look, style]}
+      style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), target.look, place.look]}
     >
       <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
     </Pressable>
