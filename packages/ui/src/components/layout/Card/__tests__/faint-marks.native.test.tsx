@@ -1,0 +1,10 @@
+import { describeFaintMarks, type FaintParts } from './faint-marks.suite';
+import { UiProvider } from '../../../../provider/UiProvider.native';
+import { useUiTheme as useTheme } from '../../../../provider/use-ui-theme.native';
+import { Carousel } from '../../../data-display/Carousel/Carousel.native';
+import { Button } from '../../../form/Button/Button.native';
+import { Pagination } from '../../../navigation/Pagination/Pagination.native';
+import { Card } from '../Card.native';
+import { Skeleton } from '../../Skeleton/Skeleton.native';
+
+describeFaintMarks('native', { Provider: UiProvider, Card, Skeleton, Carousel, Pagination, Button, useTheme } as unknown as FaintParts);

@@ -1,6 +1,7 @@
 import { resolveContrast } from './contrast.core';
 import { calculatedRole, declaredPair, hoverOf, tintStep } from './declared-role';
 import { absoluteAway, absoluteOver, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, worstRatio } from './hold-contrast';
+import { handedMark } from './faint-mark';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
 import { handedDown, pageAround, surfaceAround, type SurfaceKeys } from './page-around';
@@ -22,7 +23,8 @@ type Page = SolidTheme & {
   heldOn?: readonly string[];
   palette: SolidTheme['palette'] & {
     text?: Inks;
-    action?: { hover: string; selected: string; focus: string; disabled?: string };
+    divider?: string;
+    action?: { hover: string; selected: string; focus: string; disabled?: string; disabledBackground?: string };
     grey?: object;
   };
 };
@@ -33,6 +35,14 @@ const withWashes = (page: Page, { grounds, typedOn }: MovedGrounds): MovedGround
   const under = (on: readonly string[]): string[] => [...on, ...[hover, selected, focus].flatMap((wash) => (wash ? on.map((ground) => inkOn(wash, ground)) : []))];
   return { grounds: under(grounds), typedOn: under(typedOn) };
 };
+
+const WASHES = ['hover', 'selected', 'focus', 'disabledBackground'] as const;
+
+/** What the page draws see-through, its divider and the washes of its controls, as it shows on the stops. */
+const handedMarks = ({ palette: { action, divider } }: Page, mark: (typed: string) => string): { action?: object; divider?: string } => ({
+  ...(divider ? { divider: mark(divider) } : {}),
+  ...(action ? { action: { ...action, ...Object.fromEntries(WASHES.flatMap((key) => (action[key] ? [[key, mark(action[key])]] : []))) } } : {}),
+});
 
 interface Handing {
   stops: MovedGrounds;
@@ -133,12 +143,14 @@ const handedInks = (page: Page, inks: Inks, handing: Handing, calculates: boolea
 };
 
 const paletteOn = (page: Page, stops: MovedGrounds, calculates: boolean, fromPage: boolean): object => {
-  const { text } = resolveContrast(page.contrast);
-  const handing: Handing = { stops, seen: withWashes(page, stops), text, ends: { ...ABSOLUTE_INK, ...themeEnds(page) }, fromPage };
+  const { text, nonText } = resolveContrast(page.contrast);
+  const ends = { ...ABSOLUTE_INK, ...themeEnds(page) };
+  const handing: Handing = { stops, seen: withWashes(page, stops), text, ends, fromPage };
   const roles = Object.entries(page.palette).map(([name, value]) => [name, isRole(value) ? handedRole(page, value, handing) : value]);
-  const { grey, action, text: inks } = page.palette;
-  const faint = action && calculates && moved(stops) ? { action: { ...action, ...handedFaint(page, action, handing) } } : {};
-  return { ...Object.fromEntries(roles), ...faint, ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}), ...(inks ? { text: handedInks(page, inks, handing, calculates) } : {}) };
+  const { grey, text: inks } = page.palette;
+  const marks = handedMarks(page, (typed) => handedMark(typed, stops, { nonText, ends }));
+  const faint = marks.action && calculates && moved(stops) ? { action: { ...marks.action, ...handedFaint(page, page.palette.action ?? {}, handing) } } : {};
+  return { ...Object.fromEntries(roles), ...marks, ...faint, ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}), ...(inks ? { text: handedInks(page, inks, handing, calculates) } : {}) };
 };
 
 const known = new WeakMap<object, Map<string, object>>();

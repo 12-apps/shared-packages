@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { ARROW_ALPHA, PILL, PILL_ON_PHOTO } from './Carousel.metrics';
 import { onMedia, scrim, sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/scales';
+import { faintInk } from '../../../tokens/faint-mark';
 
 /** Attributes every indicator variant carries, whatever it draws. */
 export const indicatorAttrs = (index: number, isActive: boolean, label: string) => ({
@@ -39,7 +40,7 @@ export const surfaceArrowSx = (theme: Theme): CSSObject => ({
 /** A pill's colours: ink for the current one, a ≥3:1 grey for the rest; light-on-scrim over a photo. */
 export const pillColours = (theme: Theme, isActive: boolean, onPhoto: boolean): string => {
   if (onPhoto) return isActive ? onMedia(theme) : sheen(theme, PILL_ON_PHOTO.idleAlpha);
-  return isActive ? theme.palette.text.primary : alpha(theme.palette.text.primary, PILL.idleAlpha);
+  return isActive ? theme.palette.text.primary : faintInk(theme, ({ text }) => alpha(text.primary, PILL.idleAlpha));
 };
 
 /** Pills drawn over the photo sit on a scrim chip so they hold contrast on any picture. */

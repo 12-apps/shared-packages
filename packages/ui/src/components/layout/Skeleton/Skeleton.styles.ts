@@ -15,6 +15,7 @@ import {
 } from './Skeleton.metrics';
 import { modeInk, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { faintInk } from '../../../tokens/faint-mark';
 
 type SkeletonVariant = NonNullable<SkeletonProps['variant']>;
 type SkeletonIntensity = NonNullable<SkeletonProps['intensity']>;
@@ -111,9 +112,8 @@ export const skeletonSx = (
   { intensity, borderRadius, glassmorphism, shimmer, style }: SkeletonStyleArgs,
 ): CSSObject => ({
   borderRadius,
-  backgroundColor: alpha(
-    theme.palette.mode === 'dark' ? modeInk(theme) : theme.palette.text.primary,
-    intensityOpacity(intensity),
+  backgroundColor: faintInk(theme, ({ mode, text }) =>
+    alpha(mode === 'dark' ? modeInk(theme) : text.primary, intensityOpacity(intensity)),
   ),
   ...(shimmer && {
     position: 'relative' as const,

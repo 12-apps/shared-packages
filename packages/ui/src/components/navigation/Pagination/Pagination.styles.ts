@@ -8,6 +8,7 @@ import {
   MINIMAL_ITEM_PADDING,
   MINIMAL_ITEM_RADIUS,
   MINIMAL_SELECTED,
+  MUI_PAGINATION_ITEM,
   PAGINATION_ITEM_SIZE,
   PAGINATION_WEIGHT,
   paginationGap,
@@ -19,8 +20,10 @@ import {
   type SelectedLift,
 } from './Pagination.metrics';
 import { tintOf } from '../../../tokens/declared-role';
+import { modeInk } from '../../../tokens/ink';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
+import { faintInk } from '../../../tokens/faint-mark';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
   fontSize: rem(theme, fontSize),
@@ -54,7 +57,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
   default: (theme, _customSize) => ({
       borderRadius: theme.spacing(DEFAULT_ITEM_RADIUS),
       '&:hover': {
-        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.default),
+        backgroundColor: faintInk(theme, (palette) => alpha(tintOf(palette.primary), POINTER_WASH.default)),
         transform: `translateY(${rem(theme, -1)})`,
         boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(theme.palette.primary.main, 0.15)}` },
       '&.Mui-selected': {
@@ -70,7 +73,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       minWidth: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       width: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       '&:hover': {
-        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.rounded),
+        backgroundColor: faintInk(theme, (palette) => alpha(tintOf(palette.primary), POINTER_WASH.rounded)),
         transform: 'scale(1.1)',
         boxShadow: `0 ${rems(theme, 4, 16)} ${alpha(theme.palette.primary.main, 0.2)}` },
       '&.Mui-selected': {
@@ -88,9 +91,9 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       width: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
       height: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
       fontSize: 0,
-      backgroundColor: alpha(theme.palette.text.secondary, DOT_ALPHA),
+      backgroundColor: faintInk(theme, ({ text }) => alpha(text.secondary, DOT_ALPHA)),
       '&:hover': {
-        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.dots),
+        backgroundColor: faintInk(theme, (palette) => alpha(tintOf(palette.primary), POINTER_WASH.dots)),
         transform: 'scale(1.3)' },
       '&.Mui-selected': {
         backgroundColor: selectedFill(theme).main,
@@ -106,7 +109,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       color: theme.palette.text.secondary,
       padding: theme.spacing(MINIMAL_ITEM_PADDING.y, MINIMAL_ITEM_PADDING.x),
       '&:hover': {
-        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.minimal),
+        backgroundColor: faintInk(theme, (palette) => alpha(tintOf(palette.primary), POINTER_WASH.minimal)),
         color: theme.palette.primary.main },
       '&.Mui-selected': {
         backgroundColor: 'transparent',
@@ -130,6 +133,13 @@ const itemSizeStyles = (theme: Theme, customSize?: string): CSSObject =>
 const itemVariantStyles = (theme: Theme, customVariant?: string, customSize?: string): CSSObject =>
   customVariant ? (ITEM_VARIANTS[customVariant]?.(theme, customSize) ?? {}) : {};
 
+/** MUI's outlined line, written only where a surface around leaves it fainter than on the page. */
+const heldEdge = (theme: Theme): CSSObject => {
+  const typed = alpha(modeInk(theme), MUI_PAGINATION_ITEM.borderAlpha);
+  const edge = faintInk(theme, () => typed);
+  return edge === typed ? {} : { '& .MuiPaginationItem-outlined:not(.Mui-selected)': { border: `1px solid ${edge}` } };
+};
+
 // The pagination list's own styling, lifted out so the styled() callback is a
 // single spread.
 export const paginationStyles = ({
@@ -149,6 +159,7 @@ export const paginationStyles = ({
     transition: 'all 0.2s ease',
     fontWeight: PAGINATION_WEIGHT,
   },
+  ...heldEdge(theme),
 
   // Hide ellipsis for dots variant
   ...(customVariant === 'dots' && {

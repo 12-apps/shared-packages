@@ -1,6 +1,7 @@
 import { alpha, darken, getOverlayAlpha, lighten } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { faintInk } from '../../../tokens/faint-mark';
 import { blend } from '../../../tokens/color';
 import {
   edgeOnSurfaces,
@@ -229,7 +230,7 @@ const VARIANT_STYLES: Record<
   glass: (theme, palette) => ({
     backgroundColor: painted(washOf(theme, outlineInk(theme, palette), paper(theme))),
     backdropFilter: `blur(${rem(theme, 20)})`,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+    border: `1px solid ${faintInk(theme, ({ divider }) => alpha(divider, 0.2))}`,
     color: outlineInk(theme, palette),
     '&:hover': {
       backgroundColor: painted(washOf(theme, outlineInk(theme, palette), paper(theme), 0.2)),

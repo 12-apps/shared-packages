@@ -25,6 +25,7 @@ import { solidRole } from '../../../tokens/palette-role';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { faintInk } from '../../../tokens/faint-mark';
 
 /** What every item of one pagination shares. */
 export interface ItemLook {
@@ -129,7 +130,7 @@ function itemShape(theme: UiTheme, { variant, size }: ItemLook): ViewStyle {
 }
 
 const restBorder = (theme: UiTheme): string =>
-  alpha(theme.palette.mode === 'dark' ? '#fff' : '#000', MUI_PAGINATION_ITEM.borderAlpha);
+  faintInk(theme, ({ mode }) => alpha(mode === 'dark' ? '#fff' : '#000', MUI_PAGINATION_ITEM.borderAlpha));
 
 /** `neutral` keeps the plain line, as MUI's `standard` does. */
 const selectedBorder = (theme: UiTheme, color: PaginationColor): string =>
@@ -137,14 +138,14 @@ const selectedBorder = (theme: UiTheme, color: PaginationColor): string =>
 
 /** The ground of an item that is not the current page. */
 function restGround(theme: UiTheme, variant: PaginationVariant, pressed: boolean): string {
-  if (pressed) return alpha(tintOf(theme.palette.primary), POINTER_WASH[variant]);
-  return variant === 'dots' ? alpha(theme.palette.text.secondary, DOT_ALPHA) : 'transparent';
+  if (pressed) return faintInk(theme, (palette) => alpha(tintOf(palette.primary), POINTER_WASH[variant]));
+  return variant === 'dots' ? faintInk(theme, ({ text }) => alpha(text.secondary, DOT_ALPHA)) : 'transparent';
 }
 
 /** How the current page stands out; the fill is `primary` whatever `color` says, as on the web. */
 function selectedPaint(theme: UiTheme, variant: PaginationVariant, pressed: boolean): ViewStyle {
   const { primary } = theme.palette;
-  if (variant === 'minimal') return { backgroundColor: pressed ? alpha(tintOf(primary), POINTER_WASH.minimal) : 'transparent' };
+  if (variant === 'minimal') return { backgroundColor: pressed ? faintInk(theme, (palette) => alpha(tintOf(palette.primary), POINTER_WASH.minimal)) : 'transparent' };
   const { main, hover } = solidRole(theme, primary);
   const backgroundColor = pressed ? hover : main;
   if (variant === 'dots') return { backgroundColor, transform: [{ scale: DOT_SELECTED_SCALE }] };
