@@ -8,7 +8,7 @@
  */
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Input } from '../Input';
 import type { InputProps } from '../Input.types';
@@ -49,6 +49,36 @@ describe.each([
     unmount();
     expect(calls.at(-1)).toBeNull();
   });
+
+  /**
+   * React 19: a callback ref may return a cleanup, which React runs on unmount
+   * INSTEAD of calling the ref with `null`. A merge that drops the return value
+   * never runs it (main ran it for `inputRef`, through MUI's own fork).
+   */
+  const renderWithCallback = {
+    ref: (callback: React.RefCallback<HTMLInputElement>) => <Field data-testid="hex" ref={callback} />,
+    inputRef: (callback: React.RefCallback<HTMLInputElement>) => (
+      <Field data-testid="hex" inputRef={callback} />
+    ),
+  };
+
+  it.each(['ref', 'inputRef'] as const)(
+    "runs a callback %s's returned cleanup once on unmount",
+    (prop) => {
+      const cleanup = vi.fn();
+      const calls: Array<string | null> = [];
+      const callback = (node: HTMLInputElement | null): (() => void) => {
+        calls.push(node?.tagName ?? null);
+        return cleanup;
+      };
+      const { unmount } = render(renderWithCallback[prop](callback));
+
+      expect(cleanup).not.toHaveBeenCalled();
+      unmount();
+      expect(cleanup).toHaveBeenCalledTimes(1);
+      expect(calls).toEqual(['INPUT']);
+    },
+  );
 
   it('sets ref, inputRef and inputProps.ref together, to the same element', () => {
     const viaRef = React.createRef<HTMLInputElement>();

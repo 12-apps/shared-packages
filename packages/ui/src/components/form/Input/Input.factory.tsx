@@ -1,6 +1,7 @@
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import InputAdornment from '@mui/material/InputAdornment/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
+import useForkRef from '@mui/material/utils/useForkRef.js';
 import React from 'react';
 
 import { INPUT_LOADING } from './Input.metrics';
@@ -158,30 +159,21 @@ function fieldAttributesOf(attributes: FieldAttributes): FieldAttributes {
   ) as FieldAttributes;
 }
 
-/** Writes one element into a ref of either kind. */
-function assignRef<T>(ref: React.Ref<T> | undefined, node: T | null): void {
-  if (typeof ref === 'function') ref(node);
-  else if (ref) (ref as React.MutableRefObject<T | null>).current = node;
-}
-
 /**
  * The forwarded `ref` and the caller's `inputRef`, both on the `<input>`.
  *
  * `ref` used to reach the text field's ROOT `<div>`, against its declared
  * `HTMLInputElement`: a caller that called `focus()` or wrote `.value` on it
  * did nothing (FUT-1440). `inputProps.ref` is still MUI's own to fork.
+ *
+ * MUI's `useForkRef` merges them, so a React 19 callback ref's returned
+ * cleanup runs on unmount, as it did for `inputRef` before (FUT-1440).
  */
 function useInputRef(
   ref: React.ForwardedRef<HTMLInputElement>,
   inputRef: InputProps['inputRef'],
-): React.RefCallback<HTMLInputElement> {
-  return React.useCallback(
-    (node: HTMLInputElement | null) => {
-      assignRef(ref, node);
-      assignRef(inputRef, node);
-    },
-    [ref, inputRef],
-  );
+): React.RefCallback<HTMLInputElement> | null {
+  return useForkRef(ref, inputRef);
 }
 
 /** The warning tone shows only while `error` is not set: error wins. */

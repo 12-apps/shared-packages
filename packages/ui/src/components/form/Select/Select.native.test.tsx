@@ -176,6 +176,37 @@ describe('Select (native)', () => {
     });
   });
 
+  /**
+   * A glass Select draws the glass Input's box (FUT-8116): its 1px edge
+   * thickens to 2px while open, and the inset gives that pixel back, so the
+   * box keeps its outer size and the value does not move sideways.
+   */
+  it('thickens a glass box to 2px while open, at the same size, with the value in place', () => {
+    render(<Select dataTestId="g" variant="glass" options={OPTIONS} value="option1" />);
+    const trigger = screen.getByTestId('g-select');
+    const display = trigger.firstElementChild as HTMLElement;
+    const px = (value: string): number => Number.parseFloat(value || '0');
+    const outerHeight = (): number =>
+      px(trigger.style.borderTopWidth) +
+      px(trigger.style.borderBottomWidth) +
+      px(trigger.style.paddingTop) +
+      px(trigger.style.paddingBottom) +
+      px(display.style.paddingTop) +
+      px(display.style.paddingBottom);
+    const valueLeft = (): number =>
+      px(trigger.style.borderLeftWidth) + px(trigger.style.paddingLeft) + px(display.style.paddingLeft);
+    const valueRight = (): number =>
+      px(trigger.style.borderRightWidth) + px(trigger.style.paddingRight) + px(display.style.paddingRight);
+    expect(trigger.style.borderTopWidth).toBe(`${INPUT_BORDER.rest}px`);
+    const rest = { height: outerHeight(), left: valueLeft(), right: valueRight() };
+
+    openList('g-select');
+
+    expect(trigger.style.borderTopWidth).toBe(`${INPUT_BORDER.focused}px`);
+    expect(trigger.style.borderLeftWidth).toBe(`${INPUT_BORDER.focused}px`);
+    expect({ height: outerHeight(), left: valueLeft(), right: valueRight() }).toEqual(rest);
+  });
+
   it('paints the error hue and stays shut while disabled', async () => {
     render(
       <>
