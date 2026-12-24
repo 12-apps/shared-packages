@@ -1,4 +1,4 @@
-import { createTheme, rgbToHex } from '@12-apps/ui/mui/styles';
+import { createTheme } from '@12-apps/ui/mui/styles';
 import { createUiTheme, densityThemeOptions, themeContrast, themeHoverFill } from '@12-apps/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
@@ -12,11 +12,13 @@ import { createAppTheme, DEFAULT_THEME_TOKENS } from '../theme';
 const MODES = ['light', 'dark'] as const;
 const SEEDS = ['#6366F1', '#8B5CF6', '#7ED957', '#112233', '#808080', '#000000', '#ffffff'];
 const pair = (role: { main: string; contrastText: string }) => ({ main: role.main, contrastText: role.contrastText });
+const asHex = (rgb: string) =>
+  `#${(rgb.match(/\d+/gu) ?? []).map((channel) => Number(channel).toString(16).padStart(2, '0')).join('')}`;
 /** MUI writes a derived step as `rgb()`; a role typed in hex leaves this theme in hex. */
 const inHex = <R extends { light: string; dark: string }>(role: R) => ({
   ...role,
-  light: rgbToHex(role.light),
-  dark: rgbToHex(role.dark),
+  light: asHex(role.light),
+  dark: asHex(role.dark),
 });
 
 describe.each(MODES)('the web and the native theme, %s', (mode) => {
