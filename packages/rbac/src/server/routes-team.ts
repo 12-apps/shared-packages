@@ -12,6 +12,7 @@ import {
 } from './context';
 import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-policy';
 import type { GrantGovernance } from './grant-governance';
+import type { RbacInvitesPort } from './invites';
 import type { RbacGuards } from './guards';
 import type { MemberDetailPayload } from './payloads';
 import { isEmailAddress } from './email';
@@ -100,6 +101,20 @@ function rosterRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
   };
 }
 
+/** What a `team.invite` entry names when the port reports no id of its branch. */
+const INVITE_AUDIT_MARKER = 'invite';
+
+/**
+ * The id a `team.invite` entry names (FUT-8617): the pending invite on the
+ * `invited` branch, the account on the `added` one — never the e-mail, which
+ * `audit_logs` would keep for its whole retention. An id from the other
+ * branch names nothing this write created, so it falls to the marker too.
+ */
+function inviteAuditId(result: Awaited<ReturnType<RbacInvitesPort['invite']>>): string {
+  const id = result.status === 'invited' ? result.inviteId : result.userId;
+  return id || INVITE_AUDIT_MARKER;
+}
+
 function inviteRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
   return {
     method: 'POST',
@@ -128,7 +143,7 @@ function inviteRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
           clientId: actor.tenantId,
           action: 'team.invite',
           resourceType: 'membership',
-          resourceId: email,
+          resourceId: inviteAuditId(result),
           after: {
             status: result.status,
             // The trail says WHAT was granted, not merely that something was.
