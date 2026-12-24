@@ -172,6 +172,29 @@ describe('the list', () => {
     expect(labels()).toEqual(['Abacate', 'Abacaxi']);
   });
 
+  it.each(['web', 'android'] as const)('does not come back by itself with a field that was off for a while, on %s', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    const { rerender } = draw();
+    enter('aba');
+    rerender(page(<Subject disabled />));
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    rerender(page(<Subject />));
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
+    enter('ab');
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+  });
+
+  it('opens as the person types after a focus that came back within the blur', () => {
+    draw();
+    act(() => focusOn(field()));
+    act(() => HTMLElement.prototype.blur.call(field()));
+    settle(100);
+    act(() => focusOn(field()));
+    settle();
+    enter('aba');
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+  });
+
   it('belongs to its own field when a screen has two', () => {
     render(page(<View><Subject id="a" inputAriaLabel="Origem" /><Subject id="b" inputAriaLabel="Destino" /></View>));
     enter('caj', field('Origem'));

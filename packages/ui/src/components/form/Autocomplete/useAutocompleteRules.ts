@@ -32,13 +32,8 @@ function useValueSync(value: string, setInputValue: Setter<string>, holds: () =>
   }, [value, setInputValue]);
 }
 
-function useDebounceCleanup(debounceRef: React.RefObject<Timer | undefined>): void {
-  useEffect(
-    () => () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    },
-    [debounceRef],
-  );
+function useTimerCleanup(timerRef: React.RefObject<Timer | undefined>): void {
+  useEffect(() => () => clearTimeout(timerRef.current), [timerRef]);
 }
 
 function useGhostFlagReset(justCompletedGhost: boolean, setJustCompletedGhost: Setter<boolean>): void {
@@ -49,11 +44,17 @@ function useGhostFlagReset(justCompletedGhost: boolean, setJustCompletedGhost: S
   }, [justCompletedGhost, setJustCompletedGhost]);
 }
 
+/**
+ * A field that goes off closes its list as the person would: the flag keeps
+ * every effect that opens one from doing it, then and when the field comes
+ * back, until the next key or focus takes the flag away.
+ */
 function useLoadingOpen(
   isLoading: boolean,
   inputValue: string,
   disabled: boolean,
   userClosedDropdownRef: React.RefObject<boolean>,
+  setUserClosedDropdown: Setter<boolean>,
   setOpen: Setter<boolean>,
   setActiveIndex: Setter<number>,
 ): void {
@@ -62,8 +63,9 @@ function useLoadingOpen(
     if (disabled) {
       setOpen(false);
       setActiveIndex(-1);
+      setDeliberateClose({ userClosedDropdownRef, setUserClosedDropdown }, true);
     }
-  }, [isLoading, inputValue, disabled, userClosedDropdownRef, setOpen, setActiveIndex]);
+  }, [isLoading, inputValue, disabled, userClosedDropdownRef, setUserClosedDropdown, setOpen, setActiveIndex]);
 }
 
 /** Inputs to the auto-open check, all primitive/stable so effect deps stay complete. */
@@ -290,13 +292,15 @@ export function useAutocompleteRules<T, F extends Focusable>(
   };
 
   useValueSync(p.value, s.setInputValue, () => platform.holdsNewerText === true && s.debounceRef.current !== undefined);
-  useDebounceCleanup(s.debounceRef);
+  useTimerCleanup(s.debounceRef);
+  useTimerCleanup(s.blurRef);
   useGhostFlagReset(s.justCompletedGhost, s.setJustCompletedGhost);
   useLoadingOpen(
     Boolean(p.isLoading),
     s.inputValue,
     Boolean(p.disabled),
     s.userClosedDropdownRef,
+    s.setUserClosedDropdown,
     s.setOpen,
     s.setActiveIndex,
   );
@@ -334,6 +338,7 @@ export function useAutocompleteRules<T, F extends Focusable>(
     // the touch, so the reopen never happened — not reproduced, left
     // unguarded per the ticket's decision rather than fixed blind.
     onFocus: (): void => {
+      clearTimeout(s.blurRef.current);
       s.setIsInputFocused(true);
       setDeliberateClose(s, false);
       if (!s.inputValue.trim()) return;
@@ -341,7 +346,8 @@ export function useAutocompleteRules<T, F extends Focusable>(
       if (s.filteredSuggestions.length > 0 && s.activeIndex === -1) s.setActiveIndex(0);
     },
     onBlur: (): void => {
-      setTimeout(() => s.setIsInputFocused(false), 150);
+      clearTimeout(s.blurRef.current);
+      s.blurRef.current = setTimeout(() => s.setIsInputFocused(false), 150);
     },
     onClickAway: (): void => {
       s.setOpen(false);

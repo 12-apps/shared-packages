@@ -389,11 +389,13 @@ describe('PickerSheet on React Native: the search', () => {
   });
 
   it('has scrolled to the first row before a key typed at once puts another in its place', () => {
+    measureInWindowLate();
     show({ items: [{ id: 'tall', label: 'Refeições' }, ...categories(5)] });
     const list = layRows();
     list.move(148);
     // No timer runs between the two keys: whatever the first one left waiting is still waiting.
     fireEvent.keyDown(field(), { key: 'ArrowDown' });
+    expect(list.scrolled()).toBe(0);
     search('categoria');
     act(() => void vi.runAllTimers());
     expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-a').id);
