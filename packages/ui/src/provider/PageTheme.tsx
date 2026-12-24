@@ -83,10 +83,18 @@ const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement
   );
 });
 
-/** `surface` on `page`, with {@link PagePaper} as the root of every MUI `Paper` and every `Alert` drawn on the page. */
+/**
+ * `surface` on `page`, with {@link PagePaper} as the root of every MUI `Paper` and every `Alert` drawn on the page. The
+ * Paper's own root is styled before its component runs, so the page's ink on it is written here.
+ */
 const withPagePapers = (page: Theme, surface: Theme): Theme => {
   const { components } = page;
-  const MuiPaper = { ...components?.MuiPaper, defaultProps: { ...components?.MuiPaper?.defaultProps, component: PagePaper } };
+  const own = components?.MuiPaper;
+  const MuiPaper = {
+    ...own,
+    defaultProps: { ...own?.defaultProps, component: PagePaper },
+    styleOverrides: { ...own?.styleOverrides, root: [{ color: page.palette.text.primary }, own?.styleOverrides?.root] },
+  };
   return { ...surface, components: { ...components, MuiPaper, MuiAlert: alertOnPage(page, surface) } };
 };
 
