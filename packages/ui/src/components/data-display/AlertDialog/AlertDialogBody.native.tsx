@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-nati
 
 import { ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
 import { useFieldScroller, useLessRoom } from '../../../platform/field-scroller.native';
-import { revealFocusedField } from '../../../platform/focused-field.native';
+import { revealFocusedField, revealView } from '../../../platform/focused-field.native';
 
 interface Heights {
   header: number;
@@ -33,6 +33,10 @@ interface AlertDialogBodyProps {
   contentPadding: { paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number };
   /** The dialog's own scroller: it knows which field was last focused. */
   outer: ReturnType<typeof useFieldScroller>;
+  /** The window is up. */
+  shown: boolean;
+  /** The button the dialog opened on, `null` when none could hold the focus. */
+  opening: React.RefObject<View | null>;
   children: React.ReactNode;
 }
 
@@ -49,6 +53,8 @@ export function AlertDialogBody({
   contentTestID,
   contentPadding,
   outer,
+  shown,
+  opening,
   children,
 }: AlertDialogBodyProps): React.JSX.Element {
   const inner = useFieldScroller();
@@ -59,6 +65,14 @@ export function AlertDialogBody({
     (part: keyof Heights) =>
     ({ nativeEvent }: LayoutChangeEvent): void =>
       measured(part, nativeEvent.layout.height);
+
+  // The button takes the focus before anything is measured. The heights then give
+  // the words their room, and in a short window that pushes the button out. Once
+  // an opening: a place scrolled to after it is kept.
+  const measuredAll = [header ? heights.header : 1, heights.footer, heights.words, heights.room].every((height) => height > 0);
+  React.useEffect(() => {
+    if (shown && measuredAll && opening.current) void revealView(opening.current, outer.at.current);
+  }, [shown, measuredAll, opening, outer.at]);
 
   const onLessRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
   const onRoom = (event: LayoutChangeEvent): void => {

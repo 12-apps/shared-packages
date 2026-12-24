@@ -144,13 +144,14 @@ function useDialogFocus(open: boolean, scroller: ReturnType<typeof useFieldScrol
   }, [open, scroller.at]);
   const paper = usePaperFocus(open);
   const titleRef = React.useRef<RNText>(null);
+  const opening = React.useRef<View | null>(null);
   // A field that focused itself keeps it. A screen reader stops at words, never at the paper.
   const focusDialog = (): void => {
     if (scroller.at.current.field) return;
     if (Platform.OS === 'web') paper.focus();
     else focusOn(titleRef.current);
   };
-  return { shown, onShow: () => setShown(true), paperProps: paper.props, titleRef, focusDialog };
+  return { shown, onShow: () => setShown(true), paperProps: paper.props, titleRef, focusDialog, opening };
 }
 
 function Pulse({ radius, testID }: { radius: number; testID: string }): React.JSX.Element {
@@ -236,7 +237,7 @@ export function AlertDialog({
   const id = React.useId();
   const ids = { title: `${id}-title`, description: `${id}-description` };
   const scroller = useFieldScroller();
-  const { shown, onShow, paperProps, titleRef, focusDialog } = useDialogFocus(open, scroller);
+  const { shown, onShow, paperProps, titleRef, focusDialog, opening } = useDialogFocus(open, scroller);
   useAnnouncement(open ? spoken(title, description) : '', 'polite');
   const leave = (): void => {
     onCancel?.();
@@ -262,6 +263,7 @@ export function AlertDialog({
         {pulse ? <Pulse radius={look.radius} testID={`${testID}-pulse`} /> : null}
         <AlertDialogBody
           outer={scroller}
+          {...{ shown, opening }}
           contentTestID={`${testID}-content`}
           contentPadding={contentPadding(theme, title, showCloseButton)}
           close={
@@ -273,7 +275,7 @@ export function AlertDialog({
           footer={
             <AlertDialogFooter
               {...others}
-              {...{ variant, shown, focusDialog, narrow, testID }}
+              {...{ variant, shown, focusDialog, opening, narrow, testID }}
               onCancel={leave}
               onConfirm={() => onConfirm?.()}
             />
