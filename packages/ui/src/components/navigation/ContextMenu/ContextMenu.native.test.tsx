@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContextMenu } from './ContextMenu.native';
 import type { ContextMenuItem, ContextMenuProps } from './ContextMenu.types.native';
-import { pressWithMouse } from '../../../__tests__/press.native';
+import { pressWithMouse, tap } from '../../../__tests__/press.native';
 import { Icon } from '../../../icons/Icon.native';
 import { fieldOf } from '../../../platform/focused-field.native';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
@@ -128,6 +128,18 @@ describe('ContextMenu (native), a finger', () => {
     fireEvent.click(backdrop());
     fireEvent.click(pressed);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes at a tap outside on a device, which sends no click', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios' as 'web');
+    const onClose = vi.fn();
+    render(draw({ onClose }));
+    const pressed = row();
+    hold(pressed);
+    lift(pressed);
+    tap(backdrop());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(menus()).toHaveLength(0);
   });
 
   it('holds back an `onClick` as it does an `onPress`', () => {
@@ -284,8 +296,14 @@ describe('ContextMenu (native), a browser', () => {
     rightClick(row());
     await screen.findByRole('menu');
     expect(backdrop().getAttribute('aria-hidden')).toBe('true');
-    // eslint-disable-next-line test-flakiness/no-focus-check -- an attribute written at render, not where the focus is.
-    expect(backdrop().getAttribute('tabindex')).toBe('-1');
+    const trap = screen.getByRole('dialog').parentElement;
+    const rows = screen.getAllByRole('menuitem');
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]));
+    // react-native-web's brackets, where Shift+Tab lands before the first row and Tab past the last.
+    focusOn(trap?.previousElementSibling as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(rows.at(-1)));
+    focusOn(trap?.nextElementSibling as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]));
   });
 
   it('keeps the focus of its own fields from what is drawn around its trigger', async () => {
