@@ -137,7 +137,7 @@ export interface ChainMembershipRoleDelegate {
     where:
       | { membership: { userId: string } }
       | { roleId: string }
-      | { membership: { clientId: { in: string[] } } };
+      | { membership: { clientId: { in: string[] } }; role: { archivedAt: null } };
     select: S;
   }): Promise<ChainLinkRowOf<S>[]>;
 }

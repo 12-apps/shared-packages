@@ -122,8 +122,8 @@ export const memberKey = (userId: string, storeId: string): string => `${userId}
  * membership, never the customer tier, a live role) and the `org:` grants at
  * its groups and root, with the disabled memberships the save refuses to grant
  * on, and the live roles of the tree's places. Four flat statements at once,
- * whatever the tree's size (FUT-8306); a fifth only for a link to a role owned
- * outside the tree.
+ * whatever the tree's size (FUT-8306); a fifth only for a link to a live role
+ * owned outside the tree.
  */
 export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Promise<NetworkHoldings> {
   const storeIds = tree.places.filter((place) => place.kind === 'store').map((place) => place.id);
@@ -136,7 +136,9 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
     storeIds.length === 0
       ? Promise.resolve([])
       : chain.membershipRole.findMany({
-          where: { membership: { clientId: { in: storeIds } } },
+          // A link to an archived role is no holding (archiving keeps its links),
+          // so the join leaves it out here, never in a read of its own (R1 F3).
+          where: { membership: { clientId: { in: storeIds } }, role: { archivedAt: null } },
           select: CHAIN_LINK_SELECT,
         }),
     orgPlaces.length === 0

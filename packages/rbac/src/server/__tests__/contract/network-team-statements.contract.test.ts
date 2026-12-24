@@ -14,7 +14,9 @@ import { CHAIN_ROLE_SELECT, type RbacChainDb } from '../../chain-db';
 import { MEMBERSHIP_SELECT } from '../../db';
 import { memberActor } from '../server-fixtures';
 
-import { call, save, world, type World } from './network-team-world';
+import { enrolMember, seedRole } from '../fake-db';
+
+import { call, dataOf, save, world, type World } from './network-team-world';
 
 type Delegate = Record<string, (args: unknown) => Promise<unknown>>;
 
@@ -71,6 +73,20 @@ describe('NS1 the read', () => {
       call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'place' } }),
     );
     expect(statements).toEqual([...HOLDINGS].sort());
+  });
+
+  it('a link to an archived role in the tree costs no fifth read, and is no holding (R1 F3)', async () => {
+    const { w, ops } = await warmed();
+    const gone = seedRole(w.h.state, { clientId: 'R', name: 'Antigo', permissions: ['titles:write'], archivedAt: new Date(0) });
+    const membershipId = enrolMember(w.h.state, 'S2', 'bia', 'Antigo');
+    w.h.state.membershipRoles.push({ id: 'mr-bia-antigo', membershipId, roleId: gone });
+    let people: string[] = [];
+    const statements = await statementsOf(w, ops, async () => {
+      const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
+      people = dataOf<{ people: { userId: string }[] }>(read).people.map((p) => p.userId);
+    });
+    expect(statements).toEqual([...HOLDINGS].sort());
+    expect(people).not.toContain('bia');
   });
 });
 

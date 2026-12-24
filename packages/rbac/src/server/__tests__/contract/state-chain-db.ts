@@ -241,7 +241,8 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userI
               ? link.roleId === where.roleId
               : 'userId' in where.membership
                 ? membership.userId === where.membership.userId
-                : where.membership.clientId.in.includes(membership.clientId);
+                : where.membership.clientId.in.includes(membership.clientId) &&
+                  (!('role' in where) || (role.archivedAt ?? null) === where.role.archivedAt);
           if (!wanted) return [];
           if ('membershipId' in select) return [{ membershipId: link.membershipId, roleId: link.roleId }];
           return [
