@@ -30,6 +30,7 @@ import { Select } from '../components/form/Select/index.native';
 import { MenuSelect } from '../components/form/Select/menu.native';
 import { Slider } from '../components/form/Slider/index.native';
 import { Textarea } from '../components/form/Textarea/index.native';
+import { Fields, FormContainer } from '../components/form/total-form/index.native';
 import { UploadButton } from '../components/form/UploadButton/index.native';
 import { BoxInput } from '../components/layout/BoxInput/index.native';
 import { MultiSelectDropdown } from '../components/layout/ContentToolbar/index.native';
@@ -183,6 +184,55 @@ describe.each(PIECES)('%s (native), round a control with a touch of its own', (_
     tap(screen.getAllByText('15')[0]!);
     expect(isOpen()).toBe(false);
     expectNoButtonRound(container);
+  });
+});
+
+/** A field of a form says for itself that its touch is its own: the piece it is drawn with is out of the trigger's sight. */
+describe.each(PIECES)('%s (native), round a field of a form', (_piece, draw) => {
+  /** The view the form lays its children out in: the trigger's box is the first in it. */
+  const drawInForm = (field: React.ReactElement): HTMLElement => {
+    render(<FormContainer initialValues={{ cep: '', category: '', kind: '', name: '' }} onSubmit={vi.fn()}>{draw(field)}</FormContainer>);
+    return screen.getByTestId('total-form').firstElementChild as HTMLElement;
+  };
+
+  it.each([
+    ['TextField', <Fields.TextField key="t" name="name" label="Nome" />],
+    ['CepField', <Fields.CepField key="z" name="cep" copy={PT_BR_CEP_FIELD_COPY} />],
+  ])('leaves a tap on %s to its typing: the focus stays and nothing opens', (_name, field) => {
+    const form = drawInForm(field);
+    const typed = screen.getByRole('textbox');
+    tap(typed);
+    expect(isOpen()).toBe(false);
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the focus is the subject, given in the same turn.
+    expect(document.activeElement).toBe(typed);
+    expectNoButtonRound(form);
+  });
+
+  it('leaves SelectField to open its list', () => {
+    const form = drawInForm(<Fields.SelectField name="kind" label="Forma" options={OPTIONS} />);
+    tap(screen.getByRole('combobox'));
+    expect(screen.getByText('Pix')).toBeTruthy();
+    expect(isOpen()).toBe(false);
+    expectNoButtonRound(form);
+  });
+
+  it('leaves CategoryField to open its panel', () => {
+    const form = drawInForm(
+      <Fields.CategoryField name="category" label="Categoria" copy={PT_BR_CATEGORY_SELECT_COPY} options={[{ id: 'a', name: 'Bebidas' }]} />,
+    );
+    tap(screen.getByTestId('total-form-field-category-trigger'));
+    expect(screen.getByText('Bebidas')).toBeTruthy();
+    expect(isOpen()).toBe(false);
+    expectNoButtonRound(form);
+  });
+
+  it('leaves ToggleField its segments', () => {
+    const form = drawInForm(<Fields.ToggleField name="kind" label="Forma" options={OPTIONS} />);
+    const segment = screen.getByText('Pix').closest<HTMLElement>('[role="radio"], button')!;
+    tap(segment);
+    expect(segment.getAttribute('aria-checked') ?? segment.getAttribute('aria-pressed')).toBe('true');
+    expect(isOpen()).toBe(false);
+    expectNoButtonRound(form);
   });
 });
 

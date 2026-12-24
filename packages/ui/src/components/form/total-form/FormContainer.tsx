@@ -1,6 +1,5 @@
 'use client';
 
-import type { ValidatorSchema } from '@12-apps/forms-core';
 import React, { useCallback, useEffect, useRef } from 'react';
 
 import { Form } from '../Form';
@@ -8,27 +7,11 @@ import { FormHoldScope } from '../FormHold/FormHold';
 
 import { FormContext } from './FormContext';
 import { focusFirstInvalid } from './focus-first-invalid';
+import type { FormContainerProps } from './total-form.base';
 import { useFormState } from './use-form-state';
-import type { FormSubmitHelpers } from './use-form-state';
 
+export type { FormContainerProps } from './total-form.base';
 export type { FormSubmitHelpers } from './use-form-state';
-
-/** Props for {@link FormContainer}. */
-export interface FormContainerProps<T extends Record<string, string>> {
-  /** Initial value for every field, keyed by field name. */
-  initialValues: T;
-  /** Per-field validators run on submit. Omit to skip validation. */
-  schema?: ValidatorSchema<T>;
-  /**
-   * Called with the validated values once the form passes validation. Receives
-   * {@link FormSubmitHelpers} so it can highlight fields on a server failure.
-   */
-  onSubmit: (values: T, helpers: FormSubmitHelpers) => void | Promise<void>;
-  /** Field components, the submit button, and the error snackbar. */
-  children: React.ReactNode;
-  /** Test id applied to the underlying `<form>`. Defaults to `total-form`. */
-  dataTestId?: string;
-}
 
 /**
  * Stateful, domain-agnostic form container ported from the gym-app

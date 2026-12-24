@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, Easing, ScrollView, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, View, type ScrollView, type ViewStyle } from 'react-native';
 
 import type { SidebarVariant } from './Sidebar.base';
 import {
@@ -14,7 +14,8 @@ import {
 import type { SidebarContentProps, SidebarFooterProps, SidebarHeaderProps, SidebarProps } from './Sidebar.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -118,7 +119,7 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
       testID={resolveTestId(rest, 'sidebar')}
       style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), widthStyle, style]}
     >
-      <NoRefreshScope when={variant === 'floating'}>{inText(children)}</NoRefreshScope>
+      <OverlayScope when={variant === 'floating'} inPage>{inText(children)}</OverlayScope>
     </Animated.View>
   );
 });
@@ -164,16 +165,14 @@ export const SidebarContent = React.forwardRef<ScrollView, SidebarContentProps>(
   ref,
 ) {
   return (
-    <ScrollView
+    <FieldScrollView
       ref={ref}
-      // The first tap reaches an item while a field's keyboard is up, as a click does on the web.
-      keyboardShouldPersistTaps="handled"
       {...withoutTestIdProps(rest)}
       testID={resolveTestId(rest, 'sidebar-content')}
       style={style}
     >
       {inText(children)}
-    </ScrollView>
+    </FieldScrollView>
   );
 });
 

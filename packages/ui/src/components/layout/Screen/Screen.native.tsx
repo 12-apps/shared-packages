@@ -1,11 +1,12 @@
 import * as React from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SCREEN_EDGES } from './Screen.base';
 import type { ScreenProps } from './Screen.types.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -60,13 +61,13 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
           <KeyboardAvoidingView style={styles.fill} enabled={keyboardAvoiding}
             behavior={keyboardBehavior(keyboardAvoiding)} keyboardVerticalOffset={keyboardVerticalOffset}>
             {scroll ? (
-              <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode()} {...scrollViewProps}
+              <FieldScrollView keyboardDismissMode={keyboardDismissMode()} {...scrollViewProps}
                 {...viewportOwn(scrollViewProps, testID, refreshControl)}
                 style={styles.fill} contentContainerStyle={contentStyle}
                 horizontal={false} automaticallyAdjustKeyboardInsets={false}
                 automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never">
                 <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>
-              </ScrollView>
+              </FieldScrollView>
             ) : <View style={[styles.fill, contentStyle]}>{children}</View>}
           </KeyboardAvoidingView>
         </SafeAreaView>

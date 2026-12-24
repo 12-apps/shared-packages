@@ -1,6 +1,6 @@
-import { TextInput, type NativeMethods } from 'react-native';
+import { Keyboard, TextInput, type NativeMethods } from 'react-native';
 
-type Field = Pick<NativeMethods, 'measureInWindow'>;
+export type Field = Pick<NativeMethods, 'measureInWindow'>;
 
 /** What a `ScrollView`'s ref is and React Native's types leave out: its host view, with more methods. */
 export type ScrollerNode = Pick<NativeMethods, 'measureInWindow' | 'measureLayout'> & {
@@ -83,22 +83,52 @@ function measure(node: Field): Promise<Span> {
  */
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
+interface Scroller {
+  node: ScrollerNode;
+  content: Field;
+}
+
+/** The scrollers that are mounted, each with the view it moves. */
+const mounted = (nodes: readonly (ScrollerNode | null)[]): Scroller[] =>
+  nodes.flatMap((node) => {
+    const content = node?.getInnerViewRef();
+    return node && content ? [{ node, content }] : [];
+  });
+
+/**
+ * Moves each scroller, from the innermost out, by what `field` needs to be in
+ * view. Everything is measured together, where a scroller stands included. A
+ * scroll reaches the measurements late on a device, so a second call may still
+ * see the first one's start: it then sends the scroller to the same place again.
+ *
+ * What lies under `keyboardTop` counts as out of view.
+ */
+async function moveInto(field: Field, scrollers: readonly Scroller[], keyboardTop = Infinity): Promise<void> {
+  if (scrollers.length === 0) return;
+  const [at, ...spans] = await Promise.all([field, ...scrollers.flatMap(({ node, content }) => [node, content])].map(measure));
+  if (!at || [at, ...spans].some(({ height }) => height === 0)) return;
+  scrollers.forEach(({ node }, index) => {
+    const [box, content] = spans.slice(2 * index) as [Span, Span];
+    const wanted = revealBy(at, { top: box.top, height: Math.min(box.height, Math.max(0, keyboardTop - box.top)) });
+    const offset = box.top - content.top;
+    const furthest = Math.max(0, content.height - box.height);
+    const to = Math.min(furthest, Math.max(0, offset + wanted));
+    if (wanted === 0 || Math.abs(to - offset) < 1) return;
+    node.scrollTo({ y: to, animated: false });
+    at.top -= to - offset;
+  });
+}
+
 /**
  * Brings the focused text field into view after the keyboard took part of its
  * room. `scrollers` go from the innermost out; those around another field stay
  * where they are. With no field focused, or with it in view already, nothing
  * moves, so a place scrolled to by hand is kept.
- *
- * Everything is measured together, where a scroller stands included. A scroll
- * reaches the measurements late on a device, so a second call may still see
- * the first one's start: it then sends the scroller to the same place again.
  */
 export async function revealFocusedField(scrollers: readonly FieldScroller[]): Promise<void> {
   await nextFrame();
   const field = focusedField();
-  if (!field) return;
-  const around = scrollers.filter(({ field: inside }) => inside === field);
-  await bringIntoView(field, around.map(({ node }) => node));
+  if (field) await moveInto(field, mounted(scrollers.map(({ node, field: inside }) => (inside === field ? node : null))));
 }
 
 /**
@@ -109,25 +139,12 @@ export async function revealFocusedField(scrollers: readonly FieldScroller[]): P
 export async function revealView(view: Field, scroller: FieldScroller): Promise<void> {
   await nextFrame();
   const field = focusedField();
-  if (!field || field !== scroller.field) await bringIntoView(view, [scroller.node]);
+  if (!field || field !== scroller.field) await moveInto(view, mounted([scroller.node]));
 }
 
-async function bringIntoView(field: Field, scrollers: readonly (ScrollerNode | null)[]): Promise<void> {
-  const around = scrollers.flatMap((node) => {
-    const content = node?.getInnerViewRef();
-    return node && content ? [{ node, content }] : [];
-  });
-  if (around.length === 0) return;
-  const [at, ...spans] = await Promise.all([field, ...around.flatMap(({ node, content }) => [node, content])].map(measure));
-  if (!at || [at, ...spans].some(({ height }) => height === 0)) return;
-  around.forEach(({ node }, index) => {
-    const [box, content] = spans.slice(2 * index) as [Span, Span];
-    const wanted = revealBy(at, box);
-    const offset = box.top - content.top;
-    const furthest = Math.max(0, content.height - box.height);
-    const to = Math.min(furthest, Math.max(0, offset + wanted));
-    if (wanted === 0 || Math.abs(to - offset) < 1) return;
-    node.scrollTo({ y: to, animated: false });
-    at.top -= to - offset;
-  });
+/** Brings `field` into view, clear of a keyboard that is up. `nodes` go from the innermost scroller out. */
+export async function revealField(field: Field, nodes: readonly (ScrollerNode | null)[]): Promise<void> {
+  await nextFrame();
+  // react-native-web's `Keyboard` has no `metrics`.
+  await moveInto(field, mounted(nodes), (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY);
 }

@@ -16,7 +16,7 @@ import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from 
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { oncePerPress } from '../../../platform/once-per-press';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { ReturnFocus } from '../../../platform/return-focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -162,7 +162,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         {/* An item that opened an overlay leaves the focus there; that overlay gives it back to this trigger. */}
         <ReturnFocus to={triggerRef} />
-        <NoRefreshScope>
+        <OverlayScope>
           <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
           <View
             role="menu"
@@ -193,7 +193,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
               ))}
             </ScrollView>
           </View>
-        </NoRefreshScope>
+        </OverlayScope>
       </Modal>
     </>
   );

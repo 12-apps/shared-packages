@@ -52,7 +52,7 @@ export interface FixedLayerBaseProps {
    * in `document.body`. It is still `position: fixed`, but an ancestor with a
    * `transform`, a `filter` or a container query then holds it instead of the
    * screen, and an ancestor's own stacking order caps its `layer`. A device has
-   * no portal, so there it changes nothing. Defaults to `false`.
+   * no portal, so there it moves nothing. Defaults to `false`.
    */
   disablePortal?: boolean;
   /**
