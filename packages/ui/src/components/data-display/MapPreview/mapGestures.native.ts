@@ -3,10 +3,7 @@ import { PanResponder, type GestureResponderHandlers, type PanResponderGestureSt
 
 import { onGlobe } from './mapPosition.native';
 import type { LatLng } from './MapPreview.types';
-import { dragFrom } from './mapState';
-
-/** How far a finger may slide and still be a tap. */
-const TAP_SLOP = 8;
+import { dragFrom, isSlide } from './mapState';
 
 interface Offset {
   x: number;
@@ -33,7 +30,7 @@ interface Gesture {
   pan: Offset;
 }
 
-const slid = (state: PanResponderGestureState): boolean => Math.hypot(state.dx, state.dy) > TAP_SLOP;
+const slid = (state: PanResponderGestureState): boolean => isSlide(state.dx, state.dy);
 
 /** One finger drags the marker, two pan the ground; a gesture that became a pan stays one until it ends. */
 function kindOf(gesture: Gesture, state: PanResponderGestureState): Gesture['kind'] {

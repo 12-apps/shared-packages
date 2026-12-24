@@ -49,6 +49,7 @@ export const MapLayers: FC<MapLayersProps> = ({ settings, zoom, mapType, search,
           value={search.searchValue}
           placeholder={settings.searchPlaceholder ?? resolveMapCopy(settings.copy).searchPlaceholder}
           isSearching={search.isSearching}
+          besideControls={settings.showControls}
           onChange={search.setSearchValue}
           onSubmit={search.handleSearch}
         />
