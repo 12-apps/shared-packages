@@ -34,7 +34,7 @@ function standsInHole({ part }: CentreText, length: number, hole: { radius: numb
 }
 
 /** The type of one of the centre's lines, at its full size. */
-const lineFace = (face: Face, part: CentreText['part']): Face => ({ ...face, weight: CENTRE_TYPE[part].fontWeight, size: face.size * CENTRE_TYPE[part].em });
+const lineFace = (face: Face, part: CentreText['part']): Face => ({ ...face, weight: CENTRE_TYPE[part].fontWeight, em: CENTRE_TYPE[part].em });
 
 /**
  * A donut's centre. A pair or a title that fits stands about the middle of the

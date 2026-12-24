@@ -8,14 +8,16 @@ export interface Face {
   style: string;
   weight: string | number;
   family: string;
-  /** The type size and the space after each letter, in px. */
-  size: number;
-  spacing: number;
+  /** The type size as the page computed it, and how many of it the words are written in. */
+  type: string;
+  em: number;
+  /** The space after each letter, in px. */
+  after: number;
 }
 
 export function faceOf(element: Element): Face {
   const { fontStyle, fontWeight, fontFamily, fontSize, letterSpacing } = getComputedStyle(element);
-  return { style: fontStyle, weight: fontWeight, family: fontFamily, size: parseFloat(fontSize) || 0, spacing: parseFloat(letterSpacing) || 0 };
+  return { style: fontStyle, weight: fontWeight, family: fontFamily, type: fontSize, em: 1, after: parseFloat(letterSpacing) || 0 };
 }
 
 /** The letters as a person counts them: an accent or a flag is one with what it is made of. */
@@ -24,13 +26,13 @@ const lettersOf = (words: string): string[] => ('Segmenter' in Intl ? Array.from
 let pen: CanvasRenderingContext2D | null = null;
 
 /** How wide a line is, in px, whether or not it is drawn. 0 where no canvas can tell. */
-export function widthOf(words: string, { style, weight, family, size, spacing }: Face): number {
+export function widthOf(words: string, { style, weight, family, type, em, after }: Face): number {
   pen ??= document.createElement('canvas').getContext('2d');
   if (!pen) return 0;
   // An SVG text draws a run of spaces as one, and none at its ends.
   const drawn = words.replace(/[ \t\r\n]+/g, ' ').replace(/^ | $/g, '');
-  pen.font = `${style} ${weight} ${size}px ${family}`;
-  return pen.measureText(drawn).width + lettersOf(drawn).length * spacing;
+  pen.font = `${style} ${weight} ${type} ${family}`;
+  return pen.measureText(drawn).width * em + lettersOf(drawn).length * after;
 }
 
 /** The most letters that fit in `room` with an ellipsis after them. */

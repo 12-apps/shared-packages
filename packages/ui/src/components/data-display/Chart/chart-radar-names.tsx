@@ -31,7 +31,7 @@ function NameRoom({ ctx, onFit }: { ctx: ChartRenderContext; onFit: (next: (last
     const { outer, rooms } = radarFit(wanted, width, names, rowAngles(names), measure);
     const cut = rooms.filter(({ name, room }) => measure(name) > room + ROUNDING).map(({ name, room }) => [name, cutWords(name, room, measure)]);
     const isSmaller = outer < wanted;
-    const every = isSmaller ? tickStep(outer, RADAR.valueTicks, face.size) : 1;
+    const every = isSmaller ? tickStep(outer, RADAR.valueTicks, parseFloat(face.type)) : 1;
     const next: Fit = { outer: isSmaller ? outer : undefined, every, cut: Object.fromEntries(cut) };
     onFit((last) => (JSON.stringify(last) === JSON.stringify(next) ? last : next));
   });
