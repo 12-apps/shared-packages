@@ -198,6 +198,14 @@ function noteName(
   state.heldAs = keepsId ? row?.name : undefined;
 }
 
+/** Whether the item's host category is leaving the marketplace. Never for an item in none: that is where its products go. */
+async function isLeaving(ctx: EngineContext, db: MarketplaceDb, connection: Parameters<typeof isUnderRemoval>[2], hostCategoryId: string | null | undefined, state: CategoryRunState) {
+  if (!hostCategoryId || !(await isUnderRemoval(ctx, db, connection, hostCategoryId))) return false;
+  state.waited = true;
+  state.underRemoval = hostCategoryId;
+  return true;
+}
+
 /**
  * The category's id: the stored one, else `resolve()` (the adapter's find or
  * create) run under this publish's claim and stored. A host without the
@@ -224,12 +232,7 @@ export async function resolveCategory(
     state.waited = true;
     return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
   }
-  // Never an item in no host category: that is where a leaving category's products go.
-  if (hostCategoryId && (await isUnderRemoval(ctx, db, connection, hostCategoryId))) {
-    state.waited = true;
-    state.underRemoval = hostCategoryId;
-    return { kind: "retry", reason: `the category "${trimmed}" is leaving the marketplace` };
-  }
+  if (await isLeaving(ctx, db, connection, hostCategoryId, state)) return { kind: "retry", reason: `the category "${trimmed}" is leaving the marketplace` };
   const inPlace = { keepsId, hostCategoryId };
   if (row?.externalId) {
     noteName(state, inPlace, row, trimmed);

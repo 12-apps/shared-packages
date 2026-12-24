@@ -18,9 +18,9 @@ const deleted = { state: "DONE", keptCode: null, removedAt: expect.any(Date) as 
 const removalJob = (store: Store) => latest(asks(store.h)) as CategoryRemovalJobPayload;
 /** The category with no product in it. */
 async function emptyCategory(): Promise<Store> {
-  const store = await storeWith({ products: [] });
-  stored(store.h, { name: "Burgers", hostCategoryId: "hc-1", externalId: "cat-1" });
-  return store;
+  const shop = await storeWith({ products: [] });
+  stored(shop.h, { name: "Burgers", hostCategoryId: "hc-1", externalId: "cat-1" });
+  return shop;
 }
 /** iFood's answer to one call, by its method and the end of its path. */
 const on = (method: string, end: string, status: number): Store["hook"]["answer"] => (request) =>
@@ -202,19 +202,19 @@ describe("iFood says no, or nothing", () => {
     ["hide", "PATCH", HIDE],
     ["delete", "DELETE", DELETE],
   ])("a refused %s is shown in iFood's words, and done when asked again", async (_name, method, call) => {
-    const store = await storeWith();
-    store.hook.answer = on(method, "/categories/cat-1", 400);
-    await store.archive();
-    await store.settle();
-    expect(await store.view()).toMatchObject({ state: "FAILED", failureCode: "REFUSED", failureDetail: expect.stringContaining("not now") as string });
-    expect(store.held.map(({ id }) => id)).toContain("cat-1");
+    const shop = await storeWith();
+    shop.hook.answer = on(method, "/categories/cat-1", 400);
+    await shop.archive();
+    await shop.settle();
+    expect(await shop.view()).toMatchObject({ state: "FAILED", failureCode: "REFUSED", failureDetail: expect.stringContaining("not now") as string });
+    expect(shop.held.map(({ id }) => id)).toContain("cat-1");
 
-    store.hook.answer = null;
-    store.tick();
-    await store.h.engine.removeCategory(store.input);
-    await store.settle();
-    expect(store.calls.filter((sent) => sent === call)).toHaveLength(2);
-    expect(await store.view()).toMatchObject({ ...deleted, failureCode: null });
+    shop.hook.answer = null;
+    shop.tick();
+    await shop.h.engine.removeCategory(shop.input);
+    await shop.settle();
+    expect(shop.calls.filter((sent) => sent === call)).toHaveLength(2);
+    expect(await shop.view()).toMatchObject({ ...deleted, failureCode: null });
   });
 
   it("shows on a restore a category whose hide was never answered", async () => {

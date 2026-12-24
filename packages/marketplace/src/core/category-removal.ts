@@ -229,7 +229,8 @@ async function pausedOf(run: Held, publications: readonly CatalogueRow[]): Promi
   const paused = new Set<string>();
   const categories = new Set(publications.flatMap(({ sentItem }) => sentItem?.categoryId ?? []));
   for (const category of categories) {
-    for (const { id, available } of (await itemsIn(run, category)).items) if (!available) paused.add(id);
+    const { items } = await itemsIn(run, category);
+    items.filter(({ available }) => !available).forEach(({ id }) => paused.add(id));
   }
   return paused;
 }

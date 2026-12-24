@@ -143,18 +143,18 @@ describe("a category restored", () => {
   ];
 
   it.each(stages)("%s keeps its marketplace category, on sale with its product", async (_name, reach, calls) => {
-    const store = await storeWith();
-    await store.archive();
-    await reach(store);
-    store.tick();
+    const shop = await storeWith();
+    await shop.archive();
+    await reach(shop);
+    shop.tick();
 
-    await store.restore();
-    await store.settle();
+    await shop.restore();
+    await shop.settle();
 
-    expect(store.calls).toEqual(calls);
-    expect(store.held.find(({ id }) => id === "cat-1")?.status ?? "AVAILABLE").toBe("AVAILABLE");
-    expect(store.menu()).toMatchObject({ Burgers: ["AVAILABLE"] });
-    expect(await store.view()).toMatchObject({ action: "RESTORE", state: "DONE", hiddenAt: null });
+    expect(shop.calls).toEqual(calls);
+    expect(shop.held.find(({ id }) => id === "cat-1")?.status ?? "AVAILABLE").toBe("AVAILABLE");
+    expect(shop.menu()).toMatchObject({ Burgers: ["AVAILABLE"] });
+    expect(await shop.view()).toMatchObject({ action: "RESTORE", state: "DONE", hiddenAt: null });
   });
 
   it("after the delete is created again, with its product", async () => {

@@ -261,6 +261,13 @@ function failureOf(result: CatalogueFailure): Failure {
   return { code: "REFUSED", reason: result.message === "" ? null : result.message };
 }
 
+/** What the call learnt about its category is acted on: a name that may be behind, a removal to wait for or to ask. */
+async function afterCategory(ctx: EngineContext, row: CatalogueRow, { unsure, underRemoval }: CategoryRunState): Promise<void> {
+  if (unsure) await askIfBehind(ctx, row, unsure);
+  const follow = unsure ?? underRemoval;
+  if (follow) await followCategory(ctx, row, follow);
+}
+
 /** The run this row gets: the adapter's call, or the code that stands in for it. */
 async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAction): Promise<Run> {
   const catalogue = ctx.registry.get(row.provider)?.catalogue;
@@ -278,9 +285,7 @@ async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAc
     const sentItem = run.sentItem && underHeldCategoryName(run.sentItem, categoryState.heldAs);
     return { ...run, sentItem, waited: categoryState.waited };
   } finally {
-    if (categoryState.unsure) await askIfBehind(ctx, row, categoryState.unsure);
-    const follow = categoryState.unsure ?? categoryState.underRemoval;
-    if (follow) await followCategory(ctx, row, follow);
+    await afterCategory(ctx, row, categoryState);
   }
 }
 
@@ -328,6 +333,11 @@ async function runOnce(
   return settle(ctx, table, row, action, run, attempt);
 }
 
+/** Publish again an item that landed in a category taken off meanwhile. After the stamp: a removal that ends from here on reads the row itself. */
+async function publishIfLost(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow, sentItem?: CatalogueSentItem): Promise<void> {
+  if (await isLostIn(ctx, row, sentItem?.categoryId)) await publishLateLanding(ctx, table, row);
+}
+
 /** Turn a call's answer into the row's stamp, a retry, a wait for the sweep, or a failure. */
 async function settle(
   ctx: EngineContext,
@@ -340,8 +350,7 @@ async function settle(
   const { result } = run;
   if (result.kind === "accepted" || result.kind === "published") {
     await stampSuccess(ctx, table, row, action, result, run);
-    // After the stamp: a removal that ends from here on reads the row itself.
-    if (await isLostIn(ctx, row, run.sentItem?.categoryId)) await publishLateLanding(ctx, table, row);
+    await publishIfLost(ctx, table, row, run.sentItem);
     if (action === "publish") await mapPublishedSku(ctx, row, result, run.name);
     ctx.ports.publishChanged(row.clientId);
     return { kind: "done", action };
