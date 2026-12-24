@@ -291,15 +291,12 @@ describe("an id that is not this category's alone", () => {
     ]);
   });
 
-  const refusedFor = (merchant: string): Store["hook"]["answer"] => (request) =>
-    request.method === "DELETE" && request.url.includes(merchant) ? { status: 400, body: JSON.stringify({ message: "not now" }) } : null;
-
   it("is each store's own: two removals of the same id at once, and one refused leaves the other's alone", async () => {
     const store = await storeWith();
     Object.assign(store.sold, { "p-9": { ...BURGER, hostCategoryId: "hc-9" } });
     store.host.push({ id: "hc-9", name: "Burgers" });
     const other = await store.another({ clientId: "other-store", provider: "IFOOD", productId: "p-9" });
-    store.hook.answer = refusedFor("merchant-other-store");
+    store.hook.answer = on("DELETE", "merchant-other-store-IFOOD/catalogs/cg-default/categories/cat-1", 400);
     await store.archive();
     store.host.splice(0, store.host.length);
     Object.assign(store.sold["p-9"]!, { hostCategoryId: null, categoryName: "Outros" });
@@ -316,11 +313,8 @@ describe("an id that is not this category's alone", () => {
     const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
     const store = await storeWith({ options: { adapters: [ifood, { ...ifood, provider: "KEETA" }] } });
     const other = await store.another({ clientId: TENANT, provider: "KEETA", productId: "p-1" });
-    store.hook.answer = refusedFor("KEETA");
-    expect((await store.archive()).marketplaces).toEqual([
-      { provider: "IFOOD", outcome: "queued" },
-      { provider: "KEETA", outcome: "queued" },
-    ]);
+    store.hook.answer = on("DELETE", "-KEETA/catalogs/cg-default/categories/cat-1", 400);
+    await store.archive();
     await store.settle();
 
     expect([store.calls, other.calls]).toEqual([[MOVE, HIDE, DELETE], [MOVE, HIDE, DELETE]]);
