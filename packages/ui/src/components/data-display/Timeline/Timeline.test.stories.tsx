@@ -4,7 +4,7 @@ import Info from '@mui/icons-material/Info';
 import Warning from '@mui/icons-material/Warning';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
-import { expect, fn,Mock,userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, Mock, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Timeline } from './Timeline';
 import type { TimelineItem } from './Timeline.types';
@@ -1132,14 +1132,12 @@ export const OneLongWord: Story = {
 
 /** Answers the page's media queries as the system of a person who asked for less motion does. */
 const askForLessMotion = () => {
-  const { matchMedia } = window;
-  window.matchMedia = (query) => {
-    const list = matchMedia.call(window, query);
+  const ask = window.matchMedia.bind(window);
+  const spy = spyOn(window, 'matchMedia').mockImplementation((query) => {
+    const list = ask(query);
     return query.includes('prefers-reduced-motion') ? Object.defineProperty(list, 'matches', { value: query.includes('reduce)') }) : list;
-  };
-  return () => {
-    window.matchMedia = matchMedia;
-  };
+  });
+  return () => spy.mockRestore();
 };
 
 /** Nothing slides, fades, beats or turns for a person who asked for less motion, on arrival or when the details open. */

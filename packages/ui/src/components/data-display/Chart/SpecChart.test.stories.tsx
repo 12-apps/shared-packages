@@ -59,7 +59,7 @@ export const SpecDonutCenterLabel: Story = {
 const placeInHole = (canvasElement: HTMLElement, words: string) => {
   const drawn = [...canvasElement.querySelectorAll('svg tspan, [data-testid$="-centre"] > *')].find(({ textContent }) => textContent === words);
   // The slices are the tall paths; the rest are the legend's and the tooltip's.
-  const slices = [...canvasElement.querySelectorAll('svg path')].map((path) => path.getBoundingClientRect()).filter(({ height }) => height > 100);
+  const slices = [...canvasElement.querySelectorAll('svg path')].map((slice) => slice.getBoundingClientRect()).filter(({ height }) => height > 100);
   const text = drawn!.getBoundingClientRect();
   const middle = (least: number[], most: number[]) => (Math.min(...least) + Math.max(...most)) / 2;
   return {
