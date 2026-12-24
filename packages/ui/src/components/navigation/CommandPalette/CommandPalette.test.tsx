@@ -34,7 +34,7 @@ describe('CommandPalette on the web: the recent commands', () => {
   it('draws a recent command once, under the recent ones and out of its group', () => {
     show({ recentCommands: ['orders'] });
     expect(rows().map(idOf)).toEqual(['orders', 'home', 'export', 'print']);
-    expect(within(screen.getByTestId('command-palette-group-go')).queryByText('orders')).toBeNull();
+    expect(within(screen.getByTestId('command-palette-group-go')).queryAllByText('orders')).toHaveLength(0);
     expect(screen.getByRole('separator')).toBeInTheDocument();
     expect(screen.getByText(/^4 commands/)).toBeInTheDocument();
   });
