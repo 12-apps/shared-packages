@@ -107,6 +107,18 @@ export interface ImpersonationCeilingConfig {
    * why it is worth a port rather than a comment.
    */
   warmScope?: (scope: string) => Promise<void>;
+  /**
+   * The catalogue's root-only marker (`rootGrantOnly`, FUT-8612). A previewed
+   * role is the tenant's own row, a grant AT the tenant; below a root such a
+   * grant never confers a marked id, so the preview leaves it out too.
+   */
+  rootGrantOnly?: (permission: string) => boolean;
+  /**
+   * Is this scope KNOWN to have no parent? Read after `warmScope`. A tenant
+   * not known as a root previews without the root-only ids (a ceiling errs
+   * narrow).
+   */
+  scopeIsRoot?: (scope: string) => boolean;
 }
 
 /**
@@ -138,9 +150,14 @@ async function rolePermissions(
   // A wildcard role previews as the whole catalog, which then intersects down
   // to whatever the actor actually holds — a preview of "the owner" is exactly
   // the actor's own set, never more.
-  return expanded === WILDCARD
-    ? new Set<string>(config.catalogPermissions())
-    : new Set(expanded.keys());
+  const granted = expanded === WILDCARD ? config.catalogPermissions() : [...expanded.keys()];
+  return new Set(granted.filter((permission) => !withheldAt(config, tenantId, permission)));
+}
+
+/** Does a grant at `tenantId` leave this root-only permission out? */
+function withheldAt(config: ImpersonationCeilingConfig, tenantId: string, permission: string): boolean {
+  if (!config.rootGrantOnly?.(permission)) return false;
+  return config.scopeIsRoot?.(tenantId) !== true;
 }
 
 /**
@@ -160,6 +177,8 @@ export function createImpersonationCeiling(config: ImpersonationCeilingConfig) {
     if (outsideBoundedTenant(impersonation, scope, config.isUnboundedScope)) return NOTHING;
     if (impersonation.kind === 'operator') return null;
     if (impersonation.previewRoleName !== null) {
+      // The root-only filter reads the tenant's parent edge: warm it first.
+      if (config.rootGrantOnly) await config.warmScope?.(impersonation.tenantId);
       return rolePermissions(config, impersonation.tenantId, impersonation.previewRoleName);
     }
     await config.warmScope?.(scope);

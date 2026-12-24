@@ -23,6 +23,8 @@ import {
   type CatalogueRow,
   type CatalogueTable,
 } from "./catalogue-store";
+import { followCategory } from "./category-removal-asks";
+import { isLostIn } from "./category-removal-store";
 import { askIfBehind } from "./category-sync";
 import { underCurrentCategoryNames, underHeldCategoryName } from "./category-sent-name";
 import { resolveLinkTargets } from "./menu-links";
@@ -173,7 +175,8 @@ async function withdrawLateLanding(ctx: EngineContext, table: CatalogueTable, ro
  * A withdraw that landed after the store switched the product back on (a
  * publish while withdrawing): the item is out on the marketplace now, so the
  * publish is owed again, whether or not its own run already went out. The row
- * takes a fresh ask and the publish is queued: the store's last tap wins.
+ * takes a fresh ask and the publish is queued: the store's last tap wins. The
+ * same for a publish that landed in a category taken off meanwhile (FUT-7685).
  */
 async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow): Promise<boolean> {
   const now = ctx.ports.clock.now();
@@ -247,6 +250,13 @@ async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: Ca
   });
 }
 
+/** What the call learnt about its category is acted on: a name that may be behind, a removal to wait for or to ask. */
+async function afterCategory(ctx: EngineContext, row: CatalogueRow, { unsure, underRemoval }: CategoryRunState): Promise<void> {
+  if (unsure) await askIfBehind(ctx, row, unsure);
+  const follow = unsure ?? underRemoval;
+  if (follow) await followCategory(ctx, row, follow);
+}
+
 /** The run this row gets: the adapter's call, or the code that stands in for it. */
 async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAction): Promise<Run> {
   const catalogue = ctx.registry.get(row.provider)?.catalogue;
@@ -264,7 +274,7 @@ async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAc
     const sentItem = run.sentItem && underHeldCategoryName(run.sentItem, categoryState.heldAs);
     return { ...run, sentItem, waited: categoryState.waited };
   } finally {
-    if (categoryState.unsure) await askIfBehind(ctx, row, categoryState.unsure);
+    await afterCategory(ctx, row, categoryState);
   }
 }
 
@@ -324,6 +334,11 @@ async function overtaken(ctx: EngineContext, table: CatalogueTable, row: Catalog
   return { kind: "skipped", reason: `${row.productId} was put back on sale while its withdraw was being confirmed` };
 }
 
+/** Publish again an item that landed in a category taken off meanwhile. After the stamp: a removal that ends from here on reads the row itself. */
+async function publishIfLost(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow, sentItem?: CatalogueSentItem): Promise<void> {
+  if (await isLostIn(ctx, row, sentItem?.categoryId)) await publishLateLanding(ctx, table, row);
+}
+
 /** Turn a call's answer into the row's stamp, a retry, a wait for the sweep, or a failure. */
 async function settle(
   ctx: EngineContext,
@@ -336,6 +351,7 @@ async function settle(
   const { result } = run;
   if (result.kind === "accepted" || result.kind === "published") {
     await stampSuccess(ctx, table, row, action, result, run);
+    await publishIfLost(ctx, table, row, run.sentItem);
     if (action === "publish") await mapPublishedSku(ctx, row, result, run.name);
     ctx.ports.publishChanged(row.clientId);
     return { kind: "done", action };

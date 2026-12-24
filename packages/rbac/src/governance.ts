@@ -32,6 +32,12 @@ export interface GovernanceCatalog {
   ownerRoles: readonly string[];
   /** Permission markers that flag a role as owner-level and thus ungrantable. */
   ownerPermissions?: readonly string[];
+  /**
+   * Permissions only a grant at a root confers (`rootGrantOnly`). A grant
+   * below the root never confers them, so a judge of such a grant leaves them
+   * out of the role being given (FUT-8612).
+   */
+  rootGrantOnlyPermissions?: readonly string[];
   /** Role names that may only be assigned at a leaf scope, never org/parent. */
   leafOnlyRoles: readonly string[];
   /** Mutually-exclusive permission pairs; one role may not hold both. */
