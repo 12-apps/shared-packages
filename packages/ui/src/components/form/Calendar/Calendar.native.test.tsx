@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { BackHandler, type View } from 'react-native';
+import { BackHandler, type View, type ViewStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { DAY_SIZE } from './Calendar.metrics';
@@ -190,6 +190,27 @@ describe('Calendar (native): the month', () => {
     expect(align()).toBe('stretch');
     rerender(<Single value={MARCH_14} fullWidth style={{ alignSelf: 'flex-start' }} />);
     expect(align()).toBe('flex-start');
+  });
+
+  it.each<ViewStyle>([
+    { width: 300 },
+    { maxWidth: 300 },
+    { aspectRatio: 1 },
+    { marginHorizontal: 'auto' },
+    { marginStart: 'auto' },
+    { left: 20 },
+    { position: 'absolute', top: 0 },
+  ])('leaves a `fullWidth` calendar where its host puts it when its style is %j', (style) => {
+    const { rerender } = render(<Single value={MARCH_14} fullWidth style={style} />);
+    const align = (): string => getComputedStyle(screen.getByTestId('calendar-container')).alignSelf;
+    expect(align()).not.toBe('stretch');
+    rerender(<Single value={MARCH_14} fullWidth style={[{ padding: 0 }, [style]]} />);
+    expect(align()).not.toBe('stretch');
+  });
+
+  it.each<ViewStyle>([{ width: 'auto' }, { minWidth: 400 }, { marginHorizontal: 16 }, { padding: 0 }])('fills the host still when its style is %j', (style) => {
+    render(<Single value={MARCH_14} fullWidth style={style} />);
+    expect(getComputedStyle(screen.getByTestId('calendar-container')).alignSelf).toBe('stretch');
   });
 
   it('takes focus on arrival only when asked', async () => {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { expect, fn, within } from 'storybook/test';
 
 import { Calendar } from './Calendar.native';
@@ -111,6 +111,34 @@ export const FullWidthKeepsHostDaysApart: Story = {
     await expect(calendar.left).toBeGreaterThanOrEqual(host.left);
     await expect(calendar.right).toBeLessThanOrEqual(host.right);
     await expect(new Set(days.map(({ top }) => top)).size).toBe(1);
+  },
+};
+
+const OWN_PLACES: ReadonlyArray<[string, ViewStyle]> = [
+  ['width', { width: 300 }],
+  ['max-width', { maxWidth: 300 }],
+  ['auto-margins', { marginHorizontal: 'auto' }],
+];
+
+/** A `fullWidth` calendar whose own style says how wide it is, or where it stands, stays in the middle of a host that centres it. */
+export const FullWidthKeepsItsOwnPlace: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <View testID="around" style={{ width: 700, alignItems: 'center' }}>
+      {OWN_PLACES.map(([name, style]) => (
+        <Calendar key={name} testID={name} fullWidth ariaLabel={name} value={new Date(2026, 8, 14)} onChange={fn()} style={style} />
+      ))}
+    </View>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const host = canvas.getByTestId('around').getBoundingClientRect();
+    for (const [name] of OWN_PLACES) {
+      const { left, width } = canvas.getByTestId(name).getBoundingClientRect();
+      await expect(width).toBeGreaterThanOrEqual(300);
+      await expect(width).toBeLessThan(400);
+      await expect(Math.abs(left + width / 2 - (host.left + host.width / 2))).toBeLessThan(1);
+    }
   },
 };
 

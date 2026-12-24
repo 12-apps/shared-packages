@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { resolveCalendarProps } from './Calendar.helpers';
 import { dayContextOf, useCalendar, useFollowDayFocus, useForwardedRoot } from './Calendar.hooks';
@@ -137,6 +137,16 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
   );
 }
 
+/** What gives a box a width of its own, or moves it sideways. */
+const OWN_PLACE = ['width', 'maxWidth', 'aspectRatio', 'left', 'right', 'start', 'end', 'inset', 'insetInline', 'insetInlineStart', 'insetInlineEnd'] as const;
+const SIDE_MARGINS = ['margin', 'marginHorizontal', 'marginLeft', 'marginRight', 'marginStart', 'marginEnd', 'marginInline', 'marginInlineStart', 'marginInlineEnd'] as const;
+
+/** Whether a host's style says where the calendar stands across a column: stretched, it would leave that place for the column's start, or lose its width. */
+function hasOwnPlace(style: StyleProp<ViewStyle>): boolean {
+  const own: ViewStyle = StyleSheet.flatten(style) ?? {};
+  return own.position === 'absolute' || OWN_PLACE.some((key) => own[key] != null && own[key] !== 'auto') || SIDE_MARGINS.some((key) => own[key] === 'auto');
+}
+
 /**
  * The native `Calendar`: the web's month grids, on React Native primitives. The
  * same dates, selection and pick grids, from the same modules. There is no
@@ -170,7 +180,7 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
           boxShadow: ELEVATION_SHADOWS[1],
         },
         // A host that hugs it would give a phone's month its own 280, and not the room there is.
-        props.fullWidth ? styles.fullWidth : null,
+        props.fullWidth && !hasOwnPlace(style) ? styles.fullWidth : null,
         style,
       ]}
       {...webKeyDown(onKeyDown)}
