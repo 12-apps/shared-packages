@@ -44,6 +44,17 @@ export interface GovernanceCatalog {
   sodPairs: readonly SodPair[];
 }
 
+/**
+ * The catalogue's seeded template named `name`, or undefined. The one test of
+ * "a named catalog role": `validateGrant` takes a role given by name through
+ * it, the curated-marker check reads its seed through it, and a chain grant
+ * counts a stored role as curated through it (FUT-9012), so a store and a
+ * network judge the same template the same way.
+ */
+export function catalogTemplate(catalog: Pick<GovernanceCatalog, 'roles'>, name: string): RoleDef | undefined {
+  return catalog.roles.find((r) => r.name === name);
+}
+
 /** Input to {@link validateGrant}. */
 export interface ValidateGrantInput {
   /** Permissions the GRANTER effectively holds (their own ceiling). */
@@ -168,7 +179,7 @@ function checkCuratedMarkers(
   perms: readonly string[],
   catalog: GovernanceCatalog,
 ): ValidateGrantResult {
-  const seed = catalog.roles.find((r) => r.name === role.name);
+  const seed = catalogTemplate(catalog, role.name);
   const seedResolved = seed
     ? rolePermissions(seed, catalog)
     : { wildcard: false, perms: [] as string[] };
@@ -353,7 +364,7 @@ export function validateGrant(
 
   const isNamedCatalogRole = typeof roleBeingGranted === 'string';
   const role: RoleDef | undefined = isNamedCatalogRole
-    ? catalog.roles.find((r) => r.name === roleBeingGranted)
+    ? catalogTemplate(catalog, roleBeingGranted)
     : roleBeingGranted;
 
   if (!role) {

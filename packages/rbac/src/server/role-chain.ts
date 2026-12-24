@@ -13,7 +13,7 @@
  * gone keeps the owner it had, so it grants nothing; it never falls back to a
  * template.
  */
-import { validateGrant, type GovernanceCatalog } from '../governance';
+import { catalogTemplate, validateGrant, type GovernanceCatalog } from '../governance';
 import { isRoleLevel, validatePlaceGrant } from '../role-levels';
 
 import {
@@ -242,7 +242,9 @@ export function judgePlacedGrant(grant: PlacedGrant, role: ChainRoleRow): { ok: 
     targetScope: place,
     level: role.level,
     catalog: grant.catalog,
-    curatedTemplate: grant.catalog.ownerRoles.includes(role.name),
+    // A seeded template is curated here as at a store (FUT-9012): its markers
+    // are judged against its seed, never as an inline custom role's.
+    curatedTemplate: catalogTemplate(grant.catalog, role.name) !== undefined,
   });
   return verdict.ok ? null : { ok: false, reason: verdict.reason };
 }

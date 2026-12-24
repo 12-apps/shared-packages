@@ -12,6 +12,7 @@ import {
   chainPlace,
   chainRootOf,
   grantChainRole,
+  judgePlacedGrant,
   reresolveChainGrants,
   resolveChainRole,
   resolveChainRoles,
@@ -225,6 +226,62 @@ describe('grantChainRole', () => {
       catalog: CATALOG,
     });
     expect(!verdict.ok && verdict.reason).toMatch(/^SCOPE_CEILING/);
+  });
+});
+
+describe('a seeded template is curated at a chain grant, as at a store (FUT-9012)', () => {
+  /** The demo of the host's catalogue: two seeded templates carrying the owner marker `payouts:manage`. */
+  const MARKED: GovernanceCatalog = {
+    ...CATALOG,
+    permissions: {
+      list: ['orders:read', 'orders:write', 'roles:manage', 'payouts:manage'],
+      has: (p: string): p is string => ['orders:read', 'orders:write', 'roles:manage', 'payouts:manage'].includes(p),
+      kind: () => 'class',
+    },
+    roles: [
+      { name: 'ADMIN', permissions: ['orders:read', 'orders:write', 'payouts:manage'] },
+      { name: 'FINANCIAL', permissions: ['orders:read', 'payouts:manage'] },
+    ],
+    ownerPermissions: ['payouts:manage'],
+  };
+  const OWNER_GRANTER = { permissions: ['*'], reaches: true, isOwner: true };
+
+  it.each([
+    ['ADMIN', '["orders:read","orders:write","payouts:manage"]'],
+    ['FINANCIAL', '["orders:read","payouts:manage"]'],
+  ])('gives %s at a store from an OWNER, its seed carrying an owner marker', (name, permissions) => {
+    const row = { id: `r-${name}`, clientId: 'S1', name, permissions, description: null, level: 'one_store' };
+    expect(judgePlacedGrant({ scope: 'S1', granter: OWNER_GRANTER, catalog: MARKED }, row)).toBeNull();
+  });
+
+  it.each([
+    ['ADMIN', '["orders:read","orders:write","payouts:manage"]'],
+    ['FINANCIAL', '["orders:read","payouts:manage"]'],
+  ])('gives %s at a group from an OWNER through the grant write', async (name, permissions) => {
+    const { deps, fake } = setup([role({ id: `r-${name}`, clientId: 'R', name, permissions })]);
+    const verdict = await grantChainRole(deps, { userId: 'u1', roleName: name, scope: 'org:G', granter: OWNER_GRANTER, catalog: MARKED });
+    expect(verdict).toEqual({ ok: true, roleClientId: 'R' });
+    expect(fake.assignments).toEqual([{ userId: 'u1', roleName: name, scope: 'org:G', roleClientId: 'R' }]);
+  });
+
+  it('still refuses a template whose row adds an owner marker its seed lacks', async () => {
+    const { deps, fake } = setup([
+      role({ id: 'r-fin', clientId: 'R', name: 'FINANCIAL', permissions: '["orders:read","payouts:manage"]' }),
+    ]);
+    const catalog: GovernanceCatalog = {
+      ...MARKED,
+      roles: [{ name: 'FINANCIAL', permissions: ['orders:read'] }],
+    };
+    const verdict = await grantChainRole(deps, { userId: 'u1', roleName: 'FINANCIAL', scope: 'org:G', granter: OWNER_GRANTER, catalog });
+    expect(!verdict.ok && verdict.reason).toMatch(/^OWNER_PROTECTED: template override cannot add owner-marker permission "payouts:manage"/);
+    expect(fake.assignments).toEqual([]);
+  });
+
+  it('still refuses a custom role carrying an owner marker, from an OWNER too', async () => {
+    const { deps, fake } = setup([role({ id: 'r-tes', clientId: 'R', name: 'Tesoureiro', permissions: '["orders:read","payouts:manage"]' })]);
+    const verdict = await grantChainRole(deps, { userId: 'u1', roleName: 'Tesoureiro', scope: 'org:G', granter: OWNER_GRANTER, catalog: MARKED });
+    expect(!verdict.ok && verdict.reason).toMatch(/^OWNER_PROTECTED: role includes owner-marker permission "payouts:manage"/);
+    expect(fake.assignments).toEqual([]);
   });
 });
 
