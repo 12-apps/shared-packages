@@ -149,6 +149,7 @@ describe('SearchPalette on the web: Enter as the results shrink', () => {
           submitAllLabel={(query) => `Tudo para "${query}"`}
           submitKeyLabel="Enter"
           noResultsLabel="Nada encontrado"
+          placeholder="Buscar páginas"
         />
         <EnterAtOnce on={list.length < items.length} />
       </>

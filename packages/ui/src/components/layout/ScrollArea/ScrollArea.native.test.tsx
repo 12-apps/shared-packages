@@ -650,7 +650,7 @@ describe('ScrollArea (native) back to the top', () => {
 
   describe('used from a keyboard', () => {
     /** The browser's verdict on a focus: jsdom matches no `:focus-visible`. */
-    const goBack = async (how: 'key' | 'mouse', props: Partial<ScrollAreaProps> = {}): Promise<ReturnType<typeof vi.spyOn>> => {
+    const goBack = async (how: 'key' | 'mouse', props: Changes = {}): Promise<ReturnType<typeof vi.spyOn>> => {
       motion(true);
       render(<Area {...withButton} {...props} />);
       await settle();
