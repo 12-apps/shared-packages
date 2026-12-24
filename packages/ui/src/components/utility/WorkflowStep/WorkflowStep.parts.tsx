@@ -248,6 +248,7 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
   }, [interactive, isDisabled, onClick, index, step]);
 
   const content = indicatorContent({ isError, isCompleted, showIcons, showNumbers, errorIcon, completedIcon }, step, index);
+  const shown = content === null ? null : 'icon' in content ? content.icon : content.number;
 
   return (
     <StepIndicator
@@ -270,7 +271,7 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
       aria-disabled={interactive && isDisabled ? true : undefined}
       data-testid={dataTestId}
     >
-      {content === null ? null : 'icon' in content ? content.icon : content.number}
+      {shown}
     </StepIndicator>
   );
 });
