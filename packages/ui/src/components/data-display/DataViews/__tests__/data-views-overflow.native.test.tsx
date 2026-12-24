@@ -50,8 +50,8 @@ const FIELDS: FilterFieldConfig<Row>[] = LABELS.map((label) => ({
 }));
 const ALL = toOverflowFields(FIELDS, []);
 
-function Bar({ frozen = false }: { frozen?: boolean }): React.JSX.Element {
-  const split = useFilterOverflow(ALL, {}, {}, frozen, false, false);
+function Bar({ frozen = false, hasExport = false }: { frozen?: boolean; hasExport?: boolean }): React.JSX.Element {
+  const split = useFilterOverflow(ALL, {}, {}, frozen, hasExport, false);
   // Says which layout width the hook was handed, so a test can wait for it.
   const [laid, setLaid] = useState(0);
   const onLayout = (event: LayoutChangeEvent): void => {
@@ -73,11 +73,11 @@ function inlineCount(): number {
 }
 
 /** Render the bar at a density and a system font scale, lay it out at `width`, and answer how many pills stayed inline. */
-async function inlineAt(width: number, density?: number, fontScale = 1): Promise<number> {
+async function inlineAt(width: number, density?: number, fontScale = 1, hasExport = false): Promise<number> {
   reader.fontScale = fontScale;
   render(
     <UiProvider theme={density === undefined ? undefined : { density }}>
-      <Bar />
+      <Bar hasExport={hasExport} />
     </UiProvider>,
   );
   layOut(screen.getByTestId("bar"), width);
@@ -121,6 +121,13 @@ describe("useFilterOverflow (native)", () => {
     const atLarge = await inlineAt(1000, undefined, 1.5);
     expect(atOne).toBeGreaterThan(0);
     expect(atLarge).toBeLessThan(atOne);
+  });
+
+  it("leaves room for Exportar when the bar has it, shedding sooner than a bar without it", async () => {
+    const without = await inlineAt(700);
+    const withExport = await inlineAt(700, undefined, 1, true);
+    expect(without).toBeGreaterThan(0);
+    expect(withExport).toBeLessThan(without);
   });
 
   it("sheds more pills at a roomier theme density", async () => {

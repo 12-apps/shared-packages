@@ -164,6 +164,23 @@ describe("MoreFilters (native)", () => {
     }
   });
 
+  it("keeps the panel at the web's 320 from sm up, however wide the window", async () => {
+    const setWindowWidth = (width: number): void => {
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+    };
+    setWindowWidth(1280);
+    try {
+      render(<Host />);
+      open();
+      await waitFor(() => expect(screen.getByTestId("pedidos-more-panel").style.width).toBe("320px"));
+    } finally {
+      setWindowWidth(0);
+    }
+  });
+
   it("keeps the footer only while something is applied, and clears everything from it", async () => {
     const onClearAll = vi.fn();
     const { unmount } = render(<Host onClearAll={onClearAll} />);
