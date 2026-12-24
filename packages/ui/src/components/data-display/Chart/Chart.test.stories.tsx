@@ -297,3 +297,44 @@ export const RadarNameTooLong: Story = {
     }
   },
 };
+
+/** A font of one glyph, a wide box for every letter of Basic Latin, drawn for this story. */
+const WIDE_FONT =
+  'AAEAAAAKAIAAAwAgT1MvMkT/RZ4AAAEoAAAAYGNtYXAAXwG+AAABkAAAAPJnbHlmsgqyCQAAAowAAAA0aGVhZDBE4Y4AAACsAAAANmhoZWEFrAJaAAAA5AAAACRobXR4Au4AMgAAAYgAAAAGbG9jYQAaAA0AAAKEAAAABm1heHAABAAGAAABCAAAACBuYW1lRz1wbgAAAsAAAABXcG9zdAADAAAAAAMYAAAAIAABAAAAAQAAtkv86F8PPPUAAwPoAAAAAOdSTysAAAAA51JPKwAyAAACWAJYAAAAAwACAAAAAAAAAAEAAAMg/zgAAAK8ADIAZAJYAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwK8AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAfgMgAAAAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAACvAAyADIAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQA3gAAAAQABAABAAAAfv//AAAAIP//AAAAAQAEAAAAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAANABoAAAABADIAAAJYAlgAAwAAMxEhETICJgJY/agAAAEAMgAAAlgCWAADAAAzESERMgImAlj9qAAAAAAEADYAAQAAAAAAAQAEAAAAAQAAAAAAAgAHAAQAAwABBAkAAQAIAAsAAwABBAkAAgAOABNXaWRlUmVndWxhcgBXAGkAZABlAFIAZQBnAHUAbABhAHIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+
+/** A web font that arrives after the radar is drawn makes the names wider with no render: they are measured again. */
+export const RadarNamesInLateFont: Story = {
+  // The web's only: `document.fonts` tells that a font has arrived.
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  args: RadarNamesInside.args,
+  play: async ({ canvasElement }) => {
+    const late = new FontFace('Late Wide', `url(data:font/ttf;base64,${WIDE_FONT})`);
+    const widest = () => Math.max(...[...canvasElement.querySelectorAll('.recharts-polar-angle-axis-tick-value')].map((name) => name.getBoundingClientRect().width));
+    canvasElement.style.fontFamily = "'Late Wide', sans-serif";
+    canvasElement.style.width = '320px';
+    try {
+      await waitFor(() => {
+        expect(canvasElement.querySelector('svg.recharts-surface')!.getBoundingClientRect().width).toBeLessThan(320);
+        expect(radarNames(canvasElement)).toEqual(SKILLS);
+      });
+      // At rest first: a render still to come from the new width would measure the names again by itself.
+      const seen: string[] = [];
+      await waitFor(
+        () => {
+          seen.push(canvasElement.innerHTML);
+          expect(seen.at(-1)).toBe(seen.at(-2));
+        },
+        { interval: 250, timeout: 5000 },
+      );
+      const before = widest();
+      document.fonts.add(late);
+      await waitFor(() => expect(widest()).toBeGreaterThan(before * 1.2));
+      await waitFor(() => expect(radarNames(canvasElement)).toEqual(SKILLS));
+    } finally {
+      document.fonts.delete(late);
+      canvasElement.style.fontFamily = '';
+      canvasElement.style.width = '';
+    }
+  },
+};
