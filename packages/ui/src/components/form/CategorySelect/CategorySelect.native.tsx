@@ -13,6 +13,7 @@ import type { CategorySelectProps } from './CategorySelect.types.native';
 import { CategoryTrigger, shownText } from './CategoryTrigger.native';
 import { useCategoryCommit, type CategoryActions } from './useCategoryCommit';
 import { useCategorySelect, type CategorySelectState } from './useCategorySelect';
+import { controlHandle } from '../../../platform/control-handle.native';
 import type { KeepsTouch } from '../../../platform/control-press';
 import { useFocusOnShow } from '../../../platform/focus-on-show.native';
 import { focusOn } from '../../../platform/focus.native';
@@ -136,15 +137,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
   const state = useCategorySelect({ options, selected: applied });
   const actions = useCategoryCommit({ props, state, single, allowParentSelection });
   const triggerRef = React.useRef<View>(null);
-  React.useImperativeHandle(
-    props.inputRef,
-    () => ({
-      focus: () => {
-        if (!disabled) focusOn(triggerRef.current);
-      },
-    }),
-    [disabled],
-  );
+  React.useImperativeHandle(props.inputRef, () => controlHandle(() => (disabled ? null : triggerRef.current)), [disabled]);
   const focus = useFocusOnShow(state.open, true);
   const errorId = React.useId();
   useTriggerFocusBack(state.open, triggerRef);

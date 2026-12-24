@@ -33,13 +33,21 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 /** The library's chevron fills half its box; the web draws its own across all of 12px. */
 const CHEVRON_GLYPH_PX = CHEVRON.iconSize * 1.5;
 
+interface HighlightedNameProps {
+  text: string;
+  query: string;
+  /** Written in the ink of a top row; the others and the headings use the quieter one. */
+  top: boolean;
+}
+
 /** A label with the search hit marked. */
-function HighlightedName({ text, query }: { text: string; query: string }): React.JSX.Element {
+function HighlightedName({ text, query, top }: HighlightedNameProps): React.JSX.Element {
+  const theme = useUiTheme();
   return (
     <>
       {highlightSegments(text, query).map((segment, index) =>
         segment.match ? (
-          <Text key={index} style={markStyle}>
+          <Text key={index} style={markStyle(theme, top)}>
             {segment.text}
           </Text>
         ) : (
@@ -135,7 +143,7 @@ export function CategoryTreeRow(props: CategoryTreeRowProps): React.JSX.Element 
         <View style={{ width: chevronSize(theme) }} />
         <RowControl checkState={checkState} single={single} />
         <Text numberOfLines={1} style={nameStyle(theme, depth === 0)}>
-          <HighlightedName text={option.name} query={query} />
+          <HighlightedName text={option.name} query={query} top={depth === 0} />
         </Text>
         {meta === null ? null : <Text style={metaStyle(theme, selectedCount > 0)}>{meta}</Text>}
       </Pressable>
@@ -164,7 +172,7 @@ export function CategorySectionHeading({ option, query }: Pick<CategoryTreeRowPr
     <View style={cellStyle(theme)}>
       <View style={sectionHeadStyle(theme)}>
         <Text style={sectionHeadTextStyle(theme)}>
-          <HighlightedName text={option.name} query={query} />
+          <HighlightedName text={option.name} query={query} top={false} />
         </Text>
       </View>
     </View>

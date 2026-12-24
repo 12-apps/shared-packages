@@ -13,14 +13,21 @@ import { useCursorScroll, type CursorScroll } from '../PickerSheet/PickerSheet.c
 
 type ListProps = Pick<
   FieldWithListProps,
-  'listId' | 'label' | 'rows' | 'activeIndex' | 'onHover' | 'message' | 'paperTestID' | 'listTestID'
+  'listId' | 'label' | 'rows' | 'activeIndex' | 'query' | 'onHover' | 'message' | 'paperTestID' | 'listTestID'
 > & { onTouchStart: () => void; onAccessibilityEscape: (() => void) | undefined };
+
+/**
+ * In a browser the arrows walk the rows from the field, so Tab leaves the field for the next one. The list
+ * itself too: a browser makes a scroller with nothing to focus in it a tab stop. A device keeps the rows in
+ * reach of a keyboard attached to it.
+ */
+const outOfTabOrder = (): { tabIndex: -1 | undefined } => ({ tabIndex: Platform.OS === 'web' ? -1 : undefined });
 
 interface RowProps {
   row: FieldListRow;
   active: boolean;
   onHover: () => void;
-  /** Set on the row under the cursor alone. */
+  /** Set on the row to keep in view alone. */
   pressRef: React.Ref<View> | undefined;
 }
 
@@ -32,6 +39,7 @@ function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
       ref={pressRef}
       id={row.id}
       role="option"
+      {...outOfTabOrder()}
       aria-selected={row.selected}
       aria-disabled={disabled}
       disabled={disabled}
@@ -77,6 +85,7 @@ function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): R
         ref={scroll.listRef}
         id={listId}
         {...webRole('listbox')}
+        {...outOfTabOrder()}
         aria-label={label}
         testID={props.listTestID}
         // The first tap picks: without this it only puts the keyboard away.
@@ -90,7 +99,7 @@ function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): R
               row={row}
               active={index === activeIndex}
               onHover={() => onHover?.(index)}
-              pressRef={index === activeIndex ? scroll.activeRowRef : undefined}
+              pressRef={index === Math.max(activeIndex, 0) ? scroll.activeRowRef : undefined}
             />
           ))}
           {message === undefined ? null : <Message {...message} />}
@@ -118,7 +127,7 @@ function useVisibleEnd(): number | null {
 export function FloatingList({ field, ...list }: ListProps & { field: React.RefObject<View | null> }): React.JSX.Element {
   const layer = React.useRef<View>(null);
   const [layoutWidth, setLayoutWidth] = React.useState<number | null>(null);
-  const scroll = useCursorScroll(list.activeIndex);
+  const scroll = useCursorScroll(list.activeIndex, list.query);
   const visibleEnd = useVisibleEnd();
   const boxes = useFollowedBoxes({ field, layer, content: scroll.contentRef });
   const place: FieldListPlace | null =
@@ -136,7 +145,7 @@ export function FloatingList({ field, ...list }: ListProps & { field: React.RefO
 
 /** With no host there is no "over the page": the list takes its own room under the field. */
 export function InlineList(list: ListProps): React.JSX.Element {
-  const scroll = useCursorScroll(list.activeIndex);
+  const scroll = useCursorScroll(list.activeIndex, list.query);
   return <Paper {...list} scroll={scroll} style={{ maxHeight: FIELD_LIST.maxHeight }} />;
 }
 

@@ -34,6 +34,8 @@ export interface FieldWithListProps {
   rows: ReadonlyArray<FieldListRow>;
   /** The row under the keyboard's cursor, -1 for none. */
   activeIndex: number;
+  /** The text the rows answer. When it changes, a list scrolled by hand goes back to the cursor, or to its first row. */
+  query: string;
   /** A pointer went over a row. */
   onHover?: ((index: number) => void) | undefined;
   message?: FieldListMessage | undefined;

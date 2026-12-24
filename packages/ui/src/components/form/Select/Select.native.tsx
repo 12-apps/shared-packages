@@ -27,6 +27,7 @@ import { splitNaming, triggerNaming } from './Select.naming.native';
 import type { SelectProps, SelectValue } from './Select.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import { controlHandle } from '../../../platform/control-handle.native';
 import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
 import type { HintRuled } from '../../../platform/own-hint';
@@ -132,15 +133,7 @@ function useSelectValue(
 /** What `inputRef` hands out: a `focus()` that lands on the trigger, or nowhere while disabled. */
 function useTriggerFocus(inputRef: SelectProps['inputRef'], disabled: boolean): React.RefObject<View | null> {
   const triggerRef = React.useRef<View | null>(null);
-  React.useImperativeHandle(
-    inputRef,
-    () => ({
-      focus: () => {
-        if (!disabled) focusOn(triggerRef.current);
-      },
-    }),
-    [disabled],
-  );
+  React.useImperativeHandle(inputRef, () => controlHandle(() => (disabled ? null : triggerRef.current)), [disabled]);
   return triggerRef;
 }
 

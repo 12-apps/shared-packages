@@ -280,10 +280,11 @@ describe('a width that takes away the part with the focus', () => {
   });
 
   it('hands nothing over for a part that went away earlier', () => {
-    const show = draw(WIDE, { activeItemId: 'contact', defaultQuery: 'zzz', emptySearchAction: { label: 'Limpar' } });
-    press('empty-action');
+    const show = draw(WIDE, { activeItemId: 'contact' });
+    press('item-payments');
+    show({ groups: groups().slice(0, 1) });
     expect(document.body).toHaveFocus();
-    show({}, NARROW);
+    show({ groups: groups().slice(0, 1) }, NARROW);
     expect(document.body).toHaveFocus();
   });
 
@@ -309,6 +310,146 @@ describe('a width that takes away the part with the focus', () => {
     give(field());
     show({}, NARROW);
     expect(field()).toHaveFocus();
+  });
+});
+
+describe('a panel hidden with the focus in it', () => {
+  const index = { ...drilldown, atIndex: true } as const;
+  /** Narrows the index, with the focus on a field of the panel. */
+  const narrow = (props: Partial<SettingsLayoutProps>): void => {
+    const show = draw(WIDE, { ...index, ...props });
+    give(screen.getByTestId('own'));
+    show({}, NARROW);
+  };
+
+  it.each([
+    ['the row of the open section', { activeItemId: 'contact' }, 'item-contact'],
+    ['the first row when no section is open', {}, 'item-profile'],
+    ['the first row that can be pressed', { groups: groups('profile') }, 'item-contact'],
+    ['the first row when the search hides the open one', { activeItemId: 'contact', defaultQuery: 'hours' }, 'item-hours'],
+  ])('hands it to %s', (_name, props, id) => {
+    narrow(props);
+    expect(at(id)).toHaveFocus();
+  });
+
+  it('hands it to the search field when no row is shown', () => {
+    narrow({ activeItemId: 'contact', defaultQuery: 'zzz' });
+    expect(field()).toHaveFocus();
+  });
+
+  it('moves none when there is no row and no field', () => {
+    narrow({ groups: [], searchable: false });
+    expect(screen.getByTestId('own')).toHaveFocus();
+  });
+
+  it('hands over the focus of the panel itself', () => {
+    const show = draw(NARROW, { ...index });
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'contact' });
+    show({ atIndex: false, activeItemId: 'contact' }, WIDE);
+    show({ activeItemId: 'contact' }, WIDE);
+    expect(at('panel')).toHaveFocus();
+    show({ activeItemId: 'contact' });
+    expect(at('item-contact')).toHaveFocus();
+  });
+
+  it('takes the first row as it is drawn, not as it was last focused', () => {
+    const show = draw(WIDE, { ...index });
+    give(at('item-profile'));
+    give(screen.getByTestId('own'));
+    show({}, NARROW);
+    expect(at('item-profile')).toHaveFocus();
+  });
+
+  it('moves none when nothing had the focus, or a control outside the shell has it', () => {
+    const show = draw(WIDE, { ...index, activeItemId: 'contact' });
+    show({}, NARROW);
+    expect(document.body).toHaveFocus();
+    show({}, WIDE);
+    give(screen.getByTestId('outside'));
+    show({}, NARROW);
+    expect(screen.getByTestId('outside')).toHaveFocus();
+  });
+
+  it('moves none on a device', () => {
+    ReactNative.Platform.OS = 'ios';
+    narrow({ activeItemId: 'contact' });
+    expect(at('item-contact')).not.toHaveFocus();
+  });
+});
+
+describe('the way back, when the row that opened the section is gone', () => {
+  const back = (props: Partial<SettingsLayoutProps>, then: Partial<SettingsLayoutProps> = {}): void => {
+    const show = draw(NARROW, { ...drilldown, atIndex: false, activeItemId: 'contact', ...props });
+    give(at('back'));
+    show({ atIndex: true, activeItemId: undefined, ...then });
+  };
+
+  it.each([
+    ['the row of the section the host opened meanwhile', { groups: groups('contact'), activeItemId: 'hours' }, 'item-hours'],
+    ['the first row', { groups: groups('contact') }, 'item-profile'],
+  ])('goes to %s', (_name, then, id) => {
+    back({}, then);
+    expect(at(id)).toHaveFocus();
+  });
+
+  it('goes to the first row the search leaves', () => {
+    back({ defaultQuery: 'pay' });
+    expect(at('item-payments')).toHaveFocus();
+  });
+
+  it('goes to the search field when the search leaves no row', () => {
+    back({ defaultQuery: 'zzz' });
+    expect(field()).toHaveFocus();
+  });
+});
+
+describe('the button that clears the search', () => {
+  const action = (onClear?: () => void) => ({ defaultQuery: 'zzz', emptySearchAction: { label: 'Limpar', onClear } });
+
+  it.each([
+    ['in the wide layout', WIDE, {}],
+    ['in the narrow list', NARROW, { ...drilldown, atIndex: true }],
+  ])('hands its focus to the field %s', (_name, width, props) => {
+    draw(width, { ...props, ...action() });
+    press('empty-action');
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue('');
+  });
+
+  it('hands it over in a browser that gives a pressed button no focus', () => {
+    draw(WIDE, action());
+    fireEvent.click(at('empty-action'));
+    expect(field()).toHaveFocus();
+  });
+
+  it('hands it over in the open switcher', () => {
+    draw(NARROW, action());
+    press('toggle');
+    press('empty-action');
+    expect(field()).toHaveFocus();
+  });
+
+  it('leaves the focus where the action of the host moved it', () => {
+    draw(WIDE, action(() => give(screen.getByTestId('own'))));
+    press('empty-action');
+    expect(screen.getByTestId('own')).toHaveFocus();
+  });
+
+  it('works with no field to go to', () => {
+    const onClear = vi.fn();
+    draw(WIDE, { ...action(onClear), groups: [], searchable: false });
+    press('empty-action');
+    expect(onClear).toHaveBeenCalledOnce();
+  });
+
+  it('moves none on a device', () => {
+    ReactNative.Platform.OS = 'ios';
+    const onClear = vi.fn();
+    draw(WIDE, action(onClear));
+    press('empty-action');
+    expect(onClear).toHaveBeenCalledOnce();
+    expect(field()).not.toHaveFocus();
   });
 });
 

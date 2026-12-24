@@ -5,6 +5,7 @@ import { TOUCH, type PressState, capsStyle, focusOutline, px, reachPast, type } 
 import { CHECK_MARK, CHEVRON, LIST, METRICS, ROW, SECTION_HEAD, SKELETON } from './CategorySelect.metrics';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { HIGHLIGHT_MARK } from '../../../tokens/ink.core';
+import { inkOver } from '../../../tokens/ink-over';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** What the native panel's list paints. */
@@ -117,8 +118,10 @@ export const radioStyle = (theme: UiTheme, on: boolean): ViewStyle => ({
   backgroundColor: theme.palette.background.paper,
 });
 
+const nameInk = (theme: UiTheme, top: boolean): string => (top ? theme.palette.text.primary : theme.palette.text.secondary);
+
 export const nameStyle = (theme: UiTheme, top: boolean): TextStyle => ({
-  ...type(theme, ROW.nameFontSize, top ? theme.palette.text.primary : theme.palette.text.secondary),
+  ...type(theme, ROW.nameFontSize, nameInk(theme, top)),
   flex: 1,
   minWidth: 0,
   fontWeight: top ? '600' : '400',
@@ -131,7 +134,11 @@ export const metaStyle = (theme: UiTheme, selected: boolean): TextStyle => ({
   fontWeight: selected ? '600' : '500',
 });
 
-export const markStyle: TextStyle = { backgroundColor: HIGHLIGHT_MARK };
+/** The mark is as light in both modes, so a dark theme's light ink gives way to a dark one on it. */
+export const markStyle = (theme: UiTheme, top: boolean): TextStyle => ({
+  backgroundColor: HIGHLIGHT_MARK,
+  color: inkOver([HIGHLIGHT_MARK], nameInk(theme, top)),
+});
 
 export const sectionHeadStyle = (theme: UiTheme): ViewStyle => ({
   paddingTop: px(theme, SECTION_HEAD.paddingTop),

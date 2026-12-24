@@ -14,7 +14,6 @@ import {
   DIALOG_TITLE,
   DIALOG_TITLED_BODY_PADDING_TOP_UNITS,
 } from './Dialog.metrics';
-import { DialogScroller } from './Dialog.scroller.native';
 import type {
   DialogActionsAlignment,
   DialogActionsProps,
@@ -24,6 +23,7 @@ import type {
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { CloseButton } from '../../../platform/close-button.native';
 import { HUGGED_BODY, PaperHugsContext } from '../../../platform/paper-hug.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { childTestId, slotTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -155,7 +155,7 @@ export function DialogContent({
     : padding;
 
   return (
-    <DialogScroller
+    <FieldScrollView
       testID={slotTestId(others, 'content', 'dialog')}
       style={[
         styles.content,
@@ -174,7 +174,7 @@ export function DialogContent({
       {...viewProps}
     >
       {renderTextChildren(children, dialogBodyTextStyle(theme))}
-    </DialogScroller>
+    </FieldScrollView>
   );
 }
 
