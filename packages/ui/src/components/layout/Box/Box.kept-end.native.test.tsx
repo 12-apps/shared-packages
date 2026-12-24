@@ -72,6 +72,20 @@ describe('Box scroll="end" (native)', () => {
     await grow(300);
   });
 
+  it.each<[string, Partial<React.ComponentProps<typeof Box>>]>([
+    ['columns', { columns: 2 }],
+    ['container', { container: 'k' }],
+    ['columns and an uncountable padding', { columns: 2, style: { paddingInline: 16 } }],
+    ['container and an uncountable padding', { container: 'k', style: { paddingInline: 16 } }],
+  ])('keeps the end of a measured box, at mount and as it grows: %s', async (_name, props) => {
+    render(<Box scroll="end" dataTestId="body" {...props} />);
+    const { viewport, scroll, contentIs, grow } = scroller();
+    contentIs(700);
+    layOut(viewport, 150);
+    await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ top: 700, left: 0, behavior: 'auto' }));
+    await grow(900);
+  });
+
   it('jumps to the end when the box itself is laid out, as with a keyboard opening', async () => {
     render(<Box scroll="end" dataTestId="body" />);
     const { viewport, scroll, contentIs } = scroller();
@@ -87,7 +101,15 @@ describe('Box scroll="end" (native)', () => {
     expect(plain).toBeDefined();
     expect(plain?.keyboardShouldPersistTaps).toBeUndefined();
     expect(plain?.onContentSizeChange).toBeUndefined();
-    expect(plain?.onLayout).toBeUndefined();
+  });
+
+  it('never moves a plain scroller as it is laid out', async () => {
+    render(<Box scroll dataTestId="body" />);
+    const { viewport, scroll, contentIs } = scroller();
+    contentIs(700);
+    layOut(viewport, 150);
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(scroll).not.toHaveBeenCalled();
   });
 
   it('fires one press for one tap on a button inside it', () => {

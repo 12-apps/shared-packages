@@ -804,6 +804,9 @@ the package's peers stay `@mui/material` + `@emotion/*` and NOTHING else. A
 host with a design system fills the slots once; a host without one mounts the
 flow bare and gets a plain, working checkout — that is what makes "used on
 another app" real, since another app will not share `@12-apps/ui` either.
+The one exception is the React Native build of `./tender-split`: it is made of
+`@12-apps/ui` and needs it installed. The web build does not, so ui is an
+optional peer.
 
 ```tsx
 <CheckoutFlow components={{ Button: MyButton, Input: MyInput }} ... />
@@ -1126,7 +1129,7 @@ job **Payments Portability**) now errors on:
 
 | rule | what fails |
 | --- | --- |
-| `payments/no-host-imports` | anything under `packages/payments/**` importing a sibling workspace package (`@12-apps/*`, `@repo/*`), the consumer harness, or a relative path that climbs out of the folder |
+| `payments/no-host-imports` | anything under `packages/payments/**` importing a sibling workspace package (`@12-apps/*`, `@repo/*`), the consumer harness, or a relative path that climbs out of the folder. One permission: the frontend's native files (`*.native.ts(x)`, `.storybook-native/`) may import `@12-apps/ui`, which the native build of `./tender-split` is made of; the web build may not |
 | `payments/no-provider-name-literal` | a provider's name in a string literal, template chunk, JSX attribute/text or object key ANYWHERE outside `packages/payments/**` — tests, stories, fixtures and migrations excepted |
 | `payments/frontend-types-only` | `packages/payments/frontend` importing a runtime value (rather than a `type`) from `@12-apps/payments-backend`, including default, namespace, side-effect, re-export and dynamic forms |
 

@@ -1141,6 +1141,10 @@
       "default": "./dist/navigation/Pagination.js"
     },
     "./navigation/SectionNav": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/SectionNav/index.native.d.ts",
+        "default": "./dist/native/navigation/SectionNav.js"
+      },
       "types": "./dist/types/components/navigation/SectionNav/index.d.ts",
       "default": "./dist/navigation/SectionNav.js"
     },
