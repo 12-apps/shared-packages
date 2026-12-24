@@ -28,7 +28,7 @@ import { claimFocus } from '../../../platform/focused-field.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
-import { PageModal } from '../../../provider/PageTheme.native';
+import { OnPageTheme, PageModal } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -119,7 +119,7 @@ function MapBody({ height, fullscreenRef, onToggleFullscreen, insets, ...field }
   const { view, controls, search } = parts;
   const drawn = useDrawnHeight(height);
   return (
-    <>
+    <OnPageTheme>
       <MapField {...field} />
       <View testID="map-chrome" {...drawn.box} style={[StyleSheet.absoluteFill, styles.chrome, insets]}>
         <MapChrome
@@ -149,7 +149,7 @@ function MapBody({ height, fullscreenRef, onToggleFullscreen, insets, ...field }
           }
         />
       </View>
-    </>
+    </OnPageTheme>
   );
 }
 

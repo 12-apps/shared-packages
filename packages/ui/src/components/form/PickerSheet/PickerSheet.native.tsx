@@ -8,8 +8,7 @@ import type { PickerSheetProps } from './PickerSheet.types';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
-import { PageModal } from '../../../provider/PageTheme.native';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { PageModal, usePageTheme } from '../../../provider/PageTheme.native';
 import { dialogBackdrop } from '../../feedback/Dialog/Dialog.look.native';
 import { METRICS as CATEGORY_SELECT_METRICS } from '../CategorySelect/CategorySelect.metrics';
 
@@ -22,7 +21,7 @@ import { METRICS as CATEGORY_SELECT_METRICS } from '../CategorySelect/CategorySe
  */
 export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
   const { open, onClose, title, foot, dataTestId = 'picker-sheet', animated = true } = props;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const sheet = useWindowDimensions().width < CATEGORY_SELECT_METRICS.sheetBreakpoint;
   const keyboard = useKeyboardOverlap();
   const state = usePickerSheetState(props);

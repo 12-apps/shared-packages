@@ -74,17 +74,25 @@ export function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
   return { ...muiTypeStyle(theme, 'body1', fontSize), letterSpacing: 0 };
 }
 
-/** The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. */
+/**
+ * The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. On a
+ * painted surface the panel is that surface, and the attention chip is on the page's theme (`SettingsSectionChips`).
+ */
 export function statusWordStyle(theme: UiTheme): TextStyle {
   const { palette } = theme;
-  const { paper } = palette.background;
+  const behind = surfaceAround(theme)?.grounds;
+  const panels = behind ?? [palette.background.paper];
   return {
     ...smallTextStyle(theme, STATUS_WORD.fontSize),
     fontWeight: `${STATUS_WORD.weight}`,
     flexShrink: 0,
     color: readableStatusInk(
       palette,
-      () => [paper, softWarning(theme), blend(paper, tintOf(palette.primary), SELECTED_ROW_OPACITY)],
+      () => [
+        ...panels,
+        ...(behind ? [] : [softWarning(theme)]),
+        ...panels.map((panel) => blend(panel, tintOf(palette.primary), SELECTED_ROW_OPACITY)),
+      ],
       theme.contrast.text,
     ),
   };

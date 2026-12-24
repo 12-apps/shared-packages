@@ -26,6 +26,7 @@ import type { CarouselArrowsProps, CarouselIndicatorsProps, CarouselThumbnailsPr
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -258,7 +259,7 @@ export function CarouselArrows(props: CarouselArrowsProps): React.JSX.Element | 
   const { copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size, variant, style } =
     withDefaults(props, ARROWS_DEFAULTS) as CarouselArrowsProps &
       Required<Pick<CarouselArrowsProps, keyof typeof ARROWS_DEFAULTS>>;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   // A phone or a tablet is the touch-only device this is about.
   if (hideOnTouch) return null;
 

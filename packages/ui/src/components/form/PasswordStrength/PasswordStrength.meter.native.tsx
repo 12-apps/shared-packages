@@ -16,6 +16,7 @@ import {
 } from './PasswordStrength.metrics';
 import { CSS_EASE } from '../../../platform/entrance.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -124,6 +125,7 @@ const DIAL_THICKNESS = ((DIAL.size - DIAL.centre) / 2 / DIAL.size) * CIRCULAR_VI
 
 function CircularMeter({ strength }: Pick<MeterProps, 'strength'>): React.JSX.Element {
   const theme = useUiTheme();
+  const page = usePageTheme();
   // The dial grows with the figure inside it.
   const { fontScale } = useWindowDimensions();
   const diameter = DIAL.size * fontScale;
@@ -170,7 +172,7 @@ function CircularMeter({ strength }: Pick<MeterProps, 'strength'>): React.JSX.El
       >
         <Text
           numberOfLines={1}
-          style={[muiTypeStyle(theme, 'h6'), { fontWeight: 'bold', color: theme.palette.text.primary }]}
+          style={[muiTypeStyle(theme, 'h6'), { fontWeight: 'bold', color: page.palette.text.primary }]}
         >
           {strength}%
         </Text>

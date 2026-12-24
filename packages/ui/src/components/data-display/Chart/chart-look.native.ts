@@ -71,6 +71,12 @@ export function surfaceStyle(theme: UiTheme, props: ChartProps): ViewStyle {
   };
 }
 
+/** What the plot is drawn on: the card's own paper, or what is behind it seen through the card's wash. */
+export function chartGround({ backgroundColor }: ViewStyle, { variant, gradient }: ChartProps): { paper: boolean; fill?: string | null } {
+  if (variant !== 'glass' && variant !== 'minimal' && !(variant === 'gradient' && gradient)) return { paper: true };
+  return { paper: false, fill: backgroundColor === 'transparent' ? null : String(backgroundColor) };
+}
+
 /** The tooltip's own card, over the chart's. */
 export const tooltipSurface = (theme: UiTheme): ViewStyle => ({
   backgroundColor: paper(theme, theme.palette.background.paper, DARK_RAISED_WASH),

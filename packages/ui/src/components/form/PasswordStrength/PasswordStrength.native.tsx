@@ -26,6 +26,8 @@ import { easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
+import { pageAround } from '../../../tokens/page-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -288,18 +290,20 @@ export function PasswordStrength({
         from={{ color: paper, opacity: CONTAINER.gradientFromAlpha }}
         to={{ color: paper, opacity: CONTAINER.gradientToAlpha }}
       />
-      <StrengthHeading
-        heading={copy.strengthHeading}
-        shown={showStrengthLabel}
-        word={word}
-        strength={strength}
-        animated={animated}
-      />
-      <StrengthMeter variant={variant} label={copy.strengthHeading} band={word} strength={strength} animated={animated} />
-      {showRequirements ? (
-        <Requirements copy={copy} value={value} requirements={requirements} animated={animated} />
-      ) : null}
-      {showSuggestions ? <Suggestions copy={copy} value={value} requirements={requirements} /> : null}
+      <OnPageTheme paper={false} fill={pageAround(theme) ? { fills: [alpha(paper, CONTAINER.gradientFromAlpha), alpha(paper, CONTAINER.gradientToAlpha)] } : undefined}>
+        <StrengthHeading
+          heading={copy.strengthHeading}
+          shown={showStrengthLabel}
+          word={word}
+          strength={strength}
+          animated={animated}
+        />
+        <StrengthMeter variant={variant} label={copy.strengthHeading} band={word} strength={strength} animated={animated} />
+        {showRequirements ? (
+          <Requirements copy={copy} value={value} requirements={requirements} animated={animated} />
+        ) : null}
+        {showSuggestions ? <Suggestions copy={copy} value={value} requirements={requirements} /> : null}
+      </OnPageTheme>
     </View>
   );
 }

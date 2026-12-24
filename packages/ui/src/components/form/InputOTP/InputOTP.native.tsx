@@ -29,7 +29,7 @@ import { paperEdge } from '../../../tokens/field-edge.core';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
@@ -159,7 +159,8 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
     'aria-label': ariaLabel,
   } = props;
 
-  const theme = useUiTheme();
+  // The boxes are paper: their edges and digits are the page's, whatever the row stands on.
+  const theme = usePageTheme();
   const accent = accentOf(theme, color);
   const [focusedIndex, setFocusedIndex] = React.useState<number | null>(null);
   const separators = separatorCount(length, groupSize);

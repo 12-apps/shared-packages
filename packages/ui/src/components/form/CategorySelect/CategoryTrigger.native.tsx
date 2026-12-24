@@ -21,6 +21,7 @@ import type { CategorySelectCopy } from '../../../copy';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -90,9 +91,12 @@ function triggerNaming(props: CategoryTriggerProps): object {
  */
 export function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element {
   const { placeholder, selectionLabel, count, open, disabled, fullWidth, size, onOpen, onClear, dataTestId, copy } = props;
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const page = usePageTheme();
   const { focused, handlers } = useFocusRing();
   const selected = selectionLabel !== undefined || count > 0;
+  // At rest the trigger is paper; a choice washes what is around instead.
+  const theme = selected ? around : page;
   const ink = triggerInk(theme, selected);
   const state: TriggerState = { selected, open, disabled, fullWidth, size, focused, pressed: false };
   const clears = selected && onClear !== undefined;

@@ -21,6 +21,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
 
@@ -55,20 +56,22 @@ function BackControl({ href, backLabel, testIdPrefix, square }: BackProps & { sq
 
 /** Where you are, and the way back beside it. */
 function SectionHeader({ title, description, ...back }: BackProps & { title: string; description?: string }): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   return (
     <View testID={`${back.testIdPrefix}-section-header`} style={sectionHeaderStyle(theme)}>
-      <BackControl {...back} square />
-      <View style={SHRINKS}>
-        <Text role="heading" {...webAria({ 'aria-level': 2 })} numberOfLines={2} style={sectionTitleStyle(theme)}>
-          {title}
-        </Text>
-        {description ? (
-          <Text numberOfLines={2} style={sectionDescriptionStyle(theme)}>
-            {description}
+      <OnPageTheme>
+        <BackControl {...back} square />
+        <View style={SHRINKS}>
+          <Text role="heading" {...webAria({ 'aria-level': 2 })} numberOfLines={2} style={sectionTitleStyle(theme)}>
+            {title}
           </Text>
-        ) : null}
-      </View>
+          {description ? (
+            <Text numberOfLines={2} style={sectionDescriptionStyle(theme)}>
+              {description}
+            </Text>
+          ) : null}
+        </View>
+      </OnPageTheme>
     </View>
   );
 }
