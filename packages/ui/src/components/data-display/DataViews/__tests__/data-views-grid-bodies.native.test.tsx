@@ -303,6 +303,8 @@ describe("SelectAllStrip (native)", () => {
     expect(screen.getByTestId("t-select-all-box")).toHaveAttribute("aria-label", copy.selection.selectAllOnPage);
     expect(screen.getByTestId("t-select-all-toggle")).toHaveTextContent(copy.selection.selectAll);
     expect(screen.getByTestId("t-select-all-count")).toHaveTextContent(copy.selection.onThisPage(2));
+    // At 320 the count wraps below instead of running past the screen's edge.
+    expect(getComputedStyle(screen.getByTestId("t-select-all-strip")).flexWrap).toBe("wrap");
     fireEvent.click(screen.getByTestId("t-select-all-toggle"));
     expect([...(onChange.mock.calls[0]?.[0] as Set<string>)].sort()).toEqual(["1", "2", "9"]);
   });
