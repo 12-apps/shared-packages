@@ -42,6 +42,8 @@ export const FieldListInside: Story = {
     await userEvent.type(await page.findByRole('combobox', { name: 'Setor' }), 'b');
     const options = await page.findAllByRole('option');
     await expect(options.map((each) => each.textContent)).toEqual(['Balcão', 'Bar']);
+    // Drawn by the Modal's own host, out of the panel: not in place inside it, nor in a host cut to it.
+    await expect(page.getByTestId('modal')).not.toContainElement(page.getByRole('listbox'));
     // The list is placed, and shown, once its field and its host are measured.
     await waitFor(async () => {
       for (const option of options) await expect(option).toBeVisible();
