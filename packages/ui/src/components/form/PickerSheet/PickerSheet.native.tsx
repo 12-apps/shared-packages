@@ -9,9 +9,16 @@ import { claimFocus } from '../../../platform/focused-field.native';
 import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { usePageLock } from '../../../platform/page-lock.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { dialogBackdrop } from '../../feedback/Dialog/Dialog.look.native';
 import { METRICS as CATEGORY_SELECT_METRICS } from '../CategorySelect/CategorySelect.metrics';
+
+/** In a browser the page stands still from mount to unmount, so it is mounted while `open`, not while the sheet fades. */
+function PageLock(): null {
+  usePageLock();
+  return null;
+}
 
 /**
  * THE NATIVE `PickerSheet`: a bottom sheet while the window is narrower than
@@ -43,6 +50,7 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
       aria-label={title}
     >
       <View style={look.overlay} onLayout={keyboard.onLayout} onFocus={claimFocus}>
+        {open ? <PageLock /> : null}
         <Pressable
           aria-hidden
           tabIndex={-1}

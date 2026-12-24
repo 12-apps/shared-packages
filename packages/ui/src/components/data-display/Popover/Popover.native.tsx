@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type ViewStyle } from 'react-native';
 
 import type { PopoverCorner } from './Popover.base';
 import { popoverPaper, spillsOver } from './Popover.look.native';
@@ -8,9 +8,10 @@ import type { PopoverProps } from './Popover.types.native';
 import { Backdrop, KEEPS_ITS_CLICK } from '../../../platform/backdrop.native';
 import { isInView, partInView } from '../../../platform/box-in-view.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { nodeOf, useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -52,7 +53,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
       {nonModal || spillsOver(variant, paperStyle) ? (
         content
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled">{content}</ScrollView>
+        <FieldScrollView>{content}</FieldScrollView>
       )}
     </View>
   );
@@ -150,9 +151,9 @@ function Notice({ hosted = false, ...props }: PartProps & { hosted?: boolean }):
       style={[styles.probe, { zIndex: levelOf(hosted, theme.zIndex.tooltip), opacity: open && origin !== null && anchorSeen ? 1 : 0 }]}
     >
       <View style={[styles.window, windowBox(window, origin)]}>
-        <NoRefreshScope>
+        <OverlayScope>
           <Paper {...props} panel={panel} />
-        </NoRefreshScope>
+        </OverlayScope>
       </View>
       {hosted && open ? <AnchorWatch anchorEl={props.anchorEl} layer={probe} onMove={placeAgain} onSeen={setAnchorSeen} /> : null}
     </View>

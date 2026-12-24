@@ -1,3 +1,4 @@
+import { ThemeProvider, createTheme } from "@mui/material/styles/index.js";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -160,6 +161,51 @@ describe("AppHeaderBrand", () => {
     expect(violet).toMatch(/^#[0-9a-f]{6}$/u);
     expect(violet).not.toBe("#6366F1");
     expect(violet).not.toBe(orange);
+  });
+
+  it.each([
+    ["hsl(220 60% 50%)", "#3366cc"],
+    ["hsla(220 60% 50% / 0.4)", "#3366cc66"],
+    ["hsl(-140deg 60% 50%)", "#3366cc"],
+    ["hsl(0.6111turn, 60%, 50%)", "#3366cc"],
+    ["hsl(60 60% 50%)", "#cccc33"],
+  ])("writes the initials on %s in the ink of %s", (spelled, hex) => {
+    render(<AppHeaderBrand name="Future Drink" seedColor={spelled} />);
+    render(<AppHeaderBrand name="Future Drink" seedColor={hex} dataTestId="hex" />);
+    const ink = (id: string): string => window.getComputedStyle(screen.getByTestId(id)).color;
+    expect(ink("app-header-brand")).toBe(ink("hex"));
+  });
+
+  const DARK_INK = "rgba(0, 0, 0, 0.87)";
+  const WHITE_INK = "rgb(255, 255, 255)";
+
+  it.each([
+    // The seed's own ink reads in the middle of the painted gradient: it stays.
+    ["light", "#ff8800cc", DARK_INK],
+    ["light", "#ffeb3b99", DARK_INK],
+    ["light", "#ffffff66", DARK_INK],
+    ["light", "#00000066", WHITE_INK],
+    ["light", "#0055ff66", WHITE_INK],
+    ["dark", "#ff8800cc", DARK_INK],
+    ["dark", "#ffeb3b99", DARK_INK],
+    ["dark", "#ffffff66", DARK_INK],
+    ["dark", "#ff666666", DARK_INK],
+    ["dark", "#00000066", WHITE_INK],
+    ["dark", "#0055ff66", WHITE_INK],
+    // It does not: 1.25 to 1 for white on the first five, spelled five ways.
+    ["light", "#cc660033", DARK_INK],
+    ["light", "rgba(204, 102, 0, 0.2)", DARK_INK],
+    ["light", "rgba(204, 102, 0, 20%)", DARK_INK],
+    ["light", "hsl(30 100% 40% / 20%)", DARK_INK],
+    ["light", "hsla(30, 100%, 40%, 0.2)", DARK_INK],
+    ["dark", "#00cccc33", WHITE_INK],
+  ] as const)("writes the initials for the middle of what a seed with an alpha paints, in %s, on %s", (mode, seedColor, ink) => {
+    render(
+      <ThemeProvider theme={createTheme({ palette: { mode } })}>
+        <AppHeaderBrand name="Future Drink" seedColor={seedColor} />
+      </ThemeProvider>,
+    );
+    expect(window.getComputedStyle(screen.getByTestId("app-header-brand")).color).toBe(ink);
   });
 
   it("leaves a hueless seed grey instead of inventing a colour for it", () => {

@@ -94,7 +94,8 @@ export const groupItems = (
 ): Record<string, CommandItem[]> => {
   if (!showCategories) return { '': items };
 
-  const groups: Record<string, CommandItem[]> = {};
+  // No prototype: a plain object already has a `constructor` and a `toString`, which are no groups.
+  const groups = Object.create(null) as Record<string, CommandItem[]>;
   items.forEach(item => {
     const category = item.category || '';
     if (!groups[category]) groups[category] = [];

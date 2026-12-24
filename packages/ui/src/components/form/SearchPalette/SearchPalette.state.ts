@@ -73,17 +73,18 @@ export function usePaletteState<T>(props: SearchPaletteBaseProps<T>): PaletteSta
   const footerIndex = showFooter ? visible.length : -1;
 
   const [activeIndex, setActiveIndex] = React.useState(0);
-  // Keep the active row in range as results change (typing, filtering).
-  React.useEffect(() => {
-    setActiveIndex((i) => (rowCount === 0 ? 0 : Math.min(i, rowCount - 1)));
-  }, [rowCount]);
+  const lastIndex = Math.max(rowCount - 1, 0);
+  // Keep the active row in range as results change (typing, filtering). In the
+  // render and not in an effect: an Enter that comes before the effect would
+  // find no row.
+  if (activeIndex > lastIndex) setActiveIndex(lastIndex);
 
   const top = visible[0];
   const ghost =
     showGhostText && hasQuery && top ? ghostRemainder(props.getPrimary(top), props.value) : '';
 
   const move = (delta: number): void =>
-    setActiveIndex((i) => Math.min(Math.max(i + delta, 0), Math.max(rowCount - 1, 0)));
+    setActiveIndex((i) => Math.min(Math.max(i + delta, 0), lastIndex));
 
   const commit = (): void => {
     if (!hasQuery) return;

@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text as RNText,
   View,
@@ -17,7 +16,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -44,6 +43,7 @@ import {
 import { useCloseHandlers, useModalRole, usePanelPlace, useSkeleton } from './StackedModal.stack';
 import type { StackedModalProps } from './StackedModal.types';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 
 export {
   ModalStackProvider,
@@ -271,9 +271,9 @@ function PanelPaper({ props, panel, layout }: { props: ResolvedProps; panel: Pan
           dataTestId={dataTestId}
         />
       )}
-      <ScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body}>
+      <FieldScrollView nativeID={descId} testID={testId(dataTestId, 'content')} style={styles.body}>
         {panel.showSkeleton ? <ContentSkeleton /> : renderTextChildren(content, muiTypeStyle(theme, 'body1'))}
-      </ScrollView>
+      </FieldScrollView>
       {bottomBar ? (
         <View testID={testId(dataTestId, 'footer')} style={barStyle(theme)}>
           {renderTextChildren(bottomBar, muiTypeStyle(theme, 'body1'))}
@@ -307,7 +307,7 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
       aria-describedby={layout.descId}
       aria-hidden={hidden || undefined}
     >
-      <NoRefreshScope>
+      <OverlayScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View
             pointerEvents={hidden ? 'none' : 'auto'}
@@ -325,7 +325,7 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
             </View>
           </View>
         </PortalRoot>
-      </NoRefreshScope>
+      </OverlayScope>
     </Modal>
   );
 }

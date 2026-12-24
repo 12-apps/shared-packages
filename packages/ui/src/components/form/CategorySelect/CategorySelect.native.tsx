@@ -9,10 +9,11 @@ import { CategoryPanelList } from './CategoryPanelList.native';
 import { CategoryPanelSurface } from './CategoryPanelSurface.native';
 import { METRICS } from './CategorySelect.metrics';
 import { appliedIds, draftChanged, resolveConfig, singleLabel } from './CategorySelect.model';
-import type { CategorySelectProps } from './CategorySelect.types';
+import type { CategorySelectProps } from './CategorySelect.types.native';
 import { CategoryTrigger, shownText } from './CategoryTrigger.native';
 import { useCategoryCommit, type CategoryActions } from './useCategoryCommit';
 import { useCategorySelect, type CategorySelectState } from './useCategorySelect';
+import { controlHandle } from '../../../platform/control-handle.native';
 import type { KeepsTouch } from '../../../platform/control-press';
 import { useFocusOnShow } from '../../../platform/focus-on-show.native';
 import { focusOn } from '../../../platform/focus.native';
@@ -20,6 +21,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 import { FormControl, FormLabel, FormMessage } from '../Form/Form.native';
+import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 interface PanelProps {
   props: CategorySelectProps;
@@ -135,6 +137,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
   const state = useCategorySelect({ options, selected: applied });
   const actions = useCategoryCommit({ props, state, single, allowParentSelection });
   const triggerRef = React.useRef<View>(null);
+  React.useImperativeHandle(props.inputRef, () => controlHandle(() => (disabled ? null : triggerRef.current)), [disabled]);
   const focus = useFocusOnShow(state.open, true);
   const errorId = React.useId();
   useTriggerFocusBack(state.open, triggerRef);
@@ -161,6 +164,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
         onOpen={state.openPanel}
         onClear={clearable && applied.length > 0 ? clear : undefined}
         triggerRef={triggerRef}
+        hold={tooltipHold(props)}
         dataTestId={dataTestId}
         copy={copy}
       />
@@ -194,6 +198,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
   );
 }
 
+(CategorySelect as TooltipHoldRuled).takesTooltipHold = true;
 (CategorySelect as InlineLevel).inlineLevel = false;
 (CategorySelect as KeepsTouch).keepsItsTouch = true;
 (CategorySelect as NoPressRuled<CategorySelectProps>).readsWhenOffAs = (props) =>

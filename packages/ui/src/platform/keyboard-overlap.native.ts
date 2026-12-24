@@ -54,25 +54,40 @@ export interface KeyboardOverlap {
  * re-sends `keyboardDidShow` when the keyboard changes height while it stays up
  * (an emoji panel, a suggestion strip), so this follows those too.
  *
- * `alreadyUp` also reads the keyboard that is up when the caller mounts, which
- * sends no event: for what opens while its reader types.
+ * A keyboard that is up when the caller mounts sends no event, so it is read from
+ * `Keyboard.metrics()`. React Native fills that on `keyboardDidShow` and clears it
+ * on `keyboardDidHide`, on both platforms. On iOS a caller that mounts between
+ * `keyboardWillHide` and `keyboardDidHide` therefore reads a keyboard that is
+ * leaving, and has missed the one event that says so: until it hears an event of
+ * its own, `keyboardDidHide` clears it. After that the will events alone decide,
+ * so a late `keyboardDidHide` never drops a keyboard already announced again.
  */
-export function useKeyboardTop({ alreadyUp = false }: { alreadyUp?: boolean } = {}): number | null {
-  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(() =>
+export function useKeyboardTop(): number | null {
+  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(
     // react-native-web's `Keyboard` has no `metrics`.
-    alreadyUp ? ((Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY ?? null) : null,
+    () => (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY ?? null,
   );
 
   React.useEffect(() => {
+    let heard = false;
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {
+      heard = true;
       setKeyboardTop(event.endCoordinates.screenY);
     });
     const hidden = Keyboard.addListener(KEYBOARD_EVENTS.hide, () => {
+      heard = true;
       setKeyboardTop(null);
     });
+    const gone =
+      KEYBOARD_EVENTS.hide === 'keyboardDidHide'
+        ? null
+        : Keyboard.addListener('keyboardDidHide', () => {
+            if (!heard) setKeyboardTop(null);
+          });
     return () => {
       shown.remove();
       hidden.remove();
+      gone?.remove();
     };
   }, []);
 

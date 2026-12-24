@@ -1,20 +1,25 @@
 import { placeByAnchor, type AnchorRect, type BoxSize, type Hold } from './anchor-placement';
 
 /**
- * WHERE A PANEL SITS ON ONE SIDE OF ITS ANCHOR, CENTRED ON IT.
+ * WHERE A PANEL SITS ON ONE SIDE OF ITS ANCHOR, CENTRED ON IT OR IN LINE WITH AN END OF IT.
  *
  * `anchor-placement.ts` lines a panel up with a corner; a card or a bubble with
- * an arrow stands in the middle of a side instead. The arithmetic is the same
- * one: the gap is an anchor made longer at both ends, and the centring is an
- * anchor of no length at the panel's own start.
+ * an arrow stands in the middle of a side instead, unless it asks for an end.
+ * The arithmetic is the same one: the gap is an anchor made longer at both ends,
+ * and the centring is an anchor of no length at the panel's own start.
  */
 export type Side = 'top' | 'bottom' | 'left' | 'right';
+
+/** Along the side: centred on the anchor, or with the two starts (left, top) or the two ends in line. */
+export type Align = 'start' | 'center' | 'end';
 
 export interface SidePlacement {
   anchor: AnchorRect;
   panel: BoxSize;
   window: BoxSize;
   side: Side;
+  /** `center` when left out. */
+  align?: Align | undefined;
   /** Between the anchor and the panel. */
   gap: number;
   /** The least distance the panel keeps from every edge of the window. */
@@ -58,27 +63,54 @@ function sideWithRoom(input: SidePlacement): Side {
   return tried.find((side) => spare(side) >= 0) ?? (spare('top') > spare('bottom') ? 'top' : 'bottom');
 }
 
+/** Where the held edge of the panel stands along the side. */
+function heldAt(align: Align, start: number, length: number, size: number): number {
+  if (align === 'start') return start;
+  return align === 'end' ? start + length : start + length / 2 - size / 2;
+}
+
+/** The anchor and the panel along the side: up and down beside the anchor, left and right over or under it. */
+function alongSide(row: boolean, { anchor, panel }: SidePlacement): { start: number; length: number; size: number } {
+  return row
+    ? { start: anchor.y, length: anchor.height, size: panel.height }
+    : { start: anchor.x, length: anchor.width, size: panel.width };
+}
+
+/** The anchor `placeByAnchor` is given: longer by the gap at both ends, and of no length along the side. */
+function heldAnchor(row: boolean, { anchor, gap }: SidePlacement, held: number): AnchorRect {
+  return row
+    ? { x: anchor.x - gap, width: anchor.width + 2 * gap, y: held, height: 0 }
+    : { x: held, width: 0, y: anchor.y - gap, height: anchor.height + 2 * gap };
+}
+
+/** The panel's corner that is held: the one by the anchor, at the end of the side for `end`. */
+function heldCorner(side: Side, byEnd: boolean): Parameters<typeof placeByAnchor>[0]['transformOrigin'] {
+  const row = isRow(side);
+  return {
+    vertical: side === 'top' || (row && byEnd) ? 'bottom' : 'top',
+    horizontal: side === 'left' || (!row && byEnd) ? 'right' : 'left',
+  };
+}
+
 export function placeOnSide(input: SidePlacement): SidePlace {
-  const { anchor, panel, window, gap, edgeGap } = input;
+  const { panel, window, align = 'center', edgeGap } = input;
   const side = sideWithRoom(input);
   const row = isRow(side);
-  const middle = row ? anchor.y + anchor.height / 2 : anchor.x + anchor.width / 2;
-  const start = middle - (row ? panel.height : panel.width) / 2;
+  const { start, length, size } = alongSide(row, input);
   const { x, y } = placeByAnchor({
-    anchor: row
-      ? { x: anchor.x - gap, width: anchor.width + 2 * gap, y: start, height: 0 }
-      : { x: start, width: 0, y: anchor.y - gap, height: anchor.height + 2 * gap },
+    anchor: heldAnchor(row, input, heldAt(align, start, length, size)),
     panel,
     window,
     anchorOrigin: { vertical: side === 'bottom' ? 'bottom' : 'top', horizontal: side === 'right' ? 'right' : 'left' },
-    transformOrigin: { vertical: side === 'top' ? 'bottom' : 'top', horizontal: side === 'left' ? 'right' : 'left' },
+    transformOrigin: heldCorner(side, align === 'end'),
     edgeGap,
   });
+  const along = row ? y : x;
   return {
     side,
     x,
     y,
-    pointsAt: middle - (row ? y.at : x.at),
+    pointsAt: start + length / 2 - (along.at - (along.byEnd ? size : 0)),
     clear: spareOn(side, input) >= 0,
   };
 }

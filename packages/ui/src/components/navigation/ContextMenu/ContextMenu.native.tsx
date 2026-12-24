@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type Focu
 
 import { contextMenuLook, contextMenuPaper, contextRowInk } from './ContextMenu.look.native';
 import { CONTEXT_MENU_MIN_WIDTH, POINT_OFFSET } from './ContextMenu.metrics';
-import { claimForMenu, ContextTrigger, useRest } from './ContextMenu.trigger.native';
+import { claimForMenu, ContextTrigger, NO_TAB_STOP, useRest } from './ContextMenu.trigger.native';
 import type { ContextMenuItem, ContextMenuOpenEvent, ContextMenuProps } from './ContextMenu.types.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
@@ -92,6 +92,8 @@ const Paper = React.forwardRef<View, PaperProps>(({ items, variant = 'default', 
       testID={testID}
       onLayout={panel.onLayout}
       onFocus={onFocus}
+      // VoiceOver has no Back, and the backdrop is hidden from it.
+      onAccessibilityEscape={onClose}
       {...closeByEscape}
       style={[
         contextMenuPaper(theme, variant),
@@ -193,7 +195,7 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
         <View style={StyleSheet.absoluteFill} onTouchStart={claimForMenu} {...{ onContextMenu: claimForMenu }}>
           <Pressable
             aria-hidden
-            tabIndex={-1}
+            {...NO_TAB_STOP}
             testID={`${testID}-backdrop`}
             onPress={close}
             style={StyleSheet.absoluteFill}

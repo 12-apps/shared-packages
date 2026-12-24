@@ -44,6 +44,7 @@ interface FieldProps<T>
   listed: boolean;
   placeholder: string;
   showGhost: boolean;
+  accessibilityHint: string | undefined;
 }
 
 function LoadingMark(): React.JSX.Element {
@@ -95,6 +96,7 @@ export function AutocompleteField<T>({ rules, listed, placeholder, showGhost, ..
         startAdornment={props.startAdornment}
         endAdornment={props.isLoading === true ? <LoadingMark /> : undefined}
         role="combobox"
+        accessibilityHint={props.accessibilityHint}
         aria-label={props.inputAriaLabel}
         aria-expanded={listed}
         {...webAria({

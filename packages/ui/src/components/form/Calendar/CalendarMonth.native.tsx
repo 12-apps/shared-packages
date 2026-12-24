@@ -26,7 +26,7 @@ const ARROWS = {
 
 export interface MonthArrowProps {
   to: keyof typeof ARROWS;
-  labels?: MonthArrowLabels;
+  labels: MonthArrowLabels;
   disabled: boolean;
   onPress: () => void;
 }
@@ -38,7 +38,7 @@ export function MonthArrow({ to, labels, disabled, onPress }: MonthArrowProps): 
   return (
     <Pressable
       role="button"
-      aria-label={labels?.[arrow.label]}
+      aria-label={labels[arrow.label]}
       testID={arrow.testId}
       disabled={disabled}
       onPress={onPress}
@@ -128,7 +128,7 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
         testID="calendar-grid"
       >
         {matrix.weeks.map((week) => (
-          <View key={week[0]?.key} role="row" style={styles.week}>
+          <View key={week[0]?.key} role="row" style={[styles.week, dayContext.renderDay ? styles.hostWeek : null]}>
             {week.map((day, column) => (
               <CalendarDayCell key={day.key} day={day} column={column} context={dayContext} />
             ))}
@@ -148,17 +148,20 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
 export function MonthFrame({
   index,
   fill,
+  isAlone,
   keys,
   children,
 }: {
   index: number;
   fill: boolean;
+  /** No other month is drawn beside it. */
+  isAlone: boolean;
   /** Key handlers for everything inside, as `webKeyDown` and its siblings give them. */
   keys?: object;
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling]} {...keys}>
+    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling, isAlone && !fill ? styles.monthAlone : null]} {...keys}>
       {fill ? null : (
         <View aria-hidden style={styles.sizer}>
           {Array.from({ length: WEEK_COLUMNS }, (_, column) => (
@@ -176,7 +179,7 @@ export interface CalendarMonthProps extends MonthDaysProps {
   monthsToShow: number;
   renderHeader?: CalendarProps['renderHeader'];
   /** The arrows' accessible names. */
-  labels?: MonthArrowLabels;
+  labels: MonthArrowLabels;
   navigationDisabled: boolean;
   onPreviousMonth: () => void;
   onNextMonth: () => void;
@@ -202,7 +205,7 @@ export function CalendarMonth({
   const isLast = monthIndex === monthsToShow - 1;
 
   return (
-    <MonthFrame index={monthIndex} fill={dayContext.fullWidth}>
+    <MonthFrame index={monthIndex} fill={dayContext.fullWidth} isAlone={monthsToShow === 1}>
       <View testID="calendar-header" style={[styles.header, { marginBottom: theme.spacing(1) }]}>
         {isFirst ? (
           <MonthArrow to="previous" labels={labels} disabled={navigationDisabled} onPress={onPreviousMonth} />
@@ -230,6 +233,8 @@ const HOST_TITLE_ROOM = { ring: 4, glow: 20 } as const;
 
 const styles = StyleSheet.create({
   month: { flexGrow: 1, flexShrink: 1, flexBasis: MONTH_SIZE.basis, minWidth: 0 },
+  // Alone, a phone's layout engine gives a hugged month its basis and no more. Two of this would stack where two fit.
+  monthAlone: { flexBasis: MONTH_WIDTH },
   monthCeiling: { maxWidth: MONTH_WIDTH },
   sizer: { flexDirection: 'row', flexWrap: 'wrap', height: 0 },
   sizerColumn: { width: TOUCH_TARGET },
@@ -260,5 +265,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   week: { flexDirection: 'row' },
+  // In a browser, a host's days widen a month that hugs them, but never past the room there is, as the sizer's pieces
+  // do. They ask for no room of the line itself, so it never breaks.
+  hostWeek: { flexWrap: 'wrap' },
   weekday: { ...COLUMN, minHeight: WEEKDAY_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
 });

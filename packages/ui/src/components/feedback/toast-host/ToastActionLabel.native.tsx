@@ -8,5 +8,6 @@ export function ToastActionLabel({ style, children }: { style: TextStyle; childr
 
 const styles = StyleSheet.create({
   // A device shrinks no text in a row unless told to, and one not shrunk runs out of the button.
-  label: { flexShrink: 1, minWidth: 0, textAlign: 'center' },
+  // The button centres it, so without `maxWidth` one word longer than the room is as wide as it is long.
+  label: { flexShrink: 1, minWidth: 0, maxWidth: '100%', textAlign: 'center' },
 });

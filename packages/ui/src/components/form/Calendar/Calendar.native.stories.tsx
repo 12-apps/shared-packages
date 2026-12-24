@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { expect, fn, within } from 'storybook/test';
 
 import { Calendar } from './Calendar.native';
@@ -37,6 +37,110 @@ export const TruncatedHostHeaderKeepsTheArrows: Story = {
     await expect(previous.left).toBeGreaterThanOrEqual(month.left - 1);
     await expect(next.right).toBeLessThanOrEqual(month.right + 1);
     await expect(heading.right).toBeLessThanOrEqual(next.left + 1);
+  },
+};
+
+/** A host's day as wide as the built-in face takes no more room than its column: at 320 a centred month still fits. */
+export const HostDaysKeepTheMonthInside: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <View testID="around" style={{ width: 320, alignItems: 'center' }}>
+      <Calendar
+        ariaLabel="Calendário"
+        value={new Date(2026, 8, 14)}
+        onChange={fn()}
+        renderDay={({ date }) => (
+          <View testID={`host-${date.getMonth() + 1}-${date.getDate()}`} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <Text>{date.getDate()}</Text>
+          </View>
+        )}
+      />
+    </View>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = (id: string) => canvas.getByTestId(id).getBoundingClientRect();
+    await expect(box('calendar-container').width).toBeLessThanOrEqual(320);
+    await expect(box('calendar-container').left).toBeGreaterThanOrEqual(box('around').left);
+    // 13 September 2026 is a Sunday: each day of its week stands in the middle of its own column.
+    for (const column of [0, 3, 6]) {
+      const [day, name] = [box(`host-9-${13 + column}`), box(`calendar-weekday-${column}`)];
+      await expect(Math.abs(day.left + day.width / 2 - (name.left + name.width / 2))).toBeLessThan(1);
+      await expect(day.width).toBe(40);
+    }
+  },
+};
+
+/** A `fullWidth` month takes the room of a host that hugs it, so a week of the host's days stands apart where the room is enough. */
+export const FullWidthKeepsHostDaysApart: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <>
+      {([[390, 40], [600, 60], [320, 60]] as const).map(([room, size]) => (
+        <View key={`${room}-${size}`} testID={`around-${room}-${size}`} style={{ width: room, alignItems: 'center' }}>
+          <Calendar
+            fullWidth
+            ariaLabel="Calendário"
+            value={new Date(2026, 8, 14)}
+            onChange={fn()}
+            renderDay={({ date }) => (
+              <View testID={`host-${date.getMonth() + 1}-${date.getDate()}`} style={{ width: size, height: 40, alignItems: 'center' }}>
+                <Text>{date.getDate()}</Text>
+              </View>
+            )}
+          />
+        </View>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxesIn = (around: string) => {
+      const host = canvas.getByTestId(around);
+      const inside = within(host);
+      // 13 September 2026 is a Sunday: the days of its week.
+      const days = [13, 14, 15, 16, 17, 18, 19].map((day) => inside.getByTestId(`host-9-${day}`).getBoundingClientRect());
+      return { days, host: host.getBoundingClientRect(), calendar: inside.getByTestId('calendar-container').getBoundingClientRect() };
+    };
+    for (const around of ['around-390-40', 'around-600-60']) {
+      const { days } = boxesIn(around);
+      for (const [i, day] of days.slice(1).entries()) await expect(day.left).toBeGreaterThanOrEqual(days[i]!.right - 0.5);
+    }
+    // Seven days of 60 have no room in 320: the month stays inside, its week on one line.
+    const { days, host, calendar } = boxesIn('around-320-60');
+    await expect(calendar.left).toBeGreaterThanOrEqual(host.left);
+    await expect(calendar.right).toBeLessThanOrEqual(host.right);
+    await expect(new Set(days.map(({ top }) => top)).size).toBe(1);
+  },
+};
+
+const OWN_PLACES: ReadonlyArray<[string, ViewStyle]> = [
+  ['width', { width: 300 }],
+  ['max-width', { maxWidth: 300 }],
+  ['auto-margins', { marginHorizontal: 'auto' }],
+];
+
+/** A `fullWidth` calendar whose own style says how wide it is, or where it stands, stays in the middle of a host that centres it. */
+export const FullWidthKeepsItsOwnPlace: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <View testID="around" style={{ width: 700, alignItems: 'center' }}>
+      {OWN_PLACES.map(([name, style]) => (
+        <Calendar key={name} testID={name} fullWidth ariaLabel={name} value={new Date(2026, 8, 14)} onChange={fn()} style={style} />
+      ))}
+    </View>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const host = canvas.getByTestId('around').getBoundingClientRect();
+    for (const [name] of OWN_PLACES) {
+      const { left, width } = canvas.getByTestId(name).getBoundingClientRect();
+      // Only `width` sets it: the others are as wide as their words, up to 300 for `max-width`.
+      if (name === 'width') await expect(width).toBe(300);
+      if (name === 'max-width') await expect(width).toBeLessThanOrEqual(300);
+      await expect(width).toBeLessThan(host.width - 200);
+      await expect(Math.abs(left + width / 2 - (host.left + host.width / 2))).toBeLessThan(1);
+    }
   },
 };
 

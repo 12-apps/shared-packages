@@ -122,6 +122,7 @@ const WEB: Record<string, Row[]> = {
   CarouselArrows: line,
   CarouselIndicators: [[{}, 'shares'], [{ position: 'left' }, 'shares'], [{ position: 'below' }, 'line']],
   CarouselThumbnails: shares,
+  CategoryField: line,
   CategorySelect: line,
   CepField: line,
   Chart: line,
@@ -191,7 +192,9 @@ const WEB: Record<string, Row[]> = {
   FleetMap: line,
   FleetRoster: line,
   Form: line,
+  FormContainer: line,
   FormControl: [...line, [{ fullWidth: false }, 'line']],
+  FormErrorSnackbar: line,
   FormField: line,
   FormHoldProvider: asItHolds,
   FormLabel: line,
@@ -213,6 +216,7 @@ const WEB: Record<string, Row[]> = {
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
   Input: fieldLike,
   InputOTP: line,
+  InstallPrompt: line,
   InteractiveTooltip: line,
   Label: [
     [{ children: 'Mesa 4' }, 'shares'],
@@ -270,6 +274,7 @@ const WEB: Record<string, Row[]> = {
   SearchPalette: line,
   SectionNav: line,
   SectionOnboarding: line,
+  SelectField: line,
   SequenceResolver: nothingInPlace,
   Select: fieldLike,
   Separator: line,
@@ -304,6 +309,7 @@ const WEB: Record<string, Row[]> = {
   StepCardList: line,
   Stepper: line,
   StorageProvider: asItHolds,
+  SubmitButton: shares,
   Switch: line,
   Table: line,
   TableFilter: asItHolds,
@@ -329,6 +335,7 @@ const WEB: Record<string, Row[]> = {
       (props): Row => [{ ...props, children: 'Mesa 4' }, 'line'],
     ),
   ],
+  TextField: line,
   Textarea: [...line, [{ variant: 'autosize' }, 'line'], [{ fullWidth: false }, 'line']],
   ThemeScope: asItHolds,
   Timeline: line,
@@ -359,12 +366,14 @@ const WEB: Record<string, Row[]> = {
   VirtualList: line,
   VisuallyHidden: [[{ children: 'Mesa 4' }, 'shares'], [{ children: <Box /> }, 'shares']],
   WidthQuery: line,
+  WorkflowStep: line,
 };
 
 /** Exports that look like a component and are no child of a form, with why. */
 const NOT_A_CHILD: Record<string, string> = {
   ChartSpecError: 'the error a bad spec throws',
   DashboardContext: 'a React context: its Provider is seen through, as every provider is',
+  FormContext: 'a React context: its Provider is seen through, as every provider is',
   TableFilterContext: 'a React context: its Provider is seen through, as every provider is',
 };
 

@@ -2,7 +2,8 @@ import * as React from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { claimFocus } from '../../../platform/focused-field.native';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { PaperHugsContext } from '../../../platform/paper-hug.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -55,7 +56,7 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
   return (
     // The Modal is the dialog: named by the sheet's title, as the web sheet is.
     <Modal visible={open} transparent onRequestClose={portals.onRequestClose} aria-label={title}>
-      <NoRefreshScope>
+      <OverlayScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]} onLayout={keyboard.onLayout}>
             <Pressable
@@ -69,7 +70,9 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
               <View aria-hidden testID={dataTestId ? `${dataTestId}-grip` : undefined} style={dialogSheetGrip(theme)} />
               <DialogTitledContext.Provider value>
                 <DialogHeader title={title} closeLabel={closeLabel} onClose={onClose} dataTestId={dataTestId} />
-                <DialogContent>{children}</DialogContent>
+                <PaperHugsContext.Provider value>
+                  <DialogContent>{children}</DialogContent>
+                </PaperHugsContext.Provider>
               </DialogTitledContext.Provider>
               {hasFooter(footer) ? (
                 <View testID={dataTestId ? `${dataTestId}-footer` : undefined} style={footerStyle(theme)}>
@@ -79,7 +82,7 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
             </View>
           </View>
         </PortalRoot>
-      </NoRefreshScope>
+      </OverlayScope>
     </Modal>
   );
 }

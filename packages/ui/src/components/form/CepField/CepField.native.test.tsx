@@ -382,6 +382,16 @@ describe('CepField (native)', () => {
       expect(region).toHaveTextContent(copy.found);
     });
 
+    it('points the field at its error while it has one, and at the status again after', () => {
+      const { onLookup } = provider();
+      const described = (): string | null | undefined => document.getElementById(field().getAttribute('aria-describedby')!)?.textContent;
+      const { rerender } = render(<Controlled onLookup={onLookup} error="Informe o CEP" />);
+      expect(described()).toBe('Informe o CEP');
+      rerender(<Controlled onLookup={onLookup} />);
+      expect(field()).toHaveAttribute('aria-describedby', `${ID}-status`);
+      expect(described()).toBe('');
+    });
+
     it('speaks each outcome once on iOS, and nothing for a key', async () => {
       const { onLookup, answer } = provider();
       const spoken = await spokenOnIos(async () => {

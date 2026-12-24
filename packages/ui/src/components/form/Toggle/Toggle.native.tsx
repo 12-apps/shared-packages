@@ -11,6 +11,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { tooltipHint, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** How far past its drawn edge a side of `drawn` px reaches so the press area is 44px. */
 const reach = (drawn: number): number => Math.max(0, (TOGGLE_TOUCH_PX - drawn) / 2);
@@ -62,6 +63,8 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
   // A trigger writes these two on the toggle it is given.
   const { controlPress, 'aria-expanded': expanded } = props as TakesControlPress & Pick<ViewProps, 'aria-expanded'>;
   useControlPress(controlPress, press);
+  // A `Tooltip` writes these two on the toggle it is given.
+  const { onPressIn, onLongPress } = props as TooltipHold;
 
   return (
     <Pressable
@@ -77,6 +80,9 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
       aria-disabled={disabled}
       disabled={disabled}
       onPress={press}
+      onPressIn={onPressIn}
+      onLongPress={onLongPress}
+      accessibilityHint={tooltipHint(props)}
       onFocus={props.onFocus}
       onBlur={props.onBlur}
       hitSlop={touch.hitSlop}
@@ -96,5 +102,6 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
 
 (Toggle as NoPressRuled<ToggleProps>).readsWhenOffAs = ({ selected }) => (selected === undefined ? {} : { 'aria-selected': selected });
 (Toggle as PressOperated).changesByPress = true;
+(Toggle as TooltipHoldRuled).takesTooltipHold = true;
 Toggle.displayName = 'Toggle';
 (Toggle as InlineLevel).inlineLevel = true;

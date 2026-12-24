@@ -161,9 +161,24 @@ export interface RbacChainDb {
  */
 export interface RbacChainTx {
   roleAssignment: Pick<ChainAssignmentDelegate, 'findMany' | 'updateMany' | 'createMany' | 'deleteMany'>;
-  role: Pick<RoleDelegate, 'findMany' | 'updateMany'>;
+  role: Pick<RoleDelegate, 'findMany' | 'createMany' | 'updateMany'>;
   membership: Pick<MembershipDelegate, 'findMany' | 'createManyAndReturn'>;
   membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'>;
+  /**
+   * Renames roles by id in ONE set-based statement (FUT-8308): a host binds it
+   * to `UPDATE roles SET name = v.name FROM (VALUES (id, name), …) v WHERE
+   * roles.id = v.id`, answering the rows it renamed. A store joining a network
+   * renames its colliding roles in place with it, so their ids, links and every
+   * host row keyed by the role id stay. Optional: a host without it gets the
+   * join refused (`RbacRoleMoveError` `RENAME_NOT_BOUND`), never a partial one.
+   */
+  renameRoles?: (renames: readonly RbacRoleRename[]) => Promise<number>;
+}
+
+/** One role's new name, for `RbacChainTx.renameRoles`. */
+export interface RbacRoleRename {
+  id: string;
+  name: string;
 }
 
 /** Deferred like `RbacDbProvider`. */

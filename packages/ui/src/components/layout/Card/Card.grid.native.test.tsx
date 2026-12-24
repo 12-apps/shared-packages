@@ -185,9 +185,10 @@ describe('a card on its own (native)', () => {
     expect(id('out')).not.toHaveStyle({ flexGrow: 1 });
   });
 
-  it('has a setting card in it at its own height in a CardGrid, whose cells are not filled', () => {
+  it('is filled by a setting card in it in a CardGrid, and does not fill its own cell', () => {
     render(grid(card('a', { children: setting('held') })));
-    expect(id('held')).not.toHaveStyle({ flexGrow: 1 });
+    expect(id('held')).toHaveStyle({ flexGrow: 1 });
+    expect(id('a')).not.toHaveStyle({ flexGrow: 1 });
   });
 
   it.each<[string, Partial<CardProps>]>([

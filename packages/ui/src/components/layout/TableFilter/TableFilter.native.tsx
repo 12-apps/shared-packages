@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text as RNText, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import { filterText, slotText, useCovering } from './TableFilter.look.native';
 import { TABLE_FILTER } from './TableFilter.metrics';
@@ -21,8 +21,9 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 
@@ -65,7 +66,7 @@ const TableFilterMain = ({ children, style }: TableFilterMainProps): React.JSX.E
   const covered = useCovering() && open;
   return (
     <View aria-hidden={covered} style={[styles.main, style]}>
-      <ScrollView keyboardShouldPersistTaps="handled">{renderTextChildren(children, slotText(theme))}</ScrollView>
+      <FieldScrollView>{renderTextChildren(children, slotText(theme))}</FieldScrollView>
     </View>
   );
 };
@@ -142,22 +143,22 @@ const TableFilterPanel = ({
         or screen reader reaches a control on its way out. `none` rather than unmounted keeps the drafts and the scroll.
       */}
       <Animated.View style={[styles.content, covering ? null : [styles.beside, { opacity }], open ? null : styles.gone]}>
-        <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-          <View style={{ gap: theme.spacing(2.5), padding: theme.spacing(2) }}>
-            <Pressable
-              role="button"
-              testID={clearTestId}
-              onPress={clearAll}
-              hitSlop={CLEAR_HIT_SLOP}
-              style={styles.clear}
-            >
-              <RNText style={[filterText(theme, TABLE_FILTER.labelFont), styles.clearText]}>{copy.clearAllFilters}</RNText>
-            </Pressable>
-            <NoRefreshScope when={covering}>
+        <OverlayScope when={covering} inPage>
+          <FieldScrollView automaticallyAdjustKeyboardInsets>
+            <View style={{ gap: theme.spacing(2.5), padding: theme.spacing(2) }}>
+              <Pressable
+                role="button"
+                testID={clearTestId}
+                onPress={clearAll}
+                hitSlop={CLEAR_HIT_SLOP}
+                style={styles.clear}
+              >
+                <RNText style={[filterText(theme, TABLE_FILTER.labelFont), styles.clearText]}>{copy.clearAllFilters}</RNText>
+              </Pressable>
               <ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider>
-            </NoRefreshScope>
-          </View>
-        </ScrollView>
+            </View>
+          </FieldScrollView>
+        </OverlayScope>
       </Animated.View>
     </Animated.View>
   );

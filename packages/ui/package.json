@@ -693,6 +693,10 @@
       "default": "./dist/form/HeaderButton.js"
     },
     "./form/total-form": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/total-form/index.native.d.ts",
+        "default": "./dist/native/form/total-form.js"
+      },
       "types": "./dist/types/components/form/total-form/index.d.ts",
       "default": "./dist/form/total-form.js"
     },
@@ -1233,6 +1237,10 @@
       "default": "./dist/utility/InfiniteScroll.js"
     },
     "./utility/InstallPrompt": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/InstallPrompt/index.native.d.ts",
+        "default": "./dist/native/utility/InstallPrompt.js"
+      },
       "types": "./dist/types/components/utility/InstallPrompt/index.d.ts",
       "default": "./dist/utility/InstallPrompt.js"
     },
@@ -1285,6 +1293,10 @@
       "default": "./dist/utility/VisuallyHidden.js"
     },
     "./utility/WorkflowStep": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/WorkflowStep/index.native.d.ts",
+        "default": "./dist/native/utility/WorkflowStep.js"
+      },
       "types": "./dist/types/components/utility/WorkflowStep/index.d.ts",
       "default": "./dist/utility/WorkflowStep.js"
     },

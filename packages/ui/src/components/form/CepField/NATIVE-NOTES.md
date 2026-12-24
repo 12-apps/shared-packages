@@ -9,3 +9,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `autoComplete` takes React Native's own values, not any string.
 - A device has no `aria-describedby`: the error, or the status line, is read as the field's accessibility hint, before the hint a `Tooltip` around the field hands it.
 - `labelPlacement="inside"` puts the label above the box, as the native `Input` does with its `label`: there is no floating label.
+- `inputRef`, `enterKeyHint` and `onSubmitEditing` are native only, handed to the `Input`: a form moves the focus and answers the keyboard's own key through them. A device's number pad may draw no such key.

@@ -163,7 +163,8 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
   if (where.archivedAt === null && row.archivedAt !== null) return false;
   if (where.description !== undefined && row.description !== where.description) return false;
   if (where.permissions !== undefined && row.permissions !== where.permissions) return false;
-  if (where.level !== undefined && row.level !== where.level) return false;
+  // An unwritten `roles.level` reads the column default, as Postgres answers it.
+  if (where.level !== undefined && (row.level ?? 'every_store') !== where.level) return false;
   if (where.OR) {
     const any = where.OR.some(
       (branch) =>
@@ -305,6 +306,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
             isTemplate: item.isTemplate,
             kind: item.kind ?? 'CUSTOM',
             locked: item.locked ?? false,
+            ...(item.level === undefined ? {} : { level: item.level }),
             archivedAt: null,
             createdAt: nextTimestamp(),
             updatedAt: nextTimestamp(),
@@ -332,6 +334,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
       async updateMany({ where, data }) {
         const rows = state.roles.filter((row) => matchRole(row, where));
         for (const row of rows) {
+          if (data.clientId !== undefined) row.clientId = data.clientId;
           if (data.name !== undefined) row.name = data.name;
           if (data.description !== undefined) row.description = data.description;
           if (data.permissions !== undefined) row.permissions = data.permissions;

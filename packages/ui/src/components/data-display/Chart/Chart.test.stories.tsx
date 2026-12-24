@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, waitFor, within } from 'storybook/test';
+import * as React from 'react';
+import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Chart } from './Chart';
+import { Button } from '../../form/Button';
 
 const meta: Meta<typeof Chart> = {
   title: 'Charts/Chart/Tests',
@@ -371,32 +373,334 @@ export const RadarValuesThinned: Story = {
 const WIDE_FONT =
   'AAEAAAAKAIAAAwAgT1MvMkT/RZ4AAAEoAAAAYGNtYXAAXwG+AAABkAAAAPJnbHlmsgqyCQAAAowAAAA0aGVhZDBE4Y4AAACsAAAANmhoZWEFrAJaAAAA5AAAACRobXR4Au4AMgAAAYgAAAAGbG9jYQAaAA0AAAKEAAAABm1heHAABAAGAAABCAAAACBuYW1lRz1wbgAAAsAAAABXcG9zdAADAAAAAAMYAAAAIAABAAAAAQAAtkv86F8PPPUAAwPoAAAAAOdSTysAAAAA51JPKwAyAAACWAJYAAAAAwACAAAAAAAAAAEAAAMg/zgAAAK8ADIAZAJYAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwK8AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAfgMgAAAAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAACvAAyADIAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQA3gAAAAQABAABAAAAfv//AAAAIP//AAAAAQAEAAAAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAANABoAAAABADIAAAJYAlgAAwAAMxEhETICJgJY/agAAAEAMgAAAlgCWAADAAAzESERMgImAlj9qAAAAAAEADYAAQAAAAAAAQAEAAAAAQAAAAAAAgAHAAQAAwABBAkAAQAIAAsAAwABBAkAAgAOABNXaWRlUmVndWxhcgBXAGkAZABlAFIAZQBnAHUAbABhAHIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
-/** A web font that arrives after the radar is drawn makes the names wider with no render: they are measured again. */
-export const RadarNamesInLateFont: Story = {
-  // The web's only: `document.fonts` tells that a font has arrived.
-  tags: ['native-skip'],
-  parameters: { layout: 'padded' },
-  args: RadarNamesInside.args,
-  play: async ({ canvasElement }) => {
-    const late = new FontFace('Late Wide', `url(data:font/ttf;base64,${WIDE_FONT})`);
+/** At 320 px, a web font that arrives after the radar is drawn makes its names wider with no render, and they are still whole and inside. */
+const namesInLateFont =
+  (names: string[], letters?: string): Story['play'] =>
+  async ({ canvasElement }) => {
+    const late = new FontFace('Late Wide', `url(data:font/ttf;base64,${WIDE_FONT})`, { unicodeRange: letters });
     const widest = () => Math.max(...[...canvasElement.querySelectorAll('.recharts-polar-angle-axis-tick-value')].map((name) => name.getBoundingClientRect().width));
     canvasElement.style.fontFamily = "'Late Wide', sans-serif";
     canvasElement.style.width = '320px';
     try {
       await waitFor(() => {
         expect(canvasElement.querySelector('svg.recharts-surface')!.getBoundingClientRect().width).toBeLessThan(320);
-        expect(radarNames(canvasElement)).toEqual(SKILLS);
+        expect(radarNames(canvasElement)).toEqual(names);
       });
       // First at rest: a render still to come from the new width would measure the names again by itself.
       await atRest(canvasElement);
       const before = widest();
       document.fonts.add(late);
       await waitFor(() => expect(widest()).toBeGreaterThan(before * 1.2));
-      await waitFor(() => expect(radarNames(canvasElement)).toEqual(SKILLS));
+      await waitFor(() => expect(radarNames(canvasElement)).toEqual(names));
     } finally {
       document.fonts.delete(late);
       canvasElement.style.fontFamily = '';
       canvasElement.style.width = '';
+    }
+  };
+
+/** A web font that arrives after the radar is drawn makes the names wider with no render: they are measured again. */
+export const RadarNamesInLateFont: Story = {
+  // The web's only: `document.fonts` tells that a font has arrived.
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  args: RadarNamesInside.args,
+  play: namesInLateFont(SKILLS),
+};
+
+const RARE_LETTERS = ['Preço', 'jlljll', 'Kcd', 'llcjll'];
+
+/** The same with a font of only the letters that the watched words do not have: those keep their size, and only the font's arrival tells. */
+export const RadarNamesInLateFontOfFewLetters: Story = {
+  ...RadarNamesInLateFont,
+  tags: ['native-skip'],
+  args: { ...RadarRowWithNoName.args, data: topicRows(RARE_LETTERS) },
+  play: namesInLateFont(RARE_LETTERS, 'U+49-5A, U+63-64, U+6A-6C, U+70-71, U+77-7A'),
+};
+
+/** A name at the top or the bottom has the whole width of the drawing, and one longer than that ends in an ellipsis. */
+export const RadarNameOverTheTop: Story = {
+  ...RadarRowWithNoName,
+  // It reads recharts' own elements. Native's is in `ChartRound.native.test.tsx`: 'cuts a name at the top at the edges of the drawing'.
+  tags: ['native-skip'],
+  args: { ...RadarRowWithNoName.args, data: topicRows(['Variedade de pratos do almoço', 'Preço', 'Atendimento de toda a equipe', 'Sabor']) },
+  play: async ({ canvasElement }) => {
+    const box = (selector: string) => canvasElement.querySelector(selector)!.getBoundingClientRect();
+    const drawnAt = async (width: number) => {
+      canvasElement.style.width = `${width}px`;
+      await atRest(canvasElement);
+      return box('svg.recharts-surface').width;
+    };
+    try {
+      const around = 500 - (await drawnAt(500));
+      const [top, , bottom] = [...canvasElement.querySelectorAll('.recharts-polar-angle-axis-tick-value')].map((name) => name.getBoundingClientRect().width);
+      // So that the first is cut before the second is.
+      await expect(top).toBeGreaterThan(bottom!);
+      for (const [length, names] of [
+        [top!, [expect.stringMatching(/^Variedade.*…$/), 'Preço', 'Atendimento de toda a equipe', 'Sabor']],
+        [bottom!, [expect.stringMatching(/^Variedade.*…$/), 'Preço', expect.stringMatching(/^Atendimento.*…$/), 'Sabor']],
+      ] as const) {
+        // Just over its room: cut. Just under: whole.
+        await drawnAt(around + Math.floor(length) - 1);
+        await expect(radarNames(canvasElement)).toEqual(names);
+        await drawnAt(around + Math.ceil(length) + 1);
+        await expect(radarNames(canvasElement)).toContain(length === top ? 'Variedade de pratos do almoço' : 'Atendimento de toda a equipe');
+      }
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+/** A value of the axis that would be written over a name is left out, and no other is. */
+export const RadarValuesClearOfNames: Story = {
+  ...RadarRowWithNoName,
+  tags: ['native-skip'],
+  render: () => (
+    <>
+      {[3, 4, 5, 6, 8].map((rows) => (
+        <div key={rows} data-testid={`rows-${rows}`}>
+          <Chart type="radar" data={topicRows([...TOPICS, 'Limpeza', 'Sabor', 'Tempo', 'Porção'].slice(0, rows))} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const textsOf = (rows: number, axis: 'angle' | 'radius') =>
+      [...canvas.getByTestId(`rows-${rows}`).querySelectorAll(`.recharts-polar-${axis}-axis-tick-value`)]
+        .filter((text) => text.textContent)
+        .map((text) => ({ text: text.textContent, box: text.getBoundingClientRect() }));
+    try {
+      for (const width of [320, 390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        await atRest(canvasElement);
+        for (const rows of [3, 4, 5, 6, 8]) {
+          const values = textsOf(rows, 'radius');
+          await expect(values.length).toBeGreaterThan(1);
+          for (const { box: name } of textsOf(rows, 'angle')) {
+            // A box is a little taller than its letters.
+            const over = values.filter(({ box }) => box.right - 2 > name.left && box.left + 2 < name.right && box.bottom - 2 > name.top && box.top + 2 < name.bottom);
+            await expect(over.map(({ text }) => text)).toEqual([]);
+          }
+        }
+      }
+      // Only four names and eight have one straight right, where the last value stands.
+      await expect([3, 4, 5, 6, 8].map((rows) => textsOf(rows, 'radius').map(({ text }) => text).join(' '))).toEqual([
+        '0 3 6 9 12',
+        '0 3 6 9',
+        '0 3 6 9 12',
+        '0 3 6 9 12',
+        '0 3 6 9',
+      ]);
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+/** Right to left, a radar's names and values stand where they do left to right, so the same values are left out. */
+export const RadarValuesRightToLeft: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      {[3, 4, 8].flatMap((rows) =>
+        (['ltr', 'rtl'] as const).map((dir) => (
+          <div key={`${dir}-${rows}`} data-testid={`${dir}-${rows}`} dir={dir}>
+            <Chart type="radar" data={topicRows([...TOPICS, 'Limpeza', 'Sabor', 'Tempo', 'Porção'].slice(0, rows))} xAxisKey="topic" animate={false} />
+          </div>
+        )),
+      )}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    /** Each word beside the circle or on its axis, and its box in the drawing. */
+    const placesOf = (id: string) => {
+      const drawing = canvas.getByTestId(id).querySelector('svg.recharts-surface')!;
+      const { left, top } = drawing.getBoundingClientRect();
+      return [...drawing.querySelectorAll('.recharts-polar-angle-axis-tick-value, .recharts-polar-radius-axis-tick-value')]
+        .filter((text) => text.textContent)
+        .map((text) => ({ text: text.textContent, box: text.getBoundingClientRect() }))
+        .map(({ text, box }) => ({ text, at: [box.left - left, box.right - left, box.top - top, box.bottom - top] }));
+    };
+    try {
+      for (const width of [320, 390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        await atRest(canvasElement);
+        for (const rows of [3, 4, 8]) {
+          const [ltr, rtl] = [placesOf(`ltr-${rows}`), placesOf(`rtl-${rows}`)];
+          await expect(rtl.map(({ text }) => text)).toEqual(ltr.map(({ text }) => text));
+          for (const [i, { at }] of rtl.entries()) for (const [side, edge] of at.entries()) await expect(Math.abs(edge - ltr[i]!.at[side]!)).toBeLessThanOrEqual(1);
+        }
+      }
+      const values = [...canvas.getByTestId('rtl-4').querySelectorAll('.recharts-polar-radius-axis-tick-value')].map((text) => text.textContent);
+      await expect(values).toEqual(['0', '3', '6', '9']);
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+/** A page that turns with no render leaves a radar's names and values where they were, whichever way it read. */
+export const RadarPageTurns: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      {(['ltr', 'rtl'] as const).map((dir) => (
+        <div key={dir} data-testid={dir} dir={dir}>
+          <Chart type="radar" data={topicRows(TOPICS)} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    try {
+      for (const width of [390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        for (const [from, to] of [['ltr', 'rtl'], ['rtl', 'ltr']] as const) {
+          const page = canvas.getByTestId(from);
+          const edges = () => {
+            const { left } = page.querySelector('svg.recharts-surface')!.getBoundingClientRect();
+            return [...page.querySelectorAll('.recharts-polar-angle-axis-tick-value, .recharts-polar-radius-axis-tick-value')]
+              .map((text) => text.getBoundingClientRect())
+              .flatMap((box) => [box.left - left, box.right - left]);
+          };
+          page.dir = from;
+          await atRest(canvasElement);
+          const before = edges();
+          await expect(before.length).toBeGreaterThan(TOPICS.length * 2);
+          page.dir = to;
+          await atRest(canvasElement);
+          const after = edges();
+          await expect(after.length).toBe(before.length);
+          for (const [i, edge] of after.entries()) await expect(Math.abs(edge - before[i]!)).toBeLessThanOrEqual(1);
+          page.dir = from;
+        }
+      }
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
+const LONG_TOPICS = topicRows(['Variedade de pratos do almoço executivo', 'Qualidade', 'Entrega', 'Pedidos']);
+
+/** Capitals and a space between words make the names wider: they stay in the drawing, whether they were there or are put on with no render. */
+export const RadarNamesInAnotherCase: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      {([undefined, { textTransform: 'uppercase' }, { wordSpacing: 10 }] as const).map((style) => (
+        <div key={JSON.stringify(style)} data-testid={Object.keys(style ?? { plain: true })[0]} style={{ width: 320, ...style }}>
+          <Chart type="radar" data={LONG_TOPICS} xAxisKey="topic" animate={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await atRest(canvasElement);
+    const plain = canvas.getByTestId('plain');
+    const first = radarNames(plain);
+    for (const [property, value] of [
+      ['textTransform', 'uppercase'],
+      ['wordSpacing', '10px'],
+    ] as const) {
+      const fromTheStart = radarNames(canvas.getByTestId(property));
+      await expect(fromTheStart[0]).toMatch(/^Variedade de.*…$/);
+      // Fewer letters have room than without the style.
+      await expect(fromTheStart[0]!.length).toBeLessThan(first[0]!.length);
+      plain.style[property] = value;
+      await waitFor(() => expect(radarNames(plain)).toEqual(fromTheStart));
+      plain.style[property] = '';
+      await waitFor(() => expect(radarNames(plain)).toEqual(first));
+    }
+  },
+};
+
+const FONTED = topicRows(['Preço', 'Entrega rápida', 'Atendimento', 'Qualidade']);
+
+/** A radar that a press takes away. The font around it is changed by the page's style alone, never by a render. */
+const RadarInAFont = (): React.ReactElement => {
+  const [shown, setShown] = React.useState(true);
+  return (
+    <div data-testid="around" style={{ width: 340, fontFamily: 'sans-serif' }}>
+      <Button onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</Button>
+      {shown ? <Chart type="radar" data={FONTED} xAxisKey="topic" animate={false} /> : null}
+    </div>
+  );
+};
+
+/** The names are measured again when the font around the radar changes with no render, with no loop, and not after it has gone. */
+export const RadarNamesInAnotherFont: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => <RadarInAFont />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const around = canvas.getByTestId('around');
+    const wide = new FontFace('Loaded Wide', `url(data:font/ttf;base64,${WIDE_FONT})`);
+    const press = async (name: string) => {
+      await userEvent.click(canvas.getByRole('button', { name }));
+    };
+    const observe = spyOn(ResizeObserver.prototype, 'observe');
+    const disconnect = spyOn(ResizeObserver.prototype, 'disconnect');
+    // By hand, not a spy: a press reads thousands of styles, and a spy keeps a record of each.
+    const realStyle = window.getComputedStyle;
+    const reads = new Map<Element, number>();
+    // eslint-disable-next-line test-flakiness/no-global-state-mutation -- counted during this play only, and put back in its `finally`.
+    window.getComputedStyle = (element, pseudo) => {
+      reads.set(element, (reads.get(element) ?? 0) + 1);
+      return realStyle.call(window, element, pseudo);
+    };
+    try {
+      // Loaded before it is used, so no `loadingdone` tells of the change.
+      document.fonts.add(await wide.load());
+      await atRest(canvasElement);
+      const first = radarNames(canvasElement);
+      await press('Hide');
+      await press('Show');
+      await atRest(canvasElement);
+      // The one on the page: the play may start before the first radar is watched, and that one has gone.
+      const at = observe.mock.calls.findIndex(([element]) => element instanceof SVGTextElement && canvasElement.contains(element));
+      const sample = observe.mock.calls[at]![0];
+      const observer = observe.mock.contexts[at]!;
+      // Nobody reads the watched words: not on the screen, nor through it.
+      await expect(getComputedStyle(sample).visibility).toBe('hidden');
+      await expect(sample).toHaveAttribute('aria-hidden', 'true');
+      await expect(getComputedStyle(sample).display).not.toBe('none');
+
+      // Less those of every element on the page, which Storybook reads by itself now and then: the radar reads no other of its drawing.
+      const readsOf = (element: Element) => reads.get(element) ?? 0;
+      const styleReads = () => readsOf(sample) - readsOf(sample.parentElement!);
+      const before = styleReads();
+      around.style.fontFamily = "'Loaded Wide', sans-serif";
+      await waitFor(() => expect(radarNames(canvasElement)).not.toEqual(first));
+      await atRest(canvasElement);
+      // Once for the change, and with each pass recharts takes to draw the new circle: 4 were counted, of two reads each. A loop has no end.
+      await expect(styleReads()).toBeGreaterThan(before);
+      await expect(styleReads() - before).toBeLessThanOrEqual(12);
+      const settled = styleReads();
+      await atRest(canvasElement);
+      await expect(styleReads()).toBe(settled);
+
+      around.style.fontFamily = 'sans-serif';
+      await waitFor(() => expect(radarNames(canvasElement)).toEqual(first));
+
+      await expect(disconnect.mock.contexts).not.toContain(observer);
+      await press('Hide');
+      await expect(disconnect.mock.contexts).toContain(observer);
+    } finally {
+      document.fonts.delete(wide);
+      observe.mockRestore();
+      disconnect.mockRestore();
+      // eslint-disable-next-line test-flakiness/no-global-state-mutation -- the page's own, put back.
+      window.getComputedStyle = realStyle;
     }
   },
 };

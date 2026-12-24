@@ -218,7 +218,7 @@ describe('InlineConfirm (native)', () => {
   });
 
   it('keeps the dialog around it open on Escape while the write is out, and stays itself', async () => {
-    // The pressed verb is natively disabled while loading; the row holds the focus, so the keyup starts inside it.
+    // The row takes the focus from the pressed verb while the write is out, so the keyup starts inside it.
     const onCancel = vi.fn();
     const onClose = vi.fn();
     render(
