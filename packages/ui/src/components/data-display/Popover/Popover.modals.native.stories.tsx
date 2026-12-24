@@ -71,7 +71,7 @@ function shownShare(element: HTMLElement): number {
 }
 
 /** The notice opens whole and beside its button, in the modal's own window. */
-const opensWhole: Story['play'] = async () => {
+const opensWhole = async (): Promise<void> => {
   const body = within(document.body);
   const add = await body.findByRole('button', { name: /Adicionar/ });
   await userEvent.click(add);
@@ -121,6 +121,45 @@ export const NoticeInStackedModal: Story = {
     </ModalStackProvider>
   ),
   play: opensWhole,
+};
+
+/** Enough above and below the counter for its modal's body to scroll it out of view both ways. */
+function LongForm(): React.JSX.Element {
+  const lines = (from: number) => Array.from({ length: 14 }, (_, index) => <Text key={index}>{`Observação ${from + index}`}</Text>);
+  return <Box gap={2}>{lines(1)}<Quantity />{lines(15)}</Box>;
+}
+
+/** The notice leaves with its button, up and down, and comes back with it. */
+const leavesWithItsButton: Story['play'] = async () => {
+  await opensWhole();
+  const body = within(document.body);
+  const add = body.getByRole('button', { name: /Adicionar/ });
+  const opacity = (): string => getComputedStyle(body.getByTestId('popover-content')).opacity;
+  for (const away of [body.getByText('Observação 28'), body.getByText('Observação 1')]) {
+    away.scrollIntoView({ block: 'nearest' });
+    await waitFor(() => expect(opacity()).toBe('0'));
+    add.scrollIntoView({ block: 'center' });
+    await waitFor(() => expect(opacity()).toBe('1'));
+  }
+};
+
+export const NoticeInAScrolledDialog: Story = {
+  render: () => (
+    <Dialog open title="Editar item" onClose={noop} closeLabel="Fechar">
+      <DialogContent><LongForm /></DialogContent>
+      <DialogActions><Button>Salvar</Button></DialogActions>
+    </Dialog>
+  ),
+  play: leavesWithItsButton,
+};
+
+export const NoticeInAScrolledUsableModal: Story = {
+  render: () => (
+    <UsableModal open title="Editar item" onClose={noop} closeLabel="Fechar" backLabel="Voltar" footer={<Button>Salvar</Button>}>
+      <LongForm />
+    </UsableModal>
+  ),
+  play: leavesWithItsButton,
 };
 
 /** A card that is itself pressed, with a popover written inside it. */
