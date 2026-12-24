@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { scrubUrl } from "../scrub";
+import { reactNativeUrl } from "./react-native-url";
+
+/**
+ * One table, two runtimes (FUT-8887). `scrubUrl` runs in browsers and in React
+ * Native apps, whose own `URL` class reads the origin and the path with a few
+ * patterns: it left a query or a password in them.
+ */
+const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected: string]> = [
+  ["no path, a query", "https://shop.example?token=fake", "https://shop.example/"],
+  ["no path, a query with a slash", "https://shop.example?next=/a/b&token=fake", "https://shop.example/"],
+  ["no path, a fragment", "https://shop.example#token=fake", "https://shop.example/"],
+  ["no path, a fragment with a slash", "https://shop.example#/a?token=fake", "https://shop.example/"],
+  ["a path and a query", "https://shop.example/a?token=fake", "https://shop.example/a"],
+  ["credentials", "https://ana:fake@shop.example/a", "https://shop.example/a"],
+  ["credentials, a user alone", "https://ana@shop.example/a", "https://shop.example/a"],
+  ["credentials, an @ in the password", "https://ana:fa@ke@shop.example/a", "https://shop.example/a"],
+  ["credentials and a query", "https://ana:fake@shop.example/a?token=fake", "https://shop.example/a"],
+  ["credentials and a query, no path", "https://ana:fake@shop.example?token=fake", "https://shop.example/"],
+  ["credentials in wss://", "wss://ana:fake@shop.example/live?token=fake", "/live"],
+  ["credentials in //", "//ana:fake@shop.example/a?token=fake", "/a"],
+  ["credentials in another scheme", "app://ana:fake@shop.example/a?token=fake", "/a"],
+  ["a plain path", "https://shop.example/a", "https://shop.example/a"],
+  ["a plain path, a slash at the end", "https://shop.example/a/", "https://shop.example/a/"],
+  ["an address with no path", "https://shop.example", "https://shop.example/"],
+  ["a host in capitals", "https://SHOP.Example/A", "https://shop.example/A"],
+  ["a scheme in capitals", "HTTPS://shop.example/a", "/a"],
+  ["a port", "https://shop.example:8443/a", "https://shop.example:8443/a"],
+  ["the scheme's own port", "https://shop.example:443/a", "https://shop.example/a"],
+  ["an IP and a port", "http://127.0.0.1:3000/a", "http://127.0.0.1:3000/a"],
+  ["dots in the path", "https://shop.example/a/../b/./c", "https://shop.example/b/c"],
+  ["a space and an accent in the path", "https://shop.example/a b/é", "https://shop.example/a%20b/%C3%A9"],
+  ["blanks around it", "  https://shop.example/a?token=fake\n", "/a"],
+  ["relative", "/acme/menu?q=pizza", "/acme/menu"],
+  ["relative, no slash", "acme/menu#top", "/acme/menu"],
+  ["empty", "", "/"],
+  ["junk that reads as a path", "not a url", "/not%20a%20url"],
+  ["junk that reads as a path of colons", "::::", "/::::"],
+  ["junk with no host", "//", "[unparseable-url]"],
+  ["junk in the port", "https://shop.example:fake/a", "[unparseable-url]"],
+  ["a script", "javascript:alert(1)", "alert(1)"],
+];
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("scrubUrl with the browser's URL", () => {
+  it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
+    expect(scrubUrl(address)).toBe(expected);
+  });
+});
+
+describe("scrubUrl with React Native's URL", () => {
+  const NativeUrl = reactNativeUrl();
+
+  it("is given the real class, which keeps the query in the origin", () => {
+    expect(new NativeUrl("https://shop.example?token=fake").origin).toContain("token=fake");
+  });
+
+  it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
+    vi.stubGlobal("URL", NativeUrl);
+    expect(scrubUrl(address)).toBe(expected);
+  });
+
+  it.each(["https://[::1]:3000/a?token=fake", "https://ana:fake@café.example/a?token=fake"])(
+    "%j keeps nothing private, though the class cannot rewrite its host",
+    (address) => {
+      vi.stubGlobal("URL", NativeUrl);
+      expect(scrubUrl(address)).toMatch(/^https:\/\/(\[::1\]:3000|café\.example)\/a$/);
+    },
+  );
+});
