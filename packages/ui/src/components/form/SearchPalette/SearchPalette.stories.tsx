@@ -1,10 +1,8 @@
-import Inventory2Icon from '@mui/icons-material/Inventory2';
-import CssBaseline from '@mui/material/CssBaseline/index.js';
-import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { useState } from 'react';
 
+import { EmptyHint, PalettePage, ResultIcon } from './__stories__/PalettePage';
 import { SearchPalette } from './SearchPalette';
 import type { SearchResultLead } from './SearchPalette.types';
 
@@ -31,8 +29,6 @@ const FILTERS = [
   { id: 'active', label: 'Ativos' },
 ];
 
-const theme = createTheme();
-
 const meta: Meta<typeof SearchPalette<Item>> = {
   title: 'Navigation/SearchPalette',
   component: SearchPalette,
@@ -47,12 +43,9 @@ const meta: Meta<typeof SearchPalette<Item>> = {
   },
   decorators: [
     (Story) => (
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        <div style={{ maxWidth: 640, padding: 24, background: '#f1f3f4' }}>
-          <Story />
-        </div>
-      </ThemeProvider>
+      <PalettePage>
+        <Story />
+      </PalettePage>
     ),
   ],
 };
@@ -63,7 +56,7 @@ type Story = StoryObj<typeof SearchPalette<Item>>;
 function lead(item: Item): SearchResultLead {
   return item.image
     ? { kind: 'image', src: item.image }
-    : { kind: 'icon', node: <Inventory2Icon fontSize="small" /> };
+    : { kind: 'icon', node: <ResultIcon /> };
 }
 
 function Harness({ initial = '' }: { initial?: string }) {
@@ -90,11 +83,7 @@ function Harness({ initial = '' }: { initial?: string }) {
       submitAllLabel={(q) => `Todos os resultados para "${q}"`}
       submitKeyLabel="Enter"
       noResultsLabel="Nenhum resultado encontrado"
-      emptyQueryContent={
-        <div style={{ padding: '8px 16px', color: '#5f6368', fontSize: 13 }}>
-          Comece a digitar para buscar…
-        </div>
-      }
+      emptyQueryContent={<EmptyHint>Comece a digitar para buscar…</EmptyHint>}
       inputAriaLabel="Buscar"
       placeholder="Buscar páginas e registros…"
     />
