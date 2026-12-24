@@ -120,6 +120,13 @@ function windowBox(window: { width: number; height: number }, origin: { x: numbe
 }
 
 /**
+ * A `hosted` notice in the order of its host, where the lists, the tooltips and
+ * a caller's portals have none: under them all, whichever opened first. It is a
+ * part of the content, and what the host draws is over the content.
+ */
+const UNDER_THE_LAYERS = -1;
+
+/**
  * The notice: a layer the size of the window inside the view it is written in,
  * moved back to the window's corner by what the probe measures. It takes no
  * room, no touch and no focus. A `hosted` one is out of sight while its anchor is.
@@ -140,7 +147,7 @@ function Notice({ hosted = false, ...props }: PartProps & { hosted?: boolean }):
       collapsable={false}
       aria-hidden
       testID={resolveTestId(props, POPOVER_TEST_ID)}
-      style={[styles.probe, { zIndex: theme.zIndex.tooltip, opacity: open && origin !== null && anchorSeen ? 1 : 0 }]}
+      style={[styles.probe, { zIndex: hosted ? UNDER_THE_LAYERS : theme.zIndex.tooltip, opacity: open && origin !== null && anchorSeen ? 1 : 0 }]}
     >
       <View style={[styles.window, windowBox(window, origin)]}>
         <NoRefreshScope>
