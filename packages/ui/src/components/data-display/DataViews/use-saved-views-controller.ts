@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 import { useDataViewsCopy } from "./data-views-copy-context";
-import { useViewMutations, type ViewMutations } from "./data-views-view-mutations";
+import { stateToSave, useViewMutations, type ViewMutations } from "./data-views-view-mutations";
 import {
   coerceViewState,
   emptyViewState,
@@ -35,6 +35,8 @@ export interface SavedViewsController {
   openUpdate: (view: SavedViewSummary) => void;
   /** Close the save modal and clear the editing target. */
   closeSave: () => void;
+  /** The state the open save modal previews: exactly what its save sends (`stateToSave`). */
+  stateToSave: () => DataViewState;
   /** Close the manage dialog and open the edit modal for `view`. */
   editFromManage: (view: SavedViewSummary) => void;
   patchView: ViewMutations["patchView"];
@@ -198,6 +200,7 @@ export function useSavedViewsController(
     openEdit,
     openUpdate,
     closeSave,
+    stateToSave: () => stateToSave(editing, currentRef.current, captureLive),
     editFromManage: (view: SavedViewSummary) => {
       setManageOpen(false);
       openEdit(view);
