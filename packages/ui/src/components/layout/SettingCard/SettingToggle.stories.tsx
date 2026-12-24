@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box/index.js';
-import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import { ThemeProvider, createTheme, useTheme } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { userEvent, within } from 'storybook/test';
@@ -124,11 +123,12 @@ export const LongContent: Story = {
  * warm cream by day, a deep red by night. Only the page changes, so the
  * paper-only story above still shows the library's own look.
  */
-const tintedPage = (outer: Partial<Theme>): Theme =>
-  // The native Storybook mounts no MUI theme, so there `outer` has no palette: the page is the light one.
-  createTheme(outer, {
-    palette: { background: { default: outer.palette?.mode === 'dark' ? '#5e1113' : '#fdf8f2' } },
-  });
+function TintedPage({ children }: React.PropsWithChildren): React.ReactElement {
+  // The hook, not a theme function: the native Storybook mounts no MUI theme, and there it answers MUI's own light one.
+  const outer = useTheme();
+  const tint = outer.palette.mode === 'dark' ? '#5e1113' : '#fdf8f2';
+  return <ThemeProvider theme={createTheme(outer, { palette: { background: { default: tint } } })}>{children}</ThemeProvider>;
+}
 
 /** The toggle's OFF track, on the card (`background.paper`) and flat on the page (`background.default`). */
 function OnBothGrounds({ color }: Pick<SettingToggleProps, 'color'>): React.ReactElement {
@@ -155,9 +155,9 @@ export const TintedPageGround: Story = {
   tags: ['native-skip'],
   decorators: [
     (Story) => (
-      <ThemeProvider theme={tintedPage}>
+      <TintedPage>
         <Story />
-      </ThemeProvider>
+      </TintedPage>
     ),
   ],
   render: ({ color }) => <OnBothGrounds color={color} />,
