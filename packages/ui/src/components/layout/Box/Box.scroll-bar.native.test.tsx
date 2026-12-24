@@ -251,7 +251,7 @@ it('keeps the query probe out of the flow, as wide as the scroller, with no heig
   expect([position, height, width, overflowX, pointerEvents]).toEqual(['absolute', '0px', '505px', 'hidden', 'none']);
 });
 
-it('probes only a scrolling container whose padding it cannot count', async () => {
+it('probes only a scrolling container that cannot count its width: by its padding, or by no width of its own', async () => {
   const { rerender } = render(<Grid style={{ paddingInline: 16 }} />);
   await settle();
   expect(arranging().parentElement?.parentElement?.parentElement?.children.length).toBe(1);
@@ -288,4 +288,28 @@ it('drops the probe with the padding that needed it, and the scroller width with
   expect(outerNodes().length).toBe(1);
   await settle();
   expect(outerNodes().length).toBe(2);
+});
+
+/** Mounted plain, so react-native-web never measures its outer View once it gains `container`. */
+const Gains = ({ style, container }: { style?: Style; container?: string }) => (
+  <Box dataTestId="k" container={container} scroll style={style}>
+    <Box dataTestId="at" direction="column" below={{ container: 'k', width: 500, direction: 'row' }} />
+  </Box>
+);
+
+it.each<[string, Style, number, number]>([
+  ['no padding', undefined, 505, 505],
+  ['a padding it can count', { paddingLeft: 16 }, 530, 514],
+])('queries a container gained after the mount without the bar, and never redraws for it: %s', async (_name, style, width, inner) => {
+  paddedPage();
+  startAt(width);
+  const { rerender } = render(counted(<Gains style={style} />));
+  await settle();
+  rerender(counted(<Gains style={style} container="k" />));
+  await settle();
+  const at = () => getComputedStyle(screen.getByTestId('at')).flexDirection;
+  const node = () => screen.getByTestId('at').parentElement as HTMLElement;
+  const settled = commits();
+  for (let i = 0; i < 8; i += 1) await report(node(), at() === 'column' ? inner - 15 : inner);
+  expect([at(), commits() - settled < 3]).toEqual(['column', true]);
 });

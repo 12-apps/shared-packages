@@ -282,7 +282,8 @@ function useOwnWidth(measures: boolean, onLayout: BoxProps['onLayout']) {
  * react-native-web never starts observing a View later, so a box that stops scrolling would have no width.
  *
  * A `container`'s query width is the web's, which does not take the scroll bar off: where the
- * padding cannot be counted it is read from an empty View as wide as the scroller, padded as the content.
+ * padding cannot be counted, or the outer View never reported (react-native-web, a box that gained its
+ * `container`), it is read from an empty View as wide as the scroller, padded as the content.
  *
  * The only widths kept are those of mounted Views: the latest `onLayout` of the outer one, observed
  * from then on, `useViewWidth`'s of the arranging View and the probe, dropped with each, and
@@ -294,7 +295,7 @@ function useContentWidth(base: NativeBoxLayout, style: BoxProps['style'], scroll
   const arranged = useViewWidth(scroll && measures);
   const computed = contentWidth(outer.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
   const insets = scroll && measures ? (scrollInsets(splitScrollLayout(base), style) as HorizontalInsets | null) : undefined;
-  const uncounted = named && insets === null;
+  const uncounted = named && insets !== undefined && (insets === null || outer.width === null);
   const frame = useFrameWidth(scroll, uncounted);
   const query = useViewWidth(frame.width !== null);
   const frameLayout = frame.onLayout;
