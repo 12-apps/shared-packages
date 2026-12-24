@@ -159,6 +159,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     density: theme.density ?? resolveDensityFactor(),
     contrast: themeContrast(theme),
     ...(theme.grounds && (page || !theme.pageTheme) ? { grounds: theme.grounds, typedOn: theme.typedOn } : {}),
+    ...(theme.washedOn ? { washedOn: theme.washedOn } : {}),
     typography: {
       fontFamily: theme.typography.fontFamily ?? WEB_FONT_FAMILY,
       monospaceFontFamily: WEB_MONOSPACE_FONT_FAMILY,

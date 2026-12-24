@@ -4,9 +4,9 @@ import * as React from 'react';
 
 import { alertOnPage } from './alert-on-page';
 import type {} from '../tokens/contrast';
-import { pageAround } from '../tokens/page-around';
+import { pageAround, unwashed } from '../tokens/page-around';
 import { onGrounds } from '../tokens/palette-role';
-import { type Ground, groundTheme, surfaceTheme } from '../tokens/surface-theme';
+import { type Ground, groundTheme, surfaceTheme, washedTheme } from '../tokens/surface-theme';
 
 /** Whether a theme is mounted above: emotion's context holds an empty object without one. */
 function useHasOuterTheme(): boolean {
@@ -42,16 +42,20 @@ export const themeOnFill = (theme: Theme, ground: Ground): Theme => withPagePape
  * `fill` is the colour a part paints under its content itself, opaque or not: what it holds is drawn on
  * that colour as it shows ({@link groundTheme}). Null while the part paints none, so a ground that comes
  * and goes leaves the tree, and what it holds, as it is.
+ * `wash` is a see-through colour laid on the page itself: the page's palette stays, and a quiet part is held on it.
  */
-export function OnPageTheme({ paper = true, fill, children }: { paper?: boolean; fill?: string | Ground | null; children: React.ReactNode }): React.JSX.Element {
+export function OnPageTheme({ paper = true, fill, wash, children }: { paper?: boolean; fill?: string | Ground | null; wash?: string; children: React.ReactNode }): React.JSX.Element {
   const theme = useTheme();
   const page = pageAround(theme);
   const painted = fill ? JSON.stringify(typeof fill === 'string' ? { fills: [fill] } : fill) : undefined;
+  // A wash that comes and goes leaves the papers inside it in the same tree, so "none" is written down too.
+  const bare = fill === null && !page;
   const inside = React.useMemo(() => {
-    if (paper) return page ?? theme;
-    return painted === undefined ? theme : themeOnFill(theme, JSON.parse(painted) as Ground);
-  }, [paper, painted, page, theme]);
-  return page || fill !== undefined ? <ReplaceTheme theme={inside}>{children}</ReplaceTheme> : <>{children}</>;
+    if (paper) return unwashed(page ?? theme);
+    if (painted === undefined) return wash === undefined && !bare ? theme : washedTheme(theme, wash);
+    return themeOnFill(theme, JSON.parse(painted) as Ground);
+  }, [paper, painted, wash, bare, page, theme]);
+  return page || fill !== undefined || theme.washedOn ? <ReplaceTheme theme={inside}>{children}</ReplaceTheme> : <>{children}</>;
 }
 
 /** A tooltip's `title` drawn on the page, whose bubble leaves the surface; a plain string names the trigger and so stays a string. */

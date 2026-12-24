@@ -163,6 +163,7 @@ export interface UiTheme {
   heldOn?: readonly string[];
   /** What any other part paints under its content (a filled Box): `./surface-theme` hands the palette down for it. */
   paintedOn?: SurfaceKeys['paintedOn'];
+  washedOn?: SurfaceKeys['washedOn'];
   fromPage?: SurfaceKeys['fromPage'];
   /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
   pageTheme?: UiTheme;

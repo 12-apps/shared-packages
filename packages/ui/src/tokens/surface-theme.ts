@@ -186,3 +186,9 @@ export const groundTheme = <T extends Page & SurfaceKeys & { pageTheme?: T }>(th
   const pairs = [...new Map(laid.map((pair) => [pair.join(), pair])).values()];
   return surfaceTheme(page ?? theme, pairs.map(([painted]) => painted), pairs.map(([, was]) => was), !!page && !!theme.grounds, true);
 };
+
+/** `theme` with the page as it shows under `wash`, or with none there. The palette stays the page's: `./page-around`'s `onSurface` reads it. */
+export const washedTheme = <T extends Page & SurfaceKeys>(theme: T, wash?: string): T => {
+  const under = theme.washedOn?.length ? theme.washedOn : pageGrounds(theme);
+  return { ...theme, washedOn: wash === undefined ? [] : [...new Set(under.map((ground) => inkOn(wash, ground)))] };
+};
