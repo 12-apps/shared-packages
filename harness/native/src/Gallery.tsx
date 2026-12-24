@@ -12,6 +12,7 @@ import { AppHeaderSection } from './AppHeaderSection';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
+import { CategorySelectSection } from './CategorySelectSection';
 import { CepFieldSection } from './CepFieldSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
@@ -41,6 +42,7 @@ import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
+import { SequenceResolverSection } from './SequenceResolverSection';
 import { ShareBarSection } from './ShareBarSection';
 import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
@@ -341,6 +343,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
       <TextareaSection />
       <CodeEditorSection />
       <SelectSection />
+      <CategorySelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <SliderSection />
@@ -362,6 +365,7 @@ export function OverlaySections(): React.JSX.Element {
       <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <SequenceResolverSection />
       <DrawerSection />
       <TopLayerSection />
       <AlertDialogSection />

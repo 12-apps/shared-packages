@@ -11,6 +11,7 @@ import {
   INPUT_PULSE,
 } from './Input.metrics';
 import type { InputProps } from './Input.types';
+import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
@@ -199,6 +200,21 @@ export const warningStyles = (theme: Theme): CSSObject => {
     },
     '& .MuiInputLabel-root, & .MuiInputLabel-root.Mui-focused, & .MuiFormHelperText-root': {
       color: ink,
+    },
+  };
+};
+
+/** How the value is set: the three props `Input` shares with `Text`. */
+export type ValueType = Pick<InputProps, 'align' | 'weight' | 'tabularNums'>;
+
+/** The value's side, weight and digits, on the `<input>`; what is left out is not declared at all. */
+export const valueTypeStyles = ({ align, weight, tabularNums }: ValueType): CSSObject => {
+  if (!align && !weight && !tabularNums) return {};
+  return {
+    '& .MuiInputBase-input': {
+      ...(align ? { textAlign: align } : {}),
+      ...(weight ? { fontWeight: TEXT_WEIGHTS[weight] } : {}),
+      ...(tabularNums ? { fontVariantNumeric: 'tabular-nums' } : {}),
     },
   };
 };

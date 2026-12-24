@@ -393,6 +393,7 @@ Components for providing feedback to users about system state and actions.
 **Use Cases**: A screen's "N problems to solve" (stock limits, purchases, restock, unexplained write-offs), a product's subproducts to restock — any data-sized list of decisions taken in order, where Back must undo the previous answer (not `StackedModal`: no layers; not `Stepper`: the queue is data-sized and shrinks)
 **Features**: Centred `Dialog` from 600px, flush `bottom-sheet` variant below (95% max height, scrolls inside, decorative handle, 44px+ targets); header with Back (awaits the host's `onBack` inverse over a resolved step), the host's step label and close; `Progress` bar; optional intro listing kinds with counts + "all in sequence"; host-rendered step with `primary` / `secondary` (skip by default) / one `tertiary`; end screen from the run's summary, or none (`done: null`: the queue's end calls `onClose(summary)`, for a host that closes straight to its toast); `resolve(promise)` keeps the step busy until the write returns, a rejection shows its message; a live queue that shrinks mid-run never runs past the end; focus to the title on every advance, Esc closes; "Ver todos (N)" inside the run (`overview`: the kinds with counts, a pick that jumps to the kind's first unanswered problem, continue back to the step left), `initialKey`, `api.jumpTo`, per-step `canGoBack`; all copy from the caller
 **Types**: `SequenceResolverProps`, `SequenceItem`, `SequenceStep`, `SequenceStepApi`, `SequenceIntro`, `SequenceOverview`, `SequenceOverviewCategory`, `SequenceDone`, `SequenceSummary`, `SequenceResolverLabels`
+**Native**: yes
 **Location**: `src/components/feedback/SequenceResolver`
 **Docs**: `src/components/feedback/SequenceResolver/SequenceResolver.md`
 
@@ -485,6 +486,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/DateRangePicker`
 **Docs**: `src/components/form/DateRangePicker/DateRangePicker.md`
 
+### CategorySelect
+**Purpose**: Field that opens a searchable category tree to pick one or several from
+**Use Cases**: Category filters, filing a product under a category, any long parent/child list
+**Features**: `mode` single (a row commits) or multi (a draft until Apply), search that ignores accents, collapsible branches with a mixed state, removable chips, create from no results, loading/empty/error states; a bottom sheet under 480px and a panel beside the field from it
+**Native**: yes
+**Location**: `src/components/form/CategorySelect`
+**Docs**: `src/components/form/CategorySelect/CategorySelect.md`
+
 ### CepField
 **Purpose**: CEP input that masks, looks the address up and hands it back to fill the form
 **Use Cases**: Delivery/checkout address forms, supplier and store-location forms
@@ -557,7 +566,7 @@ Components for user input and form interactions.
 ### Input
 **Purpose**: Text input field
 **Use Cases**: Text entry, search, forms
-**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), icons, prefix/suffix, disabled/readonly states
+**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), `align`, `weight` and `tabularNums` on the value and the placeholder (`Text`'s own props, for an amount of money; web and native), icons, prefix/suffix, disabled/readonly states
 **Location**: `src/components/form/Input`
 **Docs**: `src/components/form/Input/Input.md`
 **Native**: yes, both `@12-apps/ui/form/Input` and `@12-apps/ui/form/Input/outlined`: `onChange` answers `event.target.value` as on the web; gaps in `NATIVE-NOTES.md`.
