@@ -325,6 +325,21 @@ export interface RbacTransactionOptions {
 /** Deferred so hosts with an async client bootstrap can pass it directly. */
 export type RbacDbProvider = () => Promise<RbacDb>;
 
+/** The user keys whose violation means "this person does not exist" (FUT-8306). */
+const USER_FOREIGN_KEYS: ReadonlySet<string> = new Set(['memberships_user_id_fkey', 'role_assignments_user_id_fkey']);
+
+/**
+ * Whether an error is Prisma's foreign-key violation (P2003) on a user key of a
+ * membership or a role assignment: the write's own check that a person exists.
+ * Any other key, or any other error, is not it, and still reaches the caller.
+ */
+export function isUserForeignKeyViolation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || (error as { code?: string }).code !== 'P2003') return false;
+  const meta = (error as { meta?: { driverAdapterError?: { cause?: { constraint?: { index?: unknown } } } } }).meta;
+  const index = meta?.driverAdapterError?.cause?.constraint?.index;
+  return typeof index === 'string' && USER_FOREIGN_KEYS.has(index);
+}
+
 /** Whether an error is Prisma's unique violation (P2002) — the 409 signal. */
 export function isUniqueViolation(error: unknown): boolean {
   return (

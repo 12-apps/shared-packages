@@ -45,6 +45,12 @@ export interface NetworkSavePlan {
   members: ReadonlyMap<string, string>;
   /** The writer, for the store's own ownership rules inside the write. */
   tier: RbacActorTier;
+  /**
+   * The people new to the tree the save gives an access to, with their input
+   * path: read by nobody before the write, whose user key on the membership or
+   * the grant it inserts is their existence check (FUT-8306).
+   */
+  unverified: { userId: string; path: string }[];
 }
 
 interface Entry {
@@ -150,31 +156,35 @@ export async function planNetworkSave(
     .filter((entry) => !tree.byId.has(entry.place))
     .map((entry) => ({ path: `${entry.path}.place`, message: ctx.words.placeOutside }));
   const userIds = [...new Set(input.people.map((person) => person.userId))];
-  // A person enrolled at a store of the tree has a user row (the membership's
-  // key), so only the others are looked up: a save among the network's own
-  // people reads no user (FUT-8306, the statement budget).
-  const strangers = userIds.filter((id) => !enrolled.has(id));
-  const identities = strangers.length > 0 ? await ctx.config.directory.getUsers(strangers) : [];
+  // Nobody is looked up before the write (FUT-8306, the statement budget). A
+  // person with a membership or a grant in the tree has a user row (its key); a
+  // person new to the tree given an access is checked by the write itself, the
+  // user key of the membership or grant it inserts. Only a newcomer the save
+  // writes nothing for (a revoke alone) is read here.
+  const known = new Set([...enrolled, ...holdings.map((holding) => holding.userId)]);
+  const granted = new Set(inside.filter((entry) => entry.kind === 'grant').map((entry) => entry.userId));
+  const strangers = userIds.filter((id) => !known.has(id));
+  const idle = strangers.filter((id) => !granted.has(id));
+  const found = idle.length > 0 ? await ctx.config.directory.getUsers(idle) : [];
   const judged = inside.map((entry) => {
     const place = tree.byId.get(entry.place) as RbacNetworkPlace;
     return { entry, place, role: treeRole(tree, roles, entry.role, place) };
   });
-  const known = new Set([...enrolled, ...identities.map((identity) => identity.id)]);
-  const unknown = input.people.flatMap((person, i) =>
-    known.has(person.userId) ? [] : [{ path: `people.${i}.userId`, message: ctx.words.unknownPerson }],
-  );
-  const problemsNaming = (nameOf: (id: string) => string) => [
-    ...unknown,
+  const problemsNaming = (exists: (id: string) => boolean, nameOf: (id: string) => string) => [
+    ...unknownPeople(ctx, input, exists),
     ...outside,
     ...entryProblems(ctx, tree, viewer, judged, { holdings, disabled, nameOf }),
   ];
-  if (problemsNaming((id) => id).length > 0) {
-    // A refusal names the people it is about: their names are read only then.
-    const names = new Map([
-      ...identities.map((identity) => [identity.id, identity.name ?? identity.email] as const),
-      ...(await namesOf(ctx, userIds.filter((id) => enrolled.has(id)))),
-    ]);
-    throw new RbacApiError(422, ctx.words.saveRefused, problemsNaming((id) => names.get(id) ?? id));
+  const presumed = new Set([...known, ...found.map((identity) => identity.id), ...strangers.filter((id) => granted.has(id))]);
+  if (problemsNaming((id) => presumed.has(id), (id) => id).length > 0) {
+    // A refusal names the people it is about, and says who does not exist:
+    // the directory is read only then.
+    const names = await namesOf(ctx, userIds);
+    throw new RbacApiError(
+      422,
+      ctx.words.saveRefused,
+      problemsNaming((id) => known.has(id) || names.has(id), (id) => names.get(id) ?? id),
+    );
   }
   const tier: RbacActorTier = {
     role: null,
@@ -182,11 +192,25 @@ export async function planNetworkSave(
     userId: actor.userId,
     isBounded: boundedByCeiling(actor),
   };
-  return { ...planOf(tree, judged, holdings, members), tier };
+  const unverified = input.people.flatMap((person, i) =>
+    strangers.includes(person.userId) && granted.has(person.userId) ? [{ userId: person.userId, path: `people.${i}.userId` }] : [],
+  );
+  return { ...planOf(tree, judged, holdings, members), tier, unverified };
+}
+
+/** The 422 problems of the people who do not exist, at their input paths. */
+export function unknownPeople(
+  ctx: NetworkTeamCtx,
+  input: NetworkAccessSaveInput,
+  exists: (userId: string) => boolean,
+): InputProblem[] {
+  return input.people.flatMap((person, i) =>
+    exists(person.userId) ? [] : [{ path: `people.${i}.userId`, message: ctx.words.unknownPerson }],
+  );
 }
 
 /** The names a refusal shows, by user id: the name, else the e-mail. */
-async function namesOf(ctx: NetworkTeamCtx, userIds: readonly string[]): Promise<Map<string, string>> {
+export async function namesOf(ctx: NetworkTeamCtx, userIds: readonly string[]): Promise<Map<string, string>> {
   const identities = userIds.length > 0 ? await ctx.config.directory.getUsers(userIds) : [];
   return new Map(identities.map((identity) => [identity.id, identity.name ?? identity.email]));
 }
@@ -196,7 +220,7 @@ function planOf(
   judged: readonly Judged[],
   holdings: readonly NetworkHolding[],
   members: ReadonlyMap<string, string>,
-): Omit<NetworkSavePlan, 'tier'> {
+): Omit<NetworkSavePlan, 'tier' | 'unverified'> {
   const held = new Set(holdings.map((holding) => holdingKey(holding.userId, holding.placeId, holding.role)));
   const change = ({ entry, place, role }: Judged): NetworkChange => {
     const isHeld = held.has(holdingKey(entry.userId, place.id, entry.role));

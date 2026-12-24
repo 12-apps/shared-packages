@@ -10,10 +10,10 @@
  */
 import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
 import { RbacApiError, fencedAudit, messagesOf } from './context';
-import { MEMBERSHIP_SELECT } from './db';
+import { MEMBERSHIP_SELECT, isUserForeignKeyViolation } from './db';
 import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
-import type { NetworkChange, NetworkSavePlan } from './network-team-save';
+import { namesOf, type NetworkChange, type NetworkSavePlan } from './network-team-save';
 import { memberKey, type NetworkTeamCtx } from './network-team-tree';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
 import { ownerRolesOf } from './roster-policy';
@@ -190,9 +190,41 @@ export async function applyNetworkSave(
   input: { validateOnly: boolean; userIds: readonly string[] },
 ): Promise<NetworkAccessSaveResult> {
   if (!input.validateOnly) {
-    const client = await ctx.chain.chainDb();
-    await client.$transaction((tx) => writePlan(ctx, tx, plan));
+    await writeCheckingPeople(ctx, plan, false);
     await auditPlan(ctx, plan);
+  } else if (plan.unverified.length > 0) {
+    // A dry run checks the newcomers the way the save would: the same write,
+    // rolled back, so a check never answers ok for a person who does not exist.
+    await writeCheckingPeople(ctx, plan, true);
   }
   return resultOf(plan, input.validateOnly, input.userIds);
+}
+
+/** Thrown inside a dry run's transaction to roll its write back. */
+class DryRunRollback extends Error {}
+
+/**
+ * The plan's write in one transaction. A newcomer's user key is the check that
+ * they exist (FUT-8306): its violation rolls the whole save back, and only then
+ * is the directory read, to name who was not found (422).
+ */
+async function writeCheckingPeople(ctx: NetworkTeamCtx, plan: NetworkSavePlan, dryRun: boolean): Promise<void> {
+  const client = await ctx.chain.chainDb();
+  try {
+    await client.$transaction(async (tx) => {
+      await writePlan(ctx, tx, plan);
+      if (dryRun) throw new DryRunRollback();
+    });
+  } catch (error) {
+    if (error instanceof DryRunRollback) return;
+    if (!isUserForeignKeyViolation(error) || plan.unverified.length === 0) throw error;
+    const names = await namesOf(ctx, [...new Set(plan.unverified.map((person) => person.userId))]);
+    const unknown = plan.unverified.filter((person) => !names.has(person.userId));
+    if (unknown.length === 0) throw error;
+    throw new RbacApiError(
+      422,
+      ctx.words.saveRefused,
+      unknown.map((person) => ({ path: person.path, message: ctx.words.unknownPerson })),
+    );
+  }
 }

@@ -140,15 +140,51 @@ describe('NS5 the people a save names', () => {
     expect(seen).toEqual([]);
   });
 
-  it('looks up only the person the tree does not enrol', async () => {
-    const { w } = await warmed();
+  it('reads no user for a person new to the tree either: the write\'s user key checks them (FUT-8306)', async () => {
+    const { w, ops } = await warmed();
     w.h.directory.set('zoe', { id: 'zoe', email: 'zoe@rede.test', name: 'Zoe Nova', image: null });
     const seen = lookups(w);
-    const response = await save(w.h, 'own', [
-      { userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] },
-      { userId: 'zoe', grant: [{ place: 'S2', role: 'Sommelier' }] },
-    ]);
-    expect(response.status).toBe(200);
-    expect(seen).toEqual(['zoe']);
+    let status = 0;
+    const statements = await statementsOf(w, ops, async () => {
+      status = (
+        await save(w.h, 'own', [
+          { userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] },
+          { userId: 'zoe', grant: [{ place: 'S2', role: 'Sommelier' }] },
+        ])
+      ).status;
+    });
+    expect(status).toBe(200);
+    expect(seen).toEqual([]);
+    expect(statements).toEqual([...HOLDINGS, 'membership.createManyAndReturn', 'membershipRole.createMany'].sort());
+  });
+
+  it('a check (validateOnly) of a newcomer is the same write, rolled back: no user read', async () => {
+    const { w, ops } = await warmed();
+    const memberships = w.h.state.memberships.length;
+    const seen = lookups(w);
+    let status = 0;
+    const statements = await statementsOf(w, ops, async () => {
+      status = (await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }], true)).status;
+    });
+    expect(status).toBe(200);
+    expect(seen).toEqual([]);
+    expect(statements).toEqual([...HOLDINGS, 'membership.createManyAndReturn', 'membershipRole.createMany'].sort());
+    expect(w.h.state.memberships).toHaveLength(memberships);
+  });
+
+  it('a check of people the tree holds opens no write at all', async () => {
+    const { w, ops } = await warmed();
+    const statements = await statementsOf(w, ops, () =>
+      save(w.h, 'own', [{ userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] }], true),
+    );
+    expect(statements).toEqual([...HOLDINGS].sort());
+  });
+
+  it('reads the directory only for a refused save, to name and find its people', async () => {
+    const { w } = await warmed();
+    const seen = lookups(w);
+    const response = await save(w.h, 'own', [{ userId: 'ghost', grant: [{ place: 'S3', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(422);
+    expect(seen).toEqual(['ghost']);
   });
 });

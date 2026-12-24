@@ -47,7 +47,7 @@ export async function world(): Promise<World> {
     levels: { db: () => Promise.resolve(chain!.db), messages: COPY.PT_BR_RBAC_LEVEL_MESSAGES },
     network: { places: () => Promise.resolve(TREE), messages: NETWORK },
   } as never);
-  chain = stateChainDb(h.state, h.db);
+  chain = stateChainDb(h.state, h.db, (userId) => h.directory.has(userId));
   const bound = chain;
   await h.api.seedTenantRoles('R');
   const role = (clientId: string, name: string, level: Level, permissions: string[]): void => {

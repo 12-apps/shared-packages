@@ -14,7 +14,8 @@ import { memberActor } from '../server-fixtures';
 
 import * as ptBR from '../../pt-BR';
 import { enrolMember, seedRole } from '../fake-db';
-import { call, dataOf, problemsOf, save, say, world } from './network-team-world';
+import { call, dataOf, problemsOf, save, say, world, type World } from './network-team-world';
+import { userKeyViolation } from './state-chain-db';
 
 describe('NT1 an access covers its place and below, never above', () => {
   it('a root role given at a group reaches the group and its stores, not the sibling store nor the root', async () => {
@@ -101,13 +102,13 @@ describe('NT2 item 11: a store access enrols the person at the store', () => {
 
   it('a pair enrolled by another save after the plan read is linked on that one membership, never a second', async () => {
     const w = await world();
-    const lookup = w.h.directory.get.bind(w.h.directory);
+    const open = w.chain.db.$transaction.bind(w.chain.db);
     let raced: string | null = null;
-    // The directory answers after the plan read the memberships: a concurrent save enrols ana at S3 then.
-    w.h.directory.get = (userId: string) => {
-      if (userId === 'ana' && raced === null) raced = enrolMember(w.h.state, 'S3', 'ana', 'Sommelier');
-      return lookup(userId);
-    };
+    // The write opens after the plan read the memberships: a concurrent save enrols ana at S3 then.
+    w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) => {
+      raced ??= enrolMember(w.h.state, 'S3', 'ana', 'Sommelier');
+      return open(fn);
+    }) as typeof open;
     const before = w.h.calls.length;
     const response = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }]);
     expect(response.status).toBe(200);
@@ -143,6 +144,105 @@ describe('NT4 all or none', () => {
     const response = await save(w.h, 'own', [{ userId: 'ghost', grant: [{ place: 'G', role: 'Sommelier' }] }]);
     expect(response.status).toBe(422);
     expect(problemsOf(response)).toEqual([{ path: 'people.0.userId', message: say('unknownPerson') }]);
+  });
+});
+
+describe('NT4b the write is the check that a newcomer exists (FUT-8306)', () => {
+  /** Every row a save could write, to prove a refused one wrote none. */
+  const rowsOf = (w: World) => ({
+    memberships: w.h.state.memberships.length,
+    links: w.h.state.membershipRoles.length,
+    assignments: w.h.state.roleAssignments.length,
+  });
+
+  it('an unknown person given a store access: 422 on their user, nothing written', async () => {
+    const w = await world();
+    const before = rowsOf(w);
+    const response = await save(w.h, 'own', [{ userId: 'ghost', grant: [{ place: 'S3', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([{ path: 'people.0.userId', message: say('unknownPerson') }]);
+    expect(rowsOf(w)).toEqual(before);
+    expect(w.h.audits).toEqual([]);
+  });
+
+  it('a batch of a known newcomer and an unknown one: 422 on the unknown alone, the known one not written either', async () => {
+    const w = await world();
+    const before = rowsOf(w);
+    const response = await save(w.h, 'own', [
+      { userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }, { place: 'G', role: 'Gerente regional' }] },
+      { userId: 'ghost', grant: [{ place: 'S2', role: 'Sommelier' }] },
+    ]);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([{ path: 'people.1.userId', message: say('unknownPerson') }]);
+    expect(rowsOf(w)).toEqual(before);
+    expect(w.h.state.memberships.some((m) => m.userId === 'ana')).toBe(false);
+  });
+
+  it('a check (validateOnly) of an unknown person is refused the same way, and writes nothing', async () => {
+    const w = await world();
+    const before = rowsOf(w);
+    const response = await save(w.h, 'own', [{ userId: 'ghost', grant: [{ place: 'S3', role: 'Sommelier' }] }], true);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([{ path: 'people.0.userId', message: say('unknownPerson') }]);
+    expect(rowsOf(w)).toEqual(before);
+  });
+
+  it('an unknown person the save only takes an access from is refused before any write', async () => {
+    const w = await world();
+    const opened: unknown[] = [];
+    const open = w.chain.db.$transaction.bind(w.chain.db);
+    w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) => {
+      opened.push(fn);
+      return open(fn);
+    }) as typeof open;
+    const response = await save(w.h, 'own', [{ userId: 'ghost', revoke: [{ place: 'S3', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([{ path: 'people.0.userId', message: say('unknownPerson') }]);
+    expect(opened).toEqual([]);
+  });
+
+  it('an unknown person in a save refused for another reason is named among its problems', async () => {
+    const w = await world();
+    const response = await save(w.h, 'own', [
+      { userId: 'ana', grant: [{ place: 'X', role: 'Sommelier' }] },
+      { userId: 'ghost', grant: [{ place: 'S2', role: 'Sommelier' }] },
+    ]);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([
+      { path: 'people.1.userId', message: say('unknownPerson') },
+      { path: 'people.0.grant.0.place', message: say('placeOutside') },
+    ]);
+  });
+
+  /** A save of the newcomer ana whose write ends in `violation`, and what the host is answered. */
+  async function failingWith(index: string): Promise<{ outcome: unknown; written: boolean }> {
+    const w = await world();
+    const before = rowsOf(w);
+    const open = w.chain.db.$transaction.bind(w.chain.db);
+    w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) =>
+      open(async (tx) => {
+        await fn(tx);
+        throw userKeyViolation(index);
+      })) as typeof open;
+    const outcome = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }]).then(
+      (response) => response.status,
+      (error: unknown) => (error as { code?: string }).code,
+    );
+    return { outcome, written: JSON.stringify(rowsOf(w)) !== JSON.stringify(before) };
+  }
+
+  it('a key violation on anything but the user is no 422: it reaches the host as the error it is', async () => {
+    const { outcome, written } = await failingWith('role_assignments_role_client_id_fkey');
+    expect(outcome).not.toBe(422);
+    expect([500, 'P2003']).toContain(outcome);
+    expect(written).toBe(false);
+  });
+
+  it('a user key violation when every newcomer exists is no 422 either', async () => {
+    const { outcome, written } = await failingWith('memberships_user_id_fkey');
+    expect(outcome).not.toBe(422);
+    expect([500, 'P2003']).toContain(outcome);
+    expect(written).toBe(false);
   });
 });
 
