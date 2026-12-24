@@ -1,7 +1,6 @@
 import * as React from "react";
 import { Platform, ScrollView, View, type ViewStyle } from "react-native";
 
-import type { CardGridBaseProps } from "./CardGrid.base";
 import {
   GRID,
   defaultMaxCardWidth,
@@ -10,6 +9,8 @@ import {
   scrollCardWidth,
   type CardColumns,
 } from "./CardGrid.metrics";
+import type { CardGridProps } from "./CardGrid.types.native";
+import { EN_US_UI_LABELS } from "../../../en-US.labels";
 import { flatChildren, type FlatChild } from "../../../platform/flat-children";
 import { GridCell } from "../../../platform/grid-cell.native";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
@@ -58,18 +59,27 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
   );
 }
 
+interface ScrollingRowProps extends LayoutProps {
+  maxCardWidth?: number;
+  label?: string;
+}
+
+/** A browser stops on a row that scrolls when nothing in it takes focus, and says these there. A device never stops on it. */
+const rowA11y = (label: string | undefined) => (Platform.OS === "web" ? { role: "group" as const, "aria-label": label } : null);
+
 /**
  * `scroll`: a horizontal rail that settles on a card's start. A device snaps by
  * the interval between two cards; react-native-web has no interval and snaps to
  * each child's start under `pagingEnabled`, the web's own CSS.
  */
-function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth }: LayoutProps & { maxCardWidth?: number }): React.JSX.Element {
+function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth, label }: ScrollingRowProps): React.JSX.Element {
   const { width, onLayout } = useMeasure<View>();
   const maxPx = maxCardWidth ?? defaultMaxCardWidth(cardWidth);
   const gap = GRID.gapPx * scale;
   const track = width === null ? cardWidth * scale : scrollCardWidth(width, cells.length, maxPx, scale);
   return (
     <ScrollView
+      {...rowA11y(label)}
       horizontal
       testID={testID}
       onLayout={onLayout}
@@ -93,10 +103,17 @@ function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth }: LayoutP
  * The native `CardGrid`: the web's three variants, laid out from the width the
  * grid itself measured (`onLayout`), since a device has no CSS grid.
  */
-export function CardGrid({ cardWidth, maxCardWidth, variant = "fixed", gridTestId, children }: CardGridBaseProps): React.JSX.Element {
+export function CardGrid({
+  cardWidth,
+  maxCardWidth,
+  variant = "fixed",
+  gridTestId,
+  scrollLabel = EN_US_UI_LABELS.cardGrid?.scroll,
+  children,
+}: CardGridProps): React.JSX.Element {
   const { factor: scale } = useUiTheme().density;
   const shared = { cells: flatChildren(children), cardWidth, scale, testID: gridTestId };
-  if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} />;
+  if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} label={scrollLabel} />;
   return <WrappingGrid {...shared} columnsFor={variant === "fluid" ? fluidColumns : fixedColumns} />;
 }
 
