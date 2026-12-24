@@ -16,6 +16,8 @@ export interface FieldScroller {
   field: Field | null;
   /** The text field focused behind the layer as it opened: never one inside. */
   behind?: Field | null;
+  /** The scrollers inside it that hold `field` too, from the innermost out. */
+  inside?: readonly FieldScroller[];
 }
 
 interface Span {
@@ -60,13 +62,21 @@ export function fieldOf({ nativeEvent }: { nativeEvent: object }): Field | null 
   return claimed.has(nativeEvent) ? null : focusedField();
 }
 
+/** The scrollers each focus event has come through so far, from the innermost out. */
+const cameThrough = new WeakMap<object, FieldScroller[]>();
+
 /**
- * Notes the field a focus event inside the scroller is for. A device can still
- * name the one behind the layer as a button inside takes the focus.
+ * Notes the field a focus event inside the scroller is for, and the scrollers
+ * between the two: any of them can lose its room together with this one. A
+ * device can still name the field behind the layer as a button inside takes
+ * the focus.
  */
 export function noteField(scroller: FieldScroller, event: { nativeEvent: object }): void {
   const field = fieldOf(event);
   scroller.field = field === scroller.behind ? null : field;
+  const path = cameThrough.get(event.nativeEvent) ?? [];
+  scroller.inside = scroller.field ? [...path] : [];
+  cameThrough.set(event.nativeEvent, [...path, scroller]);
 }
 
 /** A node that is gone, or not displayed, answers zeros: `measureInWindow` has no failure to report. */

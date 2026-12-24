@@ -33,6 +33,17 @@ export function useRevealField(): (field: Field) => void {
 }
 
 /**
+ * An `onLayout` for the scroller `at`: it keeps the focused field in view when
+ * the keyboard takes part of the room. The scrollers inside it and around it
+ * are moved in the same go, since they can lose room in the same frame: one
+ * that counts only itself scrolls past the field.
+ */
+export function useKeepFieldInView(at: React.RefObject<FieldScroller>): (event: LayoutChangeEvent) => void {
+  const outer = useScrollersAround();
+  return useLessRoom(() => void revealFocusedField([...(at.current.inside ?? []), at.current, ...outer.map(({ current }) => current)]));
+}
+
+/**
  * A `ScrollView` a form can stand in: the form scrolls it to a field, it keeps
  * the focused field in view when the keyboard takes part of its room, and the
  * first tap on a button does the button's work while the keyboard is up. What
@@ -40,8 +51,7 @@ export function useRevealField(): (field: Field) => void {
  */
 export function FieldScrollView({ ref, onFocus, onLayout, children, ...others }: ScrollViewProps): React.JSX.Element {
   const { at, props } = useFieldScroller();
-  const outer = useScrollersAround();
-  const onRoom = useLessRoom(() => void revealFocusedField([at, ...outer].map(({ current }) => current)));
+  const onRoom = useKeepFieldInView(at);
   React.useImperativeHandle(ref, () => at.current.node as unknown as ScrollView, [at]);
   return (
     <ScrollScope at={at}>
