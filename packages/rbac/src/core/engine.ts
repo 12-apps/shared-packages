@@ -81,6 +81,7 @@ export function createRbac<P extends string>(config: RbacConfig<P>): Rbac<P> {
     globalScope,
     allPermissions: config.permissions.list,
     scopeParent: config.scopeParent,
+    rootGrantOnly: config.permissions.rootGrantOnly?.bind(config.permissions),
   };
 
   const resolve = async (

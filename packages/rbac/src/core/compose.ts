@@ -159,6 +159,8 @@ export interface ComposedPermissions<P extends string = string> {
   readonly permissions: PermissionRegistry<P>;
   /** Owner markers, collected from every `ownerMarker: true` spec. */
   readonly ownerPermissions: readonly P[];
+  /** Root-only ids, collected from every `rootGrantOnly: true` spec. */
+  readonly rootGrantOnlyPermissions: readonly P[];
   /** SoD pairs, derived from every `separateFrom` declaration. */
   readonly sodPairs: readonly SodPair[];
   /** The merged vocabulary, as a resolver. See {@link RbacCatalog.labels}. */
@@ -280,6 +282,10 @@ function composeUntyped(
     entries.map((entry) => [entry.id, entry.spec.kind]),
   );
   const sources = new Map(entries.map((entry) => [entry.id, entry.source]));
+  const rootGrantOnlyPermissions = entries
+    .filter((entry) => entry.spec.rootGrantOnly === true)
+    .map((entry) => entry.id);
+  const rootOnly = new Set(rootGrantOnlyPermissions);
   const permissions: PermissionRegistry<string> = {
     list: ids,
     has: (permission): permission is string => known.has(permission),
@@ -301,6 +307,7 @@ function composeUntyped(
      * bug, in exchange for a gate that has nothing to gate.
      */
     kind: (permission) => kinds.get(permission) ?? 'class',
+    rootGrantOnly: (permission) => rootOnly.has(permission),
   };
   const ownerPermissions = entries
     .filter((entry) => entry.spec.ownerMarker === true)
@@ -314,6 +321,7 @@ function composeUntyped(
     ids,
     permissions,
     ownerPermissions,
+    rootGrantOnlyPermissions,
     sodPairs,
     labels,
     sourceOf,

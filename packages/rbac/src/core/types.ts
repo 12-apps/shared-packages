@@ -94,6 +94,11 @@ export interface PermissionRegistry<P extends string> {
    * valid `kind`, so a registered id always answers with its own.
    */
   kind(p: string): PermissionKind;
+  /**
+   * True for a permission conferred only by a grant at a scope with no parent
+   * (`PermissionSpec.rootGrantOnly`). Absent: no permission is marked.
+   */
+  rootGrantOnly?(p: string): boolean;
 }
 
 /**

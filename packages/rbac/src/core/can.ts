@@ -40,6 +40,13 @@ export interface CanContext {
    */
   scopeParent?: (scope: Scope) => Scope | null;
   /**
+   * Permissions conferred only by an assignment whose scope has no parent
+   * (the global scope, a network root, a standalone tenant). Below the root
+   * they are left out of every grant, a wildcard one included. Omit when no
+   * permission is marked.
+   */
+  rootGrantOnly?: (permission: string) => boolean;
+  /**
    * Host-populated attribute bag for ABAC caveats. Defaults to `{}`. A caveat
    * that needs data absent here must deny (never silent-allow).
    */
@@ -70,13 +77,34 @@ function assignmentInScope(
 }
 
 /**
+ * Does this assignment confer root-only permissions? Only from a scope with
+ * no parent: the global scope, a network root, a standalone tenant.
+ */
+function confersRootOnly(assignment: RoleAssignment, ctx: CanContext): boolean {
+  if (assignment.scope === ctx.globalScope) return true;
+  return !ctx.scopeParent || ctx.scopeParent(assignment.scope) === null;
+}
+
+/** Is `permission` withheld from this assignment because it sits below the root? */
+function withheld(
+  permission: string,
+  assignment: RoleAssignment,
+  ctx: CanContext,
+): boolean {
+  if (!ctx.rootGrantOnly?.(permission)) return false;
+  return !confersRootOnly(assignment, ctx);
+}
+
+/**
  * Pure, synchronous permission check. Deny-by-default.
  *
  * An assignment grants `permission` iff it applies in `scope` (its scope equals
  * the requested scope, an ancestor of it, or the global scope) AND its role's
  * expanded permission map includes `permission` (or is the wildcard) AND that
  * grant's caveat entries pass against `ctx.context`. Unknown role names are
- * silently ignored (contribute nothing -> deny).
+ * silently ignored (contribute nothing -> deny). A root-only permission
+ * (`ctx.rootGrantOnly`) is granted only by an assignment at a scope with no
+ * parent.
  */
 export function canWith(
   assignments: readonly RoleAssignment[],
@@ -87,6 +115,7 @@ export function canWith(
   const context = ctx.context ?? {};
   for (const assignment of assignments) {
     if (!assignmentInScope(assignment, scope, ctx)) continue;
+    if (withheld(permission, assignment, ctx)) continue;
     const expanded = expandedFor(assignment, ctx.roleIndex);
     if (!expanded) continue;
     if (expanded === WILDCARD) return true;
@@ -105,16 +134,30 @@ function collectRolePermissions(
   expanded: Exclude<ExpandedRole, typeof WILDCARD>,
   context: AuthzContext,
   acc: Set<string>,
+  skip: (permission: string) => boolean,
 ): void {
   for (const [permission, entries] of expanded) {
-    if (caveatsPass(entries, context)) acc.add(permission);
+    if (!skip(permission) && caveatsPass(entries, context)) acc.add(permission);
   }
+}
+
+const SKIP_NONE = (): boolean => false;
+
+/** What an assignment below the root leaves out: the root-only ids, if any. */
+function skipFor(
+  assignment: RoleAssignment,
+  ctx: CanContext,
+): (permission: string) => boolean {
+  const rootOnly = ctx.rootGrantOnly;
+  if (!rootOnly || confersRootOnly(assignment, ctx)) return SKIP_NONE;
+  return rootOnly;
 }
 
 /**
  * Pure, synchronous union of all permissions granted to these assignments
  * within `scope` (caveats evaluated against `ctx.context`). A wildcard grant
- * returns the full registry list.
+ * adds the full registry list, less the root-only ids when it sits below the
+ * root (a later root grant can still add them).
  */
 export function permissionsFor(
   assignments: readonly RoleAssignment[],
@@ -127,8 +170,15 @@ export function permissionsFor(
     if (!assignmentInScope(assignment, scope, ctx)) continue;
     const expanded = expandedFor(assignment, ctx.roleIndex);
     if (!expanded) continue;
-    if (expanded === WILDCARD) return new Set(ctx.allPermissions);
-    collectRolePermissions(expanded, context, acc);
+    const skip = skipFor(assignment, ctx);
+    if (expanded === WILDCARD) {
+      if (skip === SKIP_NONE) return new Set(ctx.allPermissions);
+      for (const permission of ctx.allPermissions) {
+        if (!skip(permission)) acc.add(permission);
+      }
+      continue;
+    }
+    collectRolePermissions(expanded, context, acc, skip);
   }
   return acc;
 }

@@ -1,0 +1,211 @@
+/**
+ * A permission held only through a grant at the network root (FUT-8612, contract
+ * T-Q5). The catalogue marks the PERMISSION, never a role: inside a network the
+ * permission is conferred only by a grant whose scope has no parent (the root's
+ * `org:` scope). A group grant, a store grant, and the root's role row reused at
+ * a group do not confer it. A standalone tenant has no parent, so its grants
+ * resolve exactly as before.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { canWith, permissionsFor, type CanContext } from '../../core/can';
+import { composePermissions } from '../../core/compose';
+import { RbacCatalogError } from '../../core/catalog-integrity';
+import { createRbac } from '../../core/engine';
+import { buildRoleIndex } from '../../core/roles';
+import type { PermissionRegistry, RoleAssignment } from '../../core/types';
+import { DEMO_CATALOG, type DemoPermission } from '../../__tests__/demo-catalog';
+import { loadSubjectGrants } from '../engine';
+import type { RbacLevelsPort } from '../levels';
+import { PT_BR_RBAC_LEVEL_MESSAGES } from '../pt-BR';
+
+import { createFakeChainDb, type FakeChainRole } from './fake-chain-db';
+import { assignRole, createFakeRbacDb, enrolMember } from './fake-db';
+
+/** S1, S2 under group G, under root R; S0 right under R; S9 alone (standalone). */
+const PARENTS: Record<string, string> = { S1: 'org:G', S2: 'org:G', S0: 'org:R', 'org:G': 'org:R' };
+const scopeParent = (scope: string): string | null => PARENTS[scope] ?? null;
+
+/** The marked permission. */
+const ROOT_ONLY = 'loans:waive';
+
+const MARKED: PermissionRegistry<DemoPermission> = {
+  ...DEMO_CATALOG.permissions,
+  rootGrantOnly: (permission) => permission === ROOT_ONLY,
+};
+
+function role(over: Partial<FakeChainRole> & Pick<FakeChainRole, 'id' | 'clientId' | 'name'>): FakeChainRole {
+  return {
+    permissions: JSON.stringify([ROOT_ONLY, 'titles:write']),
+    description: null,
+    level: 'every_store',
+    archivedAt: null,
+    ...over,
+  };
+}
+
+function world(roles: FakeChainRole[], permissions: PermissionRegistry<DemoPermission> = MARKED) {
+  const main = createFakeRbacDb();
+  const chain = createFakeChainDb(roles);
+  const levels: RbacLevelsPort = { db: () => Promise.resolve(chain.db), messages: PT_BR_RBAC_LEVEL_MESSAGES };
+  const config = { db: () => Promise.resolve(main.db), scopeParent, warmScope: () => Promise.resolve(), levels };
+  const rbac = createRbac<DemoPermission>({
+    permissions,
+    roles: DEMO_CATALOG.roleTemplates,
+    resolver: async (actorId) => [...(await loadSubjectGrants(config, actorId)).assignments],
+    globalScope: 'GLOBAL',
+    scopeParent,
+  });
+  const grantAt = (userId: string, roleName: string, scope: string, roleClientId: string | null): void => {
+    assignRole(main.state, userId, roleName, scope);
+    chain.assignments.push({ userId, roleName, scope, roleClientId });
+  };
+  const member = (userId: string, clientId: string, roleId: string): void => {
+    enrolMember(main.state, clientId, userId, 'none', { active: true });
+    chain.memberships.push({ userId, clientId, active: true, roleId });
+  };
+  return { rbac, grantAt, member };
+}
+
+const ADMIN_AT_ROOT = role({ id: 'r-root', clientId: 'R', name: 'ADMIN' });
+
+describe('inside a network, a root-only permission', () => {
+  it("is held at a store below the root through the root's grant", async () => {
+    const w = world([ADMIN_AT_ROOT]);
+    w.grantAt('u1', 'ADMIN', 'org:R', 'R');
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(true);
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S0' })).resolves.toBe(true);
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'org:G' })).resolves.toBe(true);
+  });
+
+  it("is not held through the root's role row reused at a group", async () => {
+    const w = world([ADMIN_AT_ROOT]);
+    w.grantAt('u1', 'ADMIN', 'org:G', 'R');
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(false);
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'org:G' })).resolves.toBe(false);
+    // The grant itself still works for everything else it gives.
+    await expect(w.rbac.can('u1', 'titles:write', null, { scope: 'S1' })).resolves.toBe(true);
+  });
+
+  it("is not held through a group's own role", async () => {
+    const w = world([role({ id: 'r-g', clientId: 'G', name: 'ADMIN', level: 'management' })]);
+    w.grantAt('u1', 'ADMIN', 'org:G', 'G');
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(false);
+    await expect(w.rbac.can('u1', 'titles:write', null, { scope: 'S1' })).resolves.toBe(true);
+  });
+
+  it('is not held through a store grant, a custom role or the wildcard', async () => {
+    const w = world([
+      role({ id: 'r-s1', clientId: 'S1', name: 'ADMIN', level: 'one_store' }),
+      role({ id: 'r-s2', clientId: 'S2', name: 'OWNER', level: 'one_store', permissions: '*' }),
+    ]);
+    w.member('u1', 'S1', 'r-s1');
+    w.member('u2', 'S2', 'r-s2');
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(false);
+    await expect(w.rbac.can('u1', 'titles:write', null, { scope: 'S1' })).resolves.toBe(true);
+    await expect(w.rbac.can('u2', ROOT_ONLY, null, { scope: 'S2' })).resolves.toBe(false);
+    await expect(w.rbac.can('u2', 'config:write', null, { scope: 'S2' })).resolves.toBe(true);
+  });
+
+  it('is not held through a legacy template grant at a group, even a wildcard one', async () => {
+    const w = world([]);
+    w.grantAt('u1', 'DIRECTOR', 'org:G', null);
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(false);
+    await expect(w.rbac.can('u1', 'config:write', null, { scope: 'S1' })).resolves.toBe(true);
+  });
+
+  it('is held by a platform grant at GLOBAL', async () => {
+    const w = world([]);
+    w.grantAt('u1', 'DIRECTOR', 'GLOBAL', null);
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(true);
+  });
+});
+
+describe('a standalone tenant is unchanged', () => {
+  it('a store owner (wildcard) and a custom role holding it still hold it', async () => {
+    const w = world([
+      role({ id: 'r-own', clientId: 'S9', name: 'OWNER', level: 'one_store', permissions: '*' }),
+      role({ id: 'r-cus', clientId: 'S9', name: 'Gerente', level: 'one_store' }),
+    ]);
+    w.member('u1', 'S9', 'r-own');
+    w.member('u2', 'S9', 'r-cus');
+    await expect(w.rbac.can('u1', ROOT_ONLY, null, { scope: 'S9' })).resolves.toBe(true);
+    await expect(w.rbac.can('u2', ROOT_ONLY, null, { scope: 'S9' })).resolves.toBe(true);
+  });
+
+  it('answers the same as an unmarked catalogue', async () => {
+    const marked = world([role({ id: 'r-cus', clientId: 'S9', name: 'Gerente', level: 'one_store' })]);
+    const plain = world([role({ id: 'r-cus', clientId: 'S9', name: 'Gerente', level: 'one_store' })], {
+      ...DEMO_CATALOG.permissions,
+    });
+    marked.member('u1', 'S9', 'r-cus');
+    plain.member('u1', 'S9', 'r-cus');
+    const [a, b] = await Promise.all([
+      marked.rbac.getPermissions('u1', 'S9'),
+      plain.rbac.getPermissions('u1', 'S9'),
+    ]);
+    expect([...a].sort()).toEqual([...b].sort());
+  });
+});
+
+describe('the pure layer', () => {
+  const ctx = (rootGrantOnly?: (permission: string) => boolean): CanContext => ({
+    roleIndex: buildRoleIndex(DEMO_CATALOG.roleTemplates),
+    globalScope: 'GLOBAL',
+    allPermissions: DEMO_CATALOG.permissions.list,
+    scopeParent,
+    ...(rootGrantOnly ? { rootGrantOnly } : {}),
+  });
+  const marked = ctx((permission) => permission === ROOT_ONLY);
+  const store: RoleAssignment = { role: 'OWNER', scope: 'S1', permissions: '*' };
+  const root: RoleAssignment = { role: 'ADMIN', scope: 'org:R', permissions: [ROOT_ONLY] };
+
+  it('permissionsFor leaves a root-only id out of a wildcard below the root', () => {
+    const held = permissionsFor([store], 'S1', marked);
+    expect(held.has(ROOT_ONLY)).toBe(false);
+    expect(held.size).toBe(DEMO_CATALOG.permissions.list.length - 1);
+  });
+
+  it('permissionsFor adds it back from a root grant listed after the wildcard', () => {
+    expect(permissionsFor([store, root], 'S1', marked).has(ROOT_ONLY)).toBe(true);
+    expect(permissionsFor([root, store], 'S1', marked).size).toBe(DEMO_CATALOG.permissions.list.length);
+  });
+
+  it('with no marker, a wildcard below the root holds everything, as before', () => {
+    expect(canWith([store], ROOT_ONLY, 'S1', ctx())).toBe(true);
+    expect(permissionsFor([store], 'S1', ctx()).size).toBe(DEMO_CATALOG.permissions.list.length);
+  });
+});
+
+describe('the catalogue marker', () => {
+  it('travels from a permission spec to the composed registry', () => {
+    const composed = composePermissions({
+      source: 'demo',
+      ids: ['a:read', 'subscription:manage'],
+      permissions: {
+        'a:read': { kind: 'class' },
+        'subscription:manage': { kind: 'class', rootGrantOnly: true },
+      },
+      labels: {},
+    });
+    expect(composed.permissions.rootGrantOnly?.('subscription:manage')).toBe(true);
+    expect(composed.permissions.rootGrantOnly?.('a:read')).toBe(false);
+    expect(composed.rootGrantOnlyPermissions).toEqual(['subscription:manage']);
+  });
+
+  it('refuses a rootGrantOnly that is not a boolean', () => {
+    // Collected with `=== true`: a JSON-shaped "true" would leave the id held
+    // by every store owner below the root, the guard silently going away.
+    const compose = (): unknown =>
+      composePermissions({
+        source: 'config',
+        ids: ['subscription:manage'],
+        permissions: JSON.parse(
+          '{"subscription:manage":{"kind":"class","rootGrantOnly":"true"}}',
+        ) as Record<string, { kind: 'class' }>,
+        labels: {},
+      });
+    expect(compose).toThrow(RbacCatalogError);
+    expect(compose).toThrow(/subscription:manage.*rootGrantOnly/);
+  });
+});
