@@ -1,0 +1,269 @@
+/**
+ * The `Tooltip` over a button that sends its form: a tap sends once, a hold
+ * opens the hint and sends nothing, and one that is off opens it either way.
+ */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { Platform } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Tooltip } from './Tooltip.native';
+import { layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { Button } from '../../form/Button/Button.native';
+import { FormMessage } from '../../form/Form/index.native';
+import { FormContainer, SubmitButton, useFormHold } from '../../form/total-form/index.native';
+import { Text } from '../../typography/Text/Text.native';
+import { PortalHost } from '../../utility/Portal/PortalHost.native';
+
+/**
+ * react-native-web drops `accessibilityHint` before the DOM, so what each
+ * pressable is handed is kept here by its test id.
+ */
+const handed = vi.hoisted(() => new Map<string, Record<string, unknown>>());
+vi.mock('react-native', async (original) => {
+  const native = await original<typeof import('react-native')>();
+  const { createElement, forwardRef } = await import('react');
+  const Pressable = forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+    handed.set(String(props.testID), props);
+    return createElement(native.Pressable as unknown as React.ComponentType<Record<string, unknown>>, { ...props, ref });
+  });
+  Pressable.displayName = 'Pressable';
+  return {
+    ...native,
+    Pressable,
+    Platform: {
+      ...native.Platform,
+      get OS() {
+        return native.Platform.OS;
+      },
+    },
+  };
+});
+
+const HINT = 'Salva o prato no cardápio';
+const NOTE = 'O preço vale a partir de hoje';
+const NO_VALUES = {};
+const neverDone = (): Promise<void> => new Promise(() => undefined);
+
+let layout: LaidOut;
+beforeEach(() => {
+  vi.useFakeTimers();
+  layout = layOut({ width: 320, height: 568 }, { width: 200, height: 40 });
+});
+afterEach(() => {
+  layout.undo();
+  handed.clear();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+function Waiting({ held }: { held: boolean }): null {
+  useFormHold('photo', held);
+  return null;
+}
+
+interface FormOptions {
+  onSubmit?: () => void | Promise<void>;
+  held?: boolean;
+  title?: string;
+}
+
+const form = (child: React.ReactElement, { onSubmit = () => undefined, held = false, title = HINT }: FormOptions = {}): React.JSX.Element => (
+  <UiProvider>
+    <PortalHost>
+      <FormContainer initialValues={NO_VALUES} onSubmit={onSubmit}>
+        <Waiting held={held} />
+        <Tooltip title={title} dataTestId="tip">
+          {child}
+        </Tooltip>
+        <FormMessage id="note">{NOTE}</FormMessage>
+      </FormContainer>
+    </PortalHost>
+  </UiProvider>
+);
+
+const bubble = (): string | undefined => screen.queryByTestId('tip-content')?.textContent ?? undefined;
+const words = (): HTMLElement => screen.getByText('Salvar');
+const hintOf = (testID: string): unknown => handed.get(testID)?.accessibilityHint;
+
+const down = async (node: HTMLElement, ms: number): Promise<void> => {
+  await act(async () => {
+    fireEvent.mouseDown(node, { button: 0 });
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+};
+/** A finger up, and the click a browser sends after it. */
+const up = async (node: HTMLElement): Promise<void> => {
+  await act(async () => {
+    fireEvent.mouseUp(node, { button: 0 });
+    fireEvent.click(node, { detail: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+  });
+};
+const press = async (node: HTMLElement, ms: number): Promise<void> => {
+  await down(node, ms);
+  await up(node);
+};
+
+/** A key on a button as a browser takes it: Enter clicks as it goes down and Space as it comes up, unless either is refused. */
+const key = async (node: HTMLElement, name: 'Enter' | ' '): Promise<void> => {
+  await act(async () => {
+    const taken = fireEvent.keyDown(node, { key: name });
+    if (taken && name === 'Enter') fireEvent.click(node);
+    const released = fireEvent.keyUp(node, { key: name });
+    if (taken && released && name === ' ') fireEvent.click(node);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+};
+const tabStops = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('*')].filter((node) => node.tabIndex >= 0);
+
+type Make = (props?: { disabled?: boolean }) => React.ReactElement;
+const SUBMITS: [string, Make][] = [
+  ['SubmitButton', (props) => <SubmitButton {...props}>Salvar</SubmitButton>],
+  ['Button type="submit"', (props) => <Button type="submit" {...props}>Salvar</Button>],
+];
+
+describe.each(SUBMITS)('a %s that is on', (_name, make) => {
+  it('sends the form once on a tap, and opens no hint', async () => {
+    const onSubmit = vi.fn();
+    render(form(make(), { onSubmit }));
+    await press(words(), 50);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(bubble()).toBeUndefined();
+  });
+
+  it('opens the hint on a hold, sends nothing on release, and sends once on the next tap', async () => {
+    const onSubmit = vi.fn();
+    render(form(make(), { onSubmit }));
+    await press(words(), 600);
+    expect(bubble()).toBe(HINT);
+    expect(onSubmit).not.toHaveBeenCalled();
+    await press(words(), 50);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(bubble()).toBeUndefined();
+  });
+
+  it('is one Tab stop, where Enter and Space each send once', async () => {
+    const onSubmit = vi.fn();
+    render(form(make(), { onSubmit }));
+    const button = screen.getByRole('button', { name: 'Salvar' });
+    expect(tabStops()).toEqual([button]);
+    await key(button, 'Enter');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await key(button, ' ');
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe.each(SUBMITS)('a %s that is off', (_name, make) => {
+  it.each([
+    ['disabled, on a tap', { disabled: true }, false, 50],
+    ['disabled, on a hold', { disabled: true }, false, 600],
+    ['held by its busy form, on a tap', {}, true, 50],
+    ['held by its busy form, on a hold', {}, true, 600],
+  ])('opens the hint and sends nothing, %s', async (_case, props, held, ms) => {
+    const onSubmit = vi.fn();
+    render(form(make(props), { onSubmit, held }));
+    await press(screen.getByTestId('tip-cover'), ms);
+    expect(bubble()).toBe(HINT);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a mouse press or a space bar begun while the form holds it, and once for the next', async () => {
+    const onSubmit = vi.fn();
+    const child = make();
+    const { rerender } = render(form(child, { onSubmit, held: true }));
+    await down(words(), 50);
+    rerender(form(child, { onSubmit }));
+    await up(words());
+    expect(onSubmit).not.toHaveBeenCalled();
+    rerender(form(child, { onSubmit, held: true }));
+    const button = screen.getByRole('button', { name: 'Salvar' });
+    fireEvent.keyDown(button, { key: ' ' });
+    rerender(form(child, { onSubmit }));
+    expect(fireEvent.keyUp(button, { key: ' ' })).toBe(false);
+    await press(words(), 50);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a form that is being sent', () => {
+  it.each([50, 600])('has its SubmitButton open the hint and send nothing more, pressed for %i ms', async (ms) => {
+    const onSubmit = vi.fn(neverDone);
+    render(form(<SubmitButton>Salvar</SubmitButton>, { onSubmit }));
+    await press(words(), 50);
+    expect(bubble()).toBeUndefined();
+    await press(screen.getByTestId('tip-cover'), ms);
+    expect(bubble()).toBe(HINT);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('has the wrapper of its SubmitButton read as off and busy on a device, with both texts', async () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    render(form(<SubmitButton describedBy="note">Salvar</SubmitButton>, { onSubmit: neverDone }));
+    await press(words(), 50);
+    expect(handed.get('tip-trigger')).toMatchObject({
+      'aria-disabled': true,
+      'aria-busy': true,
+      accessibilityHint: `${NOTE} ${HINT}`,
+    });
+  });
+
+  it('leaves a Button type="submit" on, as it is without a Tooltip', async () => {
+    render(form(<Button type="submit">Salvar</Button>, { onSubmit: neverDone }));
+    await press(words(), 50);
+    expect(screen.queryAllByTestId('tip-cover')).toHaveLength(0);
+  });
+});
+
+describe('what a SubmitButton with a `describedBy` is read with', () => {
+  it('is its own text and then the hint, on the button that is on', () => {
+    render(form(<SubmitButton describedBy="note">Salvar</SubmitButton>));
+    expect(hintOf('total-form-submit')).toBe(`${NOTE} ${HINT}`);
+    expect(screen.getByRole('button', { name: 'Salvar' }).getAttribute('aria-describedby')).toBe('note');
+  });
+
+  it.each([
+    ['disabled', true, false],
+    ['held by its busy form', false, true],
+  ])('is both on the wrapper that stands for it, %s', (_case, disabled, held) => {
+    render(
+      form(
+        <SubmitButton describedBy="note" disabled={disabled}>
+          Salvar
+        </SubmitButton>,
+        { held },
+      ),
+    );
+    expect(hintOf('tip-trigger')).toBe(`${NOTE} ${HINT}`);
+  });
+
+  it('is its own text alone under an empty title, and a tap still sends once', async () => {
+    const onSubmit = vi.fn();
+    render(form(<SubmitButton describedBy="note">Salvar</SubmitButton>, { onSubmit, title: '' }));
+    expect(hintOf('total-form-submit')).toBe(NOTE);
+    await press(words(), 600);
+    expect(bubble()).toBeUndefined();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a Button type="submit" with an `aria-describedby`', () => {
+  it('is read with its own text and then the hint', () => {
+    render(
+      form(
+        <Button type="submit" aria-describedby="note">
+          Salvar
+        </Button>,
+      ),
+    );
+    expect(hintOf('tip-trigger')).toBe(`${NOTE} ${HINT}`);
+  });
+});
+
+it("takes a `describedBy` that is no id on a component of the caller's", () => {
+  const Own = ({ describedBy }: { describedBy: React.ReactNode }): React.JSX.Element => <SubmitButton>{describedBy}</SubmitButton>;
+  render(form(<Own describedBy={<Text>Salvar</Text>} />));
+  expect(hintOf('tip-trigger')).toBe(HINT);
+});
