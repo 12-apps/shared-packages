@@ -75,6 +75,32 @@ describe("iFood withdraw, read back", () => {
     expect(await withdrawOn(fake)).toMatchObject({ kind: "retry", unconfirmed: true, reason: expect.stringContaining("it-2") });
   });
 
+  it("reads the whole menu when the category lists only another item with our code, paused: ours was not seen", async () => {
+    const twin: FakeMenuItem = { ...NEIGHBOUR, externalCode: "p-1", status: "UNAVAILABLE" };
+    const fake = fakeIfoodMenu({ "cat-1": [twin], "cat-2": [{ id: "it-9", status: "AVAILABLE", externalCode: "p-1" }] });
+
+    expect(await withdrawOn(fake)).toMatchObject({ kind: "retry", unconfirmed: true, reason: expect.stringContaining("it-9") });
+    expect(fake.calls()).toEqual([PATCH, LIST, ...WHOLE_MENU, LIST, "GET categories/cat-2/items"]);
+
+    fake.item("it-9")!.status = "UNAVAILABLE";
+    expect(await withdrawOn(fake)).toEqual({ kind: "accepted" });
+  });
+
+  it("LIMIT: with our own item listed off, another with our code on sale in another category is not looked for", async () => {
+    const fake = fakeIfoodMenu({ "cat-1": [{ ...OURS }], "cat-2": [{ ...NEIGHBOUR, externalCode: "p-1" }] });
+
+    expect(await withdrawOn(fake)).toEqual({ kind: "accepted" });
+    expect(fake.calls()).toEqual([PATCH, LIST]);
+    expect(fake.item("it-2")?.status).toBe("AVAILABLE");
+  });
+
+  it("is not done while the category lists our id twice and one of them is on sale", async () => {
+    const fake = fakeIfoodMenu({ "cat-1": [{ ...OURS }, { ...OURS }] });
+
+    expect(await withdrawOn(fake)).toMatchObject({ kind: "retry", unconfirmed: true, reason: expect.stringContaining("it-1") });
+    expect(fake.menu["cat-1"]?.map((item) => item.status)).toEqual(["UNAVAILABLE", "AVAILABLE"]);
+  });
+
   it("knows our item by its id when the store changed its external code on iFood", async () => {
     const fake = fakeIfoodMenu({ "cat-1": [{ ...OURS, externalCode: "edited" }] });
     fake.lagReads = 1;

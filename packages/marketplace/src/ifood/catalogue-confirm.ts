@@ -10,11 +10,15 @@ import { IFOOD_CATALOGUE_READER, itemsIn } from "./catalogue-read";
  * alone proves nothing. The category the item was last sent into is read, one
  * call (`GET /categories/{categoryId}/items`, which lists paused items too:
  * measured on the test merchant, 2026-12-24). When that category does not list
- * the item (it is gone, the item left it, or the row never kept it), the whole
- * menu is read before the item is called absent: two calls plus one per category.
+ * OUR id (it is gone, the item left it, only another item with our code is
+ * there, or the row never kept it), the whole menu is read before the item is
+ * called off: two calls plus one per category.
  *
- * Off means: no item with our id or our external code is available, in an
- * answer read whole. Anything else is `unconfirmed`, never a refusal: a read
+ * Off means: no item with our id or our external code is available in what was
+ * read, and it was read whole. So with our item listed off in its category,
+ * another one with our code on sale in ANOTHER category is not seen: iFood keeps
+ * an external code unique per merchant, and looking would cost the whole menu on
+ * every withdraw. Anything else is `unconfirmed`, never a refusal: a read
  * lags a write by a few seconds, so the engine's queue asks again (it repeats
  * the PATCH, which is idempotent). Nothing waits in here.
  */
@@ -23,14 +27,14 @@ type Seen = { items: CatalogueSnapshotItem[]; notices: CatalogueReadNotice[] };
 
 const unconfirmed = (reason: string): OutboundResult => ({ kind: "retry", unconfirmed: true, reason });
 
-/** What the read says of the item: `off`, `absent`, or why it does not say it is off. */
+/** What the read says of the item: `off` (our id listed, off), `absent` (our id not listed), or why it is not off. */
 function verdictOf(seen: Seen, item: CatalogueItemRef, itemId: string): "off" | "absent" | OutboundResult {
   const ours = seen.items.filter((entry) => entry.externalId === itemId || entry.externalCode === item.productId);
   const onSale = ours.find((entry) => entry.available);
   if (onSale) return unconfirmed(`iFood still shows item ${onSale.externalId} of ${item.productId} on sale`);
   const [notice] = seen.notices;
   if (notice) return unconfirmed(`iFood's menu was not read whole (${notice.code}): ${notice.detail}`);
-  return ours.length > 0 ? "off" : "absent";
+  return ours.some((entry) => entry.externalId === itemId) ? "off" : "absent";
 }
 
 /** The category the item was last sent into, or null when it cannot answer for the item. */
