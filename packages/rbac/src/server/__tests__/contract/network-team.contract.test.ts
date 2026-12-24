@@ -216,16 +216,18 @@ describe('NT4b the write is the check that a newcomer exists (FUT-8306)', () => 
   });
 
   /** A save of the newcomer ana whose write ends in `violation`, and what the host is answered. */
-  async function failingWith(index: string): Promise<{ outcome: unknown; written: boolean }> {
+  /** A save whose transaction fails with `failure`: after its writes, or (`userId` given) as its first statement. */
+  async function failingWith(failure: string | Error, userId?: string): Promise<{ outcome: unknown; written: boolean }> {
     const w = await world();
     const before = rowsOf(w);
     const open = w.chain.db.$transaction.bind(w.chain.db);
     w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) =>
       open(async (tx) => {
-        await fn(tx);
-        throw foreignKeyViolation(index);
+        // A newcomer who does not exist would fail their own key first: the other error comes before it.
+        if (userId === undefined) await fn(tx);
+        throw typeof failure === 'string' ? foreignKeyViolation(failure) : failure;
       })) as typeof open;
-    const outcome = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }]).then(
+    const outcome = await save(w.h, 'own', [{ userId: userId ?? 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }]).then(
       (response) => response.status,
       (error: unknown) => (error as { code?: string }).code,
     );
@@ -243,6 +245,19 @@ describe('NT4b the write is the check that a newcomer exists (FUT-8306)', () => 
     const { outcome, written } = await failingWith('memberships_user_id_fkey');
     expect(outcome).not.toBe(422);
     expect([500, 'P2003']).toContain(outcome);
+    expect(written).toBe(false);
+  });
+
+  it('another key, with a newcomer who does not exist, still reaches the host as is', async () => {
+    const { outcome, written } = await failingWith('role_assignments_role_client_id_fkey', 'ghost');
+    expect(outcome).toBe('P2003');
+    expect(written).toBe(false);
+  });
+
+  it('an error naming the user key that is no foreign-key violation (not P2003) is no 422', async () => {
+    const other = Object.assign(foreignKeyViolation('memberships_user_id_fkey'), { code: 'P2002' });
+    const { outcome, written } = await failingWith(other, 'ghost');
+    expect(outcome).toBe('P2002');
     expect(written).toBe(false);
   });
 });
