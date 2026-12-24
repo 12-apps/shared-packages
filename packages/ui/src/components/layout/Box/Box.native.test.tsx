@@ -638,4 +638,12 @@ describe('Box (native), scroll', () => {
     expect(box).toHaveAttribute('role', 'heading');
     expect(box).toHaveAttribute('aria-level', '2');
   });
+
+  it('scrollMarginTop is the web scroll margin, so native draws nothing for it', () => {
+    render(<Box scrollMarginTop={2} mb={2} dataTestId="reveal" />);
+    const reveal = screen.getByTestId('reveal');
+    expect(reveal).not.toHaveAttribute('scrollmargintop');
+    expect(reveal.style.scrollMarginTop).toBe('');
+    expect(reveal).toHaveStyle({ marginBottom: '16px' });
+  });
 });
