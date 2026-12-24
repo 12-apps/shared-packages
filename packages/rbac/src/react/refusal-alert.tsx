@@ -3,7 +3,7 @@
 import { useEffect, useRef, type JSX } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 
 import type { RefusalAction } from './team-screen-parts';
 import type { RbacRefusal } from './transport';
@@ -35,9 +35,9 @@ export function RefusalAlert({
   const way = action?.(refusal);
   return (
     // The margin keeps the alert's edge off the scroller's when it scrolls up.
-    <Box ref={ref} sx={{ mb: 2, scrollMarginTop: '16px' }}>
+    <Box ref={ref} mb={2} scrollMarginTop={2}>
       <Alert variant="danger" title={title} description={refusal.error} data-testid={testId}>
-        {way ? <Box sx={{ mt: 1 }}>{way}</Box> : null}
+        {way ? <Box mt={1}>{way}</Box> : null}
       </Alert>
     </Box>
   );
