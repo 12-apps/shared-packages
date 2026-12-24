@@ -62,8 +62,16 @@ const EDITOR_MARKUP = [
 ];
 
 const DOMPURIFY_DEFAULTS = [
-  '<script>alert(1)</script><p>after</p>',
-  '<style>p{color:red}</style><p>styled away</p>',
+  // In the body: a leading script or style is parsed into <head>, where no walk sees it.
+  '<p>a<script>alert(1)</script>b</p>',
+  '<p>a<style>p{color:red}</style>b</p>',
+  '<p>a<noscript>n</noscript>b<xmp><i>x</i></xmp>c</p>',
+  '<p>a<svg><a href="https://x.y">in</a><style>s</style></svg>b</p>',
+  '<p>a<math><mi>x</mi><mtext><b>t</b></mtext></math>b</p>',
+  '<p>a<iframe>frame</iframe>b</p>',
+  // mXSS: an element with no element child whose text and markup both read as tags.
+  '<div>&lt;b&gt;<!--<i>--></div><p>kept</p>',
+  '<p>&lt;img src=x&gt;<!--<a>--></p><p>kept</p>',
   '<p>a<!-- comment -->b</p>',
   '<iframe src="https://example.com"></iframe><p>x</p>',
   '<svg><circle r="1"></circle><text>svg text</text></svg><p>x</p>',
@@ -109,3 +117,21 @@ export const PARITY_FIXTURES: readonly (readonly [string, string])[] = [
   ...EDITOR_MARKUP.map((html) => ['editor markup', html] as const),
   ...DOMPURIFY_DEFAULTS.map((html) => ['DOMPurify default', html] as const),
 ];
+
+/**
+ * Forms whose named controls shadow a DOM property (the last two steer a
+ * naive tree walk, which DOMPurify's node iterator is immune to). jsdom has no form named
+ * getter, so the parity test lays the browser's one over both realms first.
+ */
+export const CLOBBER_NAMES = ['nodeName', 'removeChild', 'attributes', 'childNodes', 'insertBefore', 'nextSibling', 'firstChild'] as const;
+
+const DROPPED = new Set(['nodeName', 'removeChild', 'attributes', 'childNodes', 'insertBefore']);
+
+/** Each form, and what DOMPurify makes of it: dropped whole, or (a name it does not check) lifted. */
+export const CLOBBER_FIXTURES: readonly (readonly [string, string])[] = CLOBBER_NAMES.map(
+  (name) =>
+    [
+      `<p>a</p><form><input name="${name}"><p>in form</p></form><p>b</p>`,
+      DROPPED.has(name) ? '<p>a</p><p>b</p>' : '<p>a</p><p>in form</p><p>b</p>',
+    ] as const,
+);

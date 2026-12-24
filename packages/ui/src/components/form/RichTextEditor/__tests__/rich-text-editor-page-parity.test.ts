@@ -12,7 +12,7 @@ import { richTextEditorPage } from '../RichTextEditor.page.native';
 import { sanitize } from '../RichTextEditor.sanitize';
 import { valueOfContent } from '../RichTextEditor.value';
 
-import { PARITY_FIXTURES } from './rich-text-editor-parity-fixtures';
+import { CLOBBER_FIXTURES, CLOBBER_NAMES, PARITY_FIXTURES } from './rich-text-editor-parity-fixtures';
 
 interface PageApi {
   sanitize: (html: string) => string;
@@ -118,5 +118,44 @@ describe('Given a link added on the web editor and on the native page', () => {
     const web = webLinkValue(html, boundaries, 'x.y');
 
     expect(pageLinkValue(html, boundaries, 'x.y')).toBe(web);
+  });
+});
+
+type Realm = Window & typeof globalThis;
+
+// The browser's form named getter ([LegacyOverrideBuiltIns]): a control named
+// like a DOM property shadows it. Laid over one realm's HTMLFormElement.
+const clobberForms = (realm: Realm): (() => void) => {
+  const proto = realm.HTMLFormElement.prototype;
+  CLOBBER_NAMES.forEach((name) => {
+    let owner: object | null = Object.getPrototypeOf(proto);
+    while (owner && !Object.getOwnPropertyDescriptor(owner, name)) owner = Object.getPrototypeOf(owner);
+    const native = owner ? Object.getOwnPropertyDescriptor(owner, name) : undefined;
+    Object.defineProperty(proto, name, {
+      configurable: true,
+      get(this: HTMLFormElement) {
+        const named = realm.Element.prototype.querySelector.call(this, `[name="${name}"]`);
+        if (named) return named;
+        return native?.get ? native.get.call(this) : native?.value;
+      },
+    });
+  });
+  return () => CLOBBER_NAMES.forEach((name) => Reflect.deleteProperty(proto, name));
+};
+
+describe('Given a form whose controls shadow its DOM properties', () => {
+  const restores: (() => void)[] = [];
+
+  beforeAll(() => {
+    restores.push(clobberForms(window as Realm), clobberForms(frame.contentWindow as Realm));
+  });
+
+  afterAll(() => {
+    restores.splice(0).forEach((restore) => restore());
+  });
+
+  it.each(CLOBBER_FIXTURES)('then the page cleans it as the web does: %s', (html, web) => {
+    expect(sanitize(html)).toBe(web);
+    expect(api.sanitize(html)).toBe(sanitize(html));
   });
 });
