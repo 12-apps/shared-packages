@@ -65,6 +65,46 @@ describe("useSavedViewsController (native)", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("updates the applied view with the live state from Atualizar visão", async () => {
+    const { result, router, store } = setup();
+    act(() => result.current.applyView(pagos));
+    result.current.currentRef.current = { ...emptyViewState(columnIds), search: "ana" };
+    act(() => result.current.openUpdate(pagos));
+    expect(result.current.saveOpen).toBe(true);
+
+    await act(() => result.current.handleSave({ ...payload, name: "Pagos" }));
+
+    expect(store.update).toHaveBeenCalledWith("v1", expect.objectContaining({ state: expect.objectContaining({ search: "ana" }) }));
+    expect(result.current.saveOpen).toBe(false);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a view's stored state when Editar renames it", async () => {
+    const { result, store } = setup();
+    act(() => result.current.applyView(pagos));
+    result.current.currentRef.current = { ...emptyViewState(columnIds), search: "ana" };
+    act(() => result.current.openEdit(pagos));
+
+    await act(() => result.current.handleSave({ ...payload, name: "Pagos e conferidos" }));
+
+    expect(store.update).toHaveBeenCalledWith(
+      "v1",
+      expect.objectContaining({ name: "Pagos e conferidos", state: expect.objectContaining({ pills: { estado: ["pago"] }, search: "" }) }),
+    );
+  });
+
+  it("forgets the update mode once the modal closes, so a later Editar keeps the stored state", async () => {
+    const { result, store } = setup();
+    act(() => result.current.openUpdate(pagos));
+    act(() => result.current.closeSave());
+    result.current.currentRef.current = { ...emptyViewState(columnIds), search: "ana" };
+    act(() => result.current.openEdit(pagos));
+
+    await act(() => result.current.handleSave({ ...payload, name: "Pagos" }));
+
+    expect(store.update).toHaveBeenCalledWith("v1", expect.objectContaining({ state: expect.objectContaining({ search: "" }) }));
+  });
+
   it("deletes a view and refreshes", async () => {
     const { result, router, store } = setup();
     await act(() => result.current.handleDelete(pagos));

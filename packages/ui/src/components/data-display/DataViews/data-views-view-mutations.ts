@@ -25,9 +25,11 @@ export function useViewMutations(
   editing: SavedViewSummary | null,
   currentRef: MutableRefObject<DataViewState>,
   onDone: (ok: boolean, error?: string) => void,
+  /** Update `editing` with the live state (`currentRef`) instead of its stored one: "Atualizar visão". */
+  captureLive = false,
 ): ViewMutations {
   async function handleSave(payload: SaveViewPayload): Promise<void> {
-    const state = editing ? editing.state : currentRef.current;
+    const state = editing && !captureLive ? editing.state : currentRef.current;
     const input: DataViewSaveInput = {
       name: payload.name,
       description: payload.description,
