@@ -89,82 +89,140 @@ async function detailsOfPosition(services: AddressServices, messages: Messages):
   return detailsOf(place, '', position);
 }
 
-/** The field's text, its suggestions and what they lead to. */
-export function useAddressField(options: FieldOptions): AddressFieldState {
-  const latest = React.useRef(options);
-  latest.current = options;
-  const [text, setText] = React.useState(options.defaultValue);
-  const [answer, setAnswer] = React.useState(NO_ANSWER);
+interface ListState extends Pick<AddressFieldState, 'open' | 'activeIndex' | 'setActiveIndex' | 'openList' | 'closeList'> {
+  /** An arrow key among `count` rows. */
+  stepAmong: (count: number, by: 1 | -1) => void;
+}
+
+/** Whether the list is open, and the row the keyboard is on. */
+function useList(disabled: boolean): ListState {
   const [open, setOpen] = React.useState(false);
   const [activeIndex, setActiveIndex] = React.useState(-1);
-  const [pending, setPending] = React.useState<Pending>(null);
-  const [failure, setFailure] = React.useState<string | null>(null);
-  /** The text already told, or on its way to be: the return key does not tell it twice. */
-  const told = React.useRef<string | null>(null);
-  const ask = useNewestRequest();
-
-  const closeList = (): void => {
-    setOpen(false);
-    setActiveIndex(-1);
-  };
 
   // Off and on again, the list waits to be asked for: nothing says that the field still has the focus.
-  const { disabled } = options;
   React.useEffect(() => {
     if (!disabled) return;
     setOpen(false);
     setActiveIndex(-1);
   }, [disabled]);
 
-  const begin = (next: Pending): IsCurrent => {
-    setPending(next);
-    setFailure(null);
-    return ask();
+  return {
+    open,
+    activeIndex,
+    setActiveIndex,
+    openList: () => setOpen(true),
+    closeList: () => {
+      setOpen(false);
+      setActiveIndex(-1);
+    },
+    stepAmong: (count, by) => {
+      if (!open) setOpen(true);
+      else if (count > 0) setActiveIndex(activeIndex === -1 && by === -1 ? count - 1 : (activeIndex + by + count) % count);
+    },
   };
+}
 
-  const fail = (words: string): void => {
-    setPending(null);
-    setFailure(words);
+interface RequestState extends Pick<AddressFieldState, 'pending' | 'failure'> {
+  /** Starts something newer than all that was asked: what is still on its way is dropped. */
+  begin: (next: Pending) => IsCurrent;
+  arrived: () => void;
+  fail: (words: string) => void;
+}
+
+/** What is on its way, and how the last of it failed. */
+function useRequest(): RequestState {
+  const [pending, setPending] = React.useState<Pending>(null);
+  const [failure, setFailure] = React.useState<string | null>(null);
+  const ask = useNewestRequest();
+  return {
+    pending,
+    failure,
+    begin: (next) => {
+      setPending(next);
+      setFailure(null);
+      return ask();
+    },
+    arrived: () => setPending(null),
+    fail: (words) => {
+      setPending(null);
+      setFailure(words);
+    },
   };
+}
 
-  const search = async (typed: string, isCurrent: IsCurrent): Promise<void> => {
+type Latest = React.RefObject<FieldOptions>;
+
+interface Suggestions {
+  answer: Answer;
+  forget: () => void;
+  search: (typed: string) => void;
+}
+
+/** The rows for the typed text, asked for once the typing stops. */
+function useSuggestions(latest: Latest, request: RequestState, list: ListState): Suggestions {
+  const [answer, setAnswer] = React.useState(NO_ANSWER);
+  const { begin, arrived, fail } = request;
+  const forget = (): void => setAnswer(NO_ANSWER);
+
+  const ask = async (typed: string, isCurrent: IsCurrent): Promise<void> => {
     const { services, restrictions, messages } = latest.current;
-    const request = { input: typed.trim(), country: restrictions?.country, types: restrictions?.types ?? [] };
+    const wanted = { input: typed.trim(), country: restrictions?.country, types: restrictions?.types ?? [] };
     try {
-      const rows = await services.getPredictions(request);
+      const rows = await services.getPredictions(wanted);
       if (!isCurrent()) return;
       setAnswer({ text: typed, rows });
-      setActiveIndex(-1);
-      setPending(null);
+      list.setActiveIndex(-1);
+      arrived();
     } catch {
       if (!isCurrent()) return;
-      setAnswer(NO_ANSWER);
+      forget();
       fail(messages.fetchSuggestionsFailed);
     }
   };
 
-  const changeText = (next: string): void => {
-    setText(next);
-    setOpen(true);
-    setActiveIndex(-1);
-    told.current = null;
-    if (needsMoreText(next)) {
+  const search = (typed: string): void => {
+    if (needsMoreText(typed)) {
       begin(null);
-      setAnswer(NO_ANSWER);
+      forget();
       return;
     }
     const isCurrent = begin('suggestions');
     setTimeout(() => {
-      if (isCurrent()) void search(next, isCurrent);
+      if (isCurrent()) void ask(typed, isCurrent);
     }, ADDRESS_DEBOUNCE_MS);
   };
 
+  return { answer, forget, search };
+}
+
+/** The field's text, its suggestions and what they lead to. */
+export function useAddressField(options: FieldOptions): AddressFieldState {
+  const latest = React.useRef(options);
+  latest.current = options;
+  const [text, setText] = React.useState(options.defaultValue);
+  /** The text already told, or on its way to be: the return key does not tell it twice. */
+  const told = React.useRef<string | null>(null);
+  const { stepAmong, ...list } = useList(options.disabled);
+  const request = useRequest();
+  const { answer, forget, search } = useSuggestions(latest, request, { stepAmong, ...list });
+
+  const changeText = (next: string): void => {
+    setText(next);
+    list.openList();
+    list.setActiveIndex(-1);
+    told.current = null;
+    search(next);
+  };
+
   /** Fills the field with an address that is on its way, unless something newer is asked first. */
-  const fill = async (address: Promise<AddressDetails>, isCurrent: IsCurrent): Promise<void> => {
+  const fill = async (address: Promise<AddressDetails>): Promise<void> => {
+    list.closeList();
+    forget();
+    const isCurrent = request.begin('address');
     try {
       const details = await address;
       if (!isCurrent()) return;
-      setPending(null);
+      request.arrived();
       setText(details.formatted);
       told.current = details.formatted;
       latest.current.onSelect(details);
@@ -172,63 +230,41 @@ export function useAddressField(options: FieldOptions): AddressFieldState {
       if (!(reason instanceof Failure)) throw reason;
       if (!isCurrent()) return;
       told.current = null;
-      fail(reason.message);
+      request.fail(reason.message);
     }
   };
 
   const pick = (prediction: AddressPrediction): void => {
-    const { services, messages } = latest.current;
     const label = addressOptionLabel(prediction);
-    closeList();
-    setAnswer(NO_ANSWER);
     setText(label);
     told.current = label;
-    const isCurrent = begin('address');
-    void fill(detailsOfPrediction(services, prediction, messages), isCurrent);
-  };
-
-  const locate = (): void => {
-    const { services, messages } = latest.current;
-    closeList();
-    setAnswer(NO_ANSWER);
-    const isCurrent = begin('address');
-    void fill(detailsOfPosition(services, messages), isCurrent);
+    void fill(detailsOfPrediction(options.services, prediction, options.messages));
   };
 
   const submit = (): void => {
-    const row = open ? answer.rows[activeIndex] : undefined;
+    const row = list.open ? answer.rows[list.activeIndex] : undefined;
     if (row !== undefined) {
       pick(row);
       return;
     }
-    closeList();
+    list.closeList();
     if (text === '' || text === told.current) return;
-    begin(null);
+    request.begin(null);
     told.current = text;
     options.onSelect(freeSoloAddress(text));
   };
 
-  const step = (by: 1 | -1): void => {
-    const count = answer.rows.length;
-    if (!open) setOpen(true);
-    else if (count > 0) setActiveIndex(activeIndex === -1 && by === -1 ? count - 1 : (activeIndex + by + count) % count);
-  };
-
   return {
+    ...list,
     text,
     rows: answer.rows,
     answered: answer.text === text,
-    open,
-    activeIndex,
-    pending,
-    failure,
-    setActiveIndex,
+    pending: request.pending,
+    failure: request.failure,
     changeText,
     pick,
     submit,
-    locate,
-    openList: () => setOpen(true),
-    closeList,
-    step,
+    locate: () => void fill(detailsOfPosition(options.services, options.messages)),
+    step: (by) => stepAmong(answer.rows.length, by),
   };
 }
