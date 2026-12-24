@@ -258,6 +258,11 @@ export interface CalendarLabels {
   years: string;
 }
 
+/** `CardGrid`'s scrolling row, as a browser names it (native; the web's row has no name of its own yet). */
+export interface CardGridLabels {
+  scroll: string;
+}
+
 /** Every family above, keyed by the component that renders it. */
 export interface UiLabels {
   common: CommonLabels;
@@ -291,4 +296,6 @@ export interface UiLabels {
   socialLogin: SocialLoginLabels;
   dateRangePicker: DateRangePickerLabels;
   calendar: CalendarLabels;
+  /** Optional: a host's own `UiLabels` pack predates it, and the grid says the English default where it is missing. */
+  cardGrid?: CardGridLabels;
 }

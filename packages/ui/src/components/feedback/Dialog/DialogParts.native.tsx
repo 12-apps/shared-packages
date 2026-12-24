@@ -23,6 +23,7 @@ import type {
 } from './Dialog.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { CloseButton } from '../../../platform/close-button.native';
+import { HUGGED_BODY, PaperHugsContext } from '../../../platform/paper-hug.native';
 import { childTestId, slotTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -144,6 +145,7 @@ export function DialogContent({
 }: DialogContentProps): React.JSX.Element {
   const theme = useUiTheme();
   const titled = React.useContext(DialogTitledContext);
+  const hug = React.useContext(PaperHugsContext);
   const { style, ...viewProps } = withoutTestIdProps(others);
   const padding = theme.spacing(
     dense ? DIALOG_CONTENT_PADDING_UNITS.dense : DIALOG_CONTENT_PADDING_UNITS.normal,
@@ -157,6 +159,7 @@ export function DialogContent({
       testID={slotTestId(others, 'content', 'dialog')}
       style={[
         styles.content,
+        hug ? HUGGED_BODY : null,
         dividers
           ? {
               borderTopWidth: 1,

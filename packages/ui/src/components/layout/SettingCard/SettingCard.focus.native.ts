@@ -3,18 +3,7 @@ import { Platform, type Text, type View } from 'react-native';
 
 import { focusOn } from '../../../platform/focus.native';
 import { focusedField } from '../../../platform/focused-field.native';
-
-/** What this reads of a browser's element, typed by hand: this code is checked with no DOM. */
-interface PageElement {
-  ownerDocument: { activeElement: PageElement | null };
-  tabIndex: number;
-  contains: (other: PageElement | null) => boolean;
-  matches: (selector: string) => boolean;
-  querySelectorAll: (selector: string) => Iterable<PageElement>;
-  hasAttribute: (name: string) => boolean;
-  setAttribute: (name: string, value: string) => void;
-  focus: () => void;
-}
+import { focusBox, holdsFocus, type PageElement } from '../../../platform/page-focus.native';
 
 /** What Tab can stop on, as the web's `Dialog.focus` lists it. */
 const FOCUSABLE = [
@@ -35,15 +24,13 @@ const FOCUSABLE = [
  * that focused itself keeps it.
  */
 function focusInto(body: PageElement): void {
-  const page = body.ownerDocument;
-  if (page.activeElement !== body && body.contains(page.activeElement)) return;
+  if (holdsFocus(body)) return;
   for (const control of body.querySelectorAll(FOCUSABLE)) {
     if (control.tabIndex < 0 || control.matches(':disabled')) continue;
     control.focus();
-    if (page.activeElement === control) return;
+    if (body.ownerDocument.activeElement === control) return;
   }
-  if (!body.hasAttribute('tabindex')) body.setAttribute('tabindex', '-1');
-  body.focus();
+  focusBox(body);
 }
 
 /**

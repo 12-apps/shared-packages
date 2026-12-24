@@ -5,8 +5,8 @@ export interface MockPrediction {
     main_text: string;
     secondary_text: string;
   };
-  matched_substrings?: google.maps.places.PredictionSubstring[];
-  terms?: google.maps.places.PredictionTerm[];
+  matched_substrings?: { length: number; offset: number }[];
+  terms?: { offset: number; value: string }[];
   types?: string[];
 }
 

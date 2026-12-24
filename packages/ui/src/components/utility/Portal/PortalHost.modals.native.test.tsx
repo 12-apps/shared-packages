@@ -7,6 +7,7 @@ import { Portal, PortalHost } from './index.native';
 import { PortalContext } from './portal-store.native';
 import { fieldOf } from '../../../platform/focused-field.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { Modal } from '../../feedback/Modal/Modal.native';
 import { StackedModal, StackedModalProvider } from '../../feedback/StackedModal/StackedModal.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
 import { Drawer } from '../../layout/Drawer/Drawer.native';
@@ -23,6 +24,7 @@ const MODALS: [string, Shell][] = [
       <StackedModal open backLabel="Voltar" navigationTitle="Filtro" onClose={onClose}>{children}</StackedModal>
     </StackedModalProvider>
   )],
+  ['Modal', ({ onClose, children }) => <Modal open onClose={onClose}>{children}</Modal>],
   ['Drawer', ({ onClose, children }) => <Drawer open onClose={onClose}>{children}</Drawer>],
   ['TopLayer', ({ onClose, children }) => <TopLayer open label="Filtro" onClose={onClose}>{children}</TopLayer>],
 ];

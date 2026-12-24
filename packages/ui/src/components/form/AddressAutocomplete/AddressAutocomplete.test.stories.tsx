@@ -96,6 +96,8 @@ export const BasicInteraction: Story = {
 
 // Form Interaction Test - Tests address selection and data extraction
 export const FormInteraction: Story = {
+  // Finds the label by its exact words; the native one holds the required mark in the same text. The native test picks an address and reads it.
+  tags: ['native-skip'],
   args: {
     label: 'Delivery Address',
     placeholder: 'Enter delivery address...',
@@ -349,6 +351,8 @@ export const FocusManagementTest: Story = {
 
 // Responsive Design Test
 export const ResponsiveDesignTest: Story = {
+  // Queries MUI's `.MuiTextField-root`; `AddressAutocomplete.native.test.tsx` checks the native `fullWidth`.
+  tags: ['native-skip'],
   args: {
     label: 'Responsive Address',
     placeholder: 'Adapts to screen size...',
@@ -401,6 +405,8 @@ export const ResponsiveDesignTest: Story = {
 
 // Theme Variations Test
 export const ThemeVariationsTest: Story = {
+  // Queries MUI's `.MuiAutocomplete-root`; the native `Variants` story draws the glass field.
+  tags: ['native-skip'],
   args: {
     variant: 'glass',
     label: 'Glass Theme',
@@ -627,6 +633,8 @@ export const EdgeCasesTest: Story = {
 
 // Integration Test - Tests geolocation and current location feature
 export const IntegrationTest: Story = {
+  // Finds the button by its DOM `title`, which react-native-web does not draw; the native test presses it by its name.
+  tags: ['native-skip'],
   args: {
     label: 'Integration Test',
     placeholder: 'Test with other components...',

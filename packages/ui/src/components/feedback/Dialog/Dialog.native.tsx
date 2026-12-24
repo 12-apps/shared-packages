@@ -26,6 +26,7 @@ import {
   dialogBodyTextStyle,
 } from './DialogParts.native';
 import { ModalLayer } from '../../../platform/modal-layer.native';
+import { HUGGED_BODY, PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -53,7 +54,7 @@ const styles = StyleSheet.create({
   rawBody: { flexGrow: 1, flexShrink: 1 },
 });
 
-function bodyOf(theme: UiTheme, children: React.ReactNode, hasTitle: boolean): React.ReactNode {
+function bodyOf(theme: UiTheme, children: React.ReactNode, { hasTitle, hug }: { hasTitle: boolean; hug: boolean }): React.ReactNode {
   if (hasSpacingSlot(children, [DialogContent, DialogActions])) return children;
   const top = hasTitle ? DIALOG_BODY_PADDING_UNITS.topUnderTitle : DIALOG_BODY_PADDING_UNITS.top;
   // A `ScrollView`, not a `View`: MUI's paper is `overflow-y: auto`, so
@@ -63,7 +64,7 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, hasTitle: boolean): R
   // children were the one path that did not.
   return (
     <DialogScroller
-      style={styles.rawBody}
+      style={[styles.rawBody, hug ? HUGGED_BODY : null]}
       contentContainerStyle={{
         paddingHorizontal: theme.spacing(DIALOG_BODY_PADDING_UNITS.horizontal),
         paddingBottom: theme.spacing(DIALOG_BODY_PADDING_UNITS.bottom),
@@ -119,6 +120,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
     return dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
   };
   const look = lookAt(0);
+  const hug = !hasOwnHeight([look.paper, style]);
 
   return (
     <ModalLayer
@@ -160,7 +162,9 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
                 dataTestId={testID}
               />
             ) : null}
-            {bodyOf(theme, children, Boolean(title))}
+            <PaperHugsContext.Provider value={hug}>
+              {bodyOf(theme, children, { hasTitle: Boolean(title), hug })}
+            </PaperHugsContext.Provider>
           </DialogTitledContext.Provider>
         </View>
       )}
