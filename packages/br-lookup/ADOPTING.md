@@ -15,7 +15,9 @@ Adopting it is an import and a few injected ports.
 1. **Say who is asking.** `userAgent` is a name and a contact URL; Nominatim
    refuses a caller that does not give one.
 2. **Own the network.** The fetch is where the host logs each call. Honour the
-   `signal`: it is the only deadline. The package never retries.
+   `signal`: it is the only deadline. The package never retries. Pass the
+   answer's `status` through (the platform's `fetch` does): `lookupCnpj` caches
+   a "no record" only for a 404, and without a status every miss is asked again.
 3. **Keep the providers' limits.** The package meters nothing: routes,
    permissions and rate limits are the host's.
 4. **`respell` answers `null`** when the code is unknown or its lookup failed;
