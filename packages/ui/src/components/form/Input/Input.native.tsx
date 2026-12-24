@@ -20,6 +20,7 @@ import { fieldOff, InputInternalsContext } from './Input.internal.native';
 import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
+import { nodeHolds, type NodeHolds } from '../../../platform/node-holds.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { KeepsTouch } from '../../../platform/control-press';
@@ -225,28 +226,23 @@ export function fieldValueRead({ value, placeholder, type, secureTextEntry }: Pi
   return type === 'password' || secureTextEntry === true ? {} : readsValue(value);
 }
 
-/** A string or a number is drawn as text; anything else says its own. */
-const wordOf = (node: unknown): string | number | undefined => (typeof node === 'string' || typeof node === 'number' ? node : undefined);
+type Adorned = Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading'>;
+
+/** What each adornment holds; the spinner of a loading field stands where its end adornment would. */
+const adornments = ({ startAdornment, endAdornment, loading }: Adorned): NodeHolds[] => [
+  nodeHolds(startAdornment),
+  nodeHolds(loading ? undefined : endAdornment),
+];
 
 /** The text drawn around the value: the adornments that are words, then the helper text. */
-export const fieldDescribingText = ({ startAdornment, endAdornment, loading, helperText }: Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading' | 'helperText'>): string | undefined =>
-  // The spinner of a loading field stands where its end adornment would.
-  [wordOf(startAdornment), loading ? undefined : wordOf(endAdornment), helperText].filter((word) => word !== undefined && word !== '').join(' ') || undefined;
+export const fieldDescribingText = ({ helperText, ...props }: Adorned & Pick<InputProps, 'helperText'>): string | undefined =>
+  [...adornments(props).map(({ words }) => words), helperText].filter(Boolean).join(' ') || undefined;
 
-const pressable = (node: unknown): boolean =>
-  React.isValidElement<{ onPress?: unknown; onClick?: unknown }>(node) && (node.props.onPress ?? node.props.onClick) !== undefined;
+/** Whether no adornment of the field may still work while the field is off. */
+export const fieldCovered = (props: Adorned): boolean => adornments(props).every(({ control }) => !control);
 
-/** Whether no adornment of the field still works while the field is off. */
-export const fieldCovered = ({ startAdornment, endAdornment }: Pick<InputProps, 'startAdornment' | 'endAdornment'>): boolean =>
-  !pressable(startAdornment) && !pressable(endAdornment);
-
-/**
- * Whether the adornments are words or nothing. An element's words, or what it
- * does, are unknown here, so a field that holds one is not named for them.
- */
-export const fieldOnlyWords = ({ startAdornment, endAdornment, loading }: Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading'>): boolean =>
-  // The spinner of a loading field stands where its end adornment would.
-  [startAdornment, loading ? undefined : endAdornment].every((node) => node === null || typeof node !== 'object');
+/** Whether the adornments' props tell all they show, so the field's name may stand for them. */
+export const fieldOnlyWords = (props: Adorned): boolean => adornments(props).every(({ words }) => words !== null);
 
 /**
  * The native `Input`.

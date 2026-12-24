@@ -34,6 +34,7 @@ import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
+import { nodeHolds } from '../../../platform/node-holds.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { plainText } from '../../../platform/text-children';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -379,8 +380,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 // Its busy form holds a submit and no other button (`useButtonActivity`).
 (Button as NoPressRuled<ButtonProps>).heldByFormWith = ({ type }) => type === 'submit';
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
-// A component among the children draws words nothing here can read, so then there is none.
-(Button as NoPressRuled<ButtonProps>).visibleTextWith = ({ progress, children }) => progress?.label ?? plainText(children) ?? undefined;
+// None with a component among the children, or an icon that may hold words: the name would leave those out.
+(Button as NoPressRuled<ButtonProps>).visibleTextWith = ({ progress, children, icon }) => (nodeHolds(icon).words === '' ? (progress?.label ?? plainText(children) ?? undefined) : undefined);
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
