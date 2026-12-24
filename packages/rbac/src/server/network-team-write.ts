@@ -14,7 +14,7 @@ import { MEMBERSHIP_SELECT } from './db';
 import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
 import type { NetworkChange, NetworkSavePlan } from './network-team-save';
-import type { NetworkTeamCtx } from './network-team-tree';
+import { memberKey, type NetworkTeamCtx } from './network-team-tree';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
 import { ownerRolesOf } from './roster-policy';
 
@@ -74,25 +74,40 @@ async function assertStoreOwnersMayMove(ctx: NetworkTeamCtx, tx: RbacChainTx, pl
   }, Promise.resolve());
 }
 
-/** The store grants: enrol who is missing, then link every grant, two bulk statements and one read. */
-async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: readonly NetworkChange[]): Promise<void> {
-  if (grants.length === 0) return;
-  if (plan.enrol.length > 0) {
-    await tx.membership.createMany({
-      data: plan.enrol.map((pair) => ({ userId: pair.userId, clientId: pair.storeId, role: pair.role, active: true })),
-      skipDuplicates: true,
-    });
-  }
-  const memberships = await tx.membership.findMany({
+/**
+ * The memberships the links go on: the ones the plan read, and the ones the
+ * enrolment creates, answered by its own statement. A pair enrolled by another
+ * save since the plan read is skipped there and read here, active only; that
+ * read runs only on that race (FUT-8306).
+ */
+async function membershipIds(tx: RbacChainTx, plan: NetworkSavePlan): Promise<Map<string, string>> {
+  const idOf = new Map(plan.members);
+  if (plan.enrol.length === 0) return idOf;
+  const created = await tx.membership.createManyAndReturn({
+    data: plan.enrol.map((pair) => ({ userId: pair.userId, clientId: pair.storeId, role: pair.role, active: true })),
+    skipDuplicates: true,
+    select: MEMBERSHIP_SELECT,
+  });
+  created.forEach((row) => idOf.set(memberKey(row.userId, row.clientId), row.id));
+  const raced = plan.enrol.filter((pair) => !idOf.has(memberKey(pair.userId, pair.storeId)));
+  if (raced.length === 0) return idOf;
+  const found = await tx.membership.findMany({
     where: {
-      userId: { in: [...new Set(grants.map((grant) => grant.userId))] },
-      clientId: { in: [...new Set(grants.map((grant) => grant.place.id))] },
+      userId: { in: [...new Set(raced.map((pair) => pair.userId))] },
+      clientId: { in: [...new Set(raced.map((pair) => pair.storeId))] },
       // Never a link on a disabled membership: the plan refused those grants.
       active: true,
     },
     select: MEMBERSHIP_SELECT,
   });
-  const idOf = new Map(memberships.map((row) => [`${row.userId} ${row.clientId}`, row.id]));
+  found.forEach((row) => idOf.set(memberKey(row.userId, row.clientId), row.id));
+  return idOf;
+}
+
+/** The store grants: enrol who is missing, then link every grant, one bulk statement each. */
+async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: readonly NetworkChange[]): Promise<void> {
+  if (grants.length === 0) return;
+  const idOf = await membershipIds(tx, plan);
   await tx.membershipRole.createMany({
     data: grants.flatMap((grant) => {
       const membershipId = idOf.get(`${grant.userId} ${grant.place.id}`);

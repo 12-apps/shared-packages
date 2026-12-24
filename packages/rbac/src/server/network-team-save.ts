@@ -9,7 +9,6 @@ import { RbacApiError, type RbacActor } from './context';
 import type { InputProblem } from './problems';
 import { heldFromAbove, judgeAtPlace, networkViewer, type NetworkViewer } from './network-team-judge';
 import {
-  scopeOfPlace,
   type NetworkAccessSaveInput,
   type NetworkRoleAtPlace,
   type RbacNetworkPlace,
@@ -17,12 +16,12 @@ import {
 import {
   readHoldings,
   readTree,
+  treeRole,
   viewerPermissions,
   type NetworkHolding,
   type NetworkTeamCtx,
   type NetworkTree,
 } from './network-team-tree';
-import { chainRoleKey, resolveChainRoles } from './role-chain';
 import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-policy';
 
 /** One role given or taken at one place, after R-Q6's merge. */
@@ -42,6 +41,8 @@ export interface NetworkSavePlan {
   revokes: NetworkChange[];
   /** The (person, store) pairs a store grant needs a membership for (item 11). */
   enrol: { userId: string; storeId: string; role: string }[];
+  /** `"<userId> <storeId>"` of the active memberships the plan read, to their ids: the links' targets. */
+  members: ReadonlyMap<string, string>;
   /** The writer, for the store's own ownership rules inside the write. */
   tier: RbacActorTier;
 }
@@ -138,7 +139,7 @@ export async function planNetworkSave(
   input: NetworkAccessSaveInput,
 ): Promise<NetworkSavePlan> {
   const tree = await readTree(ctx, actor);
-  const [permissions, { holdings, members, disabled }] = await Promise.all([
+  const [permissions, { holdings, members, disabled, roles }] = await Promise.all([
     viewerPermissions(ctx, actor, tree),
     readHoldings(ctx, tree),
   ]);
@@ -149,16 +150,10 @@ export async function planNetworkSave(
     .filter((entry) => !tree.byId.has(entry.place))
     .map((entry) => ({ path: `${entry.path}.place`, message: ctx.words.placeOutside }));
   const userIds = [...new Set(input.people.map((person) => person.userId))];
-  const [resolved, identities] = await Promise.all([
-    resolveChainRoles(
-      ctx.chain,
-      inside.map((entry) => ({ name: entry.role, scope: scopeOfPlace(tree.byId.get(entry.place) as RbacNetworkPlace) })),
-    ),
-    ctx.config.directory.getUsers(userIds),
-  ]);
+  const identities = await ctx.config.directory.getUsers(userIds);
   const judged = inside.map((entry) => {
     const place = tree.byId.get(entry.place) as RbacNetworkPlace;
-    return { entry, place, role: resolved.get(chainRoleKey({ name: entry.role, scope: scopeOfPlace(place) })) ?? null };
+    return { entry, place, role: treeRole(tree, roles, entry.role, place) };
   });
   const known = new Map(identities.map((identity) => [identity.id, identity.name ?? identity.email]));
   const unknown = input.people.flatMap((person, i) =>
@@ -180,7 +175,7 @@ function planOf(
   tree: NetworkTree,
   judged: readonly Judged[],
   holdings: readonly NetworkHolding[],
-  members: ReadonlySet<string>,
+  members: ReadonlyMap<string, string>,
 ): Omit<NetworkSavePlan, 'tier'> {
   const held = new Set(holdings.map((holding) => holdingKey(holding.userId, holding.placeId, holding.role)));
   const change = ({ entry, place, role }: Judged): NetworkChange => {
@@ -201,5 +196,5 @@ function planOf(
     if (grant.place.kind !== 'store' || members.has(key) || enrol.has(key)) continue;
     enrol.set(key, { userId: grant.userId, storeId: grant.place.id, role: grant.roleName });
   }
-  return { tree, grants, revokes, enrol: [...enrol.values()] };
+  return { tree, grants, revokes, enrol: [...enrol.values()], members };
 }

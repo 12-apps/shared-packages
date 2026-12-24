@@ -76,8 +76,10 @@ describe('NT2 item 11: a store access enrols the person at the store', () => {
       { userId: 'bia', grant: [{ place: 'S3', role: 'Sommelier' }] },
     ]);
     const writes = w.h.calls.slice(before).filter((c) => /create|delete|update/i.test(c.op));
-    expect(writes.map((c) => c.op)).toEqual(['membership.createMany', 'membershipRole.createMany']);
+    expect(writes.map((c) => c.op)).toEqual(['membership.createManyAndReturn', 'membershipRole.createMany']);
     expect(new Set(writes.map((c) => c.txId)).size).toBe(1);
+    // The enrolment answers its rows: nothing reads the memberships back in the transaction (FUT-8306).
+    expect(w.h.calls.slice(before).filter((c) => c.txId !== null && c.op === 'membership.findMany')).toEqual([]);
     expect(w.h.state.memberships.filter((m) => ['ana', 'bia'].includes(m.userId))).toHaveLength(3);
   });
 });

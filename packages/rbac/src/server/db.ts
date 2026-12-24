@@ -173,6 +173,16 @@ export interface MembershipDelegate {
     data: { userId: string; clientId: string; role: string; active: boolean }[];
     skipDuplicates: boolean;
   }): Promise<{ count: number }>;
+  /**
+   * The same enrolment answering the rows it created (FUT-8306), so the link
+   * write that follows needs no read of them. A pair skipped as a duplicate is
+   * not in the answer.
+   */
+  createManyAndReturn(args: {
+    data: { userId: string; clientId: string; role: string; active: boolean }[];
+    skipDuplicates: boolean;
+    select: typeof MEMBERSHIP_SELECT;
+  }): Promise<MembershipRow[]>;
 }
 
 /** The joined columns every membership-role read selects. */

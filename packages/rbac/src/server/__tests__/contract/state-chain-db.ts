@@ -16,7 +16,7 @@ import type { FakeRbacState } from '../fake-db';
 type Level = 'every_store' | 'management' | 'one_store';
 
 interface RoleWhere {
-  id?: string;
+  id?: string | { in: string[] };
   clientId?: string | { in: string[] };
   name?: string | { in: string[] } | { equals: string; mode: 'insensitive' };
   archivedAt: null;
@@ -51,9 +51,11 @@ export interface StateChain {
 const notBound = (): Promise<never> => Promise.reject(new Error('stateChainDb: pass the five-model fake as `rows`'));
 const NO_ROWS = {
   role: { findMany: notBound, updateMany: notBound },
-  membership: { findMany: notBound, createMany: notBound },
+  membership: { findMany: notBound, createManyAndReturn: notBound },
   membershipRole: { findMany: notBound, createMany: notBound, deleteMany: notBound },
 };
+
+type LinkWhere = Parameters<RbacChainDb['membershipRole']['findMany']>[0]['where'];
 
 const keyOf = (k: Key): string => `${k.userId}|${k.roleName}|${k.scope}`;
 
@@ -112,7 +114,7 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
           .filter(
             (r) =>
               r.archivedAt === null &&
-              (where.id === undefined || r.id === where.id) &&
+              (where.id === undefined || (typeof where.id === 'string' ? r.id === where.id : where.id.in.includes(r.id))) &&
               matches(r.clientId, where.clientId) &&
               matches(r.name, where.name),
           )
@@ -185,21 +187,27 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
       }
     },
     membershipRole: {
-      findMany: async ({ where }: { where: { membership: { userId: string } } | { roleId: string } }) =>
-        state.membershipRoles.flatMap((link) => {
+      // Both reads of links: the joined one (the engine, the role writes) and the flat one (the network team).
+      findMany: (async ({ where, select }: { where: LinkWhere; select: object }) =>
+        state.membershipRoles.flatMap((link): object[] => {
           const membership = state.memberships.find((m) => m.id === link.membershipId);
           const role = state.roles.find((r) => r.id === link.roleId);
           if (!membership || !role) return [];
           const wanted =
-            'roleId' in where ? link.roleId === where.roleId : membership.userId === where.membership.userId;
+            'roleId' in where
+              ? link.roleId === where.roleId
+              : 'userId' in where.membership
+                ? membership.userId === where.membership.userId
+                : where.membership.clientId.in.includes(membership.clientId);
           if (!wanted) return [];
+          if ('membershipId' in select) return [{ membershipId: link.membershipId, roleId: link.roleId }];
           return [
             {
               membership: { userId: membership.userId, clientId: membership.clientId, active: membership.active },
               role: { ...roleRow(role), archivedAt: role.archivedAt },
             },
           ];
-        }),
+        })) as never,
     },
   };
   return { db, levels, owners, ownerOf: (key) => owners.get(keyOf(key)) };
