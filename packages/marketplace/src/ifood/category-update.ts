@@ -1,32 +1,49 @@
+import type { MarketplaceHttpResponse } from "../core/adapter";
 import type { CategoryCallContext, CategoryUpdateResult } from "../core/category-sync-port";
 import { categoriesPath } from "./catalogs";
 import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
 import { catalogOf, categoryIdsIn } from "./catalogue-category";
 
 /**
+ * Whether a category list proves that iFood no longer has the category: a full
+ * answer without its id, so exactly 200 (a 206 is part of a list) and an id on
+ * every row. An empty list is one: a store whose only category was deleted has
+ * no other to show.
+ */
+function provesGone(listed: MarketplaceHttpResponse, externalId: string): boolean {
+  const rows = listed.status === 200 ? parse(listed.body) : null;
+  if (!Array.isArray(rows)) return false;
+  const read = rows.every((row: unknown) => typeof (row as { id?: unknown } | null)?.id === "string");
+  return read && !categoryIdsIn(listed.body).has(externalId);
+}
+
+/**
  * What a refused update means. iFood's refusal does not say reliably that the
  * category is unknown (`categoryWentStale`), so its list does: an id that is
- * not in it is `gone`. A list that says nothing (refused itself, or not a
- * list) leaves the refusal as it was; one not answered is a retry.
+ * not in it is `gone` ({@link provesGone}). A list that proves nothing (refused
+ * itself, in part, or not understood) leaves the refusal as it was; one not
+ * answered is a retry.
  */
-async function refusalOf(ctx: CategoryCallContext, catalogId: string, externalId: string, refused: Failure): Promise<CategoryUpdateResult> {
+export async function refusalOf(ctx: CategoryCallContext, catalogId: string, externalId: string, refused: Failure): Promise<CategoryUpdateResult> {
   const listed = await call(ctx, "GET", categoriesPath(catalogId));
   if ("kind" in listed) return listed.kind === "retry" ? listed : refused;
   if (!ok(listed)) {
     const failure = failureOf(listed);
     return failure.kind === "retry" ? failure : refused;
   }
-  return Array.isArray(parse(listed.body)) && !categoryIdsIn(listed.body).has(externalId) ? { kind: "gone" } : refused;
+  return provesGone(listed, externalId) ? { kind: "gone" } : refused;
 }
 
 /**
  * Change ONE category in place (FUT-7684):
  * `PATCH /merchants/{id}/catalogs/{catalogId}/categories/{categoryId}`.
  *
- * ESTIMATED: iFood's pages name the method and the path but not the body; the
- * fields are taken to be the create's, so a rename sends `{ name }` alone. If
- * iFood refuses it, the refusal is the answer, in iFood's own words: this
- * never falls back to creating a category.
+ * DOCUMENTED (iFood's API reference, Catalog v2.0, 2026-12-24), and never sent
+ * to iFood yet: the body takes `name` (up to 100), `externalCode`, `status` and
+ * `index`, and a field not sent keeps its value, so a rename sends `{ name }`
+ * alone; 409 for two categories of one name. `status` is never sent: iFood may
+ * apply it to the items in the category. A refusal is the answer, in iFood's
+ * own words: this never falls back to creating a category.
  */
 export async function updateCategory(ctx: CategoryCallContext, externalId: string, change: { name: string }): Promise<CategoryUpdateResult> {
   const catalog = await catalogOf(ctx);

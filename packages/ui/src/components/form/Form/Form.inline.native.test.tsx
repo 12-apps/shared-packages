@@ -226,6 +226,7 @@ const WEB: Record<string, Row[]> = {
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
   Input: fieldLike,
   InputOTP: line,
+  InstallPrompt: line,
   InteractiveTooltip: line,
   Label: [
     [{ children: 'Mesa 4' }, 'shares'],
@@ -376,6 +377,7 @@ const WEB: Record<string, Row[]> = {
   VirtualList: line,
   VisuallyHidden: [[{ children: 'Mesa 4' }, 'shares'], [{ children: <Box /> }, 'shares']],
   WidthQuery: line,
+  WorkflowStep: line,
 };
 
 /** Exports that look like a component and are no child of a form, with why. */

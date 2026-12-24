@@ -30,6 +30,7 @@ import {
   coversPointer,
   heldByForm,
   holdsOwnControl,
+  offWhileSending,
   takesNoPress,
 } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
@@ -39,6 +40,7 @@ import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useFormScope } from '../../../platform/form-scope.native';
 import { useFormBusy } from '../../form/FormHold/FormHold';
+import { FormContext } from '../../form/total-form/FormContext';
 import { Portal } from '../../utility/Portal/Portal.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 import { Popover } from '../Popover/Popover.native';
@@ -143,9 +145,11 @@ function Cover({ testID }: { testID: string | undefined }): React.JSX.Element {
   return <View testID={testID} collapsable={Platform.OS === 'web' ? undefined : false} style={StyleSheet.absoluteFill} />;
 }
 
-/** The child as the rules read it: one its busy form holds is `disabled`, though it was given no such prop. */
+/** The child as the rules read it: one its form turns off, busy or being sent, is `disabled`, though it was given no such prop. */
 function useJudged(child: React.ReactElement<ChildProps>): React.ReactElement<ChildProps> {
   const busy = useFormBusy();
+  const sending = React.useContext(FormContext)?.submitting === true;
+  if (sending && offWhileSending(child)) return React.cloneElement(child, { disabled: true, loading: true });
   return busy && heldByForm(child) ? React.cloneElement(child, { disabled: true }) : child;
 }
 
@@ -268,7 +272,7 @@ const joinWords = (...words: (string | undefined)[]): string | undefined => word
  * that text is (a `Select`).
  */
 function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode): string | undefined {
-  const { 'aria-describedby': describedBy } = child.props;
+  const { describedBy: listed, 'aria-describedby': describedBy = typeof listed === 'string' ? listed : undefined } = child.props;
   const { hint: message } = useLabelledBy({ id: undefined, describedBy, focus: undefined });
   const own = ownHint(child);
   const said = own ?? joinWords(message, plainText(title) ?? undefined);

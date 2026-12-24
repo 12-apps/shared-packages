@@ -250,6 +250,12 @@ export interface RbacServerConfig<
   notify?: RbacNotifyPort;
   /** Walk a scope to its parent (`org:` chains). Default: flat scopes. */
   scopeParent?: (scope: string) => string | null;
+  /**
+   * Is this scope KNOWN to have no parent? Read from the same warmed edges as
+   * `scopeParent`; an edge not read answers `false`. Only a known root confers
+   * a `rootGrantOnly` permission (FUT-8612). See the core `RbacConfig`.
+   */
+  scopeIsRoot?: (scope: string) => boolean;
   /** Awaited before a scoped decision, caching an async parent edge for `scopeParent`. */
   warmScope?: (scope: string) => Promise<void>;
   /**
