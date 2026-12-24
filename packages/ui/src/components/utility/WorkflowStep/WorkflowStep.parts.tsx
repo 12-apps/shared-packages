@@ -5,6 +5,7 @@ import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
 import { indicatorSizeFor, pendingFill, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorContent } from './WorkflowStep.logic';
 import type {
   StepConnectorProps,
   StepContentProps,
@@ -246,21 +247,7 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
     }
   }, [interactive, isDisabled, onClick, index, step]);
 
-  const renderIndicatorContent = () => {
-    if (isError && errorIcon) {
-      return errorIcon;
-    }
-    if (isCompleted && completedIcon) {
-      return completedIcon;
-    }
-    if (showIcons && step.icon) {
-      return step.icon;
-    }
-    if (showNumbers) {
-      return index + 1;
-    }
-    return null;
-  };
+  const content = indicatorContent({ isError, isCompleted, showIcons, showNumbers, errorIcon, completedIcon }, step, index);
 
   return (
     <StepIndicator
@@ -283,7 +270,7 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
       aria-disabled={interactive && isDisabled ? true : undefined}
       data-testid={dataTestId}
     >
-      {renderIndicatorContent()}
+      {content === null ? null : 'icon' in content ? content.icon : content.number}
     </StepIndicator>
   );
 });
