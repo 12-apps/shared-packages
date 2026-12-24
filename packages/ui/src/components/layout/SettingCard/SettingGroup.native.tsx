@@ -11,9 +11,8 @@ import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import type { HintRuled } from '../../../platform/own-hint';
 import { resolveTestId } from '../../../platform/test-id';
-import { renderTextChildren, textContent } from '../../../platform/text-children';
+import { renderTextChildren } from '../../../platform/text-children';
 import { type TakesTooltipPress, type TooltipPressRuled, tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
@@ -69,11 +68,8 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
 });
 
 (SettingGroup as NoPressRuled<SettingGroupProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
-(SettingGroup as NoPressRuled<SettingGroupProps>).visibleTextWith = ({ title }) => title;
+// No `visibleTextWith`: a save error is state the wrapper cannot see, so the insides stay read.
 (SettingGroup as NoPressRuled<SettingGroupProps>).holdsOwnControlWith = ({ titleAction }) => Boolean(titleAction);
-// Off, the line that says why the rows are inactive shows too.
-(SettingGroup as HintRuled<SettingGroupProps>).describingTextWith = ({ summary, inactiveHint }) =>
-  [textContent(summary), inactiveHint].filter(Boolean).join(' ') || undefined;
 (SettingGroup as TooltipPressRuled).takesTooltipPressOff = true;
 (SettingGroup as TooltipHoldRuled).takesTooltipHold = true;
 (SettingGroup as InlineLevel).inlineLevel = false;

@@ -240,9 +240,13 @@ const pressable = (node: unknown): boolean =>
 export const fieldCovered = ({ startAdornment, endAdornment }: Pick<InputProps, 'startAdornment' | 'endAdornment'>): boolean =>
   !pressable(startAdornment) && !pressable(endAdornment);
 
-/** A field with no `value` but something drawn in it: a hidden inside would lose those words. */
-export const keepsOwnValue = ({ value, defaultValue, placeholder }: { value?: unknown; defaultValue?: unknown; placeholder?: unknown }): boolean =>
-  value === undefined && Boolean(defaultValue || placeholder);
+/**
+ * Whether the adornments are words or nothing. An element's words, or what it
+ * does, are unknown here, so a field that holds one is not named for them.
+ */
+export const fieldOnlyWords = ({ startAdornment, endAdornment, loading }: Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading'>): boolean =>
+  // The spinner of a loading field stands where its end adornment would.
+  [startAdornment, loading ? undefined : endAdornment].every((node) => node === null || typeof node !== 'object');
 
 /**
  * The native `Input`.
@@ -340,7 +344,9 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 (Input as NoPressRuled<InputProps>).coveredWhenOffWith = fieldCovered;
 // A field that keeps its own value is read from inside: nothing else says what was typed.
 (Input as NoPressRuled<InputProps>).visibleTextWith = (props) =>
-  fieldCovered(props) && !keepsOwnValue(props) ? labelText(props.label, props.required === true) : undefined;
+  // With no `value` of the caller's, what the field shows is its own.
+  props.value !== undefined && fieldOnlyWords(props) ? labelText(props.label, props.required === true) : undefined;
+(Input as NoPressRuled<InputProps>).holdsOwnControlWith = (props) => !fieldCovered(props);
 Input.displayName = 'Input';
 (Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 

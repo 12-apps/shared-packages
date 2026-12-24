@@ -322,7 +322,8 @@ Select.displayName = 'Select';
   const { value, options, placeholder } = resolveSelectProps(props);
   return value === undefined ? {} : readsValue(displayLabel(selectItems(options, placeholder), value));
 };
-(Select as NoPressRuled<SelectProps>).visibleTextWith = ({ label }) => label;
+// With no `value` of the caller's, the choice or the placeholder it shows is its own.
+(Select as NoPressRuled<SelectProps>).visibleTextWith = ({ label, value }) => (value === undefined ? undefined : label);
 (Select as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 const styles = StyleSheet.create({

@@ -17,7 +17,7 @@ import { Stack } from '../components/layout/Stack/Stack.native';
 import { Text } from '../components/typography/Text/Text.native';
 import { EN_US_USER_AVATAR_COPY } from '../en-US.utility';
 import type { InlineLevel } from '../platform/inline-level';
-import { tooltipHold, type TakesTooltipPress, type TooltipHoldRuled } from '../platform/tooltip-press';
+import { tooltipHold, type TakesTooltipPress } from '../platform/tooltip-press';
 
 /** A round avatar of the user: the portrait, else the initials. Pressable when `onClick` is given. */
 export function UserAvatar(props: UserAvatarProps): React.ReactElement {
@@ -39,7 +39,6 @@ export function UserAvatar(props: UserAvatarProps): React.ReactElement {
     />
   );
 }
-(UserAvatar as TooltipHoldRuled).takesTooltipHold = true;
 (UserAvatar as InlineLevel).inlineLevel = true;
 
 /** The signed-in user on a card: avatar, name and e-mail, and the sign-out action. */

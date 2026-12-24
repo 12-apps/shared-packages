@@ -376,7 +376,8 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 (Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
   [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
-(Switch as NoPressRuled<SwitchProps>).visibleTextWith = ({ label }) => label;
+(Switch as NoPressRuled<SwitchProps>).visibleTextWith = ({ label, checked, variant, onText, offText }) =>
+  checked === undefined || showsTrackLabels(variant, onText, offText) ? undefined : label;
 (Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({

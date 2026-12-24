@@ -139,9 +139,12 @@ export const LiveControls: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.pointer({ keys: '[MouseLeft>]', target: canvas.getByText('Mesas') });
+    // One `setup` for both: a second one does not know the button is down, and sends no release.
+    const user = userEvent.setup();
+    const link = canvas.getByText('Mesas');
+    await user.pointer({ keys: '[MouseLeft>]', target: link });
     const bubble = await within(document.body).findByTestId('link-content');
-    await userEvent.pointer({ keys: '[/MouseLeft]' });
+    await user.pointer({ keys: '[/MouseLeft]', target: link });
     await waitFor(() => expect(bubble).toBeVisible());
     await expect(canvas.getByTestId('router-last')).toHaveTextContent('nowhere yet');
   },

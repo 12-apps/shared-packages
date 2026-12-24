@@ -249,6 +249,19 @@ describe('a HeaderButton', () => {
   });
 });
 
+/** With no handler to make them pressable to the Tooltip, their own `Pressable` still takes the touch. */
+describe.each<[string, React.ReactElement, Control[2]]>([
+  ['a HeaderButton with no onClick', <HeaderButton text="Imprimir" icon="⎙" />, '⎙'],
+  ['a SocialLoginButton with no onClick', <SocialLoginButton provider="google" dataTestId="g" />, byRole('button')],
+  ['an AnimatedIcon that is only focusable', <AnimatedIcon aria-label="Sino" tabIndex={0}>!</AnimatedIcon>, '!'],
+])('%s', (_name, element, at) => {
+  it('opens the hint on a hold', () => {
+    draw(element);
+    press(found(at), 600);
+    expect(bubble()).toBe(HINT);
+  });
+});
+
 /** No press of its own, so the wrapper’s hears the hold. */
 describe('a Panel', () => {
   it('has its hint opened by a hold', () => {

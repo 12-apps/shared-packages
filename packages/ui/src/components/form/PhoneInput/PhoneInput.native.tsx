@@ -116,6 +116,7 @@ export function PhoneInput(props: PhoneInputProps): React.JSX.Element {
 
 // Off, its country list is off too: only an `icon` of the caller's with a press of its own still works.
 (PhoneInput as NoPressRuled<PhoneInputProps>).coveredWhenOffWith = ({ icon }) => fieldCovered({ endAdornment: icon });
+(PhoneInput as NoPressRuled<PhoneInputProps>).holdsOwnControlWith = ({ icon }) => !fieldCovered({ endAdornment: icon });
 (PhoneInput as KeepsTouch).keepsItsTouch = true;
 (PhoneInput as InlineLevel).inlineLevel = false;
 PhoneInput.displayName = 'PhoneInput';

@@ -18,7 +18,7 @@ import {
 import { TEXTAREA_MIN_ROWS, TEXTAREA_PLACEHOLDER_OPACITY } from './Textarea.metrics';
 import type { TextareaProps } from './Textarea.types.native';
 import { fadedInk } from '../Input/Input.metrics';
-import { Line, fieldValueRead, keepsOwnValue, useFocusState, useLabelledField } from '../Input/Input.native';
+import { Line, fieldValueRead, useFocusState, useLabelledField } from '../Input/Input.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -118,7 +118,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
 
 (Textarea as KeepsTouch).keepsItsTouch = true;
 (Textarea as NoPressRuled<TextareaProps>).coveredWhenOffWith = () => true;
-(Textarea as NoPressRuled<TextareaProps>).visibleTextWith = (props) => (keepsOwnValue(props) ? undefined : props.label);
+(Textarea as NoPressRuled<TextareaProps>).visibleTextWith = (props) => (props.value === undefined ? undefined : props.label);
 Textarea.displayName = 'Textarea';
 (Textarea as NoPressRuled<TextareaProps>).readsWhenOffAs = fieldValueRead;
 (Textarea as HintRuled<TextareaProps>).describingTextWith = ({ helperText }) => helperText || undefined;

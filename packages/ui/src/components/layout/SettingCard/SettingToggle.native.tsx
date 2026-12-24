@@ -9,11 +9,9 @@ import { useSettingGroup } from './SettingGroup.context';
 import { useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import type { HintRuled } from '../../../platform/own-hint';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
-import { textContent } from '../../../platform/text-children';
 import { type TakesTooltipPress, type TooltipPressRuled, tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /**
@@ -53,9 +51,8 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
 });
 
 (SettingToggle as NoPressRuled<SettingToggleProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
-(SettingToggle as NoPressRuled<SettingToggleProps>).visibleTextWith = ({ title }) => title;
+// No `visibleTextWith`: a save error is state the wrapper cannot see, so the insides stay read.
 (SettingToggle as NoPressRuled<SettingToggleProps>).holdsOwnControlWith = ({ titleAction }) => Boolean(titleAction);
-(SettingToggle as HintRuled<SettingToggleProps>).describingTextWith = ({ summary }) => textContent(summary) || undefined;
 (SettingToggle as TooltipPressRuled).takesTooltipPressOff = true;
 (SettingToggle as TooltipHoldRuled).takesTooltipHold = true;
 (SettingToggle as InlineLevel).inlineLevel = false;

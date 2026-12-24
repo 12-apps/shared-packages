@@ -251,7 +251,9 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
 (Checkbox as HintRuled<CheckboxProps>).describingTextWith = ({ label, helperText }) => (label === undefined ? undefined : helperText);
 (Checkbox as TooltipHoldRuled).takesTooltipHold = true;
 Checkbox.displayName = 'Checkbox';
-(Checkbox as NoPressRuled<CheckboxProps>).visibleTextWith = ({ label }) => label;
+// With neither, the tick is the box's own and the wrapper cannot say it.
+(Checkbox as NoPressRuled<CheckboxProps>).visibleTextWith = ({ label, checked, indeterminate }) =>
+  checked === undefined && !indeterminate ? undefined : label;
 (Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;
 
 const styles = StyleSheet.create({
