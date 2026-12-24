@@ -242,6 +242,64 @@ describe('Sidebar (native): the glide', () => {
   });
 });
 
+describe('Sidebar (native): 0 wide', () => {
+  const sidebar = (open: boolean, collapsedWidth = 0) => (
+    <Sidebar variant="collapsible" open={open} collapsedWidth={collapsedWidth}>
+      <Pressable role="link">
+        <Text>Pedidos</Text>
+      </Pressable>
+    </Sidebar>
+  );
+  /** Whether a screen reader finds the link; with no box, Tab has nothing to stop on either. */
+  const reached = (): boolean => screen.queryAllByRole('link').length > 0;
+
+  it.each([true, false])('is out of reach, and opening brings it back (less motion: %s)', async (reduced) => {
+    motion(reduced);
+    const view = render(sidebar(true));
+    await settle();
+    const link = screen.getByRole('link');
+    view.rerender(sidebar(false));
+    expect(styleOf(root())).toMatchObject({ width: '0px', display: 'none' });
+    expect(reached()).toBe(false);
+    view.rerender(sidebar(true));
+    expect(styleOf(root())).toMatchObject({ width: '280px', display: 'flex' });
+    // The same link: what the content holds was kept.
+    expect(screen.getByRole('link')).toBe(link);
+  });
+
+  it('is out of reach from the first frame, and stays so when the motion setting is read', async () => {
+    motion(false);
+    render(sidebar(false));
+    expect(reached()).toBe(false);
+    await settle();
+    expect(reached()).toBe(false);
+  });
+
+  it('stays drawn until the glide ends', async () => {
+    motion(false);
+    const view = render(sidebar(true));
+    await settle();
+    let end: Animated.EndCallback | undefined;
+    vi.spyOn(Animated, 'timing').mockReturnValue({ start: (done) => void (end = done), stop: vi.fn(), reset: vi.fn() });
+    view.rerender(sidebar(false));
+    expect(reached()).toBe(true);
+    act(() => end?.({ finished: false }));
+    expect(reached()).toBe(true);
+    act(() => end?.({ finished: true }));
+    expect(reached()).toBe(false);
+    // Closed again while it was still opening, it glides from where it is.
+    view.rerender(sidebar(true));
+    view.rerender(sidebar(false));
+    expect(reached()).toBe(true);
+  });
+
+  it('keeps the links of a rail that is only narrow', async () => {
+    render(sidebar(false, 56));
+    await settle();
+    expect(reached()).toBe(true);
+  });
+});
+
 describe('Sidebar (native): the parts', () => {
   it('pads the header and the footer, and draws the line that parts each from the content', () => {
     render(
