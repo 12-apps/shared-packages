@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 
 import { TableFilter } from "../../layout/TableFilter";
 import { Stack } from "../../../mui/Stack";
@@ -27,14 +27,19 @@ import type { BoardConfig } from "./DataViewsBoard";
 import { type ScopeConfig } from "./data-views-scopes";
 import { ScopeTabsSlot } from "./data-views-scope-tabs";
 import { SHELL_PROPS, useStickyBarTop } from "./data-views-sticky-head";
-import { togglePillValues } from "./data-views-grid-helpers";
-import { toggleQuick } from "./data-views-overflow-fields";
+import {
+  buildFilterSurfaceProps,
+  isInlineBarVisible,
+  useLayoutStateSync,
+  useOpenControls,
+  type FilterSurfaceProps,
+  type GridShellFiltersArgs,
+} from "./data-views-grid-shell.core";
 import type {
   DataViewCardSelection,
   FilterFieldConfig,
   QuickFilterConfig,
   RangeFieldConfig,
-  RangeValue,
   RowAction,
 } from "./data-views-types";
 import type { DataViewRowDetail } from "./data-views-row-detail";
@@ -42,88 +47,27 @@ import type { DataViewsController } from "./use-data-views-state";
 
 /* ── Layout ⇄ view-state mirror ──────────────────────────────────────────── */
 
-/**
- * Mirrors the LIVE layout back into the view state, so saving a view captures
- * the layout the user is actually looking at.
- *
- * A component rather than a callback prop because only something INSIDE the
- * provider can read the layout, and only the controller can write the state.
- * The `stored !== layout` guard is what makes it idempotent: `c` is rebuilt on
- * every render, so an unguarded effect here would patch → re-render → patch.
- *
- * It re-fires when `stored` changes too, which is the case that matters after
- * applying a saved view: `appliedState` REPLACES the state, so a view saved
- * before layouts were captured clears `state.layout`, and the mirror puts the
- * current one back rather than leaving the next save with nothing to store.
- */
+/** Reads the layout inside the provider and mirrors it — see `useLayoutStateSync`. */
 function LayoutStateSync<T extends Record<string, unknown>>({
   c,
 }: {
   c: DataViewsController<T>;
 }): null {
-  const { layout } = useDataViewsLayout();
-  const stored = c.state.layout;
-  useEffect(() => {
-    if (stored !== layout) c.patch({ layout });
-    // `c` is intentionally out of the deps — see the guard above.
-  }, [layout, stored]);
+  useLayoutStateSync(c, useDataViewsLayout().layout);
   return null;
 }
 
 /* ── Shell (composes toolbar + body + panel) ─────────────────────────────── */
 
-/** The shared filter-surface props consumed by the inline bar, panel, and modal. */
-interface FilterSurfaceProps<T extends Record<string, unknown>> {
-  testIdPrefix: string;
-  search: string;
-  hideSearch: boolean;
-  fields: FilterFieldConfig<T>[];
-  rangeFields: RangeFieldConfig<T>[];
-  pills: Record<string, string[]>;
-  ranges: Record<string, RangeValue>;
-  onSearchChange: (value: string) => void;
-  onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
-  onChangeRange: (fieldId: string, range: RangeValue) => void;
-  onClearField: (fieldId: string) => void;
-  onClearAll: () => void;
-  /** Changes on every clear-all; the panel's controls are keyed on it. */
-  clearKey: number;
-  /** Press a quick chip (its field becomes `[value]`), or release the pressed one. */
-  onToggleQuick: (quick: QuickFilterConfig) => void;
-}
-
 /**
  * Derives the responsive filter state (which surface to show at this width) and
  * the filter-mutation handlers from the controller — pulled out of `GridShell`
- * so the component body stays under the size/complexity budget.
+ * so the component body stays under the size/complexity budget. The neutral
+ * half lives in `data-views-grid-shell.core`; the measurement is this renderer's.
  */
-/** Grouped rather than positional: the list had grown past readability. */
-interface GridShellFiltersArgs<T extends Record<string, unknown>> {
-  c: DataViewsController<T>;
-  inlineFilters: boolean;
-  fields: FilterFieldConfig<T>[];
-  rangeFields: RangeFieldConfig<T>[];
-  testIdPrefix: string;
-  alwaysShowSearch: boolean;
-  hideSearch: boolean;
-  /** Is "Exportar" on the bar? Half the right cluster's cost when it is not. */
-  hasExport: boolean;
-  quickFilters: QuickFilterConfig[];
-  /** Is the "N de N" counter on the bar? Priced at 0 when it is not. */
-  showCounter: boolean;
-}
-
-function useGridShellFilters<T extends Record<string, unknown>>({
-  c,
-  inlineFilters,
-  fields,
-  rangeFields,
-  testIdPrefix,
-  alwaysShowSearch, hideSearch,
-  hasExport,
-  quickFilters,
-  showCounter,
-}: GridShellFiltersArgs<T>): {
+function useGridShellFilters<T extends Record<string, unknown>>(
+  args: GridShellFiltersArgs<T>,
+): {
   showInline: boolean;
   useModal: boolean;
   inlineVisible: boolean;
@@ -133,18 +77,16 @@ function useGridShellFilters<T extends Record<string, unknown>>({
   counterHidden: boolean;
   onControlOpenChange: (open: boolean) => void;
 } {
-  const { state } = c;
-  // How many filter controls are open. A COUNT, not a flag: closing one popover
-  // by opening another overlaps, and a boolean would unfreeze mid-handover.
-  const [openControls, setOpenControls] = useState(0);
+  const { c, inlineFilters, fields, rangeFields, hasExport, quickFilters, showCounter } = args;
+  const { frozen, onControlOpenChange } = useOpenControls();
   // ONE measurement for the whole shell: the filter row decides which controls
   // it can keep, and the TOOLBAR needs the same answer to drop its labels.
   // Measuring twice would let the two disagree at the crossover width.
   const split = useFilterOverflow(
     toOverflowFields(fields, rangeFields, quickFilters),
-    state.pills,
+    c.state.pills,
     c.ranges,
-    openControls > 0,
+    frozen,
     hasExport,
     showCounter,
   );
@@ -159,38 +101,14 @@ function useGridShellFilters<T extends Record<string, unknown>>({
   // The ladder is measured, so it already covers every width the modal did.
   const showInline = inlineFilters;
   const useModal = false;
-  const inlineVisible =
-    showInline &&
-    (alwaysShowSearch ||
-      fields.length > 0 ||
-      rangeFields.length > 0 ||
-      quickFilters.length > 0 ||
-      (!hideSearch && state.search !== ""));
-  const filterProps: FilterSurfaceProps<T> = {
-    testIdPrefix,
-    search: state.search, hideSearch,
-    fields,
-    rangeFields,
-    pills: state.pills,
-    ranges: c.ranges,
-    onSearchChange: (value) => c.patch({ search: value }),
-    // Updater, never the render's `state` — see {@link DataViewStatePatch}.
-    onTogglePill: (fieldId, value, checked) =>
-      c.patch(({ pills }) => ({ pills: { ...pills, [fieldId]: togglePillValues(pills[fieldId], value, checked) } })),
-    onChangeRange: (fieldId, range) => c.patch({ ranges: { ...c.ranges, [fieldId]: range } }),
-    onClearField: (fieldId) => c.patch({ pills: { ...state.pills, [fieldId]: [] } }),
-    onClearAll: c.clearFilters, clearKey: c.clearKey,
-    onToggleQuick: (quick) => c.patch(({ pills }) => ({ pills: toggleQuick(pills, quick) })),
-  };
   return {
     showInline,
     useModal,
-    inlineVisible,
-    filterProps,
+    inlineVisible: isInlineBarVisible(args),
+    filterProps: buildFilterSurfaceProps(args),
     split,
     counterHidden: !showCounter || (showInline && split.counterHidden),
-    onControlOpenChange: (open) =>
-      setOpenControls((count) => Math.max(0, count + (open ? 1 : -1))),
+    onControlOpenChange,
   };
 }
 

@@ -21,6 +21,7 @@ import type {
   DataViewRouter,
   DataViewServer,
   DataViewState,
+  DataViewSyncState,
   DataViewsLayout,
   FilterFieldConfig,
   QuickFilterConfig,
@@ -28,8 +29,10 @@ import type {
   RowAction,
   SavedViewSummary,
 } from "./data-views-types";
+import { useUrlEchoGuard, useUrlSyncState } from "./data-views-url-echo";
 import type { ListGroupConfig } from "./list-card-rails.core";
-import type { SavedViewsController } from "./use-saved-views-controller";
+import type { SaveViewPayload } from "./save-view-payload";
+import { useSavedViewsController, type SavedViewsController } from "./use-saved-views-controller";
 
 export interface DataViewsTableBaseProps<T extends Record<string, unknown>> {
   /** The applied-view id read from the URL (`?view=`) on load, or null. */
@@ -233,3 +236,110 @@ export function useDirtyTracking(ctl: SavedViewsController): {
   };
 }
 
+
+/** What a renderer's save + manage saved-view dialogs are handed. */
+export interface ViewDialogsWiring<T extends Record<string, unknown>> {
+  saveOpen: boolean;
+  onCloseSave: () => void;
+  currentState: DataViewState;
+  fields: FilterFieldConfig<T>[];
+  columns: DataViewColumn<T>[];
+  editing: SavedViewSummary | null;
+  onSave: (payload: SaveViewPayload) => Promise<void>;
+  manageOpen: boolean;
+  onCloseManage: () => void;
+  views: SavedViewSummary[];
+  onEditFromManage: (view: SavedViewSummary) => void;
+  onDelete: (view: SavedViewSummary) => void;
+  testIdPrefix: string;
+}
+
+/** Everything a renderer's `DataViewsTableBase` draws from: only its JSX is its own. */
+export interface TableBaseController<T extends Record<string, unknown>> {
+  ctl: SavedViewsController;
+  testIdPrefix: string;
+  /** The server the grid is handed: the host's, recording what the grid writes to the URL. */
+  server: DataViewServer | undefined;
+  syncState: DataViewSyncState | undefined;
+  noteState: (state: DataViewState) => void;
+  displayView: DisplayPanelView;
+  dialogs: ViewDialogsWiring<T>;
+  /** The view a delete waits to be confirmed for, or null. */
+  pendingDelete: SavedViewSummary | null;
+  onCloseDelete: () => void;
+  onConfirmDelete: (view: SavedViewSummary) => void;
+}
+
+/**
+ * The saved-views sequence both renderers' tables run: the controller, the
+ * unsaved-changes flag, the delete confirmation, the Exibir panel's view chrome
+ * and the URL sync. One copy, so a new step lands on web and native at once.
+ */
+export function useTableBaseController<T extends Record<string, unknown>>(
+  props: DataViewsTableBaseProps<T>,
+): TableBaseController<T> {
+  const { persistence, router, columns, fields, views, server, initialState } = props;
+  const testIdPrefix = props.testIdPrefix ?? "table";
+  const initialView = resolveInitialView(views, props.initialViewId ?? null);
+  const columnIds = columns.map((col) => col.id);
+  const ctl = useSavedViewsController(persistence, router, columnIds, views, initialView, initialState);
+  // Unsaved-changes flag for the Exibir panel. Set from `onStateChange` rather
+  // than derived in render because the live state lives in a REF (the grid owns
+  // it); the equality bail-out in `setDirty` is what stops the update loop.
+  const { dirty, noteState, markSaved } = useDirtyTracking(ctl);
+  // Deleting a saved view is confirmed, not immediate — see `DeleteViewDialog`.
+  const [pendingDelete, setPendingDelete] = useState<SavedViewSummary | null>(null);
+  // The view the panel's "Redefinir" restores: the applied one, or the built-in
+  // "Visão principal" when none is.
+  const activeView = views.find((view) => view.name === ctl.activeViewName);
+  const displayView = buildDisplayView({ ctl, views, activeView, dirty, onRequestDelete: setPendingDelete });
+  // Server-mode lists re-apply URL-derived controls on back/forward (not just
+  // the mount seed), but never the grid's own query echoing back through the URL.
+  const echo = useUrlEchoGuard(server);
+  const syncState = useUrlSyncState(echo.server, initialState, echo.consumeEcho);
+  return {
+    ctl,
+    testIdPrefix,
+    server: echo.server,
+    syncState,
+    noteState,
+    displayView,
+    dialogs: viewDialogsWiring(ctl, fields, columns, views, testIdPrefix, markSaved),
+    pendingDelete,
+    onCloseDelete: () => setPendingDelete(null),
+    onConfirmDelete: (view) => {
+      void ctl.handleDelete(view);
+      setPendingDelete(null);
+    },
+  };
+}
+
+/** The save + manage saved-view dialogs' props, read off the controller. */
+function viewDialogsWiring<T extends Record<string, unknown>>(
+  ctl: SavedViewsController,
+  fields: FilterFieldConfig<T>[],
+  columns: DataViewColumn<T>[],
+  views: SavedViewSummary[],
+  testIdPrefix: string,
+  onSaved: () => void,
+): ViewDialogsWiring<T> {
+  return {
+    saveOpen: ctl.saveOpen,
+    onCloseSave: ctl.closeSave,
+    currentState: ctl.editing ? ctl.editing.state : ctl.currentRef.current,
+    fields,
+    columns,
+    editing: ctl.editing,
+    onSave: async (payload) => {
+      await ctl.handleSave(payload);
+      // The saved state is the clean one from here on.
+      onSaved();
+    },
+    manageOpen: ctl.manageOpen,
+    onCloseManage: () => ctl.setManageOpen(false),
+    views,
+    onEditFromManage: ctl.editFromManage,
+    onDelete: (view) => void ctl.handleDelete(view),
+    testIdPrefix,
+  };
+}
