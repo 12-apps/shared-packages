@@ -2,16 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import type { ShippingEventAnswer, ShippingEventDelivery } from "../../core/shipping";
 import type { MarketplaceAppCredentialsPort } from "../../core/linking-port";
-import { NOW, TENANT, createHarness, deliverIfood, ifoodEvent, ifoodPlaced, scriptedHttp, type Harness } from "../../__tests__/harness";
+import { TENANT, createHarness, deliverIfood, ifoodEvent, ifoodPlaced, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { readIfoodShippingEvent } from "../shipping-events";
-import { ifoodOffPlatformOrder } from "./fixtures";
 
 /* eslint-disable test-flakiness/no-test-isolation --
    Every case builds its OWN harness and its OWN host inside the case. */
 
 /**
- * FUT-8992: iFood's courier delivered a store's own pedido, iFood said
- * CONCLUDED, and the pedido stayed on its way. The end of an off-platform
+ * FUT-8992: iFood ended a store's own delivery with CONCLUDED, and the
+ * pedido stayed on its way. The end of an off-platform
  * order goes by three names (`DELIVERY_CONCLUDED`, `CONCLUDED` and its code
  * `CON`); each reaches the host's `shippingEvent` port as the one it reads. An
  * order placed on iFood keeps the lifecycle, and only the lifecycle.
@@ -19,7 +18,6 @@ import { ifoodOffPlatformOrder } from "./fixtures";
 
 const ENDS = ["DELIVERY_CONCLUDED", "CONCLUDED", "CON"] as const;
 const ORDER = "ship-1";
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** An event of the store's own order; `channel` null leaves `salesChannel` out. */
 function event(code: string, { channel = "POS", id = `evt-${code}`, order = ORDER }: { channel?: string | null; id?: string; order?: string } = {}) {
@@ -133,27 +131,18 @@ describe.each([
     expect(host.steps).toEqual(["DELIVERED"]);
   });
 
-  it.each(ENDS)("%s naming no channel delivers a run whose earlier event stated it", async (code) => {
+  it.each(ENDS)("%s that states neither a channel nor an order type is not read as off-platform, whatever came before", async (code) => {
     const host = storeHost();
     const { h, arrive } = await open(host);
+    const unstated = event(code, { channel: null });
 
     await arrive(event("REQUEST_DRIVER_SUCCESS"));
-    await arrive(event(code, { channel: null }));
+    await arrive(unstated);
 
-    expect(host.steps).toEqual(["DELIVERED"]);
-    expect(inboxRow(h, `evt-${code}`)).toMatchObject({ status: "PROCESSED", payload: event(code, { channel: null }) });
-  });
-
-  it.each(ENDS)("%s naming no channel, of an order nothing is known about, is left alone", async (code) => {
-    const host = storeHost();
-    const { h, arrive } = await open(host);
-
-    // Another order of the same store is off-platform; it says nothing of this one.
-    await arrive(event("REQUEST_DRIVER_SUCCESS", { order: "ship-2" }));
-    await arrive(event(code, { channel: null }));
-
+    // As before FUT-8992: the Shipping module's own name is offered as it came, the order's name is not.
+    expect(host.offered.slice(1).map((delivery) => delivery.payload)).toEqual(code === "DELIVERY_CONCLUDED" ? [unstated] : []);
     expect(host.steps).toEqual([]);
-    expect(inboxRow(h, `evt-${code}`)?.status).not.toBe("PROCESSED");
+    expect(inboxRow(h, `evt-${code}`)).toMatchObject({ status: "IGNORED" });
   });
 
   it.each(ENDS.flatMap((code) => (["IFOOD", null] as const).map((channel) => [code, channel] as const)))(
@@ -193,100 +182,45 @@ describe("an order placed on iFood keeps the lifecycle, and only the lifecycle",
   );
 });
 
-describe("which orders the engine knows as off-platform", () => {
-  const unstated = event("CONCLUDED", { channel: null });
-
-  it("one whose PLACED was fetched and refused as no sale", async () => {
-    const host = storeHost();
-    const { h, arrive } = await webhookStore(host);
-    await arrive({ ...event("PLC", { channel: null, id: "evt-plc" }), order: ifoodOffPlatformOrder() });
-    expect(inboxRow(h, "evt-plc")).toMatchObject({ status: "IGNORED" });
-    // A fetched PLACED keeps its bare event: what the fetch learned is on the row's reason alone.
-    inboxRow(h, "evt-plc")!.payload = event("PLC", { channel: null, id: "evt-plc" });
-
-    await arrive(unstated);
-    expect(host.steps).toEqual(["DELIVERED"]);
+/** The name of every read made from here on, in order. The table answers unwatched, so a read it makes of itself is not counted. */
+function countReads(h: Harness): string[] {
+  const reads: string[] = [];
+  const watched = Object.entries(h.memory.db).map(([table, delegate]) => {
+    const get = (target: object, method: string): unknown => {
+      const member: unknown = Reflect.get(target, method);
+      if (typeof member !== "function") return member;
+      return (...args: unknown[]): unknown => {
+        if (/^find/u.test(method)) reads.push(`${table}.${method}`);
+        return Reflect.apply(member, target, args);
+      };
+    };
+    return [table, new Proxy(delegate, { get })];
   });
+  Object.assign(h.memory.db, Object.fromEntries(watched));
+  return reads;
+}
 
-  it("one whose order body said so, carried by the event", async () => {
-    const host = storeHost();
-    const { h, arrive } = await webhookStore(host);
-    await arrive({ ...event("PLC", { channel: null, id: "evt-plc" }), order: ifoodOffPlatformOrder() });
-    inboxRow(h, "evt-plc")!.error = null;
-
-    await arrive(unstated);
-    expect(host.steps).toEqual(["DELIVERED"]);
-  });
-
-  it("not one heard of only by another store, nor one heard of too long ago", async () => {
-    const host = storeHost();
-    const { h, arrive } = await webhookStore(host);
-    await arrive(event("REQUEST_DRIVER_SUCCESS"));
-    inboxRow(h, "evt-REQUEST_DRIVER_SUCCESS")!.clientId = "another-store";
-    await arrive(unstated);
-    expect(host.steps).toEqual([]);
-
-    inboxRow(h, "evt-REQUEST_DRIVER_SUCCESS")!.clientId = TENANT;
-    const late = new Date(NOW.getTime() + 3 * DAY_MS + 1);
-    // Its arrival counts, not when the sweep settled it.
-    inboxRow(h, "evt-REQUEST_DRIVER_SUCCESS")!.processedAt = late;
-    h.setNow(late);
-    await arrive(event("CONCLUDED", { channel: null, id: "evt-late" }));
-    expect(host.steps).toEqual([]);
-  });
+describe("the reads of an order's end, with the Shipping port bound", () => {
+  // The store, the dedupe, and with `followStatus` on the order the lifecycle looks for: what they cost before FUT-8992.
+  const STORE = "marketplaceIntegration.findUnique";
+  const DEDUPE = "marketplaceInboxEvent.findUnique";
+  const ORDER_READ = "marketplaceAcceptance.findFirst";
 
   it.each([
-    ["an end that states iFood's channel", event("CONCLUDED", { channel: "IFOOD" })],
-    ["an end that states another order type", { ...event("CONCLUDED", { channel: null }), orderType: "DELIVERY" }],
-    ["an event that ends nothing", event("COLLECTED", { channel: null })],
-  ])("completes no payload but an unstated end's: %s stays as it came", async (_what, payload) => {
-    const host = storeHost();
-    const { arrive } = await webhookStore(host);
-    await arrive(event("REQUEST_DRIVER_SUCCESS"));
-
-    await arrive(payload);
-    expect(host.steps).toEqual([]);
-    expect(host.offered.slice(1).map((delivery) => delivery.payload)).toEqual(payload.code === "COLLECTED" ? [payload] : []);
-  });
-
-  it("not one the engine holds as a marketplace sale, whatever an event said", async () => {
-    const host = storeHost("ext-1");
-    const { arrive } = await webhookStore(host);
-    await arrive(ifoodPlaced("ext-1"));
-    await arrive(event("REQUEST_DRIVER_SUCCESS", { order: "ext-1" }));
-
-    await arrive(event("CONCLUDED", { channel: null, order: "ext-1" }));
-    expect(host.steps).toEqual([]);
-  });
-
-  it("one learned of after its end arrived: the retry sweep's replay delivers it", async () => {
-    const host = storeHost();
-    const h = createHarness({ shippingEvent: host.shippingEvent, lifecycle: ["moved"] });
-    await h.connect();
-    await deliverIfood(h, unstated);
-    expect(inboxRow(h, unstated.id)).toMatchObject({ status: "PENDING" });
-    expect(host.offered).toEqual([]);
-
-    await deliverIfood(h, event("REQUEST_DRIVER_SUCCESS"));
-    const [stored] = await h.engine.retryable();
-    expect(await h.engine.reprocess(stored!)).toEqual({ kind: "shipping" });
-    expect(host.steps).toEqual(["DELIVERED"]);
-  });
-
-  it("asks nothing when the host binds no Shipping port", async () => {
-    const h = createHarness();
-    await h.connect();
-    await deliverIfood(h, event("REQUEST_DRIVER_SUCCESS"));
-    expect(await deliverIfood(h, unstated)).toMatchObject({ kind: "ignored" });
-  });
-
-  it("records a lookup that throws as FAILED, for the retry sweep", async () => {
-    const { h } = await webhookStore(storeHost());
-    h.memory.db.marketplaceAcceptance.findFirst = async () => {
-      throw new Error("database down");
-    };
-    expect(await deliverIfood(h, unstated)).toEqual({ kind: "failed", reason: "database down" });
-    expect(inboxRow(h, unstated.id)).toMatchObject({ status: "FAILED", error: "database down" });
+    ["an iFood sale's, naming no channel", { channel: null, order: "ext-1" }],
+    ["an iFood sale's, naming IFOOD", { channel: "IFOOD", order: "ext-1" }],
+    ["an unknown order's, naming no channel", { channel: null }],
+  ])("CONCLUDED of %s costs what it did", async (_what, stated) => {
+    const reads: Record<string, string[]> = {};
+    for (const followStatus of [true, false]) {
+      const h = createHarness({ shippingEvent: storeHost("ext-1").shippingEvent, lifecycle: ["moved"] });
+      await h.connect("IFOOD", { followStatus });
+      await deliverIfood(h, ifoodPlaced("ext-1"));
+      const counted = countReads(h);
+      await deliverIfood(h, event("CONCLUDED", stated));
+      reads[String(followStatus)] = [...counted];
+    }
+    expect(reads).toEqual({ true: [STORE, DEDUPE, ORDER_READ], false: [STORE, DEDUPE] });
   });
 });
 

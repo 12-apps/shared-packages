@@ -1,7 +1,6 @@
 import type { AdapterCallContext } from "./adapter";
 import { deferInboxEvent, settleInboxEvent } from "./inbox";
 import { connectionMerchantId, readOutboundConnection } from "./integration";
-import { shippingPayload } from "./off-platform-end";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider, NormalizedEvent } from "./types";
 
@@ -41,13 +40,6 @@ export interface ShippingConnection {
  */
 export interface MarketplaceShippingModule<Calls extends object = object> {
   bind(connection: ShippingConnection): Calls;
-  /**
-   * OPTIONAL (FUT-8992). For an event that ends a delivery and does not say
-   * where its order was placed: the same payload, stating it was placed off
-   * the platform. Null for any other event. The engine offers it to the host
-   * only when it already knows the order as off-platform.
-   */
-  unstatedOffPlatformEnd?(payload: unknown): object | null;
 }
 
 /** The adapter's Shipping half (`MarketplaceAdapter` extends it). */
@@ -65,12 +57,7 @@ export interface ShippingEventDelivery {
   eventType: string;
   /** The id the event names: the marketplace's order, or the delivery a Shipping create answered. */
   externalOrderId: string | null;
-  /**
-   * The raw payload, for the adapter's reader (`readIfoodShippingEvent`). One
-   * event is completed: the end of an order the engine knows as off-platform,
-   * whose event does not say so, states it here (FUT-8992). The inbox row
-   * keeps it as it came.
-   */
+  /** The raw payload, for the adapter's reader (`readIfoodShippingEvent`). */
   payload: unknown;
 }
 
@@ -152,7 +139,7 @@ type ShippingDeliveryOutcome = { kind: "shipping" } | { kind: "ignored"; reason:
 /**
  * Offer a recorded Shipping event to the host. Null when it is not one, the
  * host binds no port, or the host answered `notMine`: the engine goes on as
- * before. Never throws: a throw, the host's or a read's, is a FAILED row.
+ * before. Never throws: a host throw is a FAILED row.
  */
 export async function offerShippingEvent(
   ctx: EngineContext,
@@ -162,13 +149,11 @@ export async function offerShippingEvent(
   payload: unknown,
 ): Promise<ShippingDeliveryOutcome | null> {
   const port = ctx.ports.shippingEvent;
-  if (!port) return null;
+  if (!event.shipping || !port) return null;
+  const delivery = { clientId, provider: event.provider, eventId: event.eventId, eventType: event.eventType, externalOrderId: event.externalOrderId, payload };
   let answer: ShippingEventAnswer;
   try {
-    const offered = await shippingPayload(ctx, clientId, event, payload);
-    if (!offered) return null;
-    const { provider, eventId, eventType, externalOrderId } = event;
-    answer = await port({ clientId, provider, eventId, eventType, externalOrderId, payload: offered.payload });
+    answer = await port(delivery);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     await settleInboxEvent(ctx, inboxId, "FAILED", reason);

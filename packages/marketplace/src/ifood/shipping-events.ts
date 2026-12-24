@@ -133,13 +133,6 @@ export function statesOffPlatform(source: unknown): boolean {
   );
 }
 
-/** An end that names neither a channel nor an order type, stating the off-platform one; null for any other event. */
-export function unstatedOffPlatformEnd(payload: unknown): object | null {
-  if (!DELIVERY_ENDS.has(typeOf(payload)) || typeof payload !== "object" || payload === null) return null;
-  if (firstString(payload, [["salesChannel"], ["orderType"]]) !== null) return null;
-  return { ...payload, salesChannel: OFF_PLATFORM_CHANNEL };
-}
-
 /**
  * A Shipping event, or null for any other event, or one with no id or order.
  * The end of an off-platform order is `DELIVERY_CONCLUDED` of `POS` under any
