@@ -255,4 +255,17 @@ describe('Box (web)', () => {
       expect(screen.getByTestId('plain')).not.toHaveAttribute('focusable');
     });
   });
+  describe('scrollMarginTop', () => {
+    it('keeps a box scrolled into view that many spacing units below the scroller edge', () => {
+      render(<Box scrollMarginTop={2} dataTestId="reveal" />);
+      expect(screen.getByTestId('reveal')).toHaveStyle({ scrollMarginTop: '16px' });
+    });
+
+    it('adds nothing when it is unset, and never reaches the DOM as an attribute', () => {
+      render(<Box dataTestId="plain" />);
+      expect(getComputedStyle(screen.getByTestId('plain')).scrollMarginTop).toBe('');
+      render(<Box scrollMarginTop={1} dataTestId="set" />);
+      expect(screen.getByTestId('set')).not.toHaveAttribute('scrollmargintop');
+    });
+  });
 });

@@ -345,6 +345,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * controls it holds stay reachable on their own.
    */
   focusable?: boolean;
+  /**
+   * How far below the scroller's top edge a box brought into view from code
+   * (`ref.current.scrollIntoView()`) stops, in spacing units like `mt`: a
+   * refused write's message keeps its edge off the dialog's. The web's
+   * `scroll-margin-top`; nothing on native, where no box is scrolled into view
+   * by the platform.
+   */
+  scrollMarginTop?: number;
   testID?: string;
   dataTestId?: string;
 }
@@ -356,7 +364,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
   'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /**

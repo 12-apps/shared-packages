@@ -45,6 +45,22 @@ describe('the name of a native Input', () => {
     expect(screen.getByTestId('input')).toHaveAttribute('aria-label', name);
   });
 
+  // FUT-8116: a wrapper that hands on `label=""` or `aria-label=""` named the
+  // field with nothing, so the FormLabel around it was never read.
+  it.each([
+    ['an empty label', { label: '' }],
+    ['an empty aria-label', { 'aria-label': '' }],
+    ['both empty', { label: '', 'aria-label': '' }],
+  ])('is the FormLabel around it when given %s', (_, props) => {
+    render(inForm(props));
+    expect(screen.getByTestId('input')).toHaveAttribute('aria-label', 'Produto');
+  });
+
+  it('is its own label over an empty aria-label', () => {
+    render(inForm({ label: 'Do campo', 'aria-label': '' }));
+    expect(screen.getByTestId('input')).toHaveAttribute('aria-label', 'Do campo');
+  });
+
   it('is the aria-label a caller gives, over both', () => {
     render(inForm({ label: 'Do campo', 'aria-label': 'Do chamador' }));
     expect(screen.getByTestId('input')).toHaveAttribute('aria-label', 'Do chamador');

@@ -9,7 +9,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
-import { INPUT_BORDER, inputPadding, MUI_INPUT_PADDING } from '../Input/Input.metrics';
+import { INPUT_BORDER, INPUT_GRADIENT, inputPadding, MUI_INPUT_PADDING } from '../Input/Input.metrics';
 
 const theme = createUiTheme();
 const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
@@ -24,6 +24,50 @@ const OPTIONS = [
 const openList = (testId = 'select'): void => {
   fireEvent.click(screen.getByTestId(testId));
 };
+
+
+const px = (value: string): number => Number.parseFloat(value || '0');
+
+/** The box's outer height and the value's left and right offsets, from its inline styles. */
+function boxOf(box: HTMLElement): { height: number; left: number; right: number } {
+  const display = box.firstElementChild as HTMLElement;
+  const sum = (sides: ReadonlyArray<[HTMLElement, keyof CSSStyleDeclaration]>): number =>
+    sides.reduce((total, [el, key]) => total + px(String(el.style[key] ?? '')), 0);
+  return {
+    height: sum([
+      [box, 'borderTopWidth'],
+      [box, 'borderBottomWidth'],
+      [box, 'paddingTop'],
+      [box, 'paddingBottom'],
+      [display, 'paddingTop'],
+      [display, 'paddingBottom'],
+    ]),
+    left: sum([
+      [box, 'borderLeftWidth'],
+      [box, 'paddingLeft'],
+      [display, 'paddingLeft'],
+    ]),
+    right: sum([
+      [box, 'borderRightWidth'],
+      [box, 'paddingRight'],
+      [display, 'paddingRight'],
+    ]),
+  };
+}
+
+/** Open a Select of `variant`: its edge goes from `rest` to `open` px, the box and the value stay put. */
+function expectThickensInPlace(variant: 'glass' | 'gradient', rest: number, open: number): void {
+  render(<Select dataTestId={variant} variant={variant} options={OPTIONS} value="option1" />);
+  const box = screen.getByTestId(`${variant}-select`);
+  expect(box.style.borderTopWidth).toBe(`${rest}px`);
+  const before = boxOf(box);
+
+  openList(`${variant}-select`);
+
+  expect(box.style.borderTopWidth).toBe(`${open}px`);
+  expect(box.style.borderLeftWidth).toBe(`${open}px`);
+  expect(boxOf(box)).toEqual(before);
+}
 
 describe('Select (native)', () => {
   it('renders a combobox under the web ids, closed, with the placeholder showing', async () => {
@@ -174,6 +218,20 @@ describe('Select (native)', () => {
       borderTopColor: theme.palette.primary.main,
       borderTopWidth: `${INPUT_BORDER.focused}px`,
     });
+  });
+
+  /**
+   * A glass Select draws the glass Input's box (FUT-8116): its 1px edge
+   * thickens to 2px while open, and the inset gives that pixel back, so the
+   * box keeps its outer size and the value does not move sideways.
+   */
+  it('thickens a glass box to 2px while open, at the same size, with the value in place', () => {
+    expectThickensInPlace('glass', INPUT_BORDER.rest, INPUT_BORDER.focused);
+  });
+
+  /** The gradient Select reaches the gradient Input's 2px to 3px focus edge through `fieldLook`. */
+  it('thickens a gradient box to 3px while open, at the same size, with the value in place', () => {
+    expectThickensInPlace('gradient', INPUT_GRADIENT.borderWidth, INPUT_GRADIENT.focusedBorderWidth);
   });
 
   it('paints the error hue and stays shut while disabled', async () => {
