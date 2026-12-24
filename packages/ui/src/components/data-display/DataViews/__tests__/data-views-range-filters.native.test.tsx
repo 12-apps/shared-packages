@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import * as React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { UiProvider } from "../../../../provider/UiProvider.native";
+import { getContrastRatio } from "../../../../tokens/color";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { PT_BR_TABLE_FILTER_COPY } from "../../../../pt-BR.layout";
 import { TableFilterContext } from "../../../layout/TableFilter/index.native";
@@ -34,9 +35,9 @@ const total: RangeFieldConfig<Row> = {
 };
 const day: RangeFieldConfig<Row> = { id: "day", kind: "day", label: "Data", accessor: (row) => row.day };
 
-function withUi(children: React.ReactNode): React.JSX.Element {
+function withUi(children: React.ReactNode, mode: "light" | "dark" = "light"): React.JSX.Element {
   return (
-    <UiProvider>
+    <UiProvider theme={{ mode }}>
       <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>{children}</DataViewsCopyProvider>
     </UiProvider>
   );
@@ -76,6 +77,23 @@ const panel = (open: boolean): React.ContextType<typeof TableFilterContext> => (
   hasActiveFilters: false,
   copy: PT_BR_TABLE_FILTER_COPY,
 });
+
+/** The colour the text is drawn on: the first ancestor that paints one. */
+function paperBehind(element: HTMLElement): string {
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    const ground = getComputedStyle(node).backgroundColor;
+    if (ground && ground !== "transparent" && ground !== "rgba(0, 0, 0, 0)") return ground;
+  }
+  throw new Error("no painted ancestor");
+}
+
+/** The window's width, as `useWindowDimensions` reads it. */
+function windowWidth(width: number): void {
+  Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+  act(() => {
+    window.dispatchEvent(new Event("resize"));
+  });
+}
 
 const pill = (id: string): HTMLElement => screen.getByTestId(`pedidos-range-${id}`);
 const press = (element: HTMLElement): void => {
@@ -145,17 +163,18 @@ describe("RangePill (native)", () => {
     await waitFor(() => expect(screen.queryByTestId("pedidos-range-total-clear-inline")).toBeNull());
   });
 
-  it("says an inverted window matches nothing, in the danger ink on the pill too", () => {
-    render(withUi(<Host field={total} initial={{ min: 90, max: 10 }} onChange={vi.fn()} />));
+  it("says an inverted window matches nothing, at AA on the night paper, the pill's edge carrying the state (F13)", () => {
+    render(withUi(<Host field={total} initial={{ min: 90, max: 10 }} onChange={vi.fn()} />, "dark"));
     const label = screen.getByTestId("pedidos-range-total-label");
-    render(withUi(<Host field={total} initial={{ min: 10, max: 90 }} onChange={vi.fn()} />));
+    render(withUi(<Host field={total} initial={{ min: 10, max: 90 }} onChange={vi.fn()} />, "dark"));
     const fine = screen.getAllByTestId("pedidos-range-total-label")[1] as HTMLElement;
-    expect(getComputedStyle(label).color).not.toBe(getComputedStyle(fine).color);
+    // The danger hue reads 3.2:1 as a label on the night paper: the label keeps the body ink.
+    expect(getComputedStyle(label).color).toBe(getComputedStyle(fine).color);
     press(screen.getAllByTestId("pedidos-range-total")[0] as HTMLElement);
-    expect(screen.getByTestId("pedidos-range-total-inverted")).toHaveTextContent(
-      PT_BR_DATA_VIEWS_COPY.filters.rangeInvalid,
-    );
-    expect(screen.getByTestId("pedidos-range-total-inverted")).toHaveAttribute("role", "alert");
+    const message = screen.getByTestId("pedidos-range-total-inverted");
+    expect(message).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.filters.rangeInvalid);
+    expect(message.closest('[role="alert"]')).not.toBeNull();
+    expect(getContrastRatio(getComputedStyle(message).color, paperBehind(message))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("drops a half-typed bound when the window is cleared (FUT-7814)", () => {
@@ -188,6 +207,46 @@ describe("RangePill (native)", () => {
     press(screen.getByTestId("pedidos-range-day-clear"));
     expect(onChange).toHaveBeenLastCalledWith({});
     expect(screen.getByTestId("pedidos-range-day-min")).toHaveValue("");
+  });
+
+  it("keeps a long pt-BR label whole for a screen reader, on one line that ends in an ellipsis inside the row (F14)", () => {
+    const long = { ...total, label: "Valor total da comanda com a taxa de serviço" };
+    render(withUi(<Host field={long} initial={{ min: 200 }} onChange={vi.fn()} />));
+    const label = screen.getByTestId("pedidos-range-total-label");
+    expect(label).toHaveTextContent("Valor total da comanda com a taxa de serviço: ≥ R$ 200");
+    expect(getComputedStyle(label).textOverflow).toBe("ellipsis");
+    expect(getComputedStyle(label).whiteSpace).toBe("nowrap");
+    // The trigger may shrink below its text, so the pill ends inside the row rather than past it.
+    expect(getComputedStyle(pill("total").parentElement as HTMLElement).minWidth).toBe("0px");
+  });
+
+  describe("by window width", () => {
+    afterEach(() => windowWidth(0));
+
+    it("gives two months the paper's whole width from md, so they sit side by side (F11)", () => {
+      windowWidth(1280);
+      render(withUi(<Host field={day} onChange={vi.fn()} />));
+      press(pill("day"));
+      // 680 less the paper's two 1px borders: two 280px months and their 24px gap fit in it, padding and all.
+      expect(screen.getByTestId("pedidos-range-day-popover-body")).toHaveStyle({ width: "678px" });
+      expect(screen.getAllByTestId(/^calendar-month-/).length).toBe(2);
+    });
+
+    it("leaves a one-month popover and a number pill to hug their content", () => {
+      windowWidth(390);
+      render(withUi(<Host field={day} onChange={vi.fn()} />));
+      press(pill("day"));
+      expect(screen.getByTestId("pedidos-range-day-popover-body").style.width).toBe("");
+    });
+
+    it("lets the phone's calendar grid reach over the paper's padding, for 40px days at 320 (F12)", () => {
+      windowWidth(320);
+      render(withUi(<Host field={day} onChange={vi.fn()} />));
+      press(pill("day"));
+      expect(screen.getByTestId("pedidos-range-day-calendar-grid")).toHaveStyle({ marginLeft: "-8px", marginRight: "-8px" });
+      // The hint line keeps the padding.
+      expect(screen.getByTestId("pedidos-range-day-calendar-line").style.marginLeft).toBe("");
+    });
   });
 });
 
