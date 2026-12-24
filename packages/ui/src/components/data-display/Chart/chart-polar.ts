@@ -225,13 +225,28 @@ function nameDrop(degrees: number, em: number): number {
   return Math.sin(radians(degrees)) > 0 ? -RADAR.aboveEm * em : RADAR.belowEm * em;
 }
 
-/** The wanted circle of a radar, or a smaller one that keeps the names beside it in the drawing, and the room each name then has. */
+/**
+ * The wanted circle of a radar, or a smaller one that keeps the names beside it in the drawing, and the room each name
+ * then has. One at the top or the bottom has the whole width and never makes the circle smaller.
+ */
 export function radarFit(wanted: number, width: number, names: ReadonlyArray<string | null>, angles: ReadonlyArray<number | null>, measure: (name: string) => number) {
-  const beside = angles.flatMap((degrees, row) =>
-    degrees === null || sideOf(Math.cos(radians(degrees))) === 'middle' ? [] : [{ name: names[row] ?? '', degrees }],
+  const named = angles.flatMap((degrees, row) =>
+    degrees === null ? [] : [{ name: names[row] ?? '', degrees, isBeside: sideOf(Math.cos(radians(degrees))) !== 'middle' }],
   );
+  const beside = named.filter(({ isBeside }) => isBeside);
   const outer = fitted(wanted, beside.map(({ name, degrees }) => roomBeside(width / 2, measure(name), degrees) - RADAR.nameGap));
-  return { outer, rooms: beside.map(({ name, degrees }) => ({ name, room: width / 2 - Math.abs(Math.cos(radians(degrees))) * (outer + RADAR.nameGap) })) };
+  const roomOf = (degrees: number): number => width / 2 - Math.abs(Math.cos(radians(degrees))) * (outer + RADAR.nameGap);
+  return { outer, rooms: named.map(({ name, degrees, isBeside }) => ({ name, room: isBeside ? roomOf(degrees) : width })) };
+}
+
+/** Where each row's name is written about a circle, and how long it is. */
+export function radarNames(circle: Circle, names: ReadonlyArray<string | null>, angles: ReadonlyArray<number | null>, em: number, measure: (name: string) => number): Array<RadarName & { length: number }> {
+  return angles.flatMap((degrees, row) => {
+    if (degrees === null) return [];
+    const { x, y } = around(circle, circle.outer + RADAR.nameGap, degrees);
+    const text = names[row] ?? '';
+    return [{ row, x, y: y + nameDrop(degrees, em), text, side: sideOf(x - circle.cx), length: measure(text) }];
+  });
 }
 
 /** The web's circle, smaller where a name would leave the box, and higher where one would touch the legend. */
@@ -251,7 +266,7 @@ export const tickStep = (outer: number, count: number, em: number): number =>
   [1, 2].find((step) => (step * outer) / (count - 1) >= em) ?? count - 1;
 
 /** Whether a value, running down from the axis, would be written over a name. */
-function touches(tick: RadarTick, axis: number, name: RadarName & { length: number }, em: number): boolean {
+export function touches(tick: RadarTick, axis: number, name: RadarName & { length: number }, em: number): boolean {
   const left = { start: name.x, middle: name.x - name.length / 2, end: name.x - name.length }[name.side];
   const middle = tick.x + RADAR.aboveEm * em;
   const across = middle + em / 2 > left && middle - em / 2 < left + name.length;
@@ -279,12 +294,7 @@ export function radarLayout(input: RadarInput): RadarLayout | null {
   const drawn = (points: ReadonlyArray<ChartPoint | null>): ChartPoint[] => points.filter((point) => point !== null);
   const centre = place({ x: circle.cx, y: circle.cy });
   const every = tickStep(circle.outer, ticks.length, input.em);
-  const written = angles.flatMap((degrees, row) => {
-    if (degrees === null) return [];
-    const { x, y } = around(circle, circle.outer + RADAR.nameGap, degrees);
-    const text = names[row] ?? '';
-    return [{ row, x, y: y + nameDrop(degrees, input.em), text, side: sideOf(x - circle.cx), length: input.measure(text) }];
-  });
+  const written = radarNames(circle, names, angles, input.em, input.measure);
 
   return {
     ...circle,

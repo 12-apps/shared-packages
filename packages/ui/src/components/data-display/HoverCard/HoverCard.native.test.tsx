@@ -338,6 +338,23 @@ describe('HoverCard (native): its place', () => {
     expect(arrow.style.left).toBe('92px');
   });
 
+  // The arrow's point is 8 into its box, and the middle of the trigger 20 from either end of it.
+  it.each([
+    ['bottom-start', 260, 248, 'left', 12],
+    ['bottom-end', 100, 248, 'left', 172],
+    ['top-end', 100, 92, 'left', 172],
+    ['right-start', 308, 200, 'top', 12],
+    ['left-end', 52, 140, 'top', 72],
+  ] as const)('lines up for %s, with the arrow on the trigger', async (placement, left, top, edge, along) => {
+    // eslint-disable-next-line test-flakiness/no-test-isolation -- `beforeEach` lays the window out anew for each test.
+    layout.resizeWindow({ width: 640, height: 568 });
+    render(<Card placement={placement} showArrow trigger={<Button>Mesa 4</Button>}>Dois pedidos</Card>);
+    standAt('hover-card-trigger', 260, 200, { width: 40, height: 40 });
+    fireEvent.click(trigger());
+    await landsAt(left, top);
+    expect((await screen.findByTestId('hover-card-arrow')).style[edge]).toBe(`${along}px`);
+  });
+
   it('draws the arrow only while it is asked for', async () => {
     const at = (showArrow: boolean) => (
       <Card showArrow={showArrow} trigger={<Button>Mesa 4</Button>}>Dois pedidos</Card>

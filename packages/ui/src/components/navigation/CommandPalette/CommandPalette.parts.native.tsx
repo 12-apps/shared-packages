@@ -16,7 +16,7 @@ import {
   shortcutBoxStyle,
   shortcutTextStyle,
 } from './CommandPalette.look.native';
-import { recentSection, slug } from './CommandPalette.state';
+import { slug } from './CommandPalette.state';
 import type { CommandPaletteCopy } from '../../../copy';
 import { Icon } from '../../../icons/Icon.native';
 import History from '../../../icons/glyphs/History';
@@ -125,22 +125,27 @@ export interface PaletteResultsProps {
   testId: string;
   text: Required<CommandPaletteCopy>;
   searchQuery: string;
-  showRecent: boolean;
-  commands: PaletteCommand[];
-  recentCommandIds: string[];
+  recentCommands: PaletteCommand[];
   filteredCommands: PaletteCommand[];
   groupedCommands: Record<string, PaletteCommand[]>;
   onExecute: (command: PaletteCommand) => void;
 }
 
 /** The list, its recent section, and what stands there when nothing was found. */
-export function PaletteResults({ testId, text, filteredCommands, groupedCommands, onExecute, ...search }: PaletteResultsProps): React.JSX.Element {
+export function PaletteResults({
+  testId,
+  text,
+  searchQuery,
+  recentCommands,
+  filteredCommands,
+  groupedCommands,
+  onExecute,
+}: PaletteResultsProps): React.JSX.Element {
   const theme = useUiTheme();
   if (filteredCommands.length === 0) {
-    return <PaletteEmpty testId={testId} title={text.noCommandsFound(search.searchQuery)} hint={text.tryAnotherTerm} />;
+    return <PaletteEmpty testId={testId} title={text.noCommandsFound(searchQuery)} hint={text.tryAnotherTerm} />;
   }
 
-  const recent = recentSection(search);
   const groups = Object.entries(groupedCommands);
   const row = (command: PaletteCommand): React.JSX.Element => (
     <PaletteRow
@@ -159,7 +164,7 @@ export function PaletteResults({ testId, text, filteredCommands, groupedCommands
       style={styles.scroll}
       contentContainerStyle={{ padding: theme.spacing(1) }}
     >
-      {recent ? (
+      {recentCommands.length > 0 ? (
         <>
           <Heading
             testID={`${testId}-group-recent`}
@@ -167,8 +172,8 @@ export function PaletteResults({ testId, text, filteredCommands, groupedCommands
           >
             {text.recent}
           </Heading>
-          {recent.map(row)}
-          {filteredCommands.length > search.recentCommandIds.length ? (
+          {recentCommands.map(row)}
+          {groups.length > 0 ? (
             <View {...webRole('separator')} testID={`${testId}-divider`} style={dividerStyle(theme)} />
           ) : null}
         </>
