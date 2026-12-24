@@ -112,7 +112,7 @@ async function callFor(
 ): Promise<Run> {
   if (action === "withdraw") {
     if (catalogue.mode === "pull") return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: null };
-    const ref = { ref: row.id, productId: row.productId, externalId: row.externalId };
+    const ref = { ref: row.id, productId: row.productId, externalId: row.externalId, categoryId: row.sentItem?.categoryId };
     return { result: await catalogue.withdrawItem(call, ref), sentPriceCents: null };
   }
   // Only a pushed item carries its complements; a pull job just says the menu changed.
@@ -175,15 +175,16 @@ async function withdrawLateLanding(ctx: EngineContext, table: CatalogueTable, ro
  * publish is owed again, whether or not its own run already went out. The row
  * takes a fresh ask and the publish is queued: the store's last tap wins.
  */
-async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow): Promise<void> {
+async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow): Promise<boolean> {
   const now = ctx.ports.clock.now();
   const moved = await table.updateMany({
     where: { id: row.id, status: { in: ["PUBLISHING", "PUBLISHED"] } },
     data: { status: "PUBLISHING", requestedAt: now },
   });
-  if (moved.count === 0) return;
+  if (moved.count === 0) return false;
   const payload: CatalogueJobPayload = { clientId: row.clientId, publicationId: row.id, action: "publish" };
   await enqueueCatalogue(ctx, payload, catalogueDedupeKey(payload, now));
+  return true;
 }
 
 /**
@@ -252,11 +253,14 @@ async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: Ca
   });
 }
 
-/** A final answer as the row keeps it: the marketplace's refusal with its words, or UNAVAILABLE. */
+/** A final answer as the row keeps it: the refusal with its words, TIMEOUT for a write never confirmed, or UNAVAILABLE. */
 function failureOf(result: CatalogueFailure): Failure {
-  if (result.kind === "retry") return { code: "UNAVAILABLE", reason: null };
+  if (result.kind === "retry") return { code: isUnconfirmed(result) ? "TIMEOUT" : "UNAVAILABLE", reason: null };
   return { code: "REFUSED", reason: result.message === "" ? null : result.message };
 }
+
+/** The marketplace took the write, and its own read does not show it yet. */
+const isUnconfirmed = (result: RunResult): boolean => result.kind === "retry" && "unconfirmed" in result && result.unconfirmed === true;
 
 /** The run this row gets: the adapter's call, or the code that stands in for it. */
 async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAction): Promise<Run> {
@@ -340,6 +344,11 @@ async function settle(
     return { kind: "done", action };
   }
   const detail = result.kind === "retry" ? result.reason : `refused ${result.status}: ${result.message}`;
+  // The pause landed on a product the store put back on sale meanwhile: nothing to confirm, the publish is owed again.
+  if (action === "withdraw" && isUnconfirmed(result) && (await publishLateLanding(ctx, table, row))) {
+    ctx.ports.publishChanged(row.clientId);
+    return { kind: "skipped", reason: `${row.productId} was put back on sale while its withdraw was being confirmed` };
+  }
   const landed = landedOf(partialOf(result), run, ctx.ports.clock.now());
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
     if (Object.keys(landed).length > 0) await table.updateMany({ where: stillAsked(row, action), data: landed });
