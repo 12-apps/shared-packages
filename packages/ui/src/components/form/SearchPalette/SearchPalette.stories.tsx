@@ -23,6 +23,10 @@ const PRODUCTS: Item[] = [
   { id: 'p6', name: 'Escova de dente', sub: 'Cuidado Bucal', date: 'Jul 7' },
 ];
 
+/** The look of the page and of the hint on the web. A device draws both in the colours of its theme. */
+const WEB_PAGE = { maxWidth: 640, padding: 24, background: '#f1f3f4' };
+const WEB_HINT = { padding: '8px 16px', color: '#5f6368', fontSize: 13 };
+
 const FILTERS = [
   { id: 'last7', label: 'Últimos 7 dias' },
   { id: 'mine', label: 'Criados por mim' },
@@ -43,7 +47,7 @@ const meta: Meta<typeof SearchPalette<Item>> = {
   },
   decorators: [
     (Story) => (
-      <PalettePage>
+      <PalettePage webStyle={WEB_PAGE}>
         <Story />
       </PalettePage>
     ),
@@ -83,7 +87,7 @@ function Harness({ initial = '' }: { initial?: string }) {
       submitAllLabel={(q) => `Todos os resultados para "${q}"`}
       submitKeyLabel="Enter"
       noResultsLabel="Nenhum resultado encontrado"
-      emptyQueryContent={<EmptyHint>Comece a digitar para buscar…</EmptyHint>}
+      emptyQueryContent={<EmptyHint webStyle={WEB_HINT}>Comece a digitar para buscar…</EmptyHint>}
       inputAriaLabel="Buscar"
       placeholder="Buscar páginas e registros…"
     />

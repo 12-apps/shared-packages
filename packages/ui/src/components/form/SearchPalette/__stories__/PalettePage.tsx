@@ -5,11 +5,17 @@ import type * as React from 'react';
 
 const theme = createTheme();
 
+interface Drawn<Children> {
+  /** The look on the web; a device takes its own from the theme. */
+  webStyle: React.CSSProperties;
+  children: Children;
+}
+
 /** What stands around the palette in its stories. */
-export const PalettePage = ({ children }: { children: React.ReactNode }): React.JSX.Element => (
+export const PalettePage = ({ webStyle, children }: Drawn<React.ReactNode>): React.JSX.Element => (
   <ThemeProvider theme={theme}>
     <CssBaseline />
-    <div style={{ maxWidth: 640, padding: 24, background: '#f1f3f4' }}>{children}</div>
+    <div style={webStyle}>{children}</div>
   </ThemeProvider>
 );
 
@@ -17,6 +23,6 @@ export const PalettePage = ({ children }: { children: React.ReactNode }): React.
 export const ResultIcon = (): React.JSX.Element => <Inventory2Icon fontSize="small" />;
 
 /** What the palette says before anything is typed. */
-export const EmptyHint = ({ children }: { children: string }): React.JSX.Element => (
-  <div style={{ padding: '8px 16px', color: '#5f6368', fontSize: 13 }}>{children}</div>
+export const EmptyHint = ({ webStyle, children }: Drawn<string>): React.JSX.Element => (
+  <div style={webStyle}>{children}</div>
 );
