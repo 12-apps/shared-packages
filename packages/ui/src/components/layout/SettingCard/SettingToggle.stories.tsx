@@ -1,11 +1,11 @@
 import Box from '@mui/material/Box/index.js';
-import { ThemeProvider, createTheme, useTheme } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { userEvent, within } from 'storybook/test';
 
 import { EN_US_SETTING_SWITCH_COPY } from '../../../en-US';
 import { Icon } from '../../../icons';
+import { TintedPage, TwoGrounds } from './__stories__/ToggleGrounds';
 import { SettingToggle } from './SettingToggle';
 import type { SettingToggleProps } from './SettingCard.types';
 
@@ -123,26 +123,22 @@ export const LongContent: Story = {
  * warm cream by day, a deep red by night. Only the page changes, so the
  * paper-only story above still shows the library's own look.
  */
-function TintedPage({ children }: React.PropsWithChildren): React.ReactElement {
-  // The hook, not a theme function: the native Storybook mounts no MUI theme, and there it answers MUI's own light one.
-  const outer = useTheme();
-  const tint = outer.palette.mode === 'dark' ? '#5e1113' : '#fdf8f2';
-  return <ThemeProvider theme={createTheme(outer, { palette: { background: { default: tint } } })}>{children}</ThemeProvider>;
-}
+const TINT = { light: '#fdf8f2', dark: '#5e1113' };
 
 /** The toggle's OFF track, on the card (`background.paper`) and flat on the page (`background.default`). */
 function OnBothGrounds({ color }: Pick<SettingToggleProps, 'color'>): React.ReactElement {
   return (
-    <Box data-testid="grounds" sx={{ bgcolor: 'background.default', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Box data-testid="ground-paper" sx={{ bgcolor: 'background.paper', p: 2 }}>
-        <Persisted color={color} title="On the card" summary="A card toggle on background.paper." dataTestId="paper-card" />
-        <Persisted variant="row" color={color} title="A row on the card" summary="Flat, on background.paper." dataTestId="paper-row" />
-      </Box>
-      <Box data-testid="ground-page">
-        <Persisted color={color} title="A card on the page" summary="Its own surface, on background.default." dataTestId="page-card" />
-        <Persisted variant="row" color={color} title="A row on the page" summary="Flat, straight on background.default." dataTestId="page-row" />
-      </Box>
-    </Box>
+    <TwoGrounds
+      paper={
+        <>
+          <Persisted color={color} title="On the card" summary="A card toggle on background.paper." dataTestId="paper-card" />
+          <Persisted variant="row" color={color} title="A row on the card" summary="Flat, on background.paper." dataTestId="paper-row" />
+        </>
+      }
+    >
+      <Persisted color={color} title="A card on the page" summary="Its own surface, on background.default." dataTestId="page-card" />
+      <Persisted variant="row" color={color} title="A row on the page" summary="Flat, straight on background.default." dataTestId="page-row" />
+    </TwoGrounds>
   );
 }
 
@@ -151,11 +147,9 @@ export const Grounds: Story = { render: ({ color }) => <OnBothGrounds color={col
 
 /** A tinted page under stock paper: the OFF track clears 3:1 on both grounds (FUT-6181). */
 export const TintedPageGround: Story = {
-  // native-skip: the tint is built from the web preview's MUI theme.
-  tags: ['native-skip'],
   decorators: [
     (Story) => (
-      <TintedPage>
+      <TintedPage tint={TINT}>
         <Story />
       </TintedPage>
     ),
