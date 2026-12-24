@@ -29,6 +29,8 @@ export {
   type RefundSeriesView,
 } from './core/refund-series';
 export { endRefundSeriesFor } from './core/refund-series-end';
+/** Whether "try again" is worth offering on a series (FUT-8058). */
+export { pressCanAct, type PressedCharge } from './core/refund-series-part';
 /** What a captured charge can still give back, by the provider's read-back (FUT-4951). */
 export { refundableCents } from './core/refundable';
 export type {

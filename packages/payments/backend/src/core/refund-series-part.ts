@@ -166,6 +166,26 @@ const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDE
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
   stored !== null && isPart(stored) && baselineOf(stored) === null && (stored.exhausted || keepsAnAsk(stored)) && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== NEVER_SENT && !moneyBack(stored);
 
+/** What a host knows of a charge without asking the provider (FUT-8058). */
+export interface PressedCharge {
+  /** The adapter declares `refundReadBack`: a read of the charge says what went back. */
+  reportsTotal: boolean;
+  /** The capture; null when nobody knows it. */
+  capturedCents: number | null;
+  /** What else went back of the charge, as far as the host knows. */
+  wentBackCents: number;
+}
+
+/**
+ * Could a person's press on this row send or settle anything? Not on a part sent once to a provider that reports no
+ * refunded total: it is never sent again, and no read tells whether it went back. Except a part that ends the
+ * charge: the charge reads REFUNDED once it is paid, and the press takes that as its answer.
+ */
+export function pressCanAct(row: RefundSeriesRow, { reportsTotal, capturedCents, wentBackCents }: PressedCharge): boolean {
+  if (!sentUnanswered(row) || reportsTotal || capturedCents === null) return true;
+  return (row.amountCents ?? 0) + wentBackCents >= capturedCents;
+}
+
 /**
  * A row that names an amount whose ask got no answer, whatever the claim: it may have been paid. A refund of the
  * WHOLE charge asked over it would send what is left on top (FUT-8764).
