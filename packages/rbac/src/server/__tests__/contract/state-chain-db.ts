@@ -9,7 +9,7 @@
  * ignored and the NEW cases failed by assertion); typed against the chain seam
  * now that it lives beside it.
  */
-import type { RbacChainDb } from '../../chain-db';
+import type { RbacChainDb, RbacChainTx } from '../../chain-db';
 import type { RbacDb } from '../../db';
 import type { FakeRbacState } from '../fake-db';
 
@@ -57,6 +57,28 @@ const NO_ROWS = {
 
 type LinkWhere = Parameters<RbacChainDb['membershipRole']['findMany']>[0]['where'];
 
+/**
+ * The host's set-based rename (`UPDATE roles SET name = v.name FROM (VALUES …)`):
+ * one statement, refused whole on a taken name, as the unique key on
+ * `(client_id, name)` (archived rows included) refuses it.
+ */
+function renameRoles(state: FakeRbacState): NonNullable<RbacChainTx['renameRoles']> {
+  return async (renames) => {
+    const next = new Map(renames.map((r) => [r.id, r.name]));
+    const after = state.roles.map((role) => ({ clientId: role.clientId, name: next.get(role.id) ?? role.name }));
+    const keys = after.map((role) => `${role.clientId}|${role.name}`);
+    if (new Set(keys).size !== keys.length) throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+    let count = 0;
+    for (const role of state.roles) {
+      const name = next.get(role.id);
+      if (name === undefined) continue;
+      role.name = name;
+      count += 1;
+    }
+    return count;
+  };
+}
+
 /** Prisma's P2003 through the pg driver adapter, the shape the save matches. */
 export function foreignKeyViolation(index: string): Error {
   return Object.assign(new Error(`Foreign key constraint violated on the constraint: \`${index}\``), {
@@ -86,7 +108,12 @@ function matches(value: string | null, filter: RoleWhere['clientId'] | RoleWhere
  * does through the driver adapter (P2003, FUT-8306), and so does a link on a
  * membership that is gone (its membership key).
  */
-export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userId: string) => boolean): StateChain {
+export function stateChainDb(
+  state: FakeRbacState,
+  rows?: RbacDb,
+  users?: (userId: string) => boolean,
+  options: { rename?: boolean } = {},
+): StateChain {
   const owners = new Map<string, string | null>();
   const levelOf = (r: FakeRbacState['roles'][number]): Level => (r.level as Level | undefined) ?? 'every_store';
   const levels: StateChain['levels'] = {
@@ -212,6 +239,7 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userI
     $transaction: async (fn) => {
       const before = new Map(owners);
       const [memberships, membershipRoles, roleAssignments] = [[...state.memberships], [...state.membershipRoles], [...state.roleAssignments]];
+      const roles = state.roles.map((role) => ({ ...role }));
       try {
         if (!rows) return await fn({ ...NO_ROWS, roleAssignment: db.roleAssignment });
         return await rows.$transaction((tx) =>
@@ -220,12 +248,13 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userI
             membership: checkedMemberships(tx.membership),
             membershipRole: checkedLinks(tx.membershipRole),
             roleAssignment: db.roleAssignment,
+            ...(options.rename ? { renameRoles: renameRoles(state) } : {}),
           }),
         );
       } catch (error) {
         owners.clear();
         for (const [key, owner] of before) owners.set(key, owner);
-        Object.assign(state, { memberships, membershipRoles, roleAssignments });
+        Object.assign(state, { memberships, membershipRoles, roleAssignments, roles });
         throw error;
       }
     },
