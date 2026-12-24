@@ -12,7 +12,7 @@ interface Fit {
   /** Every which value of its axis has room to be written on the smaller one. */
   every: number;
   cut: Record<string, string>;
-  /** The type of the axis, and where each name is written about the middle of the circle: no value is written over one. */
+  /** The type of the axis, and where each name is written about the middle of the circle: no value is written over one. None right to left. */
   face?: Face;
   names: ReturnType<typeof radarNames>;
 }
@@ -42,7 +42,9 @@ function NameRoom({ ctx, onFit }: { ctx: ChartRenderContext; onFit: (next: (last
     const em = parseFloat(face.type);
     const every = isSmaller ? tickStep(outer, RADAR.valueTicks, em) : 1;
     const written = radarNames({ cx: 0, cy: 0, outer }, names.map((name) => writtenAs(cut, name)), rowAngles(names), em, measure);
-    const next: Fit = { outer: isSmaller ? outer : undefined, every, cut, face, names: written };
+    // Right to left, the page writes a name the other way from its place, so not where these are.
+    const isMirrored = getComputedStyle(mark.current).direction === 'rtl';
+    const next: Fit = { outer: isSmaller ? outer : undefined, every, cut, face, names: isMirrored ? [] : written };
     onFit((last) => (JSON.stringify(last) === JSON.stringify(next) ? last : next));
   });
   // A style that changes the font around the radar makes the names another width with no render.

@@ -484,6 +484,22 @@ export const RadarValuesClearOfNames: Story = {
   },
 };
 
+/** Right to left the names are not where the rule above has them, so no value is left out for one. */
+export const RadarValuesRightToLeft: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  render: () => (
+    <div dir="rtl" style={{ width: 390 }}>
+      <Chart type="radar" data={topicRows(TOPICS)} xAxisKey="topic" animate={false} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await atRest(canvasElement);
+    const values = [...canvasElement.querySelectorAll('.recharts-polar-radius-axis-tick-value')].map((text) => text.textContent);
+    await expect(values).toEqual(['0', '3', '6', '9', '12']);
+  },
+};
+
 const FONTED = topicRows(['Preço', 'Entrega rápida', 'Atendimento', 'Qualidade']);
 
 /** A radar that a press takes away. The font around it is changed by the page's style alone, never by a render. */
@@ -535,17 +551,17 @@ export const RadarNamesInAnotherFont: Story = {
       await expect(sample).toHaveAttribute('aria-hidden', 'true');
       await expect(getComputedStyle(sample).display).not.toBe('none');
 
-      const measures = () => reads.get(sample) ?? 0;
-      const before = measures();
+      const styleReads = () => reads.get(sample) ?? 0;
+      const before = styleReads();
       around.style.fontFamily = "'Loaded Wide', sans-serif";
       await waitFor(() => expect(radarNames(canvasElement)).not.toEqual(first));
       await atRest(canvasElement);
-      // Once for the change, and with each pass recharts takes to draw the new circle: 4 were counted. A loop has no end.
-      await expect(measures()).toBeGreaterThan(before);
-      await expect(measures() - before).toBeLessThanOrEqual(6);
-      const settled = measures();
+      // Once for the change, and with each pass recharts takes to draw the new circle: 4 were counted, of two reads each. A loop has no end.
+      await expect(styleReads()).toBeGreaterThan(before);
+      await expect(styleReads() - before).toBeLessThanOrEqual(12);
+      const settled = styleReads();
       await atRest(canvasElement);
-      await expect(measures()).toBe(settled);
+      await expect(styleReads()).toBe(settled);
 
       around.style.fontFamily = 'sans-serif';
       await waitFor(() => expect(radarNames(canvasElement)).toEqual(first));
