@@ -154,6 +154,38 @@ export function MoreQuick({
 }
 (MoreQuick as InlineLevel).inlineLevel = false;
 
+/** A group's control: the pill's options, or the range's bounds. */
+function MoreGroupControl<T extends Record<string, unknown>>({
+  field,
+  pills,
+  ranges,
+  onTogglePill,
+  onChangeRange,
+  testIdPrefix,
+}: { field: OverflowField<T> } & MoreFieldProps): React.JSX.Element | null {
+  if (field.group === "pill") {
+    return (
+      <OverflowPill
+        field={field}
+        values={pills[field.id] ?? []}
+        onTogglePill={onTogglePill}
+        onClear={() => (pills[field.id] ?? []).forEach((value) => onTogglePill(field.id, value, false))}
+        testIdPrefix={testIdPrefix}
+      />
+    );
+  }
+  if (!field.range) return null;
+  return (
+    <RangeBounds
+      field={field.range}
+      value={ranges[field.id] ?? {}}
+      onChange={(range) => onChangeRange(field.id, range)}
+      testId={`${testIdPrefix}-more-${field.id}`}
+      fillRow
+    />
+  );
+}
+
 /** One labelled group in the panel: the field's name, "Limpar" while it is applied, then its control. */
 export function MoreGroup<T extends Record<string, unknown>>({
   field,
@@ -193,23 +225,14 @@ export function MoreGroup<T extends Record<string, unknown>>({
           </Box>
         ) : null}
       </Box>
-      {field.group === "pill" ? (
-        <OverflowPill
-          field={field}
-          values={pills[field.id] ?? []}
-          onTogglePill={onTogglePill}
-          onClear={() => (pills[field.id] ?? []).forEach((value) => onTogglePill(field.id, value, false))}
-          testIdPrefix={testIdPrefix}
-        />
-      ) : field.range ? (
-        <RangeBounds
-          field={field.range}
-          value={ranges[field.id] ?? {}}
-          onChange={(range) => onChangeRange(field.id, range)}
-          testId={`${testIdPrefix}-more-${field.id}`}
-          fillRow
-        />
-      ) : null}
+      <MoreGroupControl
+        field={field}
+        pills={pills}
+        ranges={ranges}
+        onTogglePill={onTogglePill}
+        onChangeRange={onChangeRange}
+        testIdPrefix={testIdPrefix}
+      />
     </Box>
   );
 }
