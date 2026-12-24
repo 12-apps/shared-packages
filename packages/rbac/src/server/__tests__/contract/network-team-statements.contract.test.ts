@@ -1,8 +1,9 @@
 /**
  * FUT-8306: what the network team costs the database, a statement per seam
- * call (each read is flat, so Prisma issues one statement for it). Pinned so a
- * nested select, a second read of the roles or a read-back of the memberships
- * shows up here before it shows up in a host's budget.
+ * call (each read is flat, so Prisma issues one statement for it; a nested
+ * select fails `statementsOf` itself). Pinned so a nested select, a second read
+ * of the roles or a read-back of the memberships shows up here before it shows
+ * up in a host's budget.
  *
  * The viewer's permissions are warmed first: they are the engine's, cached by
  * the host, and counted by its own suites. What is pinned is what the network
@@ -10,7 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { CHAIN_ROLE_SELECT, type RbacChainDb } from '../../chain-db';
+import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type RbacChainDb } from '../../chain-db';
 import { MEMBERSHIP_SELECT } from '../../db';
 import { memberActor } from '../server-fixtures';
 
@@ -20,35 +21,63 @@ import { call, dataOf, save, world, type World } from './network-team-world';
 
 type Delegate = Record<string, (args: unknown) => Promise<unknown>>;
 
-/** Every chain-seam statement, as `model.method`, in the order issued. */
-function recordChain(db: RbacChainDb, seen: { op: string; args: unknown }[] = []): string[] {
-  const ops: string[] = [];
+interface Statement {
+  op: string;
+  args: unknown;
+}
+
+/** Every chain-seam call, as `model.method` with its arguments, in the order issued. */
+function recordChain(db: RbacChainDb): Statement[] {
+  const seen: Statement[] = [];
   for (const model of ['role', 'roleAssignment', 'membershipRole'] as const) {
     const delegate = db[model] as unknown as Delegate;
     for (const [method, fn] of Object.entries(delegate)) {
       delegate[method] = (args: unknown) => {
-        ops.push(`${model}.${method}`);
         seen.push({ op: `${model}.${method}`, args });
         return fn.call(delegate, args);
       };
     }
   }
-  return ops;
+  return seen;
 }
 
-/** The statements `run` issued through both seams, sorted (a wave's order is not the point). */
-async function statementsOf(w: World, ops: string[], run: () => Promise<unknown>): Promise<string[]> {
+/**
+ * The selects a flat statement may carry: each picks columns of its own table.
+ * A seam call is one statement only when its select is one of these; a nested
+ * `{ relation: { select } }` (or a relation picked as `true`) is a join Prisma
+ * issues as further statements, which counting calls alone cannot see (R1 F2).
+ */
+const FLAT_SELECTS: readonly object[] = [CHAIN_ROLE_SELECT, CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, MEMBERSHIP_SELECT];
+
+/** The calls whose select is not one of the flat ones, as `model.method`. */
+function nestedReads(statements: readonly Statement[]): string[] {
+  return statements.flatMap(({ op, args }) => {
+    const select = (args as { select?: object } | undefined)?.select;
+    const include = (args as { include?: object } | undefined)?.include;
+    const flat = select === undefined || FLAT_SELECTS.some((shape) => JSON.stringify(shape) === JSON.stringify(select));
+    return flat && include === undefined ? [] : [op];
+  });
+}
+
+/**
+ * The statements `run` issued through both seams, sorted (a wave's order is not
+ * the point). Each call counts as one statement only because each is flat:
+ * a nested select fails here before it is counted.
+ */
+async function statementsOf(w: World, ops: Statement[], run: () => Promise<unknown>): Promise<string[]> {
   const calls = w.h.calls.length;
   const chain = ops.length;
   await run();
-  return [...w.h.calls.slice(calls).map((c) => c.op), ...ops.slice(chain)].sort();
+  const issued = [...w.h.calls.slice(calls), ...ops.slice(chain)];
+  expect(nestedReads(issued)).toEqual([]);
+  return issued.map((statement) => statement.op).sort();
 }
 
 /**
  * The world with the viewer's permissions behind a cache, as a host keeps them
  * (the host's effective-grant cache), warmed by one read.
  */
-async function warmed(): Promise<{ w: World; ops: string[] }> {
+async function warmed(): Promise<{ w: World; ops: Statement[] }> {
   const w = await world();
   const guards = w.h.api.guards;
   const resolve = guards.getActorPermissions.bind(guards);
@@ -111,8 +140,7 @@ describe('NS2 the save', () => {
 describe('NS3 each statement reads only its columns', () => {
   it('the roles read and the enrolment select their rows, never the whole table row', async () => {
     const w = await world();
-    const seen: { op: string; args: unknown }[] = [];
-    recordChain(w.chain.db, seen);
+    const seen = recordChain(w.chain.db);
     const before = w.h.calls.length;
     await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }]);
     const roleReads = seen.filter((s) => s.op === 'role.findMany');
