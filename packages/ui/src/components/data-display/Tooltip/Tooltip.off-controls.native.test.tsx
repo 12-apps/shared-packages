@@ -33,6 +33,8 @@ import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
 /** react-native-web drops the hint, the checked state and a press a disabled box keeps: the props are kept here. */
 const pressed = vi.hoisted((): Array<Record<string, unknown>> => []);
+/** And the hint of a text box, which react-native-web drops too. */
+const typed = vi.hoisted((): Array<Record<string, unknown>> => []);
 vi.mock('react-native', async (original) => {
   const native = await original<typeof import('react-native')>();
   const { createElement, forwardRef } = await import('react');
@@ -48,8 +50,14 @@ vi.mock('react-native', async (original) => {
     return createElement(native.View as React.ComponentType<Record<string, unknown>>, { ...marked, ref });
   });
   Shown.displayName = 'View';
+  const Typed = forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+    typed.push(props);
+    return createElement(native.TextInput as unknown as React.ComponentType<Record<string, unknown>>, { ...props, ref });
+  });
+  Typed.displayName = 'TextInput';
   return {
     ...native,
+    TextInput: Typed,
     Pressable: Kept,
     View: Shown,
     Platform: {
@@ -66,7 +74,10 @@ const TITLE = 'Dica';
 const SUMMARY = 'Resumo';
 const on = (os: 'ios' | 'android'): void => void vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
 
-beforeEach(() => void pressed.splice(0));
+beforeEach(() => {
+  pressed.splice(0);
+  typed.splice(0);
+});
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -213,15 +224,13 @@ describe('one stop on Android, named by the control’s visible text', () => {
   const options = [{ value: 'a', label: 'Mesa A' }];
   it.each<[string, React.ReactElement, string, string]>([
     ['Button', <Button key="1" disabled>Imprimir</Button>, 'Imprimir', TITLE],
-    ['Input', <Input key="2" label="Nome" disabled helperText="Ajuda" />, 'Nome', `Ajuda ${TITLE}`],
-    ['required Input', <Input key="3" label="Nome" required disabled />, 'Nome *', TITLE],
+    ['Input', <Input key="2" label="Nome" value="" disabled helperText="Ajuda" />, 'Nome', `Ajuda ${TITLE}`],
+    ['required Input', <Input key="3" label="Nome" value="" required disabled />, 'Nome *', TITLE],
     ['NumberField', <NumberField key="4" label="Mesas" value={1} onChange={noop} disabled helperText="Ajuda" />, 'Mesas', `Ajuda ${TITLE}`],
-    ['Textarea', <Textarea key="5" label="Nota" disabled helperText="Ajuda" />, 'Nota', `Ajuda ${TITLE}`],
+    ['Textarea', <Textarea key="5" label="Nota" value="" disabled helperText="Ajuda" />, 'Nota', `Ajuda ${TITLE}`],
     ['Select', <Select key="6" label="Mesa" options={options} value="a" disabled helperText="Ajuda" />, 'Mesa', `Ajuda ${TITLE}`],
-    ['Checkbox', <Checkbox key="7" label="Aceito" disabled helperText="Ajuda" />, 'Aceito', `Ajuda ${TITLE}`],
-    ['Switch', <Switch key="8" label="Ativo" description="Descrição" disabled />, 'Ativo', `Descrição ${TITLE}`],
-    ['SettingToggle', setting({ key: '9', disabled: true }), 'Avisos', `${SUMMARY} ${TITLE}`],
-    ['SettingGroup', group({ key: '10', disabled: true }), 'Avisos', `${SUMMARY} Ligue antes ${TITLE}`],
+    ['Checkbox', <Checkbox key="7" label="Aceito" checked={false} disabled helperText="Ajuda" />, 'Aceito', `Ajuda ${TITLE}`],
+    ['Switch', <Switch key="8" label="Ativo" description="Descrição" checked disabled />, 'Ativo', `Descrição ${TITLE}`],
   ])('%s', (_name, child, name, hint) => {
     draw(child);
     expect(wrapper()['aria-label']).toBe(name);
@@ -229,14 +238,104 @@ describe('one stop on Android, named by the control’s visible text', () => {
     expect(hidden()).not.toBeNull();
   });
 
+  it('names a Button that waits by the words of its progress', () => {
+    draw(<Button progress={{ label: 'Enviando 2 de 5', fraction: null }}>Enviar</Button>);
+    expect(wrapper()['aria-label']).toBe('Enviando 2 de 5');
+    expect(hidden()).not.toBeNull();
+  });
+
+  const Count = (): React.JSX.Element => <Text>4 itens</Text>;
   it.each<[string, React.ReactElement]>([
     ['an icon alone', <Button key="1" disabled><Pressable /></Button>],
     ['a field that keeps its own value', <Input key="2" label="Nome" defaultValue="Ana" disabled />],
-    ['a field with a button in it', <Input key="3" label="Nome" disabled endAdornment={<Pressable onPress={noop} />} />],
+    ['a field with a button in it', <Input key="3" label="Nome" value="Ana" disabled endAdornment={<Pressable onPress={noop} />} />],
+    ['a Select that keeps the choice it started at', <Select key="4" label="Mesa" options={options} defaultValue="a" disabled />],
+    ['a Select that shows its placeholder', <Select key="5" label="Mesa" options={options} placeholder="Escolha" disabled />],
+    ['a Checkbox that keeps its own state', <Checkbox key="6" label="Aceito" defaultChecked disabled />],
+    ['a Switch that keeps its own state', <Switch key="7" label="Ativo" defaultChecked disabled />],
+    ['a Switch with words on its track', <Switch key="8" label="Ativo" checked variant="label" onText="SIM" offText="NÃO" disabled />],
+    ['an Input with no value of the caller’s', <Input key="9" label="Nome" disabled />],
+    ['a Textarea with no value of the caller’s', <Textarea key="10" label="Nota" disabled />],
+    ['an Input with a unit that is an element', <Input key="11" label="Peso" value="2" disabled endAdornment={<Text>kg</Text>} />],
+    ['a NumberField with a unit that is an element', <NumberField key="12" label="Peso" value={2} onChange={noop} suffix={<Text>kg</Text>} disabled />],
+    ['a Button with words drawn by a component', <Button key="13" disabled>Mesa <Count /></Button>],
+    ['a SettingToggle, whose save error is its own', setting({ key: '14', disabled: true })],
+    ['a SettingGroup, whose save error is its own', group({ key: '15', disabled: true })],
   ])('stays unnamed with its insides read: %s, beside a named Button', (_name, child) => {
     draw(child);
     expect(wrapper()['aria-label']).toBeUndefined();
     expect(hidden()).toBeNull();
     expect(screen.getByTestId('tip-trigger').querySelector(':scope > [data-hides="auto"]')).not.toBeNull();
+  });
+});
+
+describe('a control given a name of its own on Android', () => {
+  beforeEach(() => on('android'));
+
+  it.each<[string, React.ReactElement]>([
+    ['a value the field keeps', <Input key="1" accessibilityLabel="Nome" defaultValue="Ana" disabled />],
+    ['a button in the field', <Input key="2" accessibilityLabel="Nome" value="Ana" disabled endAdornment={<Pressable onPress={noop} />} />],
+    ['words of a Button', <Button key="3" accessibilityLabel="Fechar" disabled>Mesa</Button>],
+  ])('keeps its insides read: %s', (_name, child) => {
+    draw(child);
+    expect(hidden()).toBeNull();
+  });
+});
+
+describe('a setting whose save failed and was then turned off', () => {
+  beforeEach(() => on('android'));
+
+  it.each([
+    ['SettingToggle', setting],
+    ['SettingGroup', group],
+  ])('leaves the error of a %s to be read', async (_name, make) => {
+    const refused = () => Promise.reject(new Error('não'));
+    const tree = (disabled: boolean) => (
+      <UiProvider>
+        <PortalHost>
+          <Tooltip title={TITLE} data-testid="tip">
+            {make({ onChange: refused, disabled })}
+          </Tooltip>
+        </PortalHost>
+      </UiProvider>
+    );
+    const view = render(tree(false));
+    fireEvent.click(screen.getByRole('switch'));
+    await screen.findByRole('alert');
+    view.rerender(tree(true));
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.saveFailed);
+    expect(hidden()).toBeNull();
+  });
+});
+
+it('keeps the view round a child as tall as the child asks, on Android', () => {
+  on('android');
+  draw(<Button>Mesa</Button>);
+  const held = screen.getByTestId('tip-trigger').querySelector<HTMLElement>(':scope > [data-hides]');
+  const { flexGrow, flexShrink } = window.getComputedStyle(held as HTMLElement);
+  expect([flexGrow, flexShrink]).toEqual(['1', '1']);
+});
+
+describe('a field with a control of its own inside, off', () => {
+  const press = <Pressable testID="inside" onPress={noop} />;
+
+  it.each<[string, React.ReactElement]>([
+    ['Input', <Input key="1" label="Nome" value="Ana" disabled endAdornment={press} />],
+    ['NumberField', <NumberField key="2" label="Mesas" value={1} onChange={noop} disabled startAdornment={press} />],
+    ['PhoneInput', <PhoneInput key="3" copy={PHONE_COPY} disabled icon={press} />],
+    ['Autocomplete with chips', autocomplete({ key: '4', multiple: true, selectedItems: [{ id: '1', label: 'Caju' }] })],
+  ])('is no stop on iOS, and its %s is told the title', (_name, child) => {
+    on('ios');
+    draw(child);
+    expect(wrapper().accessible).toBe(false);
+    expect(typed.at(-1)?.accessibilityHint).toBe(TITLE);
+  });
+
+  it.each([
+    ['SettingToggle', setting],
+    ['SettingGroup', group],
+  ])('lays nothing over the titleAction of a disabled %s in a browser', (_name, make) => {
+    draw(make({ disabled: true, titleAction: action() }));
+    expect(screen.queryAllByTestId('tip-cover')).toHaveLength(0);
   });
 });

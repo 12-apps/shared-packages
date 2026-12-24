@@ -240,7 +240,12 @@ interface TriggerProps {
  */
 function Held({ hides, children }: { hides: boolean; children: React.ReactNode }): React.JSX.Element {
   if (Platform.OS !== 'android') return <>{children}</>;
-  return <View importantForAccessibility={hides ? 'no-hide-descendants' : 'auto'}>{children}</View>;
+  // Grows and shrinks as the child asks to: with no flex of its own this view would cut a child's `flex`.
+  return (
+    <View style={styles.held} importantForAccessibility={hides ? 'no-hide-descendants' : 'auto'}>
+      {children}
+    </View>
+  );
 }
 
 /** Whether the child is its own stop, so the wrapper round it is none. */
@@ -259,9 +264,11 @@ function standing(child: React.ReactElement<ChildProps>, active: boolean) {
   const takesPress = active && !isPressable(child);
   const off = takesPress && takesNoPress(child);
   const noStop = takesPress && isOwnStop(child, off);
-  // Named by the child's own words alone, which are then not read a second time inside.
-  const hides = off && !noStop && child.props['aria-label'] === undefined && offName(child) !== undefined;
-  const covered = off && (Platform.OS === 'web' || coveredWhenOff(child));
+  // Hidden only when named by the words it shows: a name it was given need not say them.
+  const { 'aria-label': ariaLabel, accessibilityLabel } = child.props;
+  const hides = off && !noStop && (ariaLabel ?? accessibilityLabel) === undefined && offName(child) !== undefined;
+  // Nothing lies over a control of its own that still works.
+  const covered = off && !holdsOwnControl(child) && (Platform.OS === 'web' || coveredWhenOff(child));
   return { takesPress, noStop, hides, covered };
 }
 
@@ -398,3 +405,5 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
 
 // The web's adds no element round its child, so it takes the line the child takes.
 (Tooltip as InlineLevel).inlineLevel = byWhatItHolds;
+
+const styles = StyleSheet.create({ held: { flexGrow: 1, flexShrink: 1 } });
