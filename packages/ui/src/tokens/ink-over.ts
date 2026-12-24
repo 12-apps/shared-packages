@@ -18,7 +18,7 @@ export const LIGHT_TEXT_PRIMARY = '#fff';
 /**
  * MUI's `getContrastText` with its threshold read off the theme: white where white reads at `min`
  * (the theme's `contrast.large`, the use MUI's own 3:1 is for) on the colour, the light mode's dark
- * ink otherwise.
+ * ink otherwise. `min` has no default: the number is the theme's to state.
  */
 export function contrastText(background: string, min: number): string {
   return getContrastRatio(background, LIGHT_TEXT_PRIMARY) >= min ? LIGHT_TEXT_PRIMARY : DARK_TEXT_PRIMARY;
@@ -41,8 +41,8 @@ export interface InkChoices {
  * (A fill that may move takes `heldStops` in `./pair`, which finds both.)
  *
  * `incumbent`, the palette's own `contrastText` for the role, stays wherever it reads at `min`, the
- * theme's number for what is drawn: a brand is repainted for a miss, not for a better score
- * (FUT-2066). Else it is whichever ink has the better WORST case across the fills; where neither
+ * theme's number for what is drawn, with no default here: a brand is repainted for a miss, not for
+ * a better score (FUT-2066). Else it is whichever ink has the better WORST case across the fills; where neither
  * reads at `min` that is the less bad one. It is also what a fill that cannot be decomposed gets
  * ({@link getContrastRatio} throws, and a throw inside a style function takes the render down).
  */
