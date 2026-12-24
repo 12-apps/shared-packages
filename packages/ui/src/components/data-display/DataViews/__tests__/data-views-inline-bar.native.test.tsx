@@ -65,6 +65,7 @@ interface HostProps {
   onToggleQuick?: (quick: QuickFilterConfig) => void;
   onClearAll?: () => void;
   onControlOpenChange?: (open: boolean) => void;
+  clearKey?: number;
 }
 
 function Host({
@@ -77,6 +78,7 @@ function Host({
   onToggleQuick,
   onClearAll = vi.fn(),
   onControlOpenChange,
+  clearKey,
 }: HostProps): React.JSX.Element {
   return (
     <UiProvider>
@@ -96,6 +98,7 @@ function Host({
           onControlOpenChange={onControlOpenChange}
           activeFilterCount={activeFilterCount}
           split={split(layout)}
+          clearKey={clearKey}
         />
       </DataViewsCopyProvider>
     </UiProvider>
@@ -182,6 +185,16 @@ describe("InlineFilterControls (native)", () => {
     render(<Host onControlOpenChange={onControlOpenChange} />);
     fireEvent.click(screen.getByTestId("pedidos-range-total"));
     expect(onControlOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it("hands clearKey to Mais, so a clear-all drops a half-typed bound behind it", async () => {
+    const shed = { inline: [...byId("canal")], overflow: [...byId("status"), ...byId("total")] };
+    const { rerender } = render(<Host layout={shed} clearKey={0} />);
+    fireEvent.click(screen.getByTestId("pedidos-more-filters"));
+    fireEvent.change(screen.getByTestId("pedidos-more-total-min"), { target: { value: "25" } });
+    await waitFor(() => expect(screen.getByTestId("pedidos-more-total-min")).toHaveValue("25"));
+    rerender(<Host layout={shed} clearKey={1} />);
+    await waitFor(() => expect(screen.getByTestId("pedidos-more-total-min")).toHaveValue(""));
   });
 
   it("is an inline-level component", () => {

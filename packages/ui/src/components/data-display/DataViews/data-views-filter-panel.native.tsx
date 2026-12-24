@@ -12,6 +12,7 @@ import * as React from "react";
 import { PillControl } from "./data-views-category-pill.native";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import type { GridFilterPanelProps } from "./data-views-filter-panel.types";
+import { CLEAR_TAP_HEIGHT } from "./data-views-more-fields.native";
 import { PanelRangeField } from "./data-views-range-pill.native";
 import type { FilterFieldConfig } from "./data-views-types";
 import type { InlineLevel } from "../../../platform/inline-level";
@@ -162,6 +163,7 @@ export function FilterDialog<T extends Record<string, unknown>>({
             <Button
               variant="text"
               size="xs"
+              minTapHeight={CLEAR_TAP_HEIGHT}
               color="neutral"
               onClick={props.onClearAll}
               dataTestId={`${props.testIdPrefix}-clear-filters`}

@@ -6,6 +6,7 @@ import { layOut, type LaidOut } from "../../../../platform/__tests__/laid-out";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { createUiTheme } from "../../../../tokens/theme";
+import { CHECKBOX_PADDING, glyphSize } from "../../../form/Checkbox/Checkbox.metrics";
 import { memoryStorage } from "../../../utility/Storage/Storage.base";
 import { StorageProvider } from "../../../utility/Storage/Storage.native";
 import { DataViewsCopyProvider } from "../data-views-copy-context";
@@ -25,6 +26,31 @@ import type { DataViewCardSelection } from "../data-views-types.base";
 import type { DataViewsController } from "../use-data-views-state.core";
 
 /** FUT-7939 part 6a: the native board, select-all strip, header row, empty state and body selector. */
+
+/** Records what the body hands the list group, then draws the real one. */
+const recordGroup = vi.hoisted(() => vi.fn<(props: Record<string, unknown>) => void>());
+vi.mock("../list-card-group.native", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../list-card-group.native")>();
+  const { createElement } = await import("react");
+  function RecordingGroup(props: React.ComponentProps<typeof actual.ListCardGroup>): React.JSX.Element {
+    recordGroup(props as unknown as Record<string, unknown>);
+    return createElement(actual.ListCardGroup, props);
+  }
+  return { ...actual, ListCardGroup: RecordingGroup };
+});
+
+/** Records the props the select-all strip hands its box, then draws the real one. */
+const recordBox = vi.hoisted(() => vi.fn<(props: Record<string, unknown>) => void>());
+vi.mock("../../../form/Checkbox/index.native", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../form/Checkbox/index.native")>();
+  const { createElement } = await import("react");
+  function RecordingCheckbox(props: React.ComponentProps<typeof actual.Checkbox>): React.JSX.Element {
+    recordBox(props as unknown as Record<string, unknown>);
+    return createElement(actual.Checkbox, props);
+  }
+  return { ...actual, Checkbox: RecordingCheckbox };
+});
+
 
 type Row = { id: string; name: string; stage: string; amount: number };
 const copy = PT_BR_DATA_VIEWS_COPY;
@@ -55,7 +81,11 @@ let layout: LaidOut;
 beforeEach(() => {
   layout = layOut({ width: 1280, height: 800 }, { width: 900, height: 600 });
 });
-afterEach(() => layout.undo());
+afterEach(() => {
+  layout.undo();
+  recordGroup.mockClear();
+  recordBox.mockClear();
+});
 
 function Host({ children, layoutValue }: { children: React.ReactNode; layoutValue?: string }): React.JSX.Element {
   const store = memoryStorage();
@@ -176,6 +206,27 @@ describe("DataViewsBoard (native)", () => {
     expect(sum).toHaveTextContent("R$ 15");
     expect(sum).toHaveAttribute("aria-label", copy.board.pageSum("R$ 15"));
     expect(screen.getByTestId("data-views-board-column-void-sum")).toHaveTextContent("R$ 0");
+  });
+
+  it("lets a long column label take the shrink: the count never shrinks", async () => {
+    const long = "Aguardando confirmação do estabelecimento parceiro";
+    render(
+      <Host>
+        <DataViewsBoard
+          rows={ROWS}
+          board={{ ...BOARD, groups: [{ value: "open", label: long, tone: "info" }] }}
+          getRowId={(r) => r.id}
+          renderCard={card}
+          selectedIds={new Set()}
+          cardScale={1}
+        />
+      </Host>,
+    );
+    const label = screen.getByTestId("data-views-board-column-open-label");
+    expect(label).toHaveTextContent(long);
+    expect(label.style.minWidth).toBe("0px");
+    expect(Number(label.style.flexGrow)).toBe(1);
+    expect(screen.getByTestId("data-views-board-column-open-count-slot").style.flexShrink).toBe("0");
   });
 
   it("prints the raw sum without formatSum, and no sum without sumBy", async () => {
@@ -307,6 +358,14 @@ describe("SelectAllStrip (native)", () => {
     expect(getComputedStyle(screen.getByTestId("t-select-all-strip")).flexWrap).toBe("wrap");
     fireEvent.click(screen.getByTestId("t-select-all-toggle"));
     expect([...(onChange.mock.calls[0]?.[0] as Set<string>)].sort()).toEqual(["1", "2", "9"]);
+  });
+
+  it("reaches 40 px for a finger around the small box, without growing the box", async () => {
+    strip(new Set());
+    const props = recordBox.mock.calls.map(([p]) => p).find((p) => p.testID === "t-select-all-box");
+    expect(props?.size).toBe("small");
+    const reach = glyphSize("small") + 2 * CHECKBOX_PADDING + 2 * Number(props?.hitSlop ?? 0);
+    expect(reach).toBeGreaterThanOrEqual(40);
   });
 
   it("with part of the page selected, shows the mixed state and completes the page from the box", async () => {
@@ -521,6 +580,66 @@ describe("GridMain (native)", () => {
     );
     expect(screen.getByTestId("vendas-list")).toBeTruthy();
     expect(screen.getByTestId("vendas-list-pinned-label")).toHaveTextContent("Fixada");
+  });
+
+  it("reserves the grouped list's head gutters only when the list can select", async () => {
+    const listRow = (row: Row): React.ReactNode => <span data-testid={`row-${row.id}`}>{row.name}</span>;
+    const draw = (selectable: boolean): void => {
+      render(
+        <Host layoutValue="list">
+          <GridMain
+            c={controller()}
+            getRowId={(r) => r.id}
+            renderListRow={listRow}
+            listGroup={{ metaColumns: 1, reserveGutters: true }}
+            selectable={selectable}
+            testID="vendas"
+            testIdPrefix="t"
+          />
+        </Host>,
+      );
+    };
+    draw(false);
+    await waitFor(() => expect(recordGroup.mock.lastCall?.[0].reserveGutters).toBe(false));
+    const before = recordGroup.mock.calls.length;
+    draw(true);
+    await waitFor(() => expect(recordGroup.mock.calls.length).toBeGreaterThan(before));
+    expect(recordGroup.mock.calls.slice(before).map(([p]) => p.reserveGutters)).toContain(true);
+  });
+
+  it("sorts the page itself in client mode, and leaves the server's order in server mode", async () => {
+    const sortBy = [{ id: "name", dir: "asc" as const }];
+    const first = (): string | null => screen.getByTestId("vendas-cell-0-name").textContent;
+    const { unmount } = render(
+      <Host>
+        <GridMain c={controller({ state: { sortBy, search: "" } as never })} getRowId={(r) => r.id} selectable={false} testID="vendas" testIdPrefix="t" />
+      </Host>,
+    );
+    await waitFor(() => expect(first()).toBe("Bolo"));
+    unmount();
+    render(
+      <Host>
+        <GridMain
+          c={controller({ state: { sortBy, search: "" } as never, serverMode: true })}
+          getRowId={(r) => r.id}
+          selectable={false}
+          testID="vendas"
+          testIdPrefix="t"
+        />
+      </Host>,
+    );
+    await waitFor(() => expect(first()).toBe("Pão"));
+  });
+
+  it("hands a pressed sortable header's new order to the controller", async () => {
+    const c = controller();
+    render(
+      <Host>
+        <GridMain c={c} getRowId={(r) => r.id} selectable={false} testID="vendas" testIdPrefix="t" />
+      </Host>,
+    );
+    fireEvent.click(screen.getByTestId("vendas-header-name-sort"));
+    await waitFor(() => expect(c.patch).toHaveBeenCalledWith({ sortBy: [expect.objectContaining({ id: "name" })] }));
   });
 
   it("falls back to the table when the layout's renderer is missing", async () => {
