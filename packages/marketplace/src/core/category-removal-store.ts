@@ -1,4 +1,4 @@
-import type { CategoryRemovals, MarketplaceCategoryRemovalDelegate } from "./category-removal-port";
+import type { CategoryRemovalRow, CategoryRemovals, MarketplaceCategoryRemovalDelegate } from "./category-removal-port";
 import { categorySyncHost, type CategorySyncHost } from "./category-updates";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -48,4 +48,19 @@ export async function idsUnderRemoval(ctx: EngineContext, db: MarketplaceDb, { c
   const where = { clientId, provider, removedAt: null, OR: [{ state: { not: "DONE" } }, { hiddenAt: { not: null } }] };
   const rows = (await removalHost(ctx, db)?.removals.findMany({ where })) as { externalId: string }[] | undefined;
   return (rows ?? []).map(({ externalId }) => externalId);
+}
+
+/**
+ * Whether the category an item was just sent into is hidden or gone by now: the
+ * publish had the id from before the removal, and nobody would ask for the
+ * product again. Not while another category of the store holds the id: that one
+ * is on sale, and a product sent there is where it belongs.
+ */
+export async function isLostIn(ctx: EngineContext, { clientId, provider }: Connection, externalId: string | undefined): Promise<boolean> {
+  const host = externalId ? removalHost(ctx, await ctx.ports.db()) : null;
+  const where = { clientId, provider, externalId, OR: [{ removedAt: { not: null } }, { action: "REMOVE", hideSentAt: { not: null } }] };
+  const lost = (await host?.removals.findFirst({ where })) as CategoryRemovalRow | null | undefined;
+  if (!host || !lost) return false;
+  const holders = (await host.rows.findMany({ where: { clientId, provider, externalId }, select: { hostCategoryId: true } })) as { hostCategoryId: string | null }[];
+  return holders.every(({ hostCategoryId }) => !lost.removedAt && hostCategoryId === lost.hostCategoryId);
 }

@@ -1656,3 +1656,43 @@ one category by its id and answers `accepted`, `retry`, `refused`, or `gone` whe
 marketplace no longer has it. Leave it out when the marketplace cannot. One that calls
 `ctx.category(name, resolve)` is now handed the ids other categories of the store hold,
 `resolve(held)`: never adopt one of them by its name.
+
+## 28. A deleted category leaves the marketplace (FUT-7685)
+
+OPTIONAL, on top of section 27: a category the store archives or deletes is taken off iFood
+without losing a product, and a restore brings it back. Unbound, everything is as before.
+
+- **What to bind.** Section 27's `categories` port and models, and the
+  `marketplaceCatalogueCategoryRemoval` model (`prisma:sync-partials`; the migration
+  `20261224120000_marketplace_catalogue_category_removals` is additive and replay-safe, and
+  must have RUN before the model is bound). The `marketplace.categories` job runs it and
+  the outbound sweep picks up what is owed: no new job.
+- **The asks.** `engine.removeCategory({ clientId, hostCategoryId })` on an archive or a
+  delete, and again before a purge; `engine.restoreCategory(...)` on a restore. Both only
+  record and queue. Asking again is how a store retries a failure.
+- **Call them AFTER your change is committed**, with `categories.list` no longer listing the
+  category and `catalogue.items` already stating each product's new category (none, for
+  "Outros"). While the port still lists the category, the removal turns into a restore.
+  While a product still states it, its publish waits, and after a day the removal is
+  FAILED, `UNANSWERED`.
+- **What happens, in order.** The products on sale there are published to their new
+  category; the category is hidden once nothing in it is on sale; on a later pass, three
+  minutes on at least, it is deleted, and only if its item list was read and is empty. A
+  list that cannot be read or understood is never taken as empty.
+- **The move is an ordinary publish**, so it also sends whatever else the store changed on
+  that product and had not sent. Tell the store, or send those first.
+- **What stays, and why** (`keptCode` in `engine.categoryRemovals(clientId)`, for the screen
+  to word): `ITEMS_LEFT`, it holds a paused product, so it is hidden and not deleted, and
+  the product stays paused; `ITEMS_ON_SALE`, it holds an item made on the marketplace's
+  portal, so it is left on sale; `SHARED`, another of the store's categories has the same
+  marketplace category.
+- **A failure** has a `failureCode` and the marketplace's words in `failureDetail`; your own
+  delete stands. **A publish on its way** that lands in the hidden or deleted category is
+  published again, to the product's category of that moment.
+- **Keep the record.** It has no foreign key, so a purge does not take it; delete it only
+  with the store's publications. Linking the connection to another merchant before a removal
+  ends leaves the category on the old one.
+
+**An adapter of your own** offers `categoryItems` (paused items too; `refused`, never an
+empty list, for an answer it does not understand), `setCategoryAvailable` and
+`deleteCategory`, all three or none.

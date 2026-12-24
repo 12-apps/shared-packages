@@ -4,7 +4,7 @@ import type { CatalogueItem } from "../core/catalogue-port";
 import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
 import type { CategorySyncJobPayload } from "../core/category-sync";
 import type { HostCategory } from "../core/category-sync-port";
-import { BURGER, mount, type Answer } from "./category-sync-fixture";
+import { BURGER, MERCHANT, mount, type Answer } from "./category-sync-fixture";
 import type { FakeCategory } from "./fake-ifood-categories";
 import { TENANT, type createHarness } from "./harness";
 
@@ -21,6 +21,14 @@ type HeldCategory = FakeCategory & { status?: string };
 const json = (status: number, body: unknown): MarketplaceHttpResponse => ({ status, body: JSON.stringify(body) });
 const LIST = /\/categories\/([^/]+)\/items$/;
 const ONE = /\/categories\/([^/]+)$/;
+
+/** A merchant's side of iFood: its categories, its items, and the calls it got. */
+interface Shop {
+  held: HeldCategory[];
+  onIfood: FakeItem[];
+  calls: string[];
+}
+const merchantOf = ({ url }: MarketplaceHttpRequest) => /\/merchants\/([^/]+)\//.exec(url)?.[1] ?? MERCHANT;
 
 /** What leaves the engine for iFood that this suite is about, in order. */
 const callOf = ({ method, url, body }: MarketplaceHttpRequest): string | null => {
@@ -89,14 +97,16 @@ export async function storeWith({ products = ["p-1"], answer, options }: StoreIn
   const calls: string[] = [];
   /** Speaks before iFood, when set: a refusal, a throw, or a step taken while the call is on its way. */
   const hook: { answer: Answer | null } = { answer: answer ?? null };
-  const { h, during } = await mount({
+  const shops: Record<string, Shop> = { [MERCHANT]: { held, onIfood, calls } };
+  const { h, during, ifood } = await mount({
     host,
     held,
     items: sold,
     answer: async (request) => {
+      const shop = shops[merchantOf(request)]!;
       const call = callOf(request);
-      if (call) calls.push(call);
-      return (await hook.answer?.(request)) ?? itemCall(request, onIfood) ?? categoryCall(request, held, onIfood);
+      if (call) shop.calls.push(call);
+      return (await hook.answer?.(request)) ?? itemCall(request, shop.onIfood) ?? categoryCall(request, shop.held, shop.onIfood);
     },
     options: { categoryRemoval: true, selectedColumnsOnly: true, dedupeQueue: true, ...options },
   });
@@ -157,10 +167,24 @@ export async function storeWith({ products = ["p-1"], answer, options }: StoreIn
     for (const item of Object.values(sold)) Object.assign(item, { hostCategoryId: "hc-1", categoryName: "Burgers" });
     return h.engine.restoreCategory(input);
   };
+  /** Another store, or another connection of this one, with `productId` published in its own "Burgers", which has the SAME marketplace id. */
+  const another = async ({ clientId, provider, productId }: { clientId: string; provider: string; productId: string }): Promise<Shop> => {
+    const externalMerchantId = `merchant-${clientId}-${provider}`;
+    const shop: Shop = { held: [{ id: "cat-1", name: "Burgers" }], onIfood: [], calls: [] };
+    shops[externalMerchantId] = shop;
+    ifood.merchants[externalMerchantId] = shop.held;
+    await h.engine.saveIntegration({ clientId, provider, enabled: true, externalMerchantId, autoAccept: false, credentials: { clientId: "app-id", clientSecret: "app-secret", webhookSecret: null } });
+    await h.engine.publish({ clientId, provider, productId });
+    await settle();
+    tick();
+    shop.calls.length = 0;
+    return shop;
+  };
   /** Products by the category they are in on iFood, with their status. */
-  const menu = () => Object.fromEntries(held.map(({ id, name }) => [name, onIfood.filter(({ categoryId }) => categoryId === id).map(({ status }) => status)]));
+  const menu = (shop: Pick<Shop, "held" | "onIfood"> = { held, onIfood }) =>
+    Object.fromEntries(shop.held.map(({ id, name }) => [name, shop.onIfood.filter(({ categoryId }) => categoryId === id).map(({ status }) => status)]));
   const view = async () => (await h.engine.categoryRemovals(TENANT))[0];
   const rows = h.memory.tables.marketplaceCatalogueCategory.rows;
-  return { h, host, held, onIfood, sold, calls, hook, during, tick, settle, step, archive, leave, restore, menu, view, rows, input };
+  return { h, host, held, onIfood, sold, calls, hook, during, tick, settle, step, archive, leave, restore, another, menu, view, rows, input };
 }
 export type Store = Awaited<ReturnType<typeof storeWith>>;

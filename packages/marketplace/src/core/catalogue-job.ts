@@ -24,6 +24,7 @@ import {
   type CatalogueTable,
 } from "./catalogue-store";
 import { followCategory } from "./category-removal-asks";
+import { isLostIn } from "./category-removal-store";
 import { askIfBehind } from "./category-sync";
 import { underCurrentCategoryNames, underHeldCategoryName } from "./category-sent-name";
 import { resolveLinkTargets } from "./menu-links";
@@ -174,7 +175,8 @@ async function withdrawLateLanding(ctx: EngineContext, table: CatalogueTable, ro
  * A withdraw that landed after the store switched the product back on (a
  * publish while withdrawing): the item is out on the marketplace now, so the
  * publish is owed again, whether or not its own run already went out. The row
- * takes a fresh ask and the publish is queued: the store's last tap wins.
+ * takes a fresh ask and the publish is queued: the store's last tap wins. The
+ * same for a publish that landed in a category taken off meanwhile (FUT-7685).
  */
 async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow): Promise<void> {
   const now = ctx.ports.clock.now();
@@ -338,6 +340,8 @@ async function settle(
   const { result } = run;
   if (result.kind === "accepted" || result.kind === "published") {
     await stampSuccess(ctx, table, row, action, result, run);
+    // After the stamp: a removal that ends from here on reads the row itself.
+    if (await isLostIn(ctx, row, run.sentItem?.categoryId)) await publishLateLanding(ctx, table, row);
     if (action === "publish") await mapPublishedSku(ctx, row, result, run.name);
     ctx.ports.publishChanged(row.clientId);
     return { kind: "done", action };

@@ -156,6 +156,9 @@ async function forget(run: Held): Promise<void> {
 
 async function removed(run: Held): Promise<CategoryRemovalRunOutcome> {
   await forget(run);
+  // One whose publish landed there after the list was read is off sale now: it is sent to its category of today.
+  const landed = (await publicationsOf(run.ctx, run.payload)).filter((entry) => entry.status === "PUBLISHED" && isLive(entry) && entry.sentItem?.categoryId === run.row.externalId);
+  for (const entry of landed) await publishAgain(run.ctx, entry);
   await settle(run, { state: "DONE" });
   return { kind: "done", ended: "REMOVED" };
 }

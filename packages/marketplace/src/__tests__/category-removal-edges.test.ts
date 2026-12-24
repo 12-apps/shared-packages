@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
+import { createIfoodAdapter } from "../ifood";
+import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { categories } from "../server/jobs-categories";
 import { storeWith, type Store } from "./category-removal-fixture";
-import { FIRST, LAST, asks, latest, publish, stored } from "./category-sync-fixture";
+import { BURGER, FIRST, LAST, asks, latest, publish, stored } from "./category-sync-fixture";
 import { TENANT } from "./harness";
 
 /** The removal's odd moments (FUT-7685): purges, publishes on their way, refusals, sweeps, shared ids and two runs at once. */
@@ -70,6 +72,101 @@ describe("a publish on its way when the category leaves", () => {
 
     expect(store.calls).toEqual([MOVE, HIDE, MOVE, DELETE]);
     expect(store.menu()).toEqual({ Outros: ["AVAILABLE"] });
+  });
+
+  /** A first publish of p-2 that has the category's id and is about to send its item. */
+  async function sendingInto(store: Store, answer: NonNullable<Store["hook"]["answer"]>) {
+    store.sold["p-2"] = { ...store.sold["p-1"]! };
+    store.hook.answer = answer;
+    await store.h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-2" });
+  }
+  const isPut = ({ method, body }: { method: string; body?: string }) => method === "PUT" && body?.includes('"cat-1"') === true;
+  const BOTH = { Outros: ["AVAILABLE", "AVAILABLE"] };
+
+  it("is sent again when iFood took it and the category was deleted before its answer was stored", async () => {
+    const store = await storeWith();
+    await sendingInto(store, async (request) => {
+      if (!isPut(request)) return null;
+      await store.archive();
+      await store.settle();
+      expect(await store.view()).toMatchObject(deleted);
+      return null;
+    });
+    await store.settle();
+
+    expect(store.menu()).toEqual(BOTH);
+  });
+
+  it("is sent again when its answer is stored while the delete is on its way", async () => {
+    const store = await storeWith();
+    const put: { arrived?: () => void; land?: () => void } = {};
+    const arrived = new Promise<void>((resolve) => (put.arrived = resolve));
+    const landing = new Promise<void>((resolve) => (put.land = resolve));
+    const sending: { job?: Promise<boolean> } = {};
+    await sendingInto(store, async (request) => {
+      if (isPut(request)) {
+        put.arrived?.();
+        await landing;
+      }
+      if (request.method === "DELETE") {
+        put.land?.();
+        await sending.job;
+      }
+      return null;
+    });
+    sending.job = store.step();
+    await arrived;
+    await store.archive();
+    await store.settle();
+
+    expect(await store.view()).toMatchObject(deleted);
+    expect(store.menu()).toEqual(BOTH);
+  });
+
+  it("refused after the delete, creates the category again, which is removed in its turn", async () => {
+    const store = await storeWith();
+    await sendingInto(store, async (request) => {
+      if (!isPut(request)) return null;
+      if (store.held.some(({ id }) => id === "cat-1")) {
+        await store.archive();
+        await store.settle();
+      }
+      return { status: 404, body: "{}" };
+    });
+    await store.settle();
+
+    expect(store.calls).toContain("item into cat-Burgers-new");
+    expect(store.menu()).toEqual(BOTH);
+    expect((await store.h.engine.categoryRemovals(TENANT)).map(({ removedAt }) => removedAt)).toEqual([expect.any(Date), expect.any(Date)]);
+  });
+
+  it("is sent again when it lands in the hidden category, whose delete iFood refuses", async () => {
+    const store = await storeWith();
+    await sendingInto(store, async (request) => {
+      if (request.method === "DELETE") return { status: 400, body: "{}" };
+      if (!isPut(request)) return null;
+      await store.archive();
+      await store.settle(isSent(store, DELETE));
+      return null;
+    });
+    await store.settle();
+
+    expect(store.menu()).toEqual({ Burgers: [], ...BOTH });
+  });
+
+  it("is sent once into an id that another category of the store has by now", async () => {
+    const store = await storeWith();
+    await store.archive();
+    await store.settle();
+    store.held.push({ id: "cat-1", name: "Lanches" });
+    stored(store.h, { name: "Lanches", hostCategoryId: "hc-2", externalId: "cat-1" });
+    Object.assign(store.sold["p-1"]!, { hostCategoryId: "hc-2", categoryName: "Lanches" });
+    store.tick();
+    store.calls.length = 0;
+    await publish(store.h);
+    await store.settle();
+
+    expect(store.calls).toEqual(["item into cat-1"]);
   });
 
   it("waits while it asks for the leaving category's id, and is not failed", async () => {
@@ -184,22 +281,59 @@ describe("an id that is not this category's alone", () => {
     expect(await store.view()).toMatchObject({ state: "DONE", keptCode: "SHARED" });
   });
 
-  it("is each store's and each connection's own", async () => {
+  it("is asked only of a marketplace that can lose a category", async () => {
     const store = await storeWith();
-    const other = { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" };
-    stored(store.h, { ...other, clientId: "other-store" });
-    stored(store.h, { ...other, provider: "KEETA", externalId: "k-1" });
-    stored(store.h, { ...other, hostCategoryId: "hc-2", clientId: "other-store" });
+    stored(store.h, { hostCategoryId: "hc-1", name: "Burgers", provider: "KEETA", externalId: "k-1" });
 
     expect((await store.archive()).marketplaces).toEqual([
       { provider: "IFOOD", outcome: "queued" },
       { provider: "KEETA", outcome: "unsupported" },
     ]);
+  });
+
+  const refusedFor = (merchant: string): Store["hook"]["answer"] => (request) =>
+    request.method === "DELETE" && request.url.includes(merchant) ? { status: 400, body: JSON.stringify({ message: "not now" }) } : null;
+
+  it("is each store's own: two removals of the same id at once, and one refused leaves the other's alone", async () => {
+    const store = await storeWith();
+    Object.assign(store.sold, { "p-9": { ...BURGER, hostCategoryId: "hc-9" } });
+    store.host.push({ id: "hc-9", name: "Burgers" });
+    const other = await store.another({ clientId: "other-store", provider: "IFOOD", productId: "p-9" });
+    store.hook.answer = refusedFor("merchant-other-store");
+    await store.archive();
+    store.host.splice(0, store.host.length);
+    Object.assign(store.sold["p-9"]!, { hostCategoryId: null, categoryName: "Outros" });
+    await store.h.engine.removeCategory({ clientId: "other-store", hostCategoryId: "hc-9" });
     await store.settle();
 
-    expect(await store.view()).toMatchObject(deleted);
-    expect(store.rows.filter(({ clientId, provider }) => clientId !== TENANT || provider === "KEETA").every(({ externalId }) => externalId !== null)).toBe(true);
-    expect(await store.h.engine.categoryRemovals("other-store")).toEqual([]);
+    expect([store.calls, other.calls]).toEqual([[MOVE, HIDE, DELETE], [MOVE, HIDE, DELETE]]);
+    expect([store.menu(), store.menu(other)]).toEqual([{ Outros: ["AVAILABLE"] }, { Burgers: [], Outros: ["AVAILABLE"] }]);
+    expect(await store.h.engine.categoryRemovals(TENANT)).toEqual([expect.objectContaining(deleted)]);
+    expect(await store.h.engine.categoryRemovals("other-store")).toEqual([expect.objectContaining({ hostCategoryId: "hc-9", state: "FAILED", removedAt: null })]);
+  });
+
+  it("is each connection's own: one removal ends while the other's fails, and a restore of one leaves the other", async () => {
+    const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
+    const store = await storeWith({ options: { adapters: [ifood, { ...ifood, provider: "KEETA" }] } });
+    const other = await store.another({ clientId: TENANT, provider: "KEETA", productId: "p-1" });
+    store.hook.answer = refusedFor("KEETA");
+    expect((await store.archive()).marketplaces).toEqual([
+      { provider: "IFOOD", outcome: "queued" },
+      { provider: "KEETA", outcome: "queued" },
+    ]);
+    await store.settle();
+
+    expect([store.calls, other.calls]).toEqual([[MOVE, HIDE, DELETE], [MOVE, HIDE, DELETE]]);
+    const ends = async () => Object.fromEntries((await store.h.engine.categoryRemovals(TENANT)).map(({ provider, action, state }) => [provider, `${action} ${state}`]));
+    expect(await ends()).toEqual({ IFOOD: "REMOVE DONE", KEETA: "REMOVE FAILED" });
+
+    store.tick();
+    store.calls.length = 0;
+    await store.h.engine.restoreCategory({ ...store.input, provider: "KEETA" });
+    await store.settle();
+    expect(other.calls.slice(3)).toEqual(["AVAILABLE cat-1"]);
+    expect(store.calls).toEqual([]);
+    expect(await ends()).toEqual({ IFOOD: "REMOVE DONE", KEETA: "RESTORE DONE" });
   });
 });
 
