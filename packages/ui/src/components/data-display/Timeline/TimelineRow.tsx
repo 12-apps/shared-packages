@@ -140,10 +140,17 @@ const TimelineTimestamp = styled(Typography)(({ theme }) => ({
 }));
 
 const MetadataChip = styled(Chip)(({ theme }) => ({
-  height: rem(theme, M.chip.minHeight),
+  height: 'auto',
+  minHeight: rem(theme, M.chip.minHeight),
   fontSize: rem(theme, M.chip.fontSize),
   background: alpha(theme.palette.primary.main, M.chip.fillAlpha),
   border: `1px solid ${alpha(theme.palette.primary.main, M.chip.borderAlpha)}`,
+  // Words too long for the card go on to the next line, off the chip's edge.
+  '& .MuiChip-label': {
+    paddingBlock: rem(theme, M.chip.paddingVertical),
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+  },
 }));
 
 // Description, metadata chips and the action button, revealed on expand — or

@@ -1065,13 +1065,17 @@ const atEachWidth = async (canvasElement: HTMLElement, check: () => Promise<void
   }
 };
 
-/** Side by side, a card keeps to its own column: the first starts where the row does, and no two overlap. */
+/** Side by side, a card keeps to its own column: the first starts where the row does, and no two overlap. Its metadata is read whole there. */
 export const HorizontalLongText: Story = {
   parameters: { layout: 'padded' },
   args: { items: LONG_TEXT_ITEMS, orientation: 'horizontal', animated: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const boxes = (testId: string) => canvas.getAllByTestId(testId).map((element) => element.getBoundingClientRect());
+    for (const toggle of canvas.getAllByRole('button', { name: 'Expand item details' })) await userEvent.click(toggle);
+    // The web's chip and the native one.
+    const chips = () => [...canvasElement.querySelectorAll('.MuiChip-label, [data-testid="timeline-metadata"]')];
+    await waitFor(() => expect(chips()).toHaveLength(4));
     await atEachWidth(canvasElement, async () => {
       const columns = boxes('timeline-item-container');
       const cards = boxes('timeline-card');
@@ -1080,6 +1084,10 @@ export const HorizontalLongText: Story = {
         await expect(card.left).toBeGreaterThanOrEqual(columns[i]!.left - 1);
         await expect(card.right).toBeLessThanOrEqual(columns[i]!.right + 1);
         if (i > 0) await expect(card.left).toBeGreaterThanOrEqual(cards[i - 1]!.right);
+      }
+      for (const chip of chips()) {
+        await expect(chip.scrollWidth).toBeLessThanOrEqual(chip.clientWidth);
+        await expect(chip.scrollHeight).toBeLessThanOrEqual(chip.clientHeight);
       }
     });
   },

@@ -5,6 +5,5 @@
 - The toggle and the action take a 44 px press, drawn and laid out at the web's 34 and 31 px. The toggle tells whether it is open (`aria-expanded`), which the web's does not. In `detailed` it only turns, as on the web, so it tells no state there.
 - Details open and close at once, without the web's `Collapse` and `Fade`. In `horizontal` closed details keep their width, as on the web, so opening one moves no card sideways.
 - A house `Icon` in a dot takes the web's size and ink there, centred; the web's rides about 3 px high. Any other icon is drawn as the caller made it: a device has no `& svg` rule to reach into it. A bare word is written in body text. An entry with no icon gets a round `View` the size of the web's `Circle` icon.
-- A metadata chip too long for its card wraps; the web cuts it with an ellipsis.
 - The entrance, the pulse and the toggle's turn do not run for a person who asked for less motion, as on the web.
 - The reader's font scale takes `rem`'s place: dots, lines and the least width of an entry grow with it.
