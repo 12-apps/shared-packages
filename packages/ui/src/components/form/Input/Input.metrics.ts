@@ -237,6 +237,13 @@ export const INPUT_GRADIENT = {
   angleDeg: 135,
   fill: { rest: 0.1, hover: 0.15, focused: 0.2 },
   borderWidth: 2,
+  /**
+   * The native ring while focused (FUT-8116). A tone's `.dark` shade is 1.13:1
+   * to 1.35:1 against its `.main` (danger and warning, both modes), so in a
+   * tone the shade alone marks no focus anyone can see: the ring thickens by
+   * a pixel, as `glass` does, and the inset gives that pixel back.
+   */
+  focusedBorderWidth: 3,
 } as const;
 
 /** `filled`: MUI's own grey replaced by a wash of `action.hover`. */

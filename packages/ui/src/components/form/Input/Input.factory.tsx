@@ -62,7 +62,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     '& .MuiInputBase-root': {
       transition: 'all 0.3s ease',
       ...inputRadiusStyles(theme, customVariant),
-      ...inputBaseStyles(theme, customVariant),
+      ...inputBaseStyles(theme, customVariant, warning),
     },
 
     '& .MuiOutlinedInput-root': outlinedStyles(theme),

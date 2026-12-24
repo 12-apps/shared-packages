@@ -16,8 +16,8 @@ import {
   placeholderInk,
 } from './Input.metrics';
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
-import { alpha } from '../../../tokens/color';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { alpha, blend } from '../../../tokens/color';
+import { resolveFieldEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -66,11 +66,12 @@ const BORDER_IS_FREE: Record<InputVariant, boolean> = {
  * How thick. The outline family thickens on focus (MUI's `borderWidth: 2` on
  * `.Mui-focused .notchedOutline`), and so does `glass` (FUT-8116): its 1px
  * edge only changed colour, so a focused glass field in error or warning looked
- * exactly like a resting one. `gradient` keeps its constant 2px edge and marks
- * focus by colour alone.
+ * exactly like a resting one. `gradient` goes from its 2px ring to 3px for the
+ * same reason: in a tone, its darker focus shade was 1.13:1 to 1.35:1 against
+ * the resting one, no mark at all once the browser outline is gone.
  */
 export function borderWidthFor(variant: InputVariant, focused: boolean): number {
-  if (variant === 'gradient') return INPUT_GRADIENT.borderWidth;
+  if (variant === 'gradient') return focused ? INPUT_GRADIENT.focusedBorderWidth : INPUT_GRADIENT.borderWidth;
   return focused ? INPUT_BORDER.focused : INPUT_BORDER.rest;
 }
 
@@ -103,19 +104,43 @@ const SHADES_ON_FOCUS: ReadonlySet<InputVariant> = new Set<InputVariant>(['glass
  *
  * `glass` and `gradient` draw the tone's `.dark` shade while focused, error and
  * warning included: in a tone their edge kept the `.main` shade, so focus
- * showed nothing at all (FUT-8116).
+ * showed nothing at all (FUT-8116). In a tone that shade is walked until it
+ * clears 3:1 on both sides of the edge ({@link focusedToneEdge}).
  */
 function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
   if (state.disabled) return theme.palette.action.disabled;
-  const shade = state.focused && SHADES_ON_FOCUS.has(variant) ? 'dark' : 'main';
-  if (state.error) return theme.palette.danger[shade];
-  if (state.warning) return theme.palette.warning[shade];
+  const shadesOnFocus = state.focused && SHADES_ON_FOCUS.has(variant);
+  const shade = shadesOnFocus ? 'dark' : 'main';
+  const tone = toneOf(theme, state);
+  if (tone) return shadesOnFocus ? focusedToneEdge(theme, variant, tone.dark) : tone.main;
   if (variant === 'gradient') return theme.palette.primary[shade];
   if (state.focused) return theme.palette.primary.main;
   if (variant === 'filled') {
     return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
   }
   return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+}
+
+/** The tone a field in error or warning draws its edge in; error wins. */
+function toneOf(theme: UiTheme, state: FieldState): UiTheme['palette']['danger'] | undefined {
+  if (state.error) return theme.palette.danger;
+  if (state.warning) return theme.palette.warning;
+  return undefined;
+}
+
+/**
+ * A focused toned `glass` or `gradient` edge: the tone's `.dark` shade, walked
+ * to the nearest tone that clears 3:1 against BOTH sides of the edge, the
+ * focused fill inside (flattened on the paper) and the paper outside. Light
+ * warning's `.dark` was 2.93:1 on the gradient's focused wash and dark danger's
+ * 2.81:1 (FUT-8116); the other pairs already clear and are returned unchanged.
+ */
+function focusedToneEdge(theme: UiTheme, variant: InputVariant, shade: string): string {
+  const paper = theme.palette.background.paper;
+  // `glass` washes the paper with itself, so its inside IS the paper.
+  const inside =
+    variant === 'gradient' ? blend(paper, theme.palette.primary.main, INPUT_GRADIENT.fill.focused) : paper;
+  return resolveFieldEdgeOnAll(shade, [inside, paper]);
 }
 
 /** The fill behind the value. `outlined` and `underline` have none. */
