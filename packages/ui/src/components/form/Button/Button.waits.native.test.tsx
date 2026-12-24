@@ -256,6 +256,122 @@ describe('Button that waits (native, in a browser)', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it.each(['Enter', 'Space'] as const)('takes every click with no start after a wait begun under a key whose release was never told: %s', (key) => {
+    const onClick = vi.fn();
+    const { rerender } = render(view({ onClick }));
+    BY[key].down();
+    rerender(view({ onClick, loading: true }));
+    rerender(view({ onClick }));
+    fireEvent.click(save());
+    fireEvent.click(save());
+    // Told only now, for the page's listener to go with this case.
+    BY[key].up();
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([true, false])('gives no click of a refused space bar with a Shift tapped before it goes up, pressed in the wait: %s', (inside) => {
+    const onClick = vi.fn();
+    const { rerender } = render(view({ onClick, loading: inside }));
+    BY.Space.down();
+    rerender(view({ onClick, loading: true }));
+    rerender(view({ onClick }));
+    fireEvent.keyDown(save(), { key: 'Shift' });
+    fireEvent.keyUp(save(), { key: 'Shift' });
+    CLICK.Space();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('gives one click of an Enter held through a wait, with a Shift pressed during it', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(view({ onClick }));
+    CLICK.Enter();
+    rerender(view({ onClick, loading: true }));
+    rerender(view({ onClick }));
+    fireEvent.keyDown(save(), { key: 'Shift' });
+    CLICK.Enter({ repeat: true });
+    CLICK.Enter({ repeat: true });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives no click of a second key pressed while it waited and released after', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(view({ onClick }));
+    BY.Enter.down();
+    rerender(view({ onClick, loading: true }));
+    BY.Space.down();
+    rerender(view({ onClick }));
+    BY.Enter.up();
+    CLICK.Space();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('takes a key pressed anew after the wait, though another is still held through it', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(view({ onClick }));
+    CLICK.Enter();
+    rerender(view({ onClick, loading: true }));
+    rerender(view({ onClick }));
+    BY.Space.down();
+    CLICK.Space();
+    expect(onClick).toHaveBeenCalledTimes(2);
+    CLICK.Enter({ repeat: true });
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives nothing more of a key held through a wait as the focus leaves and comes back', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(view({ onClick }));
+    CLICK.Enter();
+    rerender(view({ onClick, loading: true }));
+    rerender(view({ onClick }));
+    fireEvent.blur(save());
+    focusOn(save());
+    CLICK.Enter({ repeat: true });
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the release of a refused key to another button that has the focus by then', () => {
+    render(view({ loading: true }));
+    BY.Space.down();
+    expect(fireEvent.keyUp(document.body, { key: ' ' })).toBe(true);
+  });
+
+  it('gives each key to the caller, who may refuse it as well', () => {
+    const onKeyDown = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    const { rerender } = render(view({ loading: false, ...{ onKeyDown } }));
+    expect(BY.Enter.down()).toBe(false);
+    rerender(view({ loading: true, ...{ onKeyDown } }));
+    BY.Space.down();
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a key that presses nothing alone while it waits', () => {
+    render(view({ loading: true }));
+    expect(fireEvent.keyDown(save(), { key: 'Tab' })).toBe(true);
+  });
+
+  it('refuses a space bar pressed in the wait that was pressed and released before it as well', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(view({ onClick }));
+    BY.Space.down();
+    BY.Space.up();
+    rerender(view({ onClick, loading: true }));
+    BY.Space.down();
+    rerender(view({ onClick }));
+    CLICK.Space();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('listens to the page once, however long the key is held', () => {
+    const added = vi.spyOn(document, 'addEventListener');
+    render(view());
+    BY.Enter.down();
+    CLICK.Enter({ repeat: true });
+    CLICK.Enter({ repeat: true });
+    BY.Enter.up();
+    expect(added.mock.calls.filter(([type, , capture]) => type === 'keyup' && capture === true)).toHaveLength(1);
+  });
+
   it('stops listening to the page when the key goes up', () => {
     const added = vi.spyOn(document, 'addEventListener');
     const removed = vi.spyOn(document, 'removeEventListener');
