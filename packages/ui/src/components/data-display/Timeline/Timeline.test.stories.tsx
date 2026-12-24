@@ -1135,7 +1135,8 @@ export const CardToPress: Story = {
     await expect(getComputedStyle(card).cursor).toBe('pointer');
     await expect(hoverRules(card)).toEqual([expect.stringContaining('translateY')]);
     await userEvent.click(card);
-    await expect(args.onItemClick).toHaveBeenCalledExactlyOnceWith(LONG_TEXT_ITEMS[0]);
+    await expect(args.onItemClick).toHaveBeenCalledTimes(1);
+    await expect(args.onItemClick).toHaveBeenCalledWith(LONG_TEXT_ITEMS[0]);
   },
 };
 
