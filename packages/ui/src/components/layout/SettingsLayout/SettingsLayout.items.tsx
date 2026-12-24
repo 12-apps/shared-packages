@@ -31,6 +31,8 @@ export interface RailShape {
   atIndex: boolean;
   /** The rail is drawn as a card (`railVariant="card"`): denser rows, darker text. */
   card?: boolean;
+  /** The theme outside that card: below the breakpoint no card is painted, and the open row stands on the surface around. */
+  around?: Theme;
 }
 
 interface RailItemProps extends RailShape {
@@ -116,8 +118,8 @@ const FOCUS_RING_SX = {
 } as const;
 
 /** The card's rows from the breakpoint up: 36px, the prototype's rail density. */
-function cardRowSx(theme: Theme, breakpoint: SettingsRailBreakpoint): Record<string, unknown> {
-  return { [atLeastRail(theme, breakpoint)]: { minHeight: rem(theme, ROW.cardMinHeight), py: sxRem(ROW.cardPaddingY) } };
+function cardRowSx(theme: Theme, breakpoint: SettingsRailBreakpoint, color: string): Record<string, unknown> {
+  return { [atLeastRail(theme, breakpoint)]: { minHeight: rem(theme, ROW.cardMinHeight), py: sxRem(ROW.cardPaddingY), color } };
 }
 
 /** One rail entry — a link when it has `href`, inert text when it says so, else a button. */
@@ -131,6 +133,7 @@ export function SettingsRailItem({
   variant,
   breakpoint,
   card = false,
+  around,
 }: RailItemProps): React.JSX.Element {
   const theme = useTheme();
   // In `drilldown` the narrow rail IS the page's list, so its rows are the
@@ -140,6 +143,7 @@ export function SettingsRailItem({
     variant === 'drilldown'
       ? { minHeight: rem(theme, TOUCH_TARGET), [atLeastRail(theme, breakpoint)]: { minHeight: 'auto' } }
       : null;
+  const color = railItemColor(active, card, theme);
   const shared = {
     'data-testid': `${testIdPrefix}-item-${item.id}`,
     sx: {
@@ -147,8 +151,8 @@ export function SettingsRailItem({
       mb: ROW.marginBottom,
       gap: ROW.gap,
       ...touchFloor,
-      ...(card ? cardRowSx(theme, breakpoint) : null),
-      color: railItemColor(active, card, theme),
+      color: active && around ? railItemColor(active, card, around) : color,
+      ...(card ? cardRowSx(theme, breakpoint, color) : null),
       '&.Mui-selected': {
         bgcolor: alpha(tintOf(theme.palette.primary), ACTIVE_ROW_OPACITY),
         '&:hover': { bgcolor: alpha(tintOf(theme.palette.primary), SELECTED_ROW_OPACITY) },
