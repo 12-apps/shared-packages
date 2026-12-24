@@ -20,7 +20,7 @@ import { fieldOff, InputInternalsContext } from './Input.internal.native';
 import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
-import { nodeHolds, type NodeHolds } from '../../../platform/node-holds.native';
+import { holdsControl, nodeHolds } from '../../../platform/node-holds.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { KeepsTouch } from '../../../platform/control-press';
@@ -228,21 +228,21 @@ export function fieldValueRead({ value, placeholder, type, secureTextEntry }: Pi
 
 type Adorned = Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading'>;
 
-/** What each adornment holds; the spinner of a loading field stands where its end adornment would. */
-const adornments = ({ startAdornment, endAdornment, loading }: Adorned): NodeHolds[] => [
-  nodeHolds(startAdornment),
-  nodeHolds(loading ? undefined : endAdornment),
+/** The adornments drawn: the spinner of a loading field stands where its end adornment would. */
+const drawn = ({ startAdornment, endAdornment, loading }: Adorned): React.ReactNode[] => [
+  startAdornment,
+  loading ? undefined : endAdornment,
 ];
 
 /** The text drawn around the value: the adornments that are words, then the helper text. */
 export const fieldDescribingText = ({ helperText, ...props }: Adorned & Pick<InputProps, 'helperText'>): string | undefined =>
-  [...adornments(props).map(({ words }) => words), helperText].filter(Boolean).join(' ') || undefined;
+  [...drawn(props).map((node) => nodeHolds(node).words), helperText].filter(Boolean).join(' ') || undefined;
 
 /** Whether no adornment of the field may still work while the field is off. */
-export const fieldCovered = (props: Adorned): boolean => adornments(props).every(({ control }) => !control);
+export const fieldCovered = (props: Adorned): boolean => !drawn(props).some(holdsControl);
 
 /** Whether the adornments' props tell all they show, so the field's name may stand for them. */
-export const fieldOnlyWords = (props: Adorned): boolean => adornments(props).every(({ words }) => words !== null);
+export const fieldOnlyWords = (props: Adorned): boolean => drawn(props).every((node) => nodeHolds(node).words !== null);
 
 /**
  * The native `Input`.
