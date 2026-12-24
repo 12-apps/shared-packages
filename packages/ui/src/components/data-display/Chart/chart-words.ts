@@ -25,14 +25,24 @@ const lettersOf = (words: string): string[] => ('Segmenter' in Intl ? Array.from
 
 let pen: CanvasRenderingContext2D | null = null;
 
-/** How wide a line is, in px, whether or not it is drawn. 0 where no canvas can tell. */
+/** How wide a line is, in px, whether or not it is drawn, asked at the size it is drawn at. 0 where no canvas can tell. */
 export function widthOf(words: string, { style, weight, family, type, em, after }: Face): number {
   pen ??= document.createElement('canvas').getContext('2d');
   if (!pen) return 0;
   // An SVG text draws a run of spaces as one, and none at its ends.
   const drawn = words.replace(/[ \t\r\n]+/g, ' ').replace(/^ | $/g, '');
-  pen.font = `${style} ${weight} ${type} ${family}`;
-  return pen.measureText(drawn).width * em + lettersOf(drawn).length * after;
+  // Not measured at one size and multiplied: a browser may round each letter at each size, an emoji among them.
+  pen.font = `${style} ${weight} ${type.replace(/^[\d.]+/, (size) => String(Number(size) * em))} ${family}`;
+  return pen.measureText(drawn).width + lettersOf(drawn).length * after;
+}
+
+/** The share of its size at which a line fits in `room`, no less than `least`. */
+export function shareToFit(words: string, room: number, face: Face, least: number): number {
+  const widthAt = (share: number): number => widthOf(words, { ...face, em: face.em * share });
+  let share = 1;
+  // One step is not always enough: rounded letters and the space after them do not shrink in proportion. Each step takes 1% at least, so it ends.
+  for (let width = widthAt(share); width > room && share > least; width = widthAt(share)) share = Math.max(least, share * Math.min(room / width, 0.99));
+  return share;
 }
 
 /** The most letters that fit in `room` with an ellipsis after them. */
