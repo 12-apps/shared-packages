@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { MARGIN_PX, THICKNESS_PX } from './Separator.metrics';
 import { Separator } from './Separator.native';
 import type { SeparatorSize } from './Separator.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -89,6 +90,40 @@ describe('Separator (native)', () => {
 
     rerender(<Separator color="primary.main" data-testid="rule" />);
     expect(styleOf(rule()).backgroundColor).toBe(asDom(createUiTheme().palette.primary.main));
+  });
+
+  const light = createUiTheme().palette;
+
+  it.each([
+    ['error.main', light.danger.main],
+    ['error.dark', light.danger.dark],
+    ['common.black', '#000'],
+    ['common.white', '#fff'],
+    ['nope.main', light.divider],
+    ['grey.A100', light.divider],
+    ['rgba(0,0,0,0.5)', 'rgba(0,0,0,0.5)'],
+  ])('paints %s solid and dashed', (color, painted) => {
+    const { rerender } = render(<Separator color={color} data-testid="rule" />);
+    expect(styleOf(rule()).backgroundColor).toBe(asDom(painted));
+
+    rerender(<Separator variant="dashed" color={color} data-testid="rule" />);
+    expect(rule().querySelector('line')?.getAttribute('stroke')).toBe(painted);
+  });
+
+  const dark = createUiTheme({ mode: 'dark' });
+
+  it.each([
+    ['error.main', dark.palette.danger.main],
+    ['common.black', '#000'],
+    ['common.white', '#fff'],
+  ])('paints %s in the dark theme', (color, painted) => {
+    render(
+      <UiProvider theme={dark}>
+        <Separator color={color} data-testid="rule" />
+      </UiProvider>,
+    );
+
+    expect(styleOf(rule()).backgroundColor).toBe(asDom(painted));
   });
 
   it.each([

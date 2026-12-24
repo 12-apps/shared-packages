@@ -43,6 +43,13 @@ The Input component provides a flexible text input field with comprehensive vali
 - `floating`: Enables floating label animation
 - `glow`: Adds glow effect on focus
 - `pulse`: Adds pulse animation
+- `align`: Where the value sits across the field, `'start' | 'center' | 'end'`. The same prop `Text` has. Unset is the platform's start side
+- `weight`: How heavy the value is drawn, `'light' | 'normal' | 'medium' | 'semibold' | 'bold' | 'extrabold' | 'black'`. The same prop `Text` has. Unset is the field's regular type
+- `tabularNums`: Draws every digit of the value the same width, so an amount does not jitter as it is typed. The same prop `Text` has
+
+`align`, `weight` and `tabularNums` reach the typed value and the placeholder, never the label or the helper text, on the web and natively.
+
+A heavy `weight` (`semibold` and up) can make a field with `fullWidth={false}` a little wider, because its width follows its font. A full-width field keeps its width.
 
 ### Adornment Props
 - `startAdornment`: Content to display at the start of the input
@@ -67,6 +74,19 @@ The Input component provides a flexible text input field with comprehensive vali
   error={!isValidEmail}
   helperText={!isValidEmail ? "Please enter a valid email" : ""}
   required
+/>
+```
+
+### An Amount of Money
+```tsx
+<Input
+  variant="underline"
+  aria-label="Amount in cash"
+  inputMode="decimal"
+  startAdornment="$"
+  align="end"
+  weight="medium"
+  tabularNums
 />
 ```
 

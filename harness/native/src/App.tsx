@@ -9,6 +9,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { CreatableSelectSections } from './CreatableSelectSections';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
@@ -22,7 +23,7 @@ function queryParam(name: string): string | null {
 }
 
 /** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
-const PORTAL_VIEWS = new Set(['autocomplete', 'tutorial']);
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view }: { view: string | null }): React.JSX.Element {
@@ -37,6 +38,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       return <CameraSection />;
     case 'autocomplete':
       return <AutocompleteSections />;
+    case 'creatable-select':
+      return <CreatableSelectSections />;
     case 'select-list':
       return <SelectListSections />;
     case 'form-kinds':
@@ -63,6 +66,7 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=autocomplete` is the Autocomplete's places and states, under a
  * `PortalHost` mounted at the root, and `?view=tutorial` the tour over its
  * targets, under one too.
+ * `?view=creatable-select` is the CreatableSelect's, the same way.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,

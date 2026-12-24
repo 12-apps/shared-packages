@@ -2,6 +2,13 @@ import * as React from 'react';
 import type { FocusEvent, PressableProps, View, ViewStyle } from 'react-native';
 
 import type { useAsyncSwitch } from './SettingCard.save';
+import { webClick } from '../../../platform/aria';
+
+/** Keeps a touch on a control beside the title its own, even one a disabled control there does not take. */
+export const OWN_TOUCH = {
+  onStartShouldSetResponder: () => true,
+  ...webClick((event: { stopPropagation: () => void }) => event.stopPropagation()),
+};
 
 /** What a surface that flips the switch when touched is given. */
 export interface TapTarget {

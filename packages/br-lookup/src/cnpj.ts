@@ -10,7 +10,7 @@
 import { cnpjChars, formatBrPhone, isValidCnpj } from "@12-apps/forms-core";
 import { withMemoryCache } from "@12-apps/shared-helpers/cache";
 
-import { cleanText, fetchJson, type LookupFetch } from "./fetch-json";
+import { cleanText, fetchRecord, ProviderFailure, type LookupFetch } from "./fetch-json";
 
 /**
  * A resolved company, normalized. Every field may be `null`.
@@ -104,14 +104,15 @@ interface CnpjLookup {
    * Look up a company by CNPJ. Accepts masked or bare, numeric or alphanumeric.
    *
    * @param raw - CNPJ as typed (`11.222.333/0001-81`).
-   * @returns The company, or `null` when the CNPJ fails its check digits or the
-   *   registry has no record of it.
+   * @returns The company, or `null` when the CNPJ fails its check digits, the
+   *   registry has no record of it, or the provider failed. A company and a "no
+   *   record" (404) are cached for an hour; a failure is not.
    */
   lookupCnpj(raw: string): Promise<CnpjCompany | null>;
   /**
    * Only the razão social of a CNPJ: one registry request, with no CEP
    * re-spelling pass, so a caller that keeps nothing but the name waits at most
-   * one lookup timeout. A miss is NOT cached: an outage must not stick.
+   * one lookup timeout. A miss is NOT cached, not even a "no record".
    *
    * @returns The razão social, or `null` for a failed check digit, a CNPJ the
    *   registry has no record of, an error or a timeout.
@@ -162,13 +163,18 @@ async function withCepSpelling(
   };
 }
 
-/** The registry's own answer for a CNPJ, or `null`: no record, an error, a timeout. */
+/**
+ * The registry's own answer for a CNPJ, or `null` when it has no record (404).
+ * It throws when the provider failed, so that no cache keeps the failure.
+ */
 async function fetchRegistry(
   { fetch: send, userAgent }: CnpjLookupConfig,
   chars: string,
 ): Promise<BrasilApiCnpj | null> {
-  const body = await fetchJson<BrasilApiCnpj>(send, `https://brasilapi.com.br/api/cnpj/v1/${chars}`, userAgent);
-  return body?.cnpj ? body : null;
+  const body = await fetchRecord<BrasilApiCnpj>(send, `https://brasilapi.com.br/api/cnpj/v1/${chars}`, userAgent);
+  if (body === null) return null;
+  if (!body.cnpj) throw new ProviderFailure("The registry answered with no company");
+  return body;
 }
 
 /** What a tax profile reads off the registry: the CNAE, the regime options and the IBGE code. */
@@ -206,6 +212,12 @@ async function resolveCnpj(config: CnpjLookupConfig, chars: string): Promise<Cnp
   }, config.respell);
 }
 
+/** A provider failure answers `null`; anything else (a `respell` that rejects) stays the caller's error. */
+function nullOnProviderFailure(error: unknown): null {
+  if (error instanceof ProviderFailure) return null;
+  throw error;
+}
+
 /**
  * An hour. Shorter than the CEP TTL because situação cadastral is the one field
  * here that genuinely changes — a supplier going BAIXADA matters.
@@ -230,11 +242,12 @@ export function createCnpjLookup(config: CnpjLookupConfig): CnpjLookup {
   return {
     async lookupCnpj(raw) {
       if (!isValidCnpj(raw)) return null;
-      return (await cachedResolveCnpj(cnpjChars(raw))) ?? null;
+      // A rejected fetch is not cached, so the next call asks again.
+      return (await cachedResolveCnpj(cnpjChars(raw)).catch(nullOnProviderFailure)) ?? null;
     },
     async lookupCnpjLegalName(raw) {
       if (!isValidCnpj(raw)) return null;
-      return (await cachedLegalName(cnpjChars(raw))) || null;
+      return (await cachedLegalName(cnpjChars(raw)).catch(nullOnProviderFailure)) || null;
     },
   };
 }
