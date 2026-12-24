@@ -10,6 +10,17 @@ const REMOVED = ["UNAVAILABLE cat-1", "delete cat-1"];
 const portalItem = (status: string) => ({ id: `portal-${status}`, categoryId: "cat-1", status });
 const paused = (store: Store) => store.h.engine.withdraw({ clientId: TENANT, provider: "IFOOD", productId: "p-2" });
 
+/** Hidden while its product was paused, then the product is put on sale on the portal, and iFood refuses every publish. */
+async function hiddenWithStuckProduct(): Promise<Store> {
+  const shop = await storeWith();
+  shop.onIfood[0]!.status = "UNAVAILABLE";
+  await shop.archive();
+  await shop.settle(() => shop.calls.includes("UNAVAILABLE cat-1"));
+  shop.onIfood[0]!.status = "AVAILABLE";
+  shop.hook.answer = ({ method }) => (method === "PUT" ? { status: 400, body: "{}" } : null);
+  return shop;
+}
+
 describe("a category that leaves the store's menu", () => {
   it("has its products moved first, is hidden next, and is deleted on a later pass", async () => {
     const store = await storeWith({ products: ["p-1", "p-2"] });
@@ -89,6 +100,31 @@ describe("a category that leaves the store's menu", () => {
 
     expect(store.calls.slice(1)).toEqual(["UNAVAILABLE cat-1", "AVAILABLE cat-1"]);
     expect(await store.view()).toMatchObject({ keptCode: "ITEMS_ON_SALE", hiddenAt: null });
+  });
+
+  it("is shown again when a product put on sale in it while it is hidden cannot be moved, each time it is asked", async () => {
+    const store = await hiddenWithStuckProduct();
+    const isOnSale = async () => {
+      await store.settle();
+      expect(await store.view()).toMatchObject({ state: "FAILED", failureCode: "ITEMS_NOT_MOVED", hiddenAt: null });
+      expect(store.menu()).toMatchObject({ Burgers: ["AVAILABLE"] });
+      expect(store.held).toContainEqual(expect.objectContaining({ id: "cat-1", status: "AVAILABLE" }));
+    };
+    await isOnSale();
+    store.tick();
+    await store.h.engine.removeCategory(store.input);
+    await isOnSale();
+  });
+
+  it("ends as removed when iFood lost it before it was shown again for a product that cannot be moved", async () => {
+    const store = await hiddenWithStuckProduct();
+    const refuse = store.hook.answer!;
+    store.hook.answer = (request) => {
+      if (request.method === "PATCH") store.held.length = 0;
+      return refuse(request);
+    };
+    await store.settle();
+    expect(await store.view()).toMatchObject({ state: "DONE", keptCode: null, removedAt: expect.any(Date) as Date });
   });
 
   it("is not deleted by a pass that comes too soon after the hide, however empty the list", async () => {

@@ -197,7 +197,11 @@ async function moveOut(run: Held, items: readonly CategoryItem[], stored: Awaite
   await hold(run);
   for (const { row: publication } of due.filter((entry) => entry.due === "move")) await publishAgain(ctx, publication);
   const stuck = due.find((entry) => entry.due === "stuck");
-  if (stuck) throw fails(run, "ITEMS_NOT_MOVED", stuck.row.failureReason);
+  if (stuck) {
+    // It stays there, so it must be seen there: it may have been put on sale after the hide.
+    if (!(await show(run))) throw new PassEnds(() => removed(run));
+    throw fails(run, "ITEMS_NOT_MOVED", stuck.row.failureReason);
+  }
   if (due.some((entry) => entry.due !== "leave")) throw new PassEnds(() => later(run, "products are on their way out of the category", MOVING_MS));
 }
 

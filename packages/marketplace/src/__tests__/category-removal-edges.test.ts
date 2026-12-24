@@ -343,6 +343,44 @@ describe("two runs at once", () => {
     expect(store.calls).toEqual([HIDE]);
   });
 
+  it("one that lost its hold to another writes no end over the other's work", async () => {
+    const store = await emptyCategory();
+    await store.archive();
+    const payload = removalJob(store);
+    const ends: unknown[] = [];
+    store.hook.answer = async ({ url }) => {
+      if (!url.endsWith("/items")) return null;
+      store.hook.answer = null;
+      store.tick(4 * 60_000);
+      ends.push(await store.h.engine.runCategoryRemoval(payload, LAST));
+      return { status: 200, body: "{}" };
+    };
+    ends.push(await store.h.engine.runCategoryRemoval(payload, LAST));
+    expect(ends).toEqual([expect.objectContaining({ kind: "waiting" }), expect.objectContaining({ kind: "failed" })]);
+    expect(await store.view()).toMatchObject({ state: "SENDING", failureCode: null });
+    await store.settle();
+    expect(await store.view()).toMatchObject({ state: "DONE", keptCode: null });
+    expect(store.calls).toEqual([HIDE, DELETE]);
+  });
+
+  it("one whose refused hide comes late does not wipe the hide of the other, which a restore undoes", async () => {
+    const store = await emptyCategory();
+    await store.archive();
+    const payload = removalJob(store);
+    store.hook.answer = async ({ method }) => {
+      if (method !== "PATCH") return null;
+      store.hook.answer = null;
+      store.tick(4 * 60_000);
+      await store.h.engine.runCategoryRemoval(payload, LAST);
+      return { status: 400, body: "{}" };
+    };
+    await store.h.engine.runCategoryRemoval(payload, LAST);
+    store.tick();
+    await store.restore();
+    await store.settle();
+    expect(store.held).toEqual([expect.objectContaining({ id: "cat-1", status: "AVAILABLE" })]);
+  });
+
   it("a restore asked while the hide is on its way shows the category again", async () => {
     const store = await emptyCategory();
     const once = { asked: false };

@@ -1687,7 +1687,8 @@ without losing a product, and a restore brings it back. Unbound, everything is a
   portal, so it is left on sale; `SHARED`, another of the store's categories has the same
   marketplace category.
 - **A failure** has a `failureCode` and the marketplace's words in `failureDetail`; your own
-  delete stands. **A publish on its way** that lands in the hidden or deleted category is
+  delete stands. `ITEMS_NOT_MOVED`: a product on sale there could not be moved, so the
+  category is left on sale, and shown again if it was hidden. **A publish on its way** that lands in the hidden or deleted category is
   published again, to the product's category of that moment.
 - **Keep the record.** It has no foreign key, so a purge does not take it; delete it only
   with the store's publications. Linking the connection to another merchant before a removal
