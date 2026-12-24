@@ -25,11 +25,18 @@ import { Button } from "../../form/Button/index.native";
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
 import { Popover } from "../Popover/index.native";
+import { POPOVER_EDGE_GAP } from "../Popover/Popover.metrics";
 
 /** The panel's width from `sm` up: a day range's 280px month inside 12px of padding (the web's 320). */
 const PANEL_WIDTH = 320;
-/** Below `sm` the panel is the screen less this much each side (the web's 8px edge). */
-const PHONE_EDGE = 8;
+/**
+ * The room the native `Popover` leaves its paper: the window less its edge gap
+ * each side. The web narrows MUI's `marginThreshold` to 8px on a phone; the
+ * native popover has no such knob and caps its paper at this room, so a panel
+ * wider than it is cut at the paper's edge (measured at 320: the "Até" box and
+ * the group's "Limpar" were clipped by 16px).
+ */
+const roomFor = (screen: number): number => screen - 2 * POPOVER_EDGE_GAP;
 
 /** The trigger's count: filled in the primary ink once a field in here is applied. */
 function MoreBadge({ value, applied, testIdPrefix }: { value: number; applied: boolean; testIdPrefix: string }): React.JSX.Element {
@@ -182,7 +189,7 @@ export function MoreFilters<T extends Record<string, unknown>>({
   if (fields.length === 0) return null;
   const holdsDayRange = fields.some((field) => field.range?.kind === "day");
   const appliedCount = fields.filter((field) => fieldClearing({ field, ...rest }).applied).length;
-  const width = phone ? screen - 2 * PHONE_EDGE : Math.min(PANEL_WIDTH, screen - 4 * PHONE_EDGE);
+  const width = phone ? roomFor(screen) : Math.min(PANEL_WIDTH, roomFor(screen));
   return (
     <>
       <View ref={anchorRef} collapsable={false}>

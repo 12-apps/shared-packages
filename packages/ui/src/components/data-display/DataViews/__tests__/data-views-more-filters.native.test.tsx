@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -143,6 +143,25 @@ describe("MoreFilters (native)", () => {
     fireEvent.click(backdrop);
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     await waitFor(() => expect(screen.queryByTestId("pedidos-more-panel")).toBeNull());
+  });
+
+  it("sizes the panel to the room the popover leaves its paper, so nothing in it is cut", async () => {
+    // react-native-web takes the window from here, and jsdom leaves it at 0.
+    const setWindowWidth = (width: number): void => {
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+    };
+    setWindowWidth(320);
+    try {
+      render(<Host />);
+      open();
+      // 320 less the popover's 16px edge gap each side; the paper is capped there.
+      await waitFor(() => expect(screen.getByTestId("pedidos-more-panel").style.width).toBe("288px"));
+    } finally {
+      setWindowWidth(0);
+    }
   });
 
   it("keeps the footer only while something is applied, and clears everything from it", async () => {
