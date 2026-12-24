@@ -107,7 +107,7 @@ function PlaceRow({ at, entry, count, indent = 0, testId }: PlaceRowProps): JSX.
       data-testid={testId}
     >
       <Box direction="row" align="baseline" gap={1} grow={1} minWidth={0} wrap>
-        <Text color={current ? 'primary' : undefined} wrapAnywhere>
+        <Text weight={current ? 'semibold' : undefined} wrapAnywhere>
           {choice.name}
         </Text>
         {path.length > 0 ? (
@@ -122,6 +122,7 @@ function PlaceRow({ at, entry, count, indent = 0, testId }: PlaceRowProps): JSX.
         </Text>
       ) : null}
       {count === undefined ? null : <Chip label={at.copy.unitCount(count)} size="sm" variant="soft" />}
+      {current ? <Icon name="Check" size="sm" dataTestId="switcher-current-check" /> : null}
     </RowButton>
   );
 }
