@@ -8,6 +8,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Separator } from './Separator';
 import { SIZE_VALUES } from '../../../tokens/scales';
+import { Text } from '../../typography/Text/Text';
+import { Stack as SharedStack } from '../Stack/Stack';
 
 // `Separator` only forwards `className` — it has no `sx` prop — so per-case
 // custom CSS (hover, an animated gradient, breakpoint-varying width/weight)
@@ -349,6 +351,22 @@ export const CustomColors: Story = {
         <Separator color="#ed6c02" variant="dotted" />
       </Box>
     </Stack>
+  ),
+};
+
+/** Palette paths, drawn the same on the web and on native. */
+export const PaletteColors: Story = {
+  render: () => (
+    <SharedStack gap={2}>
+      <Text>error.main, solid</Text>
+      <Separator color="error.main" data-testid="palette-error-solid" />
+      <Text>error.main, dashed</Text>
+      <Separator color="error.main" variant="dashed" data-testid="palette-error-dashed" />
+      <Text>error.main, dotted</Text>
+      <Separator color="error.main" variant="dotted" data-testid="palette-error-dotted" />
+      <Text>common.black</Text>
+      <Separator color="common.black" data-testid="palette-black" />
+    </SharedStack>
   ),
 };
 
