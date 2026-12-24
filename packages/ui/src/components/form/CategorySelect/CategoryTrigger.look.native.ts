@@ -13,6 +13,7 @@ export interface TriggerState extends PressState {
   selected: boolean;
   open: boolean;
   disabled: boolean;
+  error: boolean;
   fullWidth: boolean;
   size: SizeValue | undefined;
 }
@@ -27,8 +28,10 @@ export const triggerBoxStyle = ({ fullWidth, disabled }: TriggerState): ViewStyl
 export const triggerInk = (theme: UiTheme, selected: boolean): string =>
   selected ? accentInk(theme, [[ACCENT_ALPHA.soft]]) : theme.palette.text.primary;
 
-function triggerEdge(theme: UiTheme, { selected, open, focused, pressed }: TriggerState): string {
-  const { primary, text, divider, background } = theme.palette;
+function triggerEdge(theme: UiTheme, { error, selected, open, focused, pressed }: TriggerState): string {
+  const { primary, text, divider, background, danger } = theme.palette;
+  // The colour says the error, as on `Input`; the focus still has its ring.
+  if (error) return danger.main;
   if (focused) return primary.main;
   if (open || selected) return accent(theme, ACCENT_ALPHA.edge);
   return pressed ? text.disabled : resolveFieldEdge(divider, background.paper, theme.contrast.nonText);

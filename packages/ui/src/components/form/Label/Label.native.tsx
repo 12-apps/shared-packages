@@ -2,7 +2,6 @@ import * as React from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Pressable,
   StyleSheet,
   Text as RNText,
   View,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
+import { LabelBox, type LabelPresses } from './Label.box.native';
 import { HeldLabel, itemFloor, labelFloor, spinnerSize, useLabelMeasure, useNeedsFloor, type LabelMeasure } from './Label.floor.native';
 import { labelItems, type LabelItem } from './Label.items.native';
 import { LABEL_DEFAULTS, LABEL_GAP_UNITS, LABEL_PULSE } from './Label.metrics';
@@ -25,6 +25,7 @@ import {
   type LabelLook,
 } from './Label.styles.native';
 import type { LabelProps } from './Label.types.native';
+import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { easeEachHalf } from '../../../platform/entrance.native';
 import { useFieldLabel } from '../../../platform/field-focus.native';
@@ -33,7 +34,7 @@ import type { HintRuled } from '../../../platform/own-hint';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { plainText, renderTextChildren, textContent } from '../../../platform/text-children';
+import { flatten, plainText, renderTextChildren, textContent } from '../../../platform/text-children';
 import { boxPresses, type TakesTooltipPress, type TooltipPressRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
@@ -42,8 +43,6 @@ import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.nati
 
 type ResolvedProps = LabelProps & Required<Pick<LabelProps, keyof typeof LABEL_DEFAULTS>>;
 type Side = NonNullable<LabelBaseProps['asteriskPlacement']>;
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** The web's `pulse` keyframes, or `null` where the label stands still. */
 function usePulse(pulse: boolean): { opacity: Animated.AnimatedInterpolation<number> } | null {
@@ -134,7 +133,7 @@ function LabelBody({ label, items, floorOf, theme, look, text, measure }: LabelB
     if (!hasIcon(icon) || iconPosition !== side) return null;
     return (
       <View style={[styles.line, { gap: margin }]} onLayout={measure({ width: 'icon' })}>
-        {renderTextChildren(icon, { ...text, flexShrink: 0 })}
+        {renderTextChildren(flatten(icon).map((part) => inkedIcon(part, text.color)), { ...text, flexShrink: 0 })}
       </View>
     );
   };
@@ -184,17 +183,26 @@ function usePress(
   };
 }
 
+/** A `Tooltip` round a label with an `onClick` opens on its long press, and hands it what that needs. */
+function pressesOf(
+  { disabled, tooltipPress, onPressIn, onLongPress }: Pick<LabelProps, 'disabled'> & TakesTooltipPress & Pick<LabelPresses, 'onPressIn' | 'onLongPress'>,
+  press: LabelPresses['onPress'],
+): LabelPresses {
+  const handed = boxPresses(tooltipPress && disabled ? undefined : press, press && tooltipPress);
+  return { onPress: handed.onPress, onLongPress: onLongPress ?? handed.onLongPress, onPressIn };
+}
+
 /**
  * The native `Label`. Pressing it focuses the `Input` whose `id` is its
  * `htmlFor`, which it also names (`platform/field-focus.native.tsx`). As a
  * browser's `<label>`, it is neither a button nor a stop of the tab order.
  */
 export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
-  const label = withDefaults(props, LABEL_DEFAULTS) as ResolvedProps & TakesTooltipPress;
+  const label = withDefaults(props, LABEL_DEFAULTS) as ResolvedProps & TakesTooltipPress & Pick<LabelPresses, 'onPressIn' | 'onLongPress'>;
   const {
     children, htmlFor, required, disabled, error, variant, size, color, glow, pulse, loading,
     helperText, asteriskPlacement: _asteriskPlacement, icon, iconPosition: _iconPosition, srOnly, weight,
-    transform, align, nowrap: _nowrap, truncate: _truncate, onClick, onPress, style, tooltipPress, ...others
+    transform, align, nowrap: _nowrap, truncate: _truncate, onClick, onPress, style, tooltipPress: _tooltipPress, onPressIn: _onPressIn, onLongPress: _onLongPress, ...others
   } = label;
   const theme = useUiTheme();
   const press = usePress({ onClick, onPress }, useFieldLabel(htmlFor, spokenName(label)));
@@ -226,15 +234,9 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
 
   return (
     <>
-      {press ? (
-        <AnimatedPressable ref={ref} tabIndex={-1} {...boxPresses(tooltipPress && label.disabled ? undefined : press, tooltipPress)} {...box}>
-          {body}
-        </AnimatedPressable>
-      ) : (
-        <Animated.View ref={ref} {...box}>
-          {body}
-        </Animated.View>
-      )}
+      <LabelBox boxRef={ref} presses={pressesOf(label, press)} box={box}>
+        {body}
+      </LabelBox>
       {helperText ? <RNText style={labelHelperStyle(theme, error)}>{helperText}</RNText> : null}
     </>
   );

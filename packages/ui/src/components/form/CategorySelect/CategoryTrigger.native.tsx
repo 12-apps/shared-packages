@@ -98,7 +98,8 @@ export function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element 
   // At rest the trigger is paper; a choice washes what is around instead.
   const theme = selected ? around : page;
   const ink = triggerInk(theme, selected);
-  const state: TriggerState = { selected, open, disabled, fullWidth, size, focused, pressed: false };
+  const error = props.error !== undefined;
+  const state: TriggerState = { selected, open, disabled, error, fullWidth, size, focused, pressed: false };
   const clears = selected && onClear !== undefined;
 
   return (

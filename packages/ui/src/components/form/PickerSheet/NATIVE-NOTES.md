@@ -11,4 +11,5 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The search, check and close marks are the library's filled glyphs at the web's sizes; the web draws its own 2px strokes.
 - The sheet and the search field sit on the theme's `background.paper` (white under the field in light mode): the native theme has no `uiSurfaces.raised` step.
 - The sheet does not pad the bottom safe area itself, as the `Dialog` sheet does not, and has no swipe down to close: it closes from its ✕, the backdrop, Escape (react-native-web) and Android's Back.
+- Under react-native-web Escape starts to work when the fade in has ended, 0.3 s after the sheet opens: that is its own `Modal`. Pressed before that, Escape is lost, or closes the dialog under the sheet.
 - Sizes and type follow the theme's density factor; the web's follow the MUI type scale.

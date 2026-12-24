@@ -1,13 +1,15 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Platform, Text as RNText, type View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text as RNText, TextInput, type View, type ViewStyle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Label, type LabelProps } from './index.native';
+import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Chip } from '../../data-display/Chip/index.native';
+import { Tooltip } from '../../data-display/Tooltip/index.native';
 import { Dialog, DialogContent } from '../../feedback/Dialog/index.native';
 import { Link, NavigationProvider, type NavigationBinding } from '../../navigation/Link/index.native';
 import { Stack } from '../../layout/Stack/index.native';
@@ -107,6 +109,7 @@ const reducedMotion = (enabled: boolean): void => {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -153,6 +156,57 @@ describe('Label (native): the field it names', () => {
     draw();
     expect(box.last.onPress).toBeUndefined();
     expect(label()).not.toHaveAttribute('tabindex');
+    // jsdom drops `touch-action`: the class react-native-web writes it in.
+    expect(label().className).not.toMatch(/touchAction/);
+    cleanup();
+    draw({ onClick: vi.fn() });
+    expect(label().className).toMatch(/touchAction/);
+  });
+
+  it('leaves a touch to what is round it with nothing to press for, and takes it with a press', () => {
+    const [around, own] = [vi.fn(), vi.fn()];
+    const inRow = (props: LabelProps): React.JSX.Element => (
+      <Pressable onPress={around}><Label dataTestId="label" {...props}>CEP</Label></Pressable>
+    );
+    const { rerender } = render(inRow({}));
+    fireEvent.click(words());
+    expect(around).toHaveBeenCalledTimes(1);
+    rerender(inRow({ onClick: own }));
+    fireEvent.click(words());
+    expect([around.mock.calls.length, own.mock.calls.length]).toEqual([1, 1]);
+    rerender(inRow({}));
+    fireEvent.click(words());
+    expect([around.mock.calls.length, own.mock.calls.length]).toEqual([2, 1]);
+    expect(label()).not.toHaveAttribute('tabindex');
+    expect(label()).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('gives a Tooltip round it its long press, and closes the hint as soon as it is pressed again', () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    render(<Tooltip title="Oito dígitos"><Label dataTestId="label" onClick={onClick}>CEP</Label></Tooltip>);
+    const hint = (): HTMLElement | null => screen.queryByText('Oito dígitos');
+    const down = (): boolean => fireEvent.mouseDown(words(), { button: 0 });
+    act(() => { down(); vi.advanceTimersByTime(600); });
+    expect(hint()).not.toBeNull();
+    act(() => { fireEvent.mouseUp(words(), { button: 0 }); fireEvent.click(words()); });
+    expect(onClick).not.toHaveBeenCalled();
+    act(() => { down(); vi.advanceTimersByTime(300); });
+    expect(hint()).toBeNull();
+  });
+
+  it('keeps what is typed in a field inside it, and its focus, when a press comes and goes', async () => {
+    const around = (props: LabelProps): React.JSX.Element => <Label {...props}><TextInput testID="inside" /></Label>;
+    const { rerender } = render(around({}));
+    const field = screen.getByTestId<HTMLInputElement>('inside');
+    act(() => HTMLElement.prototype.focus.call(field));
+    fireEvent.change(field, { target: { value: '01310' } });
+    for (const props of [{ onClick: vi.fn() }, {}]) {
+      rerender(around(props));
+      expect(screen.getByTestId('inside')).toBe(field);
+      await waitFor(() => expect(field).toHaveFocus());
+      expect(field.value).toBe('01310');
+    }
   });
 
   it('is no button and no stop of the tab order when it can be pressed', () => {
@@ -361,6 +415,26 @@ describe('Label (native): how it is drawn', () => {
     rerender(<Label dataTestId="label" required icon="#" iconPosition="end" asteriskPlacement="start">CEP</Label>);
     expect(label()).toHaveTextContent(/^\*CEP#$/);
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
+  });
+
+  it.each<[string, LabelProps, string]>([
+    ['its error ink', { error: true }, theme.palette.danger.main],
+    ['its colour', { color: 'success' }, theme.palette.success.main],
+    ['its disabled ink', { disabled: true }, theme.palette.text.disabled],
+    ['the first stop of its gradient', { variant: 'gradient', color: 'info' }, theme.palette.info.light],
+    ['the body ink', {}, theme.palette.text.primary],
+  ])('draws its icon in %s, one in a fragment too', (_case, props, ink) => {
+    const icon = <><Icon name="Home" testID="home" /><Icon name="Close" color="primary" size={30} testID="own" /></>;
+    draw({ ...props, icon });
+    expect(screen.getByTestId('home')).toHaveAttribute('fill', ink);
+    // One with a colour of its own keeps it, and its size.
+    expect(screen.getByTestId('own')).toHaveAttribute('fill', theme.palette.primary.main);
+    expect(screen.getByTestId('own')).toHaveAttribute('width', '30');
+  });
+
+  it('leaves an icon that is not the house one as it was given', () => {
+    draw({ error: true, icon: <RNText testID="mine" style={{ color: 'rgb(1, 2, 3)' }}>!</RNText> });
+    expect(screen.getByTestId('mine')).toHaveStyle({ color: 'rgb(1, 2, 3)' });
   });
 
   it('casts and aligns its words', () => {
@@ -576,6 +650,7 @@ describe('Label (native): how it is drawn', () => {
     ['words come into the text round it', { children: <Text>{null}<Counter>a</Counter></Text> }, { children: <Text>Por <Counter>a</Counter></Text> }],
     ['a component comes into the text round it', { children: <Text><Counter>a b</Counter>{null}</Text> }, { children: <Text><Counter>a b</Counter><Money /></Text> }],
     ['the mark, the icon and the spinner come', { children: <Counter /> }, { children: <Counter />, required: true, icon: '#', loading: true }],
+    ['a press comes', { children: <Counter /> }, { children: <Counter />, onClick: () => {} }],
   ])('keeps the state of a child when %s, and when they go', (_case, before, after) => {
     life.mockClear();
     const { rerender } = render(<Label {...before} />);

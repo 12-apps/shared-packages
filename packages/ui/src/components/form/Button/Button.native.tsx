@@ -36,6 +36,7 @@ import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, disabledPaint, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
+import { useWaits } from './Button.native.waits';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
@@ -281,7 +282,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
     palette,
     radius,
     label: labelStyle(theme, props, paint.label, waiting?.label),
-    pressedInk: paint.pressedInk,
+    pressedInk: inactive ? undefined : paint.pressedInk,
     container: (state) => [
       styles.base,
       { borderRadius: radius, overflow },
@@ -306,6 +307,9 @@ const pressBoth = (onClick: Press | undefined, onPress: Press | null | undefined
   onPress?.(event);
 };
 
+/** How a button that waits draws itself: in a browser it is pressed and hovered like any other. */
+const AT_REST = { pressed: false, hovered: false };
+
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const resolved = resolveButtonProps(rawProps);
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
@@ -329,6 +333,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
   const filled = resolved.variant === 'solid' || resolved.variant === 'gradient';
+  const waits = useWaits(activity, ref, resolved);
   const look = buttonLook(theme, resolved, activity);
   const form = useSubmitterScope(type === 'submit', look.inactive);
   const ground = buttonGround(theme, resolved, activity);
@@ -370,16 +375,17 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   return (
     <OptionPressable
       copy={progress ? <ProgressLabel progress={progress} label={look.label} /> : contentIn(look.label)}
-      ref={ref}
+      ref={waits.ref}
       role="button"
       aria-disabled={look.inactive}
       aria-busy={loading || activity === 'progress'}
       aria-label={progress ? progress.label : loadingName(loading, children)}
-      disabled={look.inactive}
+      disabled={waits.disabled}
       onPress={handlePress}
-      style={look.container}
+      style={(state) => [waits.under, look.container(waits.under ? { ...state, ...AT_REST } : state)]}
       testID={testId}
       {...pressable}
+      {...waits.over}
     >
       {({ pressed }) => (
         <>

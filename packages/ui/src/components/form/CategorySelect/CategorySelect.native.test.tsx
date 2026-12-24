@@ -177,6 +177,23 @@ describe('CategorySelect on React Native: the closed field', () => {
     none('message');
   });
 
+  it('has the danger edge with an error, over what the edge says of the focus, the selection and the open panel', () => {
+    const edge = (): unknown => styleOf('c-trigger').borderColor;
+    const danger = light.palette.danger.main;
+    const { rerender } = show(<Multi error="Escolha uma" />);
+    expect(edge()).toBe(danger);
+    focusOn('trigger');
+    expect(edge()).toBe(danger);
+    // The focus still shows, by its ring.
+    expect(styleOf('c-trigger').boxShadow).toBeTruthy();
+    press('trigger');
+    expect(edge()).toBe(danger);
+    rerender(themed(<Multi key="picked" start={['water']} error="Escolha outra" />));
+    expect(edge()).toBe(danger);
+    rerender(themed(<Multi key="valid" error="" />));
+    expect(edge()).not.toBe(danger);
+  });
+
   it('keeps a long name on one line inside the field', () => {
     show(<Single start="long" options={[{ id: 'long', name: 'Bebidas alcoólicas importadas da região do Douro' }]} />);
     expect(at('trigger').firstElementChild).toHaveStyle({ textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '190px' });

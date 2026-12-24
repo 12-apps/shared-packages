@@ -79,9 +79,9 @@ export const strengthGlyph = (strength: number): 'Warning' | 'Security' | 'Check
 
 export type StepState = 'completed' | 'active' | 'idle';
 
-/** What each of the five steps shows: every step before the last one reached is completed. */
+/** What each of the five steps shows: every step before the last one reached is completed, and at 100 that one too. */
 export const stepStates = (strength: number): StepState[] => {
-  const active = Math.ceil((strength / 100) * STEPS.count) - 1;
+  const active = strength >= 100 ? STEPS.count : Math.ceil((strength / 100) * STEPS.count) - 1;
   return Array.from({ length: STEPS.count }, (_, index) => {
     if (index < active) return 'completed';
     return index === active ? 'active' : 'idle';
