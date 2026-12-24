@@ -65,19 +65,11 @@ export function DataViewsTableBase<T extends Record<string, unknown>>(
   // it); the equality bail-out in `setDirty` is what stops the update loop.
   const { dirty, noteState, markSaved } = useDirtyTracking(ctl);
   // Deleting a saved view is confirmed, not immediate — see `DeleteViewDialog`.
-  const [pendingDelete, setPendingDelete] = useState<SavedViewSummary | null>(
-    null,
-  );
-  // The view the panel's "Redefinir" restores: the applied one, or the built-in
-  // "Visão principal" when none is.
-  const activeView = views.find((view) => view.name === ctl.activeViewName);
-  const displayView = buildDisplayView({
+  const { displayView, pendingDelete, setPendingDelete } = useDisplayView(
     ctl,
     views,
-    activeView,
     dirty,
-    onRequestDelete: setPendingDelete,
-  });
+  );
   // Server-mode lists re-apply URL-derived controls on back/forward (not just
   // the mount seed), but never the grid's own query echoing back through the URL.
   const echo = useUrlEchoGuard(server);
@@ -117,6 +109,34 @@ export function DataViewsTableBase<T extends Record<string, unknown>>(
       />
     </>
   );
+}
+
+/**
+ * The Exibir panel's saved-views header, with the view a delete waits to be
+ * confirmed for. The view the panel's "Redefinir" restores is the applied one,
+ * or the built-in "Visão principal" when none is.
+ */
+function useDisplayView(
+  ctl: SavedViewsController,
+  views: SavedViewSummary[],
+  dirty: boolean,
+): {
+  displayView: ReturnType<typeof buildDisplayView>;
+  pendingDelete: SavedViewSummary | null;
+  setPendingDelete: (view: SavedViewSummary | null) => void;
+} {
+  const [pendingDelete, setPendingDelete] = useState<SavedViewSummary | null>(
+    null,
+  );
+  const activeView = views.find((view) => view.name === ctl.activeViewName);
+  const displayView = buildDisplayView({
+    ctl,
+    views,
+    activeView,
+    dirty,
+    onRequestDelete: setPendingDelete,
+  });
+  return { displayView, pendingDelete, setPendingDelete };
 }
 
 /** The save + manage saved-view dialogs, split out to keep the base thin. */
