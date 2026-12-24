@@ -3,9 +3,9 @@
 /** In px. Widths are rounded, and an exact fit would be cut short. */
 export const ROUNDING = 1;
 
-/** A space the page adds: px, and a share of the type's size where the page gives a percentage. */
+/** A space the page adds: a fixed one in px, and a share of the type's size where the page gives a percentage. */
 interface Spacing {
-  px: number;
+  fixed: number;
   share: number;
 }
 
@@ -29,7 +29,7 @@ export interface Face {
 function spacingOf(computed: string): Spacing {
   const terms = [...computed.matchAll(/([+-]?)\s*(\d*\.?\d+(?:e[+-]?\d+)?)(px|%)/gi)];
   const sumOf = (unit: string): number => terms.filter((term) => term[3] === unit).reduce((sum, [, sign, size]) => sum + Number(`${sign}${size}`), 0);
-  return { px: sumOf('px'), share: sumOf('%') / 100 };
+  return { fixed: sumOf('px'), share: sumOf('%') / 100 };
 }
 
 export function faceOf(element: Element): Face {
@@ -77,7 +77,7 @@ export function widthOf(words: string, { style, weight, family, type, em, after,
   // Not measured at one size and multiplied: a browser may round each letter at each size, an emoji among them.
   pen.font = `${style} ${weight} ${type.replace(/^[\d.]+/, (size) => String(Number(size) * em))} ${family}`;
   // A percentage is of the size each line is drawn at, so it shrinks with it. The px do not.
-  const inPx = ({ px, share }: Spacing): number => px + share * parseFloat(type) * em;
+  const inPx = ({ fixed, share }: Spacing): number => fixed + share * parseFloat(type) * em;
   return pen.measureText(drawn).width + lettersOf(drawn).length * inPx(after) + spaces * inPx(between);
 }
 
