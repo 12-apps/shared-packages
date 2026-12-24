@@ -265,8 +265,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   week: { flexDirection: 'row' },
-  // A host's days widen a month that hugs them, but never past the room there is, as the sizer's pieces do. They ask
-  // for no room of the line itself, so it never breaks.
+  // In a browser, a host's days widen a month that hugs them, but never past the room there is, as the sizer's pieces
+  // do. They ask for no room of the line itself, so it never breaks.
   hostWeek: { flexWrap: 'wrap' },
   weekday: { ...COLUMN, minHeight: WEEKDAY_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
 });
