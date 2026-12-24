@@ -5,7 +5,7 @@ import type { BoxSize } from './anchor-placement';
 import { Backdrop } from './backdrop.native';
 import { ModalLayer } from './modal-layer.native';
 import { isOn, type PressTrigger } from './press-trigger.native';
-import type { Side, SidePlace } from './side-placement';
+import type { Align, Side, SidePlace } from './side-placement';
 import { useSidePanel } from './use-anchored-panel.native';
 
 /** What the panel is told about where it stands. */
@@ -22,6 +22,8 @@ export interface AnchoredLayerProps {
   onDismiss: () => void;
   trigger: PressTrigger;
   side: Side;
+  /** Along that side; `center` when left out. */
+  align?: Align | undefined;
   /** Between the trigger and the panel. */
   gap: number;
   /** The least distance the panel keeps from every edge of the window. */
@@ -36,9 +38,9 @@ export interface AnchoredLayerProps {
 type PlacedProps = Omit<AnchoredLayerProps, 'open' | 'label'> & { covered: number };
 
 /** Mounted with the layer, so everything it measured goes when the layer closes. */
-function Placed({ onDismiss, trigger, side, gap, edgeGap, testID, covered, children }: PlacedProps): React.JSX.Element {
+function Placed({ onDismiss, trigger, side, align, gap, edgeGap, testID, covered, children }: PlacedProps): React.JSX.Element {
   const window = useWindowDimensions();
-  const panel = useSidePanel({ open: true, anchor: trigger.anchor, side, gap, edgeGap, covered });
+  const panel = useSidePanel({ open: true, anchor: trigger.anchor, side, align, gap, edgeGap, covered });
   // The layer lies over the trigger, so a press there is the trigger's, which closes.
   const pressAt = (event: GestureResponderEvent): void => {
     const { locationX: x, locationY: y } = event.nativeEvent;
@@ -69,7 +71,7 @@ function Placed({ onDismiss, trigger, side, gap, edgeGap, testID, covered, child
  * (`HoverCard`, `InteractiveTooltip`).
  *
  * `Popover` lines its paper up with a corner and draws it; here the panel stands
- * in the middle of a side, goes to another when it has no room, and is told
+ * on a side, in its middle or in line with an end of the trigger, goes to another when it has no room, and is told
  * which, for an arrow to follow. What it looks like is the caller's.
  */
 export function AnchoredLayer({ open, label, ...placed }: AnchoredLayerProps): React.JSX.Element {
