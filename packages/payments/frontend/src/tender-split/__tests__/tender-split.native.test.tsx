@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as native from '../index.native';
@@ -144,6 +144,16 @@ describe('TenderSplit on native', () => {
     pick('CASH', 'CREDIT');
     enter('CREDIT', '222,205');
     expect([amount('CREDIT').value, amount('CASH').value]).toEqual(['5', '439,40']);
+  });
+
+  it('puts the cursor in the amount from the hint under it, and adds no control of its own', () => {
+    mount();
+    pick('CASH');
+    act(() => amount('CASH').blur());
+    fireEvent.click(screen.getByText('dividido'));
+    expect(document.activeElement).toBe(amount('CASH'));
+    const controls = at('picked-CASH').querySelectorAll('button, input, [role="button"], [tabindex="0"]');
+    expect([...controls]).toEqual([at('picked-CASH-remove'), amount('CASH')]);
   });
 
   it('moves the focus to the amount picked, and back to the choice removed', async () => {

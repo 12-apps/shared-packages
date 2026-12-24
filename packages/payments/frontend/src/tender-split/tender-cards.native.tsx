@@ -11,6 +11,8 @@ import type { TenderOption } from './tender-split.base';
 /** The card's corner, in px, and the least it is tall: the web card's. */
 const CARD_RADIUS = 6;
 const CARD_MIN_HEIGHT = 74;
+/** The card's inset, in theme spacing. */
+const CARD_PADDING = 1.5;
 /** Under this inner width the glyph goes over the name, and the currency sign over the amount: two cards across a 320px phone. */
 const NARROW_CARD = 120;
 /** What the remove control is short of a fingertip on each side, in dp. */
@@ -47,7 +49,7 @@ export function TenderChoice<T extends string>({
       align="stretch"
       justify="start"
       gap={0.75}
-      p={1.5}
+      p={CARD_PADDING}
       grow={1}
       minHeight={CARD_MIN_HEIGHT}
       minWidth={0}
@@ -88,13 +90,14 @@ export function PickedTender<T extends string>({
   onType: (typed: string) => void;
   onRemove: () => void;
 }) {
+  const field = useRef<ComponentRef<typeof Input>>(null);
   return (
     <Box
       testID={testId}
       position="relative"
       direction="column"
       gap={1}
-      p={1.5}
+      p={CARD_PADDING}
       grow={1}
       minWidth={0}
       radius={CARD_RADIUS}
@@ -117,28 +120,57 @@ export function PickedTender<T extends string>({
       >
         <Icon name="Close" size="sm" color="neutral" />
       </BoxButton>
-      <AmountRow sign={currencySign}>
-        <Input
-          value={value}
-          onChangeText={onType}
-          autoFocus={autoFocus}
-          selectTextOnFocus
-          inputMode="decimal"
-          variant="underline"
-          align="end"
-          weight="medium"
-          tabularNums
-          fullWidth
-          aria-label={copy.amountLabel(tender.label)}
-          testID={`${testId}-amount`}
-        />
-      </AmountRow>
-      {shared ? (
-        <Text variant="caption" fade={false} color="secondary">
-          {copy.sharedHint}
-        </Text>
-      ) : null}
+      <AmountTarget onTap={() => field.current?.focus()}>
+        <AmountRow sign={currencySign}>
+          <Input
+            ref={field}
+            value={value}
+            onChangeText={onType}
+            autoFocus={autoFocus}
+            selectTextOnFocus
+            inputMode="decimal"
+            variant="underline"
+            align="end"
+            weight="medium"
+            tabularNums
+            fullWidth
+            aria-label={copy.amountLabel(tender.label)}
+            testID={`${testId}-amount`}
+          />
+        </AmountRow>
+        {shared ? (
+          <Text variant="caption" fade={false} color="secondary">
+            {copy.sharedHint}
+          </Text>
+        ) : null}
+      </AmountTarget>
     </Box>
+  );
+}
+
+/**
+ * The fingertip's worth around a 28px field: from the amount's top, which
+ * clears the remove control's reach, down to the card's bottom edge. It takes
+ * over the card's own bottom padding, so the card is no taller. To assistive
+ * technology and the Tab key it is not there: the field is the control.
+ */
+function AmountTarget({ onTap, children }: { onTap: () => void; children: ReactNode }) {
+  return (
+    <BoxButton
+      type="button"
+      role="presentation"
+      accessible={false}
+      focusable
+      onClick={onTap}
+      direction="column"
+      align="stretch"
+      gap={1}
+      pb={CARD_PADDING}
+      mb={-CARD_PADDING}
+      minWidth={0}
+    >
+      {children}
+    </BoxButton>
   );
 }
 

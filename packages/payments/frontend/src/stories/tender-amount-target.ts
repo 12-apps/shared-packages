@@ -1,0 +1,70 @@
+import { expect, userEvent, within } from 'storybook/test';
+
+/** The design system's touch target, in px. */
+const TOUCH_TARGET = 40;
+
+interface AmountTargetScene {
+  /** The panel's width, in px, for the failure message. */
+  width: number;
+  /** How far the remove control answers past its own edge, in px. */
+  removeReach: number;
+}
+
+/** What a finger at that point of the screen lands on. */
+const under = (x: number, y: number): Element => document.elementFromPoint(x, y) ?? document.body;
+
+/** Taps one point of the card, with the focus elsewhere first; true when the cursor lands in the field. */
+async function focuses(field: HTMLElement, x: number, y: number): Promise<boolean> {
+  field.blur();
+  await userEvent.click(under(x, y));
+  return document.activeElement === field;
+}
+
+/** Every row of the card, tapped in the amount's middle: the first and the last that put the cursor in it. */
+async function tapRows(card: HTMLElement, field: HTMLElement): Promise<{ first: number; last: number; height: number }> {
+  const box = card.getBoundingClientRect();
+  const amount = field.getBoundingClientRect();
+  const x = amount.left + amount.width / 2;
+  const rows: number[] = [];
+  for (let y = Math.ceil(box.top) + 0.5; y < box.bottom; y += 1) {
+    if (await focuses(field, x, y)) rows.push(y);
+  }
+  return { first: rows[0] ?? 0, last: rows.at(-1) ?? 0, height: rows.length };
+}
+
+/**
+ * The amount of a picked tender takes a fingertip (FUT-8886): one card with a
+ * typed amount, the shortest there is, and one sharing the rest, hint and all.
+ * Both are tapped for real, row by row, and the remove control still removes.
+ */
+export async function playAmountTarget(canvasElement: HTMLElement, { width, removeReach }: AmountTargetScene): Promise<void> {
+  const canvas = within(canvasElement);
+  const at = (part: string): Promise<HTMLElement> => canvas.findByTestId(`tender-split-${part}`);
+  await userEvent.click(await at('option-CASH'));
+  await userEvent.click(await at('option-CREDIT'));
+  const typed = await at('picked-CASH-amount');
+  await userEvent.clear(typed);
+  await userEvent.type(typed, '200');
+
+  for (const tender of ['CASH', 'CREDIT']) {
+    const card = await at(`picked-${tender}`);
+    const field = await at(`picked-${tender}-amount`);
+    const remove = (await at(`picked-${tender}-remove`)).getBoundingClientRect();
+    const rows = await tapRows(card, field);
+    const what = `${tender} on a ${width}px panel: the amount takes a tap on ${rows.height}px`;
+    await expect(rows.height, `${what}, short of ${TOUCH_TARGET}`).toBeGreaterThanOrEqual(TOUCH_TARGET);
+    await expect(rows.last - rows.first + 1, `${what}, with a gap inside`).toBe(rows.height);
+    await expect(rows.first, `${what}, from inside the remove control's reach`).toBeGreaterThanOrEqual(remove.bottom + removeReach);
+
+    const amount = field.getBoundingClientRect();
+    for (const x of [amount.left + 1, amount.right - 1]) {
+      await expect(await focuses(field, x, rows.first), `${what}: its top edge at ${x}px`).toBe(true);
+      await expect(await focuses(field, x, rows.last), `${what}: its bottom edge at ${x}px`).toBe(true);
+    }
+  }
+
+  const remove = (await at('picked-CASH-remove')).getBoundingClientRect();
+  await userEvent.click(under(remove.left + remove.width / 2, remove.bottom - 1));
+  await at('option-CASH');
+  await expect(canvas.queryByTestId('tender-split-picked-CASH')).toBeNull();
+}

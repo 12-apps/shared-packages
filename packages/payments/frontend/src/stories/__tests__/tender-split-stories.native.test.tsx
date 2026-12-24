@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { EnUs, LongNames, PinnedNarrow, PinnedWide, PricedPtBr, PtBr } from '../TenderSplit.native.stories';
+import { AmountTarget320, AmountTarget390, EnUs, LongNames, PinnedNarrow, PinnedWide, PricedPtBr, PtBr } from '../TenderSplit.native.stories';
 
 /** The native stories' own check: `stories-render.test.tsx` mounts the web ones. */
 const SCENES = [
@@ -12,6 +12,8 @@ const SCENES = [
   ['LongNames', LongNames, 'Falta R$ 123.456,78'],
   ['PinnedNarrow', PinnedNarrow, 'Falta R$ 444,40'],
   ['PinnedWide', PinnedWide, 'Falta R$ 444,40'],
+  ['AmountTarget320', AmountTarget320, 'Falta R$ 444,40'],
+  ['AmountTarget390', AmountTarget390, 'Falta R$ 444,40'],
 ] as const;
 
 describe('the native tender split stories', () => {
