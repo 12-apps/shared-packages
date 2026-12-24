@@ -6,26 +6,39 @@
  * `.value` changed no field (the admin branding colour row did exactly that).
  * `ref`, `inputRef` and `inputProps.ref` now all hold the same element.
  */
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Input } from '../Input';
+import type { InputProps } from '../Input.types';
 import { Input as OutlinedInput } from '../outlined';
+
+/**
+ * `multiline` is not one of `InputProps`: it is MUI's TextField prop, and it
+ * reaches the text field through the props `Input` spreads on. This type says
+ * so, so a caller that passes it is checked rather than cast.
+ */
+type MultilineField = React.ForwardRefExoticComponent<
+  Omit<InputProps, 'variant'> & { multiline: true } & React.RefAttributes<HTMLInputElement>
+>;
 
 describe.each([
   ['Input', Input],
   ['outlined Input', OutlinedInput],
 ])('%s: the forwarded ref reaches the input element', (_name, Field) => {
-  it('hands the input element to an object ref, and its focus() puts the caret in', () => {
+  it('hands the input element to an object ref, and its focus() puts the caret in', async () => {
     const field = React.createRef<HTMLInputElement>();
     render(<Field data-testid="hex" ref={field} />);
     const input = screen.getByTestId('hex');
 
     expect(field.current).toBe(input);
     expect(field.current).toBeInstanceOf(HTMLInputElement);
-    field.current?.focus();
-    expect(input).toHaveFocus();
+    // The element's own focus(), called through the ref the caller holds.
+    await act(async () => {
+      HTMLElement.prototype.focus.call(field.current);
+    });
+    await waitFor(() => expect(input).toHaveFocus());
   });
 
   it('hands it to a callback ref, and clears it on unmount', () => {
@@ -61,7 +74,8 @@ describe.each([
 
   it('hands a multiline field its textarea, the element the user types in', () => {
     const field = React.createRef<HTMLInputElement>();
-    render(<Field data-testid="message" ref={field} multiline />);
+    const Multiline: MultilineField = Field;
+    render(<Multiline data-testid="message" ref={field} multiline />);
     const textarea = screen.getByTestId('message');
 
     expect(textarea.tagName).toBe('TEXTAREA');

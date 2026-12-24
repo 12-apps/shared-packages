@@ -8,7 +8,7 @@
  *   tone's `.dark` shade, and `glass` thickens from 1px to 2px while its inset
  *   gives the pixel back, so the box keeps its size.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { Input } from './Input.native';
@@ -32,12 +32,12 @@ function edgeAndInset(testId: string): { vertical: number; horizontal: number } 
 describe('a focused native Input draws no browser outline', () => {
   it.each(['outlined', 'filled', 'underline', 'glass', 'gradient'] as const)(
     'names a solid zero-width outline on the %s value, resting and focused',
-    (variant) => {
+    async (variant) => {
       render(<Input dataTestId="v" variant={variant} />);
       const value = screen.getByTestId('v');
       expect(value).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '0px' });
-      fireEvent.focus(value);
-      expect(value).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '0px' });
+      fireEvent.focusIn(value);
+      await waitFor(() => expect(value).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '0px' }));
     },
   );
 });
@@ -48,26 +48,26 @@ describe('glass and gradient mark focus in a tone', () => {
     ['glass', 'warning', theme.palette.warning],
     ['gradient', 'error', theme.palette.danger],
     ['gradient', 'warning', theme.palette.warning],
-  ] as const)('%s in %s: .main at rest, .dark focused', (variant, tone, shades) => {
+  ] as const)('%s in %s: .main at rest, .dark focused', async (variant, tone, shades) => {
     const toneProps = tone === 'error' ? { error: true } : { tone: 'warning' as const };
     render(<Input dataTestId="t" variant={variant} {...toneProps} />);
     expect(fieldOf('t')).toHaveStyle({ borderTopColor: shades.main });
 
-    fireEvent.focus(screen.getByTestId('t'));
-    expect(fieldOf('t')).toHaveStyle({ borderTopColor: shades.dark });
+    fireEvent.focusIn(screen.getByTestId('t'));
+    await waitFor(() => expect(fieldOf('t')).toHaveStyle({ borderTopColor: shades.dark }));
 
-    fireEvent.blur(screen.getByTestId('t'));
-    expect(fieldOf('t')).toHaveStyle({ borderTopColor: shades.main });
+    fireEvent.focusOut(screen.getByTestId('t'));
+    await waitFor(() => expect(fieldOf('t')).toHaveStyle({ borderTopColor: shades.main }));
   });
 
-  it('keeps outlined in a tone on the .main shade, thickened, when focused', () => {
+  it('keeps outlined in a tone on the .main shade, thickened, when focused', async () => {
     render(<Input dataTestId="o" variant="outlined" error />);
-    fireEvent.focus(screen.getByTestId('o'));
+    fireEvent.focusIn(screen.getByTestId('o'));
+    await waitFor(() => expect(fieldOf('o').style.borderTopWidth).toBe(`${INPUT_BORDER.focused}px`));
     expect(fieldOf('o')).toHaveStyle({ borderTopColor: theme.palette.danger.main });
-    expect(fieldOf('o').style.borderTopWidth).toBe(`${INPUT_BORDER.focused}px`);
   });
 
-  it('thickens glass from 1px to 2px on focus, in a tone or not', () => {
+  it('thickens glass from 1px to 2px on focus, in a tone or not', async () => {
     render(
       <>
         <Input dataTestId="plain" variant="glass" />
@@ -76,21 +76,24 @@ describe('glass and gradient mark focus in a tone', () => {
     );
     for (const id of ['plain', 'err']) {
       expect(fieldOf(id).style.borderTopWidth).toBe(`${INPUT_BORDER.rest}px`);
-      fireEvent.focus(screen.getByTestId(id));
-      expect(fieldOf(id).style.borderTopWidth).toBe(`${INPUT_BORDER.focused}px`);
+      fireEvent.focusIn(screen.getByTestId(id));
+      await waitFor(() => expect(fieldOf(id).style.borderTopWidth).toBe(`${INPUT_BORDER.focused}px`));
     }
   });
 
-  it.each(['glass', 'gradient', 'outlined'] as const)('keeps the %s box the same size when focused', (variant) => {
+  it.each(['glass', 'gradient', 'outlined'] as const)('keeps the %s box the same size when focused', async (variant) => {
     render(<Input dataTestId="s" variant={variant} error />);
     const rest = edgeAndInset('s');
-    fireEvent.focus(screen.getByTestId('s'));
+    const restEdge = `${fieldOf('s').style.borderTopWidth} ${fieldOf('s').style.borderTopColor}`;
+    fireEvent.focusIn(screen.getByTestId('s'));
+    // Each of these variants draws focus on its edge (width, shade or both): wait for it.
+    await waitFor(() => expect(`${fieldOf('s').style.borderTopWidth} ${fieldOf('s').style.borderTopColor}`).not.toBe(restEdge));
     expect(edgeAndInset('s')).toEqual(rest);
   });
 
-  it('leaves gradient at its constant width', () => {
+  it('leaves gradient at its constant width', async () => {
     render(<Input dataTestId="g" variant="gradient" tone="warning" />);
-    fireEvent.focus(screen.getByTestId('g'));
-    expect(fieldOf('g').style.borderTopWidth).toBe(`${INPUT_GRADIENT.borderWidth}px`);
+    fireEvent.focusIn(screen.getByTestId('g'));
+    await waitFor(() => expect(fieldOf('g').style.borderTopWidth).toBe(`${INPUT_GRADIENT.borderWidth}px`));
   });
 });
