@@ -1,10 +1,11 @@
 import { blend, decomposeColor, getContrastRatio } from './color';
 import { resolveContrast, type UiContrastOptions } from './contrast.core';
+import { type Around, keptLine, onCardStops } from './held-line';
 import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY, type InkChoices } from './ink-over';
 
 /** The slice of a theme both renderers share: MUI's on the web, `UiTheme` on native. */
-export interface StepTonesTheme {
-  palette: {
+export interface StepTonesTheme extends Around {
+  palette: Around['palette'] & {
     mode: 'light' | 'dark';
     grey: Record<300 | 400 | 600 | 700 | 800, string>;
     text: { primary: string; secondary: string; disabled: string };
@@ -18,17 +19,18 @@ export interface StepTonesTheme {
  * The grey ramp is the same in both modes while `text.*` follows the mode, so a
  * fixed light step put near-white digits on light grey in dark mode. Light mode
  * keeps its two tones; dark mode takes the dark end of the ramp, lighter under
- * the pointer.
+ * the pointer. On the stops of a gradient Card each is kept as visible as the page's, up to `nonText` (FUT-8028).
  */
-export function stepFills({ palette }: StepTonesTheme): { idle: string; hover: string; disabled: string } {
+export function stepFills(theme: StepTonesTheme): { idle: string; hover: string; disabled: string } {
+  const { palette } = theme;
   const dark = palette.mode === 'dark';
   return {
     /** The idle circle and the idle connector. */
-    idle: dark ? palette.grey[700] : palette.grey[300],
+    idle: keptLine(theme, dark ? palette.grey[700] : palette.grey[300]),
     /** The idle circle under the pointer. */
-    hover: dark ? palette.grey[600] : palette.grey[400],
+    hover: keptLine(theme, dark ? palette.grey[600] : palette.grey[400]),
     /** The disabled circle: a step darker at night, where a theme's disabled ink is dim. */
-    disabled: dark ? palette.grey[800] : palette.grey[300],
+    disabled: keptLine(theme, dark ? palette.grey[800] : palette.grey[300]),
   };
 }
 
@@ -39,15 +41,15 @@ function paintedContrast(ink: string, fill: string): number {
 
 /**
  * A digit's ink over a step's fill. Light mode states `lightInk` as it always
- * has. Dark mode takes whichever of `lightInk` and {@link inkOver}'s answer
+ * has, unless a gradient Card moved the fill from under it. Dark mode takes whichever of `lightInk` and {@link inkOver}'s answer
  * paints better, and under the theme's `contrast.text` whichever ink paints
  * best: `inkOver`'s margin would hold a theme's off-white at 4.24:1 where white
  * reads 4.61:1. The scores here are of the composited ink, so the 87% dark ink
  * never wins as if it were solid black.
  */
 export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: string, inks?: InkChoices): string {
-  if (theme.palette.mode !== 'dark') return lightInk;
   const { text } = resolveContrast(theme.contrast);
+  if (theme.palette.mode !== 'dark' && !(onCardStops(theme) && paintedContrast(lightInk, fill) < text)) return lightInk;
   const kept = inkOver([fill], lightInk, text, inks);
   const { light, dark } = inks ?? { light: LIGHT_TEXT_PRIMARY, dark: DARK_TEXT_PRIMARY };
   try {
@@ -69,9 +71,11 @@ export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: strin
  */
 export function stepDisabledInk(theme: StepTonesTheme, inks?: InkChoices): string {
   const { mode, text } = theme.palette;
-  if (mode !== 'dark') return text.disabled;
   const fill = stepFills(theme).disabled;
   const { nonText } = resolveContrast(theme.contrast);
+  if (mode !== 'dark' && !(onCardStops(theme) && paintedContrast(text.disabled, fill) < Math.min(nonText, paintedContrast(text.disabled, theme.palette.grey[300])))) {
+    return text.disabled;
+  }
   try {
     const shows = [text.disabled, text.secondary].find((ink) => paintedContrast(ink, fill) >= nonText);
     return shows ?? stepInkOver(theme, fill, text.primary, inks);

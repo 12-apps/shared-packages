@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { SliderBaseProps } from './Slider.base';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { alpha, darken, lighten } from '../../../tokens/color';
+import { keptLine } from '../../../tokens/held-line';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { HeldStops } from '../../../tokens/pair';
 import { stopsOf } from '../../../tokens/palette-role';
@@ -111,7 +112,7 @@ export function railStyle(look: SliderLook): ViewStyle {
 function trackFill({ theme, flags, main, light }: SliderLook): string {
   if (flags.gradient) return light;
   if (flags.glass) return alpha(main, 0.8);
-  if (flags.disabled) return theme.palette.grey[400];
+  if (flags.disabled) return keptLine(theme, theme.palette.grey[400]);
   if (flags.track === 'inverted') return theme.mode === 'dark' ? darken(main, 0.5) : lighten(main, 0.62);
   return main;
 }
