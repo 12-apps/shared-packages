@@ -12,8 +12,10 @@ import {
   GLASS,
   GRADIENT,
   HOLOGRAPHIC,
+  HOLOGRAPHIC_STOPS,
   METALLIC,
   MS_PER_SECOND,
+  spreadEvenly,
   SURFACE_MOTIONS,
   type Keyframes,
 } from './AnimatedIcon.metrics';
@@ -62,8 +64,10 @@ function glyph(children: React.ReactNode, edge: number, color: string): React.Re
   return renderTextChildren(children, { color } satisfies TextStyle);
 }
 
-/** The holographic face's stops, as the web's gradient names them (its `error` is the danger here). */
-const holographicStops = ({ palette }: UiTheme): string[] => [palette.primary.main, palette.secondary.main, palette.danger.main, palette.warning.main, palette.primary.main];
+/** The holographic face's stops: the one list the web's gradient draws too. */
+const holographicStops = ({ palette }: UiTheme): string[] => HOLOGRAPHIC_STOPS.map((role) => palette[role].main);
+/** Where those stops sit, as the web lays them. */
+const HOLOGRAPHIC_OFFSETS = spreadEvenly(HOLOGRAPHIC_STOPS).map(([, offset]) => offset);
 
 /** The glyph's default ink. The holographic face sits behind the glyph here, not clipped to it as on the web. */
 const glyphInk = (flags: Flags, theme: UiTheme): string =>
@@ -99,7 +103,7 @@ function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[]
         key="holographic"
         testID="animated-icon-holographic"
         colors={holographicStops(theme)}
-        offsets={FIFTHS}
+        offsets={HOLOGRAPHIC_OFFSETS}
         angle={HOLOGRAPHIC.angle}
         span={HOLOGRAPHIC.span}
         outset={HOLOGRAPHIC.outset}

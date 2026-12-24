@@ -3,7 +3,7 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 
 import type { TenderSplitCopy } from './copy';
 import type { TenderOption } from './tender-split.base';
@@ -88,6 +88,9 @@ export function PickedTender<T extends string>({
   onType: (typed: string) => void;
   onRemove: () => void;
 }) {
+  // The panel forgets the tap right after it. iOS reads `autoFocus` only when
+  // the field reaches the window, so the card keeps what it was mounted with.
+  const [focusOnMount] = useState(autoFocus);
   return (
     <Box
       testID={testId}
@@ -121,7 +124,7 @@ export function PickedTender<T extends string>({
         <Input
           value={value}
           onChangeText={onType}
-          autoFocus={autoFocus}
+          autoFocus={focusOnMount}
           selectTextOnFocus
           inputMode="decimal"
           variant="underline"
