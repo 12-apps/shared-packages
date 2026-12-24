@@ -41,7 +41,7 @@ interface RetryColumns {
   lastSentCents?: number | null;
 }
 
-interface RetryRow extends RetryColumns {
+export interface RetryRow extends RetryColumns {
   id: string;
   version: number;
 }
@@ -64,7 +64,8 @@ export interface RefundRetryDelegate {
 const iso = (date: Date | null): string | null => (date ? date.toISOString() : null);
 const date = (value: string | null): Date | null => (value ? new Date(value) : null);
 
-function toRow(row: RetryRow): RefundSeriesRow {
+/** A row of the table as the store answers it: for a host that reads the rows inside a statement of its own (FUT-8058). */
+export function refundSeriesRowOf(row: RetryRow): RefundSeriesRow {
   return {
     id: row.id,
     merchant: { kind: row.merchantKind, id: row.merchantId } as MerchantRef,
@@ -137,15 +138,15 @@ export function createPrismaRefundRetryStore(delegate: RefundRetryDelegate): Ref
   return {
     async find(provider, providerChargeId, subject) {
       const row = await delegate.findUnique({ where: { provider_providerChargeId_subject: { provider, providerChargeId, subject } } });
-      return row ? toRow(row) : null;
+      return row ? refundSeriesRowOf(row) : null;
     },
     async findByReference(merchant, reference) {
       const rows = await delegate.findMany({ where: { merchantKind: merchant.kind, merchantId: merchant.id, reference } });
-      return rows.map(toRow);
+      return rows.map(refundSeriesRowOf);
     },
     async insert(row) {
       try {
-        return toRow(await delegate.create({ data: columnsOf(row) }));
+        return refundSeriesRowOf(await delegate.create({ data: columnsOf(row) }));
       } catch (error) {
         if (isUniqueViolation(error)) return null;
         throw error;
@@ -164,7 +165,7 @@ export function createPrismaRefundRetryStore(delegate: RefundRetryDelegate): Ref
         orderBy: { nextAt: 'asc' },
         take: limit,
       });
-      return rows.map(toRow);
+      return rows.map(refundSeriesRowOf);
     },
   };
 }
