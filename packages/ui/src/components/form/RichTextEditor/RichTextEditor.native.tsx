@@ -128,6 +128,11 @@ export function RichTextEditor(props: RichTextEditorProps): React.JSX.Element {
   const formats = React.useMemo<Required<ToolbarFormatsConfig>>(() => ({ ...DEFAULT_TOOLBAR_FORMATS, ...props.toolbar }), [props.toolbar]);
   // Written once: a new source would load the page again and lose the caret.
   const [source] = React.useState(() => ({ html: richTextEditorPage(), baseUrl: OWN_DOCUMENT }));
+  // A device under memory pressure may end the page's process (Android's
+  // renderer, iOS's content process), leaving a dead view: a new one is
+  // mounted, and its `ready` sends the latest props again.
+  const [generation, setGeneration] = React.useState(0);
+  const remount = React.useCallback(() => setGeneration((count) => count + 1), []);
   const disabled = Boolean(props.disabled);
   const { state } = host;
 
@@ -145,6 +150,7 @@ export function RichTextEditor(props: RichTextEditorProps): React.JSX.Element {
       />
       <View ref={frame} style={{ height: Math.max(minHeightPx, state.height ?? 0) }}>
         <WebView
+          key={generation}
           ref={host.view}
           testID="editor-content"
           source={source}
@@ -152,6 +158,8 @@ export function RichTextEditor(props: RichTextEditorProps): React.JSX.Element {
           onShouldStartLoadWithRequest={ownDocumentOnly}
           onOpenWindow={openNoWindow}
           onMessage={host.onMessage}
+          onRenderProcessGone={remount}
+          onContentProcessDidTerminate={remount}
           accessibilityLabel={init.label}
           aria-describedby={props['aria-describedby']}
           // The screen scrolls; the page grows to its content instead.

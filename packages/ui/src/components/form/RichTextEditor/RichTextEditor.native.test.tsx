@@ -9,16 +9,21 @@ interface ViewProps {
   source: { html: string; baseUrl: string };
   onMessage: (event: { nativeEvent: { data: string } }) => void;
   onShouldStartLoadWithRequest: (request: { url: string; navigationType: string }) => boolean;
+  onRenderProcessGone: () => void;
+  onContentProcessDidTerminate: () => void;
   accessibilityLabel?: string;
 }
 
-const device = vi.hoisted(() => ({ view: null as ViewProps | null, injected: [] as string[] }));
+const device = vi.hoisted(() => ({ view: null as ViewProps | null, injected: [] as string[], mounts: 0 }));
 
 vi.mock('react-native-webview', async () => {
   const react = await import('react');
   return {
     WebView: react.forwardRef((props: ViewProps, ref) => {
       react.useImperativeHandle(ref, () => ({ injectJavaScript: (script: string) => device.injected.push(script) }));
+      react.useEffect(() => {
+        device.mounts += 1;
+      }, []);
       device.view = props;
       return react.createElement('div', { 'data-testid': 'web-view' });
     }),
@@ -58,6 +63,7 @@ const pressed = (key: string) => screen.getByTestId(`toolbar-${key}`).getAttribu
 beforeEach(() => {
   device.view = null;
   device.injected = [];
+  device.mounts = 0;
   reveal.fields = [];
 });
 afterEach(() => vi.restoreAllMocks());
@@ -234,6 +240,19 @@ describe('RichTextEditor (native): counter, limit, size and focus', () => {
     ready();
     expect(sentOf('init').map((message) => message.init.value)).toEqual(['<p>Hi</p>', '<p>Later</p>']);
   });
+
+  it.each(['onRenderProcessGone', 'onContentProcessDidTerminate'] as const)(
+    'mounts a new web view when the device ends its page process (%s), and inits it from the latest props',
+    (handler) => {
+      const { rerender } = setup();
+      ready();
+      rerender({ value: '<p>Typed</p>' });
+      act(() => device.view?.[handler]());
+      expect(device.mounts).toBe(2);
+      ready();
+      expect(sentOf('init').map((message) => message.init.value)).toEqual(['<p>Hi</p>', '<p>Typed</p>']);
+    },
+  );
 
   it('brings the caret into view as it moves while focused, a line above its bottom', () => {
     setup();
