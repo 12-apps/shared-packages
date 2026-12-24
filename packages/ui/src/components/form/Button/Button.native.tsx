@@ -307,9 +307,6 @@ const pressBoth = (onClick: Press | undefined, onPress: Press | null | undefined
   onPress?.(event);
 };
 
-/** How a button that waits draws itself: in a browser it is pressed and hovered like any other. */
-const AT_REST = { pressed: false, hovered: false };
-
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const resolved = resolveButtonProps(rawProps);
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
@@ -375,14 +372,12 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   return (
     <OptionPressable
       copy={progress ? <ProgressLabel progress={progress} label={look.label} /> : contentIn(look.label)}
-      ref={waits.ref}
       role="button"
       aria-disabled={look.inactive}
       aria-busy={loading || activity === 'progress'}
       aria-label={progress ? progress.label : loadingName(loading, children)}
-      disabled={waits.disabled}
       onPress={handlePress}
-      style={(state) => [waits.under, look.container(waits.under ? { ...state, ...AT_REST } : state)]}
+      style={waits.styleOf(look.container)}
       testID={testId}
       {...pressable}
       {...waits.over}

@@ -28,7 +28,7 @@ const lowest = (theme: UiTheme, ink: string, ...alphas: number[]): number =>
 
 const trayInk = (theme: UiTheme): string => String(trayLabelStyle(theme).color);
 
-const AT_REST = { selected: true, open: false, disabled: false, fullWidth: false, size: undefined, pressed: false, focused: false };
+const AT_REST = { selected: true, open: false, disabled: false, fullWidth: false, size: undefined, pressed: false, focused: false, error: false };
 
 describe('the ink on the native accent washes', () => {
   it.each([

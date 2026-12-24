@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, type PressableProps, type View, type ViewStyle } from 'react-native';
+import { Platform, type PressableProps, type PressableStateCallbackType, type StyleProp, type View, type ViewStyle } from 'react-native';
 
 import type { ButtonActivity } from './Button.native.activity';
 import { useKeptNode } from '../../../platform/control-press';
@@ -24,13 +24,16 @@ const NO_PRESS: Over = { onPress: () => undefined, onHoverIn: undefined, onHover
 /** An enabled `Pressable` has the hand. React Native's types know no `default`. */
 const ARROW = { cursor: 'default' } as unknown as ViewStyle;
 
+/** How a button that waits draws itself: in a browser it is pressed and hovered like any other. */
+const AT_REST = { pressed: false, hovered: false };
+
+type StyleOf = (state: PressableStateCallbackType) => StyleProp<ViewStyle>;
+
 interface Waits {
-  ref: React.RefCallback<View>;
-  disabled: boolean;
-  /** Under the button's own style. */
-  under: ViewStyle | undefined;
+  /** The button's own style, with the arrow under it and at rest while it waits. */
+  styleOf: (own: StyleOf) => StyleOf;
   /** Over the caller's props. */
-  over: Over;
+  over: Over & { ref: React.RefCallback<View>; disabled: boolean };
 }
 
 /**
@@ -87,5 +90,8 @@ export function useWaits(activity: ButtonActivity, also: React.Ref<View>, presse
     if (waits) element?.setAttribute('aria-disabled', 'true');
     else if (!off) element?.removeAttribute('aria-disabled');
   });
-  return { ref, disabled: off && !waits, under: waits ? ARROW : undefined, over: waits ? { ...heard, ...NO_PRESS } : heard };
+  return {
+    styleOf: (own) => (waits ? (state) => [ARROW, own({ ...state, ...AT_REST })] : own),
+    over: { ...heard, ...(waits ? NO_PRESS : null), ref, disabled: off && !waits },
+  };
 }
