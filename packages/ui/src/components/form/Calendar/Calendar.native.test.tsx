@@ -298,6 +298,15 @@ describe('Calendar (native): captionLayout="selectors"', () => {
   const monthButton = (): HTMLElement => screen.getByTestId('calendar-month-select');
   const yearButton = (): HTMLElement => screen.getByTestId('calendar-year-select');
 
+  it('keeps every hidden month name inside the button it sizes, so the focus ring is one shape', () => {
+    renderBirth();
+    const names = Array.from(monthButton().querySelectorAll<HTMLElement>('[aria-hidden="true"]')).filter((piece) => piece.textContent);
+    expect(names).toHaveLength(12);
+    expect(names.map((name) => [name.textContent, getComputedStyle(name).height, getComputedStyle(name).overflowY])).toEqual(
+      names.map((name) => [name.textContent, '0px', 'hidden']),
+    );
+  });
+
   it('picks 14/03/1990 by year, month and day', () => {
     const picked = renderBirth();
     fireEvent.click(yearButton());
