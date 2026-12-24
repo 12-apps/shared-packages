@@ -907,28 +907,23 @@ const inWindow = (width: number, height: number): Pick<Story, 'parameters' | 'gl
   };
 };
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+const STILL_READS = 20;
 
 /**
- * Waits until none of `elements` has moved for 20 frames: the transition, the
+ * Waits until none of `elements` has moved for 20 reads: the transition, the
  * words measured, the scroll. Only the ones named: the web's ripple never rests.
  */
 const settled = async (...elements: HTMLElement[]) => {
-  const places = () =>
-    elements
-      .map((element) => {
-        const { top, height } = element.getBoundingClientRect();
-        return `${top},${height}`;
-      })
-      .join(';');
-  let still = 0;
-  let was = places();
-  while (still < 20) {
-    await nextFrame();
-    const now = places();
-    still = now === was ? still + 1 : 0;
-    was = now;
-  }
+  const reads: string[] = [];
+  await waitFor(
+    () => {
+      const places = elements.map((element) => element.getBoundingClientRect());
+      reads.push(places.map(({ top, height }) => `${top},${height}`).join(';'));
+      const last = reads.slice(-STILL_READS);
+      expect({ reads: last.length, places: new Set(last).size }).toEqual({ reads: STILL_READS, places: 1 });
+    },
+    { interval: 20, timeout: 5000 },
+  );
 };
 
 /** Opens the dialog by a press and reads, once, whether the button with the focus is wholly inside it. */
@@ -946,10 +941,10 @@ const opensInView =
     const paper = dialog.getBoundingClientRect();
     const box = focused.getBoundingClientRect();
     await expect(paper.top).toBeGreaterThanOrEqual(0);
-    await expect(paper.bottom).toBeLessThanOrEqual(window.innerHeight);
+    await expect(paper.bottom).toBeLessThanOrEqual(parameters.realWindow.height);
     await expect(box.top).toBeGreaterThanOrEqual(paper.top);
     await expect(box.bottom).toBeLessThanOrEqual(paper.bottom);
-    await expect(focused).toHaveFocus();
+    await waitFor(() => expect(focused).toHaveFocus());
   };
 
 export const OpensInView320x300Short: Story = {
