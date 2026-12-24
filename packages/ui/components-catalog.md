@@ -615,6 +615,7 @@ Components for user input and form interactions.
 **Features**: Strength meter, validation rules, show/hide toggle
 **Location**: `src/components/form/PasswordStrength`
 **Docs**: `src/components/form/PasswordStrength/PasswordStrength.md`
+**Native**: yes — `@12-apps/ui/form/PasswordStrength` resolves to `PasswordStrength.native.tsx` under Metro: the same meter in its three shapes, with each requirement read as met or not; gaps in `NATIVE-NOTES.md`.
 
 ### PhoneInput
 **Purpose**: International phone number input

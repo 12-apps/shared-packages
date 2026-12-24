@@ -741,6 +741,10 @@
       "default": "./dist/form/NumberField.js"
     },
     "./form/PasswordStrength": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/PasswordStrength/index.native.d.ts",
+        "default": "./dist/native/form/PasswordStrength.js"
+      },
       "types": "./dist/types/components/form/PasswordStrength/index.d.ts",
       "default": "./dist/form/PasswordStrength.js"
     },

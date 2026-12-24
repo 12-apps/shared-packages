@@ -246,6 +246,7 @@ const WEB: Record<string, Row[]> = {
   Pagination: line,
   Panel: line,
   Paragraph: [...line, [{ as: 'span' }, 'shares']],
+  PasswordStrength: line,
   PickerSheet: nothingInPlace,
   PhoneInput: line,
   Popover: [...nothingInPlace, [{ open: true, nonModal: true }, 'shares']],
