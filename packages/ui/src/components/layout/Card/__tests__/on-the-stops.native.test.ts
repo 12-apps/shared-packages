@@ -59,6 +59,14 @@ describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options)
     }
   });
 
+  it('the disabled ink it hands down, a text\'s and an action\'s, shows as well as the typed one did', () => {
+    const { text: inks, action } = themeOnGrounds(page, grounds, typed).palette;
+    const pairs = [[inks.disabled, page.palette.text.disabled], [action.disabled, page.palette.action.disabled]] as const;
+    for (const [now, then] of pairs) for (const [i, ground] of grounds.entries()) {
+      expect(exactSeen(laid(now, ground), ground), `${now} for ${then} on ${ground}`).toBeGreaterThanOrEqual(exactSeen(laid(then, typed[i] ?? ''), typed[i] ?? '') - 0.02);
+    }
+  });
+
   it('a pressed neutral chip shows on each stop as well as the typed wash did', () => {
     const typedWash = alpha(page.palette.action.selected, 0.12);
     const wash = String(chipPaint(theme, 'filled', 'neutral', false).pressed.backgroundColor);

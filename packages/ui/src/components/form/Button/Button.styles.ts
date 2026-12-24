@@ -10,7 +10,7 @@ import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
 import { glowBrightness } from './Button.hover';
-import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
+import { buttonInk, buttonLabelFills, variantStyles, variantTheme } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
 
 export { buttonInk } from './Button.variants';
@@ -214,7 +214,7 @@ const GLOW_HOVER_BRIGHTNESS = 1.1;
 const glowFactor = (theme: Theme, look: number, variant: string | undefined, palette: ColorPalette, color: string): number => {
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return look;
-  const grounds = pageGrounds(theme);
+  const grounds = pageGrounds(variantTheme(theme, variant));
   return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds, themeContrast(theme).text);
 };
 

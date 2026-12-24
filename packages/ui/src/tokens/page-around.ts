@@ -46,3 +46,12 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
 
 /** The theme a part is drawn with: the page's when it paints a paper of its own, else the one around it. */
 export const themeUnder = <P extends Surfaced>(around: P & { pageTheme?: P }, paper = true): P => (paper && pageAround(around)) || around;
+
+/**
+ * The theme a part with no fill of its own (a quiet Button, a soft Chip) calculates on: where a surface
+ * painted what lies behind it, those are the grounds it is held on, as a gradient Card's already are.
+ */
+export const onSurface = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
+  const painted = theme.heldOn ? undefined : surfaceAround(theme);
+  return painted ? { ...theme, heldOn: painted.grounds, typedOn: painted.typedOn } : theme;
+};

@@ -13,7 +13,7 @@ import { fieldBorder } from '../../../tokens/field-height';
 import { inkOn, pageGrounds, type Wash, washAway } from '../../../tokens/hold-contrast';
 import { type DeclaredRole, declaredPair, tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
-import { pageAround } from '../../../tokens/page-around';
+import { onSurface, pageAround } from '../../../tokens/page-around';
 import { heldStops, type HeldStops } from '../../../tokens/pair';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
@@ -255,13 +255,21 @@ const VARIANT_STYLES: Record<
   }),
 };
 
+/** The grounds a variant is calculated on: the page for a filled one, and for a quiet one what a surface painted behind it. */
+export const variantTheme = (theme: Theme, variant: string | undefined): Theme =>
+  variant === 'solid' || variant === 'gradient' ? theme : onSurface(theme);
+
+/** The styles of `variant`, on {@link variantTheme}. */
+const stylesOf = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string): CSSObject | undefined =>
+  VARIANT_STYLES[variant ?? '']?.(variantTheme(theme, variant), palette, color);
+
 /** The colour a variant paints its label in, or `undefined` for a variant with none of its own. */
 export const buttonInk = (
   theme: Theme,
   variant: string | undefined,
   palette: ColorPalette,
   color: string,
-): string | undefined => VARIANT_STYLES[variant ?? '']?.(theme, palette, color).color as string | undefined;
+): string | undefined => stylesOf(theme, variant, palette, color)?.color as string | undefined;
 
 /**
  * The fills a variant paints its label on at rest: a gradient's two held stops,
@@ -275,7 +283,7 @@ export const buttonLabelFills = (
   color: string,
 ): string[] => {
   if (variant === 'gradient') return gradientPair(theme, color, palette).fills;
-  const fill = VARIANT_STYLES[variant ?? '']?.(theme, palette, color).backgroundColor;
+  const fill = stylesOf(theme, variant, palette, color)?.backgroundColor;
   return typeof fill === 'string' && fill !== 'transparent' ? [fill] : [];
 };
 
@@ -293,4 +301,4 @@ export const variantStyles = (
   variant: string | undefined,
   palette: ColorPalette,
   color: string,
-): CSSObject => VARIANT_STYLES[variant ?? '']?.(theme, palette, color) ?? {};
+): CSSObject => stylesOf(theme, variant, palette, color) ?? {};
