@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { usePaperClick } from './Command.click.native';
 import {
   childrenStyle,
   CommandInkContext,
@@ -32,33 +33,6 @@ export {
   CommandLoading,
   CommandSeparator,
 } from './Command.parts.native';
-
-/** How far a finger may slide, in dp, for its touch to count as a click. */
-const CLICK_SLOP = 10;
-
-/**
- * `onClick` for the whole paper, the press of a row or the field included, as a
- * browser's click bubbles. A device has no click, so a touch that ends where it
- * began is one; a scroll is not.
- */
-function usePaperClick(onClick: (() => void) | undefined): object {
-  const start = React.useRef<{ x: number; y: number } | null>(null);
-  if (!onClick) return {};
-  if (Platform.OS === 'web') return { onClick: () => onClick() };
-  return {
-    onTouchStart: ({ nativeEvent }: GestureResponderEvent) => {
-      start.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
-    },
-    onTouchEnd: ({ nativeEvent }: GestureResponderEvent) => {
-      const from = start.current;
-      start.current = null;
-      if (from && Math.hypot(nativeEvent.pageX - from.x, nativeEvent.pageY - from.y) <= CLICK_SLOP) onClick();
-    },
-    onTouchCancel: () => {
-      start.current = null;
-    },
-  };
-}
 
 /** The scrolling area's height in dp, of a caller's dp or share of the window. */
 function useMaxHeight(maxHeight: CommandProps['maxHeight'] = COMMAND_MAX_HEIGHT): number {

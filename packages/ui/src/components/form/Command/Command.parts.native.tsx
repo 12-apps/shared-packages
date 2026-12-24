@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { commandRowMark } from './Command.click.native';
 import {
   CommandInkContext,
   descriptionStyle,
@@ -158,9 +159,13 @@ function CommandRow(props: CommandItemProps): React.JSX.Element {
       disabled={disabled}
       onPress={props.onSelect}
       testID={resolveTestId(props)}
+      {...commandRowMark}
       {...webKeepsFocus()}
       {...ring.handlers}
-      style={({ pressed }) => rowStyle(theme, inks, { selected, pressed, disabled, focused: ring.focused })}
+      style={({ pressed }) => [
+        rowStyle(theme, inks, { selected, pressed, disabled, focused: ring.focused }),
+        disabled && Platform.OS === 'web' ? styles.clickThrough : null,
+      ]}
     >
       {props.icon ? <View style={styles.icon}>{renderTextChildren(props.icon, labelStyle(theme, inks, false))}</View> : null}
       <View style={styles.words}>
@@ -223,6 +228,8 @@ export function CommandList({ items = [], emptyMessage, showCategories, loading,
 }
 
 const styles = StyleSheet.create({
+  /** A browser makes no click on a disabled button: it goes to the paper, as on the web. */
+  clickThrough: { pointerEvents: 'none' },
   icon: { minWidth: 40, alignItems: 'flex-start' },
   words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
   text: { flexGrow: 1, flexShrink: 1, maxWidth: '100%', marginVertical: 4 },
