@@ -19,6 +19,12 @@ type SurroundedTheme = RendererTheme & Surfaced & SurfaceKeys & { pageTheme?: Re
 /** The theme for what is drawn on an opaque ground of the page's own colours, whatever surface is around it. */
 const onPage = (theme: SurroundedTheme): RendererTheme => pageAround(theme) ?? theme;
 
+/** A break's stripes and the ground they lie on: both the page's, for the ground is opaque and hides whatever surface is around it. */
+export function breakInks(theme: SurroundedTheme): { ink: string; ground: string } {
+  const { action, background } = onPage(theme).palette;
+  return { ink: action.disabled, ground: background.default };
+}
+
 /** A translucent colour as it shows over an opaque `ground`. */
 function flatten(ground: string, overlay: string): string {
   const { values, type } = decomposeColor(overlay);

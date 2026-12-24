@@ -20,7 +20,14 @@ const Provider = ({ theme, children }: { theme: UiTheme; children: React.ReactNo
 const painted = (theme: UiTheme): readonly string[] =>
   cardGradient(theme, [theme.palette.primary, theme.palette.secondary], true).grounds;
 
-describeScheduleOnAGround('web', { painted, Box, Card, Chip, DayRuler, ScheduleGrid, Provider } as unknown as ScheduleParts);
+/** As written to the page, for jsdom drops a gradient it cannot read. */
+const hatch = (band: HTMLElement): string => {
+  const css = Array.from(document.querySelectorAll('style'), (style) => style.textContent ?? '').join('');
+  const rule = Array.from(band.classList, (name) => css.split(`.${name}{`)[1]?.split('}')[0] ?? '').join('');
+  return rule.split(';').filter((line) => line.startsWith('background')).join();
+};
+
+describeScheduleOnAGround('web', { painted, hatch, Box, Card, Chip, DayRuler, ScheduleGrid, Provider } as unknown as ScheduleParts);
 
 /** The header paints the page's ground across the Card, so today's name in it is the page's too. */
 describe("today's name in the header", () => {
