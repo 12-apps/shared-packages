@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { type EdgeInsets, useEdgeInsets } from './Lightbox.insets.native';
 import { makeTestId } from './Lightbox.logic';
@@ -11,6 +11,7 @@ import { LightboxControls } from './LightboxControls.native';
 import { LightboxPhoto, LightboxVideo } from './LightboxPhoto.native';
 import { LightboxThumbnails } from './LightboxThumbnails.native';
 import { type LightboxState, type ResolvedLightboxProps, useLightbox } from './useLightbox.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useSwipe } from '../../../platform/use-swipe.native';
@@ -109,7 +110,7 @@ export const Lightbox = React.forwardRef<LightboxRef, LightboxProps>((given, ref
 
   return (
     <LightboxCopyProvider copy={copy}>
-      <Modal
+      <HostlessModal
         visible={isOpen}
         transparent
         // Under the system bars, where the insets are counted from.
@@ -130,7 +131,7 @@ export const Lightbox = React.forwardRef<LightboxRef, LightboxProps>((given, ref
             <LightboxThumbnails items={items} currentIndex={state.index} insets={insets} testId={testId} onSelect={state.goTo} />
           )}
         </View>
-      </Modal>
+      </HostlessModal>
     </LightboxCopyProvider>
   );
 });
