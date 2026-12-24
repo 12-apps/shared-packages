@@ -21,6 +21,7 @@ import {
   translateAnimation,
   wobbleAnimation,
 } from './AnimatedIcon.animations';
+import { HOLOGRAPHIC_STOPS, spreadEvenly, type HolographicRole } from './AnimatedIcon.metrics';
 import type { AnimationVariant } from './AnimatedIcon.types';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -90,6 +91,24 @@ export interface IconStyleFlags {
   $holographic?: boolean;
 }
 
+/** MUI's name for each holographic role: its `error` is the library's `danger`. */
+const MUI_ROLE = {
+  primary: 'primary',
+  secondary: 'secondary',
+  danger: 'error',
+  warning: 'warning',
+} as const satisfies Record<HolographicRole, keyof Theme['palette']>;
+
+/**
+ * The holographic gradient from the one stop list both renderers draw, at
+ * the offsets native lays them at. Its line breaks are the ones the gradient
+ * was written with, so the CSS stays byte for byte the same.
+ */
+export const holographicGradient = (theme: Theme): string => {
+  const stops = spreadEvenly(HOLOGRAPHIC_STOPS).map(([role, offset]) => `${theme.palette[MUI_ROLE[role]].main} ${100 * offset}%`);
+  return `linear-gradient(45deg,\n      ${stops.join(',\n      ')})`;
+};
+
 /**
  * The four surface treatments that paint the icon themselves — metallic,
  * gradient, neon and holographic — each run a second animation alongside the
@@ -137,12 +156,7 @@ const effectStyles = (
       animation: `${animation}, ${neonFlickerAnimation(theme)} 3s ease-in-out infinite`,
     }),
     ...($holographic && {
-      background: `linear-gradient(45deg,
-      ${theme.palette.primary.main} 0%,
-      ${theme.palette.secondary.main} 25%,
-      ${theme.palette.error.main} 50%,
-      ${theme.palette.warning.main} 75%,
-      ${theme.palette.primary.main} 100%)`,
+      background: holographicGradient(theme),
       backgroundSize: '400% 400%',
       animation: `${animation}, ${floatAnimation(theme)} 6s ease-in-out infinite`,
       backgroundClip: 'text',

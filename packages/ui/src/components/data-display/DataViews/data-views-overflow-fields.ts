@@ -3,7 +3,7 @@
  * file-size gate. That module decides where each control goes; this one only
  * lists them, in the order the bar renders them.
  */
-import type { OverflowField } from "./data-views-overflow";
+import type { OverflowField } from "./data-views-overflow.base";
 import { isRangeSet } from "./data-views-overflow-costs";
 import type { FilterFieldConfig, QuickFilterConfig, RangeFieldConfig, RangeValue } from "./data-views-types";
 
