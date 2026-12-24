@@ -395,12 +395,18 @@ role resolves by the chain rule (the live role at the place, else the root's).
   in one transaction with bulk statements: missing store memberships
   (`membership.createManyAndReturn`, skipDuplicates), the links, the `org:`
   grants, and the removals. One audit event per access changed; the enrolment
-  has none.
+  has none. Bind `auditBatch(tx, entries)` and the save hands it every event
+  inside its own transaction (one statement, e.g. `auditLog.createMany`, for
+  any number of changes; a failed audit write rolls the save back). Unbound,
+  the events go one by one through `audit` after the commit, one statement
+  each.
 - **The seam it needs (4.43).** The host db answers
   `membership.createManyAndReturn` (the enrolment returns its rows, so no
-  read-back), and the chain db's `membershipRole.findMany` takes
-  `CHAIN_LINK_SELECT` with a store filter and a list of role ids. Both are one
-  statement each.
+  read-back); the chain db's `membershipRole.findMany` takes
+  `CHAIN_LINK_SELECT` with a store filter (`membership.clientId: { in }`) and a
+  live-role filter (`role: { archivedAt: null }`), and its `role.findMany` takes
+  a list of ids (`id: { in }`). Each is one statement: keep the selects flat, as
+  a nested `{ relation: { select } }` is one statement per relation in Prisma.
 - **Enrolment.** Giving a store access to a person with no membership at that
   store enrols them there. Taking their last store access off removes the link
   only; the membership stays (removal is `DELETE /team/:userId`). People who
@@ -415,6 +421,10 @@ role resolves by the chain rule (the live role at the place, else the root's).
   `unknownPerson` at `people.<i>.userId`. Any other error reaches the host as
   it is. `validateOnly` with a newcomer runs the same write and rolls it back,
   so a check never answers ok for a person who does not exist.
+  A membership a store deletes while a save links it fails the link's
+  `membership_roles_membership_id_fkey`: the save rolls back and answers 409
+  `staleTeam`. One the store disables meanwhile keeps the link, which grants
+  nothing while the membership is inactive.
   A store access for a person whose membership there is disabled is refused
   (`memberDisabled`, the whole save 422s): turning them back on is the store's
   call, never a side effect of the network save.
