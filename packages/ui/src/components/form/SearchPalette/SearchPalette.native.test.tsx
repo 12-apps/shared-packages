@@ -273,6 +273,29 @@ describe('SearchPalette on React Native: the keys', () => {
     rerender(element({ items: firstTwo }));
     expect(activeRows()).toEqual([1]);
   });
+
+  it('runs the row shown active on an Enter that comes as soon as the results shrink', () => {
+    const onSelect = vi.fn();
+    /** Presses Enter as soon as its results are in the page, before any effect of them has run. */
+    const EnterAtOnce = ({ on }: { on: boolean }): null => {
+      React.useLayoutEffect(() => {
+        if (on) press('Enter');
+      }, [on]);
+      return null;
+    };
+    const page = (list: Item[]) => (
+      <>
+        {element({ items: list, onSelect })}
+        <EnterAtOnce on={list.length < items.length} />
+      </>
+    );
+    const { rerender } = render(page(items));
+    press('ArrowDown');
+    press('ArrowDown');
+    rerender(page(firstTwo));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(firstTwo[1]);
+    expect(activeRows()).toEqual([1]);
+  });
 });
 
 describe('SearchPalette on React Native: the results', () => {

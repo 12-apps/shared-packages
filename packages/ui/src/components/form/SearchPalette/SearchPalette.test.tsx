@@ -122,6 +122,51 @@ describe('SearchPalette on the web: the keys', () => {
   });
 });
 
+describe('SearchPalette on the web: Enter as the results shrink', () => {
+  /** Presses Enter as soon as its results are in the page, before any effect of them has run. */
+  const EnterAtOnce = ({ on }: { on: boolean }): null => {
+    React.useLayoutEffect(() => {
+      if (on) press('Enter');
+    }, [on]);
+    return null;
+  };
+
+  it.each([
+    ['the last row left, with no footer', undefined],
+    ['the footer', vi.fn()],
+  ])('runs %s', (_what, onSubmitAll) => {
+    const onSelect = vi.fn();
+    const page = (list: Item[]) => (
+      <>
+        <SearchPalette<Item>
+          value="Sab"
+          onChange={vi.fn()}
+          items={list}
+          getKey={(item) => item.id}
+          getPrimary={(item) => item.name}
+          onSelect={onSelect}
+          onSubmitAll={onSubmitAll}
+          submitAllLabel={(query) => `Tudo para "${query}"`}
+          submitKeyLabel="Enter"
+          noResultsLabel="Nada encontrado"
+        />
+        <EnterAtOnce on={list.length < items.length} />
+      </>
+    );
+    const { rerender } = render(page(items));
+    for (let i = 0; i < items.length; i += 1) press('ArrowDown');
+    rerender(page(items.slice(0, 2)));
+    if (onSubmitAll) {
+      expect(onSubmitAll).toHaveBeenCalledExactlyOnceWith('Sab');
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(footer()).toHaveClass('Mui-selected');
+    } else {
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith(items[1]);
+      expect(activeRows()).toEqual([1]);
+    }
+  });
+});
+
 describe('SearchPalette on the web: the pointer', () => {
   it('makes the hovered row or footer the active one', () => {
     show();
