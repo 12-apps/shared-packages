@@ -302,4 +302,37 @@ describe('Popover nonModal', () => {
       removed.mockRestore();
     });
   });
+
+  describe('held to an anchor', () => {
+    const box = { nodeType: 1 as const, getBoundingClientRect: () => new DOMRect(60, 200, 40, 20) };
+    const notice = (anchorEl: PopoverProps['anchorEl'], props: Partial<PopoverProps> = {}) => (
+      <Popover nonModal open anchorEl={anchorEl} {...props}>Aviso</Popover>
+    );
+
+    it.each([
+      ['an object', box],
+      ['a function that gives one', () => box],
+    ])('is drawn in the body, or in the container given, when the anchor is %s', (_name, anchorEl) => {
+      const container = document.body.appendChild(document.createElement('section'));
+      const { unmount } = render(notice(anchorEl));
+      expect(screen.getByTestId('popover-content').parentElement).toBe(document.body);
+      unmount();
+      render(notice(anchorEl, { container }));
+      expect(screen.getByTestId('popover-content').parentElement).toBe(container);
+      container.remove();
+    });
+
+    it.each([
+      ['an element', (element: HTMLElement) => element],
+      ['a function that gives one', (element: HTMLElement) => () => element],
+    ])('is drawn in the document of its anchor when the anchor is %s', (_name, held) => {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const page = frame.contentDocument!;
+      const button = page.body.appendChild(page.createElement('button'));
+      const { unmount } = render(notice(held(button)));
+      expect(page.body.querySelector('[data-testid="popover-content"]')?.textContent).toBe('Aviso');
+      unmount();
+      frame.remove();
+    });
+  });
 });
