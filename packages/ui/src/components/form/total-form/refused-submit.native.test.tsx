@@ -14,6 +14,7 @@ import { CategoryField, Fields, FormContainer, SelectField, SubmitButton, TextFi
 import { FormScopeProvider } from '../../../platform/form-scope.native';
 import { PT_BR_CATEGORY_SELECT_COPY, PT_BR_CEP_FIELD_COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { AlertDialog } from '../../data-display/AlertDialog/index.native';
 import { Screen } from '../../layout/Screen/index.native';
 
 type Values = Record<string, string>;
@@ -108,6 +109,61 @@ describe('FormContainer (native): a refused submit focuses the first invalid fie
     press();
     await waitFor(() => expect(field('third')).toHaveFocus());
     await waitFor(() => expect(scrollTo.mock.lastCall?.[0].y).toBeGreaterThan(100));
+  });
+});
+
+describe('FormContainer (native): a refused submit where the whole field does not fit', () => {
+  const box = (node: Element, top: number, height: number): Element =>
+    Object.assign(node, { getBoundingClientRect: () => new DOMRect(0, top, 320, height) });
+  const scrollersOf = (node: Element | null): Element[] =>
+    node === null ? [] : [...('getInnerViewRef' in node ? [node] : []), ...scrollersOf(node.parentElement)];
+  /** Opens the form in a dialog whose words have `room`, the field 300 down them and 60 tall, and presses the button. */
+  async function refuse(ui: React.ReactNode, room: number, control: () => Element, height = 38): Promise<ReturnType<typeof vi.fn>> {
+    layFieldsOut({ unit: { row: 3 }, 'unit-trigger': { row: 3 } });
+    render(<AlertDialog open title="Novo produto">{form(ui, ['unit'])}</AlertDialog>);
+    const [words, column] = scrollersOf(screen.getByTestId('total-form-submit')) as [Element, Element];
+    for (const node of [column, column.firstElementChild as Element]) box(node, 0, 640);
+    box(words, 0, room);
+    box(words.firstElementChild as Element, 0, 1000);
+    // The label is over it, the message under it.
+    box(control(), 322, height);
+    const scrollTo = vi.fn();
+    Object.assign(words, { scrollTo });
+    press();
+    await waitFor(() => expect(scrollTo).toHaveBeenCalled());
+    return scrollTo;
+  }
+
+  const CONTROLS: Record<string, [React.ReactElement, () => Element]> = {
+    'the text of a TextField': [<TextField key="t" name="unit" label="Unidade" />, () => field('unit')],
+    'the options of a ToggleField': [<Fields.ToggleField key="g" name="unit" label="Unidade" options={units()} />, () => field('unit-item-kg')],
+    'the combobox of a SelectField': [<SelectField key="s" name="unit" label="Unidade" options={units()} />, () => screen.getByRole('combobox', { name: 'Unidade' })],
+    'the trigger of a CategoryField': [<CategoryField key="c" copy={PT_BR_CATEGORY_SELECT_COPY} name="unit" label="Categoria" options={[{ id: 'a', name: 'Bebidas' }]} />, () => screen.getByRole('button', { name: /Categoria/ })],
+  };
+
+  it.each(Object.entries(CONTROLS))('shows %s, not the label alone', async (_name, [ui, control]) => {
+    const scrollTo = await refuse(ui, 50, control);
+    expect(scrollTo.mock.lastCall?.[0].y).toBe(318);
+  });
+
+  it('shows it above the keyboard', async () => {
+    Object.assign(Keyboard, { metrics: () => ({ screenY: 50 }) });
+    try {
+      const scrollTo = await refuse(<TextField name="unit" label="Unidade" />, 400, () => field('unit'));
+      expect(scrollTo.mock.lastCall?.[0].y).toBe(318);
+    } finally {
+      Object.assign(Keyboard, { metrics: undefined });
+    }
+  });
+
+  it('shows the top of the field when the control cannot be measured', async () => {
+    const scrollTo = await refuse(<TextField name="unit" label="Unidade" />, 50, () => field('unit'), 0);
+    expect(scrollTo.mock.lastCall?.[0].y).toBe(300);
+  });
+
+  it('shows the whole field where it does fit', async () => {
+    const scrollTo = await refuse(<TextField name="unit" label="Unidade" />, 60, () => field('unit'));
+    expect(scrollTo.mock.lastCall?.[0].y).toBe(300);
   });
 });
 
