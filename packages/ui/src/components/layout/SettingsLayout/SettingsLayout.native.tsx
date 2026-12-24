@@ -8,6 +8,7 @@ import { useSettingsShape } from './SettingsLayout.shape.native';
 import { shellStyle } from './SettingsLayout.shell.native';
 import type { SettingsLayoutProps } from './SettingsLayout.types.native';
 import { SettingsPanel } from './SettingsPanel.native';
+import { useSettingsFocus } from './useSettingsFocus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -46,13 +47,15 @@ export function SettingsLayout(props: SettingsLayoutProps): React.JSX.Element {
   const look = railLookOf(props);
   const ariaLabel = navigationNameOf(props);
   const shape = useSettingsShape(railBreakpoint, navVariant, atIndex);
+  const { parts, rowPressed } = useSettingsFocus(shape, activeItemId);
   const [query, setQuery] = React.useState(defaultQuery);
   const [navOpen, setNavOpen] = React.useState(false);
   const filteredGroups = React.useMemo(() => filterGroups(groups, query), [groups, query]);
-  const shared = { shape, activeItemId, onSelectItem, testIdPrefix, ariaLabel, fill: fillHeight };
+  const shared = { shape, activeItemId, onSelectItem, testIdPrefix, ariaLabel, parts, fill: fillHeight };
 
   return (
     <View
+      ref={parts.shell}
       testID={testIdPrefix}
       {...webData({ navVariant, atIndex: `${atIndex}` })}
       style={shellStyle(theme, shape.wide, fillHeight, look.railVariant)}
@@ -65,7 +68,10 @@ export function SettingsLayout(props: SettingsLayoutProps): React.JSX.Element {
           activeLabel={activeItemLabel(groups, activeItemId)}
           navOpen={navOpen}
           onToggleNav={() => setNavOpen((open) => !open)}
-          onNavigate={() => setNavOpen(false)}
+          onNavigate={(id) => {
+            rowPressed(id);
+            setNavOpen(false);
+          }}
           query={query}
           onQueryChange={setQuery}
           searchPlaceholder={searchPlaceholder}

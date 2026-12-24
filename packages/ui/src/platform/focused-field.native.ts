@@ -14,6 +14,8 @@ export interface FieldScroller {
   node: ScrollerNode | null;
   /** The text field last focused inside it. */
   field: Field | null;
+  /** The text field focused behind the layer as it opened: never one inside. */
+  behind?: Field | null;
 }
 
 interface Span {
@@ -58,6 +60,15 @@ export function fieldOf({ nativeEvent }: { nativeEvent: object }): Field | null 
   return claimed.has(nativeEvent) ? null : focusedField();
 }
 
+/**
+ * Notes the field a focus event inside the scroller is for. A device can still
+ * name the one behind the layer as a button inside takes the focus.
+ */
+export function noteField(scroller: FieldScroller, event: { nativeEvent: object }): void {
+  const field = fieldOf(event);
+  scroller.field = field === scroller.behind ? null : field;
+}
+
 /** A node that is gone, or not displayed, answers zeros: `measureInWindow` has no failure to report. */
 function measure(node: Field): Promise<Span> {
   return new Promise((resolve) => {
@@ -85,11 +96,28 @@ const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimation
 export async function revealFocusedField(scrollers: readonly FieldScroller[]): Promise<void> {
   await nextFrame();
   const field = focusedField();
-  const around = scrollers.flatMap(({ node, field: inside }) => {
-    const content = inside === field ? node?.getInnerViewRef() : null;
+  if (!field) return;
+  const around = scrollers.filter(({ field: inside }) => inside === field);
+  await bringIntoView(field, around.map(({ node }) => node));
+}
+
+/**
+ * The same for a view that is no text field, such as the button a dialog opens
+ * on: a device never scrolls to what takes the focus. A text field inside the
+ * scroller that has the focus by then keeps its place.
+ */
+export async function revealView(view: Field, scroller: FieldScroller): Promise<void> {
+  await nextFrame();
+  const field = focusedField();
+  if (!field || field !== scroller.field) await bringIntoView(view, [scroller.node]);
+}
+
+async function bringIntoView(field: Field, scrollers: readonly (ScrollerNode | null)[]): Promise<void> {
+  const around = scrollers.flatMap((node) => {
+    const content = node?.getInnerViewRef();
     return node && content ? [{ node, content }] : [];
   });
-  if (!field || around.length === 0) return;
+  if (around.length === 0) return;
   const [at, ...spans] = await Promise.all([field, ...around.flatMap(({ node, content }) => [node, content])].map(measure));
   if (!at || [at, ...spans].some(({ height }) => height === 0)) return;
   around.forEach(({ node }, index) => {

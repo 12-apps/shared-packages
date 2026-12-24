@@ -6,15 +6,16 @@
  * the store is enrolled in the same transaction (item 11). An access at a group
  * or the network is an `org:` grant carrying the role's owner. A revoke never
  * removes a membership. The audit is one event per access given or taken, at
- * the place, after the commit.
+ * the place: all of them in one statement inside the transaction when the host
+ * binds `auditBatch`, else one by one after the commit.
  */
 import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
-import { RbacApiError, fencedAudit, messagesOf } from './context';
-import { MEMBERSHIP_SELECT } from './db';
+import { RbacApiError, fencedAudit, messagesOf, type RbacAuditEntry } from './context';
+import { MEMBERSHIP_SELECT, isLinkMembershipViolation, isUserForeignKeyViolation } from './db';
 import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
-import type { NetworkChange, NetworkSavePlan } from './network-team-save';
-import type { NetworkTeamCtx } from './network-team-tree';
+import { namesOf, type NetworkChange, type NetworkSavePlan } from './network-team-save';
+import { memberKey, type NetworkTeamCtx } from './network-team-tree';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
 import { ownerRolesOf } from './roster-policy';
 
@@ -74,25 +75,48 @@ async function assertStoreOwnersMayMove(ctx: NetworkTeamCtx, tx: RbacChainTx, pl
   }, Promise.resolve());
 }
 
-/** The store grants: enrol who is missing, then link every grant, two bulk statements and one read. */
-async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: readonly NetworkChange[]): Promise<void> {
-  if (grants.length === 0) return;
-  if (plan.enrol.length > 0) {
-    await tx.membership.createMany({
-      data: plan.enrol.map((pair) => ({ userId: pair.userId, clientId: pair.storeId, role: pair.role, active: true })),
-      skipDuplicates: true,
-    });
-  }
-  const memberships = await tx.membership.findMany({
+/**
+ * The memberships the links go on: the ones the plan read, and the ones the
+ * enrolment creates, answered by its own statement. A pair enrolled by another
+ * save since the plan read is skipped there and read here, active only; that
+ * read runs only on that race (FUT-8306).
+ *
+ * A membership the plan read active and a store disables before this write
+ * still gets its link. That is the state of the order "this save commits, then
+ * the store disables": disabling keeps a membership's links (`team-links.ts`)
+ * and the link grants nothing while it is off (`chain-grants.ts`), so the race
+ * is serializable and costs no statement. A membership DELETED in that window
+ * fails the link's membership key instead: the save rolls back as 409
+ * `staleTeam` (`writeCheckingPeople`).
+ */
+async function membershipIds(tx: RbacChainTx, plan: NetworkSavePlan): Promise<Map<string, string>> {
+  const idOf = new Map(plan.members);
+  if (plan.enrol.length === 0) return idOf;
+  const created = await tx.membership.createManyAndReturn({
+    data: plan.enrol.map((pair) => ({ userId: pair.userId, clientId: pair.storeId, role: pair.role, active: true })),
+    skipDuplicates: true,
+    select: MEMBERSHIP_SELECT,
+  });
+  created.forEach((row) => idOf.set(memberKey(row.userId, row.clientId), row.id));
+  const raced = plan.enrol.filter((pair) => !idOf.has(memberKey(pair.userId, pair.storeId)));
+  if (raced.length === 0) return idOf;
+  const found = await tx.membership.findMany({
     where: {
-      userId: { in: [...new Set(grants.map((grant) => grant.userId))] },
-      clientId: { in: [...new Set(grants.map((grant) => grant.place.id))] },
-      // Never a link on a disabled membership: the plan refused those grants.
+      userId: { in: [...new Set(raced.map((pair) => pair.userId))] },
+      clientId: { in: [...new Set(raced.map((pair) => pair.storeId))] },
+      // A pair the plan never saw: linked only if active, a disabled one is the store's call.
       active: true,
     },
     select: MEMBERSHIP_SELECT,
   });
-  const idOf = new Map(memberships.map((row) => [`${row.userId} ${row.clientId}`, row.id]));
+  found.forEach((row) => idOf.set(memberKey(row.userId, row.clientId), row.id));
+  return idOf;
+}
+
+/** The store grants: enrol who is missing, then link every grant, one bulk statement each. */
+async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: readonly NetworkChange[]): Promise<void> {
+  if (grants.length === 0) return;
+  const idOf = await membershipIds(tx, plan);
   await tx.membershipRole.createMany({
     data: grants.flatMap((grant) => {
       const membershipId = idOf.get(`${grant.userId} ${grant.place.id}`);
@@ -132,9 +156,7 @@ async function writePlan(ctx: NetworkTeamCtx, tx: RbacChainTx, plan: NetworkSave
 }
 
 /** One event per access given or taken, at the place it was given at. */
-async function auditPlan(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<void> {
-  const audit = fencedAudit(ctx.config.audit);
-  if (!audit) return;
+function auditEntriesOf(plan: NetworkSavePlan): RbacAuditEntry[] {
   const entry = (change: NetworkChange) => ({
     clientId: change.place.id,
     resourceType: 'membership' as const,
@@ -145,12 +167,17 @@ async function auditPlan(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<vo
     placeId: change.place.id,
     scope: scopeOfPlace(change.place),
   });
-  for (const change of plan.grants.filter((c) => c.changes)) {
-    await audit({ ...entry(change), action: 'team.role_grant', after: detail(change) });
-  }
-  for (const change of plan.revokes.filter((c) => c.changes)) {
-    await audit({ ...entry(change), action: 'team.role_revoke', before: detail(change) });
-  }
+  return [
+    ...plan.grants.filter((c) => c.changes).map((change) => ({ ...entry(change), action: 'team.role_grant' as const, after: detail(change) })),
+    ...plan.revokes.filter((c) => c.changes).map((change) => ({ ...entry(change), action: 'team.role_revoke' as const, before: detail(change) })),
+  ];
+}
+
+/** With no `auditBatch`: each event through the fenced sink, after the commit. */
+async function auditOneByOne(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<void> {
+  const audit = fencedAudit(ctx.config.audit);
+  if (!audit || ctx.config.auditBatch) return;
+  for (const entry of auditEntriesOf(plan)) await audit(entry);
 }
 
 function resultOf(plan: NetworkSavePlan, validateOnly: boolean, userIds: readonly string[]): NetworkAccessSaveResult {
@@ -175,9 +202,48 @@ export async function applyNetworkSave(
   input: { validateOnly: boolean; userIds: readonly string[] },
 ): Promise<NetworkAccessSaveResult> {
   if (!input.validateOnly) {
-    const client = await ctx.chain.chainDb();
-    await client.$transaction((tx) => writePlan(ctx, tx, plan));
-    await auditPlan(ctx, plan);
+    await writeCheckingPeople(ctx, plan, false);
+    await auditOneByOne(ctx, plan);
+  } else if (plan.unverified.length > 0) {
+    // A dry run checks the newcomers the way the save would: the same write,
+    // rolled back, so a check never answers ok for a person who does not exist.
+    await writeCheckingPeople(ctx, plan, true);
   }
   return resultOf(plan, input.validateOnly, input.userIds);
+}
+
+/** Thrown inside a dry run's transaction to roll its write back. */
+class DryRunRollback extends Error {}
+
+/**
+ * The plan's write in one transaction. A newcomer's user key is the check that
+ * they exist (FUT-8306): its violation rolls the whole save back, and only then
+ * is the directory read, to name who was not found (422). A link whose
+ * membership was deleted since the plan read rolls it back as 409. A bound
+ * `auditBatch` writes the save's events last, in the same transaction.
+ */
+async function writeCheckingPeople(ctx: NetworkTeamCtx, plan: NetworkSavePlan, dryRun: boolean): Promise<void> {
+  const client = await ctx.chain.chainDb();
+  try {
+    await client.$transaction(async (tx) => {
+      await writePlan(ctx, tx, plan);
+      if (dryRun) throw new DryRunRollback();
+      // The events in the save's own statement count: one for any number of changes.
+      const batch = ctx.config.auditBatch;
+      const entries = batch ? auditEntriesOf(plan) : [];
+      if (batch && entries.length > 0) await batch(tx, entries);
+    });
+  } catch (error) {
+    if (error instanceof DryRunRollback) return;
+    if (isLinkMembershipViolation(error)) throw new RbacApiError(409, ctx.words.staleTeam);
+    if (!isUserForeignKeyViolation(error) || plan.unverified.length === 0) throw error;
+    const names = await namesOf(ctx, [...new Set(plan.unverified.map((person) => person.userId))]);
+    const unknown = plan.unverified.filter((person) => !names.has(person.userId));
+    if (unknown.length === 0) throw error;
+    throw new RbacApiError(
+      422,
+      ctx.words.saveRefused,
+      unknown.map((person) => ({ path: person.path, message: ctx.words.unknownPerson })),
+    );
+  }
 }

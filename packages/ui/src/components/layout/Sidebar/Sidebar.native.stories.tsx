@@ -183,3 +183,38 @@ export const Collapsible: Story = {
     await waitFor(() => expect(boxOf(sidebar).width).toBe(280));
   },
 };
+
+function GoneHost(): React.JSX.Element {
+  const [open, setOpen] = React.useState(true);
+  return (
+    <Page height={420}>
+      <Pressable role="button" aria-expanded={open} aria-label="Menu" onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Label>Menu</Label>
+      </Pressable>
+      <Sidebar variant="collapsible" open={open} collapsedWidth={0}>
+        <SidebarContent>
+          <Pressable role="link" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Label>Pedidos</Label>
+          </Pressable>
+        </SidebarContent>
+      </Sidebar>
+    </Page>
+  );
+}
+
+/** Collapsed to nothing: Tab and a screen reader find no link until it opens again. */
+export const CollapsedToNothing: Story = {
+  render: () => <GoneHost />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const menu = canvas.getByRole('button', { name: 'Menu' });
+    await userEvent.click(menu);
+    await waitFor(() => expect(canvas.queryByRole('link')).toBeNull());
+    await userEvent.tab();
+    await expect(canvas.getByTestId('sidebar').contains(document.activeElement)).toBe(false);
+    await userEvent.click(menu);
+    await waitFor(() => expect(boxOf(canvas.getByTestId('sidebar')).width).toBe(280));
+    await userEvent.tab();
+    await expect(canvas.getByRole('link', { name: 'Pedidos' })).toHaveFocus();
+  },
+};

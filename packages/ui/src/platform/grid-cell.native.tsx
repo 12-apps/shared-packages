@@ -1,10 +1,7 @@
 import * as React from 'react';
 import { View, type ViewStyle } from 'react-native';
 
-import { bodyTextLook } from './SettingCard.look.native';
-import { NO_COLUMNS, SettingCellContext, useHeldRow } from './SettingGrid.context.native';
-import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { GridCellContext, NO_COLUMNS, useHeldRow } from './grid-place.native';
 
 /** What a browser and a device's own tree (React Native 0.82 on) both tell of a view. */
 interface DrawnNode {
@@ -61,36 +58,43 @@ function useSeveralCards() {
   return { cell, cards, join, settle };
 }
 
-interface CellProps {
+interface GridCellProps {
+  /** One column's width. */
   width: ViewStyle['width'];
-  gap: number;
+  /** The whole row's width in px, once it is known: for a column that is all of it. */
+  row?: number;
+  /** The cell's own look while it is a box. */
+  style?: ViewStyle;
+  /** Whether a card in it fills its height. */
+  fills?: boolean;
+  /** Whether it takes the whole row while a card in it, however deep, is open. */
+  opensToRow?: boolean;
   children: React.ReactNode;
 }
 
 /**
- * One child of a `SettingGrid`: a column wide, or the whole row while a card in
- * it is open. A child that is a component drawing several cards is one child to
- * React and several to a CSS grid, so there the cell is no box at all and each
- * card is a column wide itself. Cards with anything else beside them stay in
- * the one column, stacked. The child stays where it is in the tree either
- * way and at every width, so an open card keeps its draft.
+ * One child of a native grid, a column wide. A child that is a component
+ * drawing several cards is one child to React and several to a CSS grid, so
+ * there the cell is no box at all and each card is a column wide itself: every
+ * card that calls `useGridPlace` and takes its `look`. Cards with anything else
+ * beside them stay in the one column, stacked. The child stays where it is in
+ * the tree either way and at every width, so an open card keeps its draft.
  */
-export function SettingGridCell({ width, gap, children }: CellProps): React.JSX.Element {
-  const theme = useUiTheme();
-  // A card open in a grid inside this cell widens this one too, as the web's `:has()` does.
-  const { held, holdRow } = useHeldRow(React.useContext(SettingCellContext)?.holdRow);
+export function GridCell({ width, row, style, fills = false, opensToRow = false, children }: GridCellProps): React.JSX.Element {
+  // A card open in a grid inside this cell widens the cells around it too, as the web's `:has()` does.
+  const { held, holdRow } = useHeldRow(React.useContext(GridCellContext)?.holdRow);
   const { cell, cards, join, settle } = useSeveralCards();
   const several = cards.length > 0;
   const columnWidth = several ? width : undefined;
   const context = React.useMemo(
-    () => ({ fills: true, columns: cards, width: columnWidth, holdRow, join, settle }),
-    [cards, columnWidth, holdRow, join, settle],
+    () => ({ fills, opensToRow, columns: cards, width: columnWidth, row, holdRow, join, settle }),
+    [fills, opensToRow, cards, columnWidth, row, holdRow, join, settle],
   );
   return (
-    <SettingCellContext.Provider value={context}>
-      <View ref={cell} style={several ? { display: 'contents' } : { width: held ? '100%' : width, gap }}>
-        {renderTextChildren(children, bodyTextLook(theme))}
+    <GridCellContext.Provider value={context}>
+      <View ref={cell} style={several ? { display: 'contents' } : [style, { width: held && opensToRow ? '100%' : width }]}>
+        {children}
       </View>
-    </SettingCellContext.Provider>
+    </GridCellContext.Provider>
   );
 }

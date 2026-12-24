@@ -33,7 +33,7 @@ import {
 import { gridCellContent, gridCellLines, gridScaleCap } from './DataGrid.cell.native';
 import { cellValue } from './DataGrid.rows';
 import { sortWordsOf } from './DataGrid.sort-words';
-import { rowIdOf, type GridState } from './DataGrid.state';
+import type { GridState } from './DataGrid.state';
 import type { DataGridProps, GridColumn, GridDensity, GridSort } from './DataGrid.types.native';
 
 const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
@@ -384,6 +384,3 @@ export const RowControls = <T extends Record<string, unknown>>({
     </>
   );
 };
-
-export { rowIdOf };
-

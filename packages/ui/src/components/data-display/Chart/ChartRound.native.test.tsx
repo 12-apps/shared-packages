@@ -219,6 +219,51 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/^Pix 1/);
     });
 
+    it.each([
+      ['a value alone', { value: 'R$ 40' }, ['R$ 40'], 'R$ 40'],
+      ['a value of 0 alone', { value: 0 }, ['0'], '0'],
+      ['a label alone', { label: 'Total' }, ['Total'], 'Total'],
+      ['a value and an empty label', { label: '', value: 40 }, ['40'], '40'],
+      ['a label and an empty value', { label: 'Total', value: '' }, ['Total'], 'Total'],
+      ['a label and a value of 0', { label: 'Total', value: 0 }, ['Total', '0'], 'Total 0'],
+      ['neither half', {}, [], ''],
+      ['two empty halves', { label: '', value: '' }, [], ''],
+    ])('shows and says what its centre has, and nothing for the rest: %s', async (_, centerLabel, lines, said) => {
+      const { rerender } = await draw({ type: 'pie', innerRadius: 60 });
+      const slices = plot().getAttribute('aria-label');
+      rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel }));
+      expect([...(screen.queryByTestId('c-centre')?.children ?? [])].map((line) => line.textContent)).toEqual(lines);
+      expect(screen.queryAllByTestId('c-centre')).toHaveLength(lines.length > 0 ? 1 : 0);
+      expect(plot().getAttribute('aria-label')).toBe(said ? `${said}; ${slices}` : slices);
+      expect(plot().querySelectorAll('path').length).toBeGreaterThan(0);
+    });
+
+    it.each([
+      ['null', 'null', [], ''],
+      ['a null label', '{"label":null,"value":40}', ['40'], '40'],
+      ['a null value', '{"label":"Total","value":null}', ['Total'], 'Total'],
+      ['two null halves', '{"label":null,"value":null}', [], ''],
+    ])('reads a null of untyped data as nothing in its centre: %s', async (_, json, lines, said) => {
+      await draw({ type: 'pie', innerRadius: 60, centerLabel: JSON.parse(json) as ChartProps['centerLabel'] });
+      expect([...(screen.queryByTestId('c-centre')?.children ?? [])].map((line) => line.textContent)).toEqual(lines);
+      expect(plot().getAttribute('aria-label')).toMatch(said ? new RegExp(`^${said}; Pix 1`) : /^Pix 1/);
+      expect(plot().querySelectorAll('path').length).toBeGreaterThan(0);
+    });
+
+    it('writes each half alone as it writes it in the pair', async () => {
+      const looks = (): string[][] =>
+        [...screen.getByTestId('c-centre').children].map((line) => {
+          const { fontSize, fontWeight, color } = getComputedStyle(line);
+          return [fontSize, fontWeight, color];
+        });
+      const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: '40' } });
+      const [label, value] = looks();
+      rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total' } }));
+      expect(looks()).toEqual([label]);
+      rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: { value: '40' } }));
+      expect(looks()).toEqual([value]);
+    });
+
     it('writes a long centre smaller, never under half of its size', async () => {
       const size = (value: string): number => sizeOf(within(screen.getByTestId('c-centre')).getByText(value));
       const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: '12' } });
@@ -931,6 +976,15 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       frozen();
       await draw({ type, animate: true, showValues: true });
       await waitFor(() => expect(layers().filter(({ opacity, transform }) => opacity === '0' || transform.includes('scale(0)'))).toHaveLength(0));
+    });
+
+    it.each([['pie'], ['radar'], ['scatter']] as const)('of a %s starts no run under reduced motion', async (type) => {
+      reduceMotion(true);
+      const start = vi.fn();
+      frozen().mockReturnValue({ start, stop: vi.fn(), reset: vi.fn() } as unknown as ReactNative.Animated.CompositeAnimation);
+      await draw({ type, animate: true, showValues: true });
+      await waitFor(() => expect(layers().filter(({ opacity, transform }) => opacity === '0' || transform.includes('scale(0)'))).toHaveLength(0));
+      expect(start).not.toHaveBeenCalled();
     });
 
     it.each([['pie'], ['radar'], ['scatter']] as const)('of a %s is unseen until its texts and its legend have been drawn once', async (type) => {
