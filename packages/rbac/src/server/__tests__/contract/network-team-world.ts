@@ -43,6 +43,8 @@ export interface World {
 export interface WorldOptions {
   moreStores?: number;
   invites?: readonly RbacNetworkInvite[];
+  /** Told of each read of the invites: the host's own statement. */
+  onInvites?: () => void;
 }
 
 /** The standalone store of the contract's tree: a tenant in no network. */
@@ -70,7 +72,14 @@ export async function world(config: Partial<RbacServerConfig<never>> = {}, optio
     network: {
       places: (tenantId: string) => Promise.resolve(tenantId === NO_NETWORK ? [] : tree),
       messages: NETWORK,
-      ...(invites ? { invites: () => Promise.resolve(invites) } : {}),
+      ...(invites
+        ? {
+            invites: () => {
+              options.onInvites?.();
+              return Promise.resolve(invites);
+            },
+          }
+        : {}),
     },
     ...config,
   } as never);

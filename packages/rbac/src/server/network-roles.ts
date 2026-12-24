@@ -18,7 +18,7 @@ import { CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
 import { RbacApiError, messagesOf, type RbacActor, type RbacServerConfig } from './context';
 import type { GrantGovernance } from './grant-governance';
 import { networkViewer, ownsAt } from './network-team-judge';
-import type { RbacNetworkInvite, RbacNetworkPlace } from './network-team-port';
+import { scopeOfPlace, type RbacNetworkInvite, type RbacNetworkPlace } from './network-team-port';
 import {
   networkGates,
   placesHolding,
@@ -31,6 +31,7 @@ import {
 import { judgeRoleArchive, judgeRoleCreate, judgeRoleUpdate, levelWriteCtx, type LevelWriteCtx } from './role-level-writes';
 import { panelRows, peopleHolding, resolvesTo, roleRecordBuilder, type RoleRecordOf } from './role-records';
 import { tierNamesOf, type RolesStore } from './roles-store';
+import { withInvites, type RoleWriteOptions } from './roles-store-levels';
 import { ownerRolesOf } from './roster-policy';
 
 /** One holder of a network role: a person, or a pending invite (react `NetworkRoleHolder`). */
@@ -86,28 +87,35 @@ export async function readNetworkRoles(ctx: NetworkTeamCtx, actor: RbacActor): P
   const permissions = await viewerPermissions(ctx, actor, tree);
   const gates = networkGates(ctx);
   const managed = placesHolding(permissions, gates.manageRoles);
-  if (managed.length === 0 && placesHolding(permissions, gates.readTeam).length === 0) {
-    throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
-  }
-  const { holdings, roles: live } = await readHoldings(ctx, tree);
+  // People are shown only where the viewer reads the team or manages roles;
+  // the places above those are shown without people, as the team read does.
+  const readable = new Set([...placesHolding(permissions, gates.readTeam), ...managed]);
+  if (readable.size === 0) throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
+  const visible = new Set([...readable].flatMap((id) => [id, ...tree.ancestors(id)]));
+  const { holdings: all, roles: live } = await readHoldings(ctx, tree);
+  const holdings = all.filter((holding) => readable.has(holding.placeId));
   const [identities, invites] = await Promise.all([
     ctx.config.directory.getUsers([...new Set(holdings.map((holding) => holding.userId))]),
-    ctx.port.invites ? ctx.port.invites(tree.places.map((place) => place.id)) : [],
+    ctx.port.invites ? ctx.port.invites(tree.places.filter((place) => readable.has(place.id)).map((place) => place.id)) : [],
   ]);
   const names = new Map(identities.map((identity) => [identity.id, identity]));
   const nameOf = (userId: string) => names.get(userId)?.name ?? names.get(userId)?.email ?? userId;
   const record = roleRecordBuilder(ctx, tree);
   const leafOnly = new Set(ctx.config.catalog.governance.leafOnlyRoles);
-  const roles = panelRows(tree, live).flatMap((row) => {
-    const holders = [...peopleHolding(tree, live, holdings, row, nameOf), ...inviteHolding(tree, live, invites, row)];
+  const rows = panelRows(tree, live).filter((row) => row.clientId !== null && visible.has(row.clientId));
+  const roles = rows.flatMap((row) => {
+    const holders = [
+      ...peopleHolding(tree, live, holdings, row, nameOf),
+      ...inviteHolding(tree, live, invites, row).filter((holder) => readable.has(holder.placeId)),
+    ];
     const built: NetworkRolesRecord | null = record(row, holders);
     if (built === null) return [];
     return [built.level === 'stores' && leafOnly.has(row.name) ? { ...built, onlyAtStore: true } : built];
   });
-  const viewer = networkViewer(ctx, actor, permissions, holdings);
+  const viewer = networkViewer(ctx, actor, permissions, all);
   const managedSet = new Set(managed);
   return {
-    places: [...tree.places],
+    places: tree.places.filter((place) => visible.has(place.id)),
     roles,
     viewer: {
       managePlaceIds: tree.places.filter((place) => managedSet.has(place.id)).map((place) => place.id),
@@ -140,14 +148,39 @@ interface WriteCtx {
   tree: NetworkTree;
   permissions: ReadonlyMap<string, ReadonlySet<string>>;
   levels: LevelWriteCtx;
+  /** What the role store's judges add: the network's pending invites as holders. */
+  options: RoleWriteOptions;
 }
 
 async function writeCtx(net: NetworkTeamCtx, deps: NetworkRolesDeps, actor: RbacActor): Promise<WriteCtx> {
   const tree = await readTree(net, actor);
   const permissions = await viewerPermissions(net, actor, tree);
-  const levels = levelWriteCtx(net.config as RbacServerConfig, net.locale);
+  const config = net.config as RbacServerConfig;
+  const options: RoleWriteOptions = { pendingInvites: networkPendingInvites(net, tree) };
+  const levels = config.levels ? levelWriteCtx({ ...config, levels: withInvites(config.levels, options) }, net.locale) : null;
   if (!levels) throw new Error('network roles: the levels port is bound');
-  return { net, deps, actor, tree, permissions, levels };
+  return { net, deps, actor, tree, permissions, levels, options };
+}
+
+/**
+ * The network's pending invites as the level judges count holders (E-P1,
+ * C-P5): one per access, at its place's scope. Read only when a judge asks,
+ * which is a delete or a level change.
+ */
+function networkPendingInvites(net: NetworkTeamCtx, tree: NetworkTree): RoleWriteOptions['pendingInvites'] {
+  const invites = net.port.invites?.bind(net.port);
+  if (!invites) return undefined;
+  return async (roleNames) => {
+    const wanted = new Set(roleNames);
+    const all = await invites(tree.places.map((place) => place.id));
+    return all.flatMap((invite) =>
+      invite.accesses.flatMap((access) => {
+        const place = tree.byId.get(access.placeId);
+        const roles = access.roles.filter((name) => wanted.has(name));
+        return place && roles.length > 0 ? [{ email: invite.email, scope: scopeOfPlace(place), roleNames: roles }] : [];
+      }),
+    );
+  };
 }
 
 const messages = (w: WriteCtx) => messagesOf(w.net.config, w.net.locale);
@@ -269,8 +302,8 @@ export async function updateNetworkRole(
   const writeInput = { name: input.name, description: input.description, permissions: input.permissions, level };
   const written =
     input.validateOnly === true
-      ? await named(w, () => judgeRoleUpdate(w.levels, id, place.id, { name: input.name, level }))
-      : await named(w, () => deps.roles.updateTenantRole(id, place.id, writeInput, net.locale));
+      ? await named(w, () => judgeRoleUpdate({ ...w.levels, known: row }, id, place.id, { name: input.name, level }))
+      : await named(w, () => deps.roles.updateTenantRole(id, place.id, writeInput, net.locale, { ...w.options, known: row }));
   if (written === null) throw new RbacApiError(404, messages(w).roleNotFound);
   return { id, validateOnly: input.validateOnly === true };
 }
@@ -314,8 +347,8 @@ export async function deleteNetworkRole(
   assertNotOwner(w, row);
   if (deps.governance.isTemplateRoleName(row.name)) throw new RbacApiError(400, messages(w).templateNotEditable);
   const archived = validateOnly
-    ? (await judgeRoleArchive(w.levels, id, place.id)) !== null
-    : await deps.roles.deleteTenantRole(id, place.id, net.locale);
+    ? (await judgeRoleArchive({ ...w.levels, known: row }, id, place.id)) !== null
+    : await deps.roles.deleteTenantRole(id, place.id, net.locale, { ...w.options, known: row });
   if (!archived) throw new RbacApiError(404, messages(w).roleNotFound);
   return { id, validateOnly };
 }

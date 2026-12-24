@@ -337,10 +337,17 @@ describe('NS7 the network Papéis (FUT-8315): each read and write, the same at 3
   const by = memberActor('S1', 'own');
   const body = (name: string, permissions = ['titles:read:all']) => ({ name, description: null, permissions, level: 'stores' });
   const idOf = (w: World, name: string) => w.h.state.roles.find((r) => r.clientId === 'R' && r.name === name)!.id;
-  /** The live role read by id, the judge's own read of it, and the names it checks. */
-  const ROLE_READS = ['role.findMany', 'role.findMany', 'role.findMany'];
+  /** The live role read by id (the judge reuses it), and the names it checks. */
+  const ROLE_READS = ['role.findMany', 'role.findMany'];
+  /** C-P5 and E-P1's holders: the links (nested: two statements), the grants, and the host's invites. */
+  const HOLDERS = [
+    'membershipRole.findMany',
+    'membershipRole.findMany+membership',
+    'roleAssignment.findMany',
+    'host.invites',
+  ];
   const cases: [string, (w: World) => Promise<unknown>, string[]][] = [
-    ['the read', (w) => call(w.h, 'GET', '/network-roles', { actor: by }), HOLDINGS],
+    ['the read', (w) => call(w.h, 'GET', '/network-roles', { actor: by }), [...HOLDINGS, 'host.invites']],
     [
       'a create',
       (w) => call(w.h, 'POST', '/network-roles', { actor: by, body: body('Volante') }),
@@ -369,28 +376,33 @@ describe('NS7 the network Papéis (FUT-8315): each read and write, the same at 3
       [...ROLE_READS, 'role.findFirst', 'role.findFirst', 'role.updateMany', 'roleAssignment.findMany'],
     ],
     [
+      'a level change',
+      (w) =>
+        call(w.h, 'PATCH', '/network-roles/:id', {
+          actor: by,
+          params: { id: idOf(w, 'Gerente regional') },
+          body: body('Gerente regional', ['titles:write']),
+        }),
+      // An edit, and the holders the level would leave without the role.
+      [...ROLE_READS, ...HOLDERS, 'role.findFirst', 'role.findFirst', 'role.updateMany'],
+    ],
+    [
       'a delete',
       (w) => call(w.h, 'DELETE', '/network-roles/:id', { actor: by, params: { id: idOf(w, 'Turnos') } }),
-      // C-P5's holders: the links (nested: three statements) and the grants; then the
-      // role store's read and archive, and the settle's grants of the name.
-      [
-        'role.findMany',
-        'role.findMany',
-        'membershipRole.findMany',
-        'membershipRole.findMany+membership',
-        'membershipRole.findMany+role',
-        'roleAssignment.findMany',
-        'role.findFirst',
-        'role.updateMany',
-        'roleAssignment.findMany',
-      ],
+      // The live role, C-P5's holders, then the role store's read and archive,
+      // and the settle's grants of the name.
+      ['role.findMany', ...HOLDERS, 'role.findFirst', 'role.updateMany', 'roleAssignment.findMany'],
     ],
   ];
 
   it.each(cases)('%s', async (_name, run, expected) => {
     const counted: string[][] = [];
     for (const moreStores of [0, 10]) {
-      const { w, ops } = await warmed({}, { moreStores });
+      // The host's read of the invites is one statement of its own; counted once warmed.
+      let host: Statement[] = [];
+      const onInvites = () => void host.push({ op: 'host.invites', args: undefined });
+      const { w, ops } = await warmed({}, { moreStores, invites: [], onInvites });
+      host = ops;
       await call(w.h, 'GET', '/network-roles', { actor: by });
       const { statements, result } = await weighed(w, ops, () => run(w));
       expect((result as { status: number }).status).toBe(200);

@@ -24,6 +24,7 @@ import { NO_NETWORK, call, dataOf, problemsOf, world, type World } from './netwo
 const RBAC = ptBR.PT_BR_RBAC_MESSAGES;
 const LEVELS = ptBR.PT_BR_RBAC_LEVEL_MESSAGES;
 const inUse = (name: string): string => ptBR.PT_BR_RBAC_LEVEL_MESSAGES.roleInUse([name]);
+const heldOutside = (name: string): string => ptBR.PT_BR_RBAC_LEVEL_MESSAGES.heldOutside([name]);
 
 const INVITE: RbacNetworkInvite = {
   id: 'inv-1',
@@ -133,6 +134,30 @@ describe('NR1 the read', () => {
     const response = await read(w, 'bia', 'S3');
     expect(response.status).toBe(200);
     expect(dataOf<NetworkRolesRead>(response).viewer).toEqual({ managePlaceIds: [], permissions: [] });
+  });
+
+  it('a store-only reader sees its store and the root above it, and nobody held or invited elsewhere', async () => {
+    const w = await networkWorld({ invites: [INVITE] });
+    await call(w.h, 'POST', '/network-team/accesses', {
+      actor: actor('own'),
+      body: { people: [{ userId: 'ana', grant: [{ place: 'G', role: 'Sommelier' }] }] },
+    });
+    const lead = w.h.state.roles.find((r) => r.clientId === 'R' && r.name === 'BRANCH_LEAD')!;
+    const membershipId = enrolMember(w.h.state, 'S3', 'bia', 'BRANCH_LEAD');
+    w.h.state.membershipRoles.push({ id: 'mr-bia', membershipId, roleId: lead.id });
+    const data = dataOf<NetworkRolesRead>(await read(w, 'bia', 'S3'));
+    expect(data.places.map((place) => place.id)).toEqual(['R', 'S3']);
+    expect(data.roles.find((r) => r.name === 'Caixa da casa')).toBeUndefined();
+    const holders = data.roles.flatMap((r) => r.holders);
+    expect(holders).toEqual([{ key: 'bia', label: 'Bia Lima', placeId: 'S3', invite: false }]);
+  });
+
+  it("a group's manager sees the people and invites of its stores, and none at the root above it", async () => {
+    const w = await networkWorld({ invites: [INVITE] });
+    const data = dataOf<NetworkRolesRead>(await read(w, 'gm'));
+    expect(data.places.map((place) => place.id)).toEqual(['R', 'G', 'S1', 'S2']);
+    const holders = data.roles.flatMap((r) => r.holders.map((holder) => `${holder.label}@${holder.placeId}`));
+    expect(holders.sort()).toEqual(['Gil Grupo@G', 'Sara Loja@S1', 'novo@rede.test@S2']);
   });
 
   it('403 for a viewer who neither manages roles nor reads the team anywhere', async () => {
@@ -352,6 +377,18 @@ describe('NR3 an edit', () => {
     expect(snapshot(w)).toBe(before);
   });
 
+  it('409 heldOutside: a role a pending invite holds at a store may not narrow to the management', async () => {
+    const w = await networkWorld({ invites: [INVITE] });
+    for (const validateOnly of [true, false]) {
+      const before = snapshot(w);
+      const body = role('Sommelier', { level: 'management', validateOnly });
+      const response = await patch(w, 'own', idOf(w, 'R', 'Sommelier'), body);
+      expect(response.status).toBe(409);
+      expect(errorOf(response)).toBe(heldOutside('novo@rede.test'));
+      expect(snapshot(w)).toBe(before);
+    }
+  });
+
   it('400 for an escalation, with the governance audit', async () => {
     const w = await networkWorld();
     const response = await patch(w, 'hl', idOf(w, 'R', 'Sommelier'), role('Sommelier', { permissions: ['shift:end:any'] }));
@@ -442,6 +479,18 @@ describe('NR5 a delete', () => {
       const response = await remove(w, 'own', id, validateOnly);
       expect(response.status).toBe(409);
       expect(errorOf(response)).toBe(inUse('Ana Souza'));
+      expect(snapshot(w)).toBe(before);
+    }
+  });
+
+  it('409 C-P5 roleInUse: a role held only by a pending invite stays, checked or not', async () => {
+    const w = await networkWorld({ invites: [{ ...INVITE, accesses: [{ placeId: 'S3', roles: ['Turnos'] }] }] });
+    const id = idOf(w, 'R', 'Turnos');
+    for (const validateOnly of [true, false]) {
+      const before = snapshot(w);
+      const response = await remove(w, 'own', id, validateOnly);
+      expect(response.status).toBe(409);
+      expect(errorOf(response)).toBe(inUse('novo@rede.test'));
       expect(snapshot(w)).toBe(before);
     }
   });

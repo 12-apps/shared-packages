@@ -20,7 +20,7 @@ import {
 import { parseRolePermissions, serializeRolePermissions } from './permissions-format';
 import { createRoleDisplay, type RoleDisplay, type RoleDisplayWords } from './role-display';
 import { listRolesPage } from './roles-list';
-import { roleUndoWrites, withRoleLevels, type RoleLevelsConfig } from './roles-store-levels';
+import { roleUndoWrites, withRoleLevels, type RoleLevelsConfig, type RoleWrites } from './roles-store-levels';
 import { resetTemplateRole, templateSeedFor, upsertTemplateOverride } from './template-store';
 
 /**
@@ -295,13 +295,9 @@ export interface RolesStore {
   /** The same roles, each with its kind (`SYSTEM` or `CUSTOM`). */
   listAssignableRoles(tenantId: string): Promise<{ name: string; kind: string }[]>;
   createTenantRole(tenantId: string, input: RoleWriteInput, locale?: string): Promise<RoleRecord>;
-  updateTenantRole(
-    id: string,
-    tenantId: string,
-    input: RoleWriteInput,
-    locale?: string,
-  ): Promise<RoleRecord | null>;
-  deleteTenantRole(id: string, tenantId: string, locale?: string): Promise<boolean>;
+  /** `options`: what this write adds to the host's `levels` port (`RoleWriteOptions`). */
+  updateTenantRole: RoleWrites['update'];
+  deleteTenantRole: RoleWrites['remove'];
   upsertTemplateOverride(
     tenantId: string,
     name: string,
