@@ -216,6 +216,30 @@ describe('FieldScrollView', () => {
     await waitFor(() => expect(moved.sentTo).toBe(348));
   });
 
+  it('moves the scroller around it too, when the one inside loses room and the focused field would stay out of view', async () => {
+    render(<FieldScrollView testID="outer"><FieldScrollView testID="inner"><TextInput testID="field" /></FieldScrollView></FieldScrollView>);
+    // The inner one is drawn last, so it is the one `laidOut` lays out.
+    await laidOut(500);
+    const outer = screen.getByTestId('outer');
+    const inner = screen.getByTestId('inner');
+    const field = screen.getByTestId('field');
+    act(() => TextInput.State.focusTextInput(field as never));
+    // The outer one shows 0 to 300. The inner one starts 500 down it, and the field 500 down the inner one.
+    const sent = { outer: 0, inner: 0 };
+    const innerTop = (): number => 500 - sent.outer;
+    const fieldTop = (): number => innerTop() + 500 - sent.inner;
+    place(outer, () => 0, 300);
+    place(outer.firstElementChild as Element, () => -sent.outer, 1000);
+    place(inner, innerTop, 200);
+    place(inner.firstElementChild as Element, () => innerTop() - sent.inner, 900);
+    place(field, fieldTop, 40);
+    Object.assign(outer, { scrollTo: ({ y }: { y: number }) => { sent.outer = y; } });
+    Object.assign(inner, { scrollTo: ({ y }: { y: number }) => { sent.inner = y; } });
+    await laidOut(200);
+    await waitFor(() => expect(sent).toEqual({ outer: 400, inner: 348 }));
+    expect(fieldTop()).toBe(252);
+  });
+
   it('still hands the host its ref, its focus and its layout', async () => {
     const ref = React.createRef<ScrollView>();
     const onFocus = vi.fn();
