@@ -264,6 +264,42 @@ describe('a seeded template is curated at a chain grant, as at a store (FUT-9012
     expect(fake.assignments).toEqual([{ userId: 'u1', roleName: name, scope: 'org:G', roleClientId: 'R' }]);
   });
 
+  it.each([
+    ['ADMIN', '["orders:read","orders:write","payouts:manage"]'],
+    ['FINANCIAL', '["orders:read","payouts:manage"]'],
+  ])('gives %s at the network root from an OWNER through the grant write', async (name, permissions) => {
+    const { deps, fake } = setup([role({ id: `r-${name}`, clientId: 'R', name, permissions })]);
+    const verdict = await grantChainRole(deps, { userId: 'u1', roleName: name, scope: 'org:R', granter: OWNER_GRANTER, catalog: MARKED });
+    expect(verdict).toEqual({ ok: true, roleClientId: 'R' });
+    expect(fake.assignments).toEqual([{ userId: 'u1', roleName: name, scope: 'org:R', roleClientId: 'R' }]);
+  });
+
+  it('gives FINANCIAL from a writer who is no owner but holds every permission it carries', async () => {
+    const { deps, fake } = setup([role({ id: 'r-fin', clientId: 'R', name: 'FINANCIAL', permissions: '["orders:read","payouts:manage"]' })]);
+    const writer = { permissions: ['orders:read', 'payouts:manage', 'roles:manage'], reaches: true, isOwner: false };
+    const verdict = await grantChainRole(deps, { userId: 'u1', roleName: 'FINANCIAL', scope: 'org:G', granter: writer, catalog: MARKED });
+    expect(verdict).toEqual({ ok: true, roleClientId: 'R' });
+    expect(fake.assignments).toEqual([{ userId: 'u1', roleName: 'FINANCIAL', scope: 'org:G', roleClientId: 'R' }]);
+  });
+
+  it('refuses FINANCIAL from a writer who is no owner and lacks its owner marker (ESCALATION)', async () => {
+    const { deps, fake } = setup([role({ id: 'r-fin', clientId: 'R', name: 'FINANCIAL', permissions: '["orders:read","payouts:manage"]' })]);
+    const verdict = await grantChainRole(deps, { userId: 'u1', roleName: 'FINANCIAL', scope: 'org:G', granter: GRANTER, catalog: MARKED });
+    expect(!verdict.ok && verdict.reason).toMatch(/^ESCALATION: granter does not hold "payouts:manage"/);
+    expect(fake.assignments).toEqual([]);
+  });
+
+  it.each([
+    ['an OWNER', OWNER_GRANTER, /^OWNER_PROTECTED: role "OWNER" is an owner role/],
+    ['a writer who is no owner', GRANTER, /^OWNER_PROTECTED: only an owner gives the role "OWNER"/],
+  ])('still refuses the owner role seeded in the catalogue, from %s', async (_who, granter, reason) => {
+    const { deps, fake } = setup([role({ id: 'r-own', clientId: 'R', name: 'OWNER', permissions: '["*"]' })]);
+    const catalog: GovernanceCatalog = { ...MARKED, roles: [...MARKED.roles, { name: 'OWNER', permissions: ['*'] }] };
+    const verdict = await grantChainRole(deps, { userId: 'u1', roleName: 'OWNER', scope: 'org:G', granter, catalog });
+    expect(!verdict.ok && verdict.reason).toMatch(reason);
+    expect(fake.assignments).toEqual([]);
+  });
+
   it('still refuses a template whose row adds an owner marker its seed lacks', async () => {
     const { deps, fake } = setup([
       role({ id: 'r-fin', clientId: 'R', name: 'FINANCIAL', permissions: '["orders:read","payouts:manage"]' }),
