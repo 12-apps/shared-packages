@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
+import { useWindowDimensions, View } from 'react-native';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { DataViewsCopyProvider } from './data-views-copy-context';
@@ -11,6 +12,7 @@ import type { FilterFieldConfig, QuickFilterConfig, RangeFieldConfig, RangeValue
 import { Button } from '../../form/Button/index.native';
 import { Box } from '../../layout/Box/Box.native';
 import { TableFilter } from '../../layout/TableFilter/index.native';
+import { Text } from '../../typography/Text/Text.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
 import { PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR.layout';
 
@@ -113,13 +115,22 @@ function FilterBar({ initialRanges = {} }: { initialRanges?: Record<string, Rang
   );
 }
 
-/** Five pills and a set range: what fits stays inline, the rest goes behind "Mais", and "Limpar" clears it all. */
+/** Five pills and a set range: what fits stays inline, the rest goes behind "Mais", and "Limpar" shows. */
 export const Bar: Story = {
   render: () => <FilterBar initialRanges={{ total: { min: 50, max: 200 } }} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByTestId('comandas-inline-filters')).toBeInTheDocument();
-    await userEvent.click(canvas.getByTestId('comandas-clear-all'));
+    await expect(await canvas.findByTestId('comandas-clear-all')).toBeInTheDocument();
+  },
+};
+
+/** The same bar after "Limpar": the range is cleared and "Limpar" goes away. */
+export const Cleared: Story = {
+  render: () => <FilterBar initialRanges={{ total: { min: 50, max: 200 } }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId('comandas-clear-all'));
     await waitFor(() => expect(canvas.queryByTestId('comandas-clear-all')).toBeNull());
   },
 };
@@ -137,17 +148,26 @@ export const Idle: Story = {
 /** The slide-in panel beside the grid: keyword, a checkbox list per facet, and the range. */
 function PanelHost(): React.JSX.Element {
   const { props } = useFilterState({ total: { min: 50 } });
+  const { height } = useWindowDimensions();
   return (
-    <TableFilter open onOpenChange={() => undefined} copy={PT_BR_TABLE_FILTER_COPY}>
-      <Box maxWidth={360}>
-        <GridFilterPanel {...props} />
-      </Box>
-    </TableFilter>
+    <View style={{ height }}>
+      <TableFilter open onOpenChange={() => undefined} copy={PT_BR_TABLE_FILTER_COPY}>
+        <TableFilter.Layout>
+          <TableFilter.Main>
+            <Box p={2}>
+              <Text>Comandas abertas</Text>
+            </Box>
+          </TableFilter.Main>
+          <GridFilterPanel {...props} />
+        </TableFilter.Layout>
+      </TableFilter>
+    </View>
   );
 }
 
 export const Panel: Story = {
   render: () => <PanelHost />,
+  parameters: { layout: 'fullscreen' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const loja = await canvas.findByTestId('comandas-filter-canal-loja');
