@@ -13,10 +13,6 @@ import { pieRing, pieSlices, pieTarget, sliceSpans, type PieSlice, type Ring } f
 import { centreTexts, centreWords, placeOf, sliceWords } from './chart-reading.base';
 import { useChartText, type ChartText } from './chart-text.native';
 
-/** The width a text has in the hole: across it a little over the middle, where two lines stand. */
-const HOLE_WIDTH = 1.7;
-/** Below this the text is cut short instead. */
-const SMALLEST = 0.5;
 /** A width is rounded on the way to the screen, and an exact fit would be cut short. */
 const ROUNDING = 1;
 
@@ -49,12 +45,12 @@ function centreParts(centre: ChartProps['centerLabel'], { measure }: ChartText):
 }
 
 /** The smallest hole the words fit in, at the smallest they are written. */
-const leastHole = (parts: readonly CentrePart[]): number => Math.max(0, ...parts.map(({ length }) => (length * SMALLEST + ROUNDING) / HOLE_WIDTH));
+const leastHole = (parts: readonly CentrePart[]): number => Math.max(0, ...parts.map(({ length }) => (length * PIE.centreLeastShare + ROUNDING) / PIE.holeWidth));
 
 /** The centre's lines, smaller where the hole is narrower than they are. */
 function centreLines(parts: readonly CentrePart[], ring: Ring): CentreLine[] {
-  const room = ring.inner * HOLE_WIDTH - ROUNDING;
-  return parts.map(({ part, words, length }) => ({ part, words, share: length > room ? Math.max(room / length, SMALLEST) : 1 }));
+  const room = ring.inner * PIE.holeWidth - ROUNDING;
+  return parts.map(({ part, words, length }) => ({ part, words, share: length > room ? Math.max(room / length, PIE.centreLeastShare) : 1 }));
 }
 
 /**
@@ -71,7 +67,7 @@ function shrunk({ part, share }: CentreLine, width: number, em: number): TextSty
 }
 
 function PieCentre({ lines, ring, text, variant, testID }: { lines: CentreLine[]; ring: Ring; text: ChartText; variant: ChartProps['variant']; testID: string }): React.JSX.Element {
-  const width = ring.inner * HOLE_WIDTH;
+  const width = ring.inner * PIE.holeWidth;
   const { color } = titleStyle(text.theme, variant);
   const inks: Record<CentreLine['part'], TextStyle['color']> = { title: color, label: text.theme.palette.text.secondary, value: color };
   return (
