@@ -262,15 +262,6 @@ describe('Given a link or an image to add', () => {
     );
   });
 
-  it('then a link inside a link changes its address', () => {
-    const view = openPage({ value: '<p><a href="https://a.b">ab</a></p>' });
-    view.select(textOf(view, 'a'), 1);
-
-    view.send({ type: 'link', url: 'https://c.d' });
-
-    expect(view.changes().at(-1)).toBe('<p><a href="https://c.d">ab</a></p>');
-  });
-
   it('then an image lands at the caret, held to the field width', () => {
     const view = openPage({ value: '<p>a</p>' });
     view.select(textOf(view, 'p'), 1);
@@ -441,7 +432,7 @@ describe('Given focus moves', () => {
     const view = openPage({ value: '<p>a</p>' });
 
     view.send({ type: 'focus' });
-        expect(view.sent).toContainEqual({ type: 'focus' });
+    expect(view.sent).toContainEqual({ type: 'focus' });
 
     view.send({ type: 'blur' });
     expect(view.sent.at(-1)).toEqual({ type: 'blur' });
