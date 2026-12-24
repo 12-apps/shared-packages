@@ -7,6 +7,7 @@ import type { ScrollAreaProps, ScrollAreaSize } from './ScrollArea.types.native'
 import { ScrollAreaViewport, type ScrollAreaViewportProps } from './ScrollAreaViewport.native';
 import { ScrollToTopButton } from './ScrollToTopButton.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { moveKeyboardFocus } from '../../../platform/focus.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -57,6 +58,10 @@ interface BackToTopProps extends Pick<ScrollAreaProps, 'scrollToTopButton' | 'sc
   scroller: React.RefObject<ScrollView | null>;
 }
 
+/** How far sideways a browser's scroller is, which a `scrollTo` without an `x` sets back to 0; a device leaves it. */
+const sidewaysPlace = (scroller: ScrollView | null): number | undefined =>
+  Platform.OS === 'web' ? scroller?.getScrollableNode().scrollLeft : undefined;
+
 /** The way back to the top, for an area that asked for it and can be touched. */
 function BackToTop({
   scrollToTopButton, scrollToTopLabel, smoothScroll = true, variant, idle, scroller, ...rest
@@ -68,7 +73,11 @@ function BackToTop({
       {...rest}
       glass={variant === 'glass'}
       label={scrollToTopLabel}
-      onPress={() => scroller.current?.scrollTo({ y: 0, animated: smoothScroll && !reduced })}
+      onPress={(byKeyboard) => {
+        scroller.current?.scrollTo({ x: sidewaysPlace(scroller.current), y: 0, animated: smoothScroll && !reduced });
+        // The button leaves with the focus on it, so the area takes it over: its own arrows go on from there.
+        if (byKeyboard && Platform.OS === 'web') moveKeyboardFocus(scroller.current, { preventScroll: true });
+      }}
     />
   );
 }

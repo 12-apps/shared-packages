@@ -128,7 +128,7 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
         testID="calendar-grid"
       >
         {matrix.weeks.map((week) => (
-          <View key={week[0]?.key} role="row" style={styles.week}>
+          <View key={week[0]?.key} role="row" style={[styles.week, dayContext.renderDay ? styles.hostWeek : null]}>
             {week.map((day, column) => (
               <CalendarDayCell key={day.key} day={day} column={column} context={dayContext} />
             ))}
@@ -260,5 +260,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   week: { flexDirection: 'row' },
+  // A host's days widen a month that hugs them, but never past the room there is, as the sizer's pieces do. They ask
+  // for no room of the line itself, so it never breaks.
+  hostWeek: { flexWrap: 'wrap' },
   weekday: { ...COLUMN, minHeight: WEEKDAY_ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
 });

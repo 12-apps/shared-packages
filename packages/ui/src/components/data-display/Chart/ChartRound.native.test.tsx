@@ -618,6 +618,19 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(spoke()).toBeLessThan(full);
     });
 
+    it('cuts a name at the top at the edges of the drawing, and keeps its circle', async () => {
+      const spoke = (): number => Number(/h([\d.]+)/.exec(attributes('[stroke="#ccc"]', 'd')[0] ?? '')?.[1]);
+      const { rerender } = await draw({ type: 'radar' });
+      const full = spoke();
+      const long = 'Atendimento no balcão da loja do centro da cidade';
+      rerender(chartOf({ type: 'radar', data: months().map((row, i) => (i === 0 ? { ...row, name: long } : row)) }));
+      expect(spoke()).toBe(full);
+      const { left, width, textOverflow, whiteSpace } = getComputedStyle(label(long));
+      expect([textOverflow, whiteSpace]).toEqual(['ellipsis', 'nowrap']);
+      expect(px(left)).toBeGreaterThanOrEqual(-2);
+      expect(px(left) + px(width)).toBeLessThanOrEqual(326 + 2);
+    });
+
     it('has a neon grid on a neon card', async () => {
       await draw({ type: 'radar', series: series(), variant: 'neon' });
       expect(attributes('[stroke-opacity]', 'stroke')).toEqual(['rgba(0, 255, 255, 0.1)']);

@@ -64,6 +64,8 @@ const WEB: Record<string, Row[]> = {
   AccordionActions: line,
   AccordionDetails: line,
   AccordionSummary: line,
+  AddressAutocomplete: line,
+  AddressServicesProvider: asItHolds,
   Alert: line,
   AlertDialog: nothingInPlace,
   AnimatedIcon: shares,

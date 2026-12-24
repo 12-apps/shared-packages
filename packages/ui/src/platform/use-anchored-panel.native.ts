@@ -2,7 +2,7 @@ import * as React from 'react';
 import { PixelRatio, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize, type Hold } from './anchor-placement';
-import { placeOnSide, type Side, type SidePlace } from './side-placement';
+import { placeOnSide, type Align, type Side, type SidePlace } from './side-placement';
 
 /** What an anchor answers: a mounted host view measures itself in window coordinates. */
 export interface MeasurableNode {
@@ -174,6 +174,8 @@ export interface SidePanelOptions {
   open: boolean;
   anchor: AnchorSource;
   side: Side;
+  /** `center` when left out. */
+  align?: Align | undefined;
   gap: number;
   edgeGap: number;
   /** How much of the window's foot is taken, by the keyboard. */
@@ -190,14 +192,14 @@ export interface SidePanel {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-/** `useAnchoredPanel` for a panel in the middle of one side of its anchor (`side-placement.ts`). */
-export function useSidePanel({ open, anchor, side, gap, edgeGap, covered }: SidePanelOptions): SidePanel {
+/** `useAnchoredPanel` for a panel on one side of its anchor (`side-placement.ts`). */
+export function useSidePanel({ open, anchor, side, align, gap, edgeGap, covered }: SidePanelOptions): SidePanel {
   const { width, height } = useWindowDimensions();
   const anchorRect = useMeasuredRect(open, anchor, isNoBox);
   const { panel, onLayout } = usePanelSize();
   const place =
     anchorRect === null || panel === null
       ? null
-      : placeOnSide({ anchor: anchorRect, panel, window: { width, height: height - covered }, side, gap, edgeGap });
+      : placeOnSide({ anchor: anchorRect, panel, window: { width, height: height - covered }, side, align, gap, edgeGap });
   return { anchorRect, place, style: movedTo(place ?? OUT_OF_SIGHT), onLayout };
 }

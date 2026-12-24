@@ -54,6 +54,7 @@
   "feedback/TutorialOverlay": "src/components/feedback/TutorialOverlay/index.native.ts",
   "feedback/UploadProgress": "src/components/feedback/UploadProgress/index.native.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
+  "form/AddressAutocomplete": "src/components/form/AddressAutocomplete/index.native.ts",
   "form/Autocomplete": "src/components/form/Autocomplete/index.native.ts",
   "form/Button": "src/components/form/Button/index.native.ts",
   "form/Calendar": "src/components/form/Calendar/index.native.ts",
