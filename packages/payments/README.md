@@ -149,7 +149,9 @@ default.
 The panel keeps what is picked and typed to itself. Pass `picks` and `onPicks`
 when the host needs it: to say which tender passed the bill, to put an amount
 back, or to unmount the panel and bring it back as it was. `readTenderSplit`
-reads the picks as the panel does.
+reads the picks as the panel does, given what the panel gives it: only the
+picks whose tender is still in `tenders`, and `priceOf` when a tender has its
+own `priceCents`.
 
 ```tsx
 const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);

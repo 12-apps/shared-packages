@@ -69,7 +69,9 @@ export interface TenderSplitProps<T extends string> {
   readonly picks?: readonly TenderPick<T>[];
   /**
    * The picks after each tap, removal and keystroke, with or without `picks`.
-   * `readTenderSplit` reads them as the panel does.
+   * `readTenderSplit` reads them as the panel does when it gets only the picks
+   * whose tender is still in `tenders` (the panel leaves the others out) and,
+   * when a tender has its own `priceCents`, that price as `priceOf`.
    */
   readonly onPicks?: (picks: TenderPick<T>[]) => void;
   /** Prefix of every test id — `<id>-option-<tender>`, `<id>-confirm`, … */

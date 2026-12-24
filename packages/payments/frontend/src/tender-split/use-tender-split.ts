@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { readTenderSplit, withPicked, withTyped, withoutPicked, type TenderPick, type TenderSplitState } from './math';
 import { moneyFormats, pricedCents, priceLookup, type MoneyFormats, type TenderOption, type TenderSplitProps } from './tender-split.base';
@@ -35,9 +35,13 @@ export function useTenderSplit<T extends string>({
   const [own, setOwn] = useState<TenderPick<T>[]>([]);
   const picks = held ?? own;
   // The tender just picked or removed HERE: its amount, or its choice, takes
-  // the focus, so a keyboard never falls to the top of the dialog. Picks the
-  // host brought back moved no card, so they take none.
+  // the focus, so a keyboard never falls to the top of the dialog. A card takes
+  // it as it mounts, so the tap is forgotten right after: the same tender put
+  // back or taken out later by the host takes none.
   const [changed, setChanged] = useState<T | null>(null);
+  useEffect(() => {
+    if (changed !== null) setChanged(null);
+  }, [changed]);
   const change = (edit: (current: readonly TenderPick<T>[]) => TenderPick<T>[]): void => {
     if (held === undefined) setOwn(edit);
     onPicks?.(edit(picks));

@@ -42,6 +42,7 @@ function Host(): React.JSX.Element {
     <>
       <button onClick={() => setShown((now) => !now)}>toggle</button>
       <button onClick={() => setPicks([{ tender: 'CASH', typed: '30,00' }])}>put back</button>
+      <button onClick={() => setPicks([])}>clear</button>
       {shown ? split({ picks, onPicks: setPicks }) : null}
     </>
   );
@@ -101,6 +102,20 @@ describe('TenderSplit with the picks held by the host', () => {
     await waitFor(() => expect(document.activeElement).toBe(document.body));
     pick('PIX');
     await waitFor(() => expect(document.activeElement).toBe(amount('PIX')));
+  });
+
+  it('leaves the focus alone when the host clears and puts back the tender last tapped here', async () => {
+    render(<Host />);
+    pick('CASH');
+    await waitFor(() => expect(document.activeElement).toBe(amount('CASH')));
+    const clear = screen.getByText('clear');
+    clear.focus();
+    fireEvent.click(clear);
+    expect(at('option-CASH')).toBeTruthy();
+    expect(document.activeElement).toBe(clear);
+    fireEvent.click(screen.getByText('put back'));
+    expect(amount('CASH').value).toBe('30,00');
+    expect(document.activeElement).toBe(clear);
   });
 
   it('lets the host read which tender passed the bill, by how much', () => {
