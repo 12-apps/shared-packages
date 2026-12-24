@@ -2,6 +2,7 @@ import { SectionOnboarding } from '@12-apps/ui/data-display/SectionOnboarding';
 import { StepCardList, type StepCardItem } from '@12-apps/ui/data-display/StepCardList';
 import { Button } from '@12-apps/ui/form/Button';
 import { Text } from '@12-apps/ui/typography/Text';
+import { WorkflowStep } from '@12-apps/ui/utility/WorkflowStep';
 import * as React from 'react';
 
 import { Section } from './Section';
@@ -77,5 +78,33 @@ export function StepCardListSection(): React.JSX.Element {
         testID="steps-error"
       />
     </Section>
+  );
+}
+
+const FLOW = [
+  { title: 'Abrir comanda', status: 'pending' as const },
+  { title: 'Pedido', description: 'Itens da mesa', status: 'pending' as const },
+  { title: 'Pagamento', status: 'pending' as const, disabled: true },
+  { title: 'Fechar', status: 'pending' as const },
+];
+
+/** The native `WorkflowStep`: a press, Enter or Space on a step makes it the current one; a disabled step takes none. */
+export function WorkflowStepSection(): React.JSX.Element {
+  const [current, setCurrent] = React.useState(1);
+  return (
+    <Section title="WorkflowStep" testID="section-workflow-step">
+      <WorkflowStep steps={FLOW} currentStep={current} interactive onStepClick={(index) => setCurrent(index)} testID="workflow" />
+      <WorkflowStep steps={FLOW} currentStep={2} orientation="vertical" variant="outlined" color="success" testID="workflow-vertical" />
+    </Section>
+  );
+}
+
+/** The step pieces, one group so the gallery keeps one line for them. */
+export function StepSections(): React.JSX.Element {
+  return (
+    <>
+      <StepCardListSection />
+      <WorkflowStepSection />
+    </>
   );
 }
