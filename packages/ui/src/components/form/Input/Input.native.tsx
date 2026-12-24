@@ -178,6 +178,9 @@ type LabelledFieldProps = Pick<
   'id' | 'aria-label' | 'aria-describedby' | 'label' | 'accessibilityLabel' | 'accessibilityHint' | 'inputRef'
 >;
 
+/** A name that says something, or none: `''` is none. */
+const nonEmpty = (name: string | undefined): string | undefined => (name ? name : undefined);
+
 /**
  * The field's own ref, handed on to the caller's, and the label's press: the web
  * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
@@ -205,7 +208,8 @@ export function useLabelledField(
     field,
     pressLabel,
     // `aria-label` beats `accessibilityLabel` on both renderers, so a caller's must not meet a second name.
-    name: props['aria-label'] ?? props.label ?? (props.accessibilityLabel === undefined ? around.label : undefined),
+    // An empty one names nothing, so it leaves the name to a `FormLabel` pointing here (FUT-8116).
+    name: nonEmpty(props['aria-label']) ?? nonEmpty(props.label) ?? (props.accessibilityLabel === undefined ? around.label : undefined),
     hint: props.accessibilityHint ?? around.hint,
   };
 }

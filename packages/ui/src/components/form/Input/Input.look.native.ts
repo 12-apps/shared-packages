@@ -63,38 +63,54 @@ const BORDER_IS_FREE: Record<InputVariant, boolean> = {
 };
 
 /**
- * How thick. Only the outline family thickens on focus (MUI's `borderWidth: 2`
- * on `.Mui-focused .notchedOutline`); `glass` and `gradient` declare their own
- * constant border and change only its colour.
+ * How thick. The outline family thickens on focus (MUI's `borderWidth: 2` on
+ * `.Mui-focused .notchedOutline`), and so does `glass` (FUT-8116): its 1px
+ * edge only changed colour, so a focused glass field in error or warning looked
+ * exactly like a resting one. `gradient` keeps its constant 2px edge and marks
+ * focus by colour alone.
  */
 export function borderWidthFor(variant: InputVariant, focused: boolean): number {
   if (variant === 'gradient') return INPUT_GRADIENT.borderWidth;
-  if (variant === 'glass') return INPUT_BORDER.rest;
   return focused ? INPUT_BORDER.focused : INPUT_BORDER.rest;
 }
 
 /**
- * The width the border takes out of the horizontal inset — 0 where the web's
- * border adds to the box rather than floating over it. Exported because the
+ * How much of the border the inset gives back. Where the web's border costs no
+ * height, all of it; where it adds to the box (`glass`, `gradient`), only what
+ * focus adds over the resting width, so a focused glass field keeps its size.
+ */
+function borderInset(variant: InputVariant, focused: boolean): number {
+  const width = borderWidthFor(variant, focused);
+  return BORDER_IS_FREE[variant] ? width : width - borderWidthFor(variant, false);
+}
+
+/**
+ * The width the border takes out of the horizontal inset. Exported because the
  * `Select` draws the same box and has to place its arrow inside the same edge.
  */
 export function horizontalBorderInset(variant: InputVariant, focused: boolean): number {
-  if (BORDER_SIDES[variant] !== 'all' || !BORDER_IS_FREE[variant]) return 0;
-  return borderWidthFor(variant, focused);
+  if (BORDER_SIDES[variant] !== 'all') return 0;
+  return borderInset(variant, focused);
 }
+
+/** The variants whose own edge is the box, and so mark focus with a darker shade. */
+const SHADES_ON_FOCUS: ReadonlySet<InputVariant> = new Set<InputVariant>(['glass', 'gradient']);
 
 /**
  * What colour. Error and disabled outrank focus, as they do in MUI's source
  * order; a resting `filled` keeps MUI's own underline grey because the web
  * override only replaces its background.
+ *
+ * `glass` and `gradient` draw the tone's `.dark` shade while focused, error and
+ * warning included: in a tone their edge kept the `.main` shade, so focus
+ * showed nothing at all (FUT-8116).
  */
 function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState): string {
   if (state.disabled) return theme.palette.action.disabled;
-  if (state.error) return theme.palette.danger.main;
-  if (state.warning) return theme.palette.warning.main;
-  if (variant === 'gradient') {
-    return state.focused ? theme.palette.primary.dark : theme.palette.primary.main;
-  }
+  const shade = state.focused && SHADES_ON_FOCUS.has(variant) ? 'dark' : 'main';
+  if (state.error) return theme.palette.danger[shade];
+  if (state.warning) return theme.palette.warning[shade];
+  if (variant === 'gradient') return theme.palette.primary[shade];
   if (state.focused) return theme.palette.primary.main;
   if (variant === 'filled') {
     return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
@@ -158,6 +174,13 @@ export function valueTypeStyle({
   };
 }
 
+/**
+ * No browser focus ring on the value. A browser's own ring is `outline-style:
+ * auto`, which ignores a width of 0: naming a style is what turns it off, as
+ * `SearchPalette`'s field does. Shared with `InputOTP`'s cells.
+ */
+export const NO_BROWSER_OUTLINE = { outlineStyle: 'solid', outlineWidth: 0 } as const satisfies TextStyle;
+
 export interface FieldLook {
   /** The row the border is drawn on: fill, edges, corners and horizontal inset. */
   box: ViewStyle;
@@ -176,7 +199,13 @@ export interface FieldLook {
  *
  * Where the web's border costs no height, the inset gives the border back its
  * width, so the box is the theme's field height (40px by default) and the
- * value does not shift by a pixel when the focused border thickens.
+ * value does not shift by a pixel when the focused border thickens. Where it
+ * does cost height, the inset gives back only what focus adds.
+ *
+ * The value carries a solid, zero-width outline: on react-native-web a focused
+ * `TextInput` otherwise draws the browser's own `auto` ring inside the box,
+ * which a width of 0 alone does not remove (FUT-8116). The box already marks
+ * focus.
  */
 export function fieldLook(
   theme: UiTheme,
@@ -186,7 +215,7 @@ export function fieldLook(
 ): FieldLook {
   const padding = inputPadding(variant, size, theme.fieldHeight);
   const width = borderWidthFor(variant, state.focused);
-  const inset = BORDER_IS_FREE[variant] ? width : 0;
+  const inset = borderInset(variant, state.focused);
   const sides = BORDER_SIDES[variant];
   const horizontal = sides === 'all' ? inset : 0;
 
@@ -210,6 +239,7 @@ export function fieldLook(
       paddingTop: padding.top - (sides === 'all' ? inset : 0),
       paddingBottom: padding.bottom - inset,
       paddingHorizontal: 0,
+      ...NO_BROWSER_OUTLINE,
     },
     placeholder: placeholderInk(theme),
   };
