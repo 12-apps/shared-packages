@@ -5,7 +5,9 @@ import { UiProvider } from '../../../../provider/UiProvider';
 import { Carousel } from '../../../data-display/Carousel/Carousel';
 import { Button } from '../../../form/Button/Button';
 import { Pagination } from '../../../navigation/Pagination/Pagination';
+import { Tabs } from '../../../navigation/Tabs/Tabs';
+import { Box } from '../../Box/Box';
 import { Card } from '../Card';
 import { Skeleton } from '../../Skeleton/Skeleton';
 
-describeFaintMarks('web', { Provider: UiProvider, Card, Skeleton, Carousel, Pagination, Button, useTheme } as unknown as FaintParts);
+describeFaintMarks('web', { Provider: UiProvider, Card, Box, Skeleton, Carousel, Pagination, Button, Tabs, useTheme } as unknown as FaintParts);

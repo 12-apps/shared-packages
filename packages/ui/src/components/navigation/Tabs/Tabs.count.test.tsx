@@ -11,6 +11,9 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn } from '../../../tokens/hold-contrast';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box/Box';
+import { declaredPair, tintOf, tintStep } from '../../../tokens/declared-role';
+import { COUNT_PILL, PILL_TAB } from './Tabs.metrics';
 import { Tabs } from './Tabs';
 
 afterEach(cleanup);
@@ -102,5 +105,30 @@ describe('the ground of a count (FUT-8028)', () => {
     const { ground, ink } = paint(variant, selected);
     expect(exactSeen(ground, inkOn(wash, theme.palette.background.paper))).toBeCloseTo(1, 1);
     expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('a count on a Box a role fills (FUT-8028)', () => {
+  const BOXES = ['inverse', 'primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const;
+  const rows = (['light', 'dark'] as const).flatMap((mode) => (['default', 'underline', 'pills'] as const).flatMap((variant) => BOXES.map((bg) => [mode, variant, bg] as const)));
+
+  it.each(rows)('%s, %s, on %s: a warning reads no lower than as typed, at rest and under the hover wash', (mode, variant, bg) => {
+    const ui = createUiTheme({ mode });
+    const { primary, warning } = ui.palette;
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>
+        <Box bg={bg} dataTestId="box">
+          <Tabs closeTabLabel="Fechar" value="b" onChange={() => undefined} variant={variant} items={[{ id: 'a', label: 'A', count: { value: 2, tone: 'warning' }, content: null }, { id: 'b', label: 'B', content: null }]} />
+        </Box>
+      </ThemeProvider>,
+    );
+    const { backgroundColor: wash, color } = getComputedStyle(screen.getByText('2'));
+    const typed = tintStep({ dark: warning.dark, declared: warning.declared }, 'dark');
+    const box = inkOn(getComputedStyle(screen.getByTestId('box')).backgroundColor, ui.palette.background.paper);
+    const grounds = [box, ...(variant === 'pills' ? [inkOn(alpha(tintOf(primary), PILL_TAB.hoverWash), box)] : [])];
+    for (const ground of grounds) {
+      const was = exactSeen(typed, inkOn(alpha(declaredPair(warning).main, COUNT_PILL.warningWash), ground));
+      expect(exactSeen(color, inkOn(wash, ground))).toBeGreaterThanOrEqual(Math.min(ui.contrast.text, was) - 0.02);
+    }
   });
 });
