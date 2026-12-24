@@ -4,7 +4,7 @@ import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { categories } from "../server/jobs-categories";
-import { storeWith, type Store } from "./category-removal-fixture";
+import { listOf, storeWith, type Store } from "./category-removal-fixture";
 import { BURGER, FIRST, LAST, asks, latest, publish, stored } from "./category-sync-fixture";
 import { TENANT } from "./harness";
 
@@ -438,6 +438,52 @@ describe("two runs at once", () => {
     await store.settle();
     expect(await store.view()).toMatchObject({ state: "DONE", keptCode: null });
     expect(store.calls).toEqual([DELETE]);
+  });
+
+  /** A pass on a category due for its delete, with a step taken while its last reading, which says empty, is on its way. */
+  async function whileLastRead(store: Store, act: (job: CategoryRemovalJobPayload) => unknown) {
+    await store.archive();
+    await store.foundEmpty();
+    store.tick(4 * 60_000);
+    const job = removalJob(store);
+    const seen = { lists: 0 };
+    store.hook.answer = async ({ url }) => {
+      if (!url.endsWith("/cat-1/items") || ++seen.lists !== 2) return null;
+      await act(job);
+      return { status: 200, body: JSON.stringify(listOf("cat-1", [])) };
+    };
+    return store.h.engine.runCategoryRemoval(job, LAST);
+  }
+  const LOST = { kind: "owed", reason: "another run is working on this category's removal" };
+
+  it("one that lost its hold during its last reading sends no delete over the product the other found there", async () => {
+    const store = await storeWith();
+    const publication = store.h.memory.tables.marketplaceCataloguePublication.rows[0]!;
+    const ended = await whileLastRead(store, async (job) => {
+      store.tick(4 * 60_000);
+      // A publish from before the ask lands: the other run sees its item and sends it on its way.
+      Object.assign(store.onIfood[0]!, { categoryId: "cat-1" });
+      publication.sentItem = { categoryId: "cat-1", categoryName: "Burgers" };
+      expect(await store.h.engine.runCategoryRemoval(job, LAST)).toMatchObject({ kind: "waiting" });
+    });
+
+    expect(ended).toEqual(LOST);
+    expect(store.calls).toEqual([MOVE]);
+    expect(store.menu()).toMatchObject({ Burgers: ["AVAILABLE"] });
+    store.tick(11 * 60_000);
+    await store.h.engine.sweepOutbound();
+    await store.settle();
+    expect(store.menu()).toEqual({ Outros: ["AVAILABLE"] });
+  });
+
+  it("one that lost its hold leaves the other's claim standing", async () => {
+    const store = await storeWith();
+    const others = new Date(store.h.clock.at.getTime() + 60 * 60_000);
+    const ended = await whileLastRead(store, () => Object.assign(store.record()!, { claimedAt: others }));
+
+    expect(ended).toEqual(LOST);
+    expect(store.calls).toEqual([MOVE]);
+    expect(store.record()).toMatchObject({ claimedAt: others });
   });
 });
 

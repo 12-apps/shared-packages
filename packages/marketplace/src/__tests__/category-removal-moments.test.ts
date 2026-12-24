@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
-import { storeWith, type Store } from "./category-removal-fixture";
+import { listOf, storeWith, type Store } from "./category-removal-fixture";
 import { BURGER, LAST, asks, latest, publish, stored } from "./category-sync-fixture";
 import { TENANT } from "./harness";
 
@@ -109,7 +109,7 @@ describe("a product of the category", () => {
   const cases: [string, object, string[], (shop: Store) => unknown][] = [
     ["whose new category has the same id stays, and so does the category", { keptCode: "SHARED" }, [], (shop) => (stored(shop.h, { name: "Lanches", hostCategoryId: "hc-2", externalId: "cat-1" }), Object.assign(shop.sold["p-1"]!, { hostCategoryId: "hc-2", categoryName: "Lanches" }))],
     ["the host has not moved yet keeps the category", { state: "SENDING", keptCode: null }, [], (shop) => Object.assign(shop.sold["p-1"]!, BACK)],
-    ["iFood goes on listing after the move keeps the category", { keptCode: "ITEMS_ON_SALE" }, [MOVE], (shop) => (shop.hook.answer = ({ url }) => (url.endsWith(LIST) ? { status: 200, body: JSON.stringify({ items: [portal("AVAILABLE"), { ...portal("AVAILABLE"), id: shop.onIfood[0]!.id }] }) } : null))],
+    ["iFood goes on listing after the move keeps the category", { keptCode: "ITEMS_ON_SALE" }, [MOVE], (shop) => (shop.hook.answer = ({ url }) => (url.endsWith(LIST) ? { status: 200, body: JSON.stringify(listOf("cat-1", [portal("AVAILABLE"), { ...portal("AVAILABLE"), id: shop.onIfood[0]!.id }])) } : null))],
     ["with a publish on its way is waited for", { keptCode: null, state: "DONE" }, [MOVE], (shop) => (shop.tick(), askPublish(shop))],
     ["that failed before the ask is moved", { keptCode: null, state: "DONE" }, [MOVE], (shop) => Object.assign(publication(shop), failed)],
     ["that iFood refuses to move keeps the category, with why", { state: "FAILED", failureCode: "ITEMS_NOT_MOVED", failureDetail: "no photo" }, [], (shop) => Object.assign(publication(shop), failed, { requestedAt: new Date(shop.h.clock.at.getTime() + 1) })],

@@ -23,10 +23,23 @@ async function meaningOf(ctx: CategoryCallContext, externalId: string, refused: 
   return refusalOf(ctx, catalog.catalogId, externalId, refused);
 }
 
-/** The list as iFood answers it, or null when any of it is not as measured: an item not understood must not go uncounted. */
-function itemsOf(body: string): CategoryItem[] | null {
-  const items = (parse(body) as { items?: unknown } | null)?.items;
+/** The keys of the answer as measured on the test merchant (six categories, two of them empty), sorted. */
+const LIST_KEYS = "categoryId,items,optionGroups,options,products";
+
+const isEmpty = (list: unknown): boolean => Array.isArray(list) && list.length === 0;
+
+/**
+ * The list as iFood answers it, or null when any of it is not as measured. The
+ * caller deletes on an empty one, so a key never seen (a next page, a total),
+ * another category's id, or products with no item is a doubt, and an item not
+ * understood must not go uncounted.
+ */
+function itemsOf(body: string, externalId: string): CategoryItem[] | null {
+  const answer = parse(body) as Record<string, unknown> | null;
+  if (Object.keys(answer ?? {}).sort().join() !== LIST_KEYS || answer?.categoryId !== externalId) return null;
+  const { items, products, optionGroups, options } = answer;
   if (!Array.isArray(items)) return null;
+  if (items.length === 0 && ![products, optionGroups, options].every(isEmpty)) return null;
   const read = items.flatMap((item: { id?: unknown; status?: unknown } | null) =>
     typeof item?.id === "string" && (item.status === "AVAILABLE" || item.status === "UNAVAILABLE") ? [{ id: item.id, available: item.status === "AVAILABLE" }] : [],
   );
@@ -37,12 +50,13 @@ function itemsOf(body: string): CategoryItem[] | null {
  * `GET /merchants/{id}/categories/{categoryId}/items` (merchant-level): paused
  * items are listed as `UNAVAILABLE`. iFood answers 404 for an id it does not
  * have; the category list has the last word on that, as for every refusal.
+ * Only a 200 is a list: another 2xx (a 206, a 202) may hold a part of it.
  */
 export async function categoryItems(ctx: CategoryCallContext, externalId: string): Promise<CategoryItemsResult> {
   const listed = await call(ctx, "GET", `categories/${encodeURIComponent(externalId)}/items`);
   if ("kind" in listed) return listed;
   if (ok(listed)) {
-    const items = itemsOf(listed.body);
+    const items = listed.status === 200 ? itemsOf(listed.body, externalId) : null;
     return items ? { kind: "listed", items } : { kind: "refused", status: listed.status, message: `item list not understood: ${listed.body.slice(0, 200)}` };
   }
   const failure = failureOf(listed);

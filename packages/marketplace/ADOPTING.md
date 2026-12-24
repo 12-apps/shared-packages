@@ -1659,8 +1659,12 @@ marketplace no longer has it. Leave it out when the marketplace cannot. One that
 
 ## 28. A deleted category leaves the marketplace (FUT-7685)
 
-OPTIONAL, on top of section 27: a category the store archives or deletes is taken off iFood
-without losing a product, and a restore brings it back. Unbound, everything is as before.
+OPTIONAL, on top of section 27: a category the store archives or deletes is taken off iFood,
+its products moved first, and a restore brings it back. Unbound, everything is as before.
+
+**Do not bind the model in production before the DELETE was tried on the iFood test
+merchant.** It was never sent to iFood, in any environment: its path, its answers and what it
+does to the items are from iFood's API reference.
 
 - **What to bind.** Section 27's `categories` port and models, and the
   `marketplaceCatalogueCategoryRemoval` model (`prisma:sync-partials`; the migration
@@ -1678,10 +1682,19 @@ without losing a product, and a restore brings it back. Unbound, everything is a
 - **What happens, in order.** The products on sale there are published to their new
   category; once the category's item list is read empty, three minutes at least go by; it is
   deleted if the list is empty again then. An item seen in it starts the wait again, and a
-  list that cannot be read or understood is never taken as empty. The engine never changes a
+  list that cannot be read or understood is never taken as empty: only a 200 with exactly
+  the measured keys, for the category asked, counts, so a new key in iFood's answer stops
+  removals (`ITEMS_UNREADABLE`) until the engine knows it. The engine never changes a
   category's status: iFood may apply that to its items, and put paused ones back on sale.
-- **What nothing can stop.** iFood deletes a category's items with it. The list is read
-  right before the delete, so only an item that comes in between those two requests is lost.
+- **What nothing can stop.** iFood deletes a category's items with it, and nothing undoes
+  that. The list is read right before the delete, and still an item made or moved into the
+  category on iFood's portal is lost with it when it comes in:
+  - some seconds BEFORE that last reading, because iFood's reads lag its writes by that much;
+  - between the reading and the delete: normally an instant, longer when a new token is
+    needed, and minutes if the process stalls right there.
+
+  And a delete that got no answer may be applied by iFood late: after a restore that still
+  read the category as there, it takes the category and the products brought back to it.
 - **The move is an ordinary publish**, so it also sends whatever else the store changed on
   that product and had not sent. Tell the store, or send those first.
 - **What stays, and why** (`keptCode` in `engine.categoryRemovals(clientId)`, for the screen

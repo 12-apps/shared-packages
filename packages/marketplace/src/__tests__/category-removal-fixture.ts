@@ -17,6 +17,8 @@ interface FakeItem {
 }
 
 const json = (status: number, body: unknown): MarketplaceHttpResponse => ({ status, body: JSON.stringify(body) });
+/** iFood's whole answer for a category's items, as measured. */
+export const listOf = (categoryId: string, items: FakeItem[]) => ({ categoryId, items, products: items.map(({ id }) => ({ id: `product-of-${id}` })), optionGroups: [], options: [] });
 const LIST = /\/categories\/([^/]+)\/items$/;
 const ONE = /\/categories\/([^/]+)$/;
 /** The only path iFood deletes a category at. */
@@ -59,7 +61,7 @@ function categoryCall({ method, url, body }: MarketplaceHttpRequest, held: FakeC
   const listed = LIST.exec(url)?.[1];
   if (listed) {
     if (!held.some(({ id }) => id === listed)) return json(404, { error: { code: "NotFound", message: `Category was not found by owner m: [${listed}]` } });
-    return json(200, { categoryId: listed, items: items.filter(({ categoryId }) => categoryId === listed), products: [], optionGroups: [], options: [] });
+    return json(200, listOf(listed, items.filter(({ categoryId }) => categoryId === listed)));
   }
   if (method === "POST" && url.endsWith("/categories")) {
     // An id of its own even after a delete.

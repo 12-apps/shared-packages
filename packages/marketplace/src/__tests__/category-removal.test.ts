@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
-import { storeWith, type Store } from "./category-removal-fixture";
+import { listOf, storeWith, type Store } from "./category-removal-fixture";
 import { TENANT } from "./harness";
 
 /** A category the store archives leaves iFood, and no product is lost on the way (FUT-7685). */
@@ -203,12 +203,25 @@ describe("a category that leaves the store's menu", () => {
 const json = (status: number, body: unknown) => ({ status, body: JSON.stringify(body) });
 
 describe("an item list that cannot be trusted", () => {
+  /** iFood's answer for an empty category, as measured: each doubt below differs from it in one thing. */
+  const EMPTY = listOf("cat-1", []);
+  const UNREADABLE = { state: "FAILED", failureCode: "ITEMS_UNREADABLE" };
   const doubts: [string, () => ReturnType<typeof json>, { state: string; failureCode?: string }][] = [
     ["a 500", () => json(500, {}), { state: "SENDING" }],
     ["a timeout", () => { throw new Error("timeout"); }, { state: "SENDING" }],
-    ["no list in it", () => json(200, { categoryId: "cat-1" }), { state: "FAILED", failureCode: "ITEMS_UNREADABLE" }],
-    ["an item of an unknown status", () => json(200, { items: [{ id: "x", status: "PAUSED" }] }), { state: "FAILED", failureCode: "ITEMS_UNREADABLE" }],
-    ["a 404 for a category iFood still lists", () => json(404, {}), { state: "FAILED", failureCode: "ITEMS_UNREADABLE" }],
+    ["no list in it", () => json(200, { categoryId: "cat-1" }), UNREADABLE],
+    ["an item of an unknown status", () => json(200, { ...EMPTY, items: [{ id: "x", status: "PAUSED" }] }), UNREADABLE],
+    ["items that are no list", () => json(200, { ...EMPTY, items: {} }), UNREADABLE],
+    ["a 206", () => json(206, EMPTY), UNREADABLE],
+    ["a 202", () => json(202, EMPTY), UNREADABLE],
+    ["a next page", () => json(200, { ...EMPTY, nextPage: "2" }), UNREADABLE],
+    ["a total", () => json(200, { ...EMPTY, total: 3 }), UNREADABLE],
+    ["another category's list", () => json(200, { ...EMPTY, categoryId: "cat-OTHER" }), UNREADABLE],
+    ["a product with no item", () => json(200, { ...EMPTY, products: [{ id: "product-x" }] }), UNREADABLE],
+    ["an option group with no item", () => json(200, { ...EMPTY, optionGroups: [{ id: "group-x" }] }), UNREADABLE],
+    ["an option with no item", () => json(200, { ...EMPTY, options: [{ id: "option-x" }] }), UNREADABLE],
+    ["one key less", () => json(200, { ...EMPTY, options: undefined }), UNREADABLE],
+    ["a 404 for a category iFood still lists", () => json(404, {}), UNREADABLE],
   ];
 
   it.each(doubts)("takes nothing away on %s, before the move or once it was found empty", async (_name, answer, ended) => {
