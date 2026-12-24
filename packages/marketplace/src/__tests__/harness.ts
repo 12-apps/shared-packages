@@ -111,6 +111,8 @@ interface HarnessOptions {
   openingHours?: MarketplaceOpeningHoursPort;
   /** The host's categories port (FUT-7684); absent, not bound. */
   categories?: MarketplaceCategoriesPort;
+  /** Bind the category removals' model (FUT-7685); absent, a host that has not composed it. */
+  categoryRemoval?: true;
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: TestStore;
   /** Answer only the columns a query selects, as Prisma does (`./selected-columns.ts`). */
@@ -126,6 +128,7 @@ function ifoodAdapterFor(codeLinking: boolean): MarketplaceAdapter {
 
 export function createHarness(options: HarnessOptions = {}) {
   const memory = createMemoryDb();
+  if (!options.categoryRemoval) delete (memory.db as { marketplaceCatalogueCategoryRemoval?: unknown }).marketplaceCatalogueCategoryRemoval;
   const whole = options.store ?? memory;
   const store = options.selectedColumnsOnly ? selectedColumnsOnly(whole) : whole;
   const http = options.http ?? scriptedHttp([{ status: 500, body: "unscripted" }]);

@@ -3,3 +3,4 @@ export { PT_BR_STORE_CHAIN_COPY } from './pt-BR';
 export { EN_US_STORE_CHAIN_COPY } from './en-US';
 export type { StoreChainOptions } from './options';
 export type { StoreChainPort, StoreChainSnapshot } from './types';
+export { createStoreChainPort } from './http-port';

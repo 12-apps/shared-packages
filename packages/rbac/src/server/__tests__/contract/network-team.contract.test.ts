@@ -10,6 +10,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { DEMO_CATALOG } from '../../../__tests__/demo-catalog';
+import type { GovernanceCatalog } from '../../../governance';
 import type { RbacAuditEntry } from '../../context';
 import { memberActor } from '../server-fixtures';
 
@@ -273,6 +275,14 @@ describe('NT5 the writer’s ceiling (R-Q5)', () => {
       { path: 'people.0.grant.0', message: say('roleNotHeld', 'Turnos') },
       { path: 'people.0.grant.1', message: ptBR.PT_BR_RBAC_MESSAGES.governance.ownerProtected },
     ]);
+  });
+
+  it('FUT-8612 a group manager gives a root role at their group, without its root-only permission', async () => {
+    const governance = (DEMO_CATALOG as unknown as { governance: GovernanceCatalog }).governance;
+    const catalog = { ...DEMO_CATALOG, governance: { ...governance, rootGrantOnlyPermissions: ['shift:end:any'] } };
+    const w = await world({ catalog } as never);
+    const response = await save(w.h, 'gm', [{ userId: 'ana', grant: [{ place: 'G', role: 'Turnos' }] }]);
+    expect(response.status).toBe(200);
   });
 
   it('a store manager cannot change a person who has an access above, at a place they do not manage', async () => {
