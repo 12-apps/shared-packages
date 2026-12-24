@@ -193,6 +193,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.scroll === 'end' ? [KEEPS_END] : []),
       ...(layout.inert ? [inertLook(muiTheme)] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
+      ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...focusRingSx(layout, muiTheme, theme),
       ...belowSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
