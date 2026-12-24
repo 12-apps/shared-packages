@@ -34,7 +34,7 @@ import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
-import { useFormScope } from '../../../platform/form-scope.native';
+import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -330,10 +330,10 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     ...others
   } = resolved;
   const theme = useUiTheme();
-  const form = useFormScope();
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
   const look = buttonLook(theme, resolved, activity);
+  const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
@@ -347,7 +347,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     onClick?.(event);
     onPress?.(event);
     // The browser's own order: the press first, and a handler may stop the submit.
-    if (type === 'submit' && !event?.isDefaultPrevented?.()) form?.submit();
+    if (!event?.isDefaultPrevented?.()) form?.submit();
   };
 
   const content = progress ? (

@@ -5,29 +5,10 @@ import React from 'react';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
 import { Button } from '../Button';
-import type { ButtonProgress } from '../Button';
 import { useFormContext } from './FormContext';
+import type { SubmitButtonProps } from './total-form.base';
 
-/** Props for {@link SubmitButton}. */
-export interface SubmitButtonProps {
-  /** Button label. */
-  children: React.ReactNode;
-  /** Test id; defaults to `total-form-submit`. Override when a page renders more than one form. */
-  dataTestId?: string;
-  /** Disables the button on top of the form's own `submitting` state. */
-  disabled?: boolean;
-  /**
-   * Id of the element that says why the button is disabled; set as
-   * `aria-describedby` so a screen reader reads the reason with the button.
-   */
-  describedBy?: string;
-  /**
-   * Turns the button into the bar of what the form waits for (`Button`'s
-   * `progress`): it fills behind `progress.label`, stays focusable, and a press
-   * submits nothing.
-   */
-  progress?: ButtonProgress;
-}
+export type { SubmitButtonProps } from './total-form.base';
 
 /**
  * Submit control wired to {@link useFormContext}. Wraps the existing `@12-apps/ui`
