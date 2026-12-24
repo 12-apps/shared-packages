@@ -13,6 +13,7 @@ interface WebEvent {
 }
 interface WebElement {
   closest: (selector: string) => WebElement | null;
+  contains: (other: WebElement) => boolean;
   addEventListener: (type: string, listener: (event: WebEvent) => void, options: { capture?: boolean; once?: boolean }) => void;
   removeEventListener: (type: string, listener: (event: WebEvent) => void, options: { capture: boolean }) => void;
 }
@@ -23,9 +24,10 @@ export const commandRowMark = webData({ commandRow: '' });
 type Handler = (() => void) | undefined;
 
 /**
- * Calls the handler `atPress` gives once for each click a browser makes inside
- * `paper`. A `Pressable` stops React's click, so the paper listens to the
- * browser's own.
+ * Calls the handler `atPress` gives once for each click a browser makes on a
+ * `Pressable` inside `paper`. A `Pressable` stops React's click, so the paper
+ * listens to the browser's own. React hands up every other click, unless a
+ * child keeps it to itself.
  */
 function hearClicks(paper: WebElement, atPress: (click: WebEvent) => Handler): () => void {
   let keyed: WebElement | null = null;
@@ -33,9 +35,12 @@ function hearClicks(paper: WebElement, atPress: (click: WebEvent) => Handler): (
     keyed = key === 'Enter' || key === ' ' ? target : null;
   };
   const onClickCapture = (click: WebEvent): void => {
-    const onClick = atPress(click);
     const byKey = keyed === click.target;
     keyed = null;
+    // Each `Pressable` has a tabindex, a disabled one too.
+    const pressable = click.target.closest('[tabindex]');
+    if (!pressable || pressable.contains(paper)) return;
+    const onClick = atPress(click);
     // A key on a row clicks this button, and does not click the web's row.
     if (byKey && click.target.closest('[data-command-row]')) return;
     // React hears a modal's events on the modal's element in the body. The call
@@ -70,12 +75,12 @@ function useBrowserClick(onClick: Handler): object {
       return latest.current;
     });
   }, []);
-  // A modal in the children is elsewhere in the page: only React hands its
-  // clicks up to the paper.
-  const fromModal = ({ nativeEvent }: { nativeEvent: WebEvent }): void => {
+  // The clicks React hands up: those on no `Pressable`, and those in a modal of
+  // the children, which is elsewhere in the page.
+  const fromReact = ({ nativeEvent }: { nativeEvent: WebEvent }): void => {
     if (nativeEvent !== heard.current) onClick?.();
   };
-  return { ref, onClick: fromModal };
+  return { ref, onClick: fromReact };
 }
 
 /**

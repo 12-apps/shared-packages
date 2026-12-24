@@ -508,6 +508,17 @@ describe('Command on React Native: onClick', () => {
     expect(onClick).toHaveBeenCalledTimes(2);
   });
 
+  it('does not hear a click that a child kept to itself', () => {
+    const onClick = vi.fn();
+    show({ onClick, children: <div onClick={(event) => event.stopPropagation()}>Atalhos</div> });
+    fireEvent.click(screen.getByText('Atalhos'));
+    expect(onClick).not.toHaveBeenCalled();
+    // The modal's focus trap can take the focus, which gives it a tabindex.
+    screen.getByTestId('cmd').parentElement?.setAttribute('tabindex', '-1');
+    fireEvent.click(screen.getByText('Atalhos'));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('calls the handler it had at the press, though the command took it away', () => {
     const onClick = vi.fn();
     const Host = () => {
