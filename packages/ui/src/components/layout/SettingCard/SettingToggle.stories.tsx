@@ -150,6 +150,8 @@ export const Grounds: Story = { render: ({ color }) => <OnBothGrounds color={col
 
 /** A tinted page under stock paper: the OFF track clears 3:1 on both grounds (FUT-6181). */
 export const TintedPageGround: Story = {
+  // native-skip: the tint is built from the web preview's MUI theme.
+  tags: ['native-skip'],
   decorators: [
     (Story) => (
       <ThemeProvider theme={tintedPage}>

@@ -4,6 +4,7 @@ import { type View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { deferred } from './__tests__/deferred';
+import { bodyTextLook } from './SettingCard.look.native';
 import type { SettingGroupProps, SettingToggleProps } from './SettingCard.types.native';
 import { SettingGroup } from './SettingGroup.native';
 import { SettingToggle } from './SettingToggle.native';
@@ -15,7 +16,7 @@ const HINT = 'Ative a entrega para mudar estas opções';
 
 const group = (props: Partial<SettingGroupProps> = {}, rowChange: SettingToggleProps['onChange'] = vi.fn()) => (
   <SettingGroup title="Entrega" checked onChange={vi.fn()} copy={COPY} inactiveHint={HINT} testID="g" {...props}>
-    <SettingToggle title="Agendar" checked={false} onChange={rowChange} copy={COPY} variant="row" testID="row" />
+    {props.children ?? <SettingToggle title="Agendar" checked={false} onChange={rowChange} copy={COPY} variant="row" testID="row" />}
   </SettingGroup>
 );
 const main = () => screen.getByTestId('g-switch');
@@ -43,6 +44,13 @@ describe('SettingGroup (native)', () => {
     expect(screen.getByRole('group', { name: 'Entrega' })).toBe(rows());
     expect(screen.getByRole('switch', { name: 'Entrega' })).toHaveAccessibleDescription('Leva até a casa');
     expectLit();
+  });
+
+  it('draws text given to its slots inside a Text', () => {
+    render(group({ icon: '★', titleAction: 'novo', children: 'Só texto' }));
+    const body = { letterSpacing: `${bodyTextLook(theme).letterSpacing}px` };
+    for (const words of ['★', 'novo', 'Só texto']) expect(screen.getByText(words)).toHaveStyle(body);
+    expect(screen.getByText('Só texto').parentElement).toBe(rows());
   });
 
   it('draws the card, and its rows indented behind a rule', () => {

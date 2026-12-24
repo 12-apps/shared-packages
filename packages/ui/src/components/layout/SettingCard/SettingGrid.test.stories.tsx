@@ -101,3 +101,60 @@ export const OpenCardSpansTheRow: Story = {
     await waitFor(() => expect(rect(canvas.getByTestId('span-b')).width).toBeLessThan(rect(grid).width / 2));
   },
 };
+
+/** One component that draws a card in a box of its own and two cards beside it. */
+function BoxedAndTwo({ id }: { id: string }): React.ReactElement {
+  const card = (part: string) => (
+    <SettingCard copy={EN_US_SETTING_CARD_COPY} title={part.toUpperCase()} summary="short" onSave={noop} dataTestId={`${id}-${part}`}>
+      <input />
+    </SettingCard>
+  );
+  return (
+    <>
+      <Box>{card('a')}</Box>
+      {card('b')}
+      {card('c')}
+    </>
+  );
+}
+
+/**
+ * The web gives each piece a column; the native build stacks this mix in one.
+ * What both owe: no card narrower than a column or outside the grid, none
+ * touching the next, and an open one as wide as the row.
+ */
+export const BoxedCardBesideCards: Story = {
+  name: 'A card in a box beside two cards is never narrower than a column',
+  render: () => (
+    <Box sx={{ display: 'grid', gap: 2 }}>
+      {[300, 1080].map((width) => (
+        <Box key={width} sx={{ width }}>
+          <SettingGrid dataTestId={`boxed-${width}`}>
+            <BoxedAndTwo id={`boxed-${width}`} />
+          </SettingGrid>
+        </Box>
+      ))}
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const [id, column] of [['boxed-300', 300], ['boxed-1080', (1080 - 2 * 16) / 3]] as const) {
+      const part = (name: string) => rect(canvas.getByTestId(`${id}-${name}`));
+      const isApart = (one: DOMRect, next: DOMRect) => next.top - one.bottom >= 15 || next.left - one.right >= 15;
+      const expectPlaced = () => {
+        const [a, b, c] = [part('a'), part('b'), part('c')];
+        for (const card of [a, b, c]) {
+          expect(card.width).toBeGreaterThanOrEqual(column - 1);
+          expect(card.right).toBeLessThanOrEqual(part('grid').right + 1);
+        }
+        expect([isApart(a, b), isApart(b, c)]).toEqual([true, true]);
+      };
+      await waitFor(expectPlaced);
+      await userEvent.click(canvas.getByTestId(`${id}-a-edit`));
+      await waitFor(() => expect(part('a').width).toBeCloseTo(part('grid').width, 0));
+      expectPlaced();
+      await userEvent.click(canvas.getByTestId(`${id}-a-cancel`));
+      await waitFor(() => expect(part('a').width).toBeCloseTo(column, 0));
+    }
+  },
+};

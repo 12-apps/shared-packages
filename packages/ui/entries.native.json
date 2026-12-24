@@ -110,6 +110,7 @@
   "layout/Screen": "src/components/layout/Screen/index.native.ts",
   "layout/ScrollArea": "src/components/layout/ScrollArea/index.native.ts",
   "layout/Separator": "src/components/layout/Separator/index.native.ts",
+  "layout/SettingCard": "src/components/layout/SettingCard/index.native.ts",
   "layout/SettingsLayout": "src/components/layout/SettingsLayout/index.native.ts",
   "layout/Sidebar": "src/components/layout/Sidebar/index.native.ts",
   "layout/Skeleton": "src/components/layout/Skeleton/index.native.ts",

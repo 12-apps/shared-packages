@@ -993,6 +993,10 @@
       "default": "./dist/layout/Separator.js"
     },
     "./layout/SettingCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/SettingCard/index.native.d.ts",
+        "default": "./dist/native/layout/SettingCard.js"
+      },
       "types": "./dist/types/components/layout/SettingCard/index.d.ts",
       "default": "./dist/layout/SettingCard.js"
     },
