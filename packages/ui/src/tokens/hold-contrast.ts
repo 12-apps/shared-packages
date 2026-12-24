@@ -9,7 +9,8 @@ import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, rec
 import { resolveContrast, type UiContrastOptions } from './contrast.core';
 import { exactRatio } from './exact-luminance';
 
-const STEP = 0.04;
+/** How far one step of the calculation goes. */
+export const STEP = 0.04;
 /** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
 const MAX_STEPS = 25;
 

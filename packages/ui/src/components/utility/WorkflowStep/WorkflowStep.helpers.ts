@@ -69,6 +69,9 @@ export function pendingFill(theme: Theme): string {
   return theme.palette.mode === 'dark' ? stepFills(theme).idle : keptLine(theme, neutralTones(theme).track);
 }
 
+/** {@link pendingFill} as the theme types it by day, before a gradient Card holds it. */
+export const pendingTyped = (theme: Theme): string => (theme.palette.mode === 'dark' ? pendingFill(theme) : neutralTones(theme).track);
+
 /**
  * A pending step: the quiet track by day. At night that light grey sat under
  * light text (1.22:1), so the fill is the idle step's (FUT-8133). `outlined`

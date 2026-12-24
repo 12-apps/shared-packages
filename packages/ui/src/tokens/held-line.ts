@@ -1,5 +1,6 @@
+import { alpha } from './color';
 import { resolveContrast } from './contrast.core';
-import { edgeOnSurfaces, keptOn, worstRatio } from './hold-contrast';
+import { edgeOnSurfaces, keptOn, rgbaValues, STEP, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import type { SurfaceKeys } from './page-around';
 import { onGrounds, type SolidTheme, themeEnds } from './palette-role';
@@ -45,6 +46,24 @@ export const offEdge = (theme: Around & { palette: { grey: Record<400, string> }
 
 /** {@link keptEdge}, and `line` itself on the page. */
 export const keptLine = (theme: Around, line: string): string => keptEdge(theme, line) ?? line;
+
+/** `color` drawn at `opacity`, its own transparency kept. */
+const faded = (color: string, opacity: number): string => alpha(color, (rgbaValues(color)[3] ?? 1) * opacity);
+
+/**
+ * The opacity a part lays over its line or its edge: as asked on the page, and on the stops of a gradient Card the first
+ * step up from it at which `drawn` reads as `typed` did there, or at `nonText`. An opacity thins a held colour again.
+ */
+export const heldOpacity = (theme: Around, { drawn, typed = drawn }: { drawn: string; typed?: string }, opacity: number): number => {
+  const { heldOn: grounds, typedOn = grounds } = onGrounds(theme);
+  if (!grounds || !typedOn) return opacity;
+  const { nonText } = resolveContrast(theme.contrast);
+  const asked = grounds.map((ground, i) => Math.min(nonText, worstRatio(faded(typed, opacity), [typedOn[i] ?? ground], nonText)));
+  const reads = (at: number): boolean => grounds.every((ground, i) => worstRatio(faded(drawn, at), [ground], nonText) >= (asked[i] ?? nonText));
+  let held = opacity;
+  while (held < 1 && !reads(held)) held = Math.min(1, held + STEP);
+  return held;
+};
 
 /** Whether `theme` is one a gradient Card handed down, where {@link keptLine} may move a grey. */
 export const onCardStops = (theme: Around): boolean => Boolean(onGrounds(theme).heldOn);

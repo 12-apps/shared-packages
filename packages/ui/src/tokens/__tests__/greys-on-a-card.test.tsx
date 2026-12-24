@@ -118,6 +118,32 @@ describe.each(THEMES)('a grey on a gradient Card, %s', (_name, options) => {
     expect(Number(off!.opacity)).toBeLessThan(Number(on!.opacity));
   });
 
+  /** A part drawn at less than its full opacity, as the eye sees it. */
+  const faded = (color: string, by: string): string => alpha(color, Number(by));
+
+  it('an arrow laid over the slide, at rest: its edge reads as its disc did', () => {
+    const stops = onCard(<CarouselArrows copy={{ previous: 'p', next: 'n' }} onPrev={nothing} onNext={nothing} />);
+    const { boxShadow, opacity } = getComputedStyle(screen.getByLabelText('n'));
+    const edge = /#\w+|rgba?\([^)]*\)/.exec(boxShadow)![0];
+    for (const stop of stops) reads('edge', [faded(edge, opacity), alpha(paper, 0.8 * 0.7)], stop);
+    cleanup();
+    render(<ThemeProvider theme={theme}><CarouselArrows copy={{ previous: 'p', next: 'n' }} onPrev={nothing} onNext={nothing} /></ThemeProvider>);
+    expect(getComputedStyle(screen.getByLabelText('n')).opacity, 'on the page').toBe('0.7');
+  });
+
+  it('the faint line of a minimal workflow', () => {
+    const flow = <WorkflowStep data-testid="flow" variant="minimal" currentStep={1} steps={['a', 'b', 'c', 'd'].map((id) => ({ id, title: id, status: 'pending' as const }))} />;
+    const stops = onCard(flow);
+    const line = (at: number): CSSStyleDeclaration => getComputedStyle(screen.getByTestId(`flow-connector-${at}`));
+    for (const stop of stops) {
+      reads('line ahead', [faded(line(2).backgroundColor, line(2).opacity), alpha(typedStep.idle, 0.6)], stop);
+      reads('done line', [faded(line(0).backgroundColor, line(0).opacity), alpha(typedRole('primary'), 0.6)], stop);
+    }
+    cleanup();
+    render(<ThemeProvider theme={theme}>{flow}</ThemeProvider>);
+    for (const at of [0, 2]) expect(line(at).opacity, 'on the page').toBe('0.6');
+  });
+
   /** The page's grey under a step still ahead, its disabled one and the one under a pointer. */
   const typedStep = mode === 'dark' ? { idle: grey[700], hover: grey[600], disabled: grey[800] } : { idle: grey[300], hover: grey[400], disabled: grey[300] };
 

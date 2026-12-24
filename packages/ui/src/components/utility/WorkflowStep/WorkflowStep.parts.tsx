@@ -4,7 +4,7 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, paintsOwnGround, pendingFill, rimShade, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorSizeFor, paintsOwnGround, pendingFill, pendingTyped, rimShade, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
 import type {
   StepConnectorProps,
   StepContentProps,
@@ -12,6 +12,7 @@ import type {
   WorkflowStepProps,
 } from './WorkflowStep.types';
 import { OnPageTheme } from '../../../provider/PageTheme';
+import { heldOpacity } from '../../../tokens/held-line';
 import { rem } from '../../../tokens/relative';
 
 // `outlined` lays the page's paper inside a coloured rim, and writes on it in the page's ink;
@@ -209,7 +210,7 @@ const StepConnector = styled(Box, {
       : 'none',
 
     ...(variant === 'minimal' && {
-      opacity: 0.6,
+      opacity: heldOpacity(theme, { drawn: connectorColor, typed: isCompleted ? connectorColor : pendingTyped(theme) }, 0.6),
     }),
   };
 });
