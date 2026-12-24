@@ -1,6 +1,7 @@
 /**
- * A control that takes a press and shows none in its props, under a `Tooltip`, a `HoverCard` or an
- * `InteractiveTooltip`: it is the one stop, and the wrapper round it is none.
+ * A control that takes a press and shows none in its props. Under a `Tooltip` it is the one stop and
+ * the wrapper is none. A `HoverCard` or an `InteractiveTooltip` keeps its button round such a control,
+ * which is the only way there to open the layer.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
@@ -19,6 +20,8 @@ import { Toggle } from '../../form/Toggle/index.native';
 import { UploadButton } from '../../form/UploadButton/index.native';
 import { BoxLink } from '../../layout/BoxLink/BoxLink.native';
 import { FilterTrigger } from '../../layout/ContentToolbar/FilterTrigger.native';
+import { SettingGroup } from '../../layout/SettingCard/SettingGroup.native';
+import { SettingToggle } from '../../layout/SettingCard/SettingToggle.native';
 import { Link } from '../../navigation/Link/Link.native';
 import type { NavigationBinding } from '../../navigation/Link/Link.types.native';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
@@ -146,22 +149,31 @@ const PIECES: Array<[string, (child: React.ReactElement) => React.ReactElement]>
   ['InteractiveTooltip', (child) => <InteractiveTooltip testID="tip" hoverContent="95%" pinnedContent="Dois pedidos">{child}</InteractiveTooltip>],
 ];
 
+/** A setting given no state: nothing in its props says it can be switched. */
+const bare = { title: 'Mesa', copy: { saving: 'Salvando', saveFailed: 'Falhou' } } as unknown as React.ComponentProps<typeof SettingToggle>;
+const group = { ...bare, inactiveHint: 'Desligado', children: 'x' } as unknown as React.ComponentProps<typeof SettingGroup>;
+
+const BOXED: Array<[string, React.ReactElement]> = [
+  ['an UploadButton', upload()],
+  ['an UploadButton drawn as a drop area', upload({ variant: 'dropzone' })],
+  ['an UploadButton whose file goes up', upload({ uploading: true })],
+  ['a FilterTrigger', <FilterTrigger key="f" open={false} onOpenChange={noop} />],
+  ['a SettingToggle with no state', <SettingToggle key="st" {...bare} />],
+  ['a SettingGroup with no state', <SettingGroup key="sg" {...group} />],
+  ...PICTURES,
+];
+
 describe.each(PIECES)('%s round a control that shows no press', (_piece, over) => {
-  it.each([
-    ['on', upload(), 1],
-    ['as a drop area', upload({ variant: 'dropzone' }), 1],
-    ['with its file going up', upload({ uploading: true }), 1],
-    ['off', upload({ disabled: true }), 0],
-  ])('adds no stop to an UploadButton %s', (_state, control, count) => {
+  it.each(BOXED)('stays the button that opens it round %s', (_name, control) => {
     draw(over(control));
-    expect(stops()).toHaveLength(count);
-    expect(document.querySelectorAll('[aria-expanded]')).toHaveLength(0);
+    const opener = document.querySelector<HTMLElement>('[aria-expanded]')!;
+    expect(stops()).toContain(opener);
+    fireEvent.click(opener);
+    expect(screen.queryAllByText('Dois pedidos')).toHaveLength(1);
   });
 
-  it.each(PICTURES)('stays the button that opens it round %s', (_name, picture) => {
-    draw(over(picture));
-    expect(stops()).toHaveLength(1);
-    fireEvent.click(stops()[0]!);
-    expect(screen.queryAllByText('Dois pedidos')).toHaveLength(1);
+  it('is no button round an UploadButton that is off', () => {
+    draw(over(upload({ disabled: true })));
+    expect(stops()).toHaveLength(0);
   });
 });
