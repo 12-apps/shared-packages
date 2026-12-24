@@ -183,6 +183,15 @@ function usePress(
   };
 }
 
+/** A `Tooltip` round a label with an `onClick` opens on its long press, and hands it what that needs. */
+function pressesOf(
+  { disabled, tooltipPress, onPressIn, onLongPress }: Pick<LabelProps, 'disabled'> & TakesTooltipPress & Pick<LabelPresses, 'onPressIn' | 'onLongPress'>,
+  press: LabelPresses['onPress'],
+): LabelPresses {
+  const handed = boxPresses(tooltipPress && disabled ? undefined : press, press && tooltipPress);
+  return { onPress: handed.onPress, onLongPress: onLongPress ?? handed.onLongPress, onPressIn };
+}
+
 /**
  * The native `Label`. Pressing it focuses the `Input` whose `id` is its
  * `htmlFor`, which it also names (`platform/field-focus.native.tsx`). As a
@@ -193,7 +202,7 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
   const {
     children, htmlFor, required, disabled, error, variant, size, color, glow, pulse, loading,
     helperText, asteriskPlacement: _asteriskPlacement, icon, iconPosition: _iconPosition, srOnly, weight,
-    transform, align, nowrap: _nowrap, truncate: _truncate, onClick, onPress, style, tooltipPress, onPressIn, onLongPress, ...others
+    transform, align, nowrap: _nowrap, truncate: _truncate, onClick, onPress, style, tooltipPress: _tooltipPress, onPressIn: _onPressIn, onLongPress: _onLongPress, ...others
   } = label;
   const theme = useUiTheme();
   const press = usePress({ onClick, onPress }, useFieldLabel(htmlFor, spokenName(label)));
@@ -216,9 +225,6 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
     testID: resolveTestId(others),
     style: [ownBox, floor, { cursor: onClick || onPress ? 'pointer' : 'auto' } as const, beat, style],
   };
-  const handed = boxPresses(tooltipPress && label.disabled ? undefined : press, press && tooltipPress);
-  // A `Tooltip` round a label with an `onClick` opens on its long press, and gives it these two for that.
-  const presses = { onPress: handed.onPress, onLongPress: onLongPress ?? handed.onLongPress, onPressIn };
   const body = (
     <>
       <LabelBody label={label} items={items} floorOf={(at) => (isMeasured ? itemFloor(measured, items, at) : {})} theme={theme} look={look} text={text} measure={measure} />
@@ -228,7 +234,7 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
 
   return (
     <>
-      <LabelBox boxRef={ref} presses={presses} box={box}>
+      <LabelBox boxRef={ref} presses={pressesOf(label, press)} box={box}>
         {body}
       </LabelBox>
       {helperText ? <RNText style={labelHelperStyle(theme, error)}>{helperText}</RNText> : null}

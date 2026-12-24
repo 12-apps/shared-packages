@@ -273,6 +273,12 @@ export interface AutocompleteRules<T, F extends Focusable> {
   onClickAway: () => void;
 }
 
+/** Focus that comes back at once, as after a tap on an option, never left: `onFocus` stops this timer. */
+function leaveSoon<T, F extends Focusable>(s: AutocompleteState<T, F>): void {
+  clearTimeout(s.blurRef.current);
+  s.blurRef.current = setTimeout(() => s.setIsInputFocused(false), 150);
+}
+
 /** Wire state, effects, and (plain, per-render) handlers for either renderer. */
 export function useAutocompleteRules<T, F extends Focusable>(
   p: AutocompleteBaseProps<T>,
@@ -345,10 +351,7 @@ export function useAutocompleteRules<T, F extends Focusable>(
       s.setOpen(true);
       if (s.filteredSuggestions.length > 0 && s.activeIndex === -1) s.setActiveIndex(0);
     },
-    onBlur: (): void => {
-      clearTimeout(s.blurRef.current);
-      s.blurRef.current = setTimeout(() => s.setIsInputFocused(false), 150);
-    },
+    onBlur: (): void => leaveSoon(s),
     onClickAway: (): void => {
       s.setOpen(false);
       s.setActiveIndex(-1);
