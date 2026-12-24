@@ -62,9 +62,9 @@ export interface TenderSplitProps<T extends string> {
   /**
    * What is picked and typed, when the host holds it: the panel draws exactly
    * these, so the host can put an amount back, or unmount the panel and bring
-   * it back as it was. Keep it current from `onPicks`, starting at `[]`. A pick
-   * the host puts there itself takes no focus. Omit it and the panel keeps its
-   * own.
+   * it back as it was. Keep it current from `onPicks`, starting at `[]`, and set
+   * it in that same call: a card that comes back later takes no focus. Nor does
+   * a pick the host puts there itself. Omit it and the panel keeps its own.
    */
   readonly picks?: readonly TenderPick<T>[];
   /**
