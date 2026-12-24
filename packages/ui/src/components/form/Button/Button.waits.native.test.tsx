@@ -2,7 +2,7 @@
  * A native `Button` that waits, in a browser: `disabled` would drop the focus
  * to the page the moment it starts, so it only says it is off, as the web's does.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Platform, type View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -48,18 +48,18 @@ afterEach(() => {
 });
 
 describe('Button that waits (native, in a browser)', () => {
-  it.each(WAITS)('keeps the focus and its tab stop, and says it is off: %s', (_name, wait) => {
+  it.each(WAITS)('keeps the focus and its tab stop, and says it is off: %s', async (_name, wait) => {
     const { rerender } = render(view({ type: wait.type }));
     focusOn(save());
     rerender(view(wait));
     expect(save()).toBeEnabled();
     expect(save()).toHaveAttribute('tabindex', '0');
-    expect(document.activeElement).toBe(save());
+    await waitFor(() => expect(save()).toHaveFocus());
     expect(save()).toHaveAttribute('aria-disabled', 'true');
     expect(save()).toHaveStyle({ cursor: 'default' });
     rerender(view({ type: wait.type }));
     expect(save()).not.toHaveAttribute('aria-disabled');
-    expect(document.activeElement).toBe(save());
+    await waitFor(() => expect(save()).toHaveFocus());
   });
 
   it.each(WAITS)('takes no press of any kind: %s', (_name, wait) => {

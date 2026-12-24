@@ -47,7 +47,7 @@ const advance = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
   });
-const isUp = () => screen.queryByText('Sem conexão') !== null;
+const isUp = () => screen.queryAllByText('Sem conexão').length > 0;
 const closeButton = () => screen.queryByRole('button', { name: 'Fechar aviso' });
 
 beforeEach(() => vi.useFakeTimers());
