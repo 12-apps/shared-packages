@@ -9,6 +9,8 @@ import { useId, useMemo } from 'react';
 
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { FormControl, FormLabel, FormMessage } from '../Form';
+import { CREATE_PREFIX, newLabelFrom } from './CreatableSelect.helpers';
+import { CREATABLE_SELECT } from './CreatableSelect.metrics';
 import type { CreatableSelectOption, CreatableSelectProps } from './CreatableSelect.types';
 import type { SizeValue } from '../../../tokens/scales';
 
@@ -23,13 +25,10 @@ interface InternalOption extends CreatableSelectOption {
   isCreate?: boolean;
 }
 
-/** Prefix that marks a synthetic create-row value so it can never collide with a real one. */
-const CREATE_PREFIX = ' create:';
-
 const filterOptions = createFilterOptions<InternalOption>();
 
 /** A dropdown row's left inset at `depth`: one 16px step per level, plus the first, through the type scale. */
-const rowInset = (theme: Theme, depth: number): string => rem(theme, 16 * (1 + depth));
+const rowInset = (theme: Theme, depth: number): string => rem(theme, CREATABLE_SELECT.rowStep * (1 + depth));
 
 /** `sm`/`md` → MUI's own scale, the same mapping {@link Input} uses. */
 // All five house stops onto MUI's two. `xs`/`sm` draw small; `md` and up draw
@@ -59,11 +58,8 @@ function buildFilter(
 ) {
   return (available: InternalOption[], params: { inputValue: string }): InternalOption[] => {
     const filtered = filterOptions(available, params as Parameters<typeof filterOptions>[1]);
-    const input = params.inputValue.trim();
-    const alreadyExists = available.some(
-      (option) => option.label.toLowerCase() === input.toLowerCase(),
-    );
-    if (input && !alreadyExists && onCreate) {
+    const input = newLabelFrom(params.inputValue, available);
+    if (input !== null && onCreate) {
       filtered.push({
         value: `${CREATE_PREFIX}${input}`,
         label: createOptionLabel(input),
@@ -122,7 +118,7 @@ function renderField(
           ...params.InputProps,
           endAdornment: (
             <>
-              {field.loading ? <CircularProgress color="inherit" size={rem(field.theme, 18)} /> : null}
+              {field.loading ? <CircularProgress color="inherit" size={rem(field.theme, CREATABLE_SELECT.spinner)} /> : null}
               {params.InputProps.endAdornment}
             </>
           ),

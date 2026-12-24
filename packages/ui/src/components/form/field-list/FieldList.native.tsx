@@ -38,7 +38,7 @@ function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
       onPress={row.onPick}
       onHoverIn={onHover}
       testID={row.testID}
-      style={({ pressed }) => optionStyle(theme, { washed: active || pressed, disabled })}
+      style={({ pressed }) => optionStyle(theme, { washed: active || pressed, chosen: row.chosen === true, disabled })}
     >
       {row.content}
     </Pressable>

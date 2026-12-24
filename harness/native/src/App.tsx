@@ -9,6 +9,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { CreatableSelectSections } from './CreatableSelectSections';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
@@ -33,6 +34,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       return <CameraSection />;
     case 'autocomplete':
       return <AutocompleteSections />;
+    case 'creatable-select':
+      return <CreatableSelectSections />;
     case 'select-list':
       return <SelectListSections />;
     case 'form-kinds':
@@ -56,6 +59,7 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * of an inline form one by one, `&open=dialog` with that overlay open.
  * `?view=autocomplete` is the Autocomplete's places and states, under a
  * `PortalHost` mounted at the root.
+ * `?view=creatable-select` is the CreatableSelect's, the same way.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
@@ -66,7 +70,7 @@ export function App(): React.JSX.Element {
   const asked = queryParam('mode');
   const mode = asked === 'dark' || asked === 'light' ? asked : system;
   const theme = React.useMemo(() => ({ mode }) as const, [mode]);
-  const Root = queryParam('view') === 'autocomplete' ? PortalHost : React.Fragment;
+  const Root = ['autocomplete', 'creatable-select'].includes(queryParam('view') ?? '') ? PortalHost : React.Fragment;
   return (
     <UiProvider theme={theme}>
       <ToastProvider>

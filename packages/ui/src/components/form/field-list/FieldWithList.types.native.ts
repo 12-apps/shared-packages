@@ -6,6 +6,8 @@ export interface FieldListRow {
   id: string;
   content: React.ReactNode;
   selected: boolean;
+  /** The field's present value, painted as `Select` paints it. */
+  chosen?: boolean | undefined;
   /** Read out and drawn, and never picked. */
   disabled?: boolean | undefined;
   onPick: () => void;

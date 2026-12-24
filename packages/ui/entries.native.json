@@ -61,6 +61,7 @@
   "form/Checkbox": "src/components/form/Checkbox/index.native.ts",
   "form/CodeEditor": "src/components/form/CodeEditor/index.native.ts",
   "form/Command": "src/components/form/Command/index.native.ts",
+  "form/CreatableSelect": "src/components/form/CreatableSelect/index.native.ts",
   "form/DateRangePicker": "src/components/form/DateRangePicker/index.native.ts",
   "form/Form": "src/components/form/Form/index.native.ts",
   "form/FormHold": "src/components/form/FormHold/index.native.ts",

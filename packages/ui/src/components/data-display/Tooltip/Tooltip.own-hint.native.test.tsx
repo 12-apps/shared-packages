@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Tooltip } from './Tooltip.native';
 import { Button } from '../../form/Button/Button.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import { CreatableSelect } from '../../form/CreatableSelect/CreatableSelect.native';
 import { FormControl, FormMessage } from '../../form/Form/index.native';
 import { Input } from '../../form/Input/Input.native';
 import { NumberField } from '../../form/NumberField/NumberField.native';
@@ -89,6 +90,7 @@ describe('a control that is off under a Tooltip', () => {
     ['a loading Chart', <Chart key="18" loading data={none} onClick={noop} {...own} />],
     ['a loading SpecChart', <SpecChart key="19" loading spec={{ type: 'line', xAxis: { key: 'mes' }, series: [] } as never} data={none} onClick={noop} {...own} />],
     ['a disabled Select', <Select key="20" disabled options={[]} helperText="Ajuda" {...own} />],
+    ['a disabled CreatableSelect', <CreatableSelect key="21" disabled options={[]} value={null} onChange={noop} createOptionLabel={String} {...own} />],
   ])('keeps the hint of %s', (_name, child) => {
     render(tooltip(child));
     expect(onWrapper()).toBe(OWN);
