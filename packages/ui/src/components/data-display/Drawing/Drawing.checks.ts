@@ -65,7 +65,8 @@ const reference: Accepts = (value) => value === 'none' || REFERENCE.test(value);
 
 const number = matches(whole(NUMBER));
 const amount = matches(whole(`${NUMBER}%?`));
-const LENGTH = whole(`${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in|rem|q)?`, 'i');
+/** `px` or none: a device reads every other unit of CSS at another size, or not at all. */
+const LENGTH = whole(`${NUMBER}(?:px)?`, 'i');
 const length = matches(LENGTH);
 const size: Accepts = (value) => !value.startsWith('-') && length(value);
 /** A keyword, or what `rest` accepts. */
@@ -145,19 +146,8 @@ export const FONT: Record<string, Accepts> = {
     'bolder',
     'lighter',
   ),
-  fontSize: or(
-    size,
-    'xx-small',
-    'x-small',
-    'small',
-    'medium',
-    'large',
-    'x-large',
-    'xx-large',
-    'xxx-large',
-    'smaller',
-    'larger',
-  ),
+  // No keyword: the device sizes the text around it by another default.
+  fontSize: size,
   fontFamily: family,
   fontFeatureSettings: tagged(String.raw`(?: (?:\d+|on|off))?`),
   fontVariationSettings: tagged(` ${NUMBER}`),
@@ -183,7 +173,7 @@ export const PLACED: Record<string, Accepts> = {
     'after-edge',
     'hanging',
   ),
-  baselineShift: or(length, 'sub', 'super', 'baseline'),
+  baselineShift: length,
 };
 
 export const STOP: Record<string, Accepts> = {

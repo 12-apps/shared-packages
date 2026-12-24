@@ -163,8 +163,16 @@ describe('Drawing (native) and the white space in a text', () => {
   it.each([
     ['letters after a <', `<svg><text>${'<'}${'a'.repeat(200_000)}`],
     ['spaces between two non-breaking ones', `<svg><text>\u00a0${' '.repeat(200_000)}\u00a0</text></svg>`],
+    ['a long name with no value', `<svg><text ${'a'.repeat(200_000)}>a</text></svg>`],
+    ['long spaces after a name with no value', `<svg><text a${' '.repeat(200_000)}>a</text></svg>`],
   ])('reads %s once', { timeout: 2000 }, (_case, markup) => {
     expect(keptSpaces(markup).length).toBeGreaterThan(0);
+  });
+
+  // Only broken markup glues an attribute to the quote before it, and the parser reads it.
+  it('reads xml:space glued to the value before it', () => {
+    const text = '<text x="1"xml:space="preserve">  a  </text>';
+    expect(keptSpaces(doc(text))).toBe(doc(text));
   });
 
   it.each([

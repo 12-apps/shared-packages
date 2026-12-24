@@ -5,12 +5,13 @@ import type { Accepts } from './Drawing.checks';
 
 /**
  * A browser draws what an element's `style` declares over its attribute, and
- * `react-native-svg` the other way round. So the attribute goes, but only when
- * the library reads that property from a `style` for that element, CSS accepts
- * the value, the device can read it and nothing else in the document changes
- * what CSS does with it. An attribute is deleted in one place, `styleWins`, and
+ * `react-native-svg` the other way round. So the attribute goes, but only for a
+ * plain value: a number or `px`, a colour, a keyword. No `url()`, no context
+ * paint, no unit or size keyword a device reads at another size, and nothing in
+ * a `style` with an `&` or a bracket, or in a document that may change what the
+ * property means. An attribute is deleted in one place, `styleWins`, and
  * whatever is not known to be safe there leaves the element as it was: refusing
- * a rare good value costs less than taking a bad one.
+ * a good value costs less than taking a bad one.
  */
 
 /** What the device's rules make of one value, or `undefined` if they drop it. */
@@ -93,47 +94,30 @@ function known(name: string): boolean {
   return INERT.has(name) || PRIVATE.test(name) || WEIGHED.has(camel(name.replace(/^-(?:webkit|moz)-/, '')));
 }
 
-/** What the rest of the document says about an element. */
+/** What may change the meaning of a property from outside its `style`. */
 export interface Around {
-  /** Each id and the tag that holds it first, as a browser finds it. */
-  ids: ReadonlyMap<string, string>;
-  /** Inside a `<marker>`, the only place a context paint has something to copy. */
-  marked: boolean;
   /** A stylesheet, which this reader does not read, may set anything. */
   sheet: boolean;
   /** `visibility` is written somewhere: inherited, it hides what `display` shows. */
   hidden: boolean;
-  /** `direction` is written somewhere: inherited, it turns `text-anchor` round. */
+  /** `direction`, `dir`, `writing-mode` or `unicode-bidi` somewhere: any turns `text-anchor` round. */
   directed: boolean;
+  /** A `font` attribute, `xml:space` or `writing-mode` somewhere: each is read with a text's properties. */
+  reshaped: boolean;
+  /** The element has `transform-origin` or `transform-box`, which a device does not read for a `style`. */
+  pivoted: boolean;
 }
 
-/** What a `url()` must name for each property. */
-const PAINT_SERVER = ['linearGradient', 'radialGradient', 'pattern'];
-const TARGETS: Record<string, string[]> = {
-  fill: PAINT_SERVER,
-  stroke: PAINT_SERVER,
-  clipPath: ['clipPath'],
-  mask: ['mask'],
-  filter: ['filter'],
-  marker: ['marker'],
-  markerStart: ['marker'],
-  markerMid: ['marker'],
-  markerEnd: ['marker'],
-};
+const TEXT = new Set([FONT, PLACED].flatMap(Object.keys));
 
-/** A paint or reference with nothing to point at is black on Android and empty on the web. */
-function resolves(name: string, value: string, { ids, marked }: Around): boolean {
-  if (value.startsWith('context-')) return marked;
-  if (!value.startsWith('url(')) return true;
-  return TARGETS[name]?.includes(ids.get(value.slice(5, -1)) ?? '') ?? false;
-}
-
-/** Whether anything outside the value and its own property forbids deleting the attribute. */
+/** Whether anything outside the value and its own property forbids taking it. */
 function doubted(all: Declaration[], name: string, around: Around): boolean {
   return (
     around.sheet ||
     (name === 'display' && around.hidden) ||
     (name === 'textAnchor' && around.directed) ||
+    (TEXT.has(name) && around.reshaped) ||
+    (name === 'transform' && around.pivoted) ||
     !all.every((one) => known(one.name))
   );
 }
@@ -142,17 +126,11 @@ function doubted(all: Declaration[], name: string, around: Around): boolean {
  * What may be drawn over an attribute: the last declaration, and nothing where
  * which one CSS chooses is in doubt.
  */
-function certain(all: Declaration[], name: string): string[] {
+function certain(all: Declaration[], name: string): Declaration | undefined {
   const touches = all.filter((one) => sets(one.name, name));
   const several = touches.length > 1;
   const doubt = touches.some((one) => one.name !== name || one.cased || (several && one.important));
-  return doubt ? [] : touches.slice(-1).map((one) => one.value);
-}
-
-/** Beside an attribute, the one certain declaration; with none, each one written in the name's own case. */
-function candidates(all: Declaration[], name: string, beside: boolean): string[] {
-  if (beside) return certain(all, name);
-  return all.filter((one) => one.name === name && !one.cased).map((one) => one.value);
+  return doubt ? undefined : touches[touches.length - 1];
 }
 
 /** Painted with nothing when the library cannot read the value, so an earlier colour it can read loses nothing. */
@@ -171,31 +149,60 @@ function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => 
 
 /**
  * A `style` this reading would cut or trim where a browser does not: a comment,
- * an escape, a `;` inside quotes or brackets, or white space CSS does not know.
+ * an escape, an entity, a `;` inside quotes or brackets, any `[` or `{`, or white
+ * space CSS does not know.
  */
 const unsplittable = (styles: string): boolean =>
   // A comment or an escape can open or close a quote, so they are looked for first.
   /[^\S\t\n\f\r ]|\\|\/\*/.test(styles) ||
-  /["'()[\]{}]/.test(styles.replace(/"[^";]*"|'[^';]*'|\((?:[^();'"]|"[^";]*"|'[^';]*')*\)/g, ''));
+  /["'()[\]{}]/.test(styles.replace(/"[^";]*"|'[^';]*'|\((?:[^();'"]|"[^";]*"|'[^';]*')*\)/g, '')) ||
+  // An entity is not decoded yet, and brackets of two kinds do not close each other.
+  /&|[[\]{}]/.test(styles.replace(/"[^";]*"|'[^';]*'/g, ''));
 
 /** Whether CSS accepts this value of the property on the element, and the device can read it. */
 function takes(tag: string, name: string, value: string): boolean {
   return !REFUSED.test(value) && (acceptsOf(tag, name)?.(value) ?? false);
 }
 
+/** A paint or a reference the document has to serve, which a device may not be able to. */
+const SERVED = /^(?:url\(|context-)/;
+
 /**
- * Strips `!important`, which the device reads as part of a value, where the value
- * is one this reader takes and the mark ends its declaration.
+ * The one declaration of a property that CSS surely applies and this reader
+ * takes. Beside an attribute only it may win, and only it may lose its mark.
  */
-export function unmark({ props, styles, tag }: XmlAST): void {
+function sure(tag: string, all: Declaration[], written: string, around: Around): Declaration | undefined {
+  const name = camel(written);
+  const one = certain(all, written);
+  return one && !SERVED.test(one.value) && takes(tag, name, one.value) && !doubted(all, name, around) ? one : undefined;
+}
+
+/** Strips `!important`, which the device reads as part of a value, from a sure declaration. */
+export function unmark({ props, styles, tag }: XmlAST, around: Around): void {
   const style = props.style as Record<string, unknown> | undefined;
   if (style === undefined || styles === undefined || unsplittable(styles)) return;
-  // The last declaration of a name, as it is written, is the one the parser kept.
-  const kept = new Map(declarations(styles).flatMap((one) => (one.cased ? [] : [[one.name, one] as const])));
-  for (const { name, value, important } of kept.values()) {
-    const key = camel(name);
-    if (important && typeof style[key] === 'string' && takes(tag, key, value)) style[key] = value;
+  const all = declarations(styles);
+  for (const written of new Set(all.map((one) => one.name))) {
+    const name = camel(written);
+    // Asked first: each name past it reads the whole `style`.
+    if (!acceptsOf(tag, name)) continue;
+    const one = sure(tag, all, written, around);
+    if (one?.important && typeof style[name] === 'string') style[name] = one.value;
   }
+}
+
+/**
+ * The values that may be drawn for a property. Beside an attribute, the sure
+ * one. With none, a paint may take each one written in its own case, unless a
+ * mark is among them and nothing is sure.
+ */
+function candidates(tag: string, all: Declaration[], written: string, beside: boolean, around: Around): string[] {
+  const one = sure(tag, all, written, around);
+  const only = one ? [one.value] : [];
+  if (beside) return only;
+  if (!PAINTS.has(camel(written))) return [];
+  if (all.some((other) => other.important && sets(other.name, written))) return only;
+  return all.filter((other) => other.name === written && !other.cased).map((other) => other.value);
 }
 
 export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled, around: Around): void {
@@ -206,16 +213,14 @@ export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled, around: 
   for (const written of new Set(all.map((one) => one.name))) {
     const name = camel(written);
     const accepts = acceptsOf(tag, name);
-    const beside = name in attributes;
     // With no attribute, every other declaration stays the library's to read, as it parsed it.
-    if (!accepts || (beside ? doubted(all, name, around) : !PAINTS.has(name))) continue;
-    const values = candidates(all, written, beside);
-    const safe = (value: string): boolean => accepts(value) && (!beside || resolves(name, value, around));
-    const winner = lastRead(values, safe, (value) => ruled(name, value, tag));
+    if (!accepts) continue;
+    const values = candidates(tag, all, written, name in attributes, around);
+    const winner = lastRead(values, accepts, (value) => ruled(name, value, tag));
     if (winner === undefined) continue;
     style[name] = winner;
     delete attributes[name];
   }
-  // The library's parser has no `none`, and no transform is what it means.
-  if (style.transform === 'none') delete style.transform;
+  // The library's parser has no `none`, and no transform is what it means; a kept attribute would show through.
+  if (style.transform === 'none' && !('transform' in attributes)) delete style.transform;
 }

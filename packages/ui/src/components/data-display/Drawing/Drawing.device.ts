@@ -18,13 +18,17 @@ type Rule = (value: Value, tag: string) => Value;
 
 /** The white space Java's `trim()` strips. `\s` also takes a non-breaking space, which throws there. */
 const SPACE = String.raw`[\t\n\f\r ]`;
-/** What `SVGLength` reads. */
-const LENGTH = new RegExp(String.raw`^${SPACE}*(?:normal|${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in)?)?${SPACE}*$`);
+/** What `SVGLength` reads. The closing space is inside the group: two runs of it would be tried every way. */
+const LENGTH = new RegExp(String.raw`^${SPACE}*(?:(?:normal|${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in)?)${SPACE}*)?$`);
 /** What `PropHelper.fromRelative` reads: the same, without `ex`. */
-const RELATIVE = new RegExp(String.raw`^${SPACE}*(?:normal|${NUMBER}(?:%|px|em|pt|pc|mm|cm|in)?)?${SPACE}*$`);
+const RELATIVE = new RegExp(String.raw`^${SPACE}*(?:(?:normal|${NUMBER}(?:%|px|em|pt|pc|mm|cm|in)?)${SPACE}*)?$`);
 const PLAIN_NUMBER = new RegExp(String.raw`^${SPACE}*${NUMBER}${SPACE}*$`);
-/** A number and a unit CSS reads in any case, `rem` and `Q` included. */
-const UNIT = new RegExp(String.raw`(${NUMBER})(rem|px|em|ex|pt|pc|mm|cm|in|q)(?![A-Za-z])`, 'gi');
+/**
+ * A number and a unit CSS reads in any case, `rem` and `Q` included. None starts
+ * on a digit or a dot right after a digit: the match from that digit ends at the
+ * same unit, and trying each would read a long number once per digit.
+ */
+const UNIT = new RegExp(String.raw`(?!(?<=\d)[\d.])(${NUMBER})(rem|px|em|ex|pt|pc|mm|cm|in|q)(?![A-Za-z])`, 'gi');
 const ANGLE = new RegExp(String.raw`^${SPACE}*(${NUMBER})(deg|grad|rad|turn)${SPACE}*$`, 'i');
 const DEGREES = new Map([
   ['deg', 1],
@@ -282,34 +286,38 @@ function check(attributes: Record<string, unknown>, tag: string): void {
 }
 
 /** Every element of the document, the outer before the inner. */
-function visit(node: XmlAST, each: (node: XmlAST, marked: boolean) => void, marked = false): void {
-  each(node, marked);
+function visit(node: XmlAST, each: (node: XmlAST) => void): void {
+  each(node);
   for (const child of node.children) {
-    if (typeof child !== 'string') visit(child, each, marked || node.tag === 'marker');
+    if (typeof child !== 'string') visit(child, each);
   }
 }
 
 /** Read before anything is dropped, for what one element cannot say of itself. */
-function survey(root: XmlAST): Omit<Around, 'marked'> {
-  const ids = new Map<string, string>();
+function survey(root: XmlAST): Omit<Around, 'pivoted'> {
   let written = '';
   let sheet = false;
   visit(root, ({ tag, props, styles }) => {
-    const { id } = props as Record<string, unknown>;
-    if (id !== undefined && !ids.has(String(id))) ids.set(String(id), tag);
     sheet = sheet || tag === 'style';
     written += ` ${Object.keys(props).join(' ')} ${styles ?? ''}`;
   });
-  return { ids, sheet, hidden: /visibility/i.test(written), directed: /direction/i.test(written) };
+  return {
+    sheet,
+    hidden: /visibility/i.test(written),
+    directed: /direction|writing-?mode|unicode-?bidi| dir(?![\w-])/i.test(written),
+    reshaped: /writing-?mode|xmlSpace| font(?![\w:-])/i.test(written),
+  };
 }
 
 /** The parsed document with nothing left in it that throws on a device. */
 export function deviceSafe(root: XmlAST): XmlAST {
   const around = survey(root);
-  visit(root, (node, marked) => {
-    unmark(node);
+  visit(root, (node) => {
+    // Before `check`, which drops what a tag does not take.
+    const own = { ...around, pivoted: 'transformOrigin' in node.props || 'transformBox' in node.props };
+    unmark(node, own);
     check(node.props, node.tag);
-    styleWins(node, ruled, { ...around, marked });
+    styleWins(node, ruled, own);
   });
   // The root is clipped to its box, as the web's image is, whatever it says.
   const props = root.props as Record<string, unknown>;

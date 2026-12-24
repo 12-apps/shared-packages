@@ -83,7 +83,7 @@ interface Row {
   with?: string;
 }
 
-const PAINTS = ['red', 'none', 'currentColor', 'url(#a)', 'rgb(100%, 0%, 0%)', 'hsl(0, 100%, 50%)'];
+const PAINTS = ['red', 'none', 'currentColor', 'rgb(100%, 0%, 0%)', 'hsl(0, 100%, 50%)'];
 /** Each one a browser refuses, so the attribute stands. */
 const BAD_COLOURS = [
   'rgb(10,20)',
@@ -111,8 +111,8 @@ const NO_PAINT = [
 ].filter((value) => value === value.trim());
 
 const ROWS: Row[] = [
-  { property: 'fill', attribute: '#2f6f4e', wins: PAINTS, unread: NO_PAINT },
-  { property: 'stroke', attribute: '#2f6f4e', wins: PAINTS, unread: NO_PAINT },
+  { property: 'fill', attribute: '#2f6f4e', wins: PAINTS, unread: [...NO_PAINT, 'url(#a)'] },
+  { property: 'stroke', attribute: '#2f6f4e', wins: PAINTS, unread: [...NO_PAINT, 'url(#a)'] },
   {
     property: 'color',
     attribute: '#2f6f4e',
@@ -197,41 +197,41 @@ const ROWS: Row[] = [
   {
     property: 'clip-path',
     attribute: 'url(#c)',
-    wins: ['url(#c2)'],
-    unread: ['inset(50%)', 'url("#c2")'],
+    wins: ['none'],
+    unread: ['url(#c2)', 'inset(50%)', 'url("#c2")'],
   },
   {
     property: 'mask',
     attribute: 'url(#m)',
-    wins: ['url(#m2)'],
-    unread: ['junk'],
+    wins: ['none'],
+    unread: ['url(#m2)', 'junk'],
   },
   {
     property: 'filter',
     attribute: 'url(#f)',
-    wins: ['url(#f2)'],
-    unread: ['blur(2px)'],
+    wins: ['none'],
+    unread: ['url(#f2)', 'blur(2px)'],
   },
   {
     tag: 'path',
     property: 'marker-start',
     attribute: 'url(#k)',
-    wins: ['url(#k2)'],
-    unread: ['junk'],
+    wins: ['none'],
+    unread: ['url(#k2)', 'junk'],
   },
   {
     tag: 'path',
     property: 'marker-mid',
     attribute: 'url(#k)',
-    wins: ['url(#k2)'],
-    unread: ['junk'],
+    wins: ['none'],
+    unread: ['url(#k2)', 'junk'],
   },
   {
     tag: 'path',
     property: 'marker-end',
     attribute: 'url(#k)',
-    wins: ['url(#k2)'],
-    unread: ['junk'],
+    wins: ['none'],
+    unread: ['url(#k2)', 'junk'],
   },
   {
     property: 'display',
@@ -366,8 +366,8 @@ const ROWS: Row[] = [
     tag: 'tspan',
     property: 'baseline-shift',
     attribute: 'sub',
-    wins: ['super'],
-    unread: ['up', 'normal', '6.'],
+    wins: ['4px'],
+    unread: ['super', 'up', 'normal', '6.'],
   },
   {
     tag: 'tspan',
@@ -749,6 +749,14 @@ describe('a style with an attribute beside it', () => {
     const given = handed('rect', `${attributes} style="${style}"`);
     expect({ ...given, style: {} }).toStrictEqual({ ...handed('rect', attributes), style: {} });
   });
+
+  it.each([
+    ['digits in an attribute', `stroke-width="${'1'.repeat(100_000)}x"`],
+    ['digits in a font size', `font-size="${'1'.repeat(100_000)}x"`],
+    ['spaces in a length', `stroke-width="1${' '.repeat(100_000)}x"`],
+  ])('reads a long length attribute in linear time: %s', { timeout: 4000 }, (_case, attribute) => {
+    expect(handed('rect', `fill="red" ${attribute}`)).toHaveProperty('fill', 'red');
+  });
 });
 
 /**
@@ -765,8 +773,10 @@ const SHOWN = `${SHAPES} ${RUNS} foreignObject g image line svg use`;
 const MARKED = 'g mask path polygon polyline svg use';
 const TAKEN: [property: string, attribute: string, style: string, tags: string][] = [
   ['alignment-baseline', 'middle', 'hanging', 'text tspan'],
-  ['baseline-shift', 'sub', 'super', 'text tspan'],
-  ['clip-path', 'url(#c)', 'url(#c2)', `${SHOWN} clipPath`],
+  ['baseline-shift', 'sub', 'super', ''],
+  ['baseline-shift', 'sub', '2px', 'text tspan'],
+  ['clip-path', 'url(#c)', 'url(#c2)', ''],
+  ['clip-path', 'url(#c)', 'none', `${SHOWN} clipPath`],
   ['clip-rule', 'nonzero', 'evenodd', 'clipPath path polygon polyline use'],
   ['color', 'red', 'blue', `${SHAPES} ${RUNS} foreignObject g line mask svg use`],
   // A nested `<svg>` takes no `display` but `none`, in a `style` as in an attribute, so it stays hidden.
@@ -774,7 +784,8 @@ const TAKEN: [property: string, attribute: string, style: string, tags: string][
   ['fill', 'red', 'blue', FILLED],
   ['fill-opacity', '0.2', '0.4', FILLED],
   ['fill-rule', 'nonzero', 'evenodd', 'g mask path polygon polyline svg use'],
-  ['filter', 'url(#f)', 'url(#f2)', SHOWN],
+  ['filter', 'url(#f)', 'url(#f2)', ''],
+  ['filter', 'url(#f)', 'none', SHOWN],
   ['font-family', 'serif', 'monospace', FONTS],
   ['font-feature-settings', 'normal', '"liga" 0', FONTS],
   ['font-size', '10', '20', FONTS],
@@ -783,11 +794,16 @@ const TAKEN: [property: string, attribute: string, style: string, tags: string][
   ['font-variation-settings', 'normal', '"wght" 500', FONTS],
   ['font-weight', 'normal', 'bold', FONTS],
   ['letter-spacing', '1', '2', FONTS],
-  ['marker', 'url(#k)', 'url(#k2)', `${MARKED} line`],
-  ['marker-end', 'url(#k)', 'url(#k2)', `${MARKED} line`],
-  ['marker-mid', 'url(#k)', 'url(#k2)', MARKED],
-  ['marker-start', 'url(#k)', 'url(#k2)', `${MARKED} line`],
-  ['mask', 'url(#m)', 'url(#m2)', SHOWN],
+  ['marker', 'url(#k)', 'url(#k2)', ''],
+  ['marker', 'url(#k)', 'none', `${MARKED} line`],
+  ['marker-end', 'url(#k)', 'url(#k2)', ''],
+  ['marker-end', 'url(#k)', 'none', `${MARKED} line`],
+  ['marker-mid', 'url(#k)', 'url(#k2)', ''],
+  ['marker-mid', 'url(#k)', 'none', MARKED],
+  ['marker-start', 'url(#k)', 'url(#k2)', ''],
+  ['marker-start', 'url(#k)', 'none', `${MARKED} line`],
+  ['mask', 'url(#m)', 'url(#m2)', ''],
+  ['mask', 'url(#m)', 'none', SHOWN],
   ['mask-type', 'luminance', 'alpha', 'mask'],
   ['opacity', '0.2', '0.4', SHOWN],
   ['stop-color', 'red', 'blue', 'stop'],
@@ -848,21 +864,7 @@ describe('what keeps an attribute, each on its own', () => {
     ['a value the table refuses', 'fill', rect('fill:junk'), rect('fill:blue')],
     ['a style a browser cuts elsewhere', 'fill', rect('fill:blue;font-family:a/**/'), rect('fill:blue;font-family:a')],
     ['a neighbour not known', 'fill', rect('fill:blue;some-thing:1'), rect('fill:blue;stroke:red')],
-    ['an id the document does not hold', 'fill', rect('fill:url(#zz)'), rect('fill:url(#a)')],
-    ['an id of another kind', 'fill', rect('fill:url(#c)'), rect('fill:url(#a)')],
-    [
-      'a context paint outside a marker',
-      'fill',
-      rect('fill:context-fill'),
-      `<marker><g>${rect('fill:context-fill')}</g></marker>`,
-    ],
     ['an escape', 'fill', rect('fill:blue;font-family:a\\62'), rect('fill:blue;font-family:a62')],
-    [
-      'an id first held by another kind',
-      'fill',
-      `<clipPath id="x"/><linearGradient id="x"/>${rect('fill:url(#x)')}`,
-      `<linearGradient id="x"/><clipPath id="x"/>${rect('fill:url(#x)')}`,
-    ],
     ['a direction written in capitals', 'textAnchor', `<g style="Direction:rtl">${anchored}</g>`, `<g>${anchored}</g>`],
     ['a stylesheet', 'fill', `<style>a{}</style>${rect('fill:blue')}`, rect('fill:blue')],
     ['a visibility, for display', 'display', `<g visibility="hidden">${shown}</g>`, `<g>${shown}</g>`],
@@ -872,6 +874,145 @@ describe('what keeps an attribute, each on its own', () => {
   ])('%s', (_clause, key, kept, given) => {
     expect(target(kept)).toHaveProperty(key);
     expect(target(given)).not.toHaveProperty(key);
+  });
+});
+
+// What a `url()` or a context paint draws on a device depends on more than this reader checks.
+describe('a reference or a context paint beside an attribute', () => {
+  const rect = (style: string): string => `<rect id="t" fill="red" style="${style}"/>`;
+  it.each([
+    ['an id the document does not hold', rect('fill:url(#zz)')],
+    ['an id of another kind', rect('fill:url(#c)')],
+    ['an id of its own kind', rect('fill:url(#a)')],
+    ['a gradient with no stop', `<linearGradient id="g"/>${rect('fill:url(#g)')}`],
+    ['an empty pattern', `<pattern id="g"/>${rect('fill:url(#g)')}`],
+    ['an id first held by another kind', `<clipPath id="x"/><linearGradient id="x"/>${rect('fill:url(#x)')}`],
+    ['a context paint outside a marker', rect('fill:context-fill')],
+    ['a context paint inside one', `<marker><g>${rect('fill:context-fill')}</g></marker>`],
+    ['a marked reference', rect('fill:url(#a)!important')],
+    ['a marked context paint', rect('fill:context-stroke!important')],
+  ])('keeps the attribute: %s', (_case, document) => {
+    expect(target(document)).toHaveProperty('fill', 'red');
+  });
+
+  // With nothing to fall back to, the paint stays the declaration it was, as before.
+  it('still takes a reference where no attribute is beside it', () => {
+    expect(handed('rect', 'style="fill:red;fill:url(#a)"').style).toHaveProperty('fill', 'url(#a)');
+  });
+
+  it.each(['fill:url(#zz)!important', 'fill:context-fill!important', 'fill:red;fill:url(#a) !important'])(
+    'leaves %s with no attribute as the library parsed it',
+    (style) => {
+      expect(handed('rect', `style="${style}"`).style).toHaveProperty('fill', style.slice(style.lastIndexOf(':') + 1));
+    },
+  );
+});
+
+describe('an entity or a bracket in the style', () => {
+  it.each([
+    '--a:&quot;;fill:red;--b:&quot;',
+    '--a:&#34;;fill:red;--b:&#34;',
+    '--a:&apos;;fill:red;--b:&apos;',
+    '--a:&#40;;fill:red;--b:&#41;',
+    '--a:([);fill:red;--b:(])',
+    '--a:({);fill:red;--b:(})',
+    'fill:red;--a:([x])',
+    'fill:red!important;--a:&quot;',
+  ])('keeps the attribute beside %s', (style) => {
+    expect(handed('rect', `fill="lime" style="${style}"`)).toHaveProperty('fill', 'lime');
+  });
+
+  it('reads a bracket in quotes as text', () => {
+    expect(handed('rect', `fill="lime" style="fill:red;--a:'[{'"`)).not.toHaveProperty('fill');
+  });
+});
+
+// A device reads `em`, `rem`, `%` and `pt` by other measures than CSS, and sizes text by a default of its own.
+describe('a length in another unit beside an attribute', () => {
+  const sizes = ['font-size', 'stroke-width', 'stroke-dasharray', 'letter-spacing', 'word-spacing', 'baseline-shift'];
+  const units = ['2em', '2ex', '200%', '1rem', '12pt', '1pc', '1mm', '1cm', '1in', '4q'];
+  it.each(sizes.flatMap((property) => units.map((value) => [property, value] as const)))(
+    'keeps %s beside %s, marked or not',
+    (property, value) => {
+      const key = property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+      for (const mark of ['', '!important']) {
+        const given = handed('tspan', `${property}="16" style="${property}:${value}${mark}"`);
+        expect(given).toHaveProperty(key);
+      }
+    },
+  );
+
+  it.each(['smaller', 'larger', 'xx-small', 'x-small', 'small', 'medium', 'large', 'x-large', 'xx-large', 'xxx-large'])(
+    'keeps font-size beside %s',
+    (value) => {
+      expect(handed('text', `font-size="32" style="font-size:${value}"`)).toHaveProperty('fontSize', 32);
+    },
+  );
+
+  it.each(sizes)('takes %s in px', (property) => {
+    const key = property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    expect(handed('tspan', `${property}="16" style="${property}:20px"`)).not.toHaveProperty(key);
+  });
+
+  it.each(['opacity', 'fill-opacity', 'stroke-opacity'])('takes a share for %s, which a device reads', (property) => {
+    const key = property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    expect(handed('rect', `${property}="1" style="${property}:20%"`)).not.toHaveProperty(key);
+  });
+});
+
+// Each attribute here changes what the property means, or how a device reads it.
+describe('an attribute that changes what a property means', () => {
+  const rect = (attributes: string): string =>
+    `<rect id="t" ${attributes} transform="translate(-10 -10) scale(2)" style="transform:scale(2)"/>`;
+  const text = (around: string, attribute: string, style: string): string =>
+    `<g ${around}><text id="t" ${attribute} style="${style}">a</text></g>`;
+  it.each([
+    ['transform-origin', 'transform', rect('transform-origin="10 10"')],
+    ['transform-box', 'transform', rect('transform-box="fill-box"')],
+    ['dir above', 'textAnchor', text('dir="rtl"', 'text-anchor="end"', 'text-anchor:start')],
+    ['writing-mode above', 'textAnchor', text('writing-mode="tb"', 'text-anchor="end"', 'text-anchor:start')],
+    ['unicode-bidi', 'textAnchor', text('unicode-bidi="embed"', 'text-anchor="end"', 'text-anchor:start')],
+    ['writing-mode in a style above', 'fontSize', text('style="writing-mode:tb"', 'font-size="9"', 'font-size:20px')],
+    ['font above', 'fontSize', text('font="12px serif"', 'font-size="9"', 'font-size:20px')],
+    ['font on the element', 'fontWeight', text('', 'font="12px serif" font-weight="100"', 'font-weight:900')],
+    ['xml:space above', 'letterSpacing', text('xml:space="preserve"', 'letter-spacing="1"', 'letter-spacing:2px')],
+    ['xml:space', 'wordSpacing', text('', 'xml:space="preserve" word-spacing="1"', 'word-spacing:2px')],
+  ])('keeps it: %s', (_case, key, document) => {
+    expect(target(document)).toHaveProperty(key);
+  });
+
+  it('takes a transform where nothing turns it', () => {
+    expect(target(rect(''))).not.toHaveProperty('transform');
+  });
+});
+
+// Inputs of an important declaration that CSS reads by a neighbour.
+describe('a mark that may not be CSS’s to honour', () => {
+  it.each([
+    ['textAnchor', '<text id="t" style="text-anchor:end!important;direction:rtl">a</text>'],
+    ['textAnchor', '<g direction="rtl"><text id="t" style="text-anchor:end!important">a</text></g>'],
+    ['display', '<g visibility="hidden"><rect id="t" style="display:inline!important"/></g>'],
+    ['opacity', '<style>a{}</style><rect id="t" style="opacity:0.5!important"/>'],
+    ['opacity', '<rect id="t" style="opacity:0.5!important;some-thing:1"/>'],
+  ])('does not hand the %s of %s without its mark', (key, document) => {
+    // Kept as written, or dropped where the device cannot read it with the mark.
+    expect(String((target(document).style as Given)[key] ?? '!important')).toMatch(/important/);
+  });
+});
+
+// The attribute still moves the element on a device, so `none` must stay to hide it.
+describe('a `transform:none` beside an attribute that stays', () => {
+  it.each(['cursor:pointer', 'transform-origin:center', 'visibility:visible', 'translate:1px', 'scale:2'])(
+    'stays, beside %s',
+    (neighbour) => {
+      const given = handed('rect', `transform="translate(60 0)" style="transform:none;${neighbour}"`);
+      expect(given.style).toHaveProperty('transform', 'none');
+      expect(given).toHaveProperty('transform');
+    },
+  );
+
+  it('goes with the attribute where both go', () => {
+    expect(handed('rect', 'transform="translate(60 0)" style="transform:none"').style).not.toHaveProperty('transform');
   });
 });
 
