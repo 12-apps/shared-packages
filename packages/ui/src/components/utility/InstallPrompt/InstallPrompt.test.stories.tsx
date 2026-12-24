@@ -14,7 +14,8 @@ const meta: Meta<typeof InstallPrompt> = {
     layout: 'padded',
     chromatic: { disableSnapshot: false },
   },
-  tags: ['autodocs', 'test', 'component:InstallPrompt'],
+  // A device build draws nothing (NATIVE-NOTES.md); InstallPrompt.native.test.tsx proves it and the inert hook.
+  tags: ['autodocs', 'test', 'component:InstallPrompt', 'native-skip'],
 };
 
 export default meta;

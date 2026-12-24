@@ -12,6 +12,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { WorkflowStep } from './WorkflowStep';
 import type { WorkflowStepItem } from './WorkflowStep.types';
+import { StoryPanel } from './__tests__/story-panel';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof WorkflowStep> = {
@@ -163,25 +164,21 @@ export const Default: Story = {
 export const AllVariants: Story = {
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 800 }}>
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Default Variant</h3>
+      <StoryPanel title="Default Variant">
         <WorkflowStep steps={basicSteps} currentStep={1} variant="default" />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Minimal Variant</h3>
+      <StoryPanel title="Minimal Variant">
         <WorkflowStep steps={basicSteps} currentStep={1} variant="minimal" />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Outlined Variant</h3>
+      <StoryPanel title="Outlined Variant">
         <WorkflowStep steps={basicSteps} currentStep={1} variant="outlined" />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Filled Variant</h3>
+      <StoryPanel title="Filled Variant">
         <WorkflowStep steps={basicSteps} currentStep={1} variant="filled" />
-      </Paper>
+      </StoryPanel>
     </Box>
   ),
 };
@@ -189,30 +186,25 @@ export const AllVariants: Story = {
 export const AllSizes: Story = {
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 800 }}>
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Extra Small (xs)</h3>
+      <StoryPanel title="Extra Small (xs)">
         <WorkflowStep steps={basicSteps} currentStep={1} size="xs" />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Small (sm)</h3>
+      <StoryPanel title="Small (sm)">
         <WorkflowStep steps={basicSteps} currentStep={1} size="sm" />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Medium (md) - Default</h3>
+      <StoryPanel title="Medium (md) - Default">
         <WorkflowStep steps={basicSteps} currentStep={1} size="md" />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Large (lg)</h3>
+      <StoryPanel title="Large (lg)">
         <WorkflowStep steps={basicSteps} currentStep={1} size="lg" />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Extra Large (xl)</h3>
+      <StoryPanel title="Extra Large (xl)">
         <WorkflowStep steps={basicSteps} currentStep={1} size="xl" />
-      </Paper>
+      </StoryPanel>
     </Box>
   ),
 };
@@ -220,28 +212,24 @@ export const AllSizes: Story = {
 export const AllStates: Story = {
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 800 }}>
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Normal Progress</h3>
+      <StoryPanel title="Normal Progress">
         <WorkflowStep steps={basicSteps} currentStep={1} />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>With Error State</h3>
+      <StoryPanel title="With Error State">
         <WorkflowStep steps={errorSteps} currentStep={1} />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>All Completed</h3>
+      <StoryPanel title="All Completed">
         <WorkflowStep 
           steps={basicSteps.map(step => ({ ...step, status: 'completed' as const }))} 
           currentStep={3} 
         />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Disabled State</h3>
+      <StoryPanel title="Disabled State">
         <WorkflowStep steps={basicSteps} currentStep={1} disabled />
-      </Paper>
+      </StoryPanel>
     </Box>
   ),
 };
@@ -280,25 +268,23 @@ export const OrderTracking: Story = {
 export const VerticalOrientation: Story = {
   render: () => (
     <Box sx={{ display: 'flex', gap: 4, minHeight: 400 }}>
-      <Paper elevation={1} sx={{ p: 3, flex: 1 }}>
-        <h3>Vertical Default</h3>
+      <StoryPanel title="Vertical Default" fit="grow">
         <WorkflowStep 
           steps={iconSteps} 
           currentStep={1} 
           orientation="vertical"
           showIcons
         />
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3, flex: 1 }}>
-        <h3>Vertical Minimal</h3>
+      <StoryPanel title="Vertical Minimal" fit="grow">
         <WorkflowStep 
           steps={basicSteps} 
           currentStep={1} 
           orientation="vertical"
           variant="minimal"
         />
-      </Paper>
+      </StoryPanel>
     </Box>
   ),
 };
@@ -307,15 +293,14 @@ export const ColorVariations: Story = {
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 800 }}>
       {COLOR_VALUES.map((color) => (
-        <Paper key={color} elevation={1} sx={{ p: 3 }}>
-          <h3>{color.charAt(0).toUpperCase() + color.slice(1)} Color</h3>
+        <StoryPanel key={color} title={`${color.charAt(0).toUpperCase() + color.slice(1)} Color`}>
           <WorkflowStep 
             steps={basicSteps} 
             currentStep={1} 
             color={color}
             variant="filled"
           />
-        </Paper>
+        </StoryPanel>
       ))}
     </Box>
   ),
@@ -377,15 +362,13 @@ export const LongContent: Story = {
 export const Responsive: Story = {
   render: () => (
     <Box>
-      <Paper elevation={1} sx={{ p: 3, mb: 3 }}>
-        <h3>Desktop View (Horizontal)</h3>
+      <StoryPanel title="Desktop View (Horizontal)" fit="spaced">
         <Box sx={{ minWidth: 600 }}>
           <WorkflowStep steps={basicSteps} currentStep={1} />
         </Box>
-      </Paper>
+      </StoryPanel>
       
-      <Paper elevation={1} sx={{ p: 3 }}>
-        <h3>Mobile View (Vertical)</h3>
+      <StoryPanel title="Mobile View (Vertical)">
         <Box sx={{ maxWidth: 300 }}>
           <WorkflowStep 
             steps={basicSteps} 
@@ -394,7 +377,7 @@ export const Responsive: Story = {
             size="sm"
           />
         </Box>
-      </Paper>
+      </StoryPanel>
     </Box>
   ),
 };
