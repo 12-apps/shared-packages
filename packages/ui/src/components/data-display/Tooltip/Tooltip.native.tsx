@@ -159,11 +159,16 @@ function useJudged(child: React.ReactElement<ChildProps>): React.ReactElement<Ch
   return busy && heldByForm(child) ? React.cloneElement(child, { disabled: true }) : child;
 }
 
+/** A click made by a screen reader or a script counts no clicks, and a key let go has no `nativeEvent`: only a pointer's click counts. */
+const byPointer = (event: GestureResponderEvent): boolean =>
+  ((event.nativeEvent as unknown as { detail?: number } | undefined)?.detail ?? 0) > 0;
+
 /**
  * The bubble for the child, and the wrapper's own press. A button its form turns
  * off under a held mouse has the wrapper over it as the mouse goes up, and the
  * browser clicks the wrapper: that click ends the child's hold, so it leaves
- * the bubble open. The next press begins on the wrapper, and closes it.
+ * the bubble open. The next press begins on the wrapper, and closes it, as does
+ * a click with no press before it.
  */
 function useWrapperPress(bubble: ReturnType<typeof useBubble>) {
   const held = React.useRef(false);
@@ -175,8 +180,9 @@ function useWrapperPress(bubble: ReturnType<typeof useBubble>) {
     onPressIn: () => {
       held.current = false;
     },
-    onPress: () => {
-      if (!held.current || !bubble.open) bubble.toggle();
+    onPress: (event: GestureResponderEvent) => {
+      const endsHold = held.current && bubble.open && byPointer(event);
+      if (!endsHold) bubble.toggle();
       held.current = false;
     },
     onLongPress: bubble.show,

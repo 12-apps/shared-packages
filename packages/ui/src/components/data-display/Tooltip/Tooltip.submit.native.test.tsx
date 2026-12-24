@@ -264,15 +264,49 @@ describe.each(SUBMITS)('a %s whose form goes busy and free again under the finge
     expect(bubble()).toBeUndefined();
   });
 
-  it('opens the hint for a click with no press before it, after an earlier hold', async () => {
+  it.each([0, 1])('opens the hint for a click with no press before it that counts %i clicks, after an earlier hold, and closes it for the next', async (detail) => {
     const { rerender } = render(form(child));
     await press(words(), 600);
     await act(() => vi.advanceTimersByTimeAsync(60_000));
     expect(bubble()).toBeUndefined();
     rerender(form(child, { held: true }));
-    fireEvent.click(screen.getByTestId('tip-trigger'));
+    fireEvent.click(screen.getByTestId('tip-trigger'), { detail });
+    expect(bubble()).toBe(HINT);
+    fireEvent.click(screen.getByTestId('tip-trigger'), { detail });
+    expect(bubble()).toBeUndefined();
+  });
+
+  it.each<[string, () => Promise<void> | void, () => void]>([
+    ['let go before the spell, with its click', () => up(words()), () => undefined],
+    ['let go in the spell, with no click', () => undefined, () => void fireEvent.mouseUp(words(), { button: 0 })],
+  ])('closes the hint of a hold %s, for a click with no press before it, and hears the taps after', async (_case, before, during) => {
+    const { rerender } = render(form(child));
+    await down(words(), 600);
+    await before();
+    rerender(form(child, { held: true }));
+    during();
     expect(bubble()).toBe(HINT);
     fireEvent.click(screen.getByTestId('tip-trigger'));
+    expect(bubble()).toBeUndefined();
+    await press(screen.getByTestId('tip-cover'), 0);
+    expect(bubble()).toBe(HINT);
+    await press(screen.getByTestId('tip-cover'), 0);
+    expect(bubble()).toBeUndefined();
+  });
+
+  it.each([
+    ['after the hold', false],
+    ['before it and let go after', true],
+  ])('closes the hint of a hold for Enter on the wrapper, pressed %s', async (_case, early) => {
+    const { rerender } = render(form(child, { held: true }));
+    const wrapper = screen.getByTestId('tip-trigger');
+    if (early) fireEvent.keyDown(wrapper, { key: 'Enter' });
+    rerender(form(child));
+    await press(words(), 600);
+    rerender(form(child, { held: true }));
+    expect(bubble()).toBe(HINT);
+    if (!early) fireEvent.keyDown(wrapper, { key: 'Enter' });
+    fireEvent.keyUp(wrapper, { key: 'Enter' });
     expect(bubble()).toBeUndefined();
   });
 
@@ -390,6 +424,22 @@ describe('a Button type="submit" with an `aria-describedby`', () => {
     );
     expect(hintOf('tip-trigger')).toBe(`${NOTE} ${HINT}`);
   });
+});
+
+it('opens the hint of a Button type="submit" in no form on a hold, and none on a tap', async () => {
+  render(
+    <UiProvider>
+      <PortalHost>
+        <Tooltip title={HINT} dataTestId="tip">
+          <Button type="submit">Salvar</Button>
+        </Tooltip>
+      </PortalHost>
+    </UiProvider>,
+  );
+  await press(words(), 50);
+  expect(bubble()).toBeUndefined();
+  await press(words(), 600);
+  expect(bubble()).toBe(HINT);
 });
 
 it("takes a `describedBy` that is no id on a component of the caller's", () => {
