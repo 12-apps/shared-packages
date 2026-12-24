@@ -3,11 +3,13 @@
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import type { ButtonProps } from '@mui/material/Button/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import { type Theme, useTheme } from '@mui/material/styles/index.js';
 
 import { OnPageTheme } from '../../../provider/PageTheme';
 import { pageAround } from '../../../tokens/page-around';
+import { onGrounds, solidRole } from '../../../tokens/palette-role';
 import { sxRem } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
 import type { HeaderButtonBaseProps } from './HeaderButton.base';
 import {
@@ -32,13 +34,26 @@ export interface HeaderButtonProps extends HeaderButtonBaseProps {
 }
 
 /**
- * The wash a disabled filled button lays over a coloured surface, which a glyph in it reads on. Nothing on the
- * page, null on a surface while the button paints none ({@link OnPageTheme}'s `fill`).
+ * What a filled button paints at rest and hovered: the role as MUI's Button is given it on these grounds
+ * (`tokens/hover-overrides`), or MUI's own greys for `inherit`.
  */
-const useDisabledWash = (painted: boolean): string | null | undefined => {
+const filledGround = (theme: Theme, color: ButtonProps['color'] = 'primary'): Ground => {
+  const { grey, mode } = theme.palette;
+  if (color === 'inherit') return { fills: mode === 'light' ? [grey[300], grey.A100] : [grey[800], grey[700]] };
+  const held = onGrounds(theme);
+  const { main, hover } = solidRole(held, held.palette[color]);
+  return { fills: [main, hover] };
+};
+
+/**
+ * What a filled button lays over a coloured surface, which a glyph in it reads on: its fill, or its wash while
+ * disabled. Nothing on the page, null on a surface while the button paints none ({@link OnPageTheme}'s `fill`).
+ */
+const useOwnFill = ({ variant, color, disabled }: Pick<HeaderButtonProps, 'variant' | 'color' | 'disabled'>): Ground | string | null | undefined => {
   const theme = useTheme();
   if (!pageAround(theme)) return undefined;
-  return painted ? theme.palette.action.disabledBackground : null;
+  if (variant !== 'contained') return null;
+  return disabled ? theme.palette.action.disabledBackground : filledGround(theme, color);
 };
 
 /**
@@ -65,7 +80,7 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
-  const wash = useDisabledWash(Boolean(disabled) && variant === 'contained');
+  const ground = useOwnFill({ variant, color, disabled });
   return (
     <Button
       variant={variant}
@@ -90,7 +105,7 @@ export function HeaderButton({
       }}
     >
       <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-        <OnPageTheme paper={false} fill={wash}>
+        <OnPageTheme paper={false} fill={ground}>
           {icon}
         </OnPageTheme>
       </Box>
@@ -99,7 +114,7 @@ export function HeaderButton({
       </Box>
       {endIcon != null && (
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-          <OnPageTheme paper={false} fill={wash}>
+          <OnPageTheme paper={false} fill={ground}>
             {endIcon}
           </OnPageTheme>
         </Box>
