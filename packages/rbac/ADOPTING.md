@@ -382,6 +382,7 @@ permissions, so every gate refuses them.
 | POST | `/team/invites/:inviteId/resend` | `team:manage` + `invites.resend` | mail a pending invite a fresh link: `{ data: { status: 'resent', email } }`; 404 (`inviteNotFound`) when no longer pending, 502 (`inviteNotSent`) when the mail did not leave, 501 without `resend` |
 | GET | `/network-team` | `team:read` at some place of the network (judged per place) | mounted only with the `network` and `levels` ports; `view=person` (default) or `view=place`: each access at its origin, the people from above a place counted, nearest first |
 | POST | `/network-team/accesses` | `team:manage` at each place written (judged per place) | `{ validateOnly?, people: [{ userId, grant, revoke }] }`, one act: all or none (422 with a `path` per problem), see "The network team" below |
+| GET | `/store-chain` | `team:read` at the store | mounted only with the `network` and `levels` ports; a store's Equipe and Papéis "Da rede": the store and the places above it, the network's roles and the store's own, who works here through an access above, who also works elsewhere, and whom to ask about a chain role; `null` for a store in no network. The host's endpoint adds its own gates (a flag, the root's plan); react's `createStoreChainPort(apiBase, transport)` reads it and writes a store's own role through `/roles` |
 
 
 ## The network team (FUT-8305)

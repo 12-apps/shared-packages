@@ -1,7 +1,7 @@
 /**
  * The network team's routes (FUT-8305), mounted only when the host binds the
- * `network` and `levels` ports: the read by person or by place, and the
- * one-act save of accesses. Each place's own guard is judged inside, per
+ * `network` and `levels` ports: the read by person or by place, the one-act
+ * save of accesses, and a store's read of the chain above it (FUT-8315). Each place's own guard is judged inside, per
  * place, so the routes themselves ask no single tenant permission.
  */
 import { z } from 'zod';
@@ -10,6 +10,7 @@ import { foldApiError, messagesOf, ok, type RbacRoute, type RbacServerConfig } f
 import type { RbacGuards } from './guards';
 import { readNetworkTeam } from './network-team-read';
 import { planNetworkSave } from './network-team-save';
+import { readStoreChain } from './store-chain-read';
 import { networkTeamCtx } from './network-team-tree';
 import { applyNetworkSave } from './network-team-write';
 import { parseBody } from './wire';
@@ -54,6 +55,18 @@ export function networkTeamRoutes<P extends string>(deps: NetworkTeamRouteDeps<P
         try {
           const view = query.view === 'place' ? 'place' : 'person';
           return ok(await readNetworkTeam(ctxOf(locale), actor, view));
+        } catch (error) {
+          return foldApiError(error);
+        }
+      },
+    },
+    {
+      // FUT-8315: a store's Equipe and Papéis read the chain above it; null in no network.
+      method: 'GET',
+      path: '/store-chain',
+      async handle({ actor, locale }) {
+        try {
+          return ok(await readStoreChain(ctxOf(locale), actor));
         } catch (error) {
           return foldApiError(error);
         }
