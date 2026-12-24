@@ -65,6 +65,13 @@ describe('WorkflowStep (native)', () => {
     expect(screen.queryAllByTestId(/^wf-connector-/)).toHaveLength(0);
   });
 
+  it('says "selected" on the current indicator, which a device reads where it drops aria-current', () => {
+    const { rerender } = render(<WorkflowStep data-testid="wf" steps={makeSteps()} currentStep={1} />);
+    expect(screen.getAllByTestId(/^wf-indicator-/).map((el) => el.getAttribute('aria-selected'))).toEqual([null, 'true', null, null]);
+    rerender(<WorkflowStep data-testid="wf" steps={makeSteps()} currentStep={3} interactive onStepClick={() => undefined} />);
+    expect(screen.getAllByTestId(/^wf-indicator-/).map((el) => el.getAttribute('aria-selected'))).toEqual([null, null, null, 'true']);
+  });
+
   it('names each indicator and marks the current one, in the host words when given', () => {
     const { rerender } = render(<WorkflowStep data-testid="wf" steps={makeSteps()} currentStep={1} />);
     expect(indicator(0)).toHaveAttribute('aria-label', 'Step 1: Abrir comanda');

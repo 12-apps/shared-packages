@@ -44,6 +44,19 @@ function indicatorShape(size: StepIndicatorProps['size']): ViewStyle {
 }
 
 /**
+ * What a reader says of an indicator: its name, and which one is current.
+ * `aria-current` is the browser's; a device drops it and says "selected" from
+ * `aria-selected` (React Native maps it to accessibilityState.selected).
+ */
+function indicatorNames(labels: StepIndicatorProps['labels'], step: StepIndicatorProps['step'], index: number, isActive: boolean) {
+  return {
+    'aria-label': workflowLabels(labels).step(index + 1, step.title),
+    'aria-current': isActive ? ('step' as const) : undefined,
+    'aria-selected': isActive ? true : undefined,
+  };
+}
+
+/**
  * Individual step indicator. A `role="button"` pressable when the workflow is
  * interactive, which react-native-web makes a tab stop answering Enter and
  * Space (out of the tab order, and inert, while disabled); a plain view that
@@ -64,11 +77,7 @@ const StepIndicatorComponent = React.forwardRef<View, StepIndicatorProps>(functi
     indicatorVariantStyle(theme, variant, colors),
     isDisabled ? { opacity: DISABLED_OPACITY } : {},
   ];
-  const named = {
-    'aria-label': workflowLabels(labels).step(index + 1, step.title),
-    'aria-current': isActive ? ('step' as const) : undefined,
-    testID: props['data-testid'],
-  };
+  const named = { ...indicatorNames(labels, step, index, isActive), testID: props['data-testid'] };
   const inner =
     content === null ? null : 'icon' in content ? (
       content.icon
