@@ -162,6 +162,39 @@ interface AddressDetails {
 - Supports both residential and commercial addresses
 - Coordinates are provided for mapping integrations
 
+## React Native
+
+The same field, over whatever finds the app's addresses. There is no
+`googleMapsApiKey`: the app binds its provider once, near the root, with
+`AddressServicesProvider`, and mounts `PortalHost` for the list.
+
+```tsx
+import { AddressAutocomplete, AddressServicesProvider, type AddressServices } from '@12-apps/ui/form/AddressAutocomplete';
+import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY } from '@12-apps/ui/pt-BR';
+import { PortalHost } from '@12-apps/ui/utility/Portal';
+
+const services: AddressServices = {
+  getPredictions: ({ input, country, types }) => api.searchAddresses({ input, country, types }),
+  getDetails: (prediction) => api.addressOf(prediction.place_id),
+  reverseGeocode: ({ lat, lng }) => api.addressAt(lat, lng),
+  getCurrentPosition: (options) => device.askAndLocate(options),
+};
+
+<AddressServicesProvider services={services}>
+  <PortalHost>
+    <AddressAutocomplete copy={PT_BR_ADDRESS_AUTOCOMPLETE_COPY} label="Endereço" onSelect={save} getCurrentLocation />
+  </PortalHost>
+</AddressServicesProvider>;
+```
+
+Each call answers by a promise. One that rejects, or throws, shows the field's
+own message from `copy`; the reason is not shown. `getDetails` and
+`reverseGeocode` answer `null` for a place that is not there. An answer that
+comes after something newer was asked is dropped. `getCurrentPosition` asks for
+the permission itself, and rejects when it is refused.
+
+The gaps are in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
 ## Testing
 
 This section describes all `data-testid` attributes available in the AddressAutocomplete component for testing purposes.

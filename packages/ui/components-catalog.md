@@ -453,6 +453,7 @@ Components for user input and form interactions.
 **Purpose**: Autocomplete for address input with Google Places API
 **Use Cases**: Address forms, location entry, shipping forms
 **Features**: Google Places integration, suggestions, validation
+**Native**: yes — `@12-apps/ui/form/AddressAutocomplete` resolves to `AddressAutocomplete.native.tsx` under Metro: the same field without `googleMapsApiKey`, over the address provider the app binds with `AddressServicesProvider`; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/AddressAutocomplete`
 **Docs**: `src/components/form/AddressAutocomplete/AddressAutocomplete.md`
 
