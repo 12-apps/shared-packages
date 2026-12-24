@@ -8,6 +8,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { tooltipHint, tooltipHold } from '../../../platform/tooltip-press';
 import { Button } from '../Button/Button.native';
+import { buttonVisibleText } from '../Button/Button.native.activity';
 
 /**
  * The native `SubmitButton`: the native `Button` at its default size, which is
@@ -36,6 +37,7 @@ export function SubmitButton(props: SubmitButtonProps): React.JSX.Element {
 }
 
 (SubmitButton as NoPressRuled<SubmitButtonProps>).takesNoPressWith = ({ disabled, progress }) => Boolean(disabled || progress);
+(SubmitButton as NoPressRuled<SubmitButtonProps>).visibleTextWith = buttonVisibleText;
 (SubmitButton as NoPressRuled<SubmitButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 (SubmitButton as NoPressRuled<SubmitButtonProps>).heldByFormWith = () => true;
 (SubmitButton as NoPressRuled<SubmitButtonProps>).offWhileSending = true;

@@ -18,7 +18,8 @@ import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
 /**
  * react-native-web drops `accessibilityHint` before the DOM, so what each
- * pressable is handed is kept here by its test id.
+ * pressable is handed is kept here by its test id. It drops
+ * `importantForAccessibility` too, so a view keeps that as a data attribute.
  */
 const handed = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 vi.mock('react-native', async (original) => {
@@ -29,9 +30,18 @@ vi.mock('react-native', async (original) => {
     return createElement(native.Pressable as unknown as React.ComponentType<Record<string, unknown>>, { ...props, ref });
   });
   Pressable.displayName = 'Pressable';
+  const View = forwardRef<unknown, Record<string, unknown>>((props, ref) =>
+    createElement(native.View as unknown as React.ComponentType<Record<string, unknown>>, {
+      ...props,
+      ...(props.importantForAccessibility !== undefined && { dataSet: { hides: props.importantForAccessibility } }),
+      ref,
+    }),
+  );
+  View.displayName = 'View';
   return {
     ...native,
     Pressable,
+    View,
     Platform: {
       ...native.Platform,
       get OS() {
@@ -246,6 +256,31 @@ describe('what a SubmitButton with a `describedBy` is read with', () => {
     await press(words(), 600);
     expect(bubble()).toBeUndefined();
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a SubmitButton that is off, on Android', () => {
+  const hidden = (): Element | null => screen.getByTestId('tip-trigger').querySelector(':scope > [data-hides="no-hide-descendants"]');
+  beforeEach(() => void vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android'));
+
+  const isOneStop = (name: string): void => {
+    expect(handed.get('tip-trigger')).toMatchObject({ 'aria-disabled': true, 'aria-label': name, accessibilityHint: HINT });
+    expect(hidden()?.contains(screen.getByTestId('total-form-submit'))).toBe(true);
+  };
+
+  it.each([
+    ['disabled', { disabled: true }, false, 'Salvar'],
+    ['held by its busy form', {}, true, 'Salvar'],
+    ['showing its progress', { progress: { label: 'Enviando foto', fraction: 0.4 } }, false, 'Enviando foto'],
+  ])('is one stop named by the words it shows, with the hint, %s', (_case, props, held, name) => {
+    render(form(<SubmitButton {...props}>Salvar</SubmitButton>, { held }));
+    isOneStop(name);
+  });
+
+  it('is one stop named by its label, with the hint, while its form is being sent', async () => {
+    render(form(<SubmitButton>Salvar</SubmitButton>, { onSubmit: neverDone }));
+    await press(words(), 50);
+    isOneStop('Salvar');
   });
 });
 
