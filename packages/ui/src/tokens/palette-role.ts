@@ -1,7 +1,7 @@
 import { alpha, blend, darken, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, tintOf, tintStep } from './declared-role';
-import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio } from './hold-contrast';
+import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, losesOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround } from './page-around';
@@ -83,6 +83,13 @@ export const wordInk = (theme: SolidTheme, ink: string): string => {
   if (!grounds || reads(ink) >= text) return ink;
   const walked = holdContrast(inkOn(ink, theme.palette.background.paper), grounds, text, { ...ABSOLUTE_INK, ...themeEnds(theme) });
   return reads(walked) > reads(ink) ? walked : ink;
+};
+
+/** A mark's typed colour on the surface around: as typed unless the surface's moved grounds leave it under the theme's number and worse than it was. */
+export const markInk = (theme: SolidTheme, ink: string): string => {
+  const moved = surfaceAround(theme);
+  const { nonText } = resolveContrast(theme.contrast);
+  return moved && losesOn(ink, moved, nonText) ? keptOn(ink, absoluteOver(moved.grounds, { ...ABSOLUTE_INK, ...themeEnds(theme) }), moved, nonText) : ink;
 };
 
 /**

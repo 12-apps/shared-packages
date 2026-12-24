@@ -31,7 +31,7 @@ function Legend({ phases, scale }: { phases: readonly Phase[]; scale: Scale }): 
         <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(1), maxWidth: '100%' }}>
           <View
             testID={`timing-swatch-${key}`}
-            style={{ width: swatch, height: swatch, borderRadius: scale(M.legend.swatchRadius), backgroundColor: phaseColor(key) }}
+            style={{ width: swatch, height: swatch, borderRadius: scale(M.legend.swatchRadius), backgroundColor: phaseColor(theme, key) }}
           />
           <Text style={legendLabelStyle(theme)}>{label}</Text>
         </View>
