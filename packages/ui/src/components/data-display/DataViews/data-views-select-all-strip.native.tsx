@@ -17,6 +17,13 @@ import { Text } from "../../typography/Text/Text.native";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { pageSelection } from "./data-views-select-all";
 
+/**
+ * The small box is 38 px (a 20 px glyph in 9 px of padding), under the 40 px a
+ * finger needs; one more pixel of reach on each side makes the target 40 px
+ * without growing the box the strip draws, which stays the web's.
+ */
+export const SELECT_ALL_BOX_HIT_SLOP = 1;
+
 export interface SelectAllStripProps<T> {
   rows: T[];
   getRowId: (row: T) => string | number;
@@ -54,6 +61,7 @@ export function SelectAllStrip<T>({
     >
       <Checkbox
         size="small"
+        hitSlop={SELECT_ALL_BOX_HIT_SLOP}
         checked={all}
         indeterminate={some}
         onChange={toggle}

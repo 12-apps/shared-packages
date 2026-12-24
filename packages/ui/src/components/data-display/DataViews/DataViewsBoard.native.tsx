@@ -57,19 +57,24 @@ function BoardColumnHeader({
   return (
     <Box gap={0.25}>
       <Box direction="row" align="baseline" justify="between" gap={1}>
-        <Text variant="caption" weight="semibold">
-          {label}
-        </Text>
-        <Text
-          variant="caption"
-          color="secondary"
-          fade={false}
-          noWrap
-          testID={`${testId}-count`}
-          accessibilityLabel={copy.board.countOnPage(label, count)}
-        >
-          {copy.board.onThisPage(count)}
-        </Text>
+        {/* A long label wraps in the room left; the count, the number the column exists to show, never shrinks. */}
+        <Box flex={1} minWidth={0} testID={`${testId}-label`}>
+          <Text variant="caption" weight="semibold">
+            {label}
+          </Text>
+        </Box>
+        <Box shrink={0} testID={`${testId}-count-slot`}>
+          <Text
+            variant="caption"
+            color="secondary"
+            fade={false}
+            noWrap
+            testID={`${testId}-count`}
+            accessibilityLabel={copy.board.countOnPage(label, count)}
+          >
+            {copy.board.onThisPage(count)}
+          </Text>
+        </Box>
       </Box>
       {sum !== null && (
         <Text
