@@ -1,14 +1,17 @@
 import React from 'react';
 
 import { CarouselCounter } from './Carousel.counter';
+import { coversFrame } from './Carousel.look';
 import { CarouselArrows, CarouselIndicators, CarouselThumbnails } from './Carousel.parts';
 import type { CarouselCopy } from '../../../copy';
 import type {
   CarouselArrowsProps,
   CarouselIndicatorsProps,
   CarouselItem,
+  CarouselProps,
   CarouselThumbnailsProps,
 } from './Carousel.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 type IndicatorPosition = NonNullable<CarouselIndicatorsProps['position']>;
 type Color = NonNullable<CarouselIndicatorsProps['color']>;
@@ -26,6 +29,7 @@ export interface CarouselChromeProps {
   indicatorPosition: IndicatorPosition;
   color: Color;
   size: NonNullable<CarouselThumbnailsProps['size']>;
+  variant?: CarouselProps['variant'];
   indicatorVariant?: CarouselIndicatorsProps['variant'];
   /** The counter's text, already worded; no counter when absent. */
   counterText?: string;
@@ -54,6 +58,7 @@ export const CarouselChrome: React.FC<CarouselChromeProps> = ({
   indicatorPosition,
   color,
   size,
+  variant,
   indicatorVariant,
   counterText,
   counterPosition,
@@ -80,15 +85,17 @@ export const CarouselChrome: React.FC<CarouselChromeProps> = ({
     )}
 
     {showIndicators && (
-      <CarouselIndicators
-        copy={copy}
-        count={items.length}
-        activeIndex={activeIndex}
-        onSelect={onSelect}
-        position={indicatorPosition}
-        color={color}
-        variant={indicatorVariant}
-      />
+      <OnPageTheme paper={coversFrame(variant, items[activeIndex])}>
+        <CarouselIndicators
+          copy={copy}
+          count={items.length}
+          activeIndex={activeIndex}
+          onSelect={onSelect}
+          position={indicatorPosition}
+          color={color}
+          variant={indicatorVariant}
+        />
+      </OnPageTheme>
     )}
 
     {counterText && (

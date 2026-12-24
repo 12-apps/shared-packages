@@ -183,7 +183,9 @@ export function CarouselIndicators(props: CarouselIndicatorsProps): React.JSX.El
     props,
     INDICATORS_DEFAULTS,
   ) as CarouselIndicatorsProps & Required<Pick<CarouselIndicatorsProps, keyof typeof INDICATORS_DEFAULTS>>;
-  const theme = useUiTheme();
+  const [around, page] = [useUiTheme(), usePageTheme()];
+  // Over the slides the row brings a chip of the page's own paper, whatever the carousel stands on.
+  const theme = position === 'below' ? around : page;
   const { Mark, target, hitSlop, chip } = INDICATORS[variant] ?? INDICATORS.dots;
   const goToSlide = copy?.goToSlide ?? EN_US_CAROUSEL_COPY.goToSlide;
   const onPhoto = position !== 'below';

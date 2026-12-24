@@ -2,6 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { ARROW_ALPHA, PILL, PILL_ON_PHOTO } from './Carousel.metrics';
+import type { CarouselItem, CarouselProps } from './Carousel.types';
 import { onMedia, scrim, sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/scales';
 import { faintInk } from '../../../tokens/faint-mark';
@@ -49,3 +50,6 @@ export const pillRowOnPhoto = (theme: Theme): CSSObject => ({
   borderRadius: theme.spacing(2),
   padding: `0 ${theme.spacing(0.5)}`,
 });
+
+/** Whether the current slide hides what the frame stands on: the `cards` variant lays a paper of the page, and a photo is its own ground. */
+export const coversFrame = (variant: CarouselProps['variant'], slide: CarouselItem | undefined): boolean => variant === 'cards' || Boolean(slide?.image);
