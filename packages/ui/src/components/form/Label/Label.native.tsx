@@ -25,7 +25,6 @@ import {
   type LabelLook,
 } from './Label.styles.native';
 import type { LabelProps } from './Label.types.native';
-import { nodeHolds } from '../../../platform/node-holds.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { easeEachHalf } from '../../../platform/entrance.native';
 import { useFieldLabel } from '../../../platform/field-focus.native';
@@ -247,8 +246,5 @@ Label.displayName = 'Label';
 // Its field's `Pressable` stays under the finger while it is disabled, and a tooltip opens in its place.
 (Label as TooltipPressRuled).takesTooltipPressOff = true;
 (Label as HintRuled<LabelProps>).describingTextWith = ({ helperText, srOnly }) => (srOnly ? undefined : helperText);
-// Off, a `Label` turns nothing inside it off.
-(Label as NoPressRuled<LabelProps>).holdsOwnControlWith = ({ icon, children }) =>
-  [icon, children].some((node) => nodeHolds(node).control);
 // A block-level caption under it breaks the line on the web; the label alone shares it.
 (Label as InlineLevel).inlineLevel = ({ helperText, srOnly }) => !helperText || srOnly === true;

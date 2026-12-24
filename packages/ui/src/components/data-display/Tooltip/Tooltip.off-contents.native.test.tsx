@@ -167,8 +167,16 @@ describe.each(['ios', 'android'] as const)('a Label or a setting that is off, on
   beforeEach(() => on(os));
 
   it.each<[string, React.ReactElement]>([
-    ['a Label with a button as its icon', <Label key="1" disabled icon={clear}>Nome</Label>],
-    ['a Label with a component among its words', <Label key="2" disabled>Nome <ClearButton /></Label>],
+    ['with a component among its words', <Label key="1" disabled>Nome <ClearButton /></Label>],
+    ['of a component alone', <Label key="2" disabled><ClearButton /></Label>],
+    ['with a component and a helper text', <Label key="3" disabled helperText="Ajuda">Nome <ClearButton /></Label>],
+  ])('keeps the title on the wrapper of a Label %s', (_name, child) => {
+    draw(child);
+    expect(wrapper().accessible).not.toBe(false);
+    expect(wrapper().accessibilityHint).toBe('Dica');
+  });
+
+  it.each<[string, React.ReactElement]>([
     ['a SettingGroup whose rows are components', <SettingGroup key="3" {...SETTING} inactiveHint="Ligue antes"><ClearButton /></SettingGroup>],
     ['a SettingToggle with a component in its summary', <SettingToggle key="4" {...SETTING} summary={<ClearButton />} />],
     ['a SettingToggle with a component as its icon', <SettingToggle key="5" {...SETTING} icon={<ClearButton />} />],
@@ -179,11 +187,64 @@ describe.each(['ios', 'android'] as const)('a Label or a setting that is off, on
   });
 });
 
-it.each<[string, React.ReactElement]>([
-  ['a Label of words with a library icon', <Label key="1" disabled icon={icon}>Nome</Label>],
-  ['a SettingGroup of text with a library icon', <SettingGroup key="2" {...SETTING} icon={icon} inactiveHint="Ligue antes"><Text>Dentro</Text></SettingGroup>],
-])('stays a stop over %s on iOS', (_name, child) => {
+it('stays a stop over a SettingGroup of text with a library icon on iOS', () => {
   on('ios');
-  draw(child);
+  draw(<SettingGroup {...SETTING} icon={icon} inactiveHint="Ligue antes"><Text>Dentro</Text></SettingGroup>);
   expect(wrapper().accessible).not.toBe(false);
+});
+
+/** In a browser a disabled `<input>` hands no click on, so only a press seen in the props leaves the cover off. */
+describe('the cover in a browser', () => {
+  const Mark = (): React.JSX.Element => <Text>R$</Text>;
+
+  it.each<[string, React.ReactElement]>([
+    ['an Input with a component', field({ endAdornment: <Mark /> })],
+    ['a NumberField with a component as its suffix', <NumberField key="1" label="Peso" value={2} onChange={noop} disabled suffix={<Mark />} />],
+    ['a SettingGroup whose rows are components', <SettingGroup key="2" {...SETTING} inactiveHint="Ligue antes"><Mark /></SettingGroup>],
+  ])('stays over %s', (_name, child) => {
+    draw(child);
+    expect(covers()).toBe(1);
+  });
+
+  it.each<[string, React.ReactElement]>([
+    ['a button', field({ endAdornment: clear })],
+    ['a button inside a View', <NumberField key="1" label="Peso" value={2} onChange={noop} disabled suffix={<View>{clear}</View>} />],
+    ['a View that takes a touch', field({ endAdornment: <View onTouchStart={noop} /> })],
+  ])('is left off %s', (_name, child) => {
+    draw(child);
+    expect(covers()).toBe(0);
+  });
+});
+
+describe.each(['ios', 'android'] as const)('a View or Text with a prop of its own, on %s', (os) => {
+  beforeEach(() => on(os));
+
+  it.each<[string, React.ReactElement]>([
+    ['onTouchStart', <View key="1" onTouchStart={noop} />],
+    ['the responder pair', <View key="2" onStartShouldSetResponder={() => true} onResponderGrant={noop} />],
+    ['onPointerUp', <Text key="3" onPointerUp={noop}>x</Text>],
+  ])('has nothing laid over it with %s', (_name, node) => {
+    draw(field({ endAdornment: node }));
+    expect(covers()).toBe(0);
+    expect(wrapper().accessible).toBe(false);
+  });
+});
+
+describe('the words a View says by a prop, on Android', () => {
+  beforeEach(() => on('android'));
+
+  it.each<[string, React.ReactElement]>([
+    ['accessibilityValue', <View key="1" accessible role="progressbar" accessibilityValue={{ text: '50%' }} />],
+    ['aria-valuetext', <View key="2" accessible aria-valuetext="50%" />],
+    ['accessibilityHint', <View key="3" accessible accessibilityHint="50%" />],
+  ])('are not hidden under the field’s name: %s', (_name, node) => {
+    draw(field({ endAdornment: node }));
+    expect(wrapper()['aria-label']).toBeUndefined();
+    expect(hidden()).toBeNull();
+  });
+
+  it('are none for a View that only lays out', () => {
+    draw(field({ endAdornment: <View onLayout={noop} /> }));
+    expect(wrapper()['aria-label']).toBe('Nome');
+  });
 });

@@ -21,7 +21,7 @@ import { SummaryText, useSummaryInfo } from './SettingCard.summary.native';
 import { OWN_TOUCH, type TapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
 import { webAria, webRole } from '../../../platform/aria';
-import { nodeHolds } from '../../../platform/node-holds.native';
+import { holdsControl } from '../../../platform/node-holds.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -45,7 +45,7 @@ export const switchIsOwnStop = ({
   summary,
   children,
 }: Pick<SettingToggleProps, 'titleAction' | 'icon' | 'summary'> & { children?: React.ReactNode }): boolean =>
-  Platform.OS === 'android' || Boolean(titleAction) || [icon, summary, children].some((node) => nodeHolds(node).control);
+  Platform.OS === 'android' || Boolean(titleAction) || [icon, summary, children].some(holdsControl);
 
 export interface SettingSwitchBlockProps
   extends Pick<SettingToggleProps, 'title' | 'titleAction' | 'icon' | 'summary' | 'copy' | 'color' | 'accessibilityHint'> {
