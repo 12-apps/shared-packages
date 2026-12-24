@@ -69,6 +69,15 @@ const DOMPURIFY_DEFAULTS = [
   '<p>a<svg><a href="https://x.y">in</a><style>s</style></svg>b</p>',
   '<p>a<math><mi>x</mi><mtext><b>t</b></mtext></math>b</p>',
   '<p>a<iframe>frame</iframe>b</p>',
+  // One per content-drop word a plain element would not pin: drop it from the list and the text leaks.
+  '<p>a<audio>x</audio>b</p>',
+  '<p>a<math><mrow>x</mrow></math>b</p>',
+  '<p>a<noembed>x</noembed>b</p>',
+  '<p>a<noframes>x</noframes>b</p>',
+  '<p>a<plaintext>x',
+  '<p>a<selectedcontent>x</selectedcontent>b</p>',
+  '<p>a<title>x</title>b</p>',
+  '<p>a<xmp>x</xmp>b</p>',
   // mXSS: an element with no element child whose text and markup both read as tags.
   '<div>&lt;b&gt;<!--<i>--></div><p>kept</p>',
   '<p>&lt;img src=x&gt;<!--<a>--></p><p>kept</p>',
@@ -119,9 +128,10 @@ export const PARITY_FIXTURES: readonly (readonly [string, string])[] = [
 ];
 
 /**
- * Forms whose named controls shadow a DOM property (the last two steer a
- * naive tree walk, which DOMPurify's node iterator is immune to). jsdom has no form named
- * getter, so the parity test lays the browser's one over both realms first.
+ * Forms whose named controls shadow a DOM property. DOMPurify drops a form whose
+ * control shadows a property it checks, and lifts the content of one it does not
+ * check (nextSibling, firstChild). jsdom has no form named getter, so the parity
+ * test lays the browser's one over both realms first.
  */
 export const CLOBBER_NAMES = ['nodeName', 'removeChild', 'attributes', 'childNodes', 'insertBefore', 'nextSibling', 'firstChild'] as const;
 
