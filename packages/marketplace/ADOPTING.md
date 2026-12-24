@@ -1176,8 +1176,9 @@ the job that makes it and what the store sees are the host's.
   the stream the engine already records and acknowledges (section 18.2): `REQUEST_DRIVER_*`,
   `DELIVERY_*`, the cancellation and address-change events, and the
   `ASSIGN_DRIVER` family through the courier reader. `salesChannel` is `POS`
-  for an off-platform order. `CANCELLATION_REQUEST_FAILED` carries iFood's
-  reason code. The drop code is never read.
+  for an off-platform order, whose end reads as `DELIVERY_CONCLUDED` under any
+  of iFood's names for it (`DELIVERY_CONCLUDED`, `CONCLUDED`, `CON`).
+  `CANCELLATION_REQUEST_FAILED` carries iFood's reason code. The drop code is never read.
 
 Not the engine's: the 8 s bound on a quote, the 30 s schedule of tracking,
 logs kept 30 days and the alert after 5 polling failures in a row.
@@ -1248,7 +1249,17 @@ selling on the marketplace), and again on the retry sweep's replay.
   `{ kind: "notMine" }`: no delivery of yours, and the engine processes the
   event as before (an iFood order's own `CANCELLED` still cancels it).
 - A throw is a FAILED row. Absent port: nothing changes.
-
+- **The end of an off-platform order (FUT-8992).** iFood may end the store's
+  own delivery with the order's `CONCLUDED` (`CON`) instead of
+  `DELIVERY_CONCLUDED`, or with both. Each is offered, and reads as
+  `DELIVERY_CONCLUDED` with `salesChannel` `POS`; answer `ignored` for a run
+  already delivered or cancelled. An order placed on iFood is as before: its
+  `CONCLUDED` goes only through `order.onLifecycle`.
+- **An end that names no channel.** It is completed (`salesChannel: "POS"` in
+  `delivery.payload`; the inbox row keeps what came) only when the engine
+  recorded in the last 3 days, for that store, that the order is off-platform:
+  by another of its events, or by the order body. Otherwise it is processed as
+  before, and an order the engine ingested is never completed.
 
 ## 19. Catalogue publishing: an item's option groups (FUT-7395)
 
