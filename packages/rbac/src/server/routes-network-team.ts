@@ -15,7 +15,7 @@ import { createNetworkRole, deleteNetworkRole, readNetworkRoles, updateNetworkRo
 import { readNetworkTeam } from './network-team-read';
 import { planNetworkSave } from './network-team-save';
 import { readStoreChain } from './store-chain-read';
-import { networkTeamCtx } from './network-team-tree';
+import { networkTeamCtx, type NetworkTeamCtx } from './network-team-tree';
 import { applyNetworkSave } from './network-team-write';
 import type { RolesStore } from './roles-store';
 import { parseBody, requireParam } from './wire';
@@ -64,16 +64,22 @@ interface NetworkTeamRouteDeps<P extends string> {
   roles: RolesStore;
 }
 
+/** One request's network context; only asked for once both ports are known bound. */
+type CtxOf = (locale?: string) => NetworkTeamCtx;
+
 /** The routes, or none when the host bound no `network` (or no `levels`) port. */
 export function networkTeamRoutes<P extends string>(deps: NetworkTeamRouteDeps<P>): RbacRoute[] {
   if (!deps.config.network || !deps.config.levels) return [];
-  const ctxOf = (locale?: string) => {
+  const ctxOf: CtxOf = (locale) => {
     const ctx = networkTeamCtx(deps.config, deps.guards, locale);
     if (!ctx) throw new Error('networkTeamRoutes: the network and levels ports are bound');
     return ctx;
   };
-  const roleBody = networkRoleBody(deps.config.catalog.permissions.list);
-  const roleDeps = { governance: deps.governance, roles: deps.roles };
+  return [...teamRoutes(deps, ctxOf), ...networkRolesRoutes(deps, ctxOf)];
+}
+
+/** The team read, the store's chain read, and the save of accesses. */
+function teamRoutes<P extends string>(deps: NetworkTeamRouteDeps<P>, ctxOf: CtxOf): RbacRoute[] {
   return [
     {
       method: 'GET',
@@ -114,6 +120,14 @@ export function networkTeamRoutes<P extends string>(deps: NetworkTeamRouteDeps<P
         }
       },
     },
+  ];
+}
+
+/** The network's Papéis (FUT-8315): its roles read, created, edited and deleted. */
+function networkRolesRoutes<P extends string>(deps: NetworkTeamRouteDeps<P>, ctxOf: CtxOf): RbacRoute[] {
+  const roleBody = networkRoleBody(deps.config.catalog.permissions.list);
+  const roleDeps = { governance: deps.governance, roles: deps.roles };
+  return [
     {
       method: 'GET',
       path: '/network-roles',
