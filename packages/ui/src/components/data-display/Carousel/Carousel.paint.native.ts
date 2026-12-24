@@ -6,7 +6,9 @@
 import type { CarouselIndicatorsBaseProps } from './Carousel.base';
 import { ARROW_ALPHA, COUNTER_SCRIM_ALPHA, PILL, PILL_ON_PHOTO, THUMBNAIL } from './Carousel.metrics';
 import { alpha, blend } from '../../../tokens/color';
+import { heldEdge } from '../../../tokens/held-line';
 import { contrastText } from '../../../tokens/ink-over';
+import { onGrounds } from '../../../tokens/palette-role';
 import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { holdContrast } from '../../form/Button/Button.hover';
@@ -61,25 +63,31 @@ export function markPaint(theme: UiTheme, { variant, color, onPhoto, isActive }:
   if (variant === 'pills') return pillPaint(theme, onPhoto, isActive);
   if (variant === 'lines' && !isActive) return flat(faintInk(theme, (palette) => alpha(palette.text.primary, PILL.idleAlpha)));
 
-  const ground = onPhoto ? background.paper : background.default;
-  const grounds = onPhoto ? overAnyPhoto(ground, ARROW_ALPHA.surfaceGround) : [ground];
+  // The page, or the stops of the gradient Card the row stands on.
+  const under = onGrounds(theme).heldOn ?? [background.default];
+  const grounds = onPhoto ? overAnyPhoto(background.paper, ARROW_ALPHA.surfaceGround) : under;
   const accent = holdContrast(theme.palette[color].main, grounds, variant === 'numbers' ? theme.contrast.text : theme.contrast.nonText, ABSOLUTES);
-  return isActive ? { fill: accent, edge: accent, ink: ground } : { fill: 'transparent', edge: accent, ink: accent };
+  // The number of the current mark stands on the accent itself.
+  const number = onPhoto ? background.paper : holdContrast(background.default, [accent], theme.contrast.text, ABSOLUTES);
+  return isActive ? { fill: accent, edge: accent, ink: number } : { fill: 'transparent', edge: accent, ink: accent };
 }
 
 export interface ArrowPaint {
   ground: string;
+  /** The disc's own edge, drawn on the stops of a gradient Card; none on the page. */
+  edge?: string;
   pressedGround: string;
   ink: string;
 }
 
-/** An arrow's disc and glyph; `surface` draws the glyph in the text's ink instead of the accent. */
-export function arrowPaint(theme: UiTheme, color: AccentName, surface: boolean): ArrowPaint {
+/** An arrow's disc and glyph, `around` the theme outside it; `surface` draws the glyph in the text's ink instead of the accent. */
+export function arrowPaint(theme: UiTheme, color: AccentName, surface: boolean, around = theme): ArrowPaint {
   const { background, text } = theme.palette;
   const pressedGround = blend(background.paper, text.primary, PRESS_WASH);
   const grounds = [...overAnyPhoto(background.paper, ARROW_ALPHA.surfaceGround), pressedGround];
   return {
     ground: alpha(background.paper, ARROW_ALPHA.surfaceGround),
+    edge: heldEdge(around, background.paper),
     pressedGround,
     ink: surface ? text.primary : holdContrast(theme.palette[color].main, grounds, theme.contrast.nonText, ABSOLUTES),
   };

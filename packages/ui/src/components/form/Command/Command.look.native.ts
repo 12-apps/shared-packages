@@ -7,6 +7,7 @@ import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteAway } from '../../../tokens/hold-contrast';
+import { heldLine } from '../../../tokens/held-line';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { solidRole } from '../../../tokens/palette-role';
@@ -40,7 +41,7 @@ export const paperInks = (theme: UiTheme): CommandInks => ({
   accent: theme.palette.primary.main,
   icon: theme.palette.action.active,
   hairline: theme.palette.divider,
-  chipHairline: theme.palette.grey[theme.mode === 'dark' ? 700 : 400],
+  chipHairline: heldLine(theme, theme.palette.grey[theme.mode === 'dark' ? 700 : 400]),
   wash: tintOf(theme.palette.primary),
 });
 

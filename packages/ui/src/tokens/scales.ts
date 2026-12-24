@@ -1,6 +1,6 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
-import { roleOnGrounds } from './palette-role';
+import { onGrounds, roleOnGrounds } from './palette-role';
 import type { DeclaredRole } from './declared-role';
 import type { ColorValue, MuiColor } from './vocabulary';
 
@@ -93,7 +93,8 @@ export interface Accent {
 export function accentFor(theme: Theme, color: ColorValue): Accent {
   if (color === 'neutral') {
     const grey = theme.palette.grey;
-    return roleOnGrounds(theme, {
+    // No palette key holds it, so a gradient Card hands it to nobody: it is calculated on the stops here.
+    return roleOnGrounds(onGrounds(theme), {
       // Explicit fallbacks: the ramp is indexed, and under
       // `noUncheckedIndexedAccess` every stop is `string | undefined`.
       main: grey[600] ?? '#757575',
