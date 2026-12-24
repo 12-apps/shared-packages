@@ -21,6 +21,8 @@ const REACH = { up: 0.46, down: 0.26 } as const;
 const SIDE_BLANK = 0.06;
 /** A line's height over its type size, where the lines are stacked. */
 const CENTRE_LINE = 1.5;
+/** In px. Widths are rounded, and an exact fit would be cut short. */
+const ROUNDING = 1;
 
 type CentreText = ReturnType<typeof centreTexts>[number];
 
@@ -32,10 +34,41 @@ function standsInHole({ part }: CentreText, length: number, hole: { radius: numb
   return length - SIDE_BLANK * size <= 2 * Math.sqrt(Math.max(0, hole.radius ** 2 - away ** 2));
 }
 
-/** The words that fit in `room`, with an ellipsis in place of the rest. `ends` is where each letter ends. */
-function cutWords(words: string, ends: readonly number[], room: number, ellipsis: number): string {
-  if ((ends.at(-1) ?? 0) <= room) return words;
-  return `${words.slice(0, ends.filter((end) => end <= room - ellipsis).length).trimEnd()}…`;
+/** The type the page gives the centre, read from its style, so that it is known while the chart is hidden too. */
+interface Face {
+  style: string;
+  family: string;
+  /** The type size and the space after each letter, in px. */
+  size: number;
+  spacing: number;
+}
+
+function faceOf(text: Element): Face {
+  const { fontStyle, fontFamily, fontSize, letterSpacing } = getComputedStyle(text);
+  return { style: fontStyle, family: fontFamily, size: parseFloat(fontSize) || 0, spacing: parseFloat(letterSpacing) || 0 };
+}
+
+/** The letters as a person counts them: an accent or a flag is one with what it is made of. */
+const lettersOf = (words: string): string[] => ('Segmenter' in Intl ? Array.from(new Intl.Segmenter().segment(words), ({ segment }) => segment) : Array.from(words));
+
+let pen: CanvasRenderingContext2D | null = null;
+
+/** How wide a line is at its full size, in px, whether or not it is drawn. 0 where no canvas can tell. */
+function widthOf(words: string, part: CentreText['part'], face: Face): number {
+  pen ??= document.createElement('canvas').getContext('2d');
+  if (!pen) return 0;
+  // An SVG text draws a run of spaces as one, and none at its ends.
+  const drawn = words.replace(/[ \t\r\n]+/g, ' ').replace(/^ | $/g, '');
+  const { em, fontWeight } = CENTRE_TYPE[part];
+  pen.font = `${face.style} ${fontWeight} ${face.size * em}px ${face.family}`;
+  return pen.measureText(drawn).width + lettersOf(drawn).length * face.spacing;
+}
+
+/** The most letters that fit in `room` with an ellipsis after them. */
+function cutWords(words: string, room: number, width: (words: string) => number): string {
+  const letters = lettersOf(words);
+  const cuts = letters.map((_, i) => `${letters.slice(0, i + 1).join('').trimEnd()}…`);
+  return cuts.filter((cut) => width(cut) <= room).at(-1) ?? '…';
 }
 
 /**
@@ -47,20 +80,29 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
   const plot = usePlotArea();
   const height = useChartHeight() ?? 0;
   const text = React.useRef<SVGTextElement>(null);
-  /** For each line, where each of its letters ends at its full size. */
-  const [ends, setEnds] = React.useState<number[][]>([]);
+  /** The type of the words, and how wide each line is at its full size. */
+  const [measured, setMeasured] = React.useState<{ face: Face; lengths: number[] } | null>(null);
+  const [, measureAgain] = React.useReducer((times: number) => times + 1, 0);
+  // After every render, before it is seen. The full size does not depend on what is drawn, so this settles in one pass.
   React.useLayoutEffect(() => {
-    const lines = [...(text.current?.querySelectorAll('tspan') ?? [])];
-    // Only a browser that lays text out can tell.
-    if (!lines.every((line) => 'getSubStringLength' in line)) return;
-    setEnds(lines.map((line) => Array.from(line.textContent ?? '', (_, i) => line.getSubStringLength(0, i + 1))));
+    if (!text.current) return;
+    const face = faceOf(text.current);
+    const next = { face, lengths: parts.map(({ part, words }) => widthOf(words, part, face)) };
+    setMeasured((last) => (JSON.stringify(last) === JSON.stringify(next) ? last : next));
+  });
+  // A web font that arrives, or a style sheet that changes, makes the text another width with no render.
+  React.useEffect(() => {
+    if (!text.current || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measureAgain);
+    observer.observe(text.current);
+    return () => observer.disconnect();
   }, []);
 
   const radius = remPx(ctx.theme, ctx.props.innerRadius ?? 0);
   const type = remPx(ctx.theme, presetOf(ctx.props.size).fontPx);
   const middle = plot ? plot.y + plot.height / 2 : height / 2;
   const hole = { radius, shift: height / 2 - middle, type };
-  const lengths = parts.map((_, i) => ends[i]?.at(-1) ?? 0);
+  const lengths = parts.map((_, i) => measured?.lengths[i] ?? 0);
   const alone = parts.length === 1 && parts[0]?.part !== 'title';
   const inPlace = !alone && parts.every((line, i) => standsInHole(line, lengths[i] ?? 0, hole));
 
@@ -76,6 +118,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
       {parts.map(({ part, words }, i) => {
         const { em, fontWeight } = CENTRE_TYPE[part];
         const share = shares[i] ?? 1;
+        const isCut = !inPlace && (lengths[i] ?? 0) * share > room + ROUNDING;
         return (
           <tspan
             key={part}
@@ -83,7 +126,7 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
             y={inPlace ? height / 2 + CENTRE_SHIFT[part] * type : stacked[i]}
             style={{ fontSize: `${em * share}em`, fontWeight, fill: part === 'label' ? ctx.theme.palette.text.secondary : ink }}
           >
-            {inPlace ? words : cutWords(words, ends[i] ?? [], room / share, em * type)}
+            {isCut && measured ? cutWords(words, room / share, (cut) => widthOf(cut, part, measured.face)) : words}
           </tspan>
         );
       })}
@@ -95,6 +138,5 @@ function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[
 export function pieCenterLabel(ctx: ChartRenderContext): React.ReactNode {
   const parts = centreTexts(ctx.props.centerLabel);
   if (parts.length === 0 || (ctx.props.innerRadius ?? 0) <= 0) return null;
-  // New words are measured anew, before they are seen.
-  return <PieCentre key={JSON.stringify([ctx.sizeStyles.fontSize, parts])} ctx={ctx} parts={parts} />;
+  return <PieCentre ctx={ctx} parts={parts} />;
 }
