@@ -24,19 +24,19 @@ const stateOf = async (h: Harness) => (await h.engine.catalogueState({ clientId:
 
 /** A store with one product on sale on iFood, and what it did to iFood since. */
 async function onSale() {
-  const fake = fakeIfoodMenu();
-  const products = new Map([["p-1", BURGER]]);
+  const ifood = fakeIfoodMenu();
+  const onHost = new Map([["p-1", BURGER]]);
   const h = createHarness({
-    http: { http: fake.http, requests: fake.requests },
-    catalogue: { items: async (_clientId, ids) => new Map([...products].filter(([id]) => ids.includes(id))), image: async () => null },
+    http: { http: ifood.http, requests: ifood.requests },
+    catalogue: { items: async (_clientId, ids) => new Map([...onHost].filter(([id]) => ids.includes(id))), image: async () => null },
   });
   await h.connect("IFOOD");
   await h.engine.publish(TARGET);
   await h.engine.runCatalogue(lastJob(h), LAST);
   tick(h);
   const id = (await stateOf(h))?.externalId ?? "";
-  fake.requests.length = 0;
-  return { h, fake, products, id };
+  ifood.requests.length = 0;
+  return { h, fake: ifood, products: onHost, id };
 }
 
 describe("a withdraw is read back", () => {

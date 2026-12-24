@@ -34,12 +34,12 @@ export function fakeIfoodMenu(menu: Record<string, FakeMenuItem[]> = { "cat-1": 
     calls: () => requests.filter((request) => request.url.includes("/catalog/")).map((request) => `${request.method} ${pathOf(request)}`),
     item: (id: string) => Object.values(fake.menu).flat().find((item) => item.id === id),
   };
-  let shownBefore = structuredClone(menu);
+  const lagged = { menu: structuredClone(menu) };
 
   const listOf = (categoryId: string): MarketplaceHttpResponse => {
     const lagging = fake.lagReads > 0;
     if (lagging) fake.lagReads -= 1;
-    const items = (lagging ? shownBefore : fake.menu)[categoryId];
+    const items = (lagging ? lagged.menu : fake.menu)[categoryId];
     if (!items) return respond(404, { code: "NotFound" });
     return respond(200, {
       categoryId,
@@ -57,7 +57,7 @@ export function fakeIfoodMenu(menu: Record<string, FakeMenuItem[]> = { "cat-1": 
   };
 
   const setStatus = (body: { itemId: string; status: FakeMenuItem["status"] }): void => {
-    shownBefore = structuredClone(fake.menu);
+    lagged.menu = structuredClone(fake.menu);
     const item = fake.item(body.itemId);
     if (item) item.status = body.status;
   };

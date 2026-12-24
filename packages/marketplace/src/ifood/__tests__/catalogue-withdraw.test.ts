@@ -36,13 +36,13 @@ function withdrawOn(fake: ReturnType<typeof fakeIfoodMenu>, item: typeof REF | t
 
 /** The fake answers every item list with this. */
 function answeringLists(answer: MarketplaceHttpResponse | Error) {
-  const fake = fakeIfoodMenu({ "cat-1": [{ ...OURS }] });
-  fake.before = (request) => {
+  const ifood = fakeIfoodMenu({ "cat-1": [{ ...OURS }] });
+  ifood.before = (request) => {
     if (!pathOf(request).startsWith("categories/")) return undefined;
     if (answer instanceof Error) throw answer;
     return answer;
   };
-  return fake;
+  return ifood;
 }
 
 describe("iFood withdraw, read back", () => {
@@ -90,10 +90,10 @@ describe("iFood withdraw, read back", () => {
     ["a 200 that is not JSON", { status: 200, body: "<html>" }],
     ["a list with an item it cannot read", { status: 200, body: JSON.stringify({ items: [{ id: "it-1", status: "UNAVAILABLE", name: "Ours" }, { status: "AVAILABLE" }] }) }],
   ])("is not done when the read answers %s", async (_what, answer) => {
-    const fake = answeringLists(answer);
+    const menu = answeringLists(answer);
 
-    expect(await withdrawOn(fake)).toMatchObject({ kind: "retry", unconfirmed: true });
-    expect(fake.calls()).toEqual([PATCH, LIST]);
+    expect(await withdrawOn(menu)).toMatchObject({ kind: "retry", unconfirmed: true });
+    expect(menu.calls()).toEqual([PATCH, LIST]);
   });
 
   it("looks over the whole menu when the category is gone: the item may be in another", async () => {
@@ -126,10 +126,10 @@ describe("iFood withdraw, read back", () => {
     ["the menu cannot be read", "catalogs", { status: 503, body: "busy" }],
     ["one category of the menu cannot be read", "categories/cat-1/items", { status: 200, body: "{}" }],
   ])("is not done when the category is unknown and %s", async (_what, path, answer) => {
-    const fake = fakeIfoodMenu({ "cat-1": [], "cat-2": [] });
-    fake.before = (request) => (pathOf(request) === path ? answer : undefined);
+    const menu = fakeIfoodMenu({ "cat-1": [], "cat-2": [] });
+    menu.before = (request) => (pathOf(request) === path ? answer : undefined);
 
-    expect(await withdrawOn(fake, NO_CATEGORY)).toMatchObject({ kind: "retry", unconfirmed: true });
+    expect(await withdrawOn(menu, NO_CATEGORY)).toMatchObject({ kind: "retry", unconfirmed: true });
   });
 
   it("reads back a 404 on the PATCH too: another item may still sell the product", async () => {
@@ -145,10 +145,10 @@ describe("iFood withdraw, read back", () => {
     [{ status: 400, body: "bad id" }, { kind: "refused", status: 400, message: "bad id" }],
     [{ status: 503, body: "busy" }, { kind: "retry", reason: "status 503: busy" }],
   ])("reads nothing when iFood did not take the PATCH (%o)", async (answer, expected) => {
-    const fake = fakeIfoodMenu({ "cat-1": [{ ...OURS }] });
-    fake.before = (request) => (request.method === "PATCH" ? answer : undefined);
+    const menu = fakeIfoodMenu({ "cat-1": [{ ...OURS }] });
+    menu.before = (request) => (request.method === "PATCH" ? answer : undefined);
 
-    expect(await withdrawOn(fake)).toEqual(expected);
-    expect(fake.calls()).toEqual([PATCH]);
+    expect(await withdrawOn(menu)).toEqual(expected);
+    expect(menu.calls()).toEqual([PATCH]);
   });
 });

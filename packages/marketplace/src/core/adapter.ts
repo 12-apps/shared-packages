@@ -247,8 +247,7 @@ export type OutboundResult =
   /**
    * 408, 425, 429, 5xx, a timeout, a network error: retried until the last attempt.
    * `retryAfterMs`: how long until the call may succeed, when it is known (FUT-7876).
-   * `unconfirmed`: the write was taken, and reading it back does not show it yet (FUT-8497).
-   */
+   * `unconfirmed`: the write was taken, and reading it back does not show it yet (FUT-8497). */
   | { kind: "retry"; reason: string; retryAfterMs?: number; unconfirmed?: true };
 
 /**

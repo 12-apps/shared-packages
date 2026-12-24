@@ -1,6 +1,6 @@
 import type { OutboundResult } from "../core/adapter";
 import type { CatalogueCallContext, CatalogueItemRef } from "../core/catalogue-port";
-import type { CatalogueReadNotice, CatalogueSnapshotItem } from "../core/catalogue-read";
+import type { CatalogueReadNotice, CatalogueReadResult, CatalogueSnapshotItem } from "../core/catalogue-read-port";
 import { IFOOD_CATALOGUE_READER, itemsIn } from "./catalogue-read";
 
 /**
@@ -49,8 +49,8 @@ async function wholeMenu(ctx: CatalogueCallContext): Promise<Seen | OutboundResu
   return { items: result.snapshot.categories.flatMap((category) => category.items), notices: result.snapshot.notices };
 }
 
-const reasonOf = (failure: { kind: "retry"; reason: string } | { kind: "refused"; status: number; message: string }): string =>
-  `the read back failed: ${failure.kind === "retry" ? failure.reason : `refused ${failure.status}: ${failure.message}`}`;
+const reasonOf = (failure: Exclude<CatalogueReadResult, { kind: "snapshot" }>): string =>
+  `the read back failed: ${failure.kind === "retry" ? failure.reason : `refused ${failure.status ?? failure.code}: ${failure.message ?? ""}`}`;
 
 async function readBack(ctx: CatalogueCallContext, item: CatalogueItemRef, itemId: string): Promise<OutboundResult> {
   const near = await lastCategory(ctx, item);
