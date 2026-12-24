@@ -92,6 +92,8 @@ describe('AppHeaderBrand (native)', () => {
     ['hsl(-140deg 60% 50%)', '#3366cc', 'rgb(51, 102, 204)'],
     ['hsl(0.5turn, 60%, 50%)', '#33cccc', 'rgb(51, 204, 204)'],
     ['hsl(60 60% 50%)', '#cccc33', 'rgb(204, 204, 51)'],
+    ['hsl(220 160% 50%)', '#0055ff', 'rgb(0, 85, 255)'],
+    ['hsl(220 -10% 50%)', '#808080', 'rgb(128, 128, 128)'],
     ['hsla(220 60% 50% / 0.4)', 'hsla(220, 60%, 50%, 0.4)', 'rgba(51, 102, 204, 0.4)'],
   ])('paints %s as it paints %s, with the same ink', (seedColor, same, painted) => {
     render(<AppHeaderBrand name="A" seedColor={seedColor} />);

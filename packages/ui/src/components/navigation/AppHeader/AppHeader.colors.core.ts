@@ -73,9 +73,9 @@ function hslToHex({ h, s, l }: Hsl): string {
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
-/** `hsl(H S L)`, with its `/ A`. A sign, a unit or none on the hue. */
+/** `hsl(H S L)`, with its `/ A`. A sign on any of the three, a unit or none on the hue. */
 const SPACED_HSL =
-  /^hsla?\(\s*([-+]?\d*\.?\d+)(deg|grad|rad|turn)?\s+(\d*\.?\d+)%?\s+(\d*\.?\d+)%?\s*(?:\/\s*(\d*\.?\d+)(%?)\s*)?\)$/iu;
+  /^hsla?\(\s*([-+]?\d*\.?\d+)(deg|grad|rad|turn)?\s+([-+]?\d*\.?\d+)%?\s+([-+]?\d*\.?\d+)%?\s*(?:\/\s*(\d*\.?\d+)(%?)\s*)?\)$/iu;
 
 /** `hsl(H, S, L)`, with its `, A`. */
 const COMMA_HSL =
@@ -92,6 +92,9 @@ function plainHue(hue: string, unit = 'deg'): number {
   return plainNumber(((degrees % 360) + 360) % 360);
 }
 
+/** A saturation or a lightness, kept from 0 to 100 as a browser keeps it: past that a channel is no two hex digits. */
+const plainPercent = (value: string): number => Math.min(100, Math.max(0, Number(value)));
+
 /** Whether a colour with commas is already in the one spelling: no unit, no alpha in percent, no hue below 0. */
 const isPlain = (hue: string, unit?: string, percent?: string): boolean => !unit && !percent && !hue.startsWith('-');
 
@@ -107,7 +110,7 @@ export function commaHsl(color: string): string {
   if (!match) return color;
   const [, hue = '', unit, s = '', l = '', a, percent] = match;
   if (comma && isPlain(hue, unit, percent)) return color;
-  const channels = [plainHue(hue, unit), Number(s), Number(l)];
+  const channels = [plainHue(hue, unit), plainPercent(s), plainPercent(l)];
   if (a === undefined) return recomposeColor({ type: 'hsl', values: channels });
   return recomposeColor({ type: 'hsla', values: [...channels, plainNumber(Number(a) / (percent ? 100 : 1))] });
 }

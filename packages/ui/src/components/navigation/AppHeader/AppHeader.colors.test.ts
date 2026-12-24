@@ -27,6 +27,18 @@ const SPELLED = [
   ['hsl(-140, 60%, 50%)', '#3366cc'],
   ['hsla(220deg, 60%, 50%, 0.4)', '#3366cc'],
   ['hsl(0.5turn, 60%, 50%)', '#33cccc'],
+  // Past the ends of a channel, where a browser paints the end.
+  ['hsl(220 160% 50%)', '#0055ff'],
+  ['hsl(220 100.4 50)', '#0055ff'],
+  ['hsla(220 160% 50% / 40%)', '#0055ff'],
+  ['hsl(-140deg 160% 50%)', '#0055ff'],
+  ['hsl(0.5turn 160% 50%)', '#00ffff'],
+  ['hsl(0.5turn, 160%, 50%)', '#00ffff'],
+  ['hsl(-140, 160%, 50%)', '#0055ff'],
+  ['hsla(220, 160%, 50%, 40%)', '#0055ff'],
+  ['hsl(220 60% 140%)', '#ffffff'],
+  ['hsl(220 -10% 50%)', '#808080'],
+  ['hsl(220 60% -10%)', '#000000'],
 ] as const;
 
 describe.each([
@@ -62,11 +74,13 @@ describe('the comma spelling', () => {
     ['hsl(0.0000000001turn 60% 50%)', 'hsl(0, 60%, 50%)'],
     ['hsla(-90, 60%, 50%, .4)', 'hsla(270, 60%, 50%, 0.4)'],
     ['hsla(220, 60%, 50%, 40%)', 'hsla(220, 60%, 50%, 0.4)'],
+    ['hsl(220 160% 140%)', 'hsl(220, 100%, 100%)'],
+    ['hsl(220 -10% -10%)', 'hsl(220, 0%, 0%)'],
   ])('of %s is %s', (spelled, comma) => {
     expect(commaHsl(spelled)).toBe(comma);
   });
 
-  it.each(['hsl(220, 60%, 50%)', 'hsla(220,60%,50%,.4)', 'hsl(580, 60%, 50%)', '#3366cc', 'rgb(1 2 3)', 'tomate'])(
+  it.each(['hsl(220, 60%, 50%)', 'hsla(220,60%,50%,.4)', 'hsl(580, 60%, 50%)', 'hsl(220, 160%, 50%)', 'hsl(-140, -10%, 50%)', '#3366cc', 'rgb(1 2 3)', 'tomate'])(
     'leaves %s as it is',
     (color) => {
       expect(commaHsl(color)).toBe(color);
