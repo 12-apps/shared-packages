@@ -143,6 +143,17 @@ function collectRolePermissions(
 
 const SKIP_NONE = (): boolean => false;
 
+/** A wildcard below the root: every id but the skipped ones. */
+function addAllBut(
+  all: readonly string[],
+  skip: (permission: string) => boolean,
+  acc: Set<string>,
+): void {
+  for (const permission of all) {
+    if (!skip(permission)) acc.add(permission);
+  }
+}
+
 /** What an assignment below the root leaves out: the root-only ids, if any. */
 function skipFor(
   assignment: RoleAssignment,
@@ -171,14 +182,9 @@ export function permissionsFor(
     const expanded = expandedFor(assignment, ctx.roleIndex);
     if (!expanded) continue;
     const skip = skipFor(assignment, ctx);
-    if (expanded === WILDCARD) {
-      if (skip === SKIP_NONE) return new Set(ctx.allPermissions);
-      for (const permission of ctx.allPermissions) {
-        if (!skip(permission)) acc.add(permission);
-      }
-      continue;
-    }
-    collectRolePermissions(expanded, context, acc, skip);
+    if (expanded !== WILDCARD) collectRolePermissions(expanded, context, acc, skip);
+    else if (skip === SKIP_NONE) return new Set(ctx.allPermissions);
+    else addAllBut(ctx.allPermissions, skip, acc);
   }
   return acc;
 }

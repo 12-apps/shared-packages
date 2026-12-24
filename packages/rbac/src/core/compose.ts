@@ -170,6 +170,14 @@ export interface ComposedPermissions<P extends string = string> {
   withRoles(policy: RbacRolePolicy<P>): RbacCatalog<P>;
 }
 
+/** Ids whose spec sets `flag` to exactly `true` (composition refused any non-boolean). */
+function idsFlagged(
+  entries: readonly CatalogEntry[],
+  flag: 'ownerMarker' | 'rootGrantOnly',
+): string[] {
+  return entries.filter((entry) => entry.spec[flag] === true).map((entry) => entry.id);
+}
+
 /** Flatten the contributions, refusing a second claim on any id. */
 function collectEntries(
   contributions: readonly PermissionContribution<string>[],
@@ -282,9 +290,7 @@ function composeUntyped(
     entries.map((entry) => [entry.id, entry.spec.kind]),
   );
   const sources = new Map(entries.map((entry) => [entry.id, entry.source]));
-  const rootGrantOnlyPermissions = entries
-    .filter((entry) => entry.spec.rootGrantOnly === true)
-    .map((entry) => entry.id);
+  const rootGrantOnlyPermissions = idsFlagged(entries, 'rootGrantOnly');
   const rootOnly = new Set(rootGrantOnlyPermissions);
   const permissions: PermissionRegistry<string> = {
     list: ids,
@@ -309,9 +315,7 @@ function composeUntyped(
     kind: (permission) => kinds.get(permission) ?? 'class',
     rootGrantOnly: (permission) => rootOnly.has(permission),
   };
-  const ownerPermissions = entries
-    .filter((entry) => entry.spec.ownerMarker === true)
-    .map((entry) => entry.id);
+  const ownerPermissions = idsFlagged(entries, 'ownerMarker');
   const sodPairs = collectSodPairs(entries, known);
   const labels = collectLabels(contributions, entries);
   const sourceOf = (permission: string): string | undefined =>
