@@ -183,6 +183,13 @@ const variantSurface = (
   interactive: boolean,
 ): Surface | null => VARIANT_SURFACES[variant]?.(theme, interactive) ?? null;
 
+/** The colours a see-through variant (`glass`, `section`) washes over what is behind the Card, at rest and lifted; nothing for one with a paper. */
+export const cardWashes = (theme: Theme, variant: CardVariant, interactive: boolean): string[] | undefined => {
+  if (variant !== 'glass' && variant !== 'section') return undefined;
+  const { surface, hover } = VARIANT_SURFACES[variant](theme, interactive);
+  return [...new Set([String(surface.backgroundColor), String(hover.backgroundColor)])];
+};
+
 interface CardStyleArgs {
   variant: CardVariant;
   interactive: boolean;

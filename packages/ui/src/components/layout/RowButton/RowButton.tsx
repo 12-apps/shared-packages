@@ -8,7 +8,8 @@ import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { sxRem } from '../../../tokens/relative';
 import { focusRingSx, layoutToSx } from '../Box/Box';
-import { boxGround, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { boxGround } from '../Box/box-ground';
+import { resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 
 /**
  * What a `<button>` brings that a row must not show: its border, padding,

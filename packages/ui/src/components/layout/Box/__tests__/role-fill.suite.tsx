@@ -139,6 +139,17 @@ export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Bu
       }
     });
 
+    it.each([[{ bg: 'hover' }], [{ bg: 'selected' }], [{ tint: { color: 'text', alpha: 0.3 } }]])('counts the wash %j laid over the fill under the words on it', (wash) => {
+      for (const mode of ['light', 'dark'] as const) {
+        const own = createUiTheme({ mode });
+        show(own, <Box bg="primary" {...named('box')}><Box {...wash} {...named('wash')}><Text color="danger" {...named('word')}>a</Text></Box></Box>);
+        const painted = (id: string): string => getComputedStyle(screen.getByTestId(id)).backgroundColor;
+        const under = inkOn(painted('wash'), painted('box'));
+        const reads = (ink: string): number => worstRatio(ink, [under], own.contrast.text);
+        expect(reads(colorOf('word')), `${mode} on ${under}`).toBeGreaterThanOrEqual(Math.min(own.contrast.text, Math.max(reads('#ffffff'), reads('#000000'))) - 0.02);
+      }
+    });
+
     it('ends at a surface, a Card and a portal', () => {
       const onPage = brandIn(brand);
       const inside: Record<string, React.ReactNode> = {

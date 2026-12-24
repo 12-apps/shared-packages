@@ -14,7 +14,7 @@ import {
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
 import { resolveCardProps } from './Card.helpers';
-import { cardLook, nativeGradient, type CardLook } from './Card.look.native';
+import { cardLook, cardWashes, nativeGradient, type CardLook, type CardLookArgs } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
@@ -23,9 +23,12 @@ import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { themeOnGrounds, usePageTheme } from '../../../provider/PageTheme.native';
+import { themeOnGrounds } from '../../../provider/PageTheme.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { pageAround, surfaceAround } from '../../../tokens/page-around';
+import { groundTheme } from '../../../tokens/surface-theme';
 import type { UiTheme } from '../../../tokens/theme';
 
 // The shared stories import all five names from `./Card`, which resolves here
@@ -167,7 +170,7 @@ function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: Ca
 interface CardBodyProps {
   theme: UiTheme;
   look: CardLook;
-  /** The theme of what is really behind the children: a gradient's own stop, else the page's. */
+  /** The theme of what is really behind the children ({@link themeWithin}). */
   within: UiTheme;
   strip: ViewStyle | null;
   pulse: boolean;
@@ -205,20 +208,34 @@ function CardBody({ theme, look, within, strip, pulse, loading, idFor, children 
   );
 }
 
+type Paint = Pick<CardLookArgs, 'variant' | 'interactive'> & Pick<CardAccentArgs, 'accent' | 'surface'>;
+
+/**
+ * The theme of what is really behind a Card's children: a gradient's own stop, a see-through Card's wash over the
+ * surface it stands on, that surface itself where the Card paints nothing, else the page.
+ */
+function themeWithin(around: UiTheme, { variant, interactive, accent, surface }: Paint): UiTheme {
+  const page = pageAround(around) ?? around;
+  if (variant === 'gradient' && !accent) {
+    const { grounds, typed } = nativeGradient(page, interactive);
+    return themeOnGrounds(page, grounds, typed);
+  }
+  if (!surfaceAround(around)) return page;
+  if (accent) return surface === 'transparent' ? around : page;
+  const fills = cardWashes(page, variant, interactive);
+  return fills ? groundTheme(around, { fills }) : page;
+}
+
 export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const resolved = resolveCardProps(rawProps);
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
-  const theme = usePageTheme();
+  const around = useUiTheme();
+  const theme = pageAround(around) ?? around;
   const look = cardLook(theme, resolved);
-  const filled = resolved.variant === 'gradient' && !resolved.accent;
-  const lifts = resolved.interactive;
+  const { variant: painted, interactive: lifts, accent: edge, surface: paper } = resolved;
   const within = React.useMemo(
-    () => {
-      if (!filled) return theme;
-      const { grounds, typed } = nativeGradient(theme, lifts);
-      return themeOnGrounds(theme, grounds, typed);
-    },
-    [filled, lifts, theme],
+    () => themeWithin(around, { variant: painted, interactive: lifts, accent: edge, surface: paper }),
+    [around, painted, lifts, edge, paper],
   );
 
   const testID = resolveTestId(others, 'card');

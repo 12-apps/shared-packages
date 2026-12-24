@@ -8,8 +8,11 @@ export const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in 
 /** Whether the box paints a surface of the page, so what it holds reads on that and not on what is behind the box. */
 export const paintsPaper = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): boolean => tint === undefined && bg !== undefined && isSurface(bg);
 
-/** Backgrounds that let what is behind the box through: its content is drawn as it is around the box. */
-const SEEN_THROUGH: ReadonlySet<string> = new Set(['transparent', 'selected', 'hover']);
+/** Backgrounds that lay a wash over what is behind the box. */
+const WASHES: ReadonlySet<string> = new Set(['selected', 'hover']);
+
+/** Whether the box lays a see-through colour, which counts only where a coloured surface shows through it: on the page its content is the page's. */
+export const paintsWash = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): boolean => tint !== undefined || (bg !== undefined && WASHES.has(bg));
 
 /** Whether the box fills itself with a colour that is no surface: a palette role, or the page's ink. */
-export const paintsFill = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): boolean => tint === undefined && bg !== undefined && !isSurface(bg) && !SEEN_THROUGH.has(bg);
+export const paintsFill = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): boolean => tint === undefined && bg !== undefined && bg !== 'transparent' && !isSurface(bg) && !WASHES.has(bg);

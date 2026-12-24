@@ -4,7 +4,8 @@ import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView } from 'react-nat
 
 import { SCREEN_EDGES } from './Screen.base';
 import type { ScreenProps } from './Screen.types.native';
-import { nativeBoxLayout, boxGround, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { boxGround } from '../Box/box-ground';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme.native';

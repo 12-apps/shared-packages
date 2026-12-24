@@ -7,7 +7,8 @@ import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
-import { nativeBoxLayout, boxGround, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { boxGround } from '../Box/box-ground';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 

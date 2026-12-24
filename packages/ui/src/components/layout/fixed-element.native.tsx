@@ -2,7 +2,8 @@ import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-nati
 
 import { applyBelow } from './Box/box-below';
 import { useContainerWidths } from './Box/box-container.native';
-import { boxGround, nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layout';
+import { boxGround } from './Box/box-ground';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layout';
 import { useMaxHeight } from './Box/box-max-height.native';
 import { cornerStyle, elevationOf } from './Box/Box.native';
 import { BOX_INERT_OPACITY, type BoxBaseProps } from './Box/Box.base';

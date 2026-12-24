@@ -30,6 +30,9 @@ export const usePageTheme = (): Theme => {
   return pageAround(theme) ?? theme;
 };
 
+/** {@link groundTheme}, with the paper of every MUI part inside a page again. */
+export const themeOnFill = (theme: Theme, ground: Ground): Theme => ({ ...groundTheme(theme, ground), components: withPagePaper((pageAround(theme) ?? theme).components) });
+
 /**
  * What leaves a filled surface, or lies on a paper of its own inside it, is drawn on the page again:
  * a dialog, a menu, a toast, a plain Card. Outside such a surface it renders its children alone.
@@ -45,8 +48,7 @@ export function OnPageTheme({ paper = true, fill, children }: { paper?: boolean;
   const painted = fill ? JSON.stringify(typeof fill === 'string' ? { fills: [fill] } : fill) : undefined;
   const inside = React.useMemo(() => {
     if (paper) return page ?? theme;
-    if (painted === undefined) return theme;
-    return { ...groundTheme(theme, JSON.parse(painted) as Ground), components: withPagePaper((page ?? theme).components) };
+    return painted === undefined ? theme : themeOnFill(theme, JSON.parse(painted) as Ground);
   }, [paper, painted, page, theme]);
   return page || fill !== undefined ? <ReplaceTheme theme={inside}>{children}</ReplaceTheme> : <>{children}</>;
 }

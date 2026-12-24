@@ -147,6 +147,13 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
   }
 }
 
+/** The colours a see-through variant (`glass`, `section`) washes over what is behind the Card, at rest and lifted; nothing for one with a paper. */
+export const cardWashes = (theme: UiTheme, variant: CardVariant, interactive: boolean): string[] | undefined => {
+  if (variant !== 'glass' && variant !== 'section') return undefined;
+  const { surface, hover } = cardSurface(theme, variant, interactive);
+  return [...new Set([String(surface.backgroundColor), String(hover.backgroundColor)])];
+};
+
 /** The ink a card's own text inherits: `gradient` flips it, everything else is body ink. */
 export const cardInk = (theme: UiTheme, variant: CardVariant, interactive = false): string =>
   variant === 'gradient' ? nativeGradient(theme, interactive).ink : theme.palette.text.primary;
