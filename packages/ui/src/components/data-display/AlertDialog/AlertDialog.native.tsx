@@ -20,6 +20,7 @@ import { webAria } from '../../../platform/aria';
 import { CloseButton } from '../../../platform/close-button.native';
 import { useFieldScroller } from '../../../platform/field-scroller.native';
 import { focusOn } from '../../../platform/focus.native';
+import { focusedField } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
@@ -136,6 +137,10 @@ function usePaperFocus(open: boolean) {
  */
 function useDialogFocus(open: boolean, scroller: ReturnType<typeof useFieldScroller>) {
   const [shown, setShown] = React.useState(false);
+  // Runs before any layout effect, which is where a field inside focuses itself.
+  React.useInsertionEffect(() => {
+    scroller.at.current.behind = focusedField();
+  }, [open, scroller.at]);
   React.useEffect(() => {
     if (open) return;
     setShown(false);
