@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { TableFilter } from "../../layout/TableFilter/index.native";
@@ -11,7 +10,14 @@ import { ShellEmpty } from "./data-views-empty.native";
 import type { DataViewExport } from "./data-views-export.core";
 import { GridFilterPanel } from "./data-views-filter-panel.native";
 import { GridMain } from "./data-views-grid-bodies.native";
-import { togglePillValues } from "./data-views-grid-helpers.core";
+import {
+  buildFilterSurfaceProps,
+  isInlineBarVisible,
+  useLayoutStateSync,
+  useOpenControls,
+  type FilterSurfaceProps,
+  type GridShellFiltersArgs,
+} from "./data-views-grid-shell.core";
 import { GridHeaderRow } from "./data-views-header-row.native";
 import { InlineFilterControls } from "./data-views-inline-bar.native";
 import {
@@ -23,7 +29,6 @@ import {
   useFilterOverflow,
   type OverflowSplit,
 } from "./data-views-overflow.native";
-import { toggleQuick } from "./data-views-overflow-fields";
 import { DataViewsPagination } from "./data-views-pagination.native";
 import type { DataViewRowDetail } from "./data-views-row-detail";
 import { ScopeTabsSlot } from "./data-views-scope-tabs.native";
@@ -40,60 +45,19 @@ import type {
   FilterFieldConfig,
   QuickFilterConfig,
   RangeFieldConfig,
-  RangeValue,
   RowAction,
 } from "./data-views-types";
 import type { ListGroupConfig } from "./list-card-rails.core";
 import type { DataViewsController } from "./use-data-views-state.core";
 
-/**
- * Mirrors the live layout back into the view state, as the web's does, so a
- * saved view captures the layout on screen. The `stored !== layout` guard keeps
- * it idempotent: `c` is rebuilt on every render.
- */
+/** Reads the layout inside the provider and mirrors it — see `useLayoutStateSync`. */
 function LayoutStateSync<T extends Record<string, unknown>>({
   c,
 }: {
   c: DataViewsController<T>;
 }): null {
-  const { layout } = useDataViewsLayout();
-  const stored = c.state.layout;
-  useEffect(() => {
-    if (stored !== layout) c.patch({ layout });
-    // `c` is intentionally out of the deps — see the guard above.
-  }, [layout, stored]);
+  useLayoutStateSync(c, useDataViewsLayout().layout);
   return null;
-}
-
-/** The filter-surface props the inline bar and the panel share, as on the web. */
-interface FilterSurfaceProps<T extends Record<string, unknown>> {
-  testIdPrefix: string;
-  search: string;
-  hideSearch: boolean;
-  fields: FilterFieldConfig<T>[];
-  rangeFields: RangeFieldConfig<T>[];
-  pills: Record<string, string[]>;
-  ranges: Record<string, RangeValue>;
-  onSearchChange: (value: string) => void;
-  onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
-  onChangeRange: (fieldId: string, range: RangeValue) => void;
-  onClearField: (fieldId: string) => void;
-  onClearAll: () => void;
-  clearKey: number;
-  onToggleQuick: (quick: QuickFilterConfig) => void;
-}
-
-interface GridShellFiltersArgs<T extends Record<string, unknown>> {
-  c: DataViewsController<T>;
-  inlineFilters: boolean;
-  fields: FilterFieldConfig<T>[];
-  rangeFields: RangeFieldConfig<T>[];
-  testIdPrefix: string;
-  alwaysShowSearch: boolean;
-  hideSearch: boolean;
-  hasExport: boolean;
-  quickFilters: QuickFilterConfig[];
-  showCounter: boolean;
 }
 
 interface GridShellFilters<T extends Record<string, unknown>> {
@@ -104,69 +68,29 @@ interface GridShellFilters<T extends Record<string, unknown>> {
   onControlOpenChange: (open: boolean) => void;
 }
 
-/** The filter state and handlers, read off the controller as the web's `useGridShellFilters` does. */
-function useGridShellFilters<T extends Record<string, unknown>>({
-  c,
-  inlineFilters,
-  fields,
-  rangeFields,
-  testIdPrefix,
-  alwaysShowSearch,
-  hideSearch,
-  hasExport,
-  quickFilters,
-  showCounter,
-}: GridShellFiltersArgs<T>): GridShellFilters<T> {
-  const { state } = c;
-  // A count, not a flag: closing one control by opening another overlaps.
-  const [openControls, setOpenControls] = useState(0);
+/**
+ * The filter state and handlers: the neutral half is the shared
+ * `data-views-grid-shell.core`; the measurement is this renderer's.
+ */
+function useGridShellFilters<T extends Record<string, unknown>>(
+  args: GridShellFiltersArgs<T>,
+): GridShellFilters<T> {
+  const { c, inlineFilters, fields, rangeFields, hasExport, quickFilters, showCounter } = args;
+  const { frozen, onControlOpenChange } = useOpenControls();
   const split = useFilterOverflow(
     toOverflowFields(fields, rangeFields, quickFilters),
-    state.pills,
+    c.state.pills,
     c.ranges,
-    openControls > 0,
+    frozen,
     hasExport,
     showCounter,
   );
-  const inlineVisible =
-    inlineFilters &&
-    (alwaysShowSearch ||
-      fields.length > 0 ||
-      rangeFields.length > 0 ||
-      quickFilters.length > 0 ||
-      (!hideSearch && state.search !== ""));
-  const filterProps: FilterSurfaceProps<T> = {
-    testIdPrefix,
-    search: state.search,
-    hideSearch,
-    fields,
-    rangeFields,
-    pills: state.pills,
-    ranges: c.ranges,
-    onSearchChange: (value) => c.patch({ search: value }),
-    onTogglePill: (fieldId, value, checked) =>
-      c.patch(({ pills }) => ({
-        pills: {
-          ...pills,
-          [fieldId]: togglePillValues(pills[fieldId], value, checked),
-        },
-      })),
-    onChangeRange: (fieldId, range) =>
-      c.patch({ ranges: { ...c.ranges, [fieldId]: range } }),
-    onClearField: (fieldId) =>
-      c.patch({ pills: { ...state.pills, [fieldId]: [] } }),
-    onClearAll: c.clearFilters,
-    clearKey: c.clearKey,
-    onToggleQuick: (quick) =>
-      c.patch(({ pills }) => ({ pills: toggleQuick(pills, quick) })),
-  };
   return {
-    inlineVisible,
-    filterProps,
+    inlineVisible: isInlineBarVisible(args),
+    filterProps: buildFilterSurfaceProps(args),
     split,
     counterHidden: !showCounter || (inlineFilters && split.counterHidden),
-    onControlOpenChange: (open) =>
-      setOpenControls((count) => Math.max(0, count + (open ? 1 : -1))),
+    onControlOpenChange,
   };
 }
 
