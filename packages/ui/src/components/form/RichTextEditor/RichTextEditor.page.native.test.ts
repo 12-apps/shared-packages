@@ -1,9 +1,8 @@
 /**
- * The editing view the native RichTextEditor's web view draws, run in jsdom
- * with its script on and `ReactNativeWebView` mocked: each command, the value
+ * The editing page the native RichTextEditor's web view draws, run in a jsdom
+ * frame with its script on and `ReactNativeWebView` mocked: each command, the value
  * round-trip and the limit, driven only through the bridge's host messages.
  */
-import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { HostMessage, PageMessage, RichTextPageInit, RichTextToggleFormat } from './RichTextEditor.bridge.native';
@@ -25,8 +24,8 @@ const THEME: RichTextPageInit['theme'] = {
 };
 
 interface Page {
-  dom: JSDOM;
-  window: JSDOM['window'];
+  frame: HTMLIFrameElement;
+  window: Window & typeof globalThis;
   editor: HTMLElement;
   sent: PageMessage[];
   send: (message: HostMessage) => void;
@@ -36,18 +35,18 @@ interface Page {
   fire: (target: EventTarget, event: Event) => void;
 }
 
-const opened: JSDOM[] = [];
+const opened: HTMLIFrameElement[] = [];
 
 function openPage(init: Partial<RichTextPageInit> = {}): Page {
   const sent: PageMessage[] = [];
-  const dom = new JSDOM(richTextEditorPage(), {
-    runScripts: 'dangerously',
-    beforeParse(window) {
-      Object.assign(window, { ReactNativeWebView: { postMessage: (raw: string) => sent.push(JSON.parse(raw) as PageMessage) } });
-    },
-  });
-  opened.push(dom);
-  const { window } = dom;
+  const frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  opened.push(frame);
+  const window = frame.contentWindow as Window & typeof globalThis;
+  Object.assign(window, { ReactNativeWebView: { postMessage: (raw: string) => sent.push(JSON.parse(raw) as PageMessage) } });
+  window.document.open();
+  window.document.write(richTextEditorPage());
+  window.document.close();
   const editor = window.document.getElementById('editor') as HTMLElement;
   const send = (message: HostMessage) => {
     window.eval(hostScript(message));
@@ -82,7 +81,7 @@ function openPage(init: Partial<RichTextPageInit> = {}): Page {
   const fire = (target: EventTarget, event: Event) => {
     target.dispatchEvent(event);
   };
-  return { dom, window, editor, sent, send, changes, select, enter, fire };
+  return { frame, window, editor, sent, send, changes, select, enter, fire };
 }
 
 const textOf = (view: Page, selector: string, index = 0): Text => {
@@ -91,7 +90,7 @@ const textOf = (view: Page, selector: string, index = 0): Text => {
 };
 
 afterEach(() => {
-  opened.splice(0).forEach((dom) => dom.window.close());
+  opened.splice(0).forEach((frame) => frame.remove());
 });
 
 describe('Given the page opens', () => {

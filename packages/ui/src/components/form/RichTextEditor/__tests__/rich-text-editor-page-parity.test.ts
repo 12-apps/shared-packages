@@ -3,7 +3,6 @@
  * DOMPurify or a web file). This runs one fixture list through both and
  * expects the same HTML, so a rule changed on one side alone fails here.
  */
-import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { richTextEditorPage } from '../RichTextEditor.page.native';
@@ -17,16 +16,21 @@ interface PageApi {
   valueOf: (html: string) => string;
 }
 
-let page: JSDOM;
+let frame: HTMLIFrameElement;
 let api: PageApi;
 
 beforeAll(() => {
-  page = new JSDOM(richTextEditorPage(), { runScripts: 'dangerously' });
-  api = (page.window as unknown as { __richTextEditor: PageApi }).__richTextEditor;
+  frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  const page = frame.contentWindow as Window & { __richTextEditor: PageApi };
+  page.document.open();
+  page.document.write(richTextEditorPage());
+  page.document.close();
+  api = page.__richTextEditor;
 });
 
 afterAll(() => {
-  page.window.close();
+  frame.remove();
 });
 
 describe('Given the web sanitiser and the native page sanitiser', () => {
