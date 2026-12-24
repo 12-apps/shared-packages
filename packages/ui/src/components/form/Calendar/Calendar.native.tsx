@@ -126,8 +126,7 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
           monthIndex={index}
           monthsToShow={props.monthsToShow}
           renderHeader={props.renderHeader}
-          // Only a host that passed `labels` gets named arrows, as on the web.
-          labels={props.labels ? labels : undefined}
+          labels={labels}
           navigationDisabled={props.navigationDisabled === true}
           onPreviousMonth={calendar.goToPreviousMonth}
           onNextMonth={calendar.goToNextMonth}
@@ -138,14 +137,14 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
 }
 
 /** What gives a box a width of its own, or moves it sideways. */
-const OWN_PLACE = ['width', 'maxWidth', 'aspectRatio', 'left', 'right', 'start', 'end', 'inset', 'insetInline', 'insetInlineStart', 'insetInlineEnd'] as const;
-const SIDE_MARGINS = ['margin', 'marginHorizontal', 'marginLeft', 'marginRight', 'marginStart', 'marginEnd', 'marginInline', 'marginInlineStart', 'marginInlineEnd'] as const;
+const OWN_PLACE = ['width', 'maxWidth', 'aspectRatio', 'left', 'right', 'start', 'end'];
 
-/** Whether a host's style says where the calendar stands across a column: stretched, it would leave that place for the column's start, or lose its width. */
-function hasOwnPlace(style: StyleProp<ViewStyle>): boolean {
-  const own: ViewStyle = StyleSheet.flatten(style) ?? {};
-  return own.position === 'absolute' || OWN_PLACE.some((key) => own[key] != null && own[key] !== 'auto') || SIDE_MARGINS.some((key) => own[key] === 'auto');
-}
+/** Whether a host's style says where the calendar stands across a column: stretched, it would leave that place, or lose its width to a side margin that is `auto`. */
+const hasOwnPlace = (style: StyleProp<ViewStyle>): boolean =>
+  Object.entries(StyleSheet.flatten(style) ?? {}).some(([key, value]) => {
+    if (value === 'auto') return /^margin(?!Top|Bottom|Vertical|Block)/.test(key);
+    return value === 'absolute' || (value != null && OWN_PLACE.includes(key));
+  });
 
 /**
  * The native `Calendar`: the web's month grids, on React Native primitives. The

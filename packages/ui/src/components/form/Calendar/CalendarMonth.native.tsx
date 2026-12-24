@@ -26,7 +26,7 @@ const ARROWS = {
 
 export interface MonthArrowProps {
   to: keyof typeof ARROWS;
-  labels?: MonthArrowLabels;
+  labels: MonthArrowLabels;
   disabled: boolean;
   onPress: () => void;
 }
@@ -38,7 +38,7 @@ export function MonthArrow({ to, labels, disabled, onPress }: MonthArrowProps): 
   return (
     <Pressable
       role="button"
-      aria-label={labels?.[arrow.label]}
+      aria-label={labels[arrow.label]}
       testID={arrow.testId}
       disabled={disabled}
       onPress={onPress}
@@ -179,7 +179,7 @@ export interface CalendarMonthProps extends MonthDaysProps {
   monthsToShow: number;
   renderHeader?: CalendarProps['renderHeader'];
   /** The arrows' accessible names. */
-  labels?: MonthArrowLabels;
+  labels: MonthArrowLabels;
   navigationDisabled: boolean;
   onPreviousMonth: () => void;
   onNextMonth: () => void;

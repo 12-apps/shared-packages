@@ -82,16 +82,6 @@ describe('Calendar (native): the month', () => {
     expect(picked).not.toHaveBeenCalled();
   });
 
-  it('names the arrows only for a host that gives the words, as on the web', () => {
-    const { rerender } = render(<Calendar ariaLabel="Datas" value={MARCH_14} />);
-    expect(screen.getByTestId('calendar-prev-month')).not.toHaveAttribute('aria-label');
-    rerender(<Calendar ariaLabel="Datas" value={MARCH_14} labels={PT_BR_UI_LABELS.calendar} />);
-    expect(screen.getByTestId('calendar-prev-month')).toHaveAttribute(
-      'aria-label',
-      PT_BR_UI_LABELS.calendar.previousMonth,
-    );
-  });
-
   it('marks today, and rings it only when asked', () => {
     vi.setSystemTime(MARCH_14);
     onTestFinished(() => {
@@ -197,8 +187,11 @@ describe('Calendar (native): the month', () => {
     { maxWidth: 300 },
     { aspectRatio: 1 },
     { marginHorizontal: 'auto' },
-    { marginStart: 'auto' },
+    { marginRight: 'auto' },
     { left: 20 },
+    { right: 20 },
+    { start: 20 },
+    { end: 20 },
     { position: 'absolute', top: 0 },
   ])('leaves a `fullWidth` calendar where its host puts it when its style is %j', (style) => {
     const { rerender } = render(<Single value={MARCH_14} fullWidth style={style} />);
@@ -208,9 +201,17 @@ describe('Calendar (native): the month', () => {
     expect(align()).not.toBe('stretch');
   });
 
-  it.each<ViewStyle>([{ width: 'auto' }, { minWidth: 400 }, { marginHorizontal: 16 }, { padding: 0 }])('fills the host still when its style is %j', (style) => {
+  it.each<ViewStyle>([{ width: 'auto' }, { minWidth: 400 }, { marginHorizontal: 16 }, { marginTop: 'auto' }, { position: 'relative' }, { padding: 0 }])('fills the host still when its style is %j', (style) => {
     render(<Single value={MARCH_14} fullWidth style={style} />);
     expect(getComputedStyle(screen.getByTestId('calendar-container')).alignSelf).toBe('stretch');
+  });
+
+  it('names its arrows with no `labels`, and in the words of a host that passes them', () => {
+    const names = (): Array<string | null> => ['calendar-prev-month', 'calendar-next-month'].map((arrow) => screen.getByTestId(arrow).getAttribute('aria-label'));
+    const { rerender } = render(<Single value={MARCH_14} />);
+    expect(names()).toEqual(['Previous month', 'Next month']);
+    rerender(<Single value={MARCH_14} labels={{ previousMonth: 'Voltar um mês', nextMonth: 'Avançar um mês' }} />);
+    expect(names()).toEqual(['Voltar um mês', 'Avançar um mês']);
   });
 
   it('takes focus on arrival only when asked', async () => {
