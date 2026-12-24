@@ -1,11 +1,11 @@
 import { alpha, blend, darken, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, tintOf, tintStep } from './declared-role';
-import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, losesOn, absoluteOver } from './hold-contrast';
+import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, type MovedGrounds, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, losesOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';
-import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver } from './pair';
+import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver, type TypedRole } from './pair';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
 /**
@@ -127,11 +127,25 @@ function solidOnPage<T extends SolidShades>(theme: SolidTheme, role: T): T & Hel
 export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
   const onPage = solidOnPage(theme, role);
   const moved = theme.heldOn ? undefined : surfaceAround(theme);
-  if (!moved) return onPage;
+  return moved ? overGrounds(theme, role, onPage, moved) : onPage;
+}
+
+/** `role` as its theme typed it: at rest, and as it darkens. */
+const typedSteps = (role: SolidShades): TypedRole => {
   const { main, contrastText: ink } = declaredPair(role);
-  const dark = role.dark === undefined ? main : tintStep({ dark: role.dark, declared: role.declared }, 'dark');
-  const held = solidOver({ main, dark, contrastText: ink }, onPage, moved, resolveContrast(theme.contrast), themeEnds(theme));
-  return held === onPage ? onPage : (calculatedRole(role, held) as T & HeldSolid);
+  return { main, dark: role.dark === undefined ? main : tintStep({ dark: role.dark, declared: role.declared }, 'dark'), contrastText: ink };
+};
+
+const overGrounds = <T extends SolidShades>(theme: SolidTheme, role: T, held: T & HeldSolid, moved: MovedGrounds): T & HeldSolid => {
+  const over = solidOver(typedSteps(role), held, moved, resolveContrast(theme.contrast), themeEnds(theme));
+  return over === held ? held : (calculatedRole(role, over) as T & HeldSolid);
+};
+
+/** {@link solidRole} for a disc drawn over the solid fill of another role (a count on a selected pill): held on that fill, at rest and hovered. */
+export function solidOnFill<T extends SolidShades>(theme: SolidTheme, role: T, fill: SolidShades): T & HeldSolid {
+  const { main, hover } = solidRole(theme, fill);
+  const was = typedSteps(fill);
+  return overGrounds(theme, role, solidRole(theme, role), { grounds: [main, hover], typedOn: [was.main, was.dark] });
 }
 
 /**

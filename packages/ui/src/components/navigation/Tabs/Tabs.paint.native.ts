@@ -21,7 +21,7 @@ import { holdContrast, inkOn } from '../../form/Button/Button.hover';
 import { tintOf } from '../../../tokens/declared-role';
 import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
 import { pageAround } from '../../../tokens/page-around';
-import { roleAsText, roleInk, solidRole } from '../../../tokens/palette-role';
+import { roleAsText, roleInk, solidOnFill, solidRole } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
@@ -217,13 +217,21 @@ export function solidLook(theme: UiTheme, role: UiPaletteColor): Look {
   return { ground: main, ink: contrastText };
 }
 
+/** The danger disc on a tab: on a selected pill (`onSolid`) it is held on that pill's own fill. */
+export function dangerLook(theme: UiTheme, onSolid: boolean): Look {
+  const { danger, primary } = theme.palette;
+  if (!onSolid) return solidLook(theme, danger);
+  const { main, contrastText } = solidOnFill(theme, danger, primary);
+  return { ground: main, ink: contrastText };
+}
+
 /**
  * The count pill's ground and ink, by what the count asks for. The two washes
  * are laid on the paper here, so the pill reads the same on every tab: on a
  * selected pill the web's translucent ones let the brand colour through.
  */
-export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): Look {
-  if (tone === 'danger') return solidLook(theme, theme.palette.danger);
+export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>, onSolid = false): Look {
+  if (tone === 'danger') return dangerLook(theme, onSolid);
   const { action, background, text, warning } = pageOf(theme).palette;
   const warned = tone === 'warning';
   const ground = warned ? blend(background.paper, tintOf(warning), COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);

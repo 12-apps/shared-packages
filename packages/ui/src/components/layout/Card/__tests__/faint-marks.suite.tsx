@@ -24,6 +24,7 @@ export interface FaintParts {
   Carousel: Any;
   Pagination: Any;
   Button: Any;
+  Tabs: Any;
   useTheme: () => object;
 }
 
@@ -35,13 +36,16 @@ type Paint = 'backgroundColor' | 'borderTopColor';
 type Row = [mark: string, drawn: React.ReactElement, paint: Paint, typed: (ui: UiTheme) => string];
 
 const edgeIn = ({ style }: CSSStyleRule): string | undefined => /rgba?\([^)]*\)/.exec(style.getPropertyValue('border'))?.[0];
-/** The border colour of the rule that wins on `node`: jsdom reads the last rule written, whatever its specificity. */
-const ruledEdge = (node: Element): string => {
+const fillIn = ({ style }: CSSStyleRule): string | undefined => style.getPropertyValue('background-color') || undefined;
+const inkIn = ({ style }: CSSStyleRule): string | undefined => style.getPropertyValue('color') || undefined;
+/** What `read` finds in the rule that wins on `node`: jsdom reads the last rule written, whatever its specificity. */
+const ruled = (node: Element, read: (rule: CSSStyleRule) => string | undefined): string | undefined => {
   const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule): rule is CSSStyleRule => 'selectorText' in rule && 'style' in rule);
   const weigh = (rule: CSSStyleRule): number => rule.selectorText.split('.').length;
-  const [first] = rules.filter((rule) => edgeIn(rule) && /\.\S+ \./.test(rule.selectorText) && node.matches(rule.selectorText)).sort((a, b) => weigh(b) - weigh(a));
-  return (first && edgeIn(first)) ?? getComputedStyle(node).borderTopColor;
+  const [first] = rules.filter((rule) => read(rule) && /\.\S+ \./.test(rule.selectorText) && node.matches(rule.selectorText)).sort((a, b) => weigh(b) - weigh(a));
+  return first && read(first);
 };
+const ruledEdge = (node: Element): string => ruled(node, edgeIn) ?? getComputedStyle(node).borderTopColor;
 
 /** The colours of `paint` seen anywhere under the Card's content. */
 const painted = (root: Element, paint: Paint): string[] =>
@@ -49,7 +53,7 @@ const painted = (root: Element, paint: Paint): string[] =>
     .filter((node) => paint === 'backgroundColor' || parseFloat(getComputedStyle(node).borderTopWidth) > 0)
     .map((node) => (paint === 'borderTopColor' ? ruledEdge(node) : getComputedStyle(node)[paint])).filter((color) => /^rgba\(/.test(color) && !/, 0\)$/.test(color));
 
-export function describeFaintMarks(name: string, { Provider, Card, Skeleton, Carousel, Pagination, Button, useTheme }: FaintParts): void {
+export function describeFaintMarks(name: string, { Provider, Card, Skeleton, Carousel, Pagination, Button, Tabs, useTheme }: FaintParts): void {
   const inkUnder = (ui: UiTheme, opacity: number): string => alpha(ui.mode === 'dark' ? '#FFFFFF' : ui.palette.text.primary, opacity);
   const DRAWN: Row[] = [
     ['a skeleton', <Skeleton key="s" width={40} height={10} animation={false} />, 'backgroundColor', (ui) => inkUnder(ui, 0.13)],
@@ -94,6 +98,22 @@ export function describeFaintMarks(name: string, { Provider, Card, Skeleton, Car
         expect(marks.length).toBeGreaterThan(0);
         expect(Math.max(...marks.map((mark) => fallOf(ui, around, mark, typed(ui))))).toBeLessThanOrEqual(0.02);
       });
+    });
+
+    it.each(THEMES.flatMap(([theme, options]) => (['badge', 'count'] as const).map((part) => [theme, part, options] as const)))('%s: the %s disc on a selected pill', async (_theme, part, options) => {
+      const ui = createUiTheme(options);
+      const item = { id: 'a', label: 'aba', ...(part === 'badge' ? { badge: 7 } : { count: { value: 7, tone: 'danger' } }) };
+      const { root } = await drawnOn(ui, <Tabs items={[item]} value="a" variant="pills" onChange={() => undefined} />);
+      const word = [...root.querySelectorAll('*')].find((node) => node.childElementCount === 0 && node.textContent === '7')!;
+      const fills: string[] = [];
+      for (let node: Element | null = word; node && fills.length < 2; node = node.parentElement) {
+        const backgroundColor = ruled(node, fillIn) ?? getComputedStyle(node).backgroundColor;
+        if (backgroundColor && !/, 0\)$/.test(backgroundColor)) fills.push(backgroundColor);
+      }
+      const [disc, pill] = fills as [string, string];
+      const typed = exactSeen(ui.palette.danger.declared?.main ?? ui.palette.danger.main, ui.palette.primary.declared?.main ?? ui.palette.primary.main);
+      expect(exactSeen(disc, pill)).toBeGreaterThanOrEqual(Math.min(ui.contrast.nonText, typed) - 0.02);
+      expect(exactSeen(ruled(word, inkIn) ?? getComputedStyle(word).color, disc)).toBeGreaterThanOrEqual(ui.contrast.text);
     });
   });
 }

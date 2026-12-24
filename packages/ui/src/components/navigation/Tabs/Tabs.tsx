@@ -4,7 +4,7 @@ import Box from '@mui/material/Box/index.js';
 import Divider from '@mui/material/Divider/index.js';
 import MuiTab from '@mui/material/Tab/index.js';
 import MuiTabs from '@mui/material/Tabs/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CustomTabPanel } from './TabsPanel';
@@ -23,6 +23,7 @@ import { holdContrast, inkOn, softOnGrounds } from '../../../tokens/hold-contras
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { pageAround } from '../../../tokens/page-around';
+import { solidOnFill } from '../../../tokens/palette-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { OnPageTheme, onHeld, useHeldRoot } from '../../../provider/PageTheme';
 
@@ -47,20 +48,26 @@ const CloseButton = styled(Box)(onHeld(({ theme }) => ({
     backgroundColor: alpha(tintOf(theme.palette.error), TAB_CLOSE.hoverWash),
     color: theme.palette.error.main } })));
 
-const BadgeWrapper = styled(Badge)(onHeld(({ theme }) => ({
+/** The disc on a tab: on a selected pill it is held on that pill's own fill. */
+const discOf = (theme: Theme, onPill: boolean) => {
+  const { main, contrastText } = onPill ? solidOnFill(theme, theme.palette.error, theme.palette.primary) : theme.palette.error;
+  return { backgroundColor: main, color: contrastText };
+};
+
+const BadgeWrapper = styled(Badge, { shouldForwardProp: (prop) => prop !== 'onPill' })<{ onPill: boolean }>(onHeld(({ theme, onPill }) => ({
   '& .MuiBadge-badge': {
     right: rem(theme, TAB_BADGE.right),
     top: rem(theme, TAB_BADGE.top),
     fontSize: rem(theme, TAB_BADGE.fontSize),
     minWidth: rem(theme, TAB_BADGE.size),
     height: rem(theme, TAB_BADGE.size),
-    ...(theme.heldOn && { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText }),
+    ...((theme.heldOn || onPill) && discOf(theme, onPill)),
     padding: 0 } })));
 
 /** A tab's inline count pill, toned by what it asks for. */
 const CountPill = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'onFill',
-})<{ tone: NonNullable<TabCount['tone']>; onFill: boolean }>(onHeld(({ theme, tone, onFill }) => {
+  shouldForwardProp: (prop) => !['tone', 'onFill', 'onPill'].includes(prop as string),
+})<{ tone: NonNullable<TabCount['tone']>; onFill: boolean; onPill: boolean }>(onHeld(({ theme, tone, onFill, onPill }) => {
   // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
   // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
   // On a gradient Card's own ground the wash and the ink are the ones calculated there.
@@ -83,7 +90,7 @@ const CountPill = styled('span', {
     neutral: onPaper(action.selected, text.secondary),
     warning: onPaper(alpha(tintOf(warning), COUNT_PILL.warningWash), warning.dark),
     ...(theme.heldOn && !onFill ? onStops : {}),
-    danger: { backgroundColor: here.error.main, color: here.error.contrastText },
+    danger: discOf(theme, onPill),
   }[tone];
   return {
     display: 'inline-flex',
@@ -194,15 +201,17 @@ const resolveScrollButtons = (
 const TabLabel: React.FC<{
   item: TabItem;
   onFill: boolean;
+  /** The tab is a selected pill, a solid fill of the brand. */
+  onPill: boolean;
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
-}> = ({ item, onFill, closeTabLabel, onClose }) => {
+}> = ({ item, onFill, onPill, closeTabLabel, onClose }) => {
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill onFill={onFill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill onFill={onFill} onPill={onPill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
@@ -227,7 +236,7 @@ const TabLabel: React.FC<{
   if (item.badge === undefined) return content;
 
   return (
-    <BadgeWrapper badgeContent={item.badge} color="error">
+    <BadgeWrapper onPill={onPill} badgeContent={item.badge} color="error">
       {content}
     </BadgeWrapper>
   );
@@ -283,6 +292,7 @@ const TabsBar: React.FC<
             item={item}
             onClose={onCloseTab}
             onFill={p.variant === 'enclosed' || (p.variant === 'pills' && item.id === value)}
+            onPill={p.variant === 'pills' && item.id === value}
           />
         }
         disabled={item.disabled || p.disabled}

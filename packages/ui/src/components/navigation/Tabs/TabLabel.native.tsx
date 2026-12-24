@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text as RNText, View, type TextStyle } from 'rea
 
 import type { TabCount, TabItem } from './Tabs.base';
 import { COUNT_PILL, TAB_BADGE, TAB_CLOSE, TAB_LABEL_GAP } from './Tabs.metrics';
-import { closeLook, countLook, solidLook } from './Tabs.paint.native';
+import { closeLook, countLook, dangerLook, solidLook } from './Tabs.paint.native';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OnFill } from '../../../provider/OnFill.native';
@@ -41,9 +41,9 @@ const styles = StyleSheet.create({
   },
 });
 
-function Count({ count }: { count: TabCount }): React.JSX.Element {
+function Count({ count, onSolid }: { count: TabCount; onSolid: boolean }): React.JSX.Element {
   const theme = useHeldTheme();
-  const { ground, ink } = countLook(theme, count.tone ?? 'neutral');
+  const { ground, ink } = countLook(theme, count.tone ?? 'neutral', onSolid);
   return (
     <View style={[styles.count, { paddingHorizontal: theme.spacing(COUNT_PILL.px), backgroundColor: ground }]}>
       <RNText
@@ -67,11 +67,11 @@ const badgeText = (badge: string | number): string | null => {
   return typeof badge === 'number' && badge > BADGE_MAX ? `${BADGE_MAX}+` : String(badge);
 };
 
-function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element | null {
+function FloatingBadge({ badge, onSolid }: { badge: string | number; onSolid: boolean }): React.JSX.Element | null {
   const theme = useHeldTheme();
   const text = badgeText(badge);
   if (text === null) return null;
-  const { ground, ink } = solidLook(theme, theme.palette.danger);
+  const { ground, ink } = dangerLook(theme, onSolid);
   return (
     <View style={[styles.badge, { backgroundColor: ground }]}>
       <RNText
@@ -133,9 +133,9 @@ export function TabLabel({ item, disabled, closeTabLabel, onSolid, onClose, text
     <View style={[styles.row, { gap: theme.spacing(TAB_LABEL_GAP) }]}>
       {labelled && icon ? <OnPageTheme paper={false} fill={fill}><OnFill ink={textStyle.color as string}>{icon}</OnFill></OnPageTheme> : icon}
       <RNText style={textStyle}>{item.label}</RNText>
-      {item.count !== undefined && <Count count={item.count} />}
+      {item.count !== undefined && <Count count={item.count} onSolid={onSolid} />}
       {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} onSolid={onSolid} onClose={onClose} />}
-      {item.badge !== undefined && <FloatingBadge badge={item.badge} />}
+      {item.badge !== undefined && <FloatingBadge badge={item.badge} onSolid={onSolid} />}
     </View>
   );
 }
