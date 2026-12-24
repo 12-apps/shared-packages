@@ -55,3 +55,12 @@ export const BASE_CARD = {
    */
   overlayBandUnits: 42 / 8,
 } as const;
+
+/**
+ * THE LIST ROW'S RAILS, in MUI spacing units, shared by `list-card-rails.core.ts`
+ * (web grid and native tracks).
+ */
+export const LIST_CARD = {
+  /** The gap between rails, in spacing units. */
+  railGap: 3,
+} as const;

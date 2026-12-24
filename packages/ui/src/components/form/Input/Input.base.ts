@@ -64,15 +64,15 @@ export interface InputBaseProps {
   endAdornment?: ReactNode;
 
   /**
-   * Where the value sits across the field: `Text`'s own `align`, for a column of
-   * amounts that ends on one edge. Unset is the platform's own start side.
+   * Where the typed value and the placeholder sit across the field: `Text`'s own
+   * `align`, for a column of amounts that ends on one edge. Unset is the platform's own start side.
    */
   align?: TextAlign;
 
-  /** How heavy the value is drawn: `Text`'s own `weight`. Unset is the field's regular type. */
+  /** How heavy the typed value and the placeholder are drawn: `Text`'s own `weight`. Unset is the field's regular type. */
   weight?: TextWeight;
 
-  /** Draw every digit of the value the same width, so an amount does not jitter as it is typed. */
+  /** Draw every digit of the typed value and the placeholder the same width, so an amount does not jitter as it is typed. */
   tabularNums?: boolean;
 
   /** Stretch to the width of the parent. Defaults to true, as MUI's does not. */

@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { Input } from './Input.native';
-import { valueTypeStyle } from './Input.look.native';
+import type { InputProps } from './Input.types.native';
 import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
+
+/**
+ * The field as it is written out, styles included: jsdom drops `font-variant`
+ * from a mounted element, the static markup keeps it.
+ */
+const markupOf = (props: Pick<InputProps, 'align' | 'weight' | 'tabularNums'>) =>
+  renderToStaticMarkup(<Input dataTestId="f" {...props} />);
 
 /** `align`, `weight` and `tabularNums` on the native value: the twin of `input-value-type.test.tsx`. */
 describe('Input value type (native)', () => {
@@ -22,14 +30,13 @@ describe('Input value type (native)', () => {
     expect(screen.getByTestId('f').style.fontWeight).toBe(String(TEXT_WEIGHTS[weight]));
   });
 
-  // The style is asserted and not the element: jsdom drops `font-variant`.
   it('draws every digit the same width with tabularNums', () => {
-    expect(valueTypeStyle({ tabularNums: true })).toEqual({ fontVariant: ['tabular-nums'] });
+    expect(markupOf({ tabularNums: true })).toContain('font-variant:tabular-nums');
   });
 
   it('declares none of the three when none is asked for', () => {
-    expect(valueTypeStyle({})).toEqual({});
-    expect(valueTypeStyle({ tabularNums: false })).toEqual({});
+    expect(markupOf({})).not.toMatch(/text-align|font-weight|font-variant/);
+    expect(markupOf({ tabularNums: false })).toBe(markupOf({}));
   });
 
   it('puts none of them on the DOM', () => {
