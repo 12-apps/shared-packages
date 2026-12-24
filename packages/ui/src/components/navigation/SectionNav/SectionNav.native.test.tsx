@@ -20,6 +20,23 @@ vi.mock('react-native-safe-area-context', async (original) => {
   return Object.defineProperty({ ...real }, 'initialWindowMetrics', { get: () => launch.metrics });
 });
 
+/** What each drawn `Text` was given: react-native-web drops the props only a device reads. */
+const texts = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+vi.mock('react-native', async (original) => {
+  const real = await original<typeof import('react-native')>();
+  const { createElement } = await import('react');
+  return {
+    ...real,
+    Text: (props: Record<string, unknown>) => {
+      texts.push(props);
+      return createElement(real.Text as React.ElementType, props);
+    },
+  };
+});
+
+/** How far each drawing of `caption` may grow with the reader's text size. */
+const capOf = (caption: string) => texts.filter((props) => props.children === caption).map((props) => props.maxFontSizeMultiplier);
+
 const icon = <Icon glyph={AddGlyph} />;
 const slot = (id: string, more: Partial<SectionNavDestination> = {}): SectionNavDestination => ({
   id,
@@ -53,6 +70,7 @@ const order = (): (string | null)[] => screen.getAllByRole('button').map((button
 
 afterEach(() => {
   launch.metrics = null;
+  texts.length = 0;
 });
 
 describe('SectionNav (native)', () => {
@@ -248,6 +266,28 @@ describe('SectionNav (native)', () => {
     expect(styleOf(primary()).marginTop).not.toMatch(/^-/);
     for (let box: HTMLElement | null = primary(); box && box !== nav().parentElement; box = box.parentElement)
       expect(styleOf(box).overflow).not.toBe('hidden');
+  });
+
+  it('starts its paper under the lifted strip, so the page shows beside the raised button', () => {
+    show({ primary: act() });
+    expect(styleOf(screen.getByTestId('section-nav-surface')).top).toBe('18px');
+  });
+
+  it('inks an icon in the slot’s colour, unless the icon brings its own', () => {
+    show({
+      destinations: [
+        slot('plain', { icon: <Icon glyph={AddGlyph} testID="plain" /> }),
+        slot('own', { icon: <Icon glyph={AddGlyph} color="#123456" testID="own" /> }),
+      ],
+    });
+    expect(screen.getByTestId('own').getAttribute('fill')).toBe('#123456');
+    expect(screen.getByTestId('plain').getAttribute('fill')).toBe(createUiTheme().palette.text.secondary);
+  });
+
+  it('stops growing a caption with the reader’s text size at 1.3 times', () => {
+    show({ destinations: [slot('a')], primary: act() });
+    expect(capOf('Slot a')).toEqual([1.3]);
+    expect(capOf('Pay all')).toEqual([1.3]);
   });
 
   it('draws a slot, and the count that overhangs it, over the raised button beside it', () => {
