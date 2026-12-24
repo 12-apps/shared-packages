@@ -19,6 +19,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The paper is centred in the window, as on the web, so the field moves down as the search leaves fewer rows and back up when it is emptied.
 - `maxHeight` is dp or a share of the window; the web takes any CSS length. The area gets shorter than that while the keyboard is up.
 - `onClick` hears a tap anywhere on the paper, not one on the backdrop, which only closes. The web hears both.
+- In a browser, `onClick` does not hear a press on a button or a command in `children`: such a control keeps its click to itself. The web hears it.
 - `pulse` stands still for a person who asked the device for less motion.
 - `className` is web-only; every part takes `style`.
 - `searchKeys` changes nothing, as on the web.

@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import { commandRowMark } from './Command.click.native';
+import { useOwnPress } from './Command.click.native';
 import {
   CommandInkContext,
   descriptionStyle,
@@ -65,6 +65,7 @@ export interface CommandFieldProps extends CommandInputProps {
 /** The search row: the icon, the field, and the button that empties it. */
 export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
+  const ownPress = useOwnPress('clear');
   const { value, disabled = false, onChange } = props;
   const testId = resolveTestId(props);
   return (
@@ -90,16 +91,18 @@ export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.J
         style={fieldStyle(theme, inks, disabled)}
       />
       {value ? (
-        <CloseButton
-          label={props.clearLabel ?? CLEAR_LABEL}
-          testID={`${testId ?? 'command-input'}-clear`}
-          color={inks.icon}
-          onPress={() => {
-            onChange?.('');
-            // The button goes with the text, and the focus would go with it.
-            fieldRef.current?.focus();
-          }}
-        />
+        <View {...ownPress}>
+          <CloseButton
+            label={props.clearLabel ?? CLEAR_LABEL}
+            testID={`${testId ?? 'command-input'}-clear`}
+            color={inks.icon}
+            onPress={() => {
+              onChange?.('');
+              // The button goes with the text, and the focus would go with it.
+              fieldRef.current?.focus();
+            }}
+          />
+        </View>
       ) : null}
     </View>
   );
@@ -151,6 +154,7 @@ function Shortcut({ keys }: { keys: string }): React.JSX.Element {
 function CommandRow(props: CommandItemProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
   const ring = useFocusRing();
+  const ownPress = useOwnPress('row');
   const { disabled = false, selected = false } = props;
   return (
     <Pressable
@@ -159,7 +163,7 @@ function CommandRow(props: CommandItemProps): React.JSX.Element {
       disabled={disabled}
       onPress={props.onSelect}
       testID={resolveTestId(props)}
-      {...commandRowMark}
+      {...ownPress}
       {...webKeepsFocus()}
       {...ring.handlers}
       style={({ pressed }) => [

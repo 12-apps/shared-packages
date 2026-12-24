@@ -13,21 +13,24 @@ interface WebEvent {
 }
 interface WebElement {
   closest: (selector: string) => WebElement | null;
-  contains: (other: WebElement) => boolean;
   addEventListener: (type: string, listener: (event: WebEvent) => void, options: { capture?: boolean; once?: boolean }) => void;
   removeEventListener: (type: string, listener: (event: WebEvent) => void, options: { capture: boolean }) => void;
 }
 
-/** Marks a row, for `usePaperClick`. */
-export const commandRowMark = webData({ commandRow: '' });
+/** Whether a part is the palette's own: one in its `children` is not. */
+export const OwnPart = React.createContext(false);
+
+/** Marks a palette's own row or clear button, for `usePaperClick`. */
+export function useOwnPress(press: 'row' | 'clear'): object {
+  return React.useContext(OwnPart) ? webData({ commandPress: press }) : {};
+}
 
 type Handler = (() => void) | undefined;
 
 /**
- * Calls the handler `atPress` gives once for each click a browser makes on a
- * `Pressable` inside `paper`. A `Pressable` stops React's click, so the paper
- * listens to the browser's own. React hands up every other click, unless a
- * child keeps it to itself.
+ * Calls the handler `atPress` gives once for each click a browser makes on the
+ * palette's own rows and clear button. They are `Pressable`s, which stop
+ * React's click, so the paper listens to the browser's own.
  */
 function hearClicks(paper: WebElement, atPress: (click: WebEvent) => Handler): () => void {
   let keyed: WebElement | null = null;
@@ -37,12 +40,10 @@ function hearClicks(paper: WebElement, atPress: (click: WebEvent) => Handler): (
   const onClickCapture = (click: WebEvent): void => {
     const byKey = keyed === click.target;
     keyed = null;
-    // Each `Pressable` has a tabindex, a disabled one too.
-    const pressable = click.target.closest('[tabindex]');
-    if (!pressable || pressable.contains(paper)) return;
+    if (!click.target.closest('[data-command-press]')) return;
     const onClick = atPress(click);
     // A key on a row clicks this button, and does not click the web's row.
-    if (byKey && click.target.closest('[data-command-row]')) return;
+    if (byKey && click.target.closest('[data-command-press="row"]')) return;
     // React hears a modal's events on the modal's element in the body. The call
     // waits for them, so it comes after `onSelect`, as on the web.
     const root = paper.closest('body > *') ?? paper;
@@ -75,8 +76,7 @@ function useBrowserClick(onClick: Handler): object {
       return latest.current;
     });
   }, []);
-  // The clicks React hands up: those on no `Pressable`, and those in a modal of
-  // the children, which is elsewhere in the page.
+  // React hands up every other click, unless a child keeps it to itself.
   const fromReact = ({ nativeEvent }: { nativeEvent: WebEvent }): void => {
     if (nativeEvent !== heard.current) onClick?.();
   };

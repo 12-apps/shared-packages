@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { usePaperClick } from './Command.click.native';
+import { OwnPart, usePaperClick } from './Command.click.native';
 import {
   childrenStyle,
   CommandInkContext,
@@ -100,21 +100,23 @@ export function Command(props: CommandProps): React.JSX.Element {
             />
           ) : null}
           <View style={contentStyle(theme, surface)}>
-            <CommandField
-              fieldRef={focus.fieldRef}
-              autoFocus={focus.autoFocus}
-              value={state.internalValue}
-              onChange={state.handleValueChange}
-              onFocus={rest.onFocus}
-              onBlur={rest.onBlur}
-              disabled={rest.disabled}
-              placeholder={rest.placeholder}
-              clearLabel={rest.clearLabel}
-              dataTestId={childId('input')}
-            />
+            <OwnPart.Provider value>
+              <CommandField
+                fieldRef={focus.fieldRef}
+                autoFocus={focus.autoFocus}
+                value={state.internalValue}
+                onChange={state.handleValueChange}
+                onFocus={rest.onFocus}
+                onBlur={rest.onBlur}
+                disabled={rest.disabled}
+                placeholder={rest.placeholder}
+                clearLabel={rest.clearLabel}
+                dataTestId={childId('input')}
+              />
+            </OwnPart.Provider>
             <View style={hairlineStyle(inks)} />
             <ScrollView keyboardShouldPersistTaps="handled" style={[styles.scroll, { maxHeight }]}>
-              {list()}
+              <OwnPart.Provider value>{list()}</OwnPart.Provider>
               {renderTextChildren(rest.children, childrenStyle(theme, inks, size))}
             </ScrollView>
           </View>

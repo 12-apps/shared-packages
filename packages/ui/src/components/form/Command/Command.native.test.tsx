@@ -430,10 +430,10 @@ describe('Command on React Native: onClick', () => {
     ['the button that empties the field', () => screen.getByRole('button', { name: 'Limpar' })],
     ['the field', field],
     ['the bare paper', () => screen.getByText('Navegação')],
-    ['a button in the children', () => screen.getByRole('button', { name: 'Ajuda' })],
+    ['the icon of that button', () => screen.getByRole('button', { name: 'Limpar' }).querySelector('svg') as Element],
   ])('hears one click for one press in a browser: %s', (_place, target) => {
     const onClick = vi.fn();
-    show({ onClick, value: 'a', customFilter: () => true, closeOnSelect: false, children: <Pressable role="button"><Text>Ajuda</Text></Pressable> });
+    show({ onClick, value: 'a', customFilter: () => true, closeOnSelect: false });
     fireEvent.click(target());
     expect(onClick).toHaveBeenCalledExactlyOnceWith();
   });
@@ -508,15 +508,43 @@ describe('Command on React Native: onClick', () => {
     expect(onClick).toHaveBeenCalledTimes(2);
   });
 
-  it('does not hear a click that a child kept to itself', () => {
+  it('does not hear a click that a child kept to itself, whatever the child holds', () => {
     const onClick = vi.fn();
-    show({ onClick, children: <div onClick={(event) => event.stopPropagation()}>Atalhos</div> });
+    const kept = (inside: React.ReactNode) => <div onClick={(event) => event.stopPropagation()}>{inside}</div>;
+    const children = (
+      <>
+        <div tabIndex={0}>{kept('Atalhos')}</div>
+        {kept(<CommandGroup items={[{ id: 'mine', label: 'Meu comando' }]} />)}
+      </>
+    );
+    show({ onClick, children });
     fireEvent.click(screen.getByText('Atalhos'));
+    fireEvent.click(row('mine'));
     expect(onClick).not.toHaveBeenCalled();
-    // The modal's focus trap can take the focus, which gives it a tabindex.
-    screen.getByTestId('cmd').parentElement?.setAttribute('tabindex', '-1');
-    fireEvent.click(screen.getByText('Atalhos'));
+  });
+
+  it('does not hear a button or a command in its children, as NATIVE-NOTES says', () => {
+    const onClick = vi.fn();
+    const children = (
+      <>
+        <Pressable role="button"><Text>Ajuda</Text></Pressable>
+        <CommandGroup items={[{ id: 'mine', label: 'Meu comando' }]} />
+      </>
+    );
+    show({ onClick, children });
+    fireEvent.click(screen.getByText('Ajuda'));
+    fireEvent.click(row('mine'));
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('leaves the rows of a palette in its children to that palette', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const children = element({ onClick: inner, closeOnSelect: false, items: [{ id: 'mine', label: 'Meu comando' }] });
+    show({ onClick: outer, children });
+    fireEvent.click(row('mine'));
+    expect(inner).toHaveBeenCalledOnce();
+    expect(outer).not.toHaveBeenCalled();
   });
 
   it('calls the handler it had at the press, though the command took it away', () => {
