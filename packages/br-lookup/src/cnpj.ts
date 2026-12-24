@@ -10,7 +10,7 @@
 import { cnpjChars, formatBrPhone, isValidCnpj } from "@12-apps/forms-core";
 import { withMemoryCache } from "@12-apps/shared-helpers/cache";
 
-import { cleanText, fetchRecord, type LookupFetch } from "./fetch-json";
+import { cleanText, fetchRecord, ProviderFailure, type LookupFetch } from "./fetch-json";
 
 /**
  * A resolved company, normalized. Every field may be `null`.
@@ -173,7 +173,7 @@ async function fetchRegistry(
 ): Promise<BrasilApiCnpj | null> {
   const body = await fetchRecord<BrasilApiCnpj>(send, `https://brasilapi.com.br/api/cnpj/v1/${chars}`, userAgent);
   if (body === null) return null;
-  if (!body.cnpj) throw new Error("The registry answered with no company");
+  if (!body.cnpj) throw new ProviderFailure("The registry answered with no company");
   return body;
 }
 
@@ -212,6 +212,12 @@ async function resolveCnpj(config: CnpjLookupConfig, chars: string): Promise<Cnp
   }, config.respell);
 }
 
+/** A provider failure answers `null`; anything else (a `respell` that rejects) stays the caller's error. */
+function nullOnProviderFailure(error: unknown): null {
+  if (error instanceof ProviderFailure) return null;
+  throw error;
+}
+
 /**
  * An hour. Shorter than the CEP TTL because situação cadastral is the one field
  * here that genuinely changes — a supplier going BAIXADA matters.
@@ -236,12 +242,12 @@ export function createCnpjLookup(config: CnpjLookupConfig): CnpjLookup {
   return {
     async lookupCnpj(raw) {
       if (!isValidCnpj(raw)) return null;
-      // A rejection is a provider failure: the answer is `null`, and nothing was cached.
-      return (await cachedResolveCnpj(cnpjChars(raw)).catch(() => null)) ?? null;
+      // A rejected fetch is not cached, so the next call asks again.
+      return (await cachedResolveCnpj(cnpjChars(raw)).catch(nullOnProviderFailure)) ?? null;
     },
     async lookupCnpjLegalName(raw) {
       if (!isValidCnpj(raw)) return null;
-      return (await cachedLegalName(cnpjChars(raw)).catch(() => null)) || null;
+      return (await cachedLegalName(cnpjChars(raw)).catch(nullOnProviderFailure)) || null;
     },
   };
 }

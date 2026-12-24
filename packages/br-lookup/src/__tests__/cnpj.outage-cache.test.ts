@@ -96,3 +96,14 @@ describe("no record at the registry", () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("a respell port that rejects", () => {
+  it("is the caller's error, never a company not found, and is not cached", async () => {
+    const send = vi.fn<Send>(async () => answer(200, { ...RECORD, cep: "01310100" }));
+    const respell = vi.fn<Config["respell"]>(async () => null).mockRejectedValueOnce(new Error("port broke"));
+    const { lookupCnpj } = createCnpjLookup({ fetch: send, userAgent: "example/1.0", respell });
+
+    await expect(lookupCnpj(CNPJ)).rejects.toThrow("port broke");
+    expect(await lookupCnpj(CNPJ)).toMatchObject({ taxId: CNPJ });
+  });
+});
