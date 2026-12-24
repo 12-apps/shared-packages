@@ -67,7 +67,20 @@ describe('widthOf', () => {
 
   it('keeps the space between words when the type shrinks', () => {
     const spaced = faceIn({ wordSpacing: '7px' });
-    expect(widthOf('um a um', { ...spaced, em: 0.5 }) - widthOf('um a um', { ...spaced, em: 0.5, between: 0 })).toBe(2 * 7);
+    expect(widthOf('um a um', { ...spaced, em: 0.5 })).toBe(7 * 10 + 2 * 7);
+  });
+
+  it('counts a percentage as a share of the type, as a browser draws it', () => {
+    // The type is 10 px.
+    expect(widthOf('um a um', faceIn({ wordSpacing: '50%' }))).toBe(7 * 10 + 2 * 5);
+    expect(widthOf('um a um', faceIn({ wordSpacing: '-50%' }))).toBe(7 * 10 - 2 * 5);
+    expect(widthOf('um', faceIn({ letterSpacing: '10%' }))).toBe(2 * 10 + 2 * 1);
+  });
+
+  it('shrinks a percentage with the type, and not the px beside it', () => {
+    expect(widthOf('um a um', { ...faceIn({ wordSpacing: '50%' }), em: 0.5 })).toBe(7 * 10 + 2 * 2.5);
+    expect(widthOf('um a um', { ...faceIn({ wordSpacing: 'calc(50% + 7px)' }), em: 0.5 })).toBe(7 * 10 + 2 * (2.5 + 7));
+    expect(widthOf('um a um', { ...faceIn({ wordSpacing: 'calc(50% - 7px)' }), em: 0.5 })).toBe(7 * 10 + 2 * (2.5 - 7));
   });
 });
 

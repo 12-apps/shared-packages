@@ -3,6 +3,12 @@
 /** In px. Widths are rounded, and an exact fit would be cut short. */
 export const ROUNDING = 1;
 
+/** A space the page adds: px, and a share of the type's size where the page gives a percentage. */
+interface Spacing {
+  px: number;
+  share: number;
+}
+
 /** The type the page gives an element. */
 export interface Face {
   style: string;
@@ -11,12 +17,23 @@ export interface Face {
   /** The type size as the page computed it, and how many of it the words are written in. */
   type: string;
   em: number;
-  /** The space after each letter, in px. */
-  after: number;
-  /** The space added to each one between words, in px. */
-  between: number;
+  /** The space after each letter. */
+  after: Spacing;
+  /** The space added to each one between words. */
+  between: Spacing;
   /** Capitals or small letters, where the page turns the words into them. */
   letters: string;
+}
+
+/** `normal`, `2px`, `50%` or `calc(50% + 2px)`, as a browser computes them. */
+function spacingOf(computed: string): Spacing {
+  const spacing: Spacing = { px: 0, share: 0 };
+  for (const [, sign, size, unit] of computed.matchAll(/([+-]?)\s*(\d*\.?\d+(?:e[+-]?\d+)?)(px|%)/gi)) {
+    const signed = Number(`${sign}${size}`);
+    if (unit === '%') spacing.share += signed / 100;
+    else spacing.px += signed;
+  }
+  return spacing;
 }
 
 export function faceOf(element: Element): Face {
@@ -27,8 +44,8 @@ export function faceOf(element: Element): Face {
     family: fontFamily,
     type: fontSize,
     em: 1,
-    after: parseFloat(letterSpacing) || 0,
-    between: parseFloat(wordSpacing) || 0,
+    after: spacingOf(letterSpacing),
+    between: spacingOf(wordSpacing),
     letters: textTransform,
   };
 }
@@ -63,7 +80,9 @@ export function widthOf(words: string, { style, weight, family, type, em, after,
   const spaces = drawn.match(/[ \u00a0]/g)?.length ?? 0;
   // Not measured at one size and multiplied: a browser may round each letter at each size, an emoji among them.
   pen.font = `${style} ${weight} ${type.replace(/^[\d.]+/, (size) => String(Number(size) * em))} ${family}`;
-  return pen.measureText(drawn).width + lettersOf(drawn).length * after + spaces * between;
+  // A percentage is of the size each line is drawn at, so it shrinks with it. The px do not.
+  const inPx = ({ px, share }: Spacing): number => px + share * parseFloat(type) * em;
+  return pen.measureText(drawn).width + lettersOf(drawn).length * inPx(after) + spaces * inPx(between);
 }
 
 /** The share of its size at which a line fits in `room`, no less than `least`. */
