@@ -745,7 +745,8 @@ describe('team routes', () => {
       'team.invite',
       'team.invite_cancel',
     ]);
-    expect(h.audits[0]).toMatchObject({ resourceId: 'novo@example.com' });
+    // No id from the port: the fixed marker, never the address (FUT-8617).
+    expect(h.audits[0]).toMatchObject({ resourceId: 'invite' });
   });
 
   describe('resending a pending invite (FUT-3165)', () => {
