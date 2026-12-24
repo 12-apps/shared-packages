@@ -175,3 +175,20 @@ export {
   type PanelRangeFieldProps,
   type RangePillProps,
 } from "./data-views-range-pill.native";
+export {
+  isQuickActive,
+  toOverflowFields,
+  useFilterOverflow,
+  type OverflowField,
+  type OverflowLayout,
+  type OverflowSplit,
+} from "./data-views-overflow.native";
+export { ClearAllControl, CloseSearchControl } from "./data-views-bar-controls.native";
+export { MoreFilters, type MoreFiltersProps } from "./data-views-more-filters.native";
+export { InlineFilterControls, type InlineFilterControlsProps } from "./data-views-inline-bar.native";
+export {
+  FilterDialog,
+  GridFilterPanel,
+  type FilterDialogProps,
+  type GridFilterPanelProps,
+} from "./data-views-filter-panel.native";
