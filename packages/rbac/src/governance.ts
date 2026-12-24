@@ -49,7 +49,7 @@ export interface GovernanceCatalog {
  * "a named catalog role". `validateGrant`, the curated-marker check, a store
  * grant, a chain grant (FUT-9012) and a custom role's reserved name all ask it.
  */
-export function catalogTemplate(catalog: Pick<GovernanceCatalog, 'roles'>, name: string): RoleDef | undefined {
+function catalogTemplate(catalog: Pick<GovernanceCatalog, 'roles'>, name: string): RoleDef | undefined {
   return catalog.roles.find((r) => r.name === name);
 }
 
