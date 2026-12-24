@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, type FocusEvent, type View } from 'react-native';
+import { Platform, type FocusEvent, type TextInput, type View } from 'react-native';
 
 import type { SettingsShape } from './SettingsLayout.shape.native';
 import { focusBox, focusControl, holdsFocus, isFocusLost, type PageElement } from '../../../platform/page-focus.native';
@@ -10,6 +10,7 @@ export interface SettingsFocusParts {
   toggle: React.RefObject<View | null>;
   back: React.RefObject<View | null>;
   panel: React.RefObject<View | null>;
+  search: React.RefObject<TextInput | null>;
   /** The rows on screen, by item. */
   rows: React.RefObject<Map<string, View>>;
   /** For each part the shell takes away with the width: the rail, the way back and the chips. */
@@ -24,6 +25,8 @@ export interface SettingsFocusParts {
 interface Place {
   shape: SettingsShape;
   activeItemId?: string;
+  /** Every item, in the order they are drawn. The rows on screen can be fewer. */
+  itemIds: string[];
 }
 
 /**
@@ -42,8 +45,13 @@ function rowOf(rows: Map<string, View>, ids: (string | undefined)[]): View | und
   return id === undefined ? undefined : rows.get(id);
 }
 
-function focusOne(control: View | null | undefined): void {
+function focusOne(control: View | TextInput | null | undefined): void {
   if (control) focusControl(control as unknown as PageElement);
+}
+
+/** Into the list: the first of these rows that is there, else the first row, else the search field. */
+function focusList({ rows, search }: SettingsFocusParts, { activeItemId, itemIds }: Place, first: (string | undefined)[]): void {
+  focusOne(rowOf(rows.current, [...first, activeItemId, ...itemIds]) ?? search.current);
 }
 
 /**
@@ -64,6 +72,12 @@ function wasTaken(held: SettingsFocusParts['held']): boolean {
   return true;
 }
 
+/** Whether the focus is on the panel or in it. */
+function isInPanel({ panel }: SettingsFocusParts): boolean {
+  const box = panel.current as unknown as PageElement | null;
+  return box !== null && box.contains(box.ownerDocument.activeElement);
+}
+
 /** Whether the focus is on nothing, or in the shell: one that is elsewhere on the page is the person's. */
 function mayMove(shell: PageElement): boolean {
   return isFocusLost(shell) || shell.contains(shell.ownerDocument.activeElement);
@@ -76,6 +90,7 @@ function newParts(): SettingsFocusParts {
     toggle: React.createRef<View>(),
     back: React.createRef<View>(),
     panel: React.createRef<View>(),
+    search: React.createRef<TextInput>(),
     rows: { current: new Map() },
     held,
     holder: {
@@ -90,13 +105,13 @@ function newParts(): SettingsFocusParts {
 }
 
 /** The `drilldown` below the breakpoint: into a section, or back to the list. Says whether it was one of the two. */
-function followSection({ panel, rows }: SettingsFocusParts, before: Place, { shape }: Place, pressed: string | undefined): boolean {
-  if (before.shape.list && shape.section) {
-    focusPanel(panel.current);
+function followSection(parts: SettingsFocusParts, before: Place, now: Place, pressed: string | undefined): boolean {
+  if (before.shape.list && now.shape.section) {
+    focusPanel(parts.panel.current);
     return true;
   }
-  if (!before.shape.section || !shape.list) return false;
-  focusOne(rowOf(rows.current, [pressed, before.activeItemId]));
+  if (!before.shape.section || !now.shape.list) return false;
+  focusList(parts, now, [pressed, before.activeItemId]);
   return true;
 }
 
@@ -105,22 +120,37 @@ function followChange(parts: SettingsFocusParts, before: Place, now: Place, pres
   const shell = parts.shell.current as unknown as PageElement | null;
   const taken = wasTaken(parts.held);
   if (!shell || !mayMove(shell)) return;
-  if (followSection(parts, before, now, pressed) || !isFocusLost(shell)) return;
+  if (followSection(parts, before, now, pressed)) return;
+  // The narrow index hides the panel, and the browser drops its focus only after this.
+  if (now.shape.list && isInPanel(parts)) focusList(parts, now, []);
+  if (!isFocusLost(shell)) return;
   if (taken && before.shape.wide !== now.shape.wide) focusStandIn(parts, now);
   else if (now.shape.folded && pressed !== undefined) focusPanel(parts.panel.current);
 }
 
 /**
+ * Clears the search from the button that goes away with it, and hands the focus
+ * to the field, unless `clear` moved it: the host's own action is part of it.
+ */
+export function clearFromButton({ search }: SettingsFocusParts, clear: () => void): void {
+  const field = Platform.OS === 'web' ? (search.current as unknown as PageElement | null) : null;
+  const before = field?.ownerDocument.activeElement;
+  clear();
+  if (field && field.ownerDocument.activeElement === before) focusControl(field);
+}
+
+/**
  * Focus, in a browser, when the shell takes away the part that has it. A
  * section opened from the `drilldown`'s list or the `switcher`'s takes it to
- * the panel, and going back to the row that opened it. A width that takes away
+ * the panel, and going back to the row that opened it, or to what the list shows
+ * in its place. A width that takes away
  * the rail, the disclosure or the way back hands their focus to what stands in
- * for them. A focus elsewhere on the page stays. A first mount and a device
+ * for them, and one that hides the panel hands its focus to the list. A focus elsewhere on the page stays. A first mount and a device
  * move none, and a device's screen reader is sent nowhere.
  *
  * `rowPressed` is told which row was chosen, before the choice is drawn.
  */
-export function useSettingsFocus(shape: SettingsShape, activeItemId?: string) {
+export function useSettingsFocus(shape: SettingsShape, itemIds: string[], activeItemId?: string) {
   const [parts] = React.useState(newParts);
   const pressed = React.useRef<string>(undefined);
   const previous = React.useRef<Place>(undefined);
@@ -128,7 +158,7 @@ export function useSettingsFocus(shape: SettingsShape, activeItemId?: string) {
   // On every render: a part can go with any of them, and a still shape moves nothing.
   React.useLayoutEffect(() => {
     const before = previous.current;
-    const now = { shape, activeItemId };
+    const now = { shape, activeItemId, itemIds };
     previous.current = now;
     if (Platform.OS !== 'web' || !before) return;
     followChange(parts, before, now, pressed.current);
