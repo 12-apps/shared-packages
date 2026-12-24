@@ -55,6 +55,14 @@ export interface IfoodShippingEventAddress {
   longitude: number | null;
 }
 
+/**
+ * The names an off-platform order's end goes by (FUT-8992): the Shipping
+ * module's own, and the order's `CONCLUDED` with its code `CON`, which end the
+ * same courier's run. All three read as `DELIVERY_CONCLUDED`.
+ */
+const DELIVERY_ENDS: ReadonlySet<string> = new Set(["DELIVERY_CONCLUDED", "CONCLUDED", "CON"]);
+const OFF_PLATFORM_CHANNEL = "POS";
+
 interface EventBase {
   eventId: string;
   orderId: string;
@@ -110,13 +118,33 @@ function addressOf(metadata: unknown): IfoodShippingEventAddress {
   };
 }
 
-/** A Shipping event, or null for any other event, or one with no id or order. */
+const typeOf = (payload: unknown): string => (firstString(payload, [["fullCode"], ["code"]]) ?? "").toUpperCase();
+
+/**
+ * Whether an order, or an event of one, says it was placed off the platform:
+ * `salesChannel` tells a sale made on iFood (`IFOOD`) from the integrator's own
+ * Shipping order (`POS`), which iFood serves as `orderType: "OFF_PLATFORM"`
+ * (measured, PAL-51, FUT-6944). Either field is enough.
+ */
+export function statesOffPlatform(source: unknown): boolean {
+  return (
+    firstString(source, [["salesChannel"]])?.toUpperCase() === OFF_PLATFORM_CHANNEL ||
+    firstString(source, [["orderType"]])?.toUpperCase() === "OFF_PLATFORM"
+  );
+}
+
+/**
+ * A Shipping event, or null for any other event, or one with no id or order.
+ * The end of an off-platform order is `DELIVERY_CONCLUDED` of `POS` under any
+ * of its names; `CONCLUDED` of any other order is no Shipping event.
+ */
 export function readIfoodShippingEvent(payload: unknown): IfoodShippingEvent | null {
-  const type = (firstString(payload, [["fullCode"], ["code"]]) ?? "").toUpperCase();
+  const type = typeOf(payload);
   const eventId = firstString(payload, [["id"], ["eventId"]]);
   const orderId = firstString(payload, [["orderId"]]);
   if (eventId === null || orderId === null) return null;
   const base: EventBase = { eventId, orderId, salesChannel: firstString(payload, [["salesChannel"]]), at: firstDate(payload, [["createdAt"]]) };
+  if (DELIVERY_ENDS.has(type) && statesOffPlatform(payload)) return { ...base, type: "DELIVERY_CONCLUDED", salesChannel: OFF_PLATFORM_CHANNEL };
   if (SIMPLE.has(type)) return { ...base, type: type as IfoodShippingEventType };
   if (type === "DELIVERY_ADDRESS_CHANGE_REQUESTED") return { ...base, type, address: addressOf(metadataOf(payload)) };
   if (type === "CANCELLATION_REQUEST_FAILED") {

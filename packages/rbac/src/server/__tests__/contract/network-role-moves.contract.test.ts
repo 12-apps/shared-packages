@@ -206,7 +206,7 @@ describe('R-P11 — a store joins a network', () => {
     expect(before.ana).toContain('titles:write');
   });
 
-  it('renames each colliding CUSTOM role in place with the store ending, ids and links kept; SYSTEM roles keep their names; all become "Só da loja"', async () => {
+  it('renames each colliding CUSTOM role in place with the store ending, ids and links kept; SYSTEM roles keep their names; the unlocked ones become "Só da loja"', async () => {
     const { w, ids, join } = joining();
     const links = [...w.fake.state.membershipRoles];
     const result = await join();
@@ -214,7 +214,7 @@ describe('R-P11 — a store joins a network', () => {
       [
         { id: ids.caixa, name: 'Caixa da casa', kind: 'CUSTOM', level: 'one_store', archived: false },
         { id: ids.clerk, name: 'CLERK', kind: 'SYSTEM', level: 'one_store', archived: false },
-        { id: ids.director, name: 'DIRECTOR', kind: 'SYSTEM', level: 'one_store', archived: false },
+        { id: ids.director, name: 'DIRECTOR', kind: 'SYSTEM', level: 'every_store', archived: false },
         { id: ids.gerente, name: 'Gerente regional', kind: 'CUSTOM', level: 'one_store', archived: false },
         { id: ids.selector, name: 'SELECTOR', kind: 'SYSTEM', level: 'one_store', archived: false },
         { id: ids.sommelier, name: 'sommelier (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false },
@@ -227,12 +227,13 @@ describe('R-P11 — a store joins a network', () => {
     expect(result.renamed.map((r) => r.to).sort()).toEqual(['Turnos (Loja Z 2)', 'sommelier (Loja Z)'].sort());
   });
 
-  it('never renames the owner role: it stays at the store as "Só da loja"', async () => {
+  it('never changes the locked owner role: the row stays whole at the store, its level included, as the host trigger demands', async () => {
     const { w, ids, join } = joining();
+    const before = structuredClone(w.fake.state.roles.find((r) => r.id === ids.director)!);
     await join();
-    const director = w.fake.state.roles.find((r) => r.id === ids.director)!;
-    expect(director).toMatchObject({ name: 'DIRECTOR', locked: true, clientId: 'Z' });
-    expect(w.chain.levels.get(ids.director)).toBe('one_store');
+    expect(w.fake.state.roles.find((r) => r.id === ids.director)).toEqual(before);
+    expect(before).toMatchObject({ name: 'DIRECTOR', locked: true, clientId: 'Z' });
+    expect(w.chain.levels.get(ids.director)).toBe('every_store');
   });
 
   it('every member keeps their tier: the owner keeps the owner role, each ready tier role its holders', async () => {
@@ -409,7 +410,9 @@ describe('R-P12 — a store leaves its network', () => {
         'Turnos',
       ].sort(),
     );
-    expect(own.every((r) => r.level === 'every_store')).toBe(true);
+    // Every unlocked row is "Todas as lojas" of the standalone store; the locked owner row keeps its level.
+    expect(own.filter((r) => r.id !== ids.director).every((r) => r.level === 'every_store')).toBe(true);
+    expect(own.find((r) => r.id === ids.director)!.level).toBe('one_store');
     // Its own roles keep their ids and names; the owner role is its own, not a copy.
     expect(own.find((r) => r.name === 'DIRECTOR')!.id).toBe(ids.director);
     expect(own.find((r) => r.name === 'Caixa da casa')!.id).toBe(ids.caixa);
@@ -494,6 +497,15 @@ describe('R-P12 — a store leaves its network', () => {
       ['DIRECTOR', true, 'SYSTEM', true, '["titles:read:all"]'],
       ['DIRECTOR (Rede R)', false, 'CUSTOM', false, '*'],
     ]);
+  });
+
+  it('never changes the locked owner role: the row stays whole at the store, its level included, as the host trigger demands', async () => {
+    const { w, leave, ids } = leaving();
+    const before = structuredClone(w.fake.state.roles.find((r) => r.id === ids.director)!);
+    await leave();
+    expect(w.fake.state.roles.find((r) => r.id === ids.director)).toEqual(before);
+    expect(w.chain.levels.get(ids.director)).toBe('one_store');
+    expect(w.chain.levels.get(ids.caixa)).toBe('every_store');
   });
 
   it("a person holding the store's owner role and the network's keeps both: the store's row and the network's copy", async () => {
@@ -641,9 +653,18 @@ describe('R-P13 — the first network made from a store', () => {
     expect(before.bia).toEqual(['copies:read', 'titles:read:all']);
     expect(w.rolesOf('Z')).toEqual([
       { id: ids.clerk, name: 'CLERK', kind: 'SYSTEM', level: 'one_store', archived: false },
-      { id: ids.director, name: 'DIRECTOR', kind: 'SYSTEM', level: 'one_store', archived: false },
+      { id: ids.director, name: 'DIRECTOR', kind: 'SYSTEM', level: 'every_store', archived: false },
     ]);
     expect(w.rolesOf('N')).toEqual([{ id: ids.caixa, name: 'Caixa da casa', kind: 'CUSTOM', level: 'every_store', archived: false }]);
+  });
+
+  it('never changes the locked owner role: the row stays whole at the store, its level included, as the host trigger demands', async () => {
+    const { w, found, ids } = founding();
+    const before = structuredClone(w.fake.state.roles.find((r) => r.id === ids.director)!);
+    await found();
+    expect(w.fake.state.roles.find((r) => r.id === ids.director)).toEqual(before);
+    expect(w.chain.levels.get(ids.director)).toBe('every_store');
+    expect(w.chain.levels.get(ids.clerk)).toBe('one_store');
   });
 
   it('every member keeps their tier: the founder keeps the owner role at the store', async () => {

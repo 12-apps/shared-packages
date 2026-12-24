@@ -112,7 +112,7 @@ function memoryInvites() {
   return { port, rows, calls, plans, accepted, legacy };
 }
 
-function world() {
+function world(catalog: GovernanceCatalog = CATALOG) {
   const fake = createFakeRbacDb();
   const chain = stateChainDb(fake.state);
   const invites = memoryInvites();
@@ -135,7 +135,7 @@ function world() {
     scopeParent,
     warmScope: () => Promise.resolve(),
     invites: invites.port,
-    catalog: CATALOG,
+    catalog,
     audit: (entry: RbacAuditEntry) => {
       audit.push(entry);
     },
@@ -271,6 +271,21 @@ describe('send — an invite over several places', () => {
     );
     expect(result).toMatchObject({ ok: false, problems: [{ index: 0 }, { index: 1, code: 'OWNER_PROTECTED' }] });
     expect(w.invites.calls.apply).toBe(0);
+  });
+
+  it('FUT-8612 a root-only permission is not given below the root, so it is not judged there either', async () => {
+    const w = world({ ...CATALOG, rootGrantOnlyPermissions: ['loans:void'] });
+    w.role('R', 'Sommelier', 'every_store', ['titles:write', 'loans:void']);
+    const weak = { permissions: ['titles:write'], reaches: true, isOwner: false };
+    const result = await w.upsert(
+      [
+        { op: 'send', email: 'a@example.com', accesses: [{ scope: 'org:G', role: 'Sommelier' }] },
+        { op: 'send', email: 'b@example.com', accesses: [{ scope: 'org:R', role: 'Sommelier' }] },
+      ],
+      { granter: weak, validateOnly: true },
+    );
+    expect(result).toMatchObject({ ok: false, problems: [{ index: 1, code: 'ESCALATION' }] });
+    expect(result).not.toMatchObject({ problems: [{ index: 0 }] });
   });
 
   it('refuses an empty access list, a bad e-mail and the same e-mail twice in one call', async () => {

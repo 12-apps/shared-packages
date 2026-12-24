@@ -1237,6 +1237,10 @@
       "default": "./dist/utility/InfiniteScroll.js"
     },
     "./utility/InstallPrompt": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/InstallPrompt/index.native.d.ts",
+        "default": "./dist/native/utility/InstallPrompt.js"
+      },
       "types": "./dist/types/components/utility/InstallPrompt/index.d.ts",
       "default": "./dist/utility/InstallPrompt.js"
     },
@@ -1289,6 +1293,10 @@
       "default": "./dist/utility/VisuallyHidden.js"
     },
     "./utility/WorkflowStep": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/WorkflowStep/index.native.d.ts",
+        "default": "./dist/native/utility/WorkflowStep.js"
+      },
       "types": "./dist/types/components/utility/WorkflowStep/index.d.ts",
       "default": "./dist/utility/WorkflowStep.js"
     },
