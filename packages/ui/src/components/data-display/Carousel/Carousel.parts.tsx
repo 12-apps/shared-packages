@@ -13,6 +13,7 @@ import React from 'react';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { neutralTones } from '../../../tokens/ink';
 import { accentFor, muiSize, rem } from '../../../tokens/scales';
 
@@ -221,13 +222,28 @@ const arrowSx = (theme: Theme, color: Color, isOverlay: boolean, hideOnTouch: bo
     : { '&:hover': { backgroundColor: theme.palette.background.paper } }),
 });
 
-export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
-  const {
-    copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size,
-    className, style, variant,
-  } = withDefaults(props, ARROWS_DEFAULTS) as CarouselArrowsProps &
-    Required<Pick<CarouselArrowsProps, keyof typeof ARROWS_DEFAULTS>>;
+type ResolvedArrows = CarouselArrowsProps & Required<Pick<CarouselArrowsProps, keyof typeof ARROWS_DEFAULTS>>;
 
+/** An arrow's disc, at rest and pointed at. */
+const arrowGrounds = ({ palette: { background: { paper } } }: Theme, surface: boolean): string[] => [
+  alpha(paper, surface ? ARROW_ALPHA.surfaceGround : ARROW_ALPHA.ground),
+  paper,
+];
+
+export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
+  const resolved = withDefaults(props, ARROWS_DEFAULTS) as ResolvedArrows;
+  const fills = arrowGrounds(useTheme(), resolved.variant === 'surface');
+  return (
+    <OnPageTheme paper={false} fill={{ fills }}>
+      <ArrowPair {...resolved} />
+    </OnPageTheme>
+  );
+};
+
+const ArrowPair: React.FC<ResolvedArrows> = ({
+  copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size,
+  className, style, variant,
+}) => {
   const theme = useTheme();
   const surface = variant === 'surface';
   const sx = { ...arrowSx(theme, color, position === 'overlay', Boolean(hideOnTouch)), ...(surface && surfaceArrowSx(theme)) };
@@ -314,6 +330,9 @@ const Thumbnail: React.FC<{
   );
 };
 
+/** The strip's own ground, a shade off opaque. */
+const thumbnailGround = (theme: Theme): string => alpha(theme.palette.background.paper, THUMBNAIL.groundAlpha);
+
 export const CarouselThumbnails: React.FC<CarouselThumbnailsProps> = ({
   items,
   activeIndex,
@@ -338,21 +357,23 @@ export const CarouselThumbnails: React.FC<CarouselThumbnailsProps> = ({
         display: 'flex',
         gap: 1,
         p: 1,
-        backgroundColor: alpha(theme.palette.background.paper, THUMBNAIL.groundAlpha),
+        backgroundColor: thumbnailGround(theme),
         borderRadius: 1,
         ...style,
       }}
     >
-      {items.map((item, index) => (
-        <Thumbnail
-          key={item.id}
-          item={item}
-          index={index}
-          isActive={index === activeIndex}
-          side={side}
-          onSelect={() => onSelect(index)}
-        />
-      ))}
+      <OnPageTheme paper={false} fill={thumbnailGround(theme)}>
+        {items.map((item, index) => (
+          <Thumbnail
+            key={item.id}
+            item={item}
+            index={index}
+            isActive={index === activeIndex}
+            side={side}
+            onSelect={() => onSelect(index)}
+          />
+        ))}
+      </OnPageTheme>
     </Box>
   );
 };

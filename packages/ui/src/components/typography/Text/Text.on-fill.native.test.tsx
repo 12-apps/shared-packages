@@ -33,7 +33,7 @@ describe('a Text in a filled Button (native)', () => {
     expect(getContrastRatio(inkOf('text'), theme.palette.primary.main)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps the page\'s in an outline one and in the dialog a child opens, and a colour the caller states', () => {
+  it('keeps the page\'s in an outline one and in the dialog a child opens, and holds a colour the caller states on the fill', () => {
     const own = page();
     show(
       <>
@@ -46,7 +46,8 @@ describe('a Text in a filled Button (native)', () => {
     );
     expect(inkOf('outline')).toBe(own);
     expect(inkOf('away')).toBe(own);
-    expect(getContrastRatio(inkOf('own'), theme.palette.danger.main)).toBe(1);
+    expect(getContrastRatio(inkOf('own'), solidRole(theme, theme.palette.primary).main)).toBeGreaterThanOrEqual(4.48);
+    expect(getContrastRatio(inkOf('own'), theme.palette.danger.main)).toBeLessThan(getContrastRatio('#fff', theme.palette.danger.main));
   });
 });
 

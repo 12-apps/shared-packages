@@ -46,10 +46,17 @@ export const pulse = (theme: Theme) => {
 `;
 };
 
+/** The frosted ground of the glass bar, and of the list the "..." opens. */
+export const glassGround = (theme: Theme, opacity: number): string =>
+  theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, opacity) : sheen(theme, opacity);
+
+/** What the bar paints under its crumbs, at rest and pointed at; null for a variant that paints no glass. */
+export const barGround = (theme: Theme, visualStyle: string | undefined): { fills: string[] } | null =>
+  visualStyle === 'glass' ? { fills: [glassGround(theme, BAR_GLASS.alpha), glassGround(theme, BAR_GLASS.hoverAlpha)] } : null;
+
 const BAR_VARIANTS: Record<string, (theme: Theme, elevation: number) => CSSObject> = {
   glass: (theme, elevation) => ({
-      background:
-        theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, BAR_GLASS.alpha) : sheen(theme, BAR_GLASS.alpha),
+      background: glassGround(theme, BAR_GLASS.alpha),
       backdropFilter: `blur(${rem(theme, 10)})`,
       WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
       border: `1px solid ${alpha(modeInk(theme), BAR_GLASS.borderAlpha)}`,
@@ -129,8 +136,7 @@ export const breadcrumbsBarStyles = ({
 
     '&:hover': {
       ...(visualStyle === 'glass' && {
-        background:
-          theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, 0.85) : sheen(theme, 0.85),
+        background: glassGround(theme, BAR_GLASS.hoverAlpha),
         boxShadow:
           theme.palette.mode === 'dark'
             ? `0 ${rem(theme, elevation * 6)} ${rem(theme, elevation * 12)} ${shadowInk(theme, 0.4)}`

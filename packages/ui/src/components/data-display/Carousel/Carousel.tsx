@@ -15,10 +15,11 @@ import { useCarouselInteraction } from './Carousel.swipe';
 import { CarouselChrome } from './Carousel.chrome';
 import { CarouselBelow } from './Carousel.below';
 import { CarouselTrack } from './Carousel.slide';
-import { containerStyles, frameBox, interactionSx } from './Carousel.styles';
+import { containerStyles, frameBox, glassGround, interactionSx } from './Carousel.styles';
 import type { CarouselCopy } from '../../../copy';
 import type { CarouselProps } from './Carousel.types';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { muiColor } from '../../../tokens/scales';
 
 export { CarouselArrows, CarouselIndicators, CarouselThumbnails } from './Carousel.parts';
@@ -102,31 +103,33 @@ export const Carousel: React.FC<CarouselProps> = (props) => {
         onBlur={onBlur}
         {...hoverProps}
       >
-        <CarouselTrack
-          items={items}
-          activeIndex={activeIndex}
-          variant={variant}
-          animation={animation}
-          transition={TRANSITIONS[animation] ?? Slide}
-          timeout={reducedMotion ? 0 : TRANSITION_MS}
-          live={nav.rotating ? 'off' : 'polite'}
-          slideLabel={copy.slideLabel}
-          slideRoleDescription={copy.slideRoleDescription}
-          clickable={Boolean(onClick)}
-          onSelect={handleItemClick}
-        />
-
-        {items.length > 1 && (
-          <CarouselChrome
-            {...resolved}
-            {...chromeVisibility(resolved, below)}
-            counterText={counterText(copy, Boolean(resolved.showCounter), activeIndex + 1, items.length)}
+        <OnPageTheme paper={false} fill={glassGround(theme, variant, glass)}>
+          <CarouselTrack
+            items={items}
             activeIndex={activeIndex}
-            onPrev={handlePrev}
-            onNext={handleNext}
-            onSelect={handleSelect}
+            variant={variant}
+            animation={animation}
+            transition={TRANSITIONS[animation] ?? Slide}
+            timeout={reducedMotion ? 0 : TRANSITION_MS}
+            live={nav.rotating ? 'off' : 'polite'}
+            slideLabel={copy.slideLabel}
+            slideRoleDescription={copy.slideRoleDescription}
+            clickable={Boolean(onClick)}
+            onSelect={handleItemClick}
           />
-        )}
+
+          {items.length > 1 && (
+            <CarouselChrome
+              {...resolved}
+              {...chromeVisibility(resolved, below)}
+              counterText={counterText(copy, Boolean(resolved.showCounter), activeIndex + 1, items.length)}
+              activeIndex={activeIndex}
+              onPrev={handlePrev}
+              onNext={handleNext}
+              onSelect={handleSelect}
+            />
+          )}
+        </OnPageTheme>
       </Box>
     </CarouselBelow>
   );

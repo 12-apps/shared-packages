@@ -57,9 +57,13 @@ interface ContainerStyleInput {
  * same base, glow and pulse objects in all six arms before adding these; only
  * these differ, so the shared prefix is applied once by `containerStyles`.
  */
+/** The ground of the `glass` frame, and none for a variant that paints no paper of its own. */
+export const glassGround = (theme: Theme, variant: Variant, glass: boolean): string | null =>
+  variant === 'glass' ? alpha(theme.palette.background.paper, glass ? 0.1 : 0.9) : null;
+
 const SURFACES: Record<Variant, (input: ContainerStyleInput) => CSSObject> = {
-  glass: ({ theme, color, glass }) => ({
-    backgroundColor: alpha(theme.palette.background.paper, glass ? 0.1 : 0.9),
+  glass: ({ theme, variant, color, glass }) => ({
+    backgroundColor: glassGround(theme, variant, glass) ?? 'transparent',
     backdropFilter: `blur(${rem(theme, 20)})`,
     border: `1px solid ${alpha(accentFor(theme, color).main, 0.2)}`,
   }),
