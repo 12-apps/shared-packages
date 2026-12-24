@@ -190,6 +190,15 @@ describe('Breadcrumbs (native)', () => {
       expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
 
+    it.each(
+      [0, 1, 2].flatMap((max) => [3, 5, 12].flatMap((count) => (['maxItems', 'mobileMaxItems'] as const).map((prop) => [prop, max, count] as const))),
+    )('ellipsis, %s %i, %i crumbs: the first, "..." and the current page', (prop, max, count) => {
+      setWidth(prop === 'maxItems' ? 1024 : 390);
+      trail({ items: plain(count), collapseBehavior: 'ellipsis', [prop]: max });
+      expect(labels()).toEqual(['N0', '...', `N${count - 1}`]);
+      expect(screen.getByText(`N${count - 1}`).closest('[aria-current="page"]')).not.toBeNull();
+    });
+
     it('counts by mobileMaxItems below the sm breakpoint', async () => {
       setWidth(390);
       trail({ items: plain(4), mobileMaxItems: 3 });

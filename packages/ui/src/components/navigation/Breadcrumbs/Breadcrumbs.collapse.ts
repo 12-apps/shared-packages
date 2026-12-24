@@ -35,7 +35,9 @@ export const collapseItems = <Item extends BreadcrumbItemBase>({
   }
 
   if (collapseBehavior === 'ellipsis') {
-    const half = Math.floor(effectiveMaxItems / 2);
+    // The first crumb and the current page always have a place here too.
+    const half = Math.max(1, Math.floor(effectiveMaxItems / 2));
+    if (items.length <= 2 * half) return { displayItems: items, collapsedItems: [] };
 
     return {
       displayItems: [
