@@ -7,7 +7,7 @@ export type {
   CategorySelectOption,
   CategorySelectProps,
   CategorySingleSelectProps,
-} from './CategorySelect.types';
+} from './CategorySelect.types.native';
 export {
   buildCategoryGroups,
   categoryCheckState,

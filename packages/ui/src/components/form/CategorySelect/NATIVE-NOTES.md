@@ -17,3 +17,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The quick actions stand in a 44px row of their own, so the head is 13px taller than the web's.
 - The chevron keeps the web's 22px picture in a 44px press. The × of a chip takes a finger on 44px across and about the chip's own height, so it does not take the press of the chip under it.
 - Sizes and type follow the theme's density factor; the web's follow the MUI type scale.
+- `inputRef` is native only: its `focus()` goes to the trigger, unless it is disabled. The web's form finds the trigger in the DOM.

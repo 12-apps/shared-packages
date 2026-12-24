@@ -9,7 +9,7 @@ import { CategoryPanelList } from './CategoryPanelList.native';
 import { CategoryPanelSurface } from './CategoryPanelSurface.native';
 import { METRICS } from './CategorySelect.metrics';
 import { appliedIds, draftChanged, resolveConfig, singleLabel } from './CategorySelect.model';
-import type { CategorySelectProps } from './CategorySelect.types';
+import type { CategorySelectProps } from './CategorySelect.types.native';
 import { CategoryTrigger, shownText } from './CategoryTrigger.native';
 import { useCategoryCommit, type CategoryActions } from './useCategoryCommit';
 import { useCategorySelect, type CategorySelectState } from './useCategorySelect';
@@ -135,6 +135,15 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
   const state = useCategorySelect({ options, selected: applied });
   const actions = useCategoryCommit({ props, state, single, allowParentSelection });
   const triggerRef = React.useRef<View>(null);
+  React.useImperativeHandle(
+    props.inputRef,
+    () => ({
+      focus: () => {
+        if (!disabled) focusOn(triggerRef.current);
+      },
+    }),
+    [disabled],
+  );
   const focus = useFocusOnShow(state.open, true);
   const errorId = React.useId();
   useTriggerFocusBack(state.open, triggerRef);
