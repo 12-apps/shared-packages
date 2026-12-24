@@ -43,7 +43,7 @@ function cutWords(words: string, ends: readonly number[], room: number, ellipsis
  * chart. A half alone, and words the ring would cut, are stacked in the middle
  * of the hole, smaller where it is narrower than they are.
  */
-function PieCentre({ ctx, parts, radius }: { ctx: ChartRenderContext; parts: CentreText[]; radius: number }): React.ReactElement {
+function PieCentre({ ctx, parts }: { ctx: ChartRenderContext; parts: CentreText[] }): React.ReactElement {
   const plot = usePlotArea();
   const height = useChartHeight() ?? 0;
   const text = React.useRef<SVGTextElement>(null);
@@ -56,6 +56,7 @@ function PieCentre({ ctx, parts, radius }: { ctx: ChartRenderContext; parts: Cen
     setEnds(lines.map((line) => Array.from(line.textContent ?? '', (_, i) => line.getSubStringLength(0, i + 1))));
   }, []);
 
+  const radius = remPx(ctx.theme, ctx.props.innerRadius ?? 0);
   const type = remPx(ctx.theme, presetOf(ctx.props.size).fontPx);
   const middle = plot ? plot.y + plot.height / 2 : height / 2;
   const hole = { radius, shift: height / 2 - middle, type };
@@ -92,9 +93,8 @@ function PieCentre({ ctx, parts, radius }: { ctx: ChartRenderContext; parts: Cen
 
 /** The words in a donut's hole, or nothing: a pie with no hole has none. */
 export function pieCenterLabel(ctx: ChartRenderContext): React.ReactNode {
-  const radius = remPx(ctx.theme, ctx.props.innerRadius ?? 0);
   const parts = centreTexts(ctx.props.centerLabel);
-  if (parts.length === 0 || radius <= 0) return null;
+  if (parts.length === 0 || (ctx.props.innerRadius ?? 0) <= 0) return null;
   // New words are measured anew, before they are seen.
-  return <PieCentre key={JSON.stringify([ctx.sizeStyles.fontSize, parts])} ctx={ctx} parts={parts} radius={radius} />;
+  return <PieCentre key={JSON.stringify([ctx.sizeStyles.fontSize, parts])} ctx={ctx} parts={parts} />;
 }
