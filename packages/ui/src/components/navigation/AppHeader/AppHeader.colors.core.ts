@@ -92,11 +92,12 @@ function plainHue(hue: string, unit = 'deg'): number {
   return plainNumber(((degrees % 360) + 360) % 360);
 }
 
-/** A saturation or a lightness, kept from 0 to 100 as a browser keeps it: past that a channel is no two hex digits. */
+/** A saturation or a lightness, kept from 0 to 100: past that a channel is no two hex digits, and a browser and a device paint two colours. */
 const plainPercent = (value: string): number => Math.min(100, Math.max(0, Number(value)));
 
-/** Whether a colour with commas is already in the one spelling: no unit, no alpha in percent, no hue below 0. */
-const isPlain = (hue: string, unit?: string, percent?: string): boolean => !unit && !percent && !hue.startsWith('-');
+/** Whether a colour with commas is already in the one spelling: no unit, no alpha in percent, no hue below 0, nothing over 100%. */
+const isPlain = ([, hue = '', unit, s, l, , percent]: RegExpExecArray): boolean =>
+  !unit && !percent && !hue.startsWith('-') && Number(s) <= 100 && Number(l) <= 100;
 
 /**
  * An `hsl()` colour in the one spelling every parser here reads: commas, and a
@@ -109,7 +110,7 @@ export function commaHsl(color: string): string {
   const match = comma ?? SPACED_HSL.exec(color);
   if (!match) return color;
   const [, hue = '', unit, s = '', l = '', a, percent] = match;
-  if (comma && isPlain(hue, unit, percent)) return color;
+  if (comma && isPlain(comma)) return color;
   const channels = [plainHue(hue, unit), plainPercent(s), plainPercent(l)];
   if (a === undefined) return recomposeColor({ type: 'hsl', values: channels });
   return recomposeColor({ type: 'hsla', values: [...channels, plainNumber(Number(a) / (percent ? 100 : 1))] });
@@ -149,7 +150,7 @@ export function highlightWith(seed: string, decompose: Decompose): string {
 
 /** The mark's fill as CSS: the seed, running into its derived highlight. */
 export function gradientWith(seed: string, decompose: Decompose): string {
-  return `linear-gradient(${GRADIENT_ANGLE}, ${seed} 0%, ${highlightWith(seed, decompose)} 100%)`;
+  return `linear-gradient(${GRADIENT_ANGLE}, ${commaHsl(seed)} 0%, ${highlightWith(seed, decompose)} 100%)`;
 }
 
 /**
