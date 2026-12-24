@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,9 +6,11 @@ import { layOut, type LaidOut } from "../../../../platform/__tests__/laid-out";
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { UiProvider } from "../../../../provider/UiProvider.native";
+import { createUiTheme } from "../../../../tokens/theme";
 import { memoryStorage } from "../../../utility/Storage/Storage.base";
 import { StorageProvider } from "../../../utility/Storage/Storage.native";
 import { DataViewsCopyProvider } from "../data-views-copy-context";
+import { TILE_ACTIVE_TINT } from "../data-views-display-tabs.native";
 import {
   ColumnsTab,
   DataViewsDisplayPanel,
@@ -89,9 +91,19 @@ function viewOf(extra: Partial<DisplayPanelView> = {}): DisplayPanelView {
   };
 }
 
-function Host({ children, canUseBoard = false }: { children: React.ReactNode; canUseBoard?: boolean }): React.JSX.Element {
+type Mode = "light" | "dark";
+
+function Host({
+  children,
+  canUseBoard = false,
+  mode = "light",
+}: {
+  children: React.ReactNode;
+  canUseBoard?: boolean;
+  mode?: Mode;
+}): React.JSX.Element {
   return (
-    <UiProvider>
+    <UiProvider theme={{ mode }}>
       <DataViewsCopyProvider copy={copy}>
         <StorageProvider binding={memoryStorage()}>
           <DataViewsLayoutProvider canUseCards canUseBoard={canUseBoard}>
@@ -103,9 +115,14 @@ function Host({ children, canUseBoard = false }: { children: React.ReactNode; ca
   );
 }
 
-async function openPanel(c: DataViewsController<Row>, view?: DisplayPanelView, canUseBoard = false): Promise<void> {
+async function openPanel(
+  c: DataViewsController<Row>,
+  view?: DisplayPanelView,
+  canUseBoard = false,
+  mode: Mode = "light",
+): Promise<void> {
   render(
-    <Host canUseBoard={canUseBoard}>
+    <Host canUseBoard={canUseBoard} mode={mode}>
       <DataViewsDisplayPanel c={c} view={view} testIdPrefix="lista" />
     </Host>,
   );
@@ -278,6 +295,83 @@ describe("DataViewsDisplayPanel (native)", () => {
     expect(getComputedStyle(group as HTMLElement).flexWrap).toBe("wrap");
     expect(getComputedStyle(group as HTMLElement).justifyContent).toBe("flex-end");
     expect(getComputedStyle(group as HTMLElement).maxWidth).toBe("100%");
+  });
+
+  describe("its labels hold 4.5:1 at night (FUT-7938 F42, F43)", () => {
+    const dark = createUiTheme({ mode: "dark" }).palette;
+    /** A colour as the DOM reads it back, so a hex and an rgb() compare equal. */
+    const css = (color: string): string => {
+      const probe = document.createElement("i");
+      probe.style.color = color;
+      return probe.style.color;
+    };
+    const textIn = (testId: string, text: string): HTMLElement => {
+      const node = [...screen.getByTestId(testId).querySelectorAll<HTMLElement>("*")].find(
+        (el) => el.textContent === text && el.children.length === 0,
+      );
+      expect(node).toBeDefined();
+      return node as HTMLElement;
+    };
+
+    it("draws the footer's quiet labels on the bare panel, not on a hover band", async () => {
+      await openPanel(controller(), viewOf(), false, "dark");
+      const panel = screen.getByTestId("lista-display-panel");
+      const bands: string[] = [];
+      for (let el = screen.getByTestId("lista-display-reset").parentElement; el && el !== panel; el = el.parentElement)
+        bands.push(getComputedStyle(el).backgroundColor);
+      expect(bands).not.toContain(css(dark.action.hover));
+    });
+
+    it("draws Excluir visão in the danger ink that holds on the panel", async () => {
+      await openPanel(controller(), viewOf(), false, "dark");
+      fireEvent.click(screen.getByTestId("lista-display-view-toggle"));
+      fireEvent.click(screen.getByTestId("lista-view-b-menu"));
+      const label = textIn("lista-view-action-delete", copy.nav.deleteView);
+      expect(getComputedStyle(label).color).toBe(css(dark.danger.light));
+    });
+
+    it("draws the chosen view and the main view in the accent's light step", async () => {
+      await openPanel(controller(), viewOf(), false, "dark");
+      fireEvent.click(screen.getByTestId("lista-display-view-toggle"));
+      expect(getComputedStyle(textIn("lista-view-a", "Visão a")).color).toBe(css(dark.primary.light));
+      cleanup();
+      const onMain = viewOf();
+      const nav = onMain.nav && { ...onMain.nav, activeViewId: null };
+      await openPanel(controller(), { ...onMain, nav }, false, "dark");
+      fireEvent.click(screen.getByTestId("lista-display-view-toggle"));
+      expect(getComputedStyle(textIn("lista-view-main", copy.nav.mainView)).color).toBe(css(dark.primary.light));
+    });
+
+    it("washes the chosen tile in the accent and draws its label onTint", async () => {
+      await openPanel(controller(), undefined, false, "dark");
+      fireEvent.click(screen.getByTestId("lista-display-tab-sort"));
+      const tile = screen.getByTestId("lista-sort-dir-asc");
+      const label = textIn("lista-sort-dir-asc", directionLabels(undefined)[0]);
+      expect(getComputedStyle(label).color).toBe(css(dark.primary.light));
+      const grounds = [...tile.querySelectorAll<HTMLElement>("*")].map((el) => getComputedStyle(el).backgroundColor);
+      expect(grounds).not.toContain(css(dark.action.selected));
+      expect(TILE_ACTIVE_TINT).toEqual({ color: "primary", alpha: 0.12 });
+      expect(grounds).toContain("rgba(129, 140, 248, 0.12)");
+    });
+
+    it("draws the chosen sort field and the show-all link in the accent's light step", async () => {
+      await openPanel(controller(), undefined, false, "dark");
+      fireEvent.click(screen.getByTestId("lista-display-tab-sort"));
+      expect(getComputedStyle(textIn("lista-sort-field-name", "Nome")).color).toBe(css(dark.primary.light));
+      fireEvent.click(screen.getByTestId("lista-display-tab-columns"));
+      const showAll = textIn("lista-columns-show-all", copy.columns.showAll);
+      expect(getComputedStyle(showAll).color).toBe(css(dark.primary.light));
+    });
+
+    it("never fades a hint or a hidden column's label", async () => {
+      await openPanel(controller(), undefined, false, "dark");
+      const chain = (el: HTMLElement | null): HTMLElement[] => (el ? [el, ...chain(el.parentElement)] : []);
+      const opacityOf = (label: HTMLElement): number =>
+        chain(label).reduce((product, el) => product * Number(getComputedStyle(el).opacity || 1), 1);
+      expect(opacityOf(textIn("lista-column-row-status", "Situação"))).toBe(1);
+      fireEvent.click(screen.getByTestId("lista-display-tab-display"));
+      expect(opacityOf(screen.getByText(copy.display.boardUnavailable))).toBe(1);
+    });
   });
 
   it("marks the pieces it is built from as block-level", () => {

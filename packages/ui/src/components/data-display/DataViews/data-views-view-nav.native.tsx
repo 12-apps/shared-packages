@@ -65,6 +65,16 @@ function Row({
   );
 }
 
+/** A view's name in the list, in the accent when it is the applied one: `onTint`, so it holds 4.5:1 in both modes. */
+function ViewLabel({ on, noWrap, children }: { on: boolean; noWrap?: boolean; children: string }): React.JSX.Element {
+  return (
+    <Text size={13} noWrap={noWrap} weight={on ? "semibold" : "normal"} color={on ? "primary" : "neutral"} ink="onTint">
+      {children}
+    </Text>
+  );
+}
+(ViewLabel as InlineLevel).inlineLevel = true;
+
 /** The list: the built-in view, then each saved one with its own "⋮". */
 export function ViewsList({
   handlers,
@@ -82,9 +92,7 @@ export function ViewsList({
     <Box p={0.75} testID={`${testIdPrefix}-views-list`}>
       <Row onPress={() => onSelectView(null)} testID={`${testIdPrefix}-view-main`}>
         <Box flex={1}>
-          <Text size={13} weight={onMain ? "semibold" : "normal"} color={onMain ? "primary" : "neutral"}>
-            {copy.nav.mainView}
-          </Text>
+          <ViewLabel on={onMain}>{copy.nav.mainView}</ViewLabel>
         </Box>
         {onMain ? <Icon glyph={CheckRounded} size="sm" color="primary" /> : null}
       </Row>
@@ -95,9 +103,9 @@ export function ViewsList({
             <Box flex={1} minWidth={0}>
               <Row onPress={() => onSelectView(view.id)} testID={`${testIdPrefix}-view-${view.id}`}>
                 <Box flex={1} minWidth={0}>
-                  <Text size={13} noWrap weight={active ? "semibold" : "normal"} color={active ? "primary" : "neutral"}>
+                  <ViewLabel on={active} noWrap>
                     {view.name}
-                  </Text>
+                  </ViewLabel>
                 </Box>
                 {/* What the row-menu toggles DID, readable without opening it. */}
                 {view.isDefault ? (
@@ -168,7 +176,7 @@ function ActionRow({
     <Row onPress={onPress} testID={`${testIdPrefix}-view-action-${id}`} danger={danger}>
       <Icon glyph={glyph} size="sm" color={danger ? "danger" : "secondary"} />
       <Box flex={1}>
-        <Text size={13} color={danger ? "danger" : "neutral"}>
+        <Text size={13} color={danger ? "danger" : "neutral"} ink="onTint">
           {label}
         </Text>
       </Box>

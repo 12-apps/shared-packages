@@ -49,7 +49,7 @@ function LinkButton({
     <Pressable role="button" testID={testID} onPress={onPress}>
       {({ pressed }) => (
         <Box minHeight={MENU_ITEM_MIN_HEIGHT.md} justify="center">
-          <Text size={12} color={muted ? "secondary" : "primary"} underline={pressed}>
+          <Text size={12} color={muted ? "secondary" : "primary"} ink={muted ? "main" : "onTint"} underline={pressed}>
             {label}
           </Text>
         </Box>
@@ -113,7 +113,7 @@ function ColumnRow({
                 />
               </Box>
               <Box flex={1} minWidth={0}>
-                <Text variant="caption" color={visible ? "neutral" : "secondary"} fade={!visible}>
+                <Text variant="caption" color={visible ? "neutral" : "secondary"} fade={false}>
                   {column.label}
                 </Text>
               </Box>
