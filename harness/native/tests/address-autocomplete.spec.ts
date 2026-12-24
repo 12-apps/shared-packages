@@ -29,3 +29,17 @@ for (const mode of ['light', 'dark'] as const) {
     await section.screenshot({ path: `test-results/address-autocomplete-refused-${mode}.png` });
   });
 }
+
+test('keeps the keyboard in the field once its location button was pressed by a key', async ({ page }) => {
+  await page.goto('/?view=autocomplete&mode=light');
+  const section = page.getByTestId('section-address-autocomplete');
+  const field = section.getByTestId('address-input');
+
+  await field.click();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(section.getByTestId('address-alert')).toContainText('Não foi possível obter a sua localização');
+  await expect(page.getByTestId('address-suggestions-dropdown')).toBeHidden();
+  await page.keyboard.type('Rua');
+  await expect(field).toHaveValue('Rua');
+});
