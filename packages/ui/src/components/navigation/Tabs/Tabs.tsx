@@ -22,7 +22,7 @@ import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn, softOnGrounds } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
-import { pageAround } from '../../../tokens/page-around';
+import { pageAround, surfaceAround } from '../../../tokens/page-around';
 import { solidOnFill } from '../../../tokens/palette-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { OnPageTheme, onHeld, useHeldRoot } from '../../../provider/PageTheme';
@@ -70,7 +70,8 @@ const CountPill = styled('span', {
 })<{ tone: NonNullable<TabCount['tone']>; onFill: boolean; onPill: boolean }>(onHeld(({ theme, tone, onFill, onPill }) => {
   // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
   // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
-  // On a gradient Card's own ground the wash and the ink are the ones calculated there.
+  // On a gradient Card's own ground the wash and the ink are the ones calculated there; on a Box a role fills, the
+  // warning's ink is the one the Box hands down.
   const { action, background, text, warning } = (pageAround(theme) ?? theme).palette;
   const onPaper = (wash: string, own: string) => {
     const ground = inkOn(wash, background.paper);
@@ -86,10 +87,11 @@ const CountPill = styled('span', {
     neutral: { backgroundColor: here.action.selected, color: here.text.secondary },
     warning: { backgroundColor: warned && alpha(warned.color, warned.share), color: ink },
   };
+  const handed = !onFill && surfaceAround(theme) ? { warning: { backgroundColor: alpha(tintOf(warning), COUNT_PILL.warningWash), color: here.warning.dark } } : {};
   const look = {
     neutral: onPaper(action.selected, text.secondary),
     warning: onPaper(alpha(tintOf(warning), COUNT_PILL.warningWash), warning.dark),
-    ...(theme.heldOn && !onFill ? onStops : {}),
+    ...(theme.heldOn && !onFill ? onStops : handed),
     danger: discOf(theme, onPill),
   }[tone];
   return {
