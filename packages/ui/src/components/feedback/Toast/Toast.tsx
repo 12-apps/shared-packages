@@ -16,11 +16,14 @@ import { alpha, useTheme } from '@mui/material/styles/index.js';
 import React, { createContext, useCallback,useContext, useState } from 'react';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { tintStep } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
+import { wordsOnWash } from '../../data-display/Alert/own-ground';
 
 import type { PromiseToastOptions, ToastItem } from './Toast.base';
 import { TOAST_MAX, toastLifetime, toastSeverity, toToastItem, trackPromiseWithToasts } from './Toast.core';
-import { TOAST, TOAST_GLASS } from './Toast.metrics';
+import { TOAST, TOAST_ALERT, TOAST_GLASS } from './Toast.metrics';
 import type { ToastContainerProps, ToastContextType, ToastProps } from './Toast.types';
 import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 
@@ -98,7 +101,9 @@ const renderVariantIcon = (theme: Theme, variant: ToastProps['variant']) => {
   }
 };
 
-const buildToastStyles = (theme: Theme, glass: boolean) => {
+const glassFill = (theme: Theme): string => alpha(theme.palette.background.paper, TOAST_GLASS.paperAlpha);
+
+const buildToastStyles = (theme: Theme, variant: NonNullable<ToastProps['variant']>, glass: boolean) => {
   const baseStyles = {
     borderRadius: theme.spacing(TOAST.radiusUnits),
     transition: theme.transitions.create(['background-color', 'backdrop-filter'], {
@@ -109,7 +114,9 @@ const buildToastStyles = (theme: Theme, glass: boolean) => {
   if (glass) {
     return {
       ...baseStyles,
-      backgroundColor: alpha(theme.palette.background.paper, TOAST_GLASS.paperAlpha),
+      backgroundColor: glassFill(theme),
+      // MUI mixes its words for the opaque tint; the glass shows what is behind it.
+      color: wordsOnWash(theme, tintStep(theme.palette[toastSeverity(variant)], 'light'), TOAST_ALERT.inkShift),
       backdropFilter: `blur(${rem(theme, TOAST_GLASS.blur)})`,
       border: `1px solid ${alpha(theme.palette.primary.main, TOAST_GLASS.borderAlpha)}`,
     };
@@ -118,7 +125,10 @@ const buildToastStyles = (theme: Theme, glass: boolean) => {
   return baseStyles;
 };
 
-export const Toast: React.FC<ToastProps> = ({
+/** MUI's `Paper` puts what it holds on the page again; the glass keeps the theme around it. */
+const SEE_THROUGH = { component: 'div' } as const;
+
+const ToastOnGround: React.FC<ToastProps> = ({
   id = '',
   message,
   variant = 'default',
@@ -139,6 +149,7 @@ export const Toast: React.FC<ToastProps> = ({
 
   return (
     <Alert
+      {...(glass ? SEE_THROUGH : {})}
       data-testid={dataTestId}
       icon={renderVariantIcon(theme, variant)}
       severity={toastSeverity(variant)}
@@ -168,10 +179,20 @@ export const Toast: React.FC<ToastProps> = ({
           )}
         </Box>
       }
-      sx={buildToastStyles(theme, glass)}
+      sx={buildToastStyles(theme, variant, glass)}
     >
       <Typography data-testid={`${dataTestId}-message`} variant="body2">{message}</Typography>
     </Alert>
+  );
+};
+
+/** The toast paints a ground of its own: an opaque tint, or the see-through glass. What it holds is drawn on that. */
+export const Toast: React.FC<ToastProps> = (props) => {
+  const theme = useTheme();
+  return (
+    <OnPageTheme paper={!props.glass} fill={props.glass ? glassFill(theme) : null}>
+      <ToastOnGround {...props} />
+    </OnPageTheme>
   );
 };
 

@@ -13,6 +13,7 @@ import { pointerInkStyles } from './Alert.ink';
 import { resolveAlertProps, resolveAnnouncement, testIdFor } from './Alert.helpers';
 import { placeIcon } from './Alert.icon';
 import { resolveIconPlacement } from './Alert.placement';
+import { alertGround } from './own-ground';
 import type { AlertPalette } from './Alert.metrics';
 import {
   ACTIVE,
@@ -39,6 +40,7 @@ import {
 import type { AlertColor } from '@mui/material/Alert/index.js';
 import type { AlertProps } from './Alert.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem, rems } from '../../../tokens/relative';
 
 const transition = `all ${seconds(ALERT_TRANSITION_MS)} ${ALERT_EASING}`;
@@ -97,14 +99,16 @@ function lookOverLayout(theme: Theme, variant: string | undefined, palette: Aler
 
 const StyledAlert = styled(MuiAlert, {
   shouldForwardProp: (prop) =>
-    !['customVariant', 'customColor', 'glow', 'pulse', 'animate'].includes(prop as string),
+    !['customVariant', 'customColor', 'ringColor', 'glow', 'pulse', 'animate'].includes(prop as string),
 })<{
   customVariant?: string;
   customColor?: string;
+  /** The focus ring lies outside the alert, so its colour is the one of what is around it. */
+  ringColor?: string;
   glow?: boolean;
   pulse?: boolean;
   animate?: boolean;
-}>(({ theme, customVariant, customColor, glow, pulse, animate }) => {
+}>(({ theme, customVariant, customColor, ringColor, glow, pulse, animate }) => {
   const colorPalette = getColorFromTheme(theme, customColor || customVariant || 'info');
 
   const withTint = pointerShadow(theme, colorPalette, Boolean(glow), customVariant);
@@ -176,7 +180,7 @@ const StyledAlert = styled(MuiAlert, {
     // every keyboard focus, and it would also outrank the root's opacity
     // transition the way the hover block did.
     '&:focus-visible': {
-      outline: `${rem(theme, FOCUS.ringWidth)} solid ${alpha(colorPalette.main, FOCUS.ringAlpha)}`,
+      outline: `${rem(theme, FOCUS.ringWidth)} solid ${alpha(ringColor ?? colorPalette.main, FOCUS.ringAlpha)}`,
       outlineOffset: rem(theme, FOCUS.offset),
     },
 
@@ -270,7 +274,10 @@ function dismissButton(
   return <AlertCloseButton dataTestId={dataTestId} label={props.closeLabel} onClose={onClose} />;
 }
 
-export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, ref) => {
+/** MUI's `Paper` puts what it holds on the page again; what lets the ground through keeps the theme around it. */
+const SEE_THROUGH = { component: 'div' } as const;
+
+const AlertOnPaper = React.forwardRef<HTMLDivElement, AlertProps & { ringColor: string }>(({ ringColor, ...alertProps }, ref) => {
   const {
     variant,
     color,
@@ -327,9 +334,11 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
       <StyledAlert
         ref={ref}
         data-testid={dataTestId}
+        {...(variant === 'glass' ? SEE_THROUGH : {})}
         severity={severity}
         customVariant={variant}
         customColor={color}
+        ringColor={ringColor}
         glow={glow}
         pulse={pulse}
         animate={animate}
@@ -346,6 +355,19 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
         </AlertContent>
       </StyledAlert>
     </Collapse>
+  );
+});
+
+AlertOnPaper.displayName = 'AlertOnPaper';
+
+/** The alert paints a ground of its own ({@link alertGround}), and what it holds is drawn on that. */
+export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((props, ref) => {
+  const theme = useTheme();
+  const { variant, color } = resolveAlertProps(props);
+  return (
+    <OnPageTheme {...alertGround(theme, variant)}>
+      <AlertOnPaper ref={ref} {...props} ringColor={getColorFromTheme(theme, color || variant).main} />
+    </OnPageTheme>
   );
 });
 

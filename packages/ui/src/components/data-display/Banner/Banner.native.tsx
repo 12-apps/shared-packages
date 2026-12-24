@@ -21,12 +21,14 @@ import {
   bannerTestId,
 } from './Banner.metrics';
 import { SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
+import { wordsOnWash } from '../Alert/own-ground';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/paths.generated';
 import { webAria } from '../../../platform/aria';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha, darken, lighten } from '../../../tokens/color';
+import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
@@ -47,7 +49,7 @@ export function bannerHue(theme: UiTheme, variant: BannerVariant): UiPaletteColo
 
 /** The words' ink: the hue pulled toward the mode's absolute, the web's `bannerInk`. */
 export function bannerInk(theme: UiTheme, main: string): string {
-  return theme.palette.mode === 'dark' ? lighten(main, SEMANTIC_SURFACE.ink) : darken(main, SEMANTIC_SURFACE.ink);
+  return wordsOnWash(theme, main, SEMANTIC_SURFACE.ink);
 }
 
 /** The surface: the hue's 10% wash in a 20% hairline, on the web's padding and radius. Below 600px it stacks. */
@@ -169,12 +171,7 @@ function BannerTrailing({ actions, dismissible, dismissLabel, onDismiss, variant
   );
 }
 
-/**
- * The native `Banner`: the web's message strip on `View`s. At 600px and up it
- * is one row — icon, sentence, actions, X; below, the icon and the sentence
- * stay one row and the actions follow with the X at the row's end (FUT-6973).
- */
-export function Banner({
+function BannerOnWash({
   variant = 'info',
   title,
   description,
@@ -196,7 +193,7 @@ export function Banner({
   const stacked = width < BANNER_STACK_BELOW;
   const testId = resolveTestId(ids) ?? 'banner';
   const hue = bannerHue(theme, variant);
-  const ink = bannerInk(theme, hue.main);
+  const ink = bannerInk(theme, tintOf(hue));
   const { role, live } = bannerAnnouncement(variant);
   const dismiss = () => {
     setVisible(false);
@@ -235,6 +232,21 @@ export function Banner({
         />
       ) : null}
     </View>
+  );
+}
+
+/**
+ * The native `Banner`: the web's message strip on `View`s. At 600px and up it
+ * is one row — icon, sentence, actions, X; below, the icon and the sentence
+ * stay one row and the actions follow with the X at the row's end (FUT-6973).
+ */
+export function Banner(props: BannerProps): React.JSX.Element {
+  const theme = useUiTheme();
+  // The wash lets through what is behind it, and what the banner holds is drawn on the two together.
+  return (
+    <OnPageTheme paper={false} fill={alpha(tintOf(bannerHue(theme, props.variant ?? 'info')), BANNER_WASH_ALPHA)}>
+      <BannerOnWash {...props} />
+    </OnPageTheme>
   );
 }
 

@@ -25,6 +25,7 @@ import {
 } from './Alert.look.native';
 import { CLOSE_BUTTON, CLOSE_DELAY_MS, COLLAPSE_MS, FADE_IN, ICON_SLOT, ICON_SPIN, PULSE } from './Alert.metrics';
 import type { AlertProps, AlertVariant } from './Alert.types.native';
+import { alertGround } from './own-ground';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -160,13 +161,15 @@ interface ContentProps {
   description?: string;
   children?: React.ReactNode;
   ink: string;
+  /** The pane lets through what is behind it, so its content stays on the theme around it. */
+  seeThrough: boolean;
   testId: string;
 }
 
-function AlertContent({ title, description, children, ink, testId }: ContentProps): React.JSX.Element {
+function AlertContent({ title, description, children, ink, seeThrough, testId }: ContentProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <OnPageTheme>
+    <OnPageTheme paper={!seeThrough}>
       <View style={messageSlotStyle(theme)}>
         {title ? (
           <RNText testID={testIdFor(testId, 'title')} style={titleStyle(theme, ink, Boolean(description))}>
@@ -200,7 +203,7 @@ function useDismiss(onClose: (() => void) | undefined): { open: boolean; gone: b
   return { open: !closing, gone, close, onCollapsed };
 }
 
-export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
+const AlertOnPaper = React.forwardRef<View, AlertProps>((alertProps, ref) => {
   const {
     variant, color, glow, pulse, icon, showIcon, onClose, title, description, children, animate,
     // `role`, `announce` and `aria-live` all leave here and are resolved
@@ -231,7 +234,7 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
       >
         {pulse ? <Pulse color={look.palette.main} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
         {showIcon ? <IconSlot variant={variant} icon={icon} color={look.iconColor} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
-        <AlertContent title={title} description={description} ink={look.ink} testId={testId}>
+        <AlertContent title={title} description={description} ink={look.ink} seeThrough={variant === 'glass'} testId={testId}>
           {children}
         </AlertContent>
         {closable ? (
@@ -241,6 +244,18 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
         ) : null}
       </Animated.View>
     </Collapse>
+  );
+});
+
+AlertOnPaper.displayName = 'AlertOnPaper';
+
+/** The alert paints a ground of its own ({@link alertGround}), and what it holds is drawn on that. */
+export const Alert = React.forwardRef<View, AlertProps>((props, ref) => {
+  const theme = useUiTheme();
+  return (
+    <OnPageTheme {...alertGround(theme, resolveAlertProps(props).variant)}>
+      <AlertOnPaper ref={ref} {...props} />
+    </OnPageTheme>
   );
 });
 

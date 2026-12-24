@@ -4,7 +4,7 @@ import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.
 import type { BannerVariant } from './Banner.types';
 import { pointerInkStyles } from '../Alert/Alert.ink';
 import { ACTIVE, HOVER, SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
-import { darken, lighten } from '../../../tokens/color';
+import { wordsOnWash } from '../Alert/own-ground';
 import { tintOf } from '../../../tokens/declared-role';
 import { modeInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -51,8 +51,11 @@ export const getVariantColor = (theme: Theme, variant: BannerVariant) => {
  * the mode's absolute by the same amount the Alert's semantic ink is. The hue
  * itself is the ICON's colour; as text it was 2.5:1 to 3.8:1 on its own wash.
  */
-export const bannerInk = (theme: Theme, main: string): string =>
-  theme.palette.mode === 'dark' ? lighten(main, SEMANTIC_SURFACE.ink) : darken(main, SEMANTIC_SURFACE.ink);
+export const bannerInk = (theme: Theme, main: string): string => wordsOnWash(theme, main, SEMANTIC_SURFACE.ink);
+
+/** What the banner paints under its words: the hue's wash, or the paper's in the `banner-glass` class. */
+export const bannerWash = (theme: Theme, variant: BannerVariant, className?: string): string =>
+  className?.split(/\s+/).includes('banner-glass') ? alpha(theme.palette.background.paper, 0.1) : alpha(tintOf(getVariantColor(theme, variant)), 0.1);
 
 /** The class `Banner` wraps its `children` in, at `display: contents`, so they can step with the words. */
 export const BANNER_CHILDREN_CLASS = 'banner-children';
