@@ -84,11 +84,11 @@ describe('native gradient Card (FUT-8028)', () => {
     const page = createUiTheme(options);
     const theme = themesInside(page).gradient;
     const inside = theme?.palette as unknown as Record<string, { main?: string; light?: string; hover?: string } | undefined>;
-    for (const [key, value] of Object.entries(page.palette)) {
-      const declared = (value as { declared?: object }).declared;
-      const typed = declared ? { ...value, ...declared } : value;
+    for (const [key, value] of Object.entries(page.palette).filter(([, entry]) => typeof entry === 'object')) {
+      const { hover: _hover, declared, ...rest } = value as { hover?: string; declared?: { to?: object } };
+      const { to: _to, ...typed } = { ...rest, ...declared };
       const moved = (['main', 'light'] as const).filter((shade) => inside[key]?.[shade] !== (typed as { main?: string; light?: string })[shade]);
-      if (moved.length === 0 && key !== 'grey') expect(inside[key], key).toEqual(inside[key]?.hover ? { ...typed, hover: inside[key]?.hover } : typed);
+      if (moved.length === 0 && key !== 'grey') expect(inside[key], key).toMatchObject(typed);
       // `hover` is found again under the ink as typed, `light` is a paper as well and is held away from the page's text only, the middle grey as a mark: `surface-theme.native.test.ts` measures it.
       if (moved.includes('main')) for (const ground of theme?.grounds ?? []) expect(exactSeen(inside[key]?.main ?? '', ground), `${key}.main`).toBeGreaterThanOrEqual(page.contrast.text - near);
     }

@@ -37,7 +37,7 @@ describe('Blockquote (native)', () => {
   it('maps the colour as the web does, with neutral on the controls grey', () => {
     const ui = createUiTheme();
     expect(blockquoteHue(ui, 'primary')).toEqual({ main: ui.palette.primary.main, light: ui.palette.primary.light, declared: ui.palette.primary.declared });
-    expect(blockquoteHue(ui, 'danger')).toEqual({ main: ui.palette.danger.main, light: ui.palette.danger.light });
+    expect(blockquoteHue(ui, 'danger')).toEqual({ main: ui.palette.danger.main, light: ui.palette.danger.light, declared: ui.palette.danger.declared });
     expect(blockquoteHue(ui, 'neutral')).toEqual({ main: neutralStep(ui, 700), light: neutralStep(ui, 500) });
   });
 

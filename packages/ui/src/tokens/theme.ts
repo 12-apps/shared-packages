@@ -21,6 +21,8 @@ import { resolveFieldHeight } from './field-height.core';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
 
+import type { DeclaredRole } from './declared-role';
+import type { SurfaceKeys } from './page-around';
 import type { SizeValue } from './vocabulary';
 
 // Re-exported so a caller of `@12-apps/ui/tokens` (or `./theme` directly) gets
@@ -70,8 +72,8 @@ export interface UiPaletteColor {
    * which computes it for a role stated without one.
    */
   hover?: string;
-  /** The pair before `contrast.text` moved it; left out where nothing moved. */
-  declared?: { main: string; contrastText: string };
+  /** The colours as the host typed them; read them with `tintOf`, `tintStep` or `declaredPair`, never by hand. */
+  declared?: DeclaredRole;
 }
 
 export type UiGreyStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
@@ -159,6 +161,8 @@ export interface UiTheme {
   typedOn?: readonly string[];
   /** The `grounds` this theme's palette is calculated on (`./palette-role`'s `onGrounds`). */
   heldOn?: readonly string[];
+  /** What any other part paints under its content (a filled Box): `./surface-theme` hands the palette down for it. */
+  paintedOn?: SurfaceKeys['paintedOn'];
   /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
   pageTheme?: UiTheme;
   /** Inside a filled Button, Chip or Badge on native, the ink held on its fill: what `Text`'s `onFill` writes in there. */

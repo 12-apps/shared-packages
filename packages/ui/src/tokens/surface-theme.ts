@@ -1,13 +1,13 @@
 import { resolveContrast } from './contrast.core';
-import { declaredPair } from './declared-role';
-import { absoluteAway, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, worstRatio } from './hold-contrast';
+import { calculatedRole, declaredPair, hoverOf } from './declared-role';
+import { absoluteAway, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
-import { handedDown } from './page-around';
+import { handedDown, pageAround, surfaceAround, type SurfaceKeys } from './page-around';
 import { hoverUnder, isRole, type SolidShades, type SolidTheme, themeEnds } from './palette-role';
 
 /**
- * WHAT A FILLED SURFACE (a gradient Card) HANDS DOWN (FUT-8028).
+ * WHAT A PART THAT PAINTS ITS OWN GROUND (a gradient Card, a filled Box) HANDS DOWN (FUT-8028).
  *
  * Its palette gives each brand role as the host typed it. The page's roles are calculated for the
  * page and its paper: on the brand's own stops the calculated shade only comes nearer to what is
@@ -19,7 +19,7 @@ import { hoverUnder, isRole, type SolidShades, type SolidTheme, themeEnds } from
 type Page = SolidTheme & {
   heldOn?: readonly string[];
   palette: SolidTheme['palette'] & {
-    text?: { primary: string };
+    text?: { primary: string; secondary: string };
     action?: { hover: string; selected: string; focus: string };
     grey?: object;
   };
@@ -51,7 +51,7 @@ const handedHover = ({ hover, dark, main }: SolidShades, ink: string, shown: (sh
 const handedRole = (page: Page, role: SolidShades, handing: Handing): SolidShades => {
   const { stops, seen, text, ends } = handing;
   const declared = declaredPair(role);
-  const typed = { ...role, ...(role.declared ? declared : {}) };
+  const typed = { ...role, ...declared, hover: hoverOf(role) };
   const shown = (shade: string): string => inkOn(shade, page.palette.background.paper);
   // `light` is a paper as well (`bgcolor: 'info.light'` under the page's text), so it only ever moves away from that text,
   // and stops at white or black where a stop moved nearer to those than the shade once read.
@@ -59,13 +59,13 @@ const handedRole = (page: Page, role: SolidShades, handing: Handing): SolidShade
   const light = role.light !== undefined && losesOn(role.light, seen, text) ? { light: keptOn(shown(role.light), away, seen, text) } : {};
   // `main` and `dark` are one solid and its hover, under one ink: they move together.
   const was = [typed.main, role.dark ?? typed.main];
-  if (!was.some((shade) => losesOn(shade, seen, text))) return { ...typed, ...light, ...handedHover({ ...typed, hover: role.hover }, typed.contrastText, shown, handing) };
+  if (!was.some((shade) => losesOn(shade, seen, text))) return calculatedRole(role, { ...declared, ...light, ...handedHover(typed, declared.contrastText, shown, handing) });
   const from = shown(typed.main);
   const held = holdContrast(from, stops.grounds, text, ends);
   // The bare stops come first; a shade that also loses nothing on their washes is taken where there is one.
   const main = [held, holdContrast(from, seen.grounds, text, ends), keptOn(from, ends.black, seen, text), keptOn(from, ends.white, seen, text), ends.black, ends.white]
     .find((shade) => keepsAll(was, shade, seen, text)) ?? held;
-  return { ...typed, main, dark: main, hover: main, ...light, contrastText: inkOver([main], declared.contrastText, text), declared };
+  return calculatedRole(role, { main, dark: main, hover: main, ...light, contrastText: inkOver([main], declared.contrastText, text) });
 };
 
 /** The grey ramp with its middle step, the one drawn as a mark (a neutral dot, bar or part), kept on the stops. */
@@ -76,31 +76,60 @@ const handedGrey = (grey: Record<string, string>, { seen, stops, text, ends }: H
   return { ...grey, 500: keptOn(middle, against, seen, text) };
 };
 
-const paletteOn = (page: Page, stops: MovedGrounds): object => {
+/** The page's own two inks, for a part that draws them on a ground that moved from the one typed. */
+const handedInks = (inks: { primary: string; secondary: string }, { seen, text, ends }: Handing): object => {
+  const kept = (ink: string): string => (losesOn(ink, seen, text) ? keptOn(ink, absoluteAway(seen.grounds[0] ?? ink, ends), seen, text) : ink);
+  return { text: { ...inks, primary: kept(inks.primary), secondary: kept(inks.secondary) } };
+};
+
+const paletteOn = (page: Page, stops: MovedGrounds, calculates: boolean): object => {
   const { text } = resolveContrast(page.contrast);
   const handing: Handing = { stops, seen: withWashes(page, stops), text, ends: { ...ABSOLUTE_INK, ...themeEnds(page) } };
   const roles = Object.entries(page.palette).map(([name, value]) => [name, isRole(value) ? handedRole(page, value, handing) : value]);
-  const { grey } = page.palette;
-  return { ...Object.fromEntries(roles), ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}) };
+  const { grey, text: inks } = page.palette;
+  return { ...Object.fromEntries(roles), ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}), ...(inks && !calculates ? handedInks(inks, handing) : {}) };
 };
 
 const known = new WeakMap<object, Map<string, object>>();
 
 /** The palette of `page` as the surface hands it down; one object for each palette and stops. */
-const handedPalette = <T extends Page>(page: T, stops: MovedGrounds): T['palette'] => {
+const handedPalette = <T extends Page>(page: T, stops: MovedGrounds, calculates: boolean): T['palette'] => {
   const kept = known.get(page.palette) ?? new Map<string, object>();
   known.set(page.palette, kept);
-  const key = JSON.stringify([stops, page.contrast]);
-  const handed = (kept.get(key) ?? handedDown(paletteOn(page, stops), page.palette)) as T['palette'];
+  const key = JSON.stringify([stops, page.contrast, calculates]);
+  const handed = (kept.get(key) ?? handedDown(paletteOn(page, stops, calculates), page.palette)) as T['palette'];
   kept.set(key, handed);
   return handed;
 };
 
-/** `page` with `grounds` behind what is drawn, as data: only `./palette-role`'s `onGrounds` calculates on them. Any other part reads the palette handed down. */
-export const surfaceTheme = <T extends Page>(page: T, grounds: readonly string[], typedOn: readonly string[] = grounds) => ({
+/**
+ * `page` with `grounds` behind what is drawn, as data. With `calculates` (a gradient Card) `./palette-role`'s
+ * `onGrounds` calculates on them; any other part, and every part without it, reads the palette handed down.
+ */
+export const surfaceTheme = <T extends Page>(page: T, grounds: readonly string[], typedOn: readonly string[] = grounds, calculates = true) => ({
   ...page,
-  palette: handedPalette(page, { grounds, typedOn }),
-  grounds,
-  typedOn,
+  palette: handedPalette(page, { grounds, typedOn }, calculates),
+  grounds: calculates ? grounds : undefined,
+  typedOn: calculates ? typedOn : undefined,
+  paintedOn: calculates ? undefined : { grounds, typedOn },
   pageTheme: page,
 });
+
+/** The colours a part paints under what it holds, and the same ones as the host typed them, one for one. */
+export interface Ground {
+  fills: readonly string[];
+  typed?: readonly string[];
+}
+
+/**
+ * The theme inside a part that paints `ground` itself: each fill laid over what is behind the part, so a
+ * see-through one is read as it shows. What is behind is the surface around it, else the page.
+ */
+export const groundTheme = <T extends Page & SurfaceKeys & { pageTheme?: T }>(theme: T, { fills, typed = fills }: Ground) => {
+  const page = pageAround(theme);
+  const own = pageGrounds(theme);
+  const behind = surfaceAround(theme) ?? { grounds: own, typedOn: own };
+  const laid = behind.grounds.flatMap((ground, g) => fills.map((fill, f) => [inkOn(fill, ground), inkOn(typed[f] ?? fill, behind.typedOn[g] ?? ground)] as const));
+  const pairs = [...new Map(laid.map((pair) => [pair.join(), pair])).values()];
+  return surfaceTheme(page ?? theme, pairs.map(([painted]) => painted), pairs.map(([, was]) => was), !!page && !!theme.grounds);
+};

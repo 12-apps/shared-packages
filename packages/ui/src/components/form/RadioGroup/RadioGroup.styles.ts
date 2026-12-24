@@ -7,7 +7,7 @@ import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
-import { tintOf } from '../../../tokens/declared-role';
+import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem, remPx, rems } from '../../../tokens/relative';
@@ -24,7 +24,7 @@ interface ColorPalette {
   light?: string;
   contrastText?: string;
   hover?: string;
-  declared?: { main: string; contrastText: string };
+  declared?: DeclaredRole;
 }
 
 /** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */

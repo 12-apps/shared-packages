@@ -9,6 +9,7 @@ import { buttonVariantStyles, getColorFromTheme } from '../../components/form/Bu
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { getContrastRatio } from '../color';
 import { resolveContrast, themeContrast } from '../contrast';
+import { declaredPair } from '../declared-role';
 import { augmentColor, createUiTheme, DEFAULT_BRAND, paletteRole, type UiThemeMode } from '../theme';
 import { shades } from './measure';
 
@@ -100,7 +101,7 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
   it('paints a stock semantic role as declared at 3, and its fill at the default numbers too', () => {
     const at = (text: number) => createUiTheme({ mode, contrast: { text } }).palette;
     for (const key of ['success', 'warning', 'info', 'danger'] as const) {
-      expect(at(3)[key].declared).toBeUndefined();
+      expect(declaredPair(at(3)[key]), key).toEqual({ main: at(3)[key].main, contrastText: at(3)[key].contrastText });
       expect(at(4.5)[key].main).toBe(at(3)[key].main);
     }
   });

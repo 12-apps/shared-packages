@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { roleOnGrounds } from './palette-role';
+import type { DeclaredRole } from './declared-role';
 import type { ColorValue, MuiColor } from './vocabulary';
 
 /**
@@ -86,7 +87,7 @@ export interface Accent {
   /** The fill of a hovered solid; read it with `themeHoverFill`. */
   hover?: string;
   /** The pair as the host typed it; read it with `tintOf`. */
-  declared?: { main: string; contrastText: string };
+  declared?: DeclaredRole;
 }
 
 export function accentFor(theme: Theme, color: ColorValue): Accent {

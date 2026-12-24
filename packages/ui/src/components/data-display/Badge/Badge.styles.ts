@@ -28,6 +28,7 @@ import type { BadgeSizeMetrics } from './Badge.metrics';
 import { badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
 import { themeContrast } from '../../../tokens/contrast';
+import type { DeclaredRole } from '../../../tokens/declared-role';
 import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
 import { absoluteInk, sheen } from '../../../tokens/ink';
 import { solidRole } from '../../../tokens/palette-role';
@@ -40,7 +41,7 @@ export type BadgePalette = {
   dark?: string;
   contrastText?: string;
   hover?: string;
-  declared?: { main: string; contrastText: string };
+  declared?: DeclaredRole;
 };
 export type BadgeSizeStyles = ReturnType<typeof getSizeStyles>;
 

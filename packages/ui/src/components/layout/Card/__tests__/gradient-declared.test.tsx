@@ -167,12 +167,12 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       return [style.color, style.backgroundColor] as const;
     });
     // What the ticket does not convert reads each role as the host typed it unless a stop moved nearer to it, and the rest as the page has it.
-    for (const [key, value] of Object.entries(page.palette)) {
-      const declared = (value as { declared?: object }).declared;
-      const typed = declared ? { ...value, ...declared } : value;
+    for (const [key, value] of Object.entries(page.palette).filter(([, entry]) => typeof entry === 'object')) {
+      const { hover: _hover, declared, ...rest } = value as { hover?: string; declared?: { to?: object } };
+      const { to: _to, ...typed } = { ...rest, ...declared };
       const inside = (seen.theme?.palette as unknown as Record<string, { main?: string; light?: string; hover?: string } | undefined>)[key];
       const moved = (['main', 'light'] as const).filter((shade) => inside?.[shade] !== (typed as { main?: string; light?: string })[shade]);
-      if (moved.length === 0 && key !== 'grey') expect(inside, key).toEqual(inside?.hover ? { ...typed, hover: inside.hover } : typed);
+      if (moved.length === 0 && key !== 'grey') expect(inside, key).toMatchObject(typed);
       // `hover` is found again under the ink as typed, `light` is a paper as well and is held away from the page's text only, the middle grey as a mark: `surface-theme.native.test.ts` measures it.
       if (moved.includes('main')) for (const ground of grounds) expect(exactSeen(inside?.main ?? '', ground), `${key}.main`).toBeGreaterThanOrEqual(ui.contrast.text - near);
     }

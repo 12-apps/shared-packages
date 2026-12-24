@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { blend } from '../color';
+import { declaredPair } from '../declared-role';
 import { pageGrounds, paintedOver } from '../hold-contrast';
 import { solidRole, themeHoverFill } from '../palette-role';
 import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
@@ -45,8 +46,7 @@ describe.each(MODES)('a seeded role on the %s page', (mode) => {
       for (const { seed, role } of seeded()) {
         const raw = augmentColor(seed);
         expect(role.dark).toBe(raw.dark);
-        const moved = role.main !== raw.main || role.contrastText !== raw.contrastText;
-        expect(role.declared).toEqual(moved ? expect.objectContaining({ main: raw.main, contrastText: raw.contrastText }) : undefined);
+        expect(declaredPair(role)).toEqual({ main: raw.main, contrastText: raw.contrastText });
       }
     });
   });

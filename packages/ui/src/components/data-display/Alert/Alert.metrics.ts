@@ -1,6 +1,6 @@
 import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/declared-role';
+import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import { onGrounds } from '../../../tokens/palette-role';
 import { type UiGreyStep, type UiTheme } from '../../../tokens/theme';
@@ -216,7 +216,7 @@ export interface AlertPalette {
   light?: string;
   dark?: string;
   /** The pair as typed, where the theme moved `main` to hold its contrast: the tint is laid from it. */
-  declared?: { main: string };
+  declared?: DeclaredRole;
 }
 
 /**

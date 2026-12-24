@@ -1,12 +1,12 @@
 import { alpha, blend, darken, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
-import { declaredPair, tintOf } from './declared-role';
+import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, tintOf, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
-import { pageAround } from './page-around';
+import { pageAround, surfaceAround } from './page-around';
 import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops } from './pair';
-import type { UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
+import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
 /**
  * ONE PALETTE ROLE FROM ITS SEED. Split out of `theme.ts` at its 400-line cap
@@ -53,7 +53,7 @@ export interface SolidShades {
   dark?: string;
   light?: string;
   hover?: string;
-  declared?: { main: string; contrastText: string };
+  declared?: DeclaredRole;
 }
 
 /** The two ends of the scale as this theme re-tints them, where it does. */
@@ -73,13 +73,18 @@ export const themeEnds = (theme: SolidTheme): Ends | undefined => theme.palette.
 export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
   const { text, nonText } = resolveContrast(theme.contrast);
   const grounds = pageGrounds(theme);
-  const { main, contrastText: ink, hover } = role;
+  const { main, contrastText: ink, light, dark } = role;
+  const hover = hoverOf(role);
   const holds = (fill: string): boolean => !isTranslucent(fill) && holdsAt(fill, ink, text) && worstRatio(fill, grounds, nonText) >= nonText;
   if (hover && holds(main) && holds(hover)) return role as T & HeldSolid;
   const shown = <S extends string | undefined>(shade: S): S => (shade && inkOn(shade, theme.palette.background.paper)) as S;
   const typed = declaredPair(role);
-  const shades = { main: shown(typed.main), dark: shown(role.dark ?? typed.main), contrastText: typed.contrastText, hover: shown(hover) };
-  return { ...role, dark: shades.dark, light: shown(role.light), ...heldSolid(shades, grounds, { text, nonText }, themeEnds(theme)) };
+  const steps = {
+    dark: shown(dark === undefined ? typed.main : tintStep({ dark, declared: role.declared }, 'dark')),
+    light: light === undefined ? undefined : shown(tintStep({ light, declared: role.declared }, 'light')),
+  };
+  const held = heldSolid({ main: shown(typed.main), dark: steps.dark, contrastText: typed.contrastText, hover: shown(hover) }, grounds, { text, nonText }, themeEnds(theme));
+  return calculatedRole(role, { ...steps, ...held }) as T & HeldSolid;
 }
 
 /**
@@ -104,7 +109,7 @@ export const isRole = (value: unknown): value is SolidShades =>
 
 /** `role` for a theme that states `grounds`: what no palette key holds (the grey ramp's neutrals) is calculated like the roles are. */
 export const roleOnGrounds = <R extends SolidShades>(theme: SolidTheme, role: R): R =>
-  theme.heldOn ? { ...role, ...solidRole(theme, role) } : role;
+  theme.heldOn ? solidRole(theme, role) : role;
 
 type Inks = { primary: string; secondary: string } & Record<string, unknown>;
 
@@ -146,15 +151,9 @@ const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unk
 
 const hasInks = (palette: object): palette is { text: Inks; action: Record<string, unknown> } => 'text' in palette && 'action' in palette;
 
-/** A role on the grounds of `theme`, with the pair as typed kept where it moves: a tint is a wash of the typed colour. */
-const movedRole = <T extends SolidShades>(theme: SolidTheme, role: T): T => {
-  const held = solidRole(theme, role);
-  return held === role ? role : { ...held, declared: declaredPair(role) };
-};
-
 /** The palette of a theme calculated on grounds that are not its page: every role, a host's own included, and the text inks. */
 const rolesOnGrounds = <P extends SolidTheme['palette']>(theme: Omit<SolidTheme, 'palette'> & { palette: P }): P => ({
-  ...(Object.fromEntries(Object.entries(theme.palette).map(([key, value]) => [key, isRole(value) ? movedRole(theme, value) : value])) as P),
+  ...(Object.fromEntries(Object.entries(theme.palette).map(([key, value]) => [key, isRole(value) ? solidRole(theme, value) : value])) as P),
   ...(hasInks(theme.palette) ? inksOnGrounds(theme, theme.palette.text, theme.palette.action) : {}),
 });
 
@@ -192,7 +191,7 @@ function seeThroughInk(painted: readonly string[], incumbent: string, min: numbe
  * `hover` calculated from the theme's `contrast` on its `page` and `paper` ({@link solidRole}).
  *
  * One rule for every seed, the package's own and a host's: a pair that holds both numbers is
- * returned byte for byte, any other moves, with the typed one kept as `declared`. `light` and `dark`
+ * painted byte for byte, any other moves; `declared` keeps the typed one. `light` and `dark`
  * derive from the SEED, not from the fill that moved, so a text or a border built on them stays. A
  * see-through seed keeps its `main` as typed, for it is text, a border and a tint too; under an ink
  * it is painted by {@link solidRole}.
@@ -204,13 +203,33 @@ export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | u
   const held = solidRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
   if (isTranslucent(declared.main)) {
     const ink = seeThroughInk(paintedOver([declared.main], [page, paper]), declared.contrastText, resolved.text);
-    return { ...typed, main: declared.main, contrastText: ink, hover: hoverUnder(ink, [held.hover, inkOn(typed.dark, paper)], resolved.text, ABSOLUTE_INK), declared };
+    return calculatedRole(typed, { main: declared.main, contrastText: ink, hover: hoverUnder(ink, [held.hover, inkOn(typed.dark, paper)], resolved.text, ABSOLUTE_INK) });
   }
-  const moved = held.main !== declared.main || held.contrastText !== declared.contrastText;
-  return { ...typed, main: held.main, contrastText: held.contrastText, hover: held.hover, ...(moved ? { declared } : {}) };
+  return calculatedRole(typed, { main: held.main, contrastText: held.contrastText, hover: held.hover });
 }
 
-type TextTheme = GroundedTheme & { palette: Pick<UiTheme['palette'], 'background'> & { action: { hover: string } }; contrast?: UiContrastOptions };
+interface TextTheme extends SolidTheme {
+  palette: SolidTheme['palette'] & { action: { hover: string } };
+  grounds?: readonly string[];
+  pageTheme?: Pick<TextTheme, 'palette'>;
+}
+type TextRole = Omit<UiPaletteColor, 'hover'>;
+
+/** `theme` and `role` on the grounds the theme states, read here so that no caller can answer for the page instead. */
+const heldText = (theme: TextTheme, role: TextRole): [TextTheme, TextRole] => {
+  const held: TextTheme = onGrounds(theme);
+  if (held === theme) return [theme, role];
+  const own = Object.entries(theme.palette).find(([, value]) => value === role)?.[0];
+  return [held, own ? (held.palette as unknown as Record<string, TextRole>)[own] ?? role : roleOnGrounds(held, role)];
+};
+
+/** The role as text, on a theme {@link heldText} has read. */
+const textOf = (theme: TextTheme, role: TextRole): string => {
+  // On a painted ground that hands its palette down the role is drawn as handed: it was judged there.
+  if (!theme.heldOn && (surfaceAround(theme) || role.main === tintOf(role))) return role.main;
+  const grounds = pageGrounds(theme);
+  return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
+};
 
 /**
  * A role that moved, as text. It moved until its label read on it, which can leave it a hair
@@ -218,15 +237,16 @@ type TextTheme = GroundedTheme & { palette: Pick<UiTheme['palette'], 'background
  * the page under the hover wash as well, it clears both. A role that did not move is as typed,
  * but on `grounds` a theme states, where standing as a fill is not yet reading as text.
  */
-export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>): string => {
-  if (!theme.heldOn && role.main === tintOf(role)) return role.main;
-  const grounds = pageGrounds(theme);
-  return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
-};
+export const roleAsText = (theme: TextTheme, role: TextRole): string => textOf(...heldText(theme, role));
 
 /** The brand's own token where the page is the ground, and {@link roleAsText} on `grounds` a theme states. */
-export const roleInk = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>): string => (theme.heldOn ? roleAsText(theme, role) : role.main);
+export const roleInk = (theme: TextTheme, role: TextRole): string => {
+  const [held, own] = heldText(theme, role);
+  return held.heldOn ? textOf(held, own) : own.main;
+};
 
 /** A `Text`'s `light` or `dark` step as it is typed, and held at the text minimum on the `grounds` a theme states. */
-export const stepAsText = (theme: TextTheme, step: string): string =>
-  theme.heldOn ? holdContrast(step, theme.heldOn, resolveContrast(theme.contrast).text, ABSOLUTE_INK) : step;
+export const stepAsText = (theme: TextTheme, step: string): string => {
+  const { heldOn, contrast } = onGrounds(theme);
+  return heldOn ? holdContrast(step, heldOn, resolveContrast(contrast).text, ABSOLUTE_INK) : step;
+};

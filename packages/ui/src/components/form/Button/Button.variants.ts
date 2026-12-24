@@ -11,7 +11,7 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
 import { inkOn, pageGrounds, type Wash, washAway } from '../../../tokens/hold-contrast';
-import { declaredPair, tintOf } from '../../../tokens/declared-role';
+import { type DeclaredRole, declaredPair, tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
 import { pageAround } from '../../../tokens/page-around';
 import { heldStops, type HeldStops } from '../../../tokens/pair';
@@ -25,7 +25,7 @@ export interface ColorPalette {
   light: string;
   contrastText: string;
   hover?: string;
-  declared?: { main: string; contrastText: string };
+  declared?: DeclaredRole;
 }
 
 // Gradients run between two related hues; the named colours pick a specific pair,

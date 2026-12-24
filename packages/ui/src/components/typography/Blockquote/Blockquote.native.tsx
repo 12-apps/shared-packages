@@ -35,7 +35,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/declared-role';
+import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { neutralStep, neutralTones } from '../../../tokens/neutral-tones';
 import type { UiTheme } from '../../../tokens/theme';
@@ -46,7 +46,7 @@ export interface BlockquoteHue {
   main: string;
   light: string;
   /** The hue as typed, where the theme moved `main`: the wash is laid from it. */
-  declared?: { main: string };
+  declared?: DeclaredRole;
 }
 
 /** Same mapping as the web `getColorFromTheme`: `neutral` is the controls' grey 700 over 500. */

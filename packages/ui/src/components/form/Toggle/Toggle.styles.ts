@@ -12,7 +12,7 @@ import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { softOnGrounds, washAway } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/declared-role';
+import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { pageAround } from '../../../tokens/page-around';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { roleInk, solidRole, stopsOf } from '../../../tokens/palette-role';
@@ -35,7 +35,7 @@ interface TogglePalette {
   light: string;
   contrastText: string;
   hover?: string;
-  declared?: { main: string; contrastText: string };
+  declared?: DeclaredRole;
 }
 
 const neutralPalette = (theme: Theme): TogglePalette => controlNeutral(theme);

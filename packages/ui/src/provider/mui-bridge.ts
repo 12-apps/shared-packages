@@ -19,7 +19,7 @@ import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
 import { fieldRadius } from '../tokens/field-radius';
 import { hoverFillOverrides } from '../tokens/hover-overrides';
-import { pageAround } from '../tokens/page-around';
+import { pageAround, surfaceAround } from '../tokens/page-around';
 import { surfaceTheme } from '../tokens/surface-theme';
 import { accentFor } from '../tokens/scales';
 import {
@@ -105,7 +105,8 @@ function headingScaleFrom(steps: Record<HeadingLevel, UiHeadingStep>): HeadingSc
 /** The host's MUI theme in the shape the native renderer reads. */
 export function uiThemeFromMui(theme: Theme): UiTheme {
   const page = pageAround(theme);
-  if (page && theme.grounds && !theme.heldOn) return surfaceTheme(uiThemeFromMui(page), theme.grounds, theme.typedOn);
+  const around = surfaceAround(theme);
+  if (page && around && !theme.heldOn) return surfaceTheme(uiThemeFromMui(page), around.grounds, around.typedOn, !!theme.grounds);
   const { palette } = theme;
   const unit = cssLengthToPx(theme.spacing(1), 8);
   const md = cssLengthToPx(theme.shape.borderRadius, 4);

@@ -10,6 +10,12 @@ export const handedDown = <P extends object>(handed: P, page: object): P => {
   return handed;
 };
 
+/** Grounds a surface painted, and the same ones as typed, one for one. */
+interface PaintedGrounds {
+  grounds: readonly string[];
+  typedOn: readonly string[];
+}
+
 export interface Surfaced {
   palette: object;
   heldOn?: readonly string[];
@@ -22,3 +28,16 @@ export interface Surfaced {
  */
 export const pageAround = <P extends Surfaced>(theme: Surfaced & { pageTheme?: P }): P | undefined =>
   theme.pageTheme && (theme.heldOn || handedFor.get(theme.palette) === theme.pageTheme.palette) ? theme.pageTheme : undefined;
+
+/** The keys a filled surface writes: a gradient Card's own (`grounds`, which its parts calculate on), or any other painted ground's. */
+export interface SurfaceKeys {
+  grounds?: readonly string[];
+  typedOn?: readonly string[];
+  paintedOn?: PaintedGrounds;
+}
+
+/** What a surface around `theme` puts behind its content; nothing where the page is what lies there. */
+export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): PaintedGrounds | undefined => {
+  if (!pageAround(theme)) return undefined;
+  return theme.grounds ? { grounds: theme.grounds, typedOn: theme.typedOn ?? theme.grounds } : theme.paintedOn;
+};

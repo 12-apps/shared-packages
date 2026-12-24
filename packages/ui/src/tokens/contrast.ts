@@ -1,6 +1,8 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
+import type { DeclaredRole } from './declared-role';
+import type { SurfaceKeys } from './page-around';
 
 /**
  * CONTRAST ON THE WEB: the MUI theme channel and its reader. The option and
@@ -19,6 +21,8 @@ declare module '@mui/material/styles' {
     typedOn?: readonly string[];
     /** The `grounds` this theme's palette is calculated on (`./palette-role`'s `onGrounds`). */
     heldOn?: readonly string[];
+    /** What any other part paints under its content (a filled Box): `./surface-theme` hands the palette down for it. */
+    paintedOn?: SurfaceKeys['paintedOn'];
     /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
     pageTheme?: Theme;
   }
@@ -31,14 +35,14 @@ declare module '@mui/material/styles' {
   interface PaletteColor {
     /** The fill of a hovered solid under `contrastText`. Read it with `@12-apps/ui/tokens`' `solidRole`. */
     hover?: string;
-    /** The pair before the theme's contrast moved it; left out where nothing moved, kept for a see-through one. */
-    declared?: { main: string; contrastText: string };
+    /** The role as it was typed, before the theme's contrast moved it. Read it with `tintOf`. */
+    declared?: DeclaredRole;
   }
   interface SimplePaletteColorOptions {
     /** The fill of a hovered solid under `contrastText`; computed from the theme's contrast when left out. */
     hover?: string;
-    /** The pair before the theme's contrast moved it; left out where nothing moved, kept for a see-through one. */
-    declared?: { main: string; contrastText: string };
+    /** The role as it was typed, before the theme's contrast moved it. Read it with `tintOf`. */
+    declared?: DeclaredRole;
   }
 }
 
