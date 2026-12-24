@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type FocusEvent } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type FocusEvent } from 'react-native';
 
 import { contextMenuLook, contextMenuPaper, contextRowInk } from './ContextMenu.look.native';
 import { CONTEXT_MENU_MIN_WIDTH, POINT_OFFSET } from './ContextMenu.metrics';
-import { claimForMenu, ContextTrigger, useRest } from './ContextMenu.trigger.native';
+import { claimForMenu, ContextTrigger, NO_TAB_STOP, useRest } from './ContextMenu.trigger.native';
 import type { ContextMenuItem, ContextMenuOpenEvent, ContextMenuProps } from './ContextMenu.types.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
@@ -33,22 +33,6 @@ const pointAt = (at: ContextMenuOpenEvent | null) => ({
   measureInWindow: (done: (x: number, y: number, width: number, height: number) => void) =>
     done((at?.x ?? 0) + POINT_OFFSET.x, (at?.y ?? 0) + POINT_OFFSET.y, 0, 0),
 });
-
-/**
- * A press outside the menu. Not a `Pressable`'s: its `tabindex`, even at -1, is
- * where react-native-web's focus trap puts Tab. In a browser it is the click,
- * and not the platform's `Backdrop`: the responder that one waits for can still
- * be the finger that opened the menu, when its lift never came.
- */
-const pressOutside = (close: () => void): object =>
-  Platform.OS === 'web'
-    ? {
-        onClick: (event: { stopPropagation: () => void }) => {
-          event.stopPropagation();
-          close();
-        },
-      }
-    : { onStartShouldSetResponder: () => true, onResponderRelease: close };
 
 /**
  * Hands the focus back to what had it when the menu took it (a field inside the
@@ -208,11 +192,12 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
       </ContextTrigger>
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         <View style={StyleSheet.absoluteFill} onTouchStart={claimForMenu} {...{ onContextMenu: claimForMenu }}>
-          <View
+          <Pressable
             aria-hidden
+            {...NO_TAB_STOP}
             testID={`${testID}-backdrop`}
+            onPress={close}
             style={StyleSheet.absoluteFill}
-            {...pressOutside(close)}
             {...closeByRightClick}
           />
           <Paper ref={ref} items={items} variant={variant} size={size} panel={panel} testID={testID} onFocus={onFocus} onPick={pick} onClose={close} />
