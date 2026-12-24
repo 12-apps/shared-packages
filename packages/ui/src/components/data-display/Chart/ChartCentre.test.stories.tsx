@@ -49,7 +49,7 @@ const Donuts = ({ donuts }: { donuts: Step[][] }): React.ReactElement => (
 );
 
 const meta: Meta<typeof Donuts> = {
-  title: 'Charts/Chart/Tests/Donut centre',
+  title: 'Charts/Chart/Donut centre/Tests',
   component: Donuts,
   parameters: { layout: 'padded' },
   // Reads the web build's SVG. The native centre has its own cases in ChartRound.native.test.tsx.
