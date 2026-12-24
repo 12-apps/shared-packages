@@ -65,6 +65,9 @@ type LinkWhere = Parameters<RbacChainDb['membershipRole']['findMany']>[0]['where
 function renameRoles(state: FakeRbacState): NonNullable<RbacChainTx['renameRoles']> {
   return async (renames) => {
     const next = new Map(renames.map((r) => [r.id, r.name]));
+    // The host's locked-role trigger: a store's locked row is never renamed.
+    const locked = state.roles.find((role) => role.locked && role.clientId !== null && (next.get(role.id) ?? role.name) !== role.name);
+    if (locked) throw new Error(`role ${locked.id} is locked and cannot be changed`);
     const after = state.roles.map((role) => ({ clientId: role.clientId, name: next.get(role.id) ?? role.name }));
     const keys = after.map((role) => `${role.clientId}|${role.name}`);
     if (new Set(keys).size !== keys.length) throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });

@@ -200,6 +200,7 @@ reusable across repositories, exposing standardized surfaces. A host repo only
 | `roleGrantCheck` | no | every grant governance allows is written | your own condition on a grant, decided in its transaction (see rule 11) |
 | `invites` | no | — | the optional port (see rule 5) |
 | `scopeParent` / `warmScope` | no | flat scopes | `org:` chains (see rule 9) |
+| `scopeIsRoot` | with a `rootGrantOnly` permission and a `scopeParent` | only the global scope confers a root-only id | true only for a scope you KNOW has no parent (a fresh cache entry with no parent), never for an edge you have not read |
 | `ownership` | no | none | entity-gate owner map for INSTANCE permissions |
 | `expandAssignments` | no | identity | e.g. the origin host's sector → mesas expansion |
 | `grants` | no | every decision reads the database | a host-kept copy of each subject's grants; pass `createEffectiveGrantsStore(...)` — see "Effective grants" below |
@@ -468,9 +469,9 @@ seat or ownership.
 
 | function | what happens to the store's roles | statements |
 |---|---|---|
-| `rolesOnStoreJoin(db, { storeId, rootId, storeName, ownerRoles })` | become `one_store`; each CUSTOM one whose name a root `every_store` role uses (any case, changed or not) is renamed in place to `<role> (<storeName>)`, then `(<storeName> 2)`…, ids and links kept; SYSTEM, locked and owner roles keep their names | 3, or 4 with renames |
-| `rolesOnStoreLeave(db, { storeId, rootId, networkName, ownerRoles })` | the store gets its own copy of each live root `every_store` role as it is that day, CUSTOM and unlocked, and its links move to the copies (management roles stay behind); no store row ever stands for a network role and nothing at the store is renamed: a copy keeps the network role's name unless a store row (archived ones included) holds it or it is an owner role's, then it is `<role> (<networkName>)`, then `(<networkName> 2)`…; the store's own roles keep their rows and become `every_store` | at most 8 |
-| `rolesOnNetworkFromStore(db, { storeId, rootId })` | the store's CUSTOM, unlocked rows move to the new root whole, ids kept, as `every_store`; its SYSTEM and locked rows stay as `one_store`; refused (`NETWORK_HAS_ROLES`) when the root holds a role | 3 |
+| `rolesOnStoreJoin(db, { storeId, rootId, storeName, ownerRoles })` | the store's unlocked rows become `one_store` (a locked row, the owner role, is never written: the host's `roles_locked_guard` refuses any change to it, its level included); each CUSTOM one whose name a root `every_store` role uses (any case, changed or not) is renamed in place to `<role> (<storeName>)`, then `(<storeName> 2)`…, ids and links kept; SYSTEM, locked and owner roles keep their names | 3, or 4 with renames |
+| `rolesOnStoreLeave(db, { storeId, rootId, networkName, ownerRoles })` | the store gets its own copy of each live root `every_store` role as it is that day, CUSTOM and unlocked, and its links move to the copies (management roles stay behind); no store row ever stands for a network role and nothing at the store is renamed: a copy keeps the network role's name unless a store row (archived ones included) holds it or it is an owner role's, then it is `<role> (<networkName>)`, then `(<networkName> 2)`…; the store's own roles keep their rows and its unlocked ones become `every_store` (a locked row keeps its level) | at most 8 |
+| `rolesOnNetworkFromStore(db, { storeId, rootId })` | the store's CUSTOM, unlocked rows move to the new root whole, ids kept, as `every_store`; its SYSTEM and locked rows stay at the store, the unlocked ones as `one_store` (a locked row keeps its level); refused (`NETWORK_HAS_ROLES`) when the root holds a role | 3 |
 
 - **Bind `renameRoles` (only a join that renames needs it).** The chain
   tx's optional `renameRoles(renames)` is one set-based statement,
