@@ -31,6 +31,26 @@ function focusPanel(panel: View | null): void {
   if (box && !holdsFocus(box)) focusBox(box);
 }
 
+/** The row that was pressed, or the open section's own when the address opened it. */
+function focusRow(rows: Map<string, View>, ids: (string | undefined)[]): void {
+  const row = ids.find((id) => id !== undefined && rows.has(id));
+  if (row !== undefined) moveKeyboardFocus(rows.get(row));
+}
+
+/** What brings the navigation back, or the panel when nothing does. */
+function focusWayToNavigation({ toggle, back, panel }: SettingsFocusParts): void {
+  const control = toggle.current ?? back.current;
+  if (control) moveKeyboardFocus(control);
+  else focusPanel(panel.current);
+}
+
+/** Whether the search field was taken away with the focus in it, told once. */
+function searchWasTaken({ search, searching }: SettingsFocusParts): boolean {
+  if (!searching.current || search.current) return false;
+  searching.current = false;
+  return true;
+}
+
 /**
  * Focus, in a browser, when the part that has it goes away. Opening a section
  * of the `drilldown` takes it to the panel, and going back to the row that
@@ -57,19 +77,12 @@ export function useSettingsFocus(shape: SettingsShape, activeItemId?: string) {
     const before = previous.current;
     previous.current = { shape, activeItemId };
     if (Platform.OS !== 'web' || !before) return;
-    const { toggle, back, panel, rows, search, searching } = parts;
-    const taken = searching.current && !search.current;
-    if (taken) searching.current = false;
-    if (before.shape.list && shape.section) focusPanel(panel.current);
+    const taken = searchWasTaken(parts);
+    if (before.shape.list && shape.section) focusPanel(parts.panel.current);
     else if (before.shape.section && shape.list) {
-      const row = [pressed.current, before.activeItemId].find((id) => id !== undefined && rows.current.has(id));
+      focusRow(parts.rows.current, [pressed.current, before.activeItemId]);
       pressed.current = undefined;
-      if (row !== undefined) moveKeyboardFocus(rows.current.get(row));
-    } else if (taken && before.shape.wide && !shape.wide) {
-      const control = toggle.current ?? back.current;
-      if (control) moveKeyboardFocus(control);
-      else focusPanel(panel.current);
-    }
+    } else if (taken && before.shape.wide && !shape.wide) focusWayToNavigation(parts);
   });
 
   const rowPressed = (id: string): void => {
