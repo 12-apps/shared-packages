@@ -373,34 +373,49 @@ export const RadarValuesThinned: Story = {
 const WIDE_FONT =
   'AAEAAAAKAIAAAwAgT1MvMkT/RZ4AAAEoAAAAYGNtYXAAXwG+AAABkAAAAPJnbHlmsgqyCQAAAowAAAA0aGVhZDBE4Y4AAACsAAAANmhoZWEFrAJaAAAA5AAAACRobXR4Au4AMgAAAYgAAAAGbG9jYQAaAA0AAAKEAAAABm1heHAABAAGAAABCAAAACBuYW1lRz1wbgAAAsAAAABXcG9zdAADAAAAAAMYAAAAIAABAAAAAQAAtkv86F8PPPUAAwPoAAAAAOdSTysAAAAA51JPKwAyAAACWAJYAAAAAwACAAAAAAAAAAEAAAMg/zgAAAK8ADIAZAJYAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwK8AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAfgMgAAAAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAACvAAyADIAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQA3gAAAAQABAABAAAAfv//AAAAIP//AAAAAQAEAAAAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAANABoAAAABADIAAAJYAlgAAwAAMxEhETICJgJY/agAAAEAMgAAAlgCWAADAAAzESERMgImAlj9qAAAAAAEADYAAQAAAAAAAQAEAAAAAQAAAAAAAgAHAAQAAwABBAkAAQAIAAsAAwABBAkAAgAOABNXaWRlUmVndWxhcgBXAGkAZABlAFIAZQBnAHUAbABhAHIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
 
-/** A web font that arrives after the radar is drawn makes the names wider with no render: they are measured again. */
-export const RadarNamesInLateFont: Story = {
-  // The web's only: `document.fonts` tells that a font has arrived.
-  tags: ['native-skip'],
-  parameters: { layout: 'padded' },
-  args: RadarNamesInside.args,
-  play: async ({ canvasElement }) => {
-    const late = new FontFace('Late Wide', `url(data:font/ttf;base64,${WIDE_FONT})`);
+/** At 320 px, a web font that arrives after the radar is drawn makes its names wider with no render, and they are still whole and inside. */
+const namesInLateFont =
+  (names: string[], letters?: string): Story['play'] =>
+  async ({ canvasElement }) => {
+    const late = new FontFace('Late Wide', `url(data:font/ttf;base64,${WIDE_FONT})`, { unicodeRange: letters });
     const widest = () => Math.max(...[...canvasElement.querySelectorAll('.recharts-polar-angle-axis-tick-value')].map((name) => name.getBoundingClientRect().width));
     canvasElement.style.fontFamily = "'Late Wide', sans-serif";
     canvasElement.style.width = '320px';
     try {
       await waitFor(() => {
         expect(canvasElement.querySelector('svg.recharts-surface')!.getBoundingClientRect().width).toBeLessThan(320);
-        expect(radarNames(canvasElement)).toEqual(SKILLS);
+        expect(radarNames(canvasElement)).toEqual(names);
       });
       // First at rest: a render still to come from the new width would measure the names again by itself.
       await atRest(canvasElement);
       const before = widest();
       document.fonts.add(late);
       await waitFor(() => expect(widest()).toBeGreaterThan(before * 1.2));
-      await waitFor(() => expect(radarNames(canvasElement)).toEqual(SKILLS));
+      await waitFor(() => expect(radarNames(canvasElement)).toEqual(names));
     } finally {
       document.fonts.delete(late);
       canvasElement.style.fontFamily = '';
       canvasElement.style.width = '';
     }
-  },
+  };
+
+/** A web font that arrives after the radar is drawn makes the names wider with no render: they are measured again. */
+export const RadarNamesInLateFont: Story = {
+  // The web's only: `document.fonts` tells that a font has arrived.
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  args: RadarNamesInside.args,
+  play: namesInLateFont(SKILLS),
+};
+
+const RARE_LETTERS = ['Preço', 'jlljll', 'Kcd', 'llcjll'];
+
+/** The same with a font of only the letters that the watched words do not have: those keep their size, and only the font's arrival tells. */
+export const RadarNamesInLateFontOfFewLetters: Story = {
+  ...RadarNamesInLateFont,
+  tags: ['native-skip'],
+  args: { ...RadarRowWithNoName.args, data: topicRows(RARE_LETTERS) },
+  play: namesInLateFont(RARE_LETTERS, 'U+49-5A, U+63-64, U+6A-6C, U+70-71, U+77-7A'),
 };
 
 /** A name at the top or the bottom has the whole width of the drawing, and one longer than that ends in an ellipsis. */
@@ -543,7 +558,8 @@ export const RadarNamesInAnotherFont: Story = {
       await press('Hide');
       await press('Show');
       await atRest(canvasElement);
-      const at = observe.mock.calls.findIndex(([element]) => element instanceof SVGTextElement);
+      // The one on the page: the play may start before the first radar is watched, and that one has gone.
+      const at = observe.mock.calls.findIndex(([element]) => element instanceof SVGTextElement && canvasElement.contains(element));
       const sample = observe.mock.calls[at]![0];
       const observer = observe.mock.contexts[at]!;
       // Nobody reads the watched words: not on the screen, nor through it.
@@ -551,7 +567,9 @@ export const RadarNamesInAnotherFont: Story = {
       await expect(sample).toHaveAttribute('aria-hidden', 'true');
       await expect(getComputedStyle(sample).display).not.toBe('none');
 
-      const styleReads = () => reads.get(sample) ?? 0;
+      // Less those of every element on the page, which Storybook reads by itself now and then: the radar reads no other of its drawing.
+      const readsOf = (element: Element) => reads.get(element) ?? 0;
+      const styleReads = () => readsOf(sample) - readsOf(sample.parentElement!);
       const before = styleReads();
       around.style.fontFamily = "'Loaded Wide', sans-serif";
       await waitFor(() => expect(radarNames(canvasElement)).not.toEqual(first));
