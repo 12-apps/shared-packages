@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { statusWordStyle } from './SettingsLayout.look.native';
+import { Box } from '../Box/Box.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -52,6 +53,12 @@ describe.each(MODES)('SettingsStatusMarker (native, %s)', (mode) => {
     expect(lock).toHaveAttribute('width', '16');
     expect(lock).toHaveAttribute('fill', createUiTheme({ mode }).palette.text.disabled);
     expect(screen.getByTestId('m')).toHaveAttribute('data-status', 'locked');
+  });
+
+  it.each(['inverse', 'inverse-opaque'] as const)('takes a body ink that reads where no step of the warning does, on a Box in %s', (bg) => {
+    draw(<Box bg={bg} dataTestId="box"><SettingsStatusWord text="Pendente" testId="w" /></Box>, mode);
+    const { color } = getComputedStyle(screen.getByTestId('w'));
+    expect(getContrastRatio(color, getComputedStyle(screen.getByTestId('box')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('inks the word at 4.5:1 or better on the panel, the attention chip and the selected row', () => {

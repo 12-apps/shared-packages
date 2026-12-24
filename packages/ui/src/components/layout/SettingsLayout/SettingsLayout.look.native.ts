@@ -17,6 +17,7 @@ import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-con
 import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { surfaceAround } from '../../../tokens/page-around';
+import { wordInk } from '../../../tokens/palette-role';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { STATUS_MARK_SOFT_OPACITY } from '../../data-display/StatusMark/StatusMark.metrics';
@@ -77,6 +78,7 @@ export function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
 /**
  * The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. On a
  * painted surface the panel is that surface, and the attention chip is on the page's theme (`SettingsSectionChips`).
+ * Where no step of the warning reads there, the word takes the body ink as any other word on that surface does.
  */
 export function statusWordStyle(theme: UiTheme): TextStyle {
   const { palette } = theme;
@@ -87,7 +89,7 @@ export function statusWordStyle(theme: UiTheme): TextStyle {
     fontWeight: `${STATUS_WORD.weight}`,
     flexShrink: 0,
     color: readableStatusInk(
-      palette,
+      { ...palette, text: { ...palette.text, primary: wordInk(theme, palette.text.primary) } },
       () => [
         ...panels,
         ...(behind ? [] : [softWarning(theme)]),

@@ -47,6 +47,7 @@ import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import { pageAround } from '../../../tokens/page-around';
 import type { Ground } from '../../../tokens/surface-theme';
 import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
@@ -143,8 +144,15 @@ export function paintFor(
   }
 }
 
-/** The ground of the label and icon: a filled button's fill at rest; null for one that lets the page through or is grey, held or busy. */
+/** The grey a disabled button lays, over the surface around it; null on the page, where an icon keeps the ink it was given. */
+function greyGround(theme: UiTheme, variant: ButtonVariant): Ground | null {
+  const { backgroundColor } = disabledPaint(theme, variant).container as { backgroundColor: string };
+  return pageAround(theme) && backgroundColor !== 'transparent' ? { fills: [backgroundColor] } : null;
+}
+
+/** The ground of the label and icon: a filled button's fill at rest, or the grey of a disabled one; null for one that lets the page through, is held or busy. */
 function buttonGround(theme: UiTheme, { variant, color }: ResolvedProps, activity: ButtonActivity): Ground | null {
+  if (activity === 'disabled') return greyGround(theme, variant);
   if (activity !== 'idle' || (variant !== 'solid' && variant !== 'gradient')) return null;
   const palette = buttonPalette(theme, color);
   const { backgroundColor } = paintFor(theme, variant, color, palette, false).container as { backgroundColor: string };
