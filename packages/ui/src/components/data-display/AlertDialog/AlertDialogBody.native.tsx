@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-nati
 import { ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
 import { useFieldScroller, useLessRoom } from '../../../platform/field-scroller.native';
 import { revealFocusedField } from '../../../platform/focused-field.native';
+import { ScrollScope } from '../../../platform/scroll-scope.native';
 
 interface Heights {
   header: number;
@@ -75,22 +76,24 @@ export function AlertDialogBody({
       keyboardShouldPersistTaps="handled"
       onLayout={onRoom}
     >
-      {close}
-      <View onLayout={onHeight('header')}>{header}</View>
-      <ScrollView
-        {...inner.props}
-        testID={contentTestID}
-        style={styles.words}
-        contentContainerStyle={contentPadding}
-        // With nothing left of its own to scroll, a drag here belongs to the column.
-        alwaysBounceVertical={false}
-        nestedScrollEnabled
-        keyboardShouldPersistTaps="handled"
-        onContentSizeChange={(_width, height) => measured('words', height)}
-      >
-        {children}
-      </ScrollView>
-      <View onLayout={onHeight('footer')}>{footer}</View>
+      <ScrollScope at={outer.at}>
+        {close}
+        <View onLayout={onHeight('header')}>{header}</View>
+        <ScrollView
+          {...inner.props}
+          testID={contentTestID}
+          style={styles.words}
+          contentContainerStyle={contentPadding}
+          // With nothing left of its own to scroll, a drag here belongs to the column.
+          alwaysBounceVertical={false}
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={(_width, height) => measured('words', height)}
+        >
+          <ScrollScope at={inner.at}>{children}</ScrollScope>
+        </ScrollView>
+        <View onLayout={onHeight('footer')}>{footer}</View>
+      </ScrollScope>
     </ScrollView>
   );
 }

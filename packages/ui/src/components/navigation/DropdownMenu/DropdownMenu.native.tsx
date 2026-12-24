@@ -16,7 +16,7 @@ import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from 
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { oncePerPress } from '../../../platform/once-per-press';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -170,7 +170,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
     <>
       {wrapped}
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
-        <NoRefreshScope>
+        <OverlayScope>
           <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
           <View
             role="menu"
@@ -201,7 +201,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
               ))}
             </ScrollView>
           </View>
-        </NoRefreshScope>
+        </OverlayScope>
       </Modal>
     </>
   );

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Modal as RNModal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal as RNModal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
@@ -9,9 +9,10 @@ import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { withDefaults } from '../../../utils/withDefaults';
 
@@ -66,7 +67,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
 
   return (
     <RNModal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
-      <NoRefreshScope>
+      <OverlayScope>
         <View style={look.overlay} onFocus={claimFocus} onLayout={keyboard.onLayout}>
           <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
             {pulse ? (
@@ -80,9 +81,9 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
                 testID={`${testID}-pulse`}
               />
             ) : null}
-            <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+            <FieldScrollView style={styles.body}>
               {renderTextChildren(children, modalTextStyle(theme))}
-            </ScrollView>
+            </FieldScrollView>
           </View>
           <Pressable
             aria-hidden
@@ -92,7 +93,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
             style={[StyleSheet.absoluteFill, modalBackdrop(isGlass)]}
           />
         </View>
-      </NoRefreshScope>
+      </OverlayScope>
     </RNModal>
   );
 }

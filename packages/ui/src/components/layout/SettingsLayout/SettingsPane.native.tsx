@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { Platform, ScrollView, View, type ViewProps } from 'react-native';
+import { Platform, View, type ViewProps } from 'react-native';
 
 import type { PaneStyle } from './SettingsLayout.shell.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 
 interface SettingsPaneProps extends Pick<ViewProps, 'role' | 'aria-label' | 'testID'> {
   /** `fillHeight`: the pane scrolls by itself while the rail has its own column. */
@@ -30,16 +31,15 @@ export function SettingsPane({ fill, wide, style: { frame, inset }, data, childr
     );
   }
   return (
-    <ScrollView
+    <FieldScrollView
       {...props}
       {...data}
       // react-native-web takes every touch from a scroll view that is off, so the page would not scroll from it.
       scrollEnabled={wide || Platform.OS === 'web'}
-      keyboardShouldPersistTaps="handled"
       style={[wide ? null : AS_TALL_AS_ITS_CONTENT, frame]}
       contentContainerStyle={inset}
     >
       {children}
-    </ScrollView>
+    </FieldScrollView>
   );
 }

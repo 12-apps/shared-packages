@@ -5,7 +5,7 @@ import { Backdrop } from './backdrop.native';
 import { moveKeyboardFocus } from './focus.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
-import { NoRefreshScope } from './refresh-scope.native';
+import { OverlayScope } from './overlay-scope.native';
 import { PortalRoot, useModalPortals } from '../components/utility/Portal/PortalHost.native';
 
 /** The surface behind the paper: what it paints and the id it answers to. */
@@ -117,14 +117,14 @@ export function ModalLayer({
   return (
     <Modal visible={open} transparent onRequestClose={portals.onRequestClose} onDismiss={dismissed} {...modalProps}>
       {/* A field in here is not in whatever renders this layer, a drawer say. */}
-      <NoRefreshScope>
+      <OverlayScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
             {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
             {typeof children === 'function' ? children(keyboard.overlap) : children}
           </View>
         </PortalRoot>
-      </NoRefreshScope>
+      </OverlayScope>
     </Modal>
   );
 }
