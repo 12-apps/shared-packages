@@ -1,4 +1,5 @@
 import type { OutboundResult } from "./adapter";
+import { askFailedAgain } from "./category-removal-asks";
 import { askIfBehind } from "./category-sync";
 import { renamesInPlace } from "./category-updates";
 import { listMarketplaceIntegrations, readOutboundConnection, saveMarketplaceIntegration, type MarketplaceIntegrationView, type SaveMarketplaceIntegrationInput } from "./integration";
@@ -43,13 +44,15 @@ const isOn = (view: MarketplaceIntegrationView): boolean => view.enabled && view
 
 /**
  * Queue what the marketplace must hear of a connection that is on: the
- * categories renamed while it was not (FUT-7684), and the adapter's own word.
+ * categories renamed or removed while it was not (FUT-7684, FUT-7685), and the
+ * adapter's own word.
  * A refused enqueue is logged: connecting or switching the store on again asks
  * again.
  */
 export async function connectionCameOn(ctx: EngineContext, clientId: string, view: MarketplaceIntegrationView): Promise<void> {
   if (!isOn(view)) return;
   await askIfBehind(ctx, { clientId, provider: view.provider });
+  await askFailedAgain(ctx, { clientId, provider: view.provider });
   if (!afterLinkOf(ctx, view.provider)) return;
   const payload: AfterLinkJobPayload = { clientId, provider: view.provider };
   const dedupeKey = `${MARKETPLACE_AFTER_LINK_JOB}:${view.provider}:${clientId}:${ctx.ports.clock.now().getTime()}`;

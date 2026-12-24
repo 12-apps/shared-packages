@@ -309,7 +309,11 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
 }
 
 /** No answer (or a throw: the host's list, a write): the queue retries, and after the last attempt the ask is the sweep's. */
-function unanswered({ ctx, payload }: Run, attempt: OutboundAttempt, error: unknown): CategorySyncRunOutcome {
+export function unanswered(
+  { ctx, payload }: Pick<Run, "ctx" | "payload">,
+  attempt: OutboundAttempt,
+  error: unknown,
+): Extract<CategorySyncRunOutcome, { kind: "owed" }> {
   const reason = error instanceof Error ? error.message : String(error);
   if (attempt.attempt >= attempt.maxAttempts) {
     ctx.ports.logger.error(`${MARKETPLACE_CATEGORIES_JOB}: ${payload.provider} of ${payload.clientId} left to the sweep: ${reason}`);
