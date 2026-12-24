@@ -64,3 +64,37 @@ export function mediaStyle(fit: 'contain' | 'cover', hidden: boolean): CSSProper
     visibility: hidden ? 'hidden' : 'visible',
   };
 }
+
+/** The shape YouTube draws its video in: it letterboxes anything else inside the frame itself. */
+const PLAYER_WIDTH = 16;
+const PLAYER_HEIGHT = 9;
+
+/**
+ * The player's frame in px, 16:9 and centred, from the slot's measured box:
+ * `contain` fits whole inside it, `cover` overflows it. A frame cannot be sized
+ * from percentages alone without `aspect-ratio`, which the TV box's Chrome 90
+ * lacks, so the slot is measured and this is redone when it changes size. Before
+ * the first measure (or in a box of 0) the frame fills the slot.
+ */
+export function playerFrameStyle(
+  slot: { width: number; height: number } | null,
+  fit: 'contain' | 'cover',
+  visible: boolean,
+): CSSProperties {
+  const base: CSSProperties = {
+    position: 'absolute',
+    left: '50%',
+    top: '50%',
+    transform: 'translate(-50%, -50%)',
+    border: 0,
+    pointerEvents: 'none',
+    visibility: visible ? 'visible' : 'hidden',
+  };
+  if (slot === null || slot.width <= 0 || slot.height <= 0) return { ...base, width: '100%', height: '100%' };
+  const unit =
+    fit === 'cover'
+      ? Math.max(slot.width / PLAYER_WIDTH, slot.height / PLAYER_HEIGHT)
+      : Math.min(slot.width / PLAYER_WIDTH, slot.height / PLAYER_HEIGHT);
+  const round = fit === 'cover' ? Math.ceil : Math.floor;
+  return { ...base, width: round(unit * PLAYER_WIDTH), height: round(unit * PLAYER_HEIGHT) };
+}
