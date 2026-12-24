@@ -229,10 +229,18 @@
       "default": "./dist/data-display/DataGrid.js"
     },
     "./data-display/DataViews": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DataViews/index.native.d.ts",
+        "default": "./dist/native/data-display/DataViews.js"
+      },
       "types": "./dist/types/components/data-display/DataViews/index.d.ts",
       "default": "./dist/data-display/DataViews.js"
     },
     "./data-display/DataViews/wire": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DataViews/wire.native.d.ts",
+        "default": "./dist/native/data-display/DataViews/wire.js"
+      },
       "types": "./dist/types/components/data-display/DataViews/wire.d.ts",
       "default": "./dist/data-display/DataViews/wire.js"
     },

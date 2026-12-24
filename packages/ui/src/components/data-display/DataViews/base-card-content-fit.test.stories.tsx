@@ -82,6 +82,8 @@ type Story = StoryObj<typeof meta>;
 
 export const FittingContentKeepsTheRatio: Story = {
   name: "Test: a tile whose content fits is exactly its ratio",
+  // native-skip: wraps MUI's ThemeProvider and measures the tile's DOM box (its CSS aspect-ratio and grid track); the native tile's size is tested in base-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "flex-start" }}>
@@ -119,6 +121,8 @@ export const FittingContentKeepsTheRatio: Story = {
 
 export const LongCaptionGrowsTheTile: Story = {
   name: "Test: a caption that does not fit grows the tile and leaves the avatar whole",
+  // native-skip: wraps MUI's ThemeProvider and measures the tile's DOM box (its CSS aspect-ratio and grid track); the native tile's size is tested in base-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame>
       <Box sx={{ width: WIDTH }}>
@@ -146,6 +150,8 @@ const block = (height: number) => <Box sx={{ width: 40, height, flex: "none", bg
 
 export const TallBodyGrowsTheTile: Story = {
   name: "Test: a body that does not fit grows the tile, and one that fits does not",
+  // native-skip: wraps MUI's ThemeProvider and measures the tile's DOM box (its CSS aspect-ratio and grid track); the native tile's size is tested in base-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "flex-start" }}>
@@ -175,6 +181,8 @@ export const TallBodyGrowsTheTile: Story = {
 
 export const LongTitleKeepsTheParentsWidth: Story = {
   name: "Test: a tile straight in a flex row or a 1fr grid keeps its parent's width",
+  // native-skip: wraps MUI's ThemeProvider and measures the tile's DOM box (its CSS aspect-ratio and grid track); the native tile's size is tested in base-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame>
       {(["flex", "grid"] as const).map((display) => (
@@ -192,6 +200,8 @@ export const LongTitleKeepsTheParentsWidth: Story = {
 
 export const LongWordBreaksInsideTheTile: Story = {
   name: "Test: a word wider than the tile breaks inside it",
+  // native-skip: wraps MUI's ThemeProvider and measures the tile's DOM box (its CSS aspect-ratio and grid track); the native tile's size is tested in base-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame>
       <Box sx={{ width: WIDTH }}>
@@ -207,6 +217,8 @@ export const LongWordBreaksInsideTheTile: Story = {
 
 export const LongTitleKeepsTheOneColumn: Story = {
   name: "Test: on one column a long title is cut and the column keeps its width",
+  // native-skip: wraps MUI's ThemeProvider and measures the tile's DOM box (its CSS aspect-ratio and grid track); the native tile's size is tested in base-card.native.test.tsx.
+  tags: ["native-skip"],
   render: () => (
     <Frame of={oneColumn}>
       <Box data-testid="column" sx={{ width: 358 }}>

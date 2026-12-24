@@ -73,6 +73,8 @@ type Story = StoryObj<typeof meta>;
 
 export const ThemeDoesNotDefaultDensity: Story = {
   name: "Test: A theme density no longer defaults DataViews' own density",
+  // native-skip: wraps MUI's ThemeProvider to set a theme density; native has no MUI theme: the density comes from the library theme and the stored choice (data-views-layout.core.tsx).
+  tags: ["native-skip"],
   render: () => <Screen prefix="theme-density" theme={createTheme({ density: resolveDensityFactor("compact") })} />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -87,6 +89,8 @@ export const ThemeDoesNotDefaultDensity: Story = {
 
 export const StoredPreferenceWinsOverTheme: Story = {
   name: "Test: Stored preference still wins over the theme (regression guard)",
+  // native-skip: wraps MUI's ThemeProvider to set a theme density; native has no MUI theme: the density comes from the library theme and the stored choice (data-views-layout.core.tsx).
+  tags: ["native-skip"],
   // `DataViewsLayoutProvider`'s `density` state is seeded by a `useState` LAZY
   // INITIALIZER, which reads `localStorage` once, at MOUNT. Setting it inside
   // `play` runs too late — the story has already mounted by then — so a
