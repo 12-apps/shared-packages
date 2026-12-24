@@ -69,35 +69,48 @@ function heldAt(align: Align, start: number, length: number, size: number): numb
   return align === 'end' ? start + length : start + length / 2 - size / 2;
 }
 
+/** The anchor and the panel along the side: up and down beside the anchor, left and right over or under it. */
+function alongSide(row: boolean, { anchor, panel }: SidePlacement): { start: number; length: number; size: number } {
+  return row
+    ? { start: anchor.y, length: anchor.height, size: panel.height }
+    : { start: anchor.x, length: anchor.width, size: panel.width };
+}
+
+/** The anchor `placeByAnchor` is given: longer by the gap at both ends, and of no length along the side. */
+function heldAnchor(row: boolean, { anchor, gap }: SidePlacement, held: number): AnchorRect {
+  return row
+    ? { x: anchor.x - gap, width: anchor.width + 2 * gap, y: held, height: 0 }
+    : { x: held, width: 0, y: anchor.y - gap, height: anchor.height + 2 * gap };
+}
+
+/** The panel's corner that is held: the one by the anchor, at the end of the side for `end`. */
+function heldCorner(side: Side, byEnd: boolean): Parameters<typeof placeByAnchor>[0]['transformOrigin'] {
+  const row = isRow(side);
+  return {
+    vertical: side === 'top' || (row && byEnd) ? 'bottom' : 'top',
+    horizontal: side === 'left' || (!row && byEnd) ? 'right' : 'left',
+  };
+}
+
 export function placeOnSide(input: SidePlacement): SidePlace {
-  const { anchor, panel, window, align = 'center', gap, edgeGap } = input;
+  const { panel, window, align = 'center', edgeGap } = input;
   const side = sideWithRoom(input);
   const row = isRow(side);
-  const middle = row ? anchor.y + anchor.height / 2 : anchor.x + anchor.width / 2;
-  const held = row
-    ? heldAt(align, anchor.y, anchor.height, panel.height)
-    : heldAt(align, anchor.x, anchor.width, panel.width);
-  const byEnd = align === 'end';
+  const { start, length, size } = alongSide(row, input);
   const { x, y } = placeByAnchor({
-    anchor: row
-      ? { x: anchor.x - gap, width: anchor.width + 2 * gap, y: held, height: 0 }
-      : { x: held, width: 0, y: anchor.y - gap, height: anchor.height + 2 * gap },
+    anchor: heldAnchor(row, input, heldAt(align, start, length, size)),
     panel,
     window,
     anchorOrigin: { vertical: side === 'bottom' ? 'bottom' : 'top', horizontal: side === 'right' ? 'right' : 'left' },
-    transformOrigin: {
-      vertical: side === 'top' || (row && byEnd) ? 'bottom' : 'top',
-      horizontal: side === 'left' || (!row && byEnd) ? 'right' : 'left',
-    },
+    transformOrigin: heldCorner(side, align === 'end'),
     edgeGap,
   });
   const along = row ? y : x;
-  const size = row ? panel.height : panel.width;
   return {
     side,
     x,
     y,
-    pointsAt: middle - (along.at - (along.byEnd ? size : 0)),
+    pointsAt: start + length / 2 - (along.at - (along.byEnd ? size : 0)),
     clear: spareOn(side, input) >= 0,
   };
 }
