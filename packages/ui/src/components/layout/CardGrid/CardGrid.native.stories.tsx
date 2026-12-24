@@ -7,14 +7,19 @@ import { EN_US_SETTING_CARD_COPY, EN_US_SETTING_SWITCH_COPY } from '../../../en-
 import { StoryGround } from '../SettingCard/__tests__/story-ground.native';
 import { SettingCard } from '../SettingCard/SettingCard.native';
 import { SettingToggle } from '../SettingCard/SettingToggle.native';
+import { Text } from '../../typography/Text/Text.native';
 
 /** One child of the grid that draws three cards. */
 function StoreSettings(): React.JSX.Element {
   const [printing, setPrinting] = React.useState(true);
   return (
     <>
-      <SettingCard title="Store name" summary="Corner Bakery" copy={EN_US_SETTING_CARD_COPY} onSave={() => undefined} testID="name" />
-      <SettingCard title="Opening hours" summary="Every day, 7 am to 7 pm" copy={EN_US_SETTING_CARD_COPY} onSave={() => undefined} testID="hours" />
+      <SettingCard title="Store name" summary="Corner Bakery" copy={EN_US_SETTING_CARD_COPY} onSave={() => undefined} testID="name">
+        <Text>Corner Bakery</Text>
+      </SettingCard>
+      <SettingCard title="Opening hours" summary="Every day, 7 am to 7 pm" copy={EN_US_SETTING_CARD_COPY} onSave={() => undefined} testID="hours">
+        <Text>Every day, 7 am to 7 pm</Text>
+      </SettingCard>
       <SettingToggle title="Print orders" checked={printing} onChange={setPrinting} copy={EN_US_SETTING_SWITCH_COPY} testID="print" />
     </>
   );
