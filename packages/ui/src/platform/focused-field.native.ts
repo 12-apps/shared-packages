@@ -85,11 +85,27 @@ const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimation
 export async function revealFocusedField(scrollers: readonly FieldScroller[]): Promise<void> {
   await nextFrame();
   const field = focusedField();
-  const around = scrollers.flatMap(({ node, field: inside }) => {
-    const content = inside === field ? node?.getInnerViewRef() : null;
+  if (!field) return;
+  const around = scrollers.filter(({ field: inside }) => inside === field);
+  await bringIntoView(field, around.map(({ node }) => node));
+}
+
+/**
+ * The same for a view that is no text field, such as the button a dialog opens
+ * on: a device never scrolls to what takes the focus. A text field that has the
+ * focus by then keeps its place.
+ */
+export async function revealView(view: Field, scroller: FieldScroller): Promise<void> {
+  await nextFrame();
+  if (!focusedField()) await bringIntoView(view, [scroller.node]);
+}
+
+async function bringIntoView(field: Field, scrollers: readonly (ScrollerNode | null)[]): Promise<void> {
+  const around = scrollers.flatMap((node) => {
+    const content = node?.getInnerViewRef();
     return node && content ? [{ node, content }] : [];
   });
-  if (!field || around.length === 0) return;
+  if (around.length === 0) return;
   const [at, ...spans] = await Promise.all([field, ...around.flatMap(({ node, content }) => [node, content])].map(measure));
   if (!at || [at, ...spans].some(({ height }) => height === 0)) return;
   around.forEach(({ node }, index) => {
