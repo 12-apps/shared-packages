@@ -196,7 +196,15 @@ export const Dialog: Story = {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByTestId('comandas-filter-dialog');
     await expect(within(dialog).getByTestId('comandas-filter-canal-loja')).toBeInTheDocument();
-    await userEvent.click(body.getByTestId('comandas-filter-dialog-close-button'));
+  },
+};
+
+/** The modal's own close: the header's button takes it away. */
+export const DialogClosed: Story = {
+  render: () => <DialogHost />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByTestId('comandas-filter-dialog-close-button'));
     await waitFor(() => expect(body.queryByTestId('comandas-filter-dialog')).toBeNull());
   },
 };
