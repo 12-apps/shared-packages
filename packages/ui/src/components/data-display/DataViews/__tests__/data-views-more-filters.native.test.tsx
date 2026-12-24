@@ -48,6 +48,7 @@ interface HostProps {
   onClearAll?: () => void;
   onOpenChange?: (open: boolean) => void;
   compact?: boolean;
+  clearKey?: number;
 }
 
 function Host({
@@ -61,6 +62,7 @@ function Host({
   onClearAll = vi.fn(),
   onOpenChange,
   compact,
+  clearKey,
 }: HostProps): React.JSX.Element {
   const anyApplied = Object.values(pills).some((values) => values.length > 0) || Object.keys(ranges).length > 0;
   return (
@@ -77,6 +79,7 @@ function Host({
           anyApplied={anyApplied}
           onOpenChange={onOpenChange}
           compact={compact}
+          clearKey={clearKey}
           testIdPrefix="pedidos"
         />
       </DataViewsCopyProvider>
@@ -164,6 +167,23 @@ describe("MoreFilters (native)", () => {
     }
   });
 
+  it("keeps the panel at the web's 320 from sm up, however wide the window", async () => {
+    const setWindowWidth = (width: number): void => {
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+    };
+    setWindowWidth(1280);
+    try {
+      render(<Host />);
+      open();
+      await waitFor(() => expect(screen.getByTestId("pedidos-more-panel").style.width).toBe("320px"));
+    } finally {
+      setWindowWidth(0);
+    }
+  });
+
   it("keeps the footer only while something is applied, and clears everything from it", async () => {
     const onClearAll = vi.fn();
     const { unmount } = render(<Host onClearAll={onClearAll} />);
@@ -237,6 +257,36 @@ describe("the panel's fields (native)", () => {
     open();
     fireEvent.change(screen.getByTestId("pedidos-more-total-min"), { target: { value: "25" } });
     expect(onChangeRange).toHaveBeenLastCalledWith("total", { min: 25 });
+  });
+
+  it("drops a half-typed range bound when the host bumps clearKey on a clear-all", async () => {
+    const { rerender } = render(<Host clearKey={0} />);
+    open();
+    fireEvent.change(screen.getByTestId("pedidos-more-total-min"), { target: { value: "25" } });
+    await waitFor(() => expect(screen.getByTestId("pedidos-more-total-min")).toHaveValue("25"));
+    rerender(<Host clearKey={1} />);
+    await waitFor(() => expect(screen.getByTestId("pedidos-more-total-min")).toHaveValue(""));
+  });
+
+  it("gives a field's Limpar a finger-sized target of at least 40px", () => {
+    render(<Host ranges={{ total: { min: 10 } }} />);
+    open();
+    const target = screen.getByTestId("pedidos-more-total-clear");
+    expect(Number.parseFloat(getComputedStyle(target).minHeight)).toBeGreaterThanOrEqual(40);
+  });
+
+  it("keeps a field's header row the same height applied and unapplied", () => {
+    const floor = (): number =>
+      Number.parseFloat(getComputedStyle(screen.getByTestId("pedidos-more-total-header")).minHeight);
+    const { unmount } = render(<Host />);
+    open();
+    const unapplied = floor();
+    unmount();
+    render(<Host ranges={{ total: { min: 10 } }} />);
+    open();
+    const limpar = Number.parseFloat(getComputedStyle(screen.getByTestId("pedidos-more-total-clear")).minHeight);
+    expect(unapplied).toBe(floor());
+    expect(unapplied).toBeGreaterThanOrEqual(limpar);
   });
 
   it("toggles a shed quick chip from its row", () => {

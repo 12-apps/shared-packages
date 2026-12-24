@@ -113,6 +113,21 @@ describe("GridFilterPanel (native)", () => {
     expect(onClearAll).toHaveBeenCalledTimes(1);
   });
 
+  it("drops a half-typed keyword and range bound when the host bumps clearKey on a clear-all", async () => {
+    const { rerender } = render(<Panel clearKey={0} />);
+    typeInto("pedidos-search-all", "café");
+    typeInto("pedidos-range-total-min", "10");
+    await waitFor(() => {
+      expect(screen.getByTestId("pedidos-search-all")).toHaveValue("café");
+      expect(screen.getByTestId("pedidos-range-total-min")).toHaveValue("10");
+    });
+    rerender(<Panel clearKey={1} />);
+    await waitFor(() => {
+      expect(screen.getByTestId("pedidos-search-all")).toHaveValue("");
+      expect(screen.getByTestId("pedidos-range-total-min")).toHaveValue("");
+    });
+  });
+
   it("is a block-level component", () => {
     expect((GridFilterPanel as InlineLevel).inlineLevel).toBe(false);
   });
@@ -147,6 +162,12 @@ describe("FilterDialog (native)", () => {
       expect(screen.getByTestId("pedidos-search-all")).toHaveValue("");
       expect(screen.getByTestId("pedidos-range-total-min")).toHaveValue("");
     });
+  });
+
+  it("gives Limpar todos os filtros a finger-sized target of at least 40px", () => {
+    render(<Dialog />);
+    const target = screen.getByTestId("pedidos-clear-filters");
+    expect(Number.parseFloat(getComputedStyle(target).minHeight)).toBeGreaterThanOrEqual(40);
   });
 
   it("is a block-level component", () => {

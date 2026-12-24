@@ -37,6 +37,12 @@ export type { MoreFieldProps } from "./data-views-more-fields.core";
  */
 export const MORE_SPACING = { underGroup: 1.5, underQuick: 1.5, aboveFirst: 1.5, underHeader: 1.25 } as const;
 
+/**
+ * The tap floor of the filters' text "Limpar" buttons: an `xs` button is 32px
+ * tall, under the 40px a finger needs, so they take Button's `minTapHeight`.
+ */
+export const CLEAR_TAP_HEIGHT = 40;
+
 /** One option of a flat field: the whole chip is the checkbox, named "Campo: opção" as on the web. */
 function OptionChip({
   label,
@@ -53,32 +59,37 @@ function OptionChip({
 }): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <Pressable role="checkbox" aria-checked={checked} aria-label={name} testID={testId} onPress={onToggle}>
-      {({ pressed }) => (
-        <Box
-          direction="row"
-          align="center"
-          gap={0.25}
-          pr={1}
-          minHeight={fieldHeightPx(theme.fieldHeight)}
-          radius="field"
-          bordered
-          borderColor={checked ? "primary" : "field"}
-          bg={checked ? "selected" : pressed ? "hover" : "transparent"}
-        >
-          <Box p={1.125}>
-            <Icon
-              name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
-              size={glyphSize("small")}
-              color={checked ? "primary" : "neutral"}
-            />
+    // A label wider than the panel shrinks the chip to the line and wraps, never runs out of the paper.
+    <Box shrink={1} maxWidth="100%">
+      <Pressable role="checkbox" aria-checked={checked} aria-label={name} testID={testId} onPress={onToggle}>
+        {({ pressed }) => (
+          <Box
+            direction="row"
+            align="center"
+            gap={0.25}
+            pr={1}
+            minHeight={fieldHeightPx(theme.fieldHeight)}
+            radius="field"
+            bordered
+            borderColor={checked ? "primary" : "field"}
+            bg={checked ? "selected" : pressed ? "hover" : "transparent"}
+          >
+            <Box p={1.125}>
+              <Icon
+                name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
+                size={glyphSize("small")}
+                color={checked ? "primary" : "neutral"}
+              />
+            </Box>
+            <Box shrink={1}>
+              <Text size={13} color={checked ? "primary" : "secondary"}>
+                {label}
+              </Text>
+            </Box>
           </Box>
-          <Text size={13} color={checked ? "primary" : "secondary"}>
-            {label}
-          </Text>
-        </Box>
-      )}
-    </Pressable>
+        )}
+      </Pressable>
+    </Box>
   );
 }
 
@@ -203,7 +214,16 @@ export function MoreGroup<T extends Record<string, unknown>>({
   const { applied, clear } = fieldClearing({ field, pills, ranges, onTogglePill, onChangeRange });
   return (
     <Box mb={last ? 0 : MORE_SPACING.underGroup}>
-      <Box direction="row" align="center" gap={1} mb={MORE_SPACING.underHeader}>
+      {/* The row keeps the Limpar's floor whether or not it shows, so applying
+          a field never pushes its control down (F33). */}
+      <Box
+        direction="row"
+        align="center"
+        gap={1}
+        minHeight={CLEAR_TAP_HEIGHT}
+        mb={MORE_SPACING.underHeader}
+        dataTestId={`${testIdPrefix}-more-${field.id}-header`}
+      >
         <Text size={12} color="secondary">
           {field.label}
           {field.group === "range" && isRangeSet(ranges[field.id] ?? {}) ? " •" : ""}
@@ -215,6 +235,7 @@ export function MoreGroup<T extends Record<string, unknown>>({
             <Button
               variant="text"
               size="xs"
+              minTapHeight={CLEAR_TAP_HEIGHT}
               color="primary"
               onClick={clear}
               aria-label={copy.filters.clearRange(field.label)}
