@@ -71,6 +71,16 @@ describe("a provider failure", () => {
   });
 });
 
+describe("the legal name during a failure", () => {
+  it("answers null, and asks again", async () => {
+    const { send, lookupCnpjLegalName } = failingOnce(async () => answer(503, {}));
+
+    expect(await lookupCnpjLegalName(CNPJ)).toBeNull();
+    expect(await lookupCnpjLegalName(CNPJ)).toBe("OPEN KNOWLEDGE BRASIL");
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("no record at the registry", () => {
   it("is kept for an hour, then asked again", async () => {
     vi.useFakeTimers();
