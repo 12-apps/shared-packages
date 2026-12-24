@@ -91,6 +91,8 @@ const Paper = React.forwardRef<View, PaperProps>(({ items, variant = 'default', 
       testID={testID}
       onLayout={panel.onLayout}
       onFocus={onFocus}
+      // VoiceOver has no Back, and the backdrop is hidden from it.
+      onAccessibilityEscape={onClose}
       {...closeByEscape}
       style={[
         contextMenuPaper(theme, variant),

@@ -11,7 +11,7 @@ type HoldRow = () => () => void;
  * and `SettingGrid`'s finds an open card with `:has()`.
  */
 export interface GridCellInfo {
-  /** Whether a card here is the cell's own content, and so fills its height. */
+  /** Whether a card here fills the height: it is the cell's own content, or only in a card that does not fill it itself. */
   fills: boolean;
   /** Whether what holds an open card takes the whole row of this grid. */
   opensToRow: boolean;
@@ -54,7 +54,7 @@ interface GridPlace {
   ref: React.RefCallback<View>;
   /** The host's style, and the card's place in a grid: one column or the row, as tall as the row's tallest card. Last of the outer view's styles. */
   look: StyleProp<ViewStyle>;
-  /** The context for what the card holds: a card in there is not the cell's own, though an open one still takes the row. */
+  /** The context for what the card holds: a card in there takes no column, though an open one still takes the row. */
   inside: GridCellInfo | null;
 }
 
@@ -113,7 +113,7 @@ interface PlaceOptions {
   style?: StyleProp<ViewStyle>;
   /** Takes the whole row, with no frame drawn in one column. */
   open?: boolean;
-  /** Whether the card fills its cell's height. */
+  /** Whether the card fills its cell's height. One that does not leaves that to the cards it holds. */
   fill?: boolean;
 }
 
@@ -131,9 +131,10 @@ export function useGridPlace(host: React.ForwardedRef<View>, { style, open = fal
   const { held, holdRow } = useHeldRow(cell?.holdRow);
   const inGrid = cell !== null;
   const join = cell?.join;
+  const fills = !fill && cell?.fills === true;
   React.useLayoutEffect(() => join?.(id, own), [id, join]);
   React.useLayoutEffect(() => cell?.settle?.());
   React.useLayoutEffect(() => (open && inGrid ? holdRow() : undefined), [open, inGrid, holdRow]);
-  const inside = React.useMemo(() => (inGrid ? { fills: false, opensToRow: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, holdRow]);
+  const inside = React.useMemo(() => (inGrid ? { fills, opensToRow: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, fills, holdRow]);
   return { ref, look: placeLook(cell, id, { style, held, fill }), inside };
 }

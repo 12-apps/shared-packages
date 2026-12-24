@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
-import { MENU_ITEM_FONT_SIZE, MENU_ITEM_MIN_HEIGHT } from './DropdownMenu.metrics';
+import { MENU_ITEM_FONT_SIZE, MENU_ITEM_MIN_HEIGHT, MENU_ITEM_PADDING_Y } from './DropdownMenu.metrics';
 import { webAria, webRole } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { alpha } from '../../../tokens/color';
@@ -44,6 +44,13 @@ export function menuLook(theme: UiTheme): MenuLook {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
+  /**
+   * Grown and not `flex: 1`: a menu is as wide as its widest row, and a basis of
+   * 0 would count the words as nothing.
+   */
+  words: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  /** The auto margin keeps it at the row's end on a line of its own too. */
+  shortcut: { maxWidth: '100%', marginLeft: 'auto', fontSize: 12 },
 });
 
 const INK = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -83,6 +90,7 @@ function rowWash({ item, theme, look }: Pick<MenuEntryProps, 'item' | 'theme' | 
   return item.selected ? alpha(theme.palette.primary.main, selectedWashAlpha(theme)) : undefined;
 }
 
+/** One row. Its shortcut takes a line of its own where the label leaves it no room. */
 function ItemRow({
   item,
   size,
@@ -97,6 +105,7 @@ function ItemRow({
   const label: TextStyle = {
     flexGrow: 1,
     flexShrink: 1,
+    maxWidth: '100%',
     color: item.disabled ? look.disabled : ink,
     fontSize: MENU_ITEM_FONT_SIZE[size],
   };
@@ -120,6 +129,7 @@ function ItemRow({
         styles.row,
         {
           minHeight: MENU_ITEM_MIN_HEIGHT[size],
+          paddingVertical: MENU_ITEM_PADDING_Y[size],
           paddingHorizontal: theme.spacing(2),
           paddingLeft: showIconSpace && !item.icon ? theme.spacing(5) : theme.spacing(2),
           ...look.row,
@@ -131,12 +141,10 @@ function ItemRow({
       {item.icon ? (
         <View style={{ marginRight: theme.spacing(1.5) }}>{renderTextChildren(item.icon, { color: ink })}</View>
       ) : null}
-      <Text style={label}>{item.label}</Text>
-      {item.shortcut ? (
-        <Text style={{ color: look.secondary, fontSize: 12, paddingLeft: theme.spacing(2) }}>
-          {item.shortcut}
-        </Text>
-      ) : null}
+      <View style={[styles.words, { columnGap: theme.spacing(2) }]}>
+        <Text style={label}>{item.label}</Text>
+        {item.shortcut ? <Text style={[styles.shortcut, { color: look.secondary }]}>{item.shortcut}</Text> : null}
+      </View>
       {hasChildren && item.showChevron !== false ? (
         <Text style={{ color: look.secondary, marginLeft: theme.spacing(1) }}>{'›'}</Text>
       ) : null}

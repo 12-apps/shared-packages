@@ -573,6 +573,10 @@
       "default": "./dist/feedback/UsableModal.js"
     },
     "./form/AddressAutocomplete": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/AddressAutocomplete/index.native.d.ts",
+        "default": "./dist/native/form/AddressAutocomplete.js"
+      },
       "types": "./dist/types/components/form/AddressAutocomplete/index.d.ts",
       "default": "./dist/form/AddressAutocomplete.js"
     },

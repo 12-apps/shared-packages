@@ -6,7 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text as RNText,
-  TextInput,
+  type TextInput,
   View,
   type StyleProp,
   type ViewStyle,
@@ -31,6 +31,7 @@ import type { SearchPaletteProps, SearchResultLead } from './SearchPalette.types
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeepsFocus, webRole } from '../../../platform/aria';
+import { PlaceholderField } from '../../../platform/placeholder-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Avatar } from '../../data-display/Avatar/Avatar.native';
@@ -39,6 +40,7 @@ import { Image } from '../../data-display/Image/Image.native';
 import { rowPressWash } from '../../layout/RowButton/RowButton.native';
 import { inText } from '../../typography/Text/in-text.native';
 import { GhostText } from '../ghost-text.native';
+import { useCursorScroll } from '../PickerSheet/PickerSheet.cursor.native';
 
 /** What every part below reads: the palette's props and its resolved state. */
 interface PartProps<T> {
@@ -50,6 +52,7 @@ interface PartProps<T> {
 export function PaletteInput<T>({ props, state }: PartProps<T>): React.JSX.Element {
   const theme = useUiTheme();
   const { autoFocus, isLoading } = resolveOpts(props);
+  const fieldRef = React.useRef<TextInput>(null);
   const keys: Record<string, (() => void) | undefined> = {
     ArrowDown: () => state.move(1),
     ArrowUp: () => state.move(-1),
@@ -58,9 +61,10 @@ export function PaletteInput<T>({ props, state }: PartProps<T>): React.JSX.Eleme
   return (
     <View style={inputRowStyle(theme)}>
       <Icon name="Search" size="sm" color={theme.palette.text.secondary} />
-      <View style={styles.fill}>
+      <View style={styles.field}>
         {state.ghost ? <GhostText value={props.value} ghost={state.ghost} style={ghostTextStyle(theme)} /> : null}
-        <TextInput
+        <PlaceholderField
+          fieldRef={fieldRef}
           value={props.value}
           onChangeText={props.onChange}
           // The return key is heard here alone: react-native-web reports Enter
@@ -77,10 +81,10 @@ export function PaletteInput<T>({ props, state }: PartProps<T>): React.JSX.Eleme
           returnKeyType="search"
           autoFocus={autoFocus}
           placeholder={props.placeholder}
-          placeholderTextColor={theme.palette.text.secondary}
+          placeholderInk={theme.palette.text.secondary}
           role="combobox"
           aria-expanded={state.hasQuery}
-          aria-label={props.inputAriaLabel}
+          aria-label={props.inputAriaLabel ?? props.placeholder}
           {...webAria({ 'aria-autocomplete': 'list' })}
           style={fieldStyle(theme)}
         />
@@ -163,9 +167,16 @@ function PrimaryLine({ text, query }: { text: string; query: string }): React.JS
   );
 }
 
+/** What the rows read. */
+interface RowsProps<T> extends PartProps<T> {
+  activeRef: React.RefObject<View | null>;
+}
+
 /** The press surface a result and the footer share. */
 function Row(props: {
   active: boolean;
+  /** Where the active row is, for the list to scroll to it. */
+  activeRef: React.RefObject<View | null>;
   onPress: () => void;
   testID: string;
   /** A result is an option of the list; the footer is a button. */
@@ -176,6 +187,7 @@ function Row(props: {
   const theme = useUiTheme();
   return (
     <Pressable
+      ref={props.active ? props.activeRef : undefined}
       role={props.option ? 'option' : 'button'}
       aria-selected={props.option ? props.active : undefined}
       onPress={props.onPress}
@@ -189,7 +201,13 @@ function Row(props: {
 }
 
 /** One result row: lead + highlighted primary/secondary + trailing. */
-function ResultRow<T>({ props, state, item, index }: PartProps<T> & { item: T; index: number }): React.JSX.Element {
+function ResultRow<T>({
+  props,
+  state,
+  activeRef,
+  item,
+  index,
+}: RowsProps<T> & { item: T; index: number }): React.JSX.Element {
   const theme = useUiTheme();
   const lead = props.getLead?.(item);
   const secondary = props.getSecondary?.(item);
@@ -198,6 +216,7 @@ function ResultRow<T>({ props, state, item, index }: PartProps<T> & { item: T; i
     <Row
       option
       active={index === state.activeIndex}
+      activeRef={activeRef}
       onPress={() => props.onSelect(item)}
       testID={`search-palette-result-${index}`}
     >
@@ -218,11 +237,12 @@ function ResultRow<T>({ props, state, item, index }: PartProps<T> & { item: T; i
 }
 
 /** The "see all results" footer. */
-function SubmitAllFooter<T>({ props, state }: PartProps<T>): React.JSX.Element {
+function SubmitAllFooter<T>({ props, state, activeRef }: RowsProps<T>): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <Row
       active={state.activeIndex === state.footerIndex}
+      activeRef={activeRef}
       onPress={() => props.onSubmitAll?.(state.trimmed)}
       testID="search-palette-submit-all"
       style={footerEdgeStyle(theme)}
@@ -236,7 +256,7 @@ function SubmitAllFooter<T>({ props, state }: PartProps<T>): React.JSX.Element {
 }
 
 /** The results, or the message in their place, and the footer. */
-function Results<T>({ props, state }: PartProps<T>): React.JSX.Element {
+function Results<T>({ props, state, activeRef }: RowsProps<T>): React.JSX.Element {
   const theme = useUiTheme();
   const empty = state.visible.length === 0;
   return (
@@ -244,7 +264,14 @@ function Results<T>({ props, state }: PartProps<T>): React.JSX.Element {
       {empty ? null : (
         <View {...webRole('listbox')} testID="search-palette-results">
           {state.visible.map((item, index) => (
-            <ResultRow key={props.getKey(item)} props={props} state={state} item={item} index={index} />
+            <ResultRow
+              key={props.getKey(item)}
+              props={props}
+              state={state}
+              activeRef={activeRef}
+              item={item}
+              index={index}
+            />
           ))}
         </View>
       )}
@@ -253,21 +280,25 @@ function Results<T>({ props, state }: PartProps<T>): React.JSX.Element {
           <RNText style={quietTextStyle(theme, 'body2')}>{props.noResultsLabel}</RNText>
         </View>
       ) : null}
-      {state.showFooter ? <SubmitAllFooter props={props} state={state} /> : null}
+      {state.showFooter ? <SubmitAllFooter props={props} state={state} activeRef={activeRef} /> : null}
     </>
   );
 }
 
 /**
  * Everything under the chips, scrolling together so the input and the chips
- * stay put. A tap on a row acts at once, with the keyboard still up.
+ * stay put, and to the active row when the arrows move it out of view. A tap on a
+ * row acts at once, with the keyboard still up.
  */
 export function PaletteBody<T>({ props, state }: PartProps<T>): React.JSX.Element | null {
+  const { listRef, contentRef, activeRowRef } = useCursorScroll(state.activeIndex);
   if (!state.hasQuery && !props.emptyQueryContent) return null;
   return (
-    <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={listRef} style={styles.scroll} keyboardShouldPersistTaps="handled">
       {state.hasQuery ? (
-        <Results props={props} state={state} />
+        <View ref={contentRef}>
+          <Results props={props} state={state} activeRef={activeRowRef} />
+        </View>
       ) : (
         <View testID="search-palette-empty-query">{inText(props.emptyQueryContent)}</View>
       )}
@@ -277,6 +308,7 @@ export function PaletteBody<T>({ props, state }: PartProps<T>): React.JSX.Elemen
 
 const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
+  field: { flex: 1, minWidth: 0, flexDirection: 'row' },
   match: { fontWeight: MATCH_WEIGHT },
   untouchable: { flexShrink: 0, pointerEvents: 'none' },
   trailing: { flexShrink: 0 },

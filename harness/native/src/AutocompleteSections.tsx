@@ -11,6 +11,8 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { AddressAutocompleteSection } from './AddressAutocompleteSection';
+
 const COPY = { loading: 'Buscando...', noResults: 'Nenhum produto encontrado', placeholder: 'Digite um produto' };
 
 const named = (label: string, extra: Partial<AutocompleteOption> = {}): AutocompleteOption => ({ id: label, label, ...extra });
@@ -188,6 +190,7 @@ export function AutocompleteSections(): React.JSX.Element {
       <Field id="loading" async isLoading suggestions={[]} />
       <FailedCase />
       <Field id="disabled" disabled value="Pão de queijo" />
+      <AddressAutocompleteSection />
       <Field id="many" suggestions={MANY} />
       <Field id="bottom" />
     </Stack>
