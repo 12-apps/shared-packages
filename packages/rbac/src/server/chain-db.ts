@@ -120,7 +120,7 @@ export interface ChainMembershipRoleRow {
  */
 export const CHAIN_LINK_SELECT = { membershipId: true, roleId: true } as const;
 
-export interface ChainLinkRow {
+interface ChainLinkRow {
   membershipId: string;
   roleId: string;
 }
@@ -128,7 +128,7 @@ export interface ChainLinkRow {
 type ChainLinkSelect = typeof CHAIN_MEMBERSHIP_ROLE_SELECT | typeof CHAIN_LINK_SELECT;
 
 /** What a read of links selects answers: the two ids, or the joined sides. */
-export type ChainLinkRowOf<S extends ChainLinkSelect> = S extends typeof CHAIN_LINK_SELECT
+type ChainLinkRowOf<S extends ChainLinkSelect> = S extends typeof CHAIN_LINK_SELECT
   ? ChainLinkRow
   : ChainMembershipRoleRow;
 
