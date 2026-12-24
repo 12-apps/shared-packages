@@ -187,9 +187,12 @@ export const CollapsedItemsInteraction: Story = {
       await userEvent.tab();
       await userEvent.tab();
       await waitFor(() => expect(trigger).toHaveFocus());
-      await expect(canvas.queryAllByRole('link', { name: 'Level 2' })).toHaveLength(0);
+      // The whole page: the native list is a menu drawn over it, outside the canvas.
+      const page = within(canvasElement.ownerDocument.body);
+      await expect(page.queryAllByTestId('breadcrumbs-collapsed-item-0')).toHaveLength(0);
       await userEvent.keyboard('{Enter}');
-      await waitFor(() => expect(canvas.getByRole('link', { name: 'Level 2' })).toBeVisible());
+      await waitFor(() => expect(page.getByTestId('breadcrumbs-collapsed-item-0')).toBeVisible());
+      await expect(page.getByTestId('breadcrumbs-collapsed-item-0')).toHaveTextContent('Level 2');
     });
   },
 };
