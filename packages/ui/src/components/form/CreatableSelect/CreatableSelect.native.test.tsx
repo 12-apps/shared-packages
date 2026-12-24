@@ -466,7 +466,7 @@ describe('what it says', () => {
     expect([isOpen(), field().value]).toEqual([false, '']);
   });
 
-  it('turned off with its list open and on again, opens with no cursor and takes text, by a press or the arrow', () => {
+  it('turned off with its list open and on again, opens with no cursor and takes text, by a press or the arrow', async () => {
     const { rerender } = render(<Host value="drinks" />);
     press();
     key('ArrowDown');
@@ -474,7 +474,7 @@ describe('what it says', () => {
     rerender(<Host disabled />);
     expect([isOpen(), screen.queryByTestId(`${ID}-clear`)]).toEqual([false, null]);
     rerender(<Host />);
-    expect(document.activeElement).toBe(field());
+    await hasFocus();
     fireEvent.click(field());
     expect([isOpen(), active()]).toEqual([true, 'Bebidas']);
     fireEvent.change(field(), { target: { value: 'do' } });

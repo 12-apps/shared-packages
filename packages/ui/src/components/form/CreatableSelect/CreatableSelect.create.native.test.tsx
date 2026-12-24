@@ -139,7 +139,7 @@ describe('creating an option', () => {
     await settle(() => asked[0]?.refuse(new Error('offline')));
     rerender(<Subject />);
     // jsdom is like Android here: the field never lost the focus, so no focus event comes.
-    expect(document.activeElement).toBe(field());
+    await hasFocus();
     expect(field().value).toBe('Zed');
     fireEvent.click(field());
     expect(createRow()).toHaveTextContent('Criar "Zed"');
