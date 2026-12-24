@@ -16,6 +16,13 @@ type ListProps = Pick<
   'listId' | 'label' | 'rows' | 'activeIndex' | 'onHover' | 'message' | 'paperTestID' | 'listTestID'
 > & { onTouchStart: () => void; onAccessibilityEscape: (() => void) | undefined };
 
+/**
+ * In a browser the arrows walk the rows from the field, so Tab leaves the field for the next one. The list
+ * itself too: a browser makes a scroller with nothing to focus in it a tab stop. A device keeps the rows in
+ * reach of a keyboard attached to it.
+ */
+const outOfTabOrder = (): { tabIndex: -1 | undefined } => ({ tabIndex: Platform.OS === 'web' ? -1 : undefined });
+
 interface RowProps {
   row: FieldListRow;
   active: boolean;
@@ -32,6 +39,7 @@ function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
       ref={pressRef}
       id={row.id}
       role="option"
+      {...outOfTabOrder()}
       aria-selected={row.selected}
       aria-disabled={disabled}
       disabled={disabled}
@@ -77,6 +85,7 @@ function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): R
         ref={scroll.listRef}
         id={listId}
         {...webRole('listbox')}
+        {...outOfTabOrder()}
         aria-label={label}
         testID={props.listTestID}
         // The first tap picks: without this it only puts the keyboard away.
