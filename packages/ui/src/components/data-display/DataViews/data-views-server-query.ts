@@ -27,20 +27,17 @@ function serverQueryKey(state: DataViewState, scope: string | undefined): string
  * a second writer of the URL, whose debounced echo of an older value could land
  * after a newer write by the host's own control and undo it (FUT-8766: the team
  * screen's search box typed `NOVA`, and the grid's late echo put `zzz` back).
- * Computed from the state the merge runs over, in the effect beside it.
+ * Computed from the state the merge runs over, in the effect beside it. The
+ * mount's run arms the seeded key, which equals the first query (never emitted)
+ * and is cleared by the next change, so it needs no guard.
  */
 function useSyncedKey(
-  server: DataViewServer | undefined,
   state: DataViewState,
   syncState: DataViewSyncState | undefined,
   scopes: ScopeConfig[],
 ): { current: string | null } {
   const syncedKey = useRef<string | null>(null);
-  const seenSync = useRef(syncState);
   useEffect(() => {
-    if (seenSync.current === syncState) return;
-    seenSync.current = syncState;
-    if (!server || !syncState) return;
     const merged = { ...state, ...syncState };
     const resolved = resolveScope(scopes, merged.scope);
     // An unknown scope id falls back: the URL did not say the resolved one, so
@@ -85,7 +82,7 @@ export function useServerQuery(
     });
   };
   const queryKey = server ? serverQueryKey(state, scope) : "";
-  const syncedKey = useSyncedKey(server, state, syncState, scopes);
+  const syncedKey = useSyncedKey(state, syncState, scopes);
   const firstQuery = useRef(true);
   useEffect(() => {
     if (!server) return;
