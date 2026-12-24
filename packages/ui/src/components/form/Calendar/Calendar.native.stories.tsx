@@ -135,8 +135,10 @@ export const FullWidthKeepsItsOwnPlace: Story = {
     const host = canvas.getByTestId('around').getBoundingClientRect();
     for (const [name] of OWN_PLACES) {
       const { left, width } = canvas.getByTestId(name).getBoundingClientRect();
-      await expect(width).toBeGreaterThanOrEqual(300);
-      await expect(width).toBeLessThan(400);
+      // Only `width` sets it: the others are as wide as their words, up to 300 for `max-width`.
+      if (name === 'width') await expect(width).toBe(300);
+      if (name === 'max-width') await expect(width).toBeLessThanOrEqual(300);
+      await expect(width).toBeLessThan(host.width - 200);
       await expect(Math.abs(left + width / 2 - (host.left + host.width / 2))).toBeLessThan(1);
     }
   },
