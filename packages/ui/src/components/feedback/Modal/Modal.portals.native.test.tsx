@@ -24,7 +24,7 @@ const FIELD: Box = [44, 342, 303, 40];
 const ROW_HEIGHT = 40;
 
 const PAPER = '[data-testid="suggestions-dropdown"]';
-const holds = (element: Element, selector: string): boolean => element.querySelector(selector) !== null;
+const holds = (element: Element, selector: string): boolean => element.querySelectorAll(selector).length > 0;
 
 /**
  * A view's box as a phone at 390x700 lays out a short panel: the field in it,
