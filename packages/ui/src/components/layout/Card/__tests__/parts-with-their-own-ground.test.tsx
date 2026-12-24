@@ -43,7 +43,9 @@ import * as CodeParts from '../../../typography/Code';
 import { Card } from '..';
 import { NavigationProvider } from '../../../navigation/Link/navigation-context';
 import { AddressTextField } from '../../../form/AddressAutocomplete/AddressTextField';
+import { PillTrigger, StackedTrigger } from '../../ContentToolbar/MultiSelectTriggers';
 import { PullRefreshIndicator } from '../../../utility/PullRefresh/PullRefreshIndicator';
+import { paperHover } from '../../../../tokens/paper-hover';
 import { binding, inkOf, seenUnder, THEMES } from './own-ground-marks.suite';
 
 type Any = React.ComponentType<Record<string, unknown>>;
@@ -67,6 +69,10 @@ const DRAWN: [string, () => React.ReactElement][] = [
   ['PasswordStrength', () => <PasswordStrength copy={PT_BR_PASSWORD_STRENGTH_COPY} value="abc" showSuggestions />],
   ['PasswordStrength, circular', () => <PasswordStrength copy={PT_BR_PASSWORD_STRENGTH_COPY} value="abc" variant="circular" />],
   ['RegionMap', () => <RegionMap regions={REGION_MAP_WITH_EXCLUSIONS} center={REGION_MAP_CENTER} circles={[{ radiusMetres: 3000 }]} copy={REGION_MAP_COPY} onToggle={nothing} />],
+  ['RegionMap, listed', () => <RegionMap regions={REGION_MAP_WITH_EXCLUSIONS} center={REGION_MAP_CENTER} copy={REGION_MAP_COPY} listMode="shown" onToggle={nothing} />],
+  ['a stacked filter', () => <StackedTrigger label="forma" triggerLabel="todas" open={false} onOpen={nothing} />],
+  ['a filter pill', () => <PillTrigger label="forma" triggerLabel="forma" selectedCount={0} clearLabel="limpar" open={false} onOpen={nothing} />],
+  ['a filter pill, applied', () => <PillTrigger label="forma" triggerLabel="forma" selectedCount={2} onClear={nothing} clearLabel="limpar" open={false} onOpen={nothing} />],
   ['Code, block', () => <Code variant="block" language="ts" copyable lineNumbers>{'um\ndois'}</Code>],
   ['Code, inline', () => <Code>um</Code>],
   ['Code, highlight', () => <Code variant="highlight">um</Code>],
@@ -150,6 +156,18 @@ describe('parts with a ground of their own, in a clickable gradient Card', () =>
       const grounds = seenUnder(inCard, ui.palette.background.default);
       const now = worst(getComputedStyle(inCard).borderTopColor, grounds);
       expect(now).toBeGreaterThanOrEqual(Math.min(ui.contrast.nonText, worst(typed, grounds)) - 0.02);
+    });
+
+    it.each([
+      ['a filter pill', () => <PillTrigger label="forma" triggerLabel="forma" selectedCount={0} clearLabel="limpar" open={false} onOpen={nothing} />],
+      ['a collapsed search', () => <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}><CollapsedSearch active={false} onOpen={nothing} /></DataViewsCopyProvider>],
+    ])('%s keeps its paper while hovered', (_part, draw) => {
+      render(<UiProvider theme={ui}><Card variant="gradient" interactive>{draw()}</Card></UiProvider>);
+      const button = document.querySelector('button') as Element;
+      const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]) as CSSStyleRule[];
+      const hovered = rules.filter(({ selectorText = '', style }) => selectorText.includes(':hover') && style.getPropertyValue('background-color') && button.matches(selectorText.replaceAll(':hover', '')));
+      expect(hovered.at(-1)?.style.getPropertyValue('background-color')).toBe(paperHover(ui));
+      expect(exactSeen(getComputedStyle(button).color, paperHover(ui))).toBeGreaterThanOrEqual(ui.contrast.text);
     });
   });
 });
