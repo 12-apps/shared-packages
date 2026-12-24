@@ -373,6 +373,22 @@ describe("DataViewsTableBase (native), end to end", () => {
     );
   });
 
+  it("previews under Atualizar visão the changed sort it is about to save", async () => {
+    // F35: the dialog previewed the view's stored state while the save sent
+    // the live one, so a changed sort read "Nada foi alterado".
+    renderTable();
+    await sortByTotalDesc();
+    await waitFor(() =>
+      expect(screen.getByTestId("comandas-display-save")).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByTestId("comandas-display-save"));
+    const modal = await waitFor(() =>
+      screen.getByTestId("comandas-views-save-modal"),
+    );
+    expect(modal).toHaveTextContent("Total (decrescente)");
+    expect(modal).not.toHaveTextContent(copy.saveView.previewUnchanged);
+  });
+
   it("carries a layout switch into the view it saves", async () => {
     const { persistence } = renderTable({
       renderListRow: (row) => <Text>{row.pedido}</Text>,
