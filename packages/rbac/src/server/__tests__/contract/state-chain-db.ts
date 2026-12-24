@@ -112,6 +112,7 @@ export function stateChainDb(
   state: FakeRbacState,
   rows?: RbacDb,
   users?: (userId: string) => boolean,
+  /** `rename`: bind the set-based `renameRoles` and roll the role rows back with the rest. */
   options: { rename?: boolean } = {},
 ): StateChain {
   const owners = new Map<string, string | null>();
@@ -239,7 +240,9 @@ export function stateChainDb(
     $transaction: async (fn) => {
       const before = new Map(owners);
       const [memberships, membershipRoles, roleAssignments] = [[...state.memberships], [...state.membershipRoles], [...state.roleAssignments]];
-      const roles = state.roles.map((role) => ({ ...role }));
+      // Role rows roll back only in the role-move worlds: elsewhere a role edit
+      // stands for another transaction's commit, which a rollback never undoes.
+      const roles = options.rename ? state.roles.map((role) => ({ ...role })) : state.roles;
       try {
         if (!rows) return await fn({ ...NO_ROWS, roleAssignment: db.roleAssignment });
         return await rows.$transaction((tx) =>
