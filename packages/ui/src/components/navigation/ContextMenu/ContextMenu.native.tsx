@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type FocusEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type FocusEvent } from 'react-native';
 
 import { contextMenuLook, contextMenuPaper, contextRowInk } from './ContextMenu.look.native';
 import { CONTEXT_MENU_MIN_WIDTH, POINT_OFFSET } from './ContextMenu.metrics';
@@ -8,6 +8,7 @@ import type { ContextMenuItem, ContextMenuOpenEvent, ContextMenuProps } from './
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -188,7 +189,7 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
       >
         {children}
       </ContextTrigger>
-      <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
+      <HostlessModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         <View style={StyleSheet.absoluteFill} onTouchStart={claimForMenu} {...{ onContextMenu: claimForMenu }}>
           <Pressable
             aria-hidden
@@ -200,7 +201,7 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
           />
           <Paper ref={ref} items={items} variant={variant} size={size} panel={panel} testID={testID} onFocus={onFocus} onPick={pick} onClose={close} />
         </View>
-      </Modal>
+      </HostlessModal>
     </>
   );
 });

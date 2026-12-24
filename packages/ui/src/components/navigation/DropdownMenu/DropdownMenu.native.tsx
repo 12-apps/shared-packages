@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import { useOpensOnSelected } from './DropdownMenu.scroll.native';
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
 import { oncePerPress } from '../../../platform/once-per-press';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -169,7 +169,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   return (
     <>
       {wrapped}
-      <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
+      <HostlessModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         <NoRefreshScope>
           <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
           <View
@@ -202,7 +202,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
             </ScrollView>
           </View>
         </NoRefreshScope>
-      </Modal>
+      </HostlessModal>
     </>
   );
 }

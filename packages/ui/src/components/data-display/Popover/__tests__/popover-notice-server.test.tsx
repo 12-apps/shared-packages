@@ -30,6 +30,7 @@ describe('Popover nonModal on a server', () => {
     ['an object', point],
     ['a function that gives one', () => point],
     ['a function that gives nothing yet', () => null],
+    ['a function whose ref was never set', () => undefined as unknown as null],
   ])('renders with an anchor that is not an element: %s', (_name, anchorEl) => {
     expect(typeof document).toBe('undefined');
     expect(html({ anchorEl })).not.toContain('Aviso');
