@@ -9,6 +9,8 @@ import { expect, test } from '@playwright/test';
  * (the port reads null) draws no "Da rede" at all.
  */
 test.beforeEach(async ({ page }) => {
+  /* eslint-disable-next-line test-flakiness/no-unmocked-network -- resetting the
+     harness's own state, as every harness spec does (app-shell.spec.ts). */
   const response = await page.request.post('/__harness/reset');
   expect(response.status()).toBe(204);
 });
