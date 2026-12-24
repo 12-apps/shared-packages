@@ -5,7 +5,8 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { flushSync } from 'react-dom';
+import { AccessibilityInfo, Modal, Platform, Pressable, StyleSheet, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
@@ -496,6 +497,36 @@ describe('Command on React Native: onClick', () => {
     fireEvent.click(row('home'));
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledOnce();
+  });
+
+  it('hears a click in a modal of its children, which React hands up to the paper', () => {
+    const onClick = vi.fn();
+    show({ onClick, children: <Modal visible><Text>Atalhos</Text></Modal> });
+    fireEvent.click(screen.getByText('Atalhos'));
+    expect(onClick).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Navegação'));
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('calls the handler it had at the press, though the command took it away', () => {
+    const onClick = vi.fn();
+    const Host = () => {
+      const [on, setOn] = React.useState(true);
+      return element({ closeOnSelect: false, onSelect: () => flushSync(() => setOn(false)), onClick: on ? onClick : undefined });
+    };
+    render(<Host />);
+    fireEvent.click(row('home'));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('does not count a click that something stopped, then or with the next one', () => {
+    const onClick = vi.fn();
+    show({ onClick, closeOnSelect: false });
+    row('home').addEventListener('click', (event) => event.stopPropagation(), { once: true });
+    fireEvent.click(row('home'));
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(row('home'));
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   it('hears a tap on a device, and not a scroll or a cancelled touch', () => {

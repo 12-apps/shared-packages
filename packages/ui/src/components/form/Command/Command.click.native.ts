@@ -20,16 +20,20 @@ interface WebElement {
 /** Marks a row, for `usePaperClick`. */
 export const commandRowMark = webData({ commandRow: '' });
 
+type Handler = (() => void) | undefined;
+
 /**
- * Calls `onClick` once for each click a browser makes inside `paper`. A
- * `Pressable` stops React's click, so the paper listens to the browser's own.
+ * Calls the handler `atPress` gives once for each click a browser makes inside
+ * `paper`. A `Pressable` stops React's click, so the paper listens to the
+ * browser's own.
  */
-function hearClicks(paper: WebElement, onClick: () => void): () => void {
+function hearClicks(paper: WebElement, atPress: (click: WebEvent) => Handler): () => void {
   let keyed: WebElement | null = null;
   const onKeyDown = ({ key, target }: WebEvent): void => {
     keyed = key === 'Enter' || key === ' ' ? target : null;
   };
   const onClickCapture = (click: WebEvent): void => {
+    const onClick = atPress(click);
     const byKey = keyed === click.target;
     keyed = null;
     // A key on a row clicks this button, and does not click the web's row.
@@ -37,7 +41,7 @@ function hearClicks(paper: WebElement, onClick: () => void): () => void {
     // React hears a modal's events on the modal's element in the body. The call
     // waits for them, so it comes after `onSelect`, as on the web.
     const root = paper.closest('body > *') ?? paper;
-    root.addEventListener('click', (event) => (event === click ? onClick() : undefined), { once: true });
+    root.addEventListener('click', (event) => (event === click ? onClick?.() : undefined), { once: true });
   };
   paper.addEventListener('keydown', onKeyDown, { capture: true });
   paper.addEventListener('click', onClickCapture, { capture: true });
@@ -48,17 +52,30 @@ function hearClicks(paper: WebElement, onClick: () => void): () => void {
 }
 
 /** Props for the paper that call `onClick` for a browser's clicks. */
-function useBrowserClick(onClick: (() => void) | undefined): object {
+function useBrowserClick(onClick: Handler): object {
   const latest = React.useRef(onClick);
   React.useLayoutEffect(() => {
     latest.current = onClick;
   }, [onClick]);
+  const heard = React.useRef<WebEvent | null>(null);
   const detach = React.useRef<(() => void) | null>(null);
   const ref = React.useCallback((paper: unknown) => {
     detach.current?.();
-    detach.current = paper ? hearClicks(paper as WebElement, () => latest.current?.()) : null;
+    if (!paper) {
+      detach.current = null;
+      return;
+    }
+    detach.current = hearClicks(paper as WebElement, (click) => {
+      heard.current = click;
+      return latest.current;
+    });
   }, []);
-  return { ref };
+  // A modal in the children is elsewhere in the page: only React hands its
+  // clicks up to the paper.
+  const fromModal = ({ nativeEvent }: { nativeEvent: WebEvent }): void => {
+    if (nativeEvent !== heard.current) onClick?.();
+  };
+  return { ref, onClick: fromModal };
 }
 
 /**
@@ -66,7 +83,7 @@ function useBrowserClick(onClick: (() => void) | undefined): object {
  * included, as a browser's click bubbles. A device has no click, so a touch
  * that ends where it began is one; a scroll is not.
  */
-export function usePaperClick(onClick: (() => void) | undefined): object {
+export function usePaperClick(onClick: Handler): object {
   const start = React.useRef<{ x: number; y: number } | null>(null);
   const browser = useBrowserClick(onClick);
   if (Platform.OS === 'web') return browser;
