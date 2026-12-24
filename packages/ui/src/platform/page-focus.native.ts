@@ -8,7 +8,13 @@ export interface PageElement {
   querySelectorAll: (selector: string) => Iterable<PageElement>;
   hasAttribute: (name: string) => boolean;
   setAttribute: (name: string, value: string) => void;
-  focus: () => void;
+  focus: (options?: FocusOptions) => void;
+  /** Not in jsdom. */
+  scrollIntoView?: (options: { block: 'nearest'; inline: 'nearest' }) => void;
+}
+
+interface FocusOptions {
+  preventScroll?: boolean;
 }
 
 /** Whether the focus is on something inside `box`. */
@@ -23,7 +29,16 @@ export function isFocusLost({ ownerDocument: { activeElement, body } }: PageElem
 }
 
 /** Focuses a box that is no control, which Tab still does not stop on. */
-export function focusBox(box: PageElement): void {
+export function focusBox(box: PageElement, options?: FocusOptions): void {
   if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
-  box.focus();
+  box.focus(options);
+}
+
+/**
+ * Focuses a control and leaves the page where it is, unless the browser shows
+ * the focus there: a person on the keyboard has to see where it went.
+ */
+export function focusControl(control: PageElement): void {
+  control.focus({ preventScroll: true });
+  if (control.matches(':focus-visible')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }

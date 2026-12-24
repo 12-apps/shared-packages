@@ -2,8 +2,7 @@ import * as React from 'react';
 import { Platform, type FocusEvent, type View } from 'react-native';
 
 import type { SettingsShape } from './SettingsLayout.shape.native';
-import { moveKeyboardFocus } from '../../../platform/focus.native';
-import { focusBox, holdsFocus, isFocusLost, type PageElement } from '../../../platform/page-focus.native';
+import { focusBox, focusControl, holdsFocus, isFocusLost, type PageElement } from '../../../platform/page-focus.native';
 
 /** The parts of the shell that the focus leaves or goes to, as they come and go. */
 export interface SettingsFocusParts {
@@ -27,16 +26,24 @@ interface Place {
   activeItemId?: string;
 }
 
-/** The panel is no control. A section that focused a part of itself keeps it there. */
+/**
+ * The panel is no control. A section that focused a part of itself keeps it
+ * there. The page stays where it is: a panel taller than the window would be
+ * scrolled to, and take what is above it out of sight.
+ */
 function focusPanel(panel: View | null): void {
   const box = panel as unknown as PageElement | null;
-  if (box && !holdsFocus(box)) focusBox(box);
+  if (box && !holdsFocus(box)) focusBox(box, { preventScroll: true });
 }
 
 /** The first of these rows that is on screen. */
 function rowOf(rows: Map<string, View>, ids: (string | undefined)[]): View | undefined {
   const id = ids.find((one) => one !== undefined && rows.has(one));
   return id === undefined ? undefined : rows.get(id);
+}
+
+function focusOne(control: View | null | undefined): void {
+  if (control) focusControl(control as unknown as PageElement);
 }
 
 /**
@@ -46,7 +53,7 @@ function rowOf(rows: Map<string, View>, ids: (string | undefined)[]): View | und
  */
 function focusStandIn({ toggle, back, panel, rows }: SettingsFocusParts, { shape, activeItemId }: Place): void {
   const control = shape.wide ? rowOf(rows.current, [activeItemId]) : (toggle.current ?? back.current);
-  if (control) moveKeyboardFocus(control);
+  if (control) focusOne(control);
   else focusPanel(panel.current);
 }
 
@@ -89,7 +96,7 @@ function followSection({ panel, rows }: SettingsFocusParts, before: Place, { sha
     return true;
   }
   if (!before.shape.section || !shape.list) return false;
-  moveKeyboardFocus(rowOf(rows.current, [pressed, before.activeItemId]));
+  focusOne(rowOf(rows.current, [pressed, before.activeItemId]));
   return true;
 }
 

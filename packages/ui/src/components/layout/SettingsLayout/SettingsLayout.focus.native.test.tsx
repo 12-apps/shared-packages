@@ -188,6 +188,14 @@ describe('the switcher, below the breakpoint', () => {
     expect(screen.getByTestId('outside')).toHaveFocus();
   });
 
+  it('forgets the row once its choice was followed', () => {
+    const show = open();
+    press('item-hours');
+    act(() => at('panel').blur());
+    show({ activeItemId: 'hours' });
+    expect(document.body).toHaveFocus();
+  });
+
   it('moves none for a section the host opens', () => {
     const show = open();
     show({ activeItemId: 'hours' });
@@ -279,6 +287,14 @@ describe('a width that takes away the part with the focus', () => {
     expect(document.body).toHaveFocus();
   });
 
+  it('hands nothing over for a way back that had lost the focus already', () => {
+    const show = draw(NARROW, { ...drilldown, activeItemId: 'contact' });
+    give(at('back'));
+    act(() => at('back').blur());
+    show({}, WIDE);
+    expect(document.body).toHaveFocus();
+  });
+
   it('leaves the focus a control outside the shell has', () => {
     const show = draw(WIDE, { activeItemId: 'contact' });
     give(screen.getByTestId('outside'));
@@ -293,5 +309,71 @@ describe('a width that takes away the part with the focus', () => {
     give(field());
     show({}, NARROW);
     expect(field()).toHaveFocus();
+  });
+});
+
+describe('the page, as the focus moves', () => {
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+  const into = vi.fn();
+  /** By the keyboard, or by a press: the browser alone knows which, and tells it by the ring. */
+  const by = (keyboard: boolean): void => {
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function ring(this: Element, selector) {
+      return selector === ':focus-visible' ? keyboard : matches.call(this, selector);
+    });
+  };
+  /** What took the focus last, and how. */
+  const last = () => [focus.mock.contexts.at(-1), focus.mock.lastCall?.[0]];
+  const still = { preventScroll: true };
+
+  beforeEach(() => {
+    into.mockClear();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: into });
+  });
+  afterEach(() => {
+    vi.mocked(Element.prototype.matches).mockRestore?.();
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+  });
+
+  it.each([true, false])('stays where it is as a section opens (keyboard %s)', (keyboard) => {
+    by(keyboard);
+    const show = draw(NARROW, { ...drilldown, atIndex: true });
+    press('item-contact');
+    show({ atIndex: false, activeItemId: 'contact' });
+    expect(last()).toEqual([at('panel'), still]);
+    expect(into).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('stays where it is as a section is chosen in the switcher (keyboard %s)', (keyboard) => {
+    by(keyboard);
+    draw(NARROW, { activeItemId: 'contact' });
+    press('toggle');
+    press('item-hours');
+    expect(last()).toEqual([at('panel'), still]);
+    expect(into).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('shows the row on the way back to the keyboard alone (keyboard %s)', (keyboard) => {
+    by(keyboard);
+    const show = draw(NARROW, { ...drilldown, atIndex: false, activeItemId: 'contact' });
+    give(at('back'));
+    show({ atIndex: true, activeItemId: undefined });
+    expect(last()).toEqual([at('item-contact'), still]);
+    expect(into.mock.contexts).toEqual(keyboard ? [at('item-contact')] : []);
+    if (keyboard) expect(into).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+  });
+
+  it.each([
+    [NARROW, WIDE, 'toggle', 'item-contact', true],
+    [NARROW, WIDE, 'toggle', 'item-contact', false],
+    [WIDE, NARROW, 'item-hours', 'toggle', true],
+    [WIDE, NARROW, 'item-hours', 'toggle', false],
+  ])('from %i to %i wide, shows what stands in for the %s, the %s, to the keyboard alone (keyboard %s)', (from, to, had, takes, keyboard) => {
+    by(keyboard);
+    const show = draw(from, { activeItemId: 'contact' });
+    give(at(had));
+    show({}, to);
+    expect(last()).toEqual([at(takes), still]);
+    expect(into.mock.contexts).toEqual(keyboard ? [at(takes)] : []);
   });
 });
