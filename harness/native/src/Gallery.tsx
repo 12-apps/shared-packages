@@ -42,6 +42,7 @@ import { PullRefreshSection } from './PullRefreshSection';
 import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
+import { RichTextEditorSection } from './RichTextEditorSection';
 import { Section } from './Section';
 import { SectionNavSection } from './SectionNavSection';
 import { SequenceResolverSection } from './SequenceResolverSection';
@@ -350,6 +351,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
       <CepFieldSection />
       <TextareaSection />
       <CodeEditorSection />
+      <RichTextEditorSection />
       <SelectSection />
       <CategorySelectSection />
       <PickerSheetSection />
