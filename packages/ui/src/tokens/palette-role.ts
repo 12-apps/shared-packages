@@ -140,7 +140,7 @@ export const roleOnGrounds = <R extends SolidShades>(theme: SolidTheme, role: R)
 type Inks = { primary: string; secondary: string } & Record<string, unknown>;
 
 /** A disabled text on grounds that are not the page: the faintest see-through `end` that reads as well as `typed` did on them as typed. */
-const disabledOn = (theme: SolidTheme, typed: string, end: string): string => {
+export const disabledOn = (theme: SolidTheme, typed: string, end: string): string => {
   const reads = (ink: string, on: readonly string[]): number[] => on.map((ground) => worstRatio(ink, [ground], 1));
   const wanted = reads(typed, theme.typedOn ?? pageGrounds(theme));
   const holds = (ink: string): boolean => reads(ink, pageGrounds(theme)).every((ratio, i) => ratio >= (wanted[i] ?? 1));

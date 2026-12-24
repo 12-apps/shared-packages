@@ -89,6 +89,27 @@ describe('the theme of a gradient Card (FUT-8028)', () => {
     }
   });
 
+  it.each(Object.entries(THEMES))("%s: the page's two inks, read straight from the palette, read on every stop of a Card whose stops moved", (_name, options) => {
+    const page = createUiTheme(options);
+    const { text } = page.contrast;
+    const muiPage = createTheme(muiThemeOptionsFrom(page));
+    for (const interactive of [false, true]) {
+      const { grounds, typed } = cardGradient(page, [page.palette.primary, page.palette.secondary], interactive);
+      const moved = grounds.some((ground, i) => ground !== typed[i]);
+      for (const { palette } of [themeOnGrounds(page, grounds, typed), webOnGrounds(muiPage, grounds, typed)]) for (const key of ['primary', 'secondary'] as const) {
+        const [was, now] = [page.palette.text[key], palette.text[key]];
+        if (!moved) expect(now, key).toBe(was);
+        // Where neither black nor white reads on all of them, the furthest there is.
+        const furthest = Math.max(...['#000', '#fff'].map((end) => worstRatio(end, grounds, text)));
+        for (const [i, ground] of grounds.entries()) {
+          const least = moved ? Math.min(text, furthest) - 0.02 : 0;
+          const before = Math.min(text, worstRatio(was, [typed[i] ?? ground], text)) - 0.02;
+          expect(worstRatio(now, [ground], text), `text.${key} ${was} -> ${now} on ${ground}, typed ${typed[i]}`).toBeGreaterThanOrEqual(Math.max(least, before));
+        }
+      }
+    }
+  });
+
   it.each(Object.entries(THEMES))('%s: a paper in a light shade, a mark on a wash, a field edge, a grey mark and a text step lose nothing', (_name, options) => {
     const page = createUiTheme(options);
     const { text, nonText } = page.contrast;

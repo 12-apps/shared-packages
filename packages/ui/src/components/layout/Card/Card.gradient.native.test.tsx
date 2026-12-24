@@ -88,7 +88,12 @@ describe('native gradient Card (FUT-8028)', () => {
       const { hover: _hover, declared, ...rest } = value as { hover?: string; declared?: { to?: object } };
       const { to: _to, ...typed } = { ...rest, ...declared };
       const moved = (['main', 'light'] as const).filter((shade) => inside[key]?.[shade] !== (typed as { main?: string; light?: string })[shade]);
-      if (moved.length === 0 && key !== 'grey') expect(inside[key], key).toMatchObject(typed);
+      if (moved.length === 0 && !['grey', 'text'].includes(key)) expect(inside[key], key).toMatchObject(typed);
+      // The page's two inks are calculated on the stops as soon as one of them moved.
+      if (key === 'text') for (const shade of ['primary', 'secondary'] as const) {
+        const ink = String(theme?.palette.text[shade]);
+        if (ink !== page.palette.text[shade]) for (const ground of theme?.grounds ?? []) expect(exactSeen(ink, ground), `text.${shade}`).toBeGreaterThanOrEqual(page.contrast.text - near);
+      }
       // `hover` is found again under the ink as typed, `light` is a paper as well and is held away from the page's text only, the middle grey as a mark: `surface-theme.native.test.ts` measures it.
       if (moved.includes('main')) for (const ground of theme?.grounds ?? []) expect(exactSeen(inside[key]?.main ?? '', ground), `${key}.main`).toBeGreaterThanOrEqual(page.contrast.text - near);
     }
