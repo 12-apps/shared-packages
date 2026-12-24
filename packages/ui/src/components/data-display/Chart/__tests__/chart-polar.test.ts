@@ -269,11 +269,11 @@ describe('the room of a radar’s names', () => {
 describe('a value over a name', () => {
   const EM = 16;
   /** Four names 50 px long about a circle of 100 with its middle at 0,0: the second is straight right, from 108 to 158. */
-  const names = radarNames({ cx: 0, cy: 0, outer: 100 }, ['a', 'b', 'c', 'd'], [90, 0, -90, 180], EM, () => 50);
-  const over = (x: number, length = 20): string[] => names.filter((name) => touches({ x, text: '', length }, 0, name, EM)).map(({ text }) => text);
+  const names = () => radarNames({ cx: 0, cy: 0, outer: 100 }, ['a', 'b', 'c', 'd'], [90, 0, -90, 180], EM, () => 50);
+  const over = (x: number, length = 20): string[] => names().filter((name) => touches({ x, text: '', length }, 0, name, EM)).map(({ text }) => text);
 
   it('stands every name where recharts writes it', () => {
-    expect(names.map(({ text, x, y, side }) => [text, Math.round(x) + 0, Math.round(y) + 0, side])).toEqual([
+    expect(names().map(({ text, x, y, side }) => [text, Math.round(x) + 0, Math.round(y) + 0, side])).toEqual([
       ['a', 0, -113, 'middle'],
       ['b', 108, 0, 'start'],
       ['c', 0, 114, 'middle'],

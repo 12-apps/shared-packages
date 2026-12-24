@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Chart } from './Chart';
 import { Button } from '../../form/Button';
@@ -506,23 +506,15 @@ export const RadarNamesInAnotherFont: Story = {
     const canvas = within(canvasElement);
     const around = canvas.getByTestId('around');
     const wide = new FontFace('Loaded Wide', `url(data:font/ttf;base64,${WIDE_FONT})`);
-    const press = (name: string) => userEvent.click(canvas.getByRole('button', { name }));
-    const Real = window.ResizeObserver;
-    const watched = new Map<Element, ResizeObserver>();
-    const stopped = new Set<ResizeObserver>();
-    window.ResizeObserver = class extends Real {
-      override observe(target: Element, options?: ResizeObserverOptions) {
-        watched.set(target, this);
-        super.observe(target, options);
-      }
-      override disconnect() {
-        stopped.add(this);
-        super.disconnect();
-      }
+    const press = async (name: string) => {
+      await userEvent.click(canvas.getByRole('button', { name }));
     };
+    const observe = spyOn(ResizeObserver.prototype, 'observe');
+    const disconnect = spyOn(ResizeObserver.prototype, 'disconnect');
     // By hand, not a spy: a press reads thousands of styles, and a spy keeps a record of each.
     const realStyle = window.getComputedStyle;
     const reads = new Map<Element, number>();
+    // eslint-disable-next-line test-flakiness/no-global-state-mutation -- counted during this play only, and put back in its `finally`.
     window.getComputedStyle = (element, pseudo) => {
       reads.set(element, (reads.get(element) ?? 0) + 1);
       return realStyle.call(window, element, pseudo);
@@ -535,9 +527,11 @@ export const RadarNamesInAnotherFont: Story = {
       await press('Hide');
       await press('Show');
       await atRest(canvasElement);
-      const [sample, observer] = [...watched].find(([element]) => element instanceof SVGTextElement)!;
+      const at = observe.mock.calls.findIndex(([element]) => element instanceof SVGTextElement);
+      const sample = observe.mock.calls[at]![0];
+      const observer = observe.mock.contexts[at]!;
       // Nobody reads the watched words: not on the screen, nor through it.
-      await expect(sample).not.toBeVisible();
+      await expect(getComputedStyle(sample).visibility).toBe('hidden');
       await expect(sample).toHaveAttribute('aria-hidden', 'true');
       await expect(getComputedStyle(sample).display).not.toBe('none');
 
@@ -550,18 +544,20 @@ export const RadarNamesInAnotherFont: Story = {
       await expect(measures()).toBeGreaterThan(before);
       await expect(measures() - before).toBeLessThanOrEqual(6);
       const settled = measures();
-      await new Promise((resolve) => { setTimeout(resolve, 500); });
+      await atRest(canvasElement);
       await expect(measures()).toBe(settled);
 
       around.style.fontFamily = 'sans-serif';
       await waitFor(() => expect(radarNames(canvasElement)).toEqual(first));
 
-      await expect(stopped.has(observer)).toBe(false);
+      await expect(disconnect.mock.contexts).not.toContain(observer);
       await press('Hide');
-      await expect(stopped.has(observer)).toBe(true);
+      await expect(disconnect.mock.contexts).toContain(observer);
     } finally {
       document.fonts.delete(wide);
-      window.ResizeObserver = Real;
+      observe.mockRestore();
+      disconnect.mockRestore();
+      // eslint-disable-next-line test-flakiness/no-global-state-mutation -- the page's own, put back.
       window.getComputedStyle = realStyle;
     }
   },
