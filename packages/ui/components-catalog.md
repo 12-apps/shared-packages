@@ -1260,6 +1260,7 @@ General-purpose utility components.
 **Features**: Captures `beforeinstallprompt`, iOS Add to Home Screen fallback, dismissal memory, headless `usePwaInstall` hook
 **Location**: `src/components/utility/InstallPrompt`
 **Docs**: `src/components/utility/InstallPrompt/InstallPrompt.md`
+**Native**: yes, and it renders nothing by design: a device runs the installed app; `usePwaInstall` and the capture helpers are inert (`NATIVE-NOTES.md`)
 
 ### Portal
 **Purpose**: Render children outside parent DOM hierarchy
@@ -1338,6 +1339,7 @@ General-purpose utility components.
 **Features**: Status indicators, connections, custom content
 **Location**: `src/components/utility/WorkflowStep`
 **Docs**: `src/components/utility/WorkflowStep/WorkflowStep.md`
+**Native**: yes (gaps in `NATIVE-NOTES.md`)
 
 ---
 

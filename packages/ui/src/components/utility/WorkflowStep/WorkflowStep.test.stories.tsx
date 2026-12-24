@@ -486,7 +486,8 @@ export const ContentCursorTest: Story = {
 
 /** FUT-8133: a pending step's number reads on its circle at night. */
 export const DarkPendingContrast: Story = {
-  // Reads the web indicator's computed colours; WorkflowStep has no native renderer.
+  // Reads the digit's ink off the indicator's own CSS colour; native draws the digit in a Text child,
+  // and WorkflowStep.native.test.tsx holds the same 4.5:1 there.
   tags: ['native-skip'],
   globals: { theme: 'dark' },
   args: {
