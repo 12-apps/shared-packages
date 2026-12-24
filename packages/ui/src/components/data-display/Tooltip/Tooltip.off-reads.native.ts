@@ -8,6 +8,8 @@ import type { TakesTooltipPress, TooltipHold } from '../../../platform/tooltip-p
 /** What the tooltip reads from its child and adds to it. */
 export interface ChildProps extends PressChildProps, TakesTooltipPress, TooltipHold {
   'aria-describedby'?: string;
+  /** What a `SubmitButton` calls it; on a component of the caller's it may be anything. */
+  describedBy?: unknown;
   'aria-checked'?: PressableProps['aria-checked'];
   'aria-selected'?: boolean;
   'aria-pressed'?: PressableProps['aria-checked'];

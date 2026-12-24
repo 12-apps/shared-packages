@@ -88,7 +88,15 @@ function PanelFields(): React.JSX.Element {
 }
 
 /** A comandas list's filter row, holding its state as `DataViewState` does. */
-function FilterRow({ initial = {} }: { initial?: Record<string, RangeValue> }): React.JSX.Element {
+function FilterRow({
+  initial = {},
+  pills = [categoria, situacao],
+  ranges: rangeFields = [total, aberta],
+}: {
+  initial?: Record<string, RangeValue>;
+  pills?: FilterFieldConfig<Comanda>[];
+  ranges?: RangeFieldConfig<Comanda>[];
+}): React.JSX.Element {
   const [picked, setPicked] = React.useState<Record<string, string[]>>({});
   const [ranges, setRanges] = React.useState<Record<string, RangeValue>>(initial);
   const toggle = (fieldId: string, value: string, checked: boolean): void =>
@@ -108,7 +116,7 @@ function FilterRow({ initial = {} }: { initial?: Record<string, RangeValue> }): 
   );
   return (
     <Box direction="row" wrap gap={1}>
-      {[categoria, situacao].map((field) => (
+      {pills.map((field) => (
         <PillControl
           key={field.id}
           fieldId={field.id}
@@ -119,8 +127,9 @@ function FilterRow({ initial = {} }: { initial?: Record<string, RangeValue> }): 
           testIdPrefix="comandas"
         />
       ))}
-      {range(total)}
-      {range(aberta)}
+      {rangeFields.map((field) => (
+        <React.Fragment key={field.id}>{range(field)}</React.Fragment>
+      ))}
     </Box>
   );
 }
@@ -161,6 +170,28 @@ export const DayRange: Story = {
     await userEvent.click(canvas.getByTestId('comandas-range-aberta'));
     await expect(await body.findByTestId('comandas-range-aberta-calendar')).toBeInTheDocument();
     await expect(body.getByTestId('comandas-range-aberta-calendar-hint')).toHaveTextContent('Data: 01/12–10/12');
+  },
+};
+
+/** Long pt-BR labels, as a host's own fields can name them: each pill stays inside the row at 320. */
+export const LongLabels: Story = {
+  render: () => (
+    <FilterRow
+      pills={[{ ...categoria, label: 'Categoria do cardápio de bebidas e sobremesas da casa' }]}
+      ranges={[{ ...total, label: 'Valor total da comanda com a taxa de serviço' }]}
+      initial={{ total: { min: 200 } }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const row = canvasElement.getBoundingClientRect();
+    for (const id of ['comandas-filter-categoria-trigger', 'comandas-range-total']) {
+      const pill = canvas.getByTestId(id).getBoundingClientRect();
+      await expect(pill.right).toBeLessThanOrEqual(row.right + 0.5);
+    }
+    await expect(canvas.getByTestId('comandas-range-total-label')).toHaveTextContent(
+      'Valor total da comanda com a taxa de serviço: ≥ R$ 200',
+    );
   },
 };
 

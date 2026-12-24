@@ -7,7 +7,7 @@
  */
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { httpRbacTransport } from '../transport';
+import { httpRbacTransport, RbacHttpError } from '../transport';
 
 function answering(status: number, body: unknown): void {
   vi.stubGlobal(
@@ -59,5 +59,16 @@ describe('httpRbacTransport.send', () => {
     const result = await httpRbacTransport('Falhou.').send('/team', 'POST');
 
     expect(result).toEqual({ ok: true, data: { status: 'added' } });
+  });
+});
+
+describe('httpRbacTransport.get', () => {
+  it('a refused read rejects with its status, and the message it always had (FUT-8315)', async () => {
+    answering(402, { error: 'Plano.' });
+
+    const read = httpRbacTransport('Falhou.').get('/store-chain');
+
+    await expect(read).rejects.toBeInstanceOf(RbacHttpError);
+    await expect(read).rejects.toMatchObject({ status: 402, message: 'HTTP 402 for /store-chain' });
   });
 });

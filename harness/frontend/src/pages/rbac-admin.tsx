@@ -102,7 +102,7 @@ const { surface } = webWiringHost.adoptWeb({
         catalog: HARNESS_CATALOG,
         // The screens' sentences are required host config; this host is pt-BR.
         copy: PT_BR_RBAC_WEB_COPY,
-        storeChain: harnessStoreChain(QUERY.get('rede') === '1'),
+        storeChain: harnessStoreChain(`/api/admin/${TENANT_SLUG}`, QUERY.get('rede') === '1'),
         formatters: {
           date: (iso: string) => DATE.format(new Date(iso)),
           dateTime: (iso: string) => DATE_TIME.format(new Date(iso)),
