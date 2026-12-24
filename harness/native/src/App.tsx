@@ -14,6 +14,7 @@ import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
+import { TotalFormSections } from './TotalFormSections';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -42,6 +43,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       return <FormKinds open={queryParam('open')} />;
     case 'email-previews':
       return <EmailPreviewsSection />;
+    case 'total-form':
+      return <TotalFormSections form={queryParam('form')} />;
     default:
       return <Gallery />;
   }
@@ -60,6 +63,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=autocomplete` is the Autocomplete's places and states, under a
  * `PortalHost` mounted at the root.
  * `?view=creatable-select` is the CreatableSelect's, the same way.
+ * `?view=total-form` is a form with every field of `form/total-form`,
+ * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,

@@ -1,10 +1,11 @@
-import Box from '@mui/material/Box/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { ThemeProvider, createTheme } from '../../../mui/styles';
+import { useUiTheme } from '../../../provider/use-ui-theme';
 import { UploadProgress } from '../../feedback/UploadProgress';
 import type { UploadProgressCopy, UploadProgressValue } from '../../feedback/UploadProgress';
+import { Box } from '../../layout/Box';
 import { Button } from '../Button';
 import { useFormHold } from '../FormHold';
 import { FormContainer } from './FormContainer';
@@ -39,7 +40,7 @@ const meta: Meta<typeof SubmitButton> = {
   tags: ['autodocs', 'component:SubmitButton'],
   decorators: [
     (Story) => (
-      <Box sx={{ maxWidth: (theme) => theme.spacing(70) }}>
+      <Box maxWidth={560}>
         <Story />
       </Box>
     ),
@@ -70,7 +71,7 @@ export const SubmitButtonSaving: Story = {
 /** Publicar at 5, 25, 62 and 100 %, without an estimate, and idle. */
 function ProgressButtons(): React.ReactElement {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
+    <Box direction="column" gap={2} align="start">
       <Button dataTestId="publish-5" progress={{ fraction: 0.05, label: 'Ajustando a foto · ~7 s' }}>
         Publicar
       </Button>
@@ -98,6 +99,8 @@ export const ButtonWithProgress: Story = {
 
 /** A black brand: no room to darken, so the track lightens to the last readable grey. */
 export const ButtonWithProgressBlackBrand: Story = {
+  // The brand is a MUI theme, which the native build does not read; `Button.gradient.contrast.native.test.ts` has these brands there.
+  tags: ['native-skip'],
   render: () => (
     <ThemeProvider theme={createTheme({ palette: { primary: { main: '#000' } } })}>
       <ProgressButtons />
@@ -107,6 +110,8 @@ export const ButtonWithProgressBlackBrand: Story = {
 
 /** A white brand: dark ink, no room to lighten, so the track darkens instead. */
 export const ButtonWithProgressWhiteBrand: Story = {
+  // The brand is a MUI theme, which the native build does not read; `Button.gradient.contrast.native.test.ts` has these brands there.
+  tags: ['native-skip'],
   render: () => (
     <ThemeProvider theme={createTheme({ palette: { primary: { main: '#fff' } } })}>
       <ProgressButtons />
@@ -117,9 +122,10 @@ export const ButtonWithProgressWhiteBrand: Story = {
 /** The photo field: it holds the form while `progress` is set. */
 function PhotoField({ progress }: { progress: UploadProgressValue | null }): React.ReactElement {
   useFormHold('photo', progress !== null);
+  const { palette } = useUiTheme();
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, width: (theme) => theme.spacing(24), flexShrink: 0 }}>
-      <Box aria-hidden sx={{ bgcolor: 'primary.light', borderRadius: 1.5, aspectRatio: '4 / 3' }} />
+    <Box direction="column" gap={1} width={192} shrink={0}>
+      <Box aria-hidden radius={6} aspectRatio={4 / 3} style={{ backgroundColor: palette.primary.light }} />
       <UploadProgress progress={progress} copy={COPY} />
     </Box>
   );
@@ -132,7 +138,7 @@ function PhotoField({ progress }: { progress: UploadProgressValue | null }): Rea
 export const FormHeldWhileUploading: Story = {
   render: () => (
     <FormContainer initialValues={{ name: 'Sabão em Pó', description: '1kg' }} onSubmit={() => undefined} dataTestId="product-form">
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2 }}>
+      <Box direction="row" justify="between" align="center" gap={2}>
         <Button variant="outline" color="neutral" dataTestId="back">
           Voltar
         </Button>
@@ -140,9 +146,9 @@ export const FormHeldWhileUploading: Story = {
           Publicar
         </Button>
       </Box>
-      <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      <Box direction="row" gap={3} wrap align="start">
         <PhotoField progress={SENDING} />
-        <Box sx={{ flex: 1, minWidth: (theme) => theme.spacing(28), display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box flex={1} minWidth={224} direction="column" gap={2}>
           <TextField name="name" label="Nome do produto" />
           <TextField name="description" label="Descrição" />
           <Box>
