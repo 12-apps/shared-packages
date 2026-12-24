@@ -56,6 +56,9 @@ const regionA11y = (label: string, busy: boolean, disabled: boolean) => ({
  */
 const SCROLLS_BOTH_WAYS = { flexDirection: 'row', overflowX: 'auto' } as unknown as ViewStyle;
 
+const directionLook = (orientation: ScrollOrientation): ViewStyle | undefined =>
+  Platform.OS === 'web' && orientation === 'both' ? SCROLLS_BOTH_WAYS : undefined;
+
 /** The scroller's own look. */
 const regionLook = (loading: boolean, disabled: boolean): ViewStyle => ({
   opacity: loading ? NATIVE_LOADING_OPACITY : 1,
@@ -149,6 +152,9 @@ function contentBox({ orientation, padding, empty, viewportWidth, nested }: Pick
   return { padding, flexGrow: 1, minHeight: SCROLL_AREA.emptyMinHeight + 2 * padding, alignItems: 'center', justifyContent: 'center' };
 }
 
+/** Android scrolls sideways with a native view of its own; elsewhere the view is the same. */
+const focusHost = (sideways: boolean): string => (Platform.OS === 'android' && sideways ? 'sideways' : 'down');
+
 /** A disabled or loading area keeps the pull, and cannot be pulled. */
 const canBePulled = (disabled: boolean, loading: boolean): boolean => !disabled && !loading;
 
@@ -164,8 +170,7 @@ export function ScrollAreaViewport({
   const theme = useUiTheme();
   const nested = orientation === 'both' && Platform.OS !== 'web';
   const sideways = orientation === 'horizontal';
-  // Android scrolls sideways with a native view of its own; elsewhere the view is the same.
-  const { focused, handlers } = useOwnFocus(Platform.OS === 'android' && sideways ? 'sideways' : 'down');
+  const { focused, handlers } = useOwnFocus(focusHost(sideways));
   const [viewportWidth, setViewportWidth] = React.useState(0);
   const { palette } = theme;
   const { refreshControl, inside: scope } = useScrollerRefresh({ eligible: !sideways, pullable: canBePulled(disabled, loading) });
@@ -192,7 +197,7 @@ export function ScrollAreaViewport({
     ...handlers,
     onLayout: measure,
     testID: `${testId}-viewport`,
-    style: [regionLook(loading, disabled), orientation === 'both' && !nested && SCROLLS_BOTH_WAYS],
+    style: [regionLook(loading, disabled), directionLook(orientation)],
   };
   // Bare text beside a sideways scroll wraps at the area's width.
   const maxWidth = orientation !== 'vertical' && inside > 0 ? inside : undefined;
