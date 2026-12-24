@@ -22,12 +22,16 @@ export interface AddressPredictionsRequest {
   types: string[];
 }
 
-/** One place, as its provider tells it. */
+/**
+ * One place, as its provider tells it. The field reads all of it or none: a part
+ * or a point that is there and is not as typed here is the field's own error, and
+ * so is a place with no text at all to tell.
+ */
 export interface AddressPlace {
-  /** The address in one line. Empty, the field keeps the suggestion's own words. */
+  /** The address in one line. Blank, the field keeps the suggestion's own words. */
   formatted: string;
   components: readonly AddressComponent[];
-  /** `0, 0` for a provider that gives none. */
+  /** Two numbers: a provider that gives them as text needs them converted. Absent or `null`, the address is told at `0, 0`. */
   coordinates?: AddressCoordinates;
 }
 

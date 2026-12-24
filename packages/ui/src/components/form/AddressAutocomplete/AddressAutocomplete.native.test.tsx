@@ -507,7 +507,8 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
     ['an object', { predictions: [] }],
     ['a row that is null', [PAULISTA, null]],
     ['a row with no words', [{ place_id: 'p1' }]],
-    ['a row whose words are not a text', [{ ...PAULISTA, structured_formatting: { main_text: {}, secondary_text: '' } }]],
+    ['a row whose first line is not a text', [{ ...PAULISTA, structured_formatting: { main_text: {}, secondary_text: '' } }]],
+    ['a row whose second line is not a text', [{ ...PAULISTA, structured_formatting: { main_text: '', secondary_text: 7 } }]],
   ])('is a failed search for suggestions that are %s, and the next search works', async (_name, answer) => {
     services.getPredictions.mockResolvedValueOnce(json(answer));
     draw();
@@ -520,18 +521,46 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
     expect(screen.getAllByRole('option')).toHaveLength(2);
   });
 
-  it('draws suggestions whose two lines are null from their description', async () => {
-    services.getPredictions.mockResolvedValue(json([{ ...PAULISTA, structured_formatting: null }]));
+  it.each([
+    ['whose split is null', null],
+    ['whose two lines are null', { main_text: null, secondary_text: null }],
+  ])('draws suggestions %s from their description', async (_name, split) => {
+    services.getPredictions.mockResolvedValue(json([{ ...PAULISTA, structured_formatting: split }]));
     draw();
     await search();
     expect(within(row(0)).getByText('Avenida Paulista')).toBeInTheDocument();
   });
 
-  it.each([
+  /** Points that are there and are not two numbers. */
+  const badPoints: [string, unknown][] = [
+    ['two texts', { lat: '-23.5', lng: '-46.6' }],
+    ['a latitude alone', { lat: -23.5 }],
+    ['a longitude that is null', { lat: -23.5, lng: null }],
+    ['a longitude that is a text', { lat: -23.5, lng: '-46.6' }],
+    ['a latitude that is a text', { lat: '-23.5', lng: -46.6 }],
+    ['a list', [-23.5, -46.6]],
+    ['an empty object', {}],
+    ['a text', '-23.5,-46.6'],
+  ];
+  /** Parts that cannot be read, each next to a line that can. */
+  const badParts: [string, unknown][] = [
+    ['a number for its words', { long_name: 7, types: ['locality'] }],
+    ['an object for its words', { long_name: { a: 1 }, types: ['locality'] }],
+    ['null for its words', { long_name: null, types: ['locality'] }],
+    ['a text for its types', { long_name: 'São Paulo', types: 'locality' }],
+    ['a type that is not a text', { long_name: 'São Paulo', types: ['locality', 7] }],
+  ];
+  const withPart = (part: unknown) => ({ formatted: 'Rua A, SP', components: [...PLACE.components, part], coordinates: HERE });
+
+  const badPlaces: [string, unknown, string | undefined][] = [
     ['nothing', undefined, COPY.addressDetailsNotFound],
     ['one with a part of no type', { formatted: 'Rua A', components: [{ long_name: 'A' }] }, COPY.addressDetailsFailed],
     ['one whose parts are not a list', { formatted: 'Rua A', components: {} }, COPY.addressDetailsFailed],
-  ])('is a failed pick for a place that is %s', async (_name, answer, words) => {
+    ...badPoints.map(([name, coordinates]): [string, unknown, string | undefined] => [`one whose point is ${name}`, { ...PLACE, coordinates }, COPY.addressDetailsFailed]),
+    ...badParts.map(([name, part]): [string, unknown, string | undefined] => [`one with a part that has ${name}`, withPart(part), COPY.addressDetailsFailed]),
+  ];
+
+  it.each(badPlaces)('is a failed pick for a place that is %s, and the text stays', async (_name, answer, words) => {
     services.getDetails.mockResolvedValue(json(answer));
     draw();
     await search();
@@ -539,6 +568,18 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
     await settle();
     expect(screen.getByTestId('address-alert')).toHaveTextContent(words!);
     expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(field()).toHaveValue(PAULISTA.description);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('is a failed pick when neither the place nor its suggestion has a word to read', async () => {
+    services.getPredictions.mockResolvedValue([{ place_id: 'p1', description: ' ' }]);
+    services.getDetails.mockResolvedValue({ formatted: '', components: [], coordinates: HERE });
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.addressDetailsFailed!);
     expect(onSelect).not.toHaveBeenCalled();
   });
 
@@ -546,7 +587,8 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
     ['no parts', { formatted: 'Rua A, SP', coordinates: HERE }, { formatted: 'Rua A, SP', coordinates: HERE }],
     ['null parts', { formatted: 'Rua A, SP', components: null, coordinates: null }, { formatted: 'Rua A, SP', coordinates: { lat: 0, lng: 0 } }],
     ['nothing in it', {}, { formatted: PAULISTA.description, coordinates: { lat: 0, lng: 0 } }],
-    ['words and a point that are neither', { formatted: 7, coordinates: {} }, { formatted: PAULISTA.description, coordinates: { lat: 0, lng: 0 } }],
+    ['words that are not a text', { formatted: 7 }, { formatted: PAULISTA.description, coordinates: { lat: 0, lng: 0 } }],
+    ['blank words', { formatted: '  ' }, { formatted: PAULISTA.description, coordinates: { lat: 0, lng: 0 } }],
   ])('fills the field from a picked place with %s, as far as it can be read', async (_name, answer, told) => {
     services.getDetails.mockResolvedValue(json(answer));
     draw();
@@ -568,24 +610,69 @@ describe('an answer the port’s types do not allow, as JSON may be', () => {
     expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
   });
 
-  it('tells the parts of a place at the location that has no line of its own', async () => {
-    services.reverseGeocode.mockResolvedValue({ formatted: '', components: PLACE.components });
+  it.each([
+    ['an empty', ''],
+    ['a blank', '  '],
+    ['a number for its', 7],
+  ])('tells the parts of a place at the location that has %s line', async (_name, formatted) => {
+    services.reverseGeocode.mockResolvedValue(json({ formatted, components: PLACE.components }));
     draw({ getCurrentLocation: true });
     await locate();
     expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...DETAILS, formatted: '', coordinates: HERE });
   });
 
   it.each([
-    ['address that is nothing', () => services.reverseGeocode.mockResolvedValue(json(undefined)), COPY.locationAddressFailed],
-    ['address with nothing in it', () => services.reverseGeocode.mockResolvedValue(json({})), COPY.locationAddressFailed],
-    ['address with a part of no type', () => services.reverseGeocode.mockResolvedValue(json({ formatted: 'Rua A', components: [null] })), COPY.locationAddressFailed],
-    ['position that is nothing', () => services.getCurrentPosition.mockResolvedValue(json(undefined)), COPY.locationFailed],
-    ['position with no point', () => services.getCurrentPosition.mockResolvedValue(json({ coords: HERE })), COPY.locationFailed],
-  ])('is a failed location for the %s, and the text stays', async (_name, arrange, words) => {
-    arrange();
+    ['street', { street: 'X' }, 'route'],
+    ['city', { city: 'X' }, 'locality'],
+    ['state', { state: 'X' }, 'administrative_area_level_1'],
+    ['country', { country: 'X' }, 'country'],
+    ['postal code', { postalCode: 'X' }, 'postal_code'],
+  ])('tells a place at the location of which the %s is all there is', async (_name, told, type) => {
+    services.reverseGeocode.mockResolvedValue({ formatted: '', components: [{ long_name: 'X', types: [type] }] });
+    draw({ getCurrentLocation: true });
+    await locate();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...partless, ...told, formatted: '', coordinates: HERE });
+  });
+
+  it('tells the device’s own point, whatever point the place at the location has', async () => {
+    services.reverseGeocode.mockResolvedValue(json({ ...PLACE, coordinates: { lat: '-23.5' } }));
+    draw({ getCurrentLocation: true });
+    await locate();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...DETAILS, coordinates: HERE });
+  });
+
+  const badAddresses: [string, unknown][] = [
+    ['that is nothing', undefined],
+    ['with nothing in it', {}],
+    ['with a part of no type', { formatted: 'Rua A', components: [null] }],
+    ['with a number for its line', { formatted: 7 }],
+    ['with an object for its line', { formatted: { a: 1 } }],
+    ['with a blank line', { formatted: '  ' }],
+    ['with a blank line and a blank part', { formatted: '', components: [{ long_name: ' ', types: ['locality'] }] }],
+    ['with no line, and no part that the field tells', { components: [{ long_name: 'X', types: ['premise'] }] }],
+    ...badParts.map(([name, part]): [string, unknown] => [`with a part that has ${name}`, withPart(part)]),
+  ];
+
+  it.each(badAddresses)('is a failed location for an address %s, and the text stays', async (_name, answer) => {
+    services.reverseGeocode.mockResolvedValue(json(answer));
     draw({ getCurrentLocation: true, defaultValue: 'Rua Augusta' });
     await locate();
-    expect(screen.getByTestId('address-alert')).toHaveTextContent(words!);
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.locationAddressFailed!);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(field()).toHaveValue('Rua Augusta');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['an object with no point', { coords: HERE }],
+    ...badPoints,
+  ])('is a failed location for a position that is %s, and the text stays', async (_name, answer) => {
+    services.getCurrentPosition.mockResolvedValue(json(answer));
+    draw({ getCurrentLocation: true, defaultValue: 'Rua Augusta' });
+    await locate();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.locationFailed!);
+    expect(services.reverseGeocode).not.toHaveBeenCalled();
     expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
     expect(field()).toHaveValue('Rua Augusta');
     expect(onSelect).not.toHaveBeenCalled();

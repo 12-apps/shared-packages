@@ -16,7 +16,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The location button has no hover wash and no tooltip. Its name is `copy.useCurrentLocation`.
 - The location button moves the focus to the field only when it held the focus itself, as after Tab and Enter. A touch or a mouse press leaves the focus where it is, so no keyboard comes up. The web moves it to the field on every press.
 - The list touches the field: no gap, no border and no blur. The web leaves 8px and draws a 1px border. In the dark theme its paper is lighter than the web's.
-- In the list, the messages are 14px (web 16px), the street line is medium weight (web regular), and the loading row has a spinner.
+- In the list, the messages are 14px (web 16px), and the loading row has a spinner.
 - A device has no `aria-describedby`: the error, or the helper text, is read as the field's accessibility hint, before the hint a `Tooltip` around the field hands it.
 - The app must mount `PortalHost` (`@12-apps/ui/utility/Portal`) at its root, inside `UiProvider`: it draws the list over the page. With no host the list opens in the page, under the field, pushing what follows down, and development logs a warning.
 - Inside a `ScrollView` of the app, that `ScrollView` needs `keyboardShouldPersistTaps="handled"`, or the first tap on a suggestion only puts the keyboard away. `Screen` has it already.
