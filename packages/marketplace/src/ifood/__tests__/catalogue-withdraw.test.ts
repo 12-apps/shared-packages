@@ -75,6 +75,15 @@ describe("iFood withdraw, read back", () => {
     expect(await withdrawOn(fake)).toMatchObject({ kind: "retry", unconfirmed: true, reason: expect.stringContaining("it-2") });
   });
 
+  it("knows our item by its id when the store changed its external code on iFood", async () => {
+    const fake = fakeIfoodMenu({ "cat-1": [{ ...OURS, externalCode: "edited" }] });
+    fake.lagReads = 1;
+
+    expect(await withdrawOn(fake)).toMatchObject({ kind: "retry", unconfirmed: true, reason: expect.stringContaining("it-1") });
+    expect(await withdrawOn(fake)).toEqual({ kind: "accepted" });
+    expect(fake.calls()).toEqual([PATCH, LIST, PATCH, LIST]);
+  });
+
   it("is done when the other item with the same external code is paused too", async () => {
     const fake = fakeIfoodMenu({ "cat-1": [{ ...OURS }, { ...NEIGHBOUR, externalCode: "p-1", status: "UNAVAILABLE" }] });
 

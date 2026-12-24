@@ -309,22 +309,17 @@ async function runOnce(
   if (row.status !== WANTED[action]) return { kind: "skipped", reason: `the publication is ${row.status}, not ${WANTED[action]}` };
   const run = await runFor(ctx, row, action);
   if ("code" in run) return fail(ctx, table, row, action, { code: run.code, reason: null }, run.code);
-  return (await overtaken(ctx, table, row, action, run.result)) ?? settle(ctx, table, row, action, run, attempt);
+  return (await overtaken(ctx, table, row, run.result)) ?? settle(ctx, table, row, action, run, attempt);
 }
 
 /**
  * A withdraw still being confirmed, of a product the store put back on sale
  * meanwhile: the pause landed, so the publish is owed again and there is
- * nothing left to confirm. Null when the withdraw still stands.
+ * nothing left to confirm. Null when the withdraw still stands; only a withdraw
+ * is ever `unconfirmed`.
  */
-async function overtaken(
-  ctx: EngineContext,
-  table: CatalogueTable,
-  row: CatalogueRow,
-  action: CatalogueAction,
-  result: RunResult,
-): Promise<CatalogueOutcome | null> {
-  if (action !== "withdraw" || !isUnconfirmed(result) || !(await publishLateLanding(ctx, table, row))) return null;
+async function overtaken(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow, result: RunResult): Promise<CatalogueOutcome | null> {
+  if (!isUnconfirmed(result) || !(await publishLateLanding(ctx, table, row))) return null;
   ctx.ports.publishChanged(row.clientId);
   return { kind: "skipped", reason: `${row.productId} was put back on sale while its withdraw was being confirmed` };
 }

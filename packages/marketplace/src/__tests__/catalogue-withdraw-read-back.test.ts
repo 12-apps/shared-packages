@@ -119,6 +119,7 @@ describe("the store's newest wish wins over the confirmation", () => {
     const { h, fake, id } = await onSale();
     await h.engine.withdraw(TARGET);
     const withdrawJob = lastJob(h);
+    const before = { jobs: 0, events: 0 };
     fake.before = async (request) => {
       if (request.method !== "PATCH") return undefined;
       fake.before = undefined;
@@ -127,15 +128,36 @@ describe("the store's newest wish wins over the confirmation", () => {
       await h.engine.publish(TARGET);
       await h.engine.runCatalogue(lastJob(h), FIRST);
       fake.lagReads = 1;
+      Object.assign(before, { jobs: h.enqueued.length, events: h.published.length });
       return undefined;
     };
 
     expect(await h.engine.runCatalogue(withdrawJob, attempt)).toMatchObject({ kind: "skipped" });
+    expect(h.enqueued).toHaveLength(before.jobs + 1);
+    expect(h.published).toHaveLength(before.events + 1);
 
     expect((await stateOf(h))?.status).toBe("PUBLISHING");
     await h.engine.runCatalogue(lastJob(h), FIRST);
     expect((await stateOf(h))?.status).toBe("PUBLISHED");
     expect(fake.item(id)?.status).toBe("AVAILABLE");
+  });
+
+  it("a pause iFood refused leaves the publish alone: nothing landed, nothing is owed again", async () => {
+    const { h, fake } = await onSale();
+    await h.engine.withdraw(TARGET);
+    const withdrawJob = lastJob(h);
+    fake.before = async (request) => {
+      if (request.method !== "PATCH") return undefined;
+      fake.before = undefined;
+      tick(h);
+      await h.engine.publish(TARGET);
+      await h.engine.runCatalogue(lastJob(h), FIRST);
+      return { status: 400, body: "bad id" };
+    };
+
+    await h.engine.runCatalogue(withdrawJob, LAST);
+
+    expect((await stateOf(h))?.status).toBe("PUBLISHED");
   });
 
   it("a product put back on sale between two attempts is not paused again", async () => {
