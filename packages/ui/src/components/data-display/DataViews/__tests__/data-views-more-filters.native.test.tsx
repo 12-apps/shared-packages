@@ -48,6 +48,7 @@ interface HostProps {
   onClearAll?: () => void;
   onOpenChange?: (open: boolean) => void;
   compact?: boolean;
+  clearKey?: number;
 }
 
 function Host({
@@ -61,6 +62,7 @@ function Host({
   onClearAll = vi.fn(),
   onOpenChange,
   compact,
+  clearKey,
 }: HostProps): React.JSX.Element {
   const anyApplied = Object.values(pills).some((values) => values.length > 0) || Object.keys(ranges).length > 0;
   return (
@@ -77,6 +79,7 @@ function Host({
           anyApplied={anyApplied}
           onOpenChange={onOpenChange}
           compact={compact}
+          clearKey={clearKey}
           testIdPrefix="pedidos"
         />
       </DataViewsCopyProvider>
@@ -254,6 +257,15 @@ describe("the panel's fields (native)", () => {
     open();
     fireEvent.change(screen.getByTestId("pedidos-more-total-min"), { target: { value: "25" } });
     expect(onChangeRange).toHaveBeenLastCalledWith("total", { min: 25 });
+  });
+
+  it("drops a half-typed range bound when the host bumps clearKey on a clear-all", async () => {
+    const { rerender } = render(<Host clearKey={0} />);
+    open();
+    fireEvent.change(screen.getByTestId("pedidos-more-total-min"), { target: { value: "25" } });
+    await waitFor(() => expect(screen.getByTestId("pedidos-more-total-min")).toHaveValue("25"));
+    rerender(<Host clearKey={1} />);
+    await waitFor(() => expect(screen.getByTestId("pedidos-more-total-min")).toHaveValue(""));
   });
 
   it("toggles a shed quick chip from its row", () => {

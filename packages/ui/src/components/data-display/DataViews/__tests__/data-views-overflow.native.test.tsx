@@ -49,9 +49,32 @@ const FIELDS: FilterFieldConfig<Row>[] = LABELS.map((label) => ({
   options: [{ value: "a", label: "A" }],
 }));
 const ALL = toOverflowFields(FIELDS, []);
+/** A bar width at which the "N de N" counter's room decides one pill. */
+const COUNTER_WIDTH = 820;
+/** A bar width at which Exportar and the counter each decide a pill, even with the other on the bar. */
+const DEFAULTS_WIDTH = 940;
 
-function Bar({ frozen = false, hasExport = false }: { frozen?: boolean; hasExport?: boolean }): React.JSX.Element {
-  const split = useFilterOverflow(ALL, {}, {}, frozen, hasExport, false);
+interface BarProps {
+  frozen?: boolean;
+  hasExport?: boolean;
+  showCounter?: boolean;
+  /** Call the hook with neither `hasExport` nor `showCounter`, so their defaults decide. */
+  defaults?: boolean;
+}
+
+function Bar({ defaults = false, ...props }: BarProps): React.JSX.Element {
+  return defaults ? <DefaultBar /> : <ArgumentBar {...props} />;
+}
+
+function DefaultBar(): React.JSX.Element {
+  return <SplitView split={useFilterOverflow(ALL, {}, {})} />;
+}
+
+function ArgumentBar({ frozen = false, hasExport = false, showCounter = false }: BarProps): React.JSX.Element {
+  return <SplitView split={useFilterOverflow(ALL, {}, {}, frozen, hasExport, showCounter)} />;
+}
+
+function SplitView({ split }: { split: ReturnType<typeof useFilterOverflow<Row>> }): React.JSX.Element {
   // Says which layout width the hook was handed, so a test can wait for it.
   const [laid, setLaid] = useState(0);
   const onLayout = (event: LayoutChangeEvent): void => {
@@ -73,11 +96,11 @@ function inlineCount(): number {
 }
 
 /** Render the bar at a density and a system font scale, lay it out at `width`, and answer how many pills stayed inline. */
-async function inlineAt(width: number, density?: number, fontScale = 1, hasExport = false): Promise<number> {
+async function inlineAt(width: number, density?: number, fontScale = 1, bar: BarProps = {}): Promise<number> {
   reader.fontScale = fontScale;
   render(
     <UiProvider theme={density === undefined ? undefined : { density }}>
-      <Bar hasExport={hasExport} />
+      <Bar {...bar} />
     </UiProvider>,
   );
   layOut(screen.getByTestId("bar"), width);
@@ -125,9 +148,24 @@ describe("useFilterOverflow (native)", () => {
 
   it("leaves room for Exportar when the bar has it, shedding sooner than a bar without it", async () => {
     const without = await inlineAt(700);
-    const withExport = await inlineAt(700, undefined, 1, true);
+    const withExport = await inlineAt(700, undefined, 1, { hasExport: true });
     expect(without).toBeGreaterThan(0);
     expect(withExport).toBeLessThan(without);
+  });
+
+  it("leaves room for the counter when the bar shows it, shedding sooner than a bar without it", async () => {
+    const without = await inlineAt(COUNTER_WIDTH);
+    const withCounter = await inlineAt(COUNTER_WIDTH, undefined, 1, { showCounter: true });
+    expect(without).toBeGreaterThan(0);
+    expect(withCounter).toBeLessThan(without);
+  });
+
+  it("assumes Exportar and the counter are on the bar when the caller does not say", async () => {
+    const assumed = await inlineAt(DEFAULTS_WIDTH, undefined, 1, { defaults: true });
+    expect(assumed).toBe(await inlineAt(DEFAULTS_WIDTH, undefined, 1, { hasExport: true, showCounter: true }));
+    // Each assumption costs a pill here on its own, so dropping either default shows.
+    expect(assumed).toBeLessThan(await inlineAt(DEFAULTS_WIDTH, undefined, 1, { hasExport: true }));
+    expect(assumed).toBeLessThan(await inlineAt(DEFAULTS_WIDTH, undefined, 1, { showCounter: true }));
   });
 
   it("sheds more pills at a roomier theme density", async () => {
