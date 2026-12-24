@@ -39,11 +39,14 @@ export async function fetchRecord<T>(send: LookupFetch, url: string, userAgent: 
       headers: { Accept: "application/json", "User-Agent": userAgent },
       signal: controller.signal,
     });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`The provider answered ${response.status ?? "with a refusal"}`);
-    const body = (await response.json()) as T | null;
+    // `status` is read only on a refusal: an ok answer is read as it always was.
+    if (!response.ok) {
+      if (response.status === 404) return null;
+      throw new Error(`The provider answered ${response.status ?? "with a refusal"}`);
+    }
+    const body = (await response.json()) as T | null | undefined;
     // `null` is the 404 above: a 200 that says nothing is a failure.
-    if (body === null) throw new Error("The provider answered with an empty body");
+    if (body === null || body === undefined) throw new Error("The provider answered with an empty body");
     return body;
   } catch (cause) {
     throw new ProviderFailure("The provider failed", { cause });

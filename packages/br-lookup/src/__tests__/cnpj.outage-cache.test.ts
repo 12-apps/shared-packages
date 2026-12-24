@@ -81,6 +81,24 @@ describe("the legal name during a failure", () => {
   });
 });
 
+describe("a 200 whose json() resolves undefined", () => {
+  it.each(["lookupCnpj", "lookupCnpjLegalName"] as const)("is a failure to %s: null, then asked again", async (lookup) => {
+    const { send, ...lookups } = failingOnce(async () => answer(200, undefined));
+
+    expect(await lookups[lookup](CNPJ)).toBeNull();
+    expect(await lookups[lookup](CNPJ)).not.toBeNull();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("an ok answer", () => {
+  it.each(["lookupCnpj", "lookupCnpjLegalName"] as const)("is read by %s whatever its status says", async (lookup) => {
+    const { [lookup]: ask } = failingOnce(async () => ({ ...answer(200, RECORD), status: 404 }));
+
+    expect(await ask(CNPJ)).not.toBeNull();
+  });
+});
+
 describe("no record at the registry", () => {
   it("is kept for an hour, then asked again", async () => {
     vi.useFakeTimers();
