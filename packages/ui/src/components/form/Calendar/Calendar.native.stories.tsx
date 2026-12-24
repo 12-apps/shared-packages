@@ -71,6 +71,49 @@ export const HostDaysKeepTheMonthInside: Story = {
   },
 };
 
+/** A `fullWidth` month that its host hugs is as wide as a week of the host's days, and no wider than the room. */
+export const FullWidthKeepsHostDaysApart: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <>
+      {([[390, 40], [600, 60], [320, 60]] as const).map(([room, size]) => (
+        <View key={`${room}-${size}`} testID={`around-${room}-${size}`} style={{ width: room, alignItems: 'center' }}>
+          <Calendar
+            fullWidth
+            ariaLabel="Calendário"
+            value={new Date(2026, 8, 14)}
+            onChange={fn()}
+            renderDay={({ date }) => (
+              <View testID={`host-${date.getMonth() + 1}-${date.getDate()}`} style={{ width: size, height: 40, alignItems: 'center' }}>
+                <Text>{date.getDate()}</Text>
+              </View>
+            )}
+          />
+        </View>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxesIn = (around: string) => {
+      const host = canvas.getByTestId(around);
+      const inside = within(host);
+      // 13 September 2026 is a Sunday: the days of its week.
+      const days = [13, 14, 15, 16, 17, 18, 19].map((day) => inside.getByTestId(`host-9-${day}`).getBoundingClientRect());
+      return { days, host: host.getBoundingClientRect(), calendar: inside.getByTestId('calendar-container').getBoundingClientRect() };
+    };
+    for (const around of ['around-390-40', 'around-600-60']) {
+      const { days } = boxesIn(around);
+      for (const [i, day] of days.slice(1).entries()) await expect(day.left).toBeGreaterThanOrEqual(days[i]!.right - 0.5);
+    }
+    // Seven days of 60 have no room in 320: the month stays inside, its week on one line.
+    const { days, host, calendar } = boxesIn('around-320-60');
+    await expect(calendar.left).toBeGreaterThanOrEqual(host.left);
+    await expect(calendar.right).toBeLessThanOrEqual(host.right);
+    await expect(new Set(days.map(({ top }) => top)).size).toBe(1);
+  },
+};
+
 /** One word no line can break, wider than the room between the arrows. */
 const LONG_WORD = 'Anticonstitucionalissimamenteanticonstitucionalissimamente';
 
