@@ -18,6 +18,7 @@ import { cardLook, type CardLook } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
+import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -243,11 +244,14 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   );
 
   const shared = { testID, onFocus: idle ? onFocus : undefined, onBlur: idle ? onBlur : undefined };
+  // Its column among the cards of one component; its height stays its own.
+  const place = useGridPlace(ref, { fill: false });
+  const held = <GridCellContext.Provider value={place.inside}>{body}</GridCellContext.Provider>;
 
   if (!interactive && !onClick && !onPress) {
     return (
-      <View ref={ref} style={[look.container, accentLook, style]} {...shared} {...viewProps}>
-        {body}
+      <View ref={place.ref} style={[look.container, accentLook, place.look, style]} {...shared} {...viewProps}>
+        {held}
       </View>
     );
   }
@@ -256,12 +260,13 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
     look.container,
     pressed && idle ? look.pressed : null,
     accentLook,
+    place.look,
     style,
   ];
 
   return (
-    <Pressable ref={ref} style={container} onPress={idle ? handlePress : undefined} {...shared} {...viewProps}>
-      {body}
+    <Pressable ref={place.ref} style={container} onPress={idle ? handlePress : undefined} {...shared} {...viewProps}>
+      {held}
     </Pressable>
   );
 });
