@@ -14,6 +14,7 @@ export interface CreatableSelectRules {
   rows: OfferedRow[];
   activeIndex: number;
   open: boolean;
+  /** It has the focus and is not off. */
   focused: boolean;
   /** A create is on its way, so no other starts. */
   creating: boolean;
@@ -60,32 +61,39 @@ function useCreate(onCreate: CreatableSelectProps['onCreate']): {
 interface FieldState {
   draft: string | null;
   open: boolean;
-  focused: boolean;
+  /** The field has the focus and is not off. */
+  active: boolean;
+  activeKey: string | null;
   setDraft: (draft: string | null) => void;
   setOpen: (open: boolean) => void;
   setFocused: (focused: boolean) => void;
+  setActiveKey: (key: string | null) => void;
 }
 
 /**
  * The text being typed, the list and the focus. `draft` is the text while it is
- * not simply the selected option's label: it lasts as long as the focus does,
+ * not simply the selected option's label: it lasts as long as the field is active,
  * except `kept`, the text of a create, which waits to be tried again.
  */
 function useFieldState(selectedValue: string | null, disabled: boolean, kept: string | null): FieldState {
   const [draft, setDraft] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
+  const [activeKey, setActiveKey] = React.useState<string | null>(null);
   const [seenValue, setSeenValue] = React.useState(selectedValue);
   if (seenValue !== selectedValue) {
     setSeenValue(selectedValue);
     setDraft(null);
   }
-  // A browser does not blur a field that is turned off under the caret.
-  if (disabled && focused) setFocused(false);
+  // Android leaves the focus in a field that is turned off, and says nothing of it when it is on again: so the
+  // focus is remembered as it is, and being off is only read over it.
+  const active = focused && !disabled;
   // The touch that focuses is a scroll as often as a tap: until the field has the focus, it opens nothing.
-  if (!focused && open) setOpen(false);
-  if (!focused && draft !== null && draft !== kept) setDraft(null);
-  return { draft, open, focused, setDraft, setOpen, setFocused };
+  if (!active && open) setOpen(false);
+  if (!active && draft !== null && draft !== kept) setDraft(null);
+  // A closed list has no cursor, whatever closed it.
+  if (!open && activeKey !== null) setActiveKey(null);
+  return { draft, open, active, activeKey, setDraft, setOpen, setFocused, setActiveKey };
 }
 
 /** The rows of an open list. The selected option's own name is not a search: the whole list is offered. */
@@ -105,8 +113,8 @@ export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
   const selectedValue = selected === null ? null : selected.value;
   const label = selected === null ? '' : selected.label;
   const { creating, kept, create, forget } = useCreate(props.onCreate);
-  const { draft, open, focused, setDraft, setOpen, setFocused } = useFieldState(selectedValue, props.disabled, kept);
-  const [activeKey, setActiveKey] = React.useState<string | null>(null);
+  const field = useFieldState(selectedValue, props.disabled, kept);
+  const { draft, open, activeKey, setDraft, setOpen, setFocused, setActiveKey } = field;
 
   const text = draft ?? label;
   const rows = open ? rowsFor(props, text, label) : [];
@@ -117,10 +125,6 @@ export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
     setDraft(next);
     forget();
   };
-  const show = (next: boolean): void => {
-    setOpen(next);
-    if (!next) setActiveKey(null);
-  };
   const change = (next: string | null): void => {
     if (next !== selectedValue) props.onChange(next);
   };
@@ -130,9 +134,9 @@ export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
     rows,
     activeIndex,
     open,
-    focused,
+    focused: field.active,
     creating,
-    setOpen: show,
+    setOpen,
     type: (next) => {
       edit(next);
       setActiveKey(null);
@@ -151,7 +155,7 @@ export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
       } else if (row.creates !== undefined) {
         void create(row.creates, text);
       }
-      show(false);
+      setOpen(false);
     },
     highlight: goTo,
     move: (key) => {
@@ -168,9 +172,6 @@ export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
       // A finger asks for the list with the same touch that brings the keyboard; Tab alone does not, as on the web.
       if (Platform.OS !== 'web') setOpen(true);
     },
-    blur: () => {
-      setFocused(false);
-      setActiveKey(null);
-    },
+    blur: () => setFocused(false),
   };
 }

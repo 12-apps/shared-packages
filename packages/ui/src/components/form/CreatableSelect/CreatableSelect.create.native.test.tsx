@@ -128,6 +128,28 @@ describe('creating an option', () => {
     expect(field().value).toBe('');
   });
 
+  it.each([
+    ['disabled', { disabled: true }],
+    ['loading', { loading: true }],
+  ])('refused by a caller that made the field %s meanwhile, leaves a field that opens and takes text', async (_how, props) => {
+    const { rerender } = render(<Subject />);
+    write('Zed');
+    fireEvent.click(createRow());
+    rerender(<Subject {...props} />);
+    await settle(() => asked[0]?.refuse(new Error('offline')));
+    rerender(<Subject />);
+    // jsdom is like Android here: the field never lost the focus, so no focus event comes.
+    expect(document.activeElement).toBe(field());
+    expect(field().value).toBe('Zed');
+    fireEvent.click(field());
+    expect(createRow()).toHaveTextContent('Criar "Zed"');
+    fireEvent.change(field(), { target: { value: 'Zeda' } });
+    expect(field().value).toBe('Zeda');
+    fireEvent.click(createRow());
+    expect(names()).toEqual(['Zed', 'Zeda']);
+    await settle(() => asked[1]?.answer());
+  });
+
   it('that throws at once is refused the same way', async () => {
     const why = new Error('no name');
     render(<Subject onCreate={() => { throw why; }} />);

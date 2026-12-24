@@ -262,6 +262,18 @@ describe('picking', () => {
     expect(active()).toBe('Cafés');
   });
 
+  it('forgets the cursor when the field is left', () => {
+    render(<Host />);
+    press();
+    key('ArrowDown');
+    expect(active()).toBe('Bebidas');
+    leave();
+    press();
+    expect(active()).toBeNull();
+    key('Enter');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('forgets the cursor when the list closes and when the text changes', () => {
     render(<Host />);
     press();
@@ -443,6 +455,24 @@ describe('what it says', () => {
     expect(isOpen()).toBe(false);
     rerender(<Host />);
     expect([isOpen(), field().value]).toEqual([false, '']);
+  });
+
+  it('turned off with its list open and on again, opens with no cursor and takes text, by a press or the arrow', () => {
+    const { rerender } = render(<Host value="drinks" />);
+    press();
+    key('ArrowDown');
+    expect(active()).toBe('Cafés');
+    rerender(<Host disabled />);
+    expect([isOpen(), screen.queryByTestId(`${ID}-clear`)]).toEqual([false, null]);
+    rerender(<Host />);
+    expect(document.activeElement).toBe(field());
+    fireEvent.click(field());
+    expect([isOpen(), active()]).toEqual([true, 'Bebidas']);
+    fireEvent.change(field(), { target: { value: 'do' } });
+    expect([field().value, rows()]).toEqual(['do', ['Doces']]);
+    key('Escape');
+    tap('arrow');
+    expect(isOpen()).toBe(true);
   });
 });
 
