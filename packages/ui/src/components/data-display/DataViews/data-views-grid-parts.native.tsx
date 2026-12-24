@@ -210,6 +210,96 @@ export interface GridShellProps<T extends Record<string, unknown>> {
   pinnedRowLabel?: string;
 }
 
+/** The toolbar band the overflow ladder measures, with the inline filter bar when it shows. */
+function ShellToolbarBand<T extends Record<string, unknown>>({
+  props,
+  filters,
+}: {
+  props: GridShellProps<T>;
+  filters: GridShellFilters<T>;
+}): React.JSX.Element {
+  const { c, testIdPrefix, inlineFilters = false } = props;
+  const { inlineVisible, filterProps, split, onControlOpenChange } = filters;
+  return (
+    // The overflow ladder measures this band, as the web measures its bar through `barRef`.
+    <View {...split.measureProps}>
+      <ShellToolbar
+        c={c}
+        rows={props.rows}
+        sortKinds={props.sortKinds}
+        displayView={props.displayView}
+        exportConfig={props.exportConfig}
+        filterControls={
+          inlineVisible ? (
+            <InlineFilterControls
+              {...filterProps}
+              split={split}
+              activeFilterCount={c.activeFilterCount}
+              onControlOpenChange={onControlOpenChange}
+            />
+          ) : undefined
+        }
+        testIdPrefix={testIdPrefix}
+        rowActions={props.rowActions}
+        bulkActions={props.bulkActions}
+        selectionExtra={resolveSelectionExtra(props)}
+        allOnPageSelected={allOnPageSelected(c, props.getRowId)}
+        toolbarRightSlot={props.toolbarRightSlot}
+        compactControls={inlineFilters && split.compactControls}
+        counterHidden={filters.counterHidden}
+        showInline={inlineFilters}
+        sticky={props.stickyToolbar === true}
+      />
+    </View>
+  );
+}
+
+/** The body and its pager, beside the filter panel when the bar is not inline. */
+function ShellBody<T extends Record<string, unknown>>({
+  props,
+  filters,
+}: {
+  props: GridShellProps<T>;
+  filters: GridShellFilters<T>;
+}): React.JSX.Element {
+  const {
+    c,
+    testIdPrefix,
+    dataTestId,
+    emptyState,
+    inlineFilters = false,
+  } = props;
+  return (
+    <TableFilter.Layout>
+      <TableFilter.Main>
+        <GridMain
+          c={c}
+          getRowId={props.getRowId}
+          renderCard={props.renderCard}
+          renderListRow={props.renderListRow}
+          listGroup={props.listGroup}
+          board={props.board}
+          rowDetail={props.rowDetail}
+          selectable={props.selectable !== false}
+          pinnedRowLabel={props.pinnedRowLabel}
+          testID={dataTestId}
+          testIdPrefix={testIdPrefix}
+          emptyState={
+            <ShellEmpty
+              c={c}
+              emptyState={emptyState}
+              testIdPrefix={testIdPrefix}
+            />
+          }
+          stickyHead={props.stickyToolbar === true}
+        />
+        <DataViewsPagination c={c} testIdPrefix={testIdPrefix} />
+      </TableFilter.Main>
+      {inlineFilters ? null : <GridFilterPanel {...filters.filterProps} />}
+    </TableFilter.Layout>
+  );
+}
+
 /** Header row, toolbar, scope tabs, then the body and pager beside the filter panel. */
 function ShellStack<T extends Record<string, unknown>>({
   props,
@@ -219,16 +309,7 @@ function ShellStack<T extends Record<string, unknown>>({
   filters: GridShellFilters<T>;
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
-  const {
-    c,
-    testIdPrefix,
-    dataTestId,
-    scopes = [],
-    emptyState,
-    inlineFilters = false,
-  } = props;
-  const { inlineVisible, filterProps, split, onControlOpenChange } = filters;
-  const sticky = props.stickyToolbar === true;
+  const { c, testIdPrefix, dataTestId, scopes = [] } = props;
   return (
     <TableFilter
       copy={copy.tableFilter}
@@ -242,36 +323,7 @@ function ShellStack<T extends Record<string, unknown>>({
           headerActions={props.headerActions}
           testIdPrefix={testIdPrefix}
         />
-        {/* The overflow ladder measures this band, as the web measures its bar through `barRef`. */}
-        <View {...split.measureProps}>
-          <ShellToolbar
-            c={c}
-            rows={props.rows}
-            sortKinds={props.sortKinds}
-            displayView={props.displayView}
-            exportConfig={props.exportConfig}
-            filterControls={
-              inlineVisible ? (
-                <InlineFilterControls
-                  {...filterProps}
-                  split={split}
-                  activeFilterCount={c.activeFilterCount}
-                  onControlOpenChange={onControlOpenChange}
-                />
-              ) : undefined
-            }
-            testIdPrefix={testIdPrefix}
-            rowActions={props.rowActions}
-            bulkActions={props.bulkActions}
-            selectionExtra={resolveSelectionExtra(props)}
-            allOnPageSelected={allOnPageSelected(c, props.getRowId)}
-            toolbarRightSlot={props.toolbarRightSlot}
-            compactControls={inlineFilters && split.compactControls}
-            counterHidden={filters.counterHidden}
-            showInline={inlineFilters}
-            sticky={sticky}
-          />
-        </View>
+        <ShellToolbarBand props={props} filters={filters} />
         <ScopeTabsSlot
           scopes={scopes}
           scopeFieldId={props.scopeFieldId}
@@ -281,33 +333,7 @@ function ShellStack<T extends Record<string, unknown>>({
           counts={c.scopeCounts}
           testIdPrefix={testIdPrefix}
         />
-        <TableFilter.Layout>
-          <TableFilter.Main>
-            <GridMain
-              c={c}
-              getRowId={props.getRowId}
-              renderCard={props.renderCard}
-              renderListRow={props.renderListRow}
-              listGroup={props.listGroup}
-              board={props.board}
-              rowDetail={props.rowDetail}
-              selectable={props.selectable !== false}
-              pinnedRowLabel={props.pinnedRowLabel}
-              testID={dataTestId}
-              testIdPrefix={testIdPrefix}
-              emptyState={
-                <ShellEmpty
-                  c={c}
-                  emptyState={emptyState}
-                  testIdPrefix={testIdPrefix}
-                />
-              }
-              stickyHead={sticky}
-            />
-            <DataViewsPagination c={c} testIdPrefix={testIdPrefix} />
-          </TableFilter.Main>
-          {inlineFilters ? null : <GridFilterPanel {...filterProps} />}
-        </TableFilter.Layout>
+        <ShellBody props={props} filters={filters} />
       </Stack>
     </TableFilter>
   );
