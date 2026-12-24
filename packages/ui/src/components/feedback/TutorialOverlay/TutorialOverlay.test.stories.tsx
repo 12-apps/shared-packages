@@ -121,6 +121,8 @@ export const BasicInteraction: Story = {
 };
 
 export const FormInteraction: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [showTutorial, setShowTutorial] = React.useState(true);
 
@@ -178,6 +180,8 @@ export const FormInteraction: Story = {
 };
 
 export const KeyboardNavigation: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [showTutorial, setShowTutorial] = React.useState(true);
 
@@ -385,6 +389,8 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [variant, setVariant] = React.useState<'tooltip' | 'modal' | 'highlight' | 'spotlight'>(
       'tooltip',
@@ -442,6 +448,8 @@ export const VisualStates: Story = {
 };
 
 export const PerformanceTest: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const stepCount = 10;
 
@@ -484,6 +492,8 @@ export const PerformanceTest: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Its steps point at `#id` CSS selectors; a native step names a `TutorialTarget` key (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const [testCase, setTestCase] = React.useState('empty');
 

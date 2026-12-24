@@ -149,3 +149,18 @@ export const MissingTarget: Story = {
     await expect(card.getAttribute('aria-hidden')).toBe('true');
   },
 };
+
+/** Escape skips the tour, over steps that name real `TutorialTarget` keys: the app hears the skip and closes it. */
+export const EscapeSkips: Story = {
+  render: function EscapeSkipsStory() {
+    const [active, setActive] = React.useState(true);
+    return <App active={active} onSkip={() => setActive(false)} />;
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await shown(canvasElement);
+    await expect(await page.findByRole('dialog', { name: 'Suas mesas' })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog', { name: 'Suas mesas' })).toBeNull());
+  },
+};
