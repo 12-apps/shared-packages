@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
 import { forwardRef, useId, useMemo } from 'react';
 
 import { Icon } from '../../../icons';
@@ -31,7 +30,6 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
   const {
     checked, onChange, copy, formatError, inactiveHint, children, disabled = false, dataTestId, className, sx,
   } = props;
-  const theme = useTheme();
   const ids = useSettingSwitchIds();
   const hintId = `${useId()}-hint`;
   const state = useAsyncSwitch({ checked, onChange, formatError, fallback: copy.saveFailed });
@@ -52,7 +50,7 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
       >
         <SettingSwitchBlock {...props} disabled={disabled} ids={ids} state={state} />
         {!active && (
-          <Box component="p" id={hintId} sx={hintStyles(theme)} data-testid={partTestId(dataTestId, 'hint')}>
+          <Box component="p" id={hintId} sx={hintStyles} data-testid={partTestId(dataTestId, 'hint')}>
             <Icon name="InfoOutlined" size="xs" />
             <span>{inactiveHint}</span>
           </Box>
@@ -63,7 +61,7 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
           aria-describedby={active ? undefined : hintId}
           aria-disabled={active ? undefined : true}
           inert={!active}
-          sx={dependentsStyles(theme, active)}
+          sx={(t) => dependentsStyles(t, active)}
           data-testid={partTestId(dataTestId, 'dependents')}
         >
           <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>

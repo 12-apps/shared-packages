@@ -6,9 +6,11 @@ import { useAsyncSwitch } from './SettingCard.save';
 import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
 import { useSettingGroup } from './SettingGroup.context';
+import { useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
-import { OnPageTheme } from '../../../provider/PageTheme.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -22,21 +24,23 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
  */
 export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function SettingToggle(props, ref) {
   const { checked, onChange, copy, formatError, disabled = false, variant = 'card', style } = props;
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const page = usePageTheme();
   const group = useSettingGroup();
   const titleId = `${React.useId()}-title`;
   const state = useAsyncSwitch({ checked, onChange, formatError, fallback: copy.saveFailed });
   const inactive = disabled || group.inactive;
   const { controlRef, target } = useTapTarget(state, inactive);
   const testId = resolveTestId(props);
+  const place = useGridPlace(ref, { fill: variant === 'card' });
 
   return (
     <OnPageTheme paper={variant === 'card'}>
       <Pressable
-        ref={ref}
+        ref={place.ref}
         {...target.props}
         testID={testId}
-        style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), target.look, style]}
+        style={[variant === 'card' ? surfaceLook(page) : flatLook(around), place.look, target.look, style]}
       >
         <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
       </Pressable>
@@ -45,4 +49,5 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
 });
 
 (SettingToggle as NoPressRuled<SettingToggleProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
+(SettingToggle as InlineLevel).inlineLevel = false;
 SettingToggle.displayName = 'SettingToggle';

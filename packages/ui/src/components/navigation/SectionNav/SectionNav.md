@@ -173,6 +173,23 @@ with `aria-busy` and `aria-disabled`, and drops the click.
 With `open` it reports `aria-expanded`, takes `closeLabel` as its name, and its
 icon turns 45° while open.
 
+## React Native
+
+The native build draws the `bar` with an action as its `primary`. The rail, the
+`more` slot, menus and `RaisedActionButton` are the web's alone, and the native
+types refuse them. Two things differ for a host:
+
+- A slot acts through `onSelect`. `href` and `linkComponent` are accepted, so
+  one call serves both builds, and are not followed.
+- `sectionNavBarInset(theme, { compact, bottomInset })` returns a NUMBER of
+  design px, where the web returns a CSS length. `bottomInset` is the device's
+  bottom safe area. It defaults to the inset at launch, so a host that rotates
+  or splits its window passes the live `useSafeAreaInsets().bottom`. The web
+  accepts `bottomInset` and ignores it: the browser supplies its own.
+
+The bar itself always reads the live inset. The rest of the differences are in
+[NATIVE-NOTES](./NATIVE-NOTES.md).
+
 ## Test ids
 
 `<prefix>-dest-<id>`, `<prefix>-primary`, `<prefix>-more`,

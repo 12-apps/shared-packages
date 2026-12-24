@@ -528,6 +528,7 @@ Components for user input and form interactions.
 **Purpose**: Single-select searchable combobox that can create a new option inline
 **Use Cases**: Pick-or-create pickers (category, tag, brand, supplier), searchable selects with a growing option list
 **Features**: Type-to-filter, create-on-Enter via `onCreate`, controlled value, loading/disabled states, MUI-themed (matches other form fields)
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/CreatableSelect`
 **Docs**: `src/components/form/CreatableSelect/CreatableSelect.md`
 
@@ -566,7 +567,7 @@ Components for user input and form interactions.
 ### Input
 **Purpose**: Text input field
 **Use Cases**: Text entry, search, forms
-**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), icons, prefix/suffix, disabled/readonly states
+**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), `align`, `weight` and `tabularNums` on the value and the placeholder (`Text`'s own props, for an amount of money; web and native), icons, prefix/suffix, disabled/readonly states
 **Location**: `src/components/form/Input`
 **Docs**: `src/components/form/Input/Input.md`
 **Native**: yes, both `@12-apps/ui/form/Input` and `@12-apps/ui/form/Input/outlined`: `onChange` answers `event.target.value` as on the web; gaps in `NATIVE-NOTES.md`.
@@ -615,6 +616,7 @@ Components for user input and form interactions.
 **Features**: Strength meter, validation rules, show/hide toggle
 **Location**: `src/components/form/PasswordStrength`
 **Docs**: `src/components/form/PasswordStrength/PasswordStrength.md`
+**Native**: yes — `@12-apps/ui/form/PasswordStrength` resolves to `PasswordStrength.native.tsx` under Metro: the same meter in its three shapes, with each requirement read as met or not; gaps in `NATIVE-NOTES.md`.
 
 ### PhoneInput
 **Purpose**: International phone number input
@@ -940,6 +942,7 @@ Components for structuring and organizing page layouts.
 **Types**: `SettingCardProps`, `SettingCardCopy`, `SettingStatus`, `SettingErrorFormatter`, `SettingSaveResult`
 **Location**: `src/components/layout/SettingCard`
 **Docs**: `src/components/layout/SettingCard/SettingCard.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingCard.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingToggle
 **Purpose**: A setting that is one switch — flipping it saves at once, no edit state
@@ -947,6 +950,7 @@ Components for structuring and organizing page layouts.
 **Features**: Async `onChange` with an optimistic flip, spinner and announced "saving" while pending, revert plus error on rejection; never disabled mid-save (focus stays); title is the switch's label and the whole row is the tap target (controls inside it keep their own, one click reaches ancestors, focus moves to the switch); `color` for the on state (default `primary`); resting track at 3:1 or more against both `background.paper` and `background.default` (a `row` sits on the page) and focus ring at 3:1 or more, in both modes; a double-click flips once, and the next tap on its selected word flips again; `card` or flat `row` variant; required `copy`
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingToggle.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingToggle.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingGroup
 **Purpose**: ONE subject: a main switch plus dependent settings indented below it
@@ -954,6 +958,7 @@ Components for structuring and organizing page layouts.
 **Features**: Dependent rows stay rendered but dimmed, `inert` and `aria-disabled` while off, with an `inactiveHint` explaining why; rows activate only once the main switch's save lands; same async switch contract as `SettingToggle`; `color` and the same switch look as `SettingToggle` (only the title flips the main switch)
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingGroup.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingGroup.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingGrid
 **Purpose**: Responsive 1/2/3-column layout for setting cards, by the width it is GIVEN
@@ -961,6 +966,7 @@ Components for structuring and organizing page layouts.
 **Features**: CSS container queries (not viewport media queries), `minColumnWidth`/`maxColumns`/`gap`, equal-height cards per row through grid row sizing (no JS measurement), an open `SettingCard` spans the whole row
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingGrid.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingGrid.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingsLayout
 **Purpose**: Two-pane settings shell — searchable grouped rail + central panel
@@ -1123,6 +1129,7 @@ Components for site and app navigation.
 **Features**: `bar` (destinations with counts — a `badge` for what waits on the viewer and a neutral `quietBadge` beside it for what only queues — a `more` sheet, a raised `primary` action in the middle opening its own sheet) and `rail` (a way back, destinations, every menu listed); router-agnostic links via `linkComponent`; copy as a required prop; also a bar of VERBS pinned at a screen's foot — action slots (`onSelect`, `disabled`, `dimmed` — looks disabled but still answers a tap, `loading` — focusable and busy, `active` as a pressed toggle), a raised `primary` that acts on tap with its label under it, disabled menu entries, host-owned `dataTestId`s; `compact` — both layouts as icons only, a size down (48px bar, 40px raised button, a rail for a 64px column), every label kept as the control's name, for a host that folds its chrome
 **Also exports**: `RaisedActionButton` — the raised round action alone, for a bar the host already draws
 **Types**: `SectionNavProps`, `SectionNavDestination`, `SectionNavAction`, `SectionNavMenu`, `SectionNavGroup`, `SectionNavEntry`, `SectionNavCopy`
+**Native**: yes (the `bar` layout only, with an action as its `primary`: no rail, no `more` slot, no menus, no `RaisedActionButton`)
 **Location**: `src/components/navigation/SectionNav`
 **Docs**: `src/components/navigation/SectionNav/SectionNav.md`
 

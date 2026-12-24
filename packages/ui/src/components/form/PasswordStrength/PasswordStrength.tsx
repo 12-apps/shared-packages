@@ -12,15 +12,28 @@ import { alpha, keyframes, styled, useTheme } from '@mui/material/styles/index.j
 import type { FC} from 'react';
 import React, { useMemo } from 'react';
 
-import type { RequirementChecks } from './PasswordStrength.helpers';
+import { getStrengthIcon, SuggestionsList } from './PasswordStrength.helpers';
+import {
+  BAR,
+  CONTAINER,
+  DIAL,
+  MOTION,
+  PILL,
+  REQUIREMENT,
+  STEPS,
+  stepStates,
+  strengthBarShade,
+  strengthTone,
+} from './PasswordStrength.metrics';
+import type { RequirementChecks } from './PasswordStrength.scoring';
 import {
   buildSuggestions,
   calculatePasswordStrength,
   defaultRequirements,
   evaluateRequirements,
-  getStrengthIcon,
   getStrengthLabel,
-  SuggestionsList } from './PasswordStrength.helpers';
+  requirementRows,
+} from './PasswordStrength.scoring';
 import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStrength.types';
 import type { PasswordStrengthCopy } from '../../../copy';
 import { tintOf } from '../../../tokens/declared-role';
@@ -37,20 +50,21 @@ interface RequirementIconProps {
   );
 };
 
-// Default requirements
+const CHANGE_SECONDS = `${MOTION.changeMs / 1000}s`;
+
 // Animation keyframes
 const pulseAnimation = keyframes`
   0%, 100% {
     opacity: 1;
   }
   50% {
-    opacity: 0.7;
+    opacity: ${MOTION.pulseOpacity};
   }
 `;
 
 const slideInAnimation = (theme: Theme) => keyframes`
   from {
-    transform: translateX(${rem(theme, -10)});
+    transform: translateX(${rem(theme, MOTION.slideFrom)});
     opacity: 0;
   }
   to {
@@ -64,37 +78,26 @@ const StrengthContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'animated' })<{ animated?: boolean }>(({ theme, animated }) => ({
   width: '100%',
   padding: theme.spacing(2),
-  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.8)} 0%, ${alpha(theme.palette.background.paper, 0.6)} 100%)`,
+  background: `linear-gradient(${CONTAINER.gradientDeg}deg, ${alpha(theme.palette.background.paper, CONTAINER.gradientFromAlpha)} 0%, ${alpha(theme.palette.background.paper, CONTAINER.gradientToAlpha)} 100%)`,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-  border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
+  border: `1px solid ${alpha(theme.palette.divider, CONTAINER.borderAlpha)}`,
   borderRadius: theme.shape.borderRadius * 2,
-  transition: animated ? 'all 0.3s ease' : 'none' }));
+  transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none' }));
 
 const StrengthBar = styled(LinearProgress, {
   shouldForwardProp: (prop) => prop !== 'strength' && prop !== 'animated' })<{ strength: number; animated?: boolean }>(({ theme, strength, animated }) => {
-  const getColor = () => {
-    if (strength <= 20) return theme.palette.error.main;
-    if (strength <= 40) return theme.palette.warning.main;
-    if (strength <= 60) return theme.palette.info.main;
-    if (strength <= 80) return theme.palette.success.light;
-    return theme.palette.success.main;
-  };
-
-  const getGradient = () => {
-    const color = getColor();
-    return `linear-gradient(90deg, ${color} 0%, ${alpha(color, 0.8)} 100%)`;
-  };
+  const color = theme.palette[strengthTone(strength)][strengthBarShade(strength)];
 
   return {
-    height: rem(theme, 8),
-    borderRadius: rem(theme, 4),
-    backgroundColor: alpha(theme.palette.action.disabled, 0.1),
+    height: rem(theme, BAR.height),
+    borderRadius: rem(theme, BAR.radius),
+    backgroundColor: alpha(theme.palette.action.disabled, BAR.trackAlpha),
     '& .MuiLinearProgress-bar': {
-      borderRadius: rem(theme, 4),
-      background: getGradient(),
-      transition: animated ? 'all 0.3s ease' : 'none',
-      boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(getColor(), 0.3)}` } };
+      borderRadius: rem(theme, BAR.radius),
+      background: `linear-gradient(90deg, ${color} 0%, ${alpha(color, BAR.fillEndAlpha)} 100%)`,
+      transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
+      boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(color, 0.3)}` } };
 });
 
 const RequirementItem = styled(Box, {
@@ -105,32 +108,24 @@ const RequirementItem = styled(Box, {
   padding: theme.spacing(0.75, 1),
   borderRadius: theme.shape.borderRadius,
   background: met
-    ? alpha(tintOf(theme.palette.success), 0.08)
-    : alpha(theme.palette.action.disabled, 0.04),
-  transition: animated ? 'all 0.3s ease' : 'none',
-  animation: animated ? `${slideInAnimation(theme)} 0.3s ease` : 'none',
+    ? alpha(tintOf(theme.palette.success), REQUIREMENT.metAlpha)
+    : alpha(theme.palette.action.disabled, REQUIREMENT.unmetAlpha),
+  transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
+  animation: animated ? `${slideInAnimation(theme)} ${CHANGE_SECONDS} ease` : 'none',
   '& svg': {
-    fontSize: rem(theme, 16),
+    fontSize: rem(theme, REQUIREMENT.iconSize),
     color: met ? theme.palette.success.main : theme.palette.text.disabled } }));
 
 const StrengthLabel = styled(Chip, {
   shouldForwardProp: (prop) => prop !== 'strength' && prop !== 'animated' })<{ strength: number; animated?: boolean }>(({ theme, strength, animated }) => {
-  const getColor = () => {
-    if (strength <= 20) return theme.palette.error;
-    if (strength <= 40) return theme.palette.warning;
-    if (strength <= 60) return theme.palette.info;
-    if (strength <= 80) return theme.palette.success;
-    return theme.palette.success;
-  };
-
-  const palette = getColor();
+  const palette = theme.palette[strengthTone(strength)];
 
   return {
-    background: alpha(tintOf(palette), 0.1),
+    background: alpha(tintOf(palette), PILL.backgroundAlpha),
     color: palette.main,
-    border: `1px solid ${alpha(palette.main, 0.3)}`,
-    fontWeight: 600,
-    animation: animated ? `${pulseAnimation} 2s ease infinite` : 'none' };
+    border: `1px solid ${alpha(palette.main, PILL.borderAlpha)}`,
+    fontWeight: PILL.fontWeight,
+    animation: animated ? `${pulseAnimation} ${MOTION.pulseMs / 1000}s ease infinite` : 'none' };
 });
 
 const StepsContainer = styled(Box)(({ theme }) => ({
@@ -142,15 +137,15 @@ const Step = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'active' && prop !== 'completed' && prop !== 'animated' })<{ active: boolean; completed: boolean; animated?: boolean }>(
   ({ theme, active, completed, animated }) => ({
     flex: 1,
-    height: rem(theme, 6),
-    borderRadius: rem(theme, 3),
+    height: rem(theme, STEPS.height),
+    borderRadius: rem(theme, STEPS.radius),
     background: completed
       ? `linear-gradient(90deg, ${theme.palette.success.main} 0%, ${theme.palette.success.light} 100%)`
       : active
         ? `linear-gradient(90deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.light} 100%)`
-        : alpha(theme.palette.action.disabled, 0.2),
-    transition: animated ? 'all 0.3s ease' : 'none',
-    boxShadow: completed ? `0 ${rems(theme, 2, 8)} ${alpha(theme.palette.success.main, 0.3)}` : 'none' }),
+        : alpha(theme.palette.action.disabled, STEPS.idleAlpha),
+    transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
+    boxShadow: completed ? `0 ${rems(theme, STEPS.shadowOffset, STEPS.shadowBlur)} ${alpha(theme.palette.success.main, STEPS.shadowAlpha)}` : 'none' }),
 );
 
 // The three indicator variants, out of the component body so the render keeps
@@ -168,22 +163,22 @@ const StrengthIndicator: React.FC<{
         <Box sx={{ position: 'relative', display: 'inline-flex' }}>
           <Box
             sx={{
-              width: sxRem(80),
-              height: sxRem(80),
+              width: sxRem(DIAL.size),
+              height: sxRem(DIAL.size),
               borderRadius: '50%',
               background: `conic-gradient(
                 ${theme.palette.success.main} 0deg ${strength * 3.6}deg,
-                ${alpha(theme.palette.action.disabled, 0.1)} ${strength * 3.6}deg 360deg
+                ${alpha(theme.palette.action.disabled, DIAL.trackAlpha)} ${strength * 3.6}deg 360deg
               )`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(theme.palette.success.main, strength / 200)}` }}
+              boxShadow: `0 ${rems(theme, DIAL.shadowOffset, DIAL.shadowBlur)} ${alpha(theme.palette.success.main, strength / DIAL.shadowStrengthDivisor)}` }}
           >
             <Box
               sx={{
-                width: sxRem(64),
-                height: sxRem(64),
+                width: sxRem(DIAL.centre),
+                height: sxRem(DIAL.centre),
                 borderRadius: '50%',
                 background: theme.palette.background.paper,
                 display: 'flex',
@@ -199,17 +194,14 @@ const StrengthIndicator: React.FC<{
         </Box>
       );
 
-    case 'steps': {
-      const steps = 5;
-      const activeStep = Math.ceil((strength / 100) * steps);
+    case 'steps':
       return (
         <StepsContainer>
-          {Array.from({ length: steps }, (_, i) => (
-            <Step key={i} active={i === activeStep - 1} completed={i < activeStep - 1} animated={animated} />
+          {stepStates(strength).map((state, i) => (
+            <Step key={i} active={state === 'active'} completed={state === 'completed'} animated={animated} />
           ))}
         </StepsContainer>
       );
-    }
 
     default:
       return <StrengthBar variant="determinate" value={strength} strength={strength} animated={animated} />;
@@ -255,31 +247,19 @@ const RequirementsList = React.forwardRef<
     checks: RequirementChecks;
     animated: boolean;
   }
->(({ copy, requirements, checks, animated }, ref) => {
-  const rows: ReadonlyArray<[unknown, keyof RequirementChecks, React.ReactNode]> = [
-    [requirements.minLength, 'length', copy.requirements.minLength(requirements.minLength ?? 0)],
-    [requirements.uppercase, 'uppercase', copy.requirements.uppercase],
-    [requirements.lowercase, 'lowercase', copy.requirements.lowercase],
-    [requirements.numbers, 'numbers', copy.requirements.numbers],
-    [requirements.special, 'special', copy.requirements.special],
-  ];
-
-  return (
-    <Stack ref={ref} spacing={1}>
-      <Typography variant="caption" color="text.secondary" fontWeight="medium">
-        {copy.requirementsHeading}
-      </Typography>
-      {rows
-        .filter(([enabled]) => Boolean(enabled))
-        .map(([, key, label]) => (
-          <RequirementItem key={key} met={checks[key]} animated={animated}>
-            <RequirementIcon met={checks[key]} />
-            <Typography variant="caption">{label}</Typography>
-          </RequirementItem>
-        ))}
-    </Stack>
-  );
-});
+>(({ copy, requirements, checks, animated }, ref) => (
+  <Stack ref={ref} spacing={1}>
+    <Typography variant="caption" color="text.secondary" fontWeight="medium">
+      {copy.requirementsHeading}
+    </Typography>
+    {requirementRows(requirements, copy.requirements).map(({ check, label }) => (
+      <RequirementItem key={check} met={checks[check]} animated={animated}>
+        <RequirementIcon met={checks[check]} />
+        <Typography variant="caption">{label}</Typography>
+      </RequirementItem>
+    ))}
+  </Stack>
+));
 RequirementsList.displayName = 'RequirementsList';
 
 // The visible sections. Kept apart from PasswordStrength itself so the exported

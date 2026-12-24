@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { OwnClickContext, useRowPress } from './Command.click.native';
 import {
   CommandInkContext,
   descriptionStyle,
@@ -64,6 +65,7 @@ export interface CommandFieldProps extends CommandInputProps {
 /** The search row: the icon, the field, and the button that empties it. */
 export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
+  const onClick = React.useContext(OwnClickContext);
   const { value, disabled = false, onChange } = props;
   const testId = resolveTestId(props);
   return (
@@ -97,6 +99,7 @@ export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.J
             onChange?.('');
             // The button goes with the text, and the focus would go with it.
             fieldRef.current?.focus();
+            onClick?.();
           }}
         />
       ) : null}
@@ -150,17 +153,21 @@ function Shortcut({ keys }: { keys: string }): React.JSX.Element {
 function CommandRow(props: CommandItemProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
   const ring = useFocusRing();
+  const press = useRowPress(props.onSelect);
   const { disabled = false, selected = false } = props;
   return (
     <Pressable
       role="button"
       aria-selected={selected ? true : undefined}
       disabled={disabled}
-      onPress={props.onSelect}
       testID={resolveTestId(props)}
+      {...press}
       {...webKeepsFocus()}
       {...ring.handlers}
-      style={({ pressed }) => rowStyle(theme, inks, { selected, pressed, disabled, focused: ring.focused })}
+      style={({ pressed }) => [
+        rowStyle(theme, inks, { selected, pressed, disabled, focused: ring.focused }),
+        disabled && Platform.OS === 'web' ? styles.clickThrough : null,
+      ]}
     >
       {props.icon ? <View style={styles.icon}>{renderTextChildren(props.icon, labelStyle(theme, inks, false))}</View> : null}
       <View style={styles.words}>
@@ -223,6 +230,8 @@ export function CommandList({ items = [], emptyMessage, showCategories, loading,
 }
 
 const styles = StyleSheet.create({
+  /** A browser makes no click on a disabled button: it goes to the paper, as on the web. */
+  clickThrough: { pointerEvents: 'none' },
   icon: { minWidth: 40, alignItems: 'flex-start' },
   words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
   text: { flexGrow: 1, flexShrink: 1, maxWidth: '100%', marginVertical: 4 },

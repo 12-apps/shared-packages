@@ -8,6 +8,7 @@ import type { FieldListMessage, FieldListRow, FieldWithListProps } from './Field
 import { webKeepsFocus, webRole } from '../../../platform/aria';
 import { useKeyboardTop } from '../../../platform/keyboard-overlap.native';
 import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useCursorScroll, type CursorScroll } from '../PickerSheet/PickerSheet.cursor.native';
 
@@ -38,7 +39,7 @@ function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
       onPress={row.onPick}
       onHoverIn={onHover}
       testID={row.testID}
-      style={({ pressed }) => optionStyle(theme, { washed: active || pressed, disabled })}
+      style={({ pressed }) => optionStyle(theme, { washed: active || pressed, chosen: row.chosen === true, disabled })}
     >
       {row.content}
     </Pressable>
@@ -64,39 +65,41 @@ function Message({ text, busy }: FieldListMessage): React.JSX.Element {
 /** The paper and what scrolls in it. It never takes the focus from the field. */
 function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): React.JSX.Element {
   const { listId, label, rows, activeIndex, onHover, message, scroll, style } = props;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   return (
-    <View
-      testID={props.paperTestID}
-      onTouchStart={props.onTouchStart}
-      onAccessibilityEscape={props.onAccessibilityEscape}
-      {...webKeepsFocus()}
-      style={[paperStyle(theme), styles.paper, style]}
-    >
-      <ScrollView
-        ref={scroll.listRef}
-        id={listId}
-        {...webRole('listbox')}
-        aria-label={label}
-        testID={props.listTestID}
-        // The first tap picks: without this it only puts the keyboard away.
-        keyboardShouldPersistTaps="handled"
-        nestedScrollEnabled
+    <OnPageTheme>
+      <View
+        testID={props.paperTestID}
+        onTouchStart={props.onTouchStart}
+        onAccessibilityEscape={props.onAccessibilityEscape}
+        {...webKeepsFocus()}
+        style={[paperStyle(theme), styles.paper, style]}
       >
-        <View ref={scroll.contentRef} style={listContentStyle}>
-          {rows.map((row, index) => (
-            <Row
-              key={row.key}
-              row={row}
-              active={index === activeIndex}
-              onHover={() => onHover?.(index)}
-              pressRef={index === activeIndex ? scroll.activeRowRef : undefined}
-            />
-          ))}
-          {message === undefined ? null : <Message {...message} />}
-        </View>
-      </ScrollView>
-    </View>
+        <ScrollView
+          ref={scroll.listRef}
+          id={listId}
+          {...webRole('listbox')}
+          aria-label={label}
+          testID={props.listTestID}
+          // The first tap picks: without this it only puts the keyboard away.
+          keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
+        >
+          <View ref={scroll.contentRef} style={listContentStyle}>
+            {rows.map((row, index) => (
+              <Row
+                key={row.key}
+                row={row}
+                active={index === activeIndex}
+                onHover={() => onHover?.(index)}
+                pressRef={index === activeIndex ? scroll.activeRowRef : undefined}
+              />
+            ))}
+            {message === undefined ? null : <Message {...message} />}
+          </View>
+        </ScrollView>
+      </View>
+    </OnPageTheme>
   );
 }
 

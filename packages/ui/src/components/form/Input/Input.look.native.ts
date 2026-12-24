@@ -1,6 +1,6 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import type { InputVariant } from './Input.base';
+import type { InputBaseProps, InputVariant } from './Input.base';
 import {
   FILLED_WASH,
   HELPER_TEXT,
@@ -15,6 +15,7 @@ import {
   inputPadding,
   placeholderInk,
 } from './Input.metrics';
+import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import { paperEdge } from '../../../tokens/field-edge.core';
@@ -143,6 +144,19 @@ function borderStyle(variant: InputVariant, width: number, color: string, state:
   const sides: ViewStyle =
     BORDER_SIDES[variant] === 'bottom' ? { borderBottomWidth: width } : { borderWidth: width };
   return { ...sides, borderColor: color, borderStyle: style };
+}
+
+/** The value's side, weight and digits, from the props `Input` shares with `Text`; what is left out is not declared. */
+export function valueTypeStyle({
+  align,
+  weight,
+  tabularNums,
+}: Pick<InputBaseProps, 'align' | 'weight' | 'tabularNums'>): TextStyle {
+  return {
+    ...(align ? { textAlign: NATIVE_TEXT_ALIGN[align] } : {}),
+    ...(weight ? { fontWeight: String(TEXT_WEIGHTS[weight]) as TextStyle['fontWeight'] } : {}),
+    ...(tabularNums ? { fontVariant: ['tabular-nums'] } : {}),
+  };
 }
 
 export interface FieldLook {

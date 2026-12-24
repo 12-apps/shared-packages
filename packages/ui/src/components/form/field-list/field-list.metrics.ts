@@ -7,4 +7,6 @@ export const FIELD_LIST = {
   /** The spinner beside a message, and the space between the two in spacing units. */
   spinner: 16,
   gapUnits: 1,
+  /** What the cursor adds to the wash of the option that is the value: MUI's `hoverOpacity`. */
+  chosenLift: { light: 0.04, dark: 0.08 },
 } as const;

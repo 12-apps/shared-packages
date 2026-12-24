@@ -19,9 +19,13 @@ import { StatusMark } from '../../components/data-display/StatusMark/StatusMark.
 import { chipStyle } from '../../components/data-display/Timeline/Timeline.styles.native';
 import { countBadgeStyle } from '../../components/feedback/SequenceResolver/SequenceResolver.look.native';
 import { badgeStyle } from '../../components/form/CodeEditor/CodeEditor.look.native';
+import { optionStyle } from '../../components/form/field-list/field-list.look.native';
+import { PasswordStrength } from '../../components/form/PasswordStrength/PasswordStrength.native';
 import { PhoneInput } from '../../components/form/PhoneInput/PhoneInput.native';
 import { MenuEntry, menuLook } from '../../components/navigation/DropdownMenu/MenuPaper.native';
-import { PT_BR_PHONE_INPUT_COPY } from '../../pt-BR';
+import { SectionNav } from '../../components/navigation/SectionNav/SectionNav.native';
+import { EN_US_SECTION_NAV_COPY } from '../../en-US.navigation';
+import { PT_BR_PASSWORD_STRENGTH_COPY, PT_BR_PHONE_INPUT_COPY } from '../../pt-BR';
 import { UiProvider } from '../../provider/UiProvider.native';
 import { useUiTheme } from '../../provider/use-ui-theme.native';
 import { calculatedRole } from '../declared-role';
@@ -55,6 +59,7 @@ const LOOKS: [string, Record<string, Read>][] = [
   ['block-paint.native.ts', { 'running shift': (theme) => nativeBlockPaint(theme, 'onduty').background }],
   ['Timeline.styles.native.ts', { chip: (theme) => chipStyle(theme, (size) => size).backgroundColor }],
   ['SequenceResolver.look.native.ts', { count: (theme) => countBadgeStyle(theme).box.backgroundColor }],
+  ['field-list.look.native.ts', { chosen: (theme) => optionStyle(theme, { washed: false, chosen: true, disabled: false }).backgroundColor }],
   ['CodeEditor.look.native.ts', { badge: (theme) => badgeStyle(theme).backgroundColor }],
 ];
 
@@ -83,7 +88,11 @@ describe.each(ROWS)('%s', (_file, parts, themeIn) => {
   });
 });
 
-const ground = (testId: string): string => getComputedStyle(screen.getByTestId(testId)).backgroundColor;
+/** `around x` is the element that holds `x`. */
+const ground = (testId: string): string => {
+  const [, held] = /^around (.*)$/.exec(testId) ?? [];
+  return getComputedStyle(held ? screen.getByTestId(held).parentElement! : screen.getByTestId(testId)).backgroundColor;
+};
 const press = async (testId: string): Promise<void> => {
   const rest = ground(testId);
   fireEvent.mouseDown(screen.getByTestId(testId));
@@ -97,6 +106,9 @@ const RENDERED: [string, ReactElement, string, boolean][] = [
   ...(['success', 'warning', 'error', 'info'] as const).map((tone): [string, ReactElement, string, boolean] => [`StatusMark.native.tsx, ${tone}`, <StatusMark tone={tone} glyph="!" testID="mark" />, 'mark', false]),
   ['MenuPaper.native.tsx, the selected row', <SelectedRow />, 'row', false],
   ['PhoneInput.country.native.tsx, pressed', <PhoneInput copy={PT_BR_PHONE_INPUT_COPY} />, 'country-selector', true],
+  ['PasswordStrength.native.tsx, a weak password', <PasswordStrength copy={PT_BR_PASSWORD_STRENGTH_COPY} value="a" animated={false} />, 'strength-pill', false],
+  ['PasswordStrength.native.tsx, a met requirement', <PasswordStrength copy={PT_BR_PASSWORD_STRENGTH_COPY} value="abc" animated={false} showRequirements />, 'around check-icon', false],
+  ['SectionNav.slot.native.tsx, the lit slot', <SectionNav layout="bar" label="Bar" copy={EN_US_SECTION_NAV_COPY} dataTestId="nav" destinations={[{ id: 'a', label: 'A', icon: null, active: true, onSelect: () => undefined }]} />, 'nav-dest-a-pill', false],
 ];
 
 describe.each(MODES)('a rendered wash is the brand as typed, %s', (mode) => {

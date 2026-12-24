@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Tooltip } from './Tooltip.native';
 import { Button } from '../../form/Button/Button.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import { CreatableSelect } from '../../form/CreatableSelect/CreatableSelect.native';
 import { FormControl, FormMessage } from '../../form/Form/index.native';
 import { Input } from '../../form/Input/Input.native';
 import { InputOTP } from '../../form/InputOTP/InputOTP.native';
@@ -168,6 +169,8 @@ describe('the value of a control that is off', () => {
     ['a disabled Select', <Select key="9" {...named} disabled options={options} value="b" />, 'Mesa B'],
     ['a disabled Select with a visible label', <Select key="10" label="Rótulo" disabled options={options} value="b" />, 'Mesa B'],
     ['a Select with none chosen', <Select key="11" {...named} disabled options={options} value="" placeholder="Escolha" />, 'Escolha'],
+    ['a disabled CreatableSelect', <CreatableSelect key="17" disabled options={options} value="b" onChange={noop} createOptionLabel={String} />, 'Mesa B'],
+    ['a CreatableSelect with none chosen', <CreatableSelect key="18" label="Rótulo" disabled options={options} value={null} placeholder="Escolha" onChange={noop} createOptionLabel={String} />, 'Escolha'],
     ['a disabled ToggleGroup', <ToggleGroup key="12" variant="single" disabled options={options} value="b" />, 'Mesa B'],
     ['a disabled ToggleGroup of many', <ToggleGroup key="13" variant="multiple" disabled options={options} value={['a', 'b']} />, 'Mesa A, Mesa B'],
     ['a disabled InputOTP', <InputOTP key="14" disabled value="123456" />, '123456'],

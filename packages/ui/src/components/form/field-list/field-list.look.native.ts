@@ -2,12 +2,14 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { FIELD_LIST } from './field-list.metrics';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
-import { blend } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
+import { selectedWashAlpha } from '../Select/Select.metrics';
 
 /** What MUI's `List` and dense `ListItem` are drawn with. */
 const LIST_PADDING = 8;
@@ -38,11 +40,19 @@ export function rowStyle(theme: UiTheme, state: { washed: boolean; disabled: boo
   };
 }
 
+/** MUI's wash behind the option that is the value, and what the cursor adds to it. */
+function chosenWash(theme: UiTheme, washed: boolean): string {
+  const lift = washed ? FIELD_LIST.chosenLift[theme.mode] : 0;
+  return alpha(tintOf(theme.palette.primary), selectedWashAlpha(theme) + lift);
+}
+
 /** A row that can be picked, which is never shorter than a finger needs: the next row leaves no room to reach past it. */
-export function optionStyle(theme: UiTheme, state: { washed: boolean; disabled: boolean }): ViewStyle {
-  return { ...rowStyle(theme, state), minHeight: TAP_FLOOR_PX };
+export function optionStyle(theme: UiTheme, state: { washed: boolean; chosen: boolean; disabled: boolean }): ViewStyle {
+  const chosen = state.chosen ? { backgroundColor: chosenWash(theme, state.washed) } : null;
+  return { ...rowStyle(theme, state), ...chosen, minHeight: TAP_FLOOR_PX };
 }
 
 export function messageTextStyle(theme: UiTheme): TextStyle {
-  return { ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.secondary, flexShrink: 1 };
+  // In a browser a flex item is never narrower than its longest word, unless it is told so.
+  return { ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.secondary, flexShrink: 1, minWidth: 0 };
 }

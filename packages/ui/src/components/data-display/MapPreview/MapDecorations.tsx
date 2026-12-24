@@ -86,10 +86,8 @@ export const MapScaleBar: FC<{ zoom: number }> = ({ zoom }) => {
 
   return (
     <Box
+      data-testid="map-scale"
       sx={{
-        position: 'absolute',
-        bottom: theme.spacing(2),
-        right: theme.spacing(2),
         display: 'flex',
         alignItems: 'center',
         gap: 0.5,
@@ -128,6 +126,7 @@ export const MapCompass: FC = () => {
 
   return (
     <Box
+      data-testid="map-compass"
       sx={{
         position: 'absolute',
         top: theme.spacing(2),

@@ -14,7 +14,6 @@ import {
   CONTROL_RESET,
   CountedIcon,
   NOT_LIVE,
-  NOT_LIVE_ICON_OPACITY,
   SlotIcon,
   controlProps,
   useMounted,
@@ -23,6 +22,7 @@ import {
   isNotLive,
 } from './SectionNav.parts';
 import { slotLabelSx } from './SectionNav.barLabel';
+import { LABEL_GAP_UNITS, NOT_LIVE_ICON_OPACITY, SLOT_ICON_SIZE, SLOT_PILL, sectionNavBarMetrics } from './SectionNav.metrics';
 import { raisedLift, RaisedActionButton } from './SectionNav.primary';
 import { SectionNavSheet } from './SectionNav.sheet';
 import type { SectionNavAction, SectionNavBadge, SectionNavDestination, SectionNavMenu, SectionNavProps } from './SectionNav.types';
@@ -34,11 +34,17 @@ type OpenMenu = 'primary' | 'more' | null;
  * The bar's height above the safe area — tall enough for an icon over a label;
  * a compact bar holds the icon alone.
  */
-const barHeight = (theme: Parameters<typeof rem>[0], compact = false): string => rem(theme, compact ? 48 : 60);
+const barHeight = (theme: Parameters<typeof rem>[0], compact = false): string => rem(theme, sectionNavBarMetrics(compact).barHeight);
 
 /** How the bar is drawn — `compact` is `SectionNavProps.compact`. */
 export interface SectionNavBarOptions {
   compact?: boolean;
+  /**
+   * Read by the native build only, whose result is a number and cannot ask the
+   * device for its bottom inset. Ignored here: `env(safe-area-inset-bottom)`
+   * is in the result.
+   */
+  bottomInset?: number;
 }
 
 /**
@@ -147,9 +153,9 @@ function pillSx(theme: Theme, notLive: boolean): SxProps<Theme> {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    px: 1.75,
-    py: 0.25,
-    borderRadius: rem(theme, 999),
+    px: SLOT_PILL.sideUnits,
+    py: SLOT_PILL.endUnits,
+    borderRadius: rem(theme, SLOT_PILL.radius),
     transition: theme.transitions.create('background-color', { duration: theme.transitions.duration.shorter }),
   };
 }
@@ -165,13 +171,13 @@ function slotSx(theme: Theme, lit: boolean, compact: boolean): SxProps<Theme> {
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: compact ? 0 : 0.25,
+    gap: compact ? 0 : LABEL_GAP_UNITS,
     position: 'relative',
     color: lit ? 'primary.main' : 'text.secondary',
     // The current slot is marked by more than its colour: a tinted pill behind
     // its icon and a bolder label, so the state survives a colour-blind reading.
-    '&[data-lit="true"] [data-slot-pill]': { bgcolor: alpha(tintOf(theme.palette.primary), 0.14) },
-    '& svg': { fontSize: rem(theme, 22) },
+    '&[data-lit="true"] [data-slot-pill]': { bgcolor: alpha(tintOf(theme.palette.primary), SLOT_PILL.litAlpha) },
+    '& svg': { fontSize: rem(theme, SLOT_ICON_SIZE) },
     [NOT_LIVE]: { color: 'text.disabled' },
   } as SxProps<Theme>;
 }

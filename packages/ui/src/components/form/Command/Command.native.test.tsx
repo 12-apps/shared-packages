@@ -5,7 +5,8 @@
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { flushSync } from 'react-dom';
+import { AccessibilityInfo, Modal, Platform, Pressable, StyleSheet, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { inksFor, paperStyle } from './Command.look.native';
@@ -423,6 +424,181 @@ describe('Command on React Native: onClick', () => {
     expect(onClick).toHaveBeenCalledExactlyOnceWith();
     fireEvent.click(screen.getByTestId('cmd-backdrop'));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['a row', () => row('home')],
+    ['the words of a row', () => screen.getByText('Ir para a página inicial')],
+    ['a disabled row', () => row('export')],
+    ['the button that empties the field', () => screen.getByRole('button', { name: 'Limpar' })],
+    ['the field', field],
+    ['the bare paper', () => screen.getByText('Navegação')],
+    ['the icon of that button', () => screen.getByRole('button', { name: 'Limpar' }).querySelector('svg') as Element],
+  ])('hears one click for one press in a browser: %s', (_place, target) => {
+    const onClick = vi.fn();
+    show({ onClick, value: 'a', customFilter: () => true, closeOnSelect: false });
+    fireEvent.click(target());
+    expect(onClick).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it('lets the press on a disabled row through to the paper: a browser clicks nothing on a disabled button', () => {
+    show({ onClick: vi.fn() });
+    const words = (id: string) => row(id).querySelector('div');
+    expect(words('export')).toHaveStyle({ pointerEvents: 'none' });
+    expect(words('home')).not.toHaveStyle({ pointerEvents: 'none' });
+  });
+
+  it('comes after what the press did, and the press that closes the palette counts', async () => {
+    const calls: string[] = [];
+    const Host = () => {
+      const [open, setOpen] = React.useState(true);
+      return element({
+        open,
+        onSelect: ({ id }) => calls.push(`select ${id}`),
+        onOpenChange: (next) => {
+          calls.push(`open ${next}`);
+          setOpen(next);
+        },
+        onClick: () => calls.push('click'),
+      });
+    };
+    render(<Host />);
+    fireEvent.click(row('home'));
+    expect(calls).toEqual(['select home', 'open false', 'click']);
+    await isGone(() => screen.queryByTestId('cmd'));
+  });
+
+  it.each(['Enter', ' '])('is not called by the key %j on a row, as on the web, and is by the next press on it', (key) => {
+    const onClick = vi.fn();
+    const onSelect = vi.fn();
+    show({ onClick, onSelect, closeOnSelect: false });
+    // A browser follows the key with a click on the button.
+    fireEvent.keyDown(row('home'), { key });
+    fireEvent.click(row('home'));
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(row('home'));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('is called by a key on the button that empties the field, as on the web', () => {
+    const onClick = vi.fn();
+    show({ onClick, value: 'a' });
+    const clear = screen.getByRole('button', { name: 'Limpar' });
+    fireEvent.keyDown(clear, { key: ' ' });
+    fireEvent.click(clear);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('hears nothing once taken away, and the new one once changed', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = show({ onClick: first, closeOnSelect: false });
+    rerender(element({ onClick: second, closeOnSelect: false }));
+    fireEvent.click(row('home'));
+    rerender(element({ closeOnSelect: false }));
+    fireEvent.click(row('home'));
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+  });
+
+  it('hears a click in a modal of its children, which React hands up to the paper', () => {
+    const onClick = vi.fn();
+    show({ onClick, children: <Modal visible><Text>Atalhos</Text></Modal> });
+    fireEvent.click(screen.getByText('Atalhos'));
+    expect(onClick).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText('Navegação'));
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not hear a click that a child kept to itself, whatever the child holds', () => {
+    const onClick = vi.fn();
+    const kept = (inside: React.ReactNode) => <div onClick={(event) => event.stopPropagation()}>{inside}</div>;
+    const children = (
+      <>
+        <div tabIndex={0}>{kept('Atalhos')}</div>
+        {kept(<CommandGroup items={[{ id: 'mine', label: 'Meu comando' }]} />)}
+      </>
+    );
+    show({ onClick, children });
+    fireEvent.click(screen.getByText('Atalhos'));
+    fireEvent.click(row('mine'));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("does not hear a click that a row's icon kept to itself", () => {
+    const onClick = vi.fn();
+    const icon = <div onClick={(event) => event.stopPropagation()}>?</div>;
+    show({ onClick, closeOnSelect: false, items: [{ id: 'home', label: 'Início', icon }, { id: 'orders', label: 'Pedidos', icon: '#' }] });
+    fireEvent.click(screen.getByText('?'));
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('#'));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('hears a mouse on a row after a key that made no click', () => {
+    const onClick = vi.fn();
+    show({ onClick, closeOnSelect: false });
+    fireEvent.keyDown(row('home'), { key: ' ' });
+    // A browser counts a mouse's clicks in `detail`; a key's click has 0.
+    fireEvent.click(row('home'), { detail: 1 });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('does not hear a button or a command in its children, as NATIVE-NOTES says', () => {
+    const onClick = vi.fn();
+    const children = (
+      <>
+        <Pressable role="button"><Text>Ajuda</Text></Pressable>
+        <CommandGroup items={[{ id: 'mine', label: 'Meu comando' }]} />
+      </>
+    );
+    show({ onClick, children });
+    fireEvent.click(screen.getByText('Ajuda'));
+    fireEvent.click(row('mine'));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('leaves the rows of a palette in its children to that palette', () => {
+    const outer = vi.fn();
+    const inner = vi.fn();
+    const children = element({ onClick: inner, closeOnSelect: false, items: [{ id: 'mine', label: 'Meu comando' }] });
+    show({ onClick: outer, children });
+    fireEvent.click(row('mine'));
+    expect(inner).toHaveBeenCalledOnce();
+    expect(outer).not.toHaveBeenCalled();
+  });
+
+  it('calls the handler it had at the press, though the command took it away', () => {
+    const onClick = vi.fn();
+    const Host = () => {
+      const [on, setOn] = React.useState(true);
+      return element({ closeOnSelect: false, onSelect: () => flushSync(() => setOn(false)), onClick: on ? onClick : undefined });
+    };
+    render(<Host />);
+    fireEvent.click(row('home'));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('does not count a click that something stopped, then or with the next one', () => {
+    const onClick = vi.fn();
+    show({ onClick, closeOnSelect: false });
+    row('home').addEventListener('click', (event) => event.stopPropagation(), { once: true });
+    fireEvent.click(row('home'));
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(row('home'));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a device to the touch: the press of a row or the clear button is no second call', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    const onClick = vi.fn();
+    const onSelect = vi.fn();
+    show({ onClick, onSelect, value: 'a', customFilter: () => true, closeOnSelect: false });
+    fireEvent.click(row('home'));
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it('hears a tap on a device, and not a scroll or a cancelled touch', () => {
