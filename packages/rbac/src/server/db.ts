@@ -68,6 +68,8 @@ export interface RoleCreateData {
 }
 
 export interface RoleUpdateData {
+  /** Moves the row to another owner: a network made from a store takes its roles (R-P13, FUT-8308). */
+  clientId?: string;
   name?: string;
   description?: string | null;
   permissions?: string;

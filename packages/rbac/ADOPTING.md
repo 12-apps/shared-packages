@@ -437,6 +437,71 @@ role resolves by the chain rule (the live role at the place, else the root's).
   (`lastNetworkOwner`). Ownership moves remain the host's (see the owner lock
   above).
 
+## A store joins, leaves or founds a network (FUT-8308)
+
+Three functions, one per tree event. Each is a set of bulk statements, all or
+nothing, and nobody's permissions at the store change: a person keeps every
+link to the same role row, or gets a link to a copy with the same permissions.
+They add no resolution rule and clear no cache (the RBAC triggers mark what
+they touch).
+
+**Run them in the transaction that moves the tree.** Each has an `…InTx(tx,
+input)` form taking the host's chain transaction; the plain form opens one of
+its own. A role move committed without its tree move strands the store's
+people (R-P13 before the store sits under the root leaves its CUSTOM roles
+out of reach), so the host does both in one transaction:
+
+```ts
+await prisma.$transaction(async (tx) => {
+  await moveStoreUnder(tx, storeId, rootId);            // the host's tree
+  const { renamed } = await rolesOnStoreJoinInTx(chainTx(tx), input);
+  await remapRoleRows(tx, { renamed });                  // see the list below
+});
+```
+
+**SYSTEM roles never move and are never renamed.** The owner role and every
+ready tier role (the ones a host derives a member's tier from by exact name at
+the store: `membership_tier`, a seat count, owner checks) stay at the store,
+with their names and ids, in all three events. Only CUSTOM roles are renamed or
+move up, and a leave's copies are CUSTOM and unlocked, so they bring no tier,
+seat or ownership.
+
+| function | what happens to the store's roles | statements |
+|---|---|---|
+| `rolesOnStoreJoin(db, { storeId, rootId, storeName, ownerRoles })` | become `one_store`; each CUSTOM one whose name a root `every_store` role uses (any case, changed or not) is renamed in place to `<role> (<storeName>)`, then `(<storeName> 2)`…, ids and links kept; SYSTEM, locked and owner roles keep their names | 3, or 4 with renames |
+| `rolesOnStoreLeave(db, { storeId, rootId, networkName, ownerRoles })` | the store gets its own copy of each live root `every_store` role as it is that day, CUSTOM and unlocked, and its links move to the copies (management roles stay behind); no store row ever stands for a network role and nothing at the store is renamed: a copy keeps the network role's name unless a store row (archived ones included) holds it or it is an owner role's, then it is `<role> (<networkName>)`, then `(<networkName> 2)`…; the store's own roles keep their rows and become `every_store` | at most 8 |
+| `rolesOnNetworkFromStore(db, { storeId, rootId })` | the store's CUSTOM, unlocked rows move to the new root whole, ids kept, as `every_store`; its SYSTEM and locked rows stay as `one_store`; refused (`NETWORK_HAS_ROLES`) when the root holds a role | 3 |
+
+- **Bind `renameRoles` (only a join that renames needs it).** The chain
+  tx's optional `renameRoles(renames)` is one set-based statement,
+  `UPDATE roles SET name = v.name FROM (VALUES …) AS v(id, name) WHERE roles.id = v.id`,
+  returning the row count. Unbound, a join that has a role to rename is
+  refused with `RbacRoleMoveError` code `RENAME_NOT_BOUND` before anything is
+  written; a join with nothing to rename runs. A leave never renames.
+- **A leave's `copies` holds every network → store pair** (`from`: the
+  network role's id, `id` and `name`: the store's copy), one per live root
+  `every_store` role, linked at the store or not. Remap every host row from
+  it; no other pair exists.
+- **Host rows the host remaps in the same transaction**, from the result:
+  - pending invites that hold a role by name: a join's `renamed` (`from` →
+    `to`) at the store, and an R-P13 move (the moved CUSTOM roles now belong to
+    the root), or the invite resolves no role;
+  - `ServiceCommissionShare (clientId, roleId)` at the store: after a leave,
+    each row on a network role id moves to the copy's id (`copies`: `from` →
+    `id`, every pair);
+  - `ReportDefinition.visibilityRoles` at the store: the same names and ids,
+    from `renamed` and `copies`.
+- **People from above lose a store that leaves** when the host moves it out of
+  the tree: their `org:` grants are judged against the tree at each resolve.
+- **A store born inside a network** is still seeded its SYSTEM roles, the
+  owner role included (its keeper is invited as owner by name); only the
+  CUSTOM tenant roles are not seeded: it reaches the network's by the chain
+  rule.
+- **Not moved:** grants in `role_assignments` keyed by the store's role name
+  (the package writes none at store scope); identical roles are renamed, not
+  merged into the network's, since a role's host rows (its commission shares)
+  would have to move with it.
+
 ## Minimal host (Hono)
 
 ```ts
