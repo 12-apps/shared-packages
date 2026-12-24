@@ -563,10 +563,14 @@ export const ServerMode: Story = {
  * Scopes are server mode only, because their counts are whole-query counts the
  * browser cannot compute under pagination. Switching format or row height is
  * presentation and emits NO query; switching scope does.
+ *
+ * The tabs own `situacao`, so it is not also a filter pill: a field drives the
+ * tabs or a pill, never both (`assertNoScopePillOverlap`).
  */
 export const ScopesAndBoard: Story = {
   args: {
     ...base,
+    fields: fields.filter((field) => field.id !== "situacao"),
     scopes,
     scopeFieldId: "situacao",
     server: {
