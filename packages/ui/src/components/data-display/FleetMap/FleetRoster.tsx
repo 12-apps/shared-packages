@@ -45,7 +45,7 @@ function RowText({
   freshness,
   testId,
 }: Pick<RowProps, 'unit' | 'copy' | 'freshness' | 'testId'>): React.JSX.Element {
-  const theme = useTheme();
+  const theme = useHeldTheme();
 
   // Dropped rather than rendered empty: a phone that reports no accuracy radius
   // would otherwise print a trailing separator with nothing after it.
@@ -176,9 +176,8 @@ function FleetRow({
   position,
   testId,
 }: RowProps): React.JSX.Element {
-  const theme = useTheme();
-  // The row's wash goes away from the name's inherited ink, on a gradient Card too (FUT-8028).
-  const washes = useHeldTheme();
+  // The row's wash, its dot and its words are read on what is behind the row, a gradient Card too (FUT-8028).
+  const theme = useHeldTheme();
   const color = freshnessColor(freshness, theme);
   const row = useKeptInView(selected, position);
 
@@ -191,7 +190,7 @@ function FleetRow({
       data-testid={testId}
       data-freshness={freshness}
       onClick={() => onSelect(unit.id)}
-      sx={rowSx(washes, selected)}
+      sx={rowSx(theme, selected)}
     >
       {/* The dot repeats what the freshness word beside it already says, so it
           is hidden rather than read twice — and colour is never the only

@@ -11,6 +11,7 @@ import type {
   FormProps,
 } from './Form.types';
 import { errorTextInk } from './Form.ink';
+import { onGrounds } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 
 const StyledForm = styled('form', {
@@ -130,7 +131,7 @@ const StyledFormLabel = styled('label', {
 })<{ error?: boolean }>(({ theme, error }) => ({
   fontSize: rem(theme, 14),
   fontWeight: 500,
-  color: error ? errorTextInk(theme) : theme.palette.text.primary,
+  color: error ? errorTextInk(theme) : onGrounds(theme).palette.text.primary,
   marginBottom: theme.spacing(0.5),
   display: 'block',
   '&::after': {
@@ -168,7 +169,7 @@ const StyledFormMessage = styled('span', {
 })<{ error?: boolean }>(({ theme, error }) => ({
   fontSize: rem(theme, 12),
   marginTop: theme.spacing(0.5),
-  color: error ? errorTextInk(theme) : theme.palette.text.secondary,
+  color: error ? errorTextInk(theme) : onGrounds(theme).palette.text.secondary,
   display: 'block',
 }));
 
