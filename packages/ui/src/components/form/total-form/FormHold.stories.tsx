@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { ThemeProvider, createTheme } from '../../../mui/styles';
+import { UiProvider } from '../../../provider/UiProvider';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { UploadProgress } from '../../feedback/UploadProgress';
 import type { UploadProgressCopy, UploadProgressValue } from '../../feedback/UploadProgress';
@@ -97,25 +98,30 @@ export const ButtonWithProgress: Story = {
   render: () => <ProgressButtons />,
 };
 
+/** The app's brand on both builds: the web reads MUI's theme, the native one the library's own. */
+function Branded({ main, children }: { main: string; children: React.ReactNode }): React.ReactElement {
+  return (
+    <UiProvider theme={{ palette: { primary: main } }}>
+      <ThemeProvider theme={createTheme({ palette: { primary: { main } } })}>{children}</ThemeProvider>
+    </UiProvider>
+  );
+}
+
 /** A black brand: no room to darken, so the track lightens to the last readable grey. */
 export const ButtonWithProgressBlackBrand: Story = {
-  // The brand is a MUI theme, which the native build does not read; `Button.gradient.contrast.native.test.ts` has these brands there.
-  tags: ['native-skip'],
   render: () => (
-    <ThemeProvider theme={createTheme({ palette: { primary: { main: '#000' } } })}>
+    <Branded main="#000">
       <ProgressButtons />
-    </ThemeProvider>
+    </Branded>
   ),
 };
 
 /** A white brand: dark ink, no room to lighten, so the track darkens instead. */
 export const ButtonWithProgressWhiteBrand: Story = {
-  // The brand is a MUI theme, which the native build does not read; `Button.gradient.contrast.native.test.ts` has these brands there.
-  tags: ['native-skip'],
   render: () => (
-    <ThemeProvider theme={createTheme({ palette: { primary: { main: '#fff' } } })}>
+    <Branded main="#fff">
       <ProgressButtons />
-    </ThemeProvider>
+    </Branded>
   ),
 };
 
