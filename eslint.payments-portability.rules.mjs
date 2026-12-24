@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -127,25 +127,32 @@ const PROVIDER_KEYS = new Set(PROVIDER_NAMES);
  * set of screen files draws on the web and on a device because ui picks the
  * renderer. The folder is compared as a resolved path. The other entries
  * (`server`, `link`, `station`) stay free of it, so a till's server never
- * installs a component library for them.
+ * installs a component library for them. payments-frontend's NATIVE files, and
+ * only they, may name it too (FUT-7240): a device has no MUI to fall back on.
  *
  * Everything else under `@12-apps/*` / `@repo/*` — shared-helpers, auth,
- * rbac, and ui outside those screens — is repo-specific for this purpose: real or not as a shared
+ * rbac, and ui outside those files — is repo-specific for this purpose: real or not as a shared
  * library, it is not something an adopting repo is guaranteed to have.
  */
 const TOOLING = ["@12-apps/eslint-config", "@12-apps/typescript-config"];
+const PAYMENTS_NATIVE_RE = /^packages\/payments\/frontend\/(\.storybook-native\/.+|.+\.native(\.(test|stories))?\.tsx?)$/;
 const GUARDED_PACKAGES = [
   {
     root: join(HERE, "packages", "payments"),
     label: "packages/payments/",
     allowed: new Set(["@12-apps/payments-backend", "@12-apps/payments-frontend", ...TOOLING]),
+    screens: {
+      holds: (file) => PAYMENTS_NATIVE_RE.test(relative(HERE, file).replaceAll(sep, "/")),
+      allowed: new Set(["@12-apps/ui"]),
+      note: "Only the frontend's native files (*.native.ts, *.native.tsx, .storybook-native/) may name one: @12-apps/ui, which they are built from. ",
+    },
   },
   {
     root: join(HERE, "packages", "card-terminal"),
     label: "packages/card-terminal/",
     allowed: new Set(["@12-apps/card-terminal", ...TOOLING]),
     screens: {
-      root: join(HERE, "packages", "card-terminal", "src", "react"),
+      holds: (file) => under(file, join(HERE, "packages", "card-terminal", "src", "react")),
       allowed: new Set(["@12-apps/ui"]),
       note: "Only its screens, packages/card-terminal/src/react/, may name one: @12-apps/ui, which they are built from. ",
     },
@@ -160,7 +167,7 @@ const SCOPED_RE = /^(@12-apps\/[^/]+|@repo\/[^/]+)/;
 
 /** Whether the file is one of the package's screens, naming what only its screens may. */
 const allowedInScreens = (scope, filename, { screens }) =>
-  screens !== undefined && screens.allowed.has(scope) && under(resolve(filename), screens.root);
+  screens !== undefined && screens.allowed.has(scope) && screens.holds(resolve(filename));
 
 function scopedViolation(specifier, filename, pkg) {
   const scope = SCOPED_RE.exec(specifier)?.[1];
@@ -211,7 +218,7 @@ const noHostImports = {
     type: "problem",
     docs: {
       description:
-        "packages/payments/** and packages/card-terminal/** may not import the harness or a sibling workspace package (card-terminal's screens may import @12-apps/ui)",
+        "packages/payments/** and packages/card-terminal/** may not import the harness or a sibling workspace package (card-terminal's screens and payments-frontend's native files may import @12-apps/ui)",
     },
     schema: [],
   },
