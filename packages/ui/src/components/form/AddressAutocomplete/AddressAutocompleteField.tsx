@@ -12,12 +12,13 @@ import {
   MIN_QUERY_LENGTH,
   type ResolvedAddressProps,
 } from './AddressAutocomplete.helpers';
+import type { AddressAutocompleteProps } from './AddressAutocomplete.types';
 import type { AddressAutocompleteState } from './AddressAutocomplete.hooks';
 import { AddressInputField } from './AddressInputField';
 import { AddressOption } from './AddressOption';
 import { AddressSuggestionsPaper, type AddressSuggestionsPaperProps } from './AddressSuggestionsPaper';
 
-export type AddressAutocompleteFieldProps = ResolvedAddressProps & AddressAutocompleteState;
+export type AddressAutocompleteFieldProps = ResolvedAddressProps<AddressAutocompleteProps> & AddressAutocompleteState;
 
 // What the open list says when it is empty. A failed lookup is not an empty
 // answer: the field's helper text and the alert below already say what went

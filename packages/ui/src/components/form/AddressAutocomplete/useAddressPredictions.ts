@@ -2,11 +2,11 @@ import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { MIN_QUERY_LENGTH } from './AddressAutocomplete.helpers';
+import { ADDRESS_DEBOUNCE_MS } from './AddressAutocomplete.metrics';
 import type { AddressAutocompleteProps, AddressOptionValue } from './AddressAutocomplete.types';
 import { searchMockAddresses } from './mockPlaces';
 import type { GoogleMapsService } from './useGoogleMapsAPI';
 
-const DEBOUNCE_MS = 300;
 // Long enough to exercise the loading state, short enough not to slow tests down.
 const MOCK_PREDICTION_DELAY_MS = 100;
 
@@ -111,7 +111,7 @@ export const useAddressPredictions = ({
         }
 
         fetchLivePredictions(services.autocompleteService, input, restrictions, sink);
-      }, DEBOUNCE_MS);
+      }, ADDRESS_DEBOUNCE_MS);
     },
     [isLoaded, services, restrictions, useMockData, sink, setLoading],
   );
