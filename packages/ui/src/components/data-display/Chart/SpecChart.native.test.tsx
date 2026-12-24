@@ -12,6 +12,7 @@ import {
   SpecChart,
 } from '../../../charts/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 
 const layout: { notify?: ResizeObserverCallback } = {};
@@ -54,8 +55,8 @@ describe('SpecChart (native)', () => {
   it('draws the spec’s series in the theme’s own colours and reads their values', async () => {
     const { palette } = createUiTheme({ mode: 'light' });
     await draw();
-    expect(inks()).toContain(palette.primary.main);
-    expect(inks()).toContain(palette.success.main);
+    expect(inks()).toContain(tintOf(palette.primary));
+    expect(inks()).toContain(tintOf(palette.success));
     expect(screen.getByRole('heading').textContent).toBe('Vendas');
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Jan: Total 10, meta 20; Fev: Total 30, meta 20');
   });

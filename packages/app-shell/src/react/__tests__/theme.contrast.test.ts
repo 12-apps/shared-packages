@@ -1,4 +1,4 @@
-import { createTheme } from '@12-apps/ui/mui/styles';
+import { createTheme, rgbToHex } from '@12-apps/ui/mui/styles';
 import { createUiTheme, densityThemeOptions, themeContrast, themeHoverFill } from '@12-apps/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
@@ -12,6 +12,12 @@ import { createAppTheme, DEFAULT_THEME_TOKENS } from '../theme';
 const MODES = ['light', 'dark'] as const;
 const SEEDS = ['#6366F1', '#8B5CF6', '#7ED957', '#112233', '#808080', '#000000', '#ffffff'];
 const pair = (role: { main: string; contrastText: string }) => ({ main: role.main, contrastText: role.contrastText });
+/** MUI writes a derived step as `rgb()`; a role typed in hex leaves this theme in hex. */
+const inHex = <R extends { light: string; dark: string }>(role: R) => ({
+  ...role,
+  light: rgbToHex(role.light),
+  dark: rgbToHex(role.dark),
+});
 
 describe.each(MODES)('the web and the native theme, %s', (mode) => {
   it.each([undefined, 3, 4.5, 7])('agree on the default tokens at contrast.text %s', (text) => {
@@ -55,8 +61,8 @@ describe.each(MODES)('the web and the native theme, %s', (mode) => {
     const { primary, secondary } = DEFAULT_THEME_TOKENS[mode];
     const mui = createTheme({ palette: { mode, primary: { main: primary }, secondary: { main: secondary } } }).palette;
     // `hover` is this package's own shade beside MUI's four.
-    expect(web.primary).toMatchObject(mui.primary);
-    expect(web.secondary).toMatchObject(mui.secondary);
+    expect(web.primary).toMatchObject(inHex(mui.primary));
+    expect(web.secondary).toMatchObject(inHex(mui.secondary));
   });
 });
 

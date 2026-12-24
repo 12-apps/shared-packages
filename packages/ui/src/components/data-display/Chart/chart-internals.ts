@@ -5,7 +5,7 @@ import { plotHeightPx, presetOf } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
 import { tintStep } from '../../../tokens/declared-role';
 import { uiInk } from '../../../tokens/ink';
-import { accentFor, rem, remPx } from '../../../tokens/scales';
+import { accentFor, rem, remPx, seriesInk } from '../../../tokens/scales';
 
 /**
  * Non-JSX internals of the prop-driven Chart: size/variant styling, palette
@@ -42,14 +42,8 @@ export function getSizeStyles(theme: Theme, size: ChartProps['size'], height?: n
 export function getDefaultColors(theme: Theme, variant: ChartProps['variant'], colors?: string[]): string[] {
   if (colors) return colors;
   if (variant === 'neon') return [...uiInk(theme).dataVizNeon.series];
-  return [
-    theme.palette.primary.main,
-    theme.palette.secondary.main,
-    theme.palette.success.main,
-    theme.palette.warning.main,
-    theme.palette.error.main,
-    theme.palette.info.main,
-  ];
+  const { primary, secondary, success, warning, error, info } = theme.palette;
+  return [primary, secondary, success, warning, error, info].map((role) => seriesInk(theme, role));
 }
 
 type SxStyles = Record<string, unknown>;

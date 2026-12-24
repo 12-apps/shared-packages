@@ -8,6 +8,7 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, type TestIdProps } from '../../../platform/test-id';
 import { usePageTheme } from '../../../provider/PageTheme.native';
+import { seriesInk } from '../../../tokens/series-ink';
 
 export interface SpecChartProps extends TestIdProps, Pick<ChartProps, 'size' | 'fillHeight' | 'loading' | 'onClick' | 'style'> {
   /** Validated spec: parse untrusted JSON with `parseChartSpec` first. */
@@ -20,7 +21,7 @@ export function SpecChart({ spec, data, size, fillHeight, loading, onClick, styl
   const theme = usePageTheme();
   const chartProps = React.useMemo(() => {
     const resolveColor = (token: ChartSemanticColor | undefined, index: number): string =>
-      theme.palette[specColorToken(spec, token, index)].main;
+      seriesInk(theme, theme.palette[specColorToken(spec, token, index)]);
     return specToChartProps(spec, data, { resolveColor });
   }, [spec, data, theme]);
   return (

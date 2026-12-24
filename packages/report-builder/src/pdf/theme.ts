@@ -1,5 +1,5 @@
 import { rgb, type Color } from 'pdf-lib';
-import { createUiTheme, type UiTheme } from '@12-apps/ui/tokens';
+import { ABSOLUTE_INK, createUiTheme, seriesInk, type UiTheme } from '@12-apps/ui/tokens';
 import type { ChartSemanticColor } from '@12-apps/ui/charts';
 
 /**
@@ -45,7 +45,8 @@ export function createPdfPalette(options: ReportPdfTheme = {}): PdfPalette {
       },
     });
   const { palette } = theme;
-  const accent = (token: ChartSemanticColor): Color => toColor(palette[token].main);
+  // The colour the screen's chart takes for a series, on the white of the page.
+  const accent = (token: ChartSemanticColor): Color => toColor(seriesInk(theme, palette[token], [ABSOLUTE_INK.white]));
   return {
     tones: {
       ink: toColor(palette.grey[900]),

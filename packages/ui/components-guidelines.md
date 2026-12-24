@@ -233,7 +233,7 @@ contrast number written in a component, native included.
   where its ink reads on it at `text` AND the fill stands on the page and the paper
   at `nonText`. Any other takes the nearest shade of the same hue that holds both,
   with one ink for the three states. In light `#6366F1` is painted
-  `rgb(95, 97, 231)` (4.47:1 before) and `#8B5CF6` is painted `rgb(133, 88, 236)`
+  `#5f61e7` (4.47:1 before) and `#8B5CF6` is painted `#8558ec`
   (4.23:1 before). Where no pair holds both, the text comes first. This is true of
   every role: yours, the package's semantic ones, and a pair you state with its own
   `contrastText`, whose ink is the first one tried.

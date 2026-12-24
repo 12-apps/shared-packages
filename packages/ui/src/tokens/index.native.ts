@@ -32,5 +32,6 @@ export {
 export { resolveContrast } from './contrast.core';
 export { holdContrast, pageGrounds, type Absolutes } from './hold-contrast';
 export { solidRole, themeHoverFill, type SolidTheme } from './palette-role';
+export { seriesInk } from './series-ink';
 // The named colour sets a *.metrics.ts table reads (FUT-2593); no MUI behind them.
 export * from './ink.core';

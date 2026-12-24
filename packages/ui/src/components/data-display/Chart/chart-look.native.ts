@@ -6,6 +6,7 @@ import { alpha, blend } from '../../../tokens/color';
 import { tintStep } from '../../../tokens/declared-role';
 import { DATA_VIZ_NEON, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { seriesInk } from '../../../tokens/series-ink';
 import { halo, WHITE } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
@@ -23,7 +24,7 @@ export function chartPalette(theme: UiTheme, variant: ChartProps['variant'], col
   if (colors) return colors;
   if (variant === 'neon') return [...DATA_VIZ_NEON.series];
   const { primary, secondary, success, warning, danger, info } = theme.palette;
-  return [primary, secondary, success, warning, danger, info].map((color) => color.main);
+  return [primary, secondary, success, warning, danger, info].map((role) => seriesInk(theme, role));
 }
 
 /** A `Paper`'s colour: a dark one is a step lighter than the palette's. */

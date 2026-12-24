@@ -60,6 +60,7 @@ export { resolveContrast, themeContrast } from './contrast';
 export { holdContrast, pageGrounds, type Absolutes } from './hold-contrast';
 // The fill of a hovered solid (FUT-8028), and MUI's own solids put on it.
 export { solidRole, themeHoverFill, type SolidTheme } from './palette-role';
+export { seriesInk } from './series-ink';
 export { hoverFillOverrides } from './hover-overrides';
 // The IconButton/Chip geometry overrides density threads through both
 // consumption paths (FUT-2766), and Checkbox/Radio/Switch's (FUT-2767) and

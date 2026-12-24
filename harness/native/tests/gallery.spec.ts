@@ -25,6 +25,9 @@ const TEXT_SIZES = { xs: 12, sm: 14, md: 16, lg: 18, xl: 20 } as const;
 /** The default light primary, held at the theme's `contrast.text` against its white ink. */
 const PRIMARY = 'rgb(95, 97, 231)';
 
+/** The same primary as the theme types it: a Box writes its ground as typed and calculates the ink on it. */
+const TYPED_PRIMARY = 'rgb(99, 102, 241)';
+
 const px = async (locator: Locator, property: string): Promise<number> =>
   Number.parseFloat(await locator.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property));
 
@@ -123,7 +126,7 @@ test.describe('the native build of @12-apps/ui, bundled by Metro, rendered throu
     const one = await page.getByTestId('stack-cell-1').boundingBox();
     const two = await page.getByTestId('stack-cell-2').boundingBox();
     expect(Math.round(two!.x - (one!.x + one!.width))).toBe(16);
-    await expect(page.getByTestId('stack-cell-1')).toHaveCSS('background-color', PRIMARY);
+    await expect(page.getByTestId('stack-cell-1')).toHaveCSS('background-color', TYPED_PRIMARY);
     await expect(page.getByTestId('stack-divider')).toHaveCount(2);
   });
 

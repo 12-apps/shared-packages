@@ -48,7 +48,7 @@ describe('createAppTheme semantics (FUT-810 rule 9)', () => {
 describe('createAppTheme palette', () => {
   it('paints the platform tokens when no tenant seed is given', () => {
     // White on the light token is 4.47:1, so it is painted at the theme's contrast (FUT-8028).
-    expect(createAppTheme('light').palette.primary.main).toBe('rgb(95, 97, 231)');
+    expect(createAppTheme('light').palette.primary.main).toBe('#5f61e7');
     const asTyped = createAppTheme('light', { contrast: { text: 3 } });
     expect(asTyped.palette.primary.main).toBe(DEFAULT_THEME_TOKENS.light.primary);
     expect(createAppTheme('dark').palette.primary.main).toBe(DEFAULT_THEME_TOKENS.dark.primary);
@@ -71,7 +71,7 @@ describe('createAppTheme palette', () => {
   it('leaves a tenant secondary alone when only a primary was set', () => {
     const theme = createAppTheme('light', { override: { primary: '#5B57E0' } });
     expect(theme.palette.secondary.main).toBe(createAppTheme('light').palette.secondary.main);
-    expect(theme.palette.secondary.main).toBe('rgb(133, 88, 236)');
+    expect(theme.palette.secondary.main).toBe('#8558ec');
   });
 
   /**
