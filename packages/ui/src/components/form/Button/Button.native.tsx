@@ -376,6 +376,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   );
 });
 
+// Its busy form holds a submit and no other button (`useButtonActivity`).
+(Button as NoPressRuled<ButtonProps>).heldByFormWith = ({ type }) => type === 'submit';
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
 (Button as NoPressRuled<ButtonProps>).visibleTextWith = ({ children }) => textContent(children);
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});

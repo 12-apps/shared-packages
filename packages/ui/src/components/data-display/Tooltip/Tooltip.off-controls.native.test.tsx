@@ -8,14 +8,20 @@ import { Platform, Pressable, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tooltip } from './Tooltip.native';
-import { PT_BR_SETTING_SWITCH_COPY as COPY } from '../../../pt-BR';
+import {
+  PT_BR_CEP_FIELD_COPY as CEP_COPY,
+  PT_BR_PHONE_INPUT_COPY as PHONE_COPY,
+  PT_BR_SETTING_SWITCH_COPY as COPY,
+} from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Autocomplete } from '../../form/Autocomplete/Autocomplete.native';
 import { Button } from '../../form/Button/Button.native';
+import { CepField } from '../../form/CepField/CepField.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import { Input } from '../../form/Input/Input.native';
 import { InputOTP } from '../../form/InputOTP/InputOTP.native';
 import { NumberField } from '../../form/NumberField/NumberField.native';
+import { PhoneInput } from '../../form/PhoneInput/PhoneInput.native';
 import { Select } from '../../form/Select/Select.native';
 import { Switch } from '../../form/Switch/Switch.native';
 import { Textarea } from '../../form/Textarea/Textarea.native';
@@ -122,6 +128,8 @@ describe.each(['ios', 'android'] as const)('on %s', (os) => {
     ['a disabled BoxInput', <BoxInput key="f" aria-label="Código" disabled />],
     ['a disabled InputOTP', <InputOTP key="g" aria-label="Código" disabled />],
     ['a disabled Autocomplete', autocomplete({ key: 'h' })],
+    ['a disabled CepField', <CepField key="i" value="" onChange={noop} copy={CEP_COPY} disabled />],
+    ['a disabled PhoneInput', <PhoneInput key="j" copy={PHONE_COPY} disabled />],
   ])('lays the wrapper’s own layer over the text box, and a press on it opens: %s', (_name, child) => {
     draw(child);
     const cover = screen.getByTestId('tip-cover');
@@ -135,6 +143,7 @@ describe.each(['ios', 'android'] as const)('on %s', (os) => {
   it.each<[string, React.ReactElement]>([
     ['a button in its adornment', <Input key="a" label="Nome" disabled endAdornment={<Pressable testID="clear" onPress={noop} />} />],
     ['chips to remove', autocomplete({ key: 'b', multiple: true, selectedItems: [{ id: '1', label: 'Caju' }] })],
+    ['a button for the icon of a PhoneInput', <PhoneInput key="c" copy={PHONE_COPY} disabled icon={<Pressable testID="help" onPress={noop} />} />],
   ])('leaves %s under the finger', (_name, child) => {
     draw(child);
     expect(screen.queryAllByTestId('tip-cover')).toHaveLength(0);

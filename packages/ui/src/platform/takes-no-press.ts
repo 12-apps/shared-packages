@@ -45,6 +45,11 @@ export interface NoPressRuled<P> {
    * still works, so the wrapper may lie over it on a device as on the web.
    */
   coveredWhenOffWith?: (props: P) => boolean;
+  /**
+   * For a control a busy form holds, which no prop of its own says: whether these
+   * props are ones the form holds. A wrapper reads the form and treats it as off.
+   */
+  heldByFormWith?: (props: P) => boolean;
   /** For a control that draws another one which stays on while it is off. */
   holdsOwnControlWith?: (props: P) => boolean;
 }
@@ -77,4 +82,9 @@ export function coveredWhenOff(element: React.ReactElement): boolean {
 export function holdsOwnControl(element: React.ReactElement): boolean {
   const ruled = element.type as unknown as NoPressRuled<object>;
   return ruled.holdsOwnControlWith?.(element.props as object) === true;
+}
+
+export function heldByForm(element: React.ReactElement): boolean {
+  const ruled = element.type as unknown as NoPressRuled<object>;
+  return ruled.heldByFormWith?.(element.props as object) === true;
 }

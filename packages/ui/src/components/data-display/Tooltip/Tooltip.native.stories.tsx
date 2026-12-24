@@ -5,8 +5,15 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Tooltip } from './Tooltip.native';
 import { Button } from '../../form/Button/Button.native';
+import { HeaderButton } from '../../form/HeaderButton/HeaderButton.native';
+import { Toggle } from '../../form/Toggle/Toggle.native';
+import { ToggleGroup } from '../../form/ToggleGroup/ToggleGroup.native';
 import { Box } from '../../layout/Box/Box.native';
+import { RowButton } from '../../layout/RowButton/RowButton.native';
 import { Stack } from '../../layout/Stack/Stack.native';
+import { TargetCard } from '../../layout/TargetCard/TargetCard.native';
+import { Link } from '../../navigation/Link/Link.native';
+import { RecordingRouter } from '../../navigation/Link/Link.stories.fixture';
 import { Text } from '../../typography/Text/Text.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
@@ -61,6 +68,56 @@ export const Triggers: Story = {
     await expect(bubble).toHaveTextContent(HINT);
     await userEvent.click(within(canvasElement).getByTestId('row-trigger'));
     await waitFor(() => expect(within(document.body).queryByTestId('row-content')).toBeNull());
+  },
+};
+
+const press = (): void => undefined;
+
+/** Controls that keep their own tap: a hold opens the hint and does not press. */
+export const LiveControls: Story = {
+  render: () => (
+    <RecordingRouter>
+      <Box p={2}>
+        <Stack gap={2}>
+          <Tooltip title="Deixa o texto em negrito" dataTestId="toggle">
+            <Toggle value="bold" onChange={press}>
+              Negrito
+            </Toggle>
+          </Tooltip>
+          <Tooltip title={HINT} dataTestId="row-button">
+            <RowButton aria-label="Mesa 4" onClick={press}>Mesa 4</RowButton>
+          </Tooltip>
+          <Tooltip title="Imprime a conta da mesa" dataTestId="header-button">
+            <HeaderButton text="Imprimir" icon="⎙" onClick={press} />
+          </Tooltip>
+          <Tooltip title="Abre a lista de mesas" dataTestId="link">
+            <Link to="/mesas" appearance="button">
+              Mesas
+            </Link>
+          </Tooltip>
+          <Tooltip title="Abre as mesas do salão" dataTestId="card">
+            <TargetCard heading="Salão" onClick={press} />
+          </Tooltip>
+          <Tooltip title="Escolhe o período" dataTestId="group">
+            <ToggleGroup
+              options={[
+                { value: 'day', label: 'Dia' },
+                { value: 'month', label: 'Mês' },
+              ]}
+              value="day"
+              onChange={press}
+            />
+          </Tooltip>
+        </Stack>
+      </Box>
+    </RecordingRouter>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.pointer({ keys: '[MouseLeft>]', target: canvas.getByText('Mesas') });
+    await expect(await within(document.body).findByTestId('link-content')).toBeVisible();
+    await userEvent.pointer({ keys: '[/MouseLeft]' });
+    await expect(canvas.getByTestId('router-last')).toHaveTextContent('nowhere yet');
   },
 };
 
