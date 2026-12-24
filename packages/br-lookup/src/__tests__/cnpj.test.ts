@@ -28,7 +28,7 @@ const RECORD = {
 
 /** A lookup whose registry answers `body`, and the ports it was given. */
 function answering(body: unknown, { ok = true, spelling = null as Awaited<ReturnType<Config["respell"]>> } = {}) {
-  const send = vi.fn<Config["fetch"]>(async () => ({ ok, json: async () => body }));
+  const send = vi.fn<Config["fetch"]>(async () => ({ ok, status: ok ? 200 : 404, json: async () => body }));
   const respell = vi.fn<Config["respell"]>(async () => spelling);
   return { send, respell, ...createCnpjLookup({ fetch: send, userAgent: USER_AGENT, respell }) };
 }
@@ -73,7 +73,7 @@ describe("the registry request", () => {
   });
 
   it.each([
-    ["a refusal", RECORD, false],
+    ["a 404", RECORD, false],
     ["a body with no document", { razao_social: "X" }, true],
     ["an empty body", null, true],
   ])("answers null on %s", async (_name, body, ok) => {

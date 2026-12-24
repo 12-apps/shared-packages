@@ -14,11 +14,11 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import { rem } from '../../../tokens/relative';
+import { rowReactKey } from '../../../utils/row-identity';
 
 import { GridRow, HeaderCell } from './DataGrid.cells';
 import { GRID_HEADER_HEIGHT } from './DataGrid.metrics';
 import type { DataGridModel } from './DataGrid.model';
-import { rowIdOf as neutralRowIdOf } from './DataGrid.state';
 import type { DataGridProps } from './DataGrid.types';
 
 export interface GridSectionProps<T extends Record<string, unknown>> {
@@ -53,7 +53,7 @@ function HeaderControls<T extends Record<string, unknown>>({
               onChange={(event) =>
                 model.setSelectedRowIds(
                   event.target.checked
-                    ? model.processedRows.map((row, index) => rowIdOf(props, row, index))
+                    ? model.processedRows.map((row, index) => model.rowIdAt(row, index))
                     : [],
                 )
               }
@@ -65,15 +65,6 @@ function HeaderControls<T extends Record<string, unknown>>({
       {expansion && <TableCell padding="checkbox" sx={sticky} />}
     </>
   );
-}
-
-/** The caller's `getRowId`, or the row's own `id`, or its index. */
-export function rowIdOf<T extends Record<string, unknown>>(
-  props: DataGridProps<T>,
-  row: T,
-  index: number,
-): string | number {
-  return neutralRowIdOf(row, index, props.getRowId);
 }
 
 export function GridHeader<T extends Record<string, unknown>>(
@@ -144,10 +135,10 @@ export function GridBody<T extends Record<string, unknown>>(
       ) : null}
       {model.visibleRows.map((row, offset) => {
         const index = model.virtualized ? start + offset : offset;
-        const rowId = rowIdOf(props, row, index);
+        const rowId = model.rowIdAt(row, index);
         return (
           <GridRow
-            key={rowId}
+            key={rowReactKey(rowId)}
             row={row}
             index={index}
             rowId={rowId}
