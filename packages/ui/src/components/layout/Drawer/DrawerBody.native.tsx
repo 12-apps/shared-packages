@@ -35,18 +35,20 @@ function ContentScroller({
   const own: OwnScroller = useFieldScroller();
   const { at, props } = scroller ?? own;
   return (
-    <ScrollView
-      {...props}
-      testID={resolveTestId(others, 'drawer-content')}
-      style={[styles.scroller, hug ? styles.hug : null]}
-      contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
-      // With nothing left of its own to scroll, a drag here belongs to the drawer's scroller.
-      alwaysBounceVertical={false}
-      nestedScrollEnabled
-      keyboardShouldPersistTaps="handled"
-    >
-      <ScrollScope at={at}>{renderTextChildren(children, bodyText(theme))}</ScrollScope>
-    </ScrollView>
+    <ScrollScope at={at}>
+      <ScrollView
+        {...props}
+        testID={resolveTestId(others, 'drawer-content')}
+        style={[styles.scroller, hug ? styles.hug : null]}
+        contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
+        // With nothing left of its own to scroll, a drag here belongs to the drawer's scroller.
+        alwaysBounceVertical={false}
+        nestedScrollEnabled
+        keyboardShouldPersistTaps="handled"
+      >
+        {renderTextChildren(children, bodyText(theme))}
+      </ScrollView>
+    </ScrollScope>
   );
 }
 
@@ -158,18 +160,18 @@ export function DrawerBody({ children, hug = false }: { children: React.ReactNod
   };
 
   return (
-    <ScrollView
-      {...outer.props}
-      style={[styles.scroller, hug ? styles.hug : null]}
-      contentContainerStyle={[
-        pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column,
-        hug ? styles.hug : null,
-      ]}
-      alwaysBounceVertical={false}
-      keyboardShouldPersistTaps="handled"
-      onLayout={onRoom}
-    >
-      <ScrollScope at={outer.at}>
+    <ScrollScope at={outer.at}>
+      <ScrollView
+        {...outer.props}
+        style={[styles.scroller, hug ? styles.hug : null]}
+        contentContainerStyle={[
+          pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column,
+          hug ? styles.hug : null,
+        ]}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
+        onLayout={onRoom}
+      >
         {slots.map((slot) =>
           isContent(slot) ? (
             // The same elements pinned or not, so a second content remounts nothing.
@@ -182,8 +184,8 @@ export function DrawerBody({ children, hug = false }: { children: React.ReactNod
           ),
         )}
         {pinned ? <View ref={end} collapsable={false} onLayout={measureBelow} /> : null}
-      </ScrollScope>
-    </ScrollView>
+      </ScrollView>
+    </ScrollScope>
   );
 }
 

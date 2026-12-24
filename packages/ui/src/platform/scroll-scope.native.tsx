@@ -44,20 +44,22 @@ export function FieldScrollView({ ref, onFocus, onLayout, children, ...others }:
   const onRoom = useLessRoom(() => void revealFocusedField([at, ...outer].map(({ current }) => current)));
   React.useImperativeHandle(ref, () => at.current.node as unknown as ScrollView, [at]);
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      {...others}
-      ref={props.ref}
-      onFocus={(event) => {
-        props.onFocus(event);
-        onFocus?.(event);
-      }}
-      onLayout={(event: LayoutChangeEvent) => {
-        onRoom(event);
-        onLayout?.(event);
-      }}
-    >
-      <ScrollScope at={at}>{children}</ScrollScope>
-    </ScrollView>
+    <ScrollScope at={at}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        {...others}
+        ref={props.ref}
+        onFocus={(event) => {
+          props.onFocus(event);
+          onFocus?.(event);
+        }}
+        onLayout={(event: LayoutChangeEvent) => {
+          onRoom(event);
+          onLayout?.(event);
+        }}
+      >
+        {children}
+      </ScrollView>
+    </ScrollScope>
   );
 }

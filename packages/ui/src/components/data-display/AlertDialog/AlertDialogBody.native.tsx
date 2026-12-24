@@ -68,33 +68,35 @@ export function AlertDialogBody({
   };
 
   return (
-    <ScrollView
-      {...outer.props}
-      style={styles.column}
-      contentContainerStyle={[styles.columnContent, { minHeight: columnMinHeight(heights) }]}
-      alwaysBounceVertical={false}
-      keyboardShouldPersistTaps="handled"
-      onLayout={onRoom}
-    >
-      <ScrollScope at={outer.at}>
+    <ScrollScope at={outer.at}>
+      <ScrollView
+        {...outer.props}
+        style={styles.column}
+        contentContainerStyle={[styles.columnContent, { minHeight: columnMinHeight(heights) }]}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
+        onLayout={onRoom}
+      >
         {close}
         <View onLayout={onHeight('header')}>{header}</View>
-        <ScrollView
-          {...inner.props}
-          testID={contentTestID}
-          style={styles.words}
-          contentContainerStyle={contentPadding}
-          // With nothing left of its own to scroll, a drag here belongs to the column.
-          alwaysBounceVertical={false}
-          nestedScrollEnabled
-          keyboardShouldPersistTaps="handled"
-          onContentSizeChange={(_width, height) => measured('words', height)}
-        >
-          <ScrollScope at={inner.at}>{children}</ScrollScope>
-        </ScrollView>
+        <ScrollScope at={inner.at}>
+          <ScrollView
+            {...inner.props}
+            testID={contentTestID}
+            style={styles.words}
+            contentContainerStyle={contentPadding}
+            // With nothing left of its own to scroll, a drag here belongs to the column.
+            alwaysBounceVertical={false}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={(_width, height) => measured('words', height)}
+          >
+            {children}
+          </ScrollView>
+        </ScrollScope>
         <View onLayout={onHeight('footer')}>{footer}</View>
-      </ScrollScope>
-    </ScrollView>
+      </ScrollView>
+    </ScrollScope>
   );
 }
 
