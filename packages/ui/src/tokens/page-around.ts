@@ -36,6 +36,8 @@ export interface SurfaceKeys {
   paintedOn?: PaintedGrounds;
   /** Whether the palette handed down starts from the page's calculated roles, as a painted ground's does. */
   fromPage?: boolean;
+  /** The paper of a part that stands on the page again inside a painted ground ({@link pageAgain}). */
+  backOn?: readonly string[];
 }
 
 /** What a surface around `theme` puts behind its content; nothing where the page is what lies there. */
@@ -46,6 +48,20 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
 
 /** The theme a part is drawn with: the page's when it paints a paper of its own, else the one around it. */
 export const themeUnder = <P extends Surfaced>(around: P & { pageTheme?: P }, paper = true): P => (paper && pageAround(around)) || around;
+
+/**
+ * The page's theme for a part that lays the page's paper inside a painted ground (a card in an inverse Box). Its
+ * palette is the page's, whose words the ground around may have read better: they are held on that paper, and
+ * nothing else moves. Inside a gradient Card, which hands no paper of its own, it is the page as it is.
+ */
+export const pageAgain = <P extends Surfaced & SurfaceKeys & { palette: { background: { paper: string } } }>(theme: P & { pageTheme?: P }): P | undefined => {
+  const page = pageAround(theme);
+  return page && theme.fromPage ? { ...page, backOn: [page.palette.background.paper] } : page;
+};
+
+/** What a word is held on: the surface around, or the paper of a part back on the page inside one ({@link pageAgain}). */
+export const wordGrounds = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): readonly string[] | undefined =>
+  surfaceAround(theme)?.grounds ?? theme.backOn;
 
 /**
  * The theme a part with no fill of its own (a quiet Button, a soft Chip) calculates on: where a surface

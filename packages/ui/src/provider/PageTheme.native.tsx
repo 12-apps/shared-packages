@@ -3,7 +3,7 @@ import { Modal, type ModalProps } from 'react-native';
 
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
-import { pageAround } from '../tokens/page-around';
+import { pageAgain, pageAround } from '../tokens/page-around';
 import { type Ground, groundTheme, surfaceTheme } from '../tokens/surface-theme';
 import { onGrounds } from '../tokens/palette-role';
 import type { UiTheme } from '../tokens/theme';
@@ -24,9 +24,9 @@ export function OnPageTheme({ paper = true, fill, children }: { paper?: boolean;
   const page = pageAround(theme);
   const painted = fill ? JSON.stringify(typeof fill === 'string' ? { fills: [fill] } : fill) : undefined;
   const inside = React.useMemo(() => {
-    if (paper) return page ?? theme;
+    if (paper) return pageAgain(theme) ?? theme;
     return painted === undefined ? theme : groundTheme(theme, JSON.parse(painted) as Ground);
-  }, [paper, painted, page, theme]);
+  }, [paper, painted, theme]);
   return page || fill !== undefined ? <UiThemeContext.Provider value={inside}>{children}</UiThemeContext.Provider> : <>{children}</>;
 }
 

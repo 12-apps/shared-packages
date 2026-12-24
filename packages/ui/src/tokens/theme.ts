@@ -127,7 +127,7 @@ export interface UiTypography {
   heading: Record<HeadingLevel, UiHeadingStep>;
 }
 
-export interface UiTheme {
+export interface UiTheme extends SurfaceKeys {
   mode: UiThemeMode;
   palette: UiPalette;
   /** MUI's `theme.spacing(n)`: `n` units of {@link UiTheme.spacingUnit}, in px. */
@@ -161,9 +161,6 @@ export interface UiTheme {
   typedOn?: readonly string[];
   /** The `grounds` this theme's palette is calculated on (`./palette-role`'s `onGrounds`). */
   heldOn?: readonly string[];
-  /** What any other part paints under its content (a filled Box): `./surface-theme` hands the palette down for it. */
-  paintedOn?: SurfaceKeys['paintedOn'];
-  fromPage?: SurfaceKeys['fromPage'];
   /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
   pageTheme?: UiTheme;
   /** Inside a filled Button, Chip or Badge on native, the ink held on its fill: what `Text`'s `onFill` writes in there. */

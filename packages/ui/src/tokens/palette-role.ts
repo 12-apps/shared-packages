@@ -4,7 +4,7 @@ import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, tintOf, tintS
 import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
-import { pageAround, surfaceAround } from './page-around';
+import { pageAround, surfaceAround, wordGrounds } from './page-around';
 import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops } from './pair';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
@@ -77,7 +77,7 @@ export const inkOnFill = (theme: SolidTheme, ink: string): string => {
  * text there, else it walks to the first shade that does. Where no shade does, whichever of the two reads better.
  */
 export const wordInk = (theme: SolidTheme, ink: string): string => {
-  const { grounds } = surfaceAround(theme) ?? {};
+  const grounds = wordGrounds(theme);
   const { text } = resolveContrast(theme.contrast);
   const reads = (each: string): number => worstRatio(each, grounds ?? [], text);
   if (!grounds || reads(ink) >= text) return ink;

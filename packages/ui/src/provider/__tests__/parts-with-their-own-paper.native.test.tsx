@@ -17,6 +17,8 @@ import { Text } from '../../components/typography/Text/Text.native';
 import { EN_US_SECTION_NAV_COPY } from '../../en-US.navigation';
 import { Icon } from '../../icons/Icon.native';
 import { PT_BR_SETTING_CARD_COPY } from '../../pt-BR';
+import { resolveContrast } from '../../tokens/contrast';
+import { worstRatio } from '../../tokens/hold-contrast';
 import { UiProvider } from '../UiProvider.native';
 
 const host = <Text color="primary">Host words</Text>;
@@ -59,5 +61,26 @@ describe.each(['light', 'dark'] as const)('%s', (mode) => {
       const part = PARTS[name]!;
       expect(coloursOf(AROUND[around]!(part), mode)).toEqual(coloursOf(part, mode));
     });
+  });
+});
+
+/** The ink of an outlined Chip in the pill of a card, and the paper that card lays. */
+const pillOf = (color: 'info' | 'primary', around: (part: ReactElement) => ReactElement): { ink: string; paper: string } => {
+  const card = <SettingCard title="Session" status={{ label: 'Pill', color }} copy={PT_BR_SETTING_CARD_COPY} onSave={vi.fn()} testID="part">{host}</SettingCard>;
+  const { unmount } = render(<UiProvider theme={{ mode: 'light' }}>{around(card)}</UiProvider>);
+  const read = { ink: getComputedStyle(screen.getByText('Pill')).color, paper: getComputedStyle(screen.getByTestId('part')).backgroundColor };
+  unmount();
+  return read;
+};
+
+describe.each(['an inverse Box', 'a Box in the brand'])('a word back on the paper of a card in %s', (around) => {
+  it('is held at the ratio the theme asks where its own colour misses it', () => {
+    const { ink, paper } = pillOf('info', AROUND[around]!);
+    const { text } = resolveContrast(undefined);
+    expect(worstRatio(ink, [paper], text)).toBeGreaterThanOrEqual(text);
+  });
+
+  it('stays the colour of the page where that one holds', () => {
+    expect(pillOf('primary', AROUND[around]!)).toEqual(pillOf('primary', (part) => part));
   });
 });
