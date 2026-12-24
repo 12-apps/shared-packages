@@ -9,6 +9,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** The wash over a row while a finger is down: the web's hover ground, none while disabled or `plain`. */
 export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | undefined, plain: boolean | undefined): ViewStyle | null {
@@ -23,6 +24,7 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   const theme = useUiTheme();
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
+  const { onPressIn, onLongPress } = props as TooltipHold;
   return (
     <OptionPressable
       copy={children}
@@ -35,6 +37,8 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
       aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={onClick}
+      onPressIn={onPressIn}
+      onLongPress={onLongPress}
       testID={resolveTestId(layout)}
       style={({ pressed: down }) => [resolved as ViewStyle, rowPressWash(theme, down, disabled, plain)]}
     >
@@ -49,4 +53,5 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   const selected = current ? true : pressed;
   return selected === undefined ? {} : { 'aria-selected': selected };
 };
+(RowButton as TooltipHoldRuled).takesTooltipHold = true;
 (RowButton as InlineLevel).inlineLevel = false;

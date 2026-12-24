@@ -28,16 +28,18 @@ import {
 import {
   coveredWhenOff,
   coversPointer,
+  heldByForm,
   holdsOwnControl,
   readsWhenOffAs,
   takesNoPress,
   visibleText,
 } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
-import { takesTooltipPressOff, type TakesTooltipPress } from '../../../platform/tooltip-press';
+import { takesTooltipHold, takesTooltipPressOff, type TakesTooltipPress, type TooltipHold } from '../../../platform/tooltip-press';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useFormBusy } from '../../form/FormHold/FormHold';
 import { Portal } from '../../utility/Portal/Portal.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 import { Popover } from '../Popover/Popover.native';
@@ -45,8 +47,7 @@ import { Popover } from '../Popover/Popover.native';
 type Press = (event: GestureResponderEvent) => void;
 
 /** What the tooltip reads from its child and adds to it. */
-interface ChildProps extends PressChildProps, TakesTooltipPress {
-  onPressIn?: Press;
+interface ChildProps extends PressChildProps, TakesTooltipPress, TooltipHold {
   'aria-describedby'?: string;
   'aria-checked'?: PressableProps['aria-checked'];
   'aria-selected'?: boolean;
@@ -87,13 +88,8 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
   return { open, show, hide, toggle };
 }
 
-/** A pressable child as given, plus the long press that opens the bubble. */
-function withLongPress(
-  child: React.ReactElement<ChildProps>,
-  { show, hide }: ReturnType<typeof useBubble>,
-  hint: string | undefined,
-  testID: string | undefined,
-): React.ReactElement<ChildProps> {
+/** The child as given, plus the long press that opens the bubble; its own two handlers still run. */
+function withHold(child: React.ReactElement<ChildProps>, { show, hide }: ReturnType<typeof useBubble>): React.ReactElement<ChildProps> {
   const own = child.props;
   return React.cloneElement(child, {
     onPressIn: (event: GestureResponderEvent) => {
@@ -104,6 +100,17 @@ function withLongPress(
       show();
       own.onLongPress?.(event);
     },
+  });
+}
+
+/** A pressable child as the trigger: the long press, the hint and the trigger's test id. */
+function withLongPress(
+  child: React.ReactElement<ChildProps>,
+  bubble: ReturnType<typeof useBubble>,
+  hint: string | undefined,
+  testID: string | undefined,
+): React.ReactElement<ChildProps> {
+  return React.cloneElement(withHold(child, bubble), {
     accessibilityHint: hint,
     ...(testID !== undefined && { testID, 'data-testid': testID }),
   });
@@ -190,13 +197,13 @@ function shownChild(
   hint: string | undefined,
   testID: string | undefined,
 ): React.ReactElement<ChildProps> {
+  if (!takesPress) return active ? withLongPress(child, bubble, hint, testID) : child;
+  // A control whose press the wrapper cannot see still takes the touch, so the hold goes to it.
+  const held = takesTooltipHold(child) ? withHold(child, bubble) : child;
+  if (!noStop) return withBubblePress(held, bubble);
   // A child that is its own stop is told the hint: the wrapper around it is not read.
-  if (noStop) {
-    const told = React.cloneElement(child, { accessibilityHint: hint });
-    return takesTooltipPressOff(child) ? withBubblePress(told, bubble) : told;
-  }
-  if (takesPress) return withBubblePress(child, bubble);
-  return active ? withLongPress(child, bubble, hint, testID) : child;
+  const told = React.cloneElement(held, { accessibilityHint: hint });
+  return takesTooltipPressOff(child) ? withBubblePress(told, bubble) : told;
 }
 
 /**
@@ -209,8 +216,15 @@ function Cover({ testID }: { testID: string | undefined }): React.JSX.Element {
   return <View testID={testID} collapsable={Platform.OS === 'web' ? undefined : false} style={StyleSheet.absoluteFill} />;
 }
 
+/** The child as the rules read it: one its busy form holds is `disabled`, though it was given no such prop. */
+function useJudged(child: React.ReactElement<ChildProps>): React.ReactElement<ChildProps> {
+  const busy = useFormBusy();
+  return busy && heldByForm(child) ? React.cloneElement(child, { disabled: true }) : child;
+}
+
 interface TriggerProps {
   child: React.ReactElement<ChildProps>;
+  judged: React.ReactElement<ChildProps>;
   /** `false` with an empty title: the child is only held in its place. */
   active: boolean;
   hint: string | undefined;
@@ -259,12 +273,12 @@ function standing(child: React.ReactElement<ChildProps>, active: boolean) {
  * with no press of its own, and a stop only for one that does not operate itself.
  * It is raised while a list is open inside it.
  */
-function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
-  const { takesPress, noStop, hides, covered } = standing(child, active);
+function Trigger({ child, judged, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
+  const { takesPress, noStop, hides, covered } = standing(judged, active);
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {
-        ...(noStop ? asNoStop() : asOffControl(child)),
+        ...(noStop ? asNoStop() : asOffControl(judged)),
         onPress: bubble.toggle,
         onLongPress: bubble.show,
         accessibilityHint: hint,
@@ -342,7 +356,8 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
   const [anchor, setAnchor] = React.useState<View | null>(null);
   const bubble = useBubble(title);
   const { above, ...corners } = useSide(bubble.open, anchor);
-  const said = useSaid(children as React.ReactElement<ChildProps>, title);
+  const judged = useJudged(children as React.ReactElement<ChildProps>);
+  const said = useSaid(judged, title);
 
   const active = !isEmptyTitle(title);
   const id = resolveTestId(props);

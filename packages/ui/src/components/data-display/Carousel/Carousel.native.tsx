@@ -186,6 +186,6 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
   );
 }
 
-/** Loading, it draws a spinner in place of the slides, so there is nothing to press. */
-(Carousel as NoPressRuled<CarouselProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
+/** Loading, it draws a spinner in place of the slides, and with no items none: there is nothing to press. */
+(Carousel as NoPressRuled<CarouselProps>).takesNoPressWith = ({ items, loading, onClick }) => Boolean(onClick && (loading || !items?.length));
 (Carousel as InlineLevel).inlineLevel = false;

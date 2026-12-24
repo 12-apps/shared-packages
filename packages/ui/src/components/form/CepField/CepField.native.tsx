@@ -152,6 +152,8 @@ export function CepField({
 }
 
 (CepField as NoPressRuled<CepFieldProps>).readsWhenOffAs = ({ value, placeholder = PLACEHOLDER }) => fieldValueRead({ value, placeholder });
+// Off, its box keeps the touch and nothing in it still works: its one adornment is a spinner.
+(CepField as NoPressRuled<CepFieldProps>).coveredWhenOffWith = () => true;
 (CepField as KeepsTouch).keepsItsTouch = true;
 (CepField as InlineLevel).inlineLevel = false;
 CepField.displayName = 'CepField';

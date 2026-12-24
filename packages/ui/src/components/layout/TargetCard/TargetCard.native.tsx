@@ -10,6 +10,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
 import type { InlineLevel } from '../../../platform/inline-level';
+import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** The border while a finger is down: the web's hover border. */
 export function targetCardPressed(theme: UiTheme, down: boolean): ViewStyle | null {
@@ -25,6 +26,7 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
   const { heading, headingLevel: _headingLevel, onClick, icon, children, as: _as, ...boxProps } = props;
   const theme = useUiTheme();
   const { layout } = splitBoxProps(boxProps);
+  const { onPressIn, onLongPress } = props as TooltipHold;
   const resolved = nativeBoxLayout(resolveBoxLayout(targetCardLayout(layout), theme));
   // Before the box props, so a `radius` of the caller's replaces it.
   const corner: ViewStyle = { borderRadius: theme.radius.md * TARGET_CARD_METRICS.radiusFactor };
@@ -33,6 +35,8 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
       ref={ref}
       role="button"
       onPress={onClick}
+      onPressIn={onPressIn}
+      onLongPress={onLongPress}
       testID={resolveTestId(layout)}
       style={({ pressed }) => [corner, resolved as ViewStyle, targetCardPressed(theme, pressed)]}
     >
@@ -51,3 +55,4 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
 
 TargetCard.displayName = 'TargetCard';
 (TargetCard as InlineLevel).inlineLevel = false;
+(TargetCard as TooltipHoldRuled).takesTooltipHold = true;
