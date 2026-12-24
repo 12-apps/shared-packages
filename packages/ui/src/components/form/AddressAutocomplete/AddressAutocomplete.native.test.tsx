@@ -15,9 +15,17 @@ import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY as COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
+/** react-native-web drops `accessibilityHint`: what a device would read is kept here. */
+const hints = vi.hoisted((): (string | undefined)[] => []);
+
 vi.mock('react-native', async (importOriginal) => {
+  const { createElement, forwardRef } = await import('react');
   const actual = await importOriginal<typeof import('react-native')>();
-  return { ...actual, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+  const TextInput = forwardRef<import('react-native').TextInput, import('react-native').TextInputProps>((props, ref) => {
+    hints.push(props.accessibilityHint);
+    return createElement(actual.TextInput, { ...props, ref });
+  });
+  return { ...actual, TextInput, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
 });
 
 const prediction = (id: string, main: string, rest: string): AddressPrediction => ({
@@ -68,6 +76,7 @@ const page = (props: Partial<AddressAutocompleteProps> = {}, bound: AddressServi
 };
 const draw = (props: Partial<AddressAutocompleteProps> = {}) => render(page(props));
 
+const lastHint = () => hints.at(-1);
 const field = () => screen.getByTestId<HTMLInputElement>('address-input');
 const list = () => screen.queryAllByTestId('address-suggestions-dropdown');
 const row = (index: number) => screen.getByTestId(`address-suggestion-${index}`);
@@ -186,7 +195,7 @@ describe('the search', () => {
     expect(row(0)).toHaveTextContent('Avenida Paulista');
   });
 
-  it('drops an answer, and a failure, that comes after a text too short to search', async () => {
+  it('drops an answer that comes after a text too short to search', async () => {
     const older = held<AddressPrediction[]>();
     services.getPredictions.mockReturnValueOnce(older.promise);
     draw();
@@ -194,6 +203,24 @@ describe('the search', () => {
     write('pa');
     expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
     await older.answer([PAULISTA]);
+    expect(empty()).toEqual([COPY.typeToSearch]);
+  });
+
+  it('drops a failure that comes after a newer text was asked for', async () => {
+    const older = held<AddressPrediction[]>();
+    services.getPredictions.mockReturnValueOnce(older.promise.then(() => Promise.reject(new Error('net'))));
+    draw();
+    await search('paulista');
+    await search('augusta');
+    await older.answer([]);
+    await settle();
+    expect(alerts()).toHaveLength(0);
+    expect(row(0)).toBeInTheDocument();
+  });
+
+  it('says that it needs three letters as soon as an empty field is entered', () => {
+    draw();
+    focusOn(field());
     expect(empty()).toEqual([COPY.typeToSearch]);
   });
 
@@ -247,6 +274,11 @@ describe('a pick', () => {
     await hasFocus();
   });
 
+  it('leaves the focus in the field when the location button is pressed', () => {
+    draw({ getCurrentLocation: true });
+    expect(fireEvent.mouseDown(screen.getByTestId('address-current-location-button'))).toBe(false);
+  });
+
   it('keeps the suggestion’s words and 0, 0 for a place with neither', async () => {
     services.getDetails.mockResolvedValue({ formatted: '', components: [] });
     draw();
@@ -268,6 +300,17 @@ describe('a pick', () => {
     await place.answer(PLACE);
     expect(field()).toHaveValue('Rua');
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('drops a failure that comes after the person typed again', async () => {
+    const place = held<AddressPlace | null>();
+    services.getDetails.mockReturnValue(place.promise);
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    write('Rua');
+    await place.answer(null);
+    expect(alerts()).toHaveLength(0);
   });
 
   it.each([
@@ -521,6 +564,7 @@ describe('the field', () => {
     expect(screen.getByText(COPY.mapsApiLoadFailed!)).toBeInTheDocument();
     expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.mapsLoadFailed!);
     expect(screen.queryAllByText('Com número')).toHaveLength(0);
+    expect(lastHint()).toBe(COPY.mapsApiLoadFailed);
   });
 
   it('says its label and placeholder in the copy’s words, then in English, and the caller’s win', () => {
@@ -563,6 +607,30 @@ describe('the field', () => {
   });
 });
 
+describe('the box', () => {
+  /** The box round the text, and the whole field round that. */
+  const box = () => field().closest<HTMLElement>('[style*="border-bottom-width"]')!;
+
+  it.each([
+    ['outlined', { top: '1px', washed: false }],
+    ['filled', { top: '', washed: true }],
+    ['glass', { top: '1px', washed: true }],
+  ] as const)('is the %s one', (variant, drawn) => {
+    draw({ variant });
+    const { borderTopWidth, backgroundColor } = box().style;
+    expect({ top: borderTopWidth, washed: backgroundColor !== '' }).toEqual(drawn);
+  });
+
+  it('is as wide as its text needs with fullWidth off', () => {
+    const shrunk = () => [...screen.getByTestId('address-autocomplete-container').querySelectorAll('*')]
+      .filter((each) => getComputedStyle(each).alignSelf === 'flex-start' && each.contains(field())).length;
+    const { rerender } = draw();
+    expect(shrunk()).toBe(0);
+    rerender(page({ fullWidth: false }));
+    expect(shrunk()).toBe(1);
+  });
+});
+
 describe('what a screen reader is told', () => {
   const refused = async () => {
     services.getPredictions.mockRejectedValue(new Error('net'));
@@ -581,6 +649,13 @@ describe('what a screen reader is told', () => {
     // The alert says it: a second region would say it twice.
     expect(screen.getByRole('alert')).toHaveTextContent(COPY.fetchSuggestionsFailed!);
     expect(described()?.querySelectorAll('[aria-live]')).toHaveLength(0);
+  });
+
+  it('is the same line as the field’s hint on a device, before the one a Tooltip round it hands over', async () => {
+    draw({ helperText: 'Com número', accessibilityHint: 'Só no Brasil' });
+    expect(lastHint()).toBe('Com número Só no Brasil');
+    await refused();
+    expect(lastHint()).toBe(`${COPY.fetchSuggestionsFailed} Só no Brasil`);
   });
 
   it('is the error once on Android, from the line under the field', async () => {

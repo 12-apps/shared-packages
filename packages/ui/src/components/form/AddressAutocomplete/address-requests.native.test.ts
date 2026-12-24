@@ -87,14 +87,14 @@ describe('positionInTime', () => {
   });
 
   it.each([
-    ['an answer', () => services.getCurrentPosition.mockResolvedValue(HERE)],
-    ['a refusal', () => services.getCurrentPosition.mockRejectedValue(new Error('denied'))],
-    ['the end of its time', pending],
-  ])('leaves no timer and no listener behind after %s', async (_name, arrange) => {
+    ['an answer', () => services.getCurrentPosition.mockResolvedValue(HERE), 0],
+    ['a refusal', () => services.getCurrentPosition.mockRejectedValue(new Error('denied')), 0],
+    ['the end of its time', pending, 10_000],
+  ])('leaves no timer and no listener behind after %s', async (_name, arrange, ms) => {
     arrange();
     ask();
     expect(listeners.size).toBe(1);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(ms);
     expect(listeners.size).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
   });

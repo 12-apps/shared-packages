@@ -23,9 +23,9 @@ type FieldProps = ResolvedAddressProps<AddressAutocompleteProps>;
 
 const EMPTY_LIST = 'address-suggestions-empty';
 
-/** What the list says in place of suggestions. A failed search is not an empty answer: the field says what went wrong. */
+/** What the list says in place of suggestions. A failed search was not answered: the field says what went wrong. */
 function messageOf(state: AddressFieldState, messages: Messages): FieldListMessage | undefined {
-  if (state.rows.length > 0 || state.failure !== null) return undefined;
+  if (state.rows.length > 0) return undefined;
   if (state.pending === 'suggestions') return { text: messages.loadingSuggestions, busy: true };
   if (needsMoreText(state.text)) return { text: messages.typeToSearch, testID: EMPTY_LIST };
   return state.answered ? { text: messages.noAddressesFound, testID: EMPTY_LIST } : undefined;
@@ -59,7 +59,7 @@ function BoundField({ props, services, messages }: { props: FieldProps; services
   const helpId = `${id}-help`;
   const optionId = (index: number): string => `${id}-option-${index}`;
   const message = messageOf(state, messages);
-  const listed = state.open && !disabled && (state.rows.length > 0 || message !== undefined);
+  const listed = state.open && (state.rows.length > 0 || message !== undefined);
   return (
     <>
       <FieldWithList
