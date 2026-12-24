@@ -10,7 +10,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   BLOCK_BORDER_ALPHA,
@@ -28,7 +27,6 @@ import {
   GUTTER_MIN_WIDTH_EM,
   HIGHLIGHT_BORDER_ALPHA,
   HIGHLIGHT_RULE_WIDTH,
-  HIGHLIGHT_WASH_ALPHA,
   INLINE_BORDER_ALPHA,
   INLINE_SIZES,
   INLINE_WASH_ALPHA,
@@ -40,6 +38,7 @@ import {
   type CodeStep,
 } from './Code.metrics';
 import { copyCode } from './Code.copy.native';
+import { HighlightFill, highlightWashes, OnGround } from './Code.ground.native';
 import type { CodeProps, CodeVariant } from './Code.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import Check from '../../../icons/glyphs/Check';
@@ -48,8 +47,6 @@ import { Icon } from '../../../icons/Icon.native';
 import { webRole } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { OnPageTheme } from '../../../provider/PageTheme.native';
-import { pageAround } from '../../../tokens/page-around';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -104,12 +101,6 @@ export interface BlockCodeArgs {
   copyable: boolean;
   labelled: boolean;
 }
-
-/** The two ends of `highlight`'s ground. */
-const highlightWashes = ({ palette }: UiTheme): [string, string] => [
-  alpha(tintOf(palette.primary), HIGHLIGHT_WASH_ALPHA),
-  alpha(tintOf(palette.secondary), HIGHLIGHT_WASH_ALPHA),
-];
 
 /** A block's frame: the ground (a gradient for `highlight`, drawn apart), the hairline and the rule. */
 export function blockCodeStyle(theme: UiTheme, variant: BlockCodeArgs['variant']): ViewStyle {
@@ -168,41 +159,6 @@ const chipStyle = (theme: UiTheme): ViewStyle => {
     ...(dark ? null : { boxShadow: ELEVATION_SHADOWS[1] }),
   };
 };
-
-/** `highlight`'s ground: primary to secondary at 10%, corner to corner, stretched from a unit box. */
-function HighlightFill({ theme }: { theme: UiTheme }): React.JSX.Element {
-  // `useId` writes `:` or `«»`, which a `url(#…)` cannot carry.
-  const id = `code${React.useId().replace(/\W/g, '')}`;
-  const [from, to] = highlightWashes(theme);
-  return (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 1 1"
-      preserveAspectRatio="none"
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-    >
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={from} />
-          <Stop offset="1" stopColor={to} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="1" height="1" fill={`url(#${id})`} />
-    </Svg>
-  );
-}
-
-/** What stands on a ground this block paints, inside a filled surface; on the page the theme is the page's already. */
-function OnGround({ fills, children }: { fills: readonly string[]; children: React.ReactNode }): React.JSX.Element {
-  const filled = pageAround(useUiTheme()) !== undefined;
-  return (
-    <OnPageTheme paper={false} fill={filled ? { fills } : undefined}>
-      {children}
-    </OnPageTheme>
-  );
-}
 
 const chipFills = (theme: UiTheme): string[] => [String(chipStyle(theme).backgroundColor)];
 

@@ -28,6 +28,8 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { pageAround } from '../../../tokens/page-around';
+import type { Ground } from '../../../tokens/surface-theme';
+import type { UiTheme } from '../../../tokens/theme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -246,6 +248,10 @@ function Suggestions({ copy, value, requirements }: Omit<RequirementsProps, 'ani
 const bandWord = (value: string, strength: number, bands: PasswordStrengthCopy['bands']): string =>
   value ? getStrengthLabel(strength, bands) : '';
 
+/** The container's own gradient, inside a filled surface; on the page the theme is the page's already. */
+const containerFill = (theme: UiTheme, paper: string): Ground | undefined =>
+  pageAround(theme) ? { fills: [alpha(paper, CONTAINER.gradientFromAlpha), alpha(paper, CONTAINER.gradientToAlpha)] } : undefined;
+
 /**
  * The native `PasswordStrength`: the web's meter, checklist and tips, scored by
  * the same rules (`PasswordStrength.scoring`).
@@ -290,7 +296,7 @@ export function PasswordStrength({
         from={{ color: paper, opacity: CONTAINER.gradientFromAlpha }}
         to={{ color: paper, opacity: CONTAINER.gradientToAlpha }}
       />
-      <OnPageTheme paper={false} fill={pageAround(theme) ? { fills: [alpha(paper, CONTAINER.gradientFromAlpha), alpha(paper, CONTAINER.gradientToAlpha)] } : undefined}>
+      <OnPageTheme paper={false} fill={containerFill(theme, paper)}>
         <StrengthHeading
           heading={copy.strengthHeading}
           shown={showStrengthLabel}

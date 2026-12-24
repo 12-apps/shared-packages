@@ -11,6 +11,7 @@ import { absoluteInk, modeInk } from '../../../tokens/ink';
 import { AlertContent } from './Alert.content';
 import { pointerInkStyles } from './Alert.ink';
 import { resolveAlertProps, resolveAnnouncement, testIdFor } from './Alert.helpers';
+import { useDismiss } from './Alert.dismiss';
 import { placeIcon } from './Alert.icon';
 import { resolveIconPlacement } from './Alert.placement';
 import { alertEdge, alertGround } from './own-ground';
@@ -22,7 +23,6 @@ import {
   ALERT_RADIUS_UNITS,
   ALERT_TRANSITION_MS,
   CLOSE_BUTTON,
-  CLOSE_DELAY_MS,
   COLLAPSE_MS,
   FADE_IN,
   FOCUS,
@@ -310,17 +310,7 @@ const AlertOnPaper = React.forwardRef<HTMLDivElement, AlertProps & { ringColor: 
   // Depends on `variant`, so it cannot live in the static defaults above.
   const announcement = resolveAnnouncement(alertProps, variant);
   const theme = useTheme();
-  const [open, setOpen] = React.useState(true);
-  const [isClosing, setIsClosing] = React.useState(false);
-
-  const handleClose = () => {
-    setIsClosing(true);
-    window.setTimeout(() => {
-      setOpen(false);
-      onClose?.();
-    }, CLOSE_DELAY_MS);
-  };
-
+  const { shown, handleClose } = useDismiss(onClose);
   const severity = toMuiSeverity(variant);
 
   const { slot, titleIcon } = placeIcon({
@@ -332,7 +322,7 @@ const AlertOnPaper = React.forwardRef<HTMLDivElement, AlertProps & { ringColor: 
   });
 
   return (
-    <Collapse in={open && !isClosing} timeout={COLLAPSE_MS}>
+    <Collapse in={shown} timeout={COLLAPSE_MS}>
       <StyledAlert
         ref={ref}
         data-testid={dataTestId}

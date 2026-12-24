@@ -122,6 +122,16 @@ function cardRowSx(theme: Theme, breakpoint: SettingsRailBreakpoint, color: stri
   return { [atLeastRail(theme, breakpoint)]: { minHeight: rem(theme, ROW.cardMinHeight), py: sxRem(ROW.cardPaddingY), color } };
 }
 
+/**
+ * In `drilldown` the narrow rail IS the page's list, so its rows are the
+ * primary touch targets rather than a secondary column — hence the 44px floor
+ * below the breakpoint. Above it, the row goes back to rail density.
+ */
+const touchFloorSx = (theme: Theme, { variant, breakpoint }: Pick<RailItemProps, 'variant' | 'breakpoint'>): Record<string, unknown> | null =>
+  variant === 'drilldown'
+    ? { minHeight: rem(theme, TOUCH_TARGET), [atLeastRail(theme, breakpoint)]: { minHeight: 'auto' } }
+    : null;
+
 /** One rail entry — a link when it has `href`, inert text when it says so, else a button. */
 export function SettingsRailItem({
   item,
@@ -136,13 +146,6 @@ export function SettingsRailItem({
   around,
 }: RailItemProps): React.JSX.Element {
   const theme = useTheme();
-  // In `drilldown` the narrow rail IS the page's list, so its rows are the
-  // primary touch targets rather than a secondary column — hence the 44px floor
-  // below the breakpoint. Above it, the row goes back to rail density.
-  const touchFloor =
-    variant === 'drilldown'
-      ? { minHeight: rem(theme, TOUCH_TARGET), [atLeastRail(theme, breakpoint)]: { minHeight: 'auto' } }
-      : null;
   const color = railItemColor(active, card, theme);
   const shared = {
     'data-testid': `${testIdPrefix}-item-${item.id}`,
@@ -150,7 +153,7 @@ export function SettingsRailItem({
       borderRadius: ROW.radius,
       mb: ROW.marginBottom,
       gap: ROW.gap,
-      ...touchFloor,
+      ...touchFloorSx(theme, { variant, breakpoint }),
       color: active && around ? railItemColor(active, card, around) : color,
       ...(card ? cardRowSx(theme, breakpoint, color) : null),
       '&.Mui-selected': {

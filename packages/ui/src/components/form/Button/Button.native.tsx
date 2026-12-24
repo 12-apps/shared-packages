@@ -17,7 +17,6 @@ import {
   BUTTON_ICON_GAP_UNITS,
   BUTTON_LINE_HEIGHT,
   BUTTON_SIZES,
-  BUTTON_WASH_ALPHA,
   GLASS_BACKGROUND_ALPHA,
   GLASS_BACKGROUND_ALPHA_PRESSED,
   GLASS_BORDER_ALPHA,
@@ -28,10 +27,10 @@ import {
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { edgeOnSurfaces } from './Button.hover';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
-import { gradientPaint, groundInk, solidPaint, painted, washedInk, washedOver, washOf, type Paint } from './Button.native.paint';
+import { neutralOutline, outlineOf } from './Button.native.outline';
+import { gradientPaint, groundInk, solidPaint, painted, washedInk, washOf, type Paint } from './Button.native.paint';
 import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, disabledPaint, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
@@ -41,67 +40,16 @@ import { OnFill } from '../../../provider/OnFill.native';
 import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { faintInk } from '../../../tokens/faint-mark';
-import { controlEdge } from '../../../tokens/field-edge.core';
-import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha } from '../../../tokens/color';
 import { declaredPair, tintOf } from '../../../tokens/declared-role';
-import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
-import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { onSurface } from '../../../tokens/page-around';
+import { onSurface, pageAround } from '../../../tokens/page-around';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { pageAround } from '../../../tokens/page-around';
 import type { Ground } from '../../../tokens/surface-theme';
 import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
 /** MUI's `min-width` for a button that carries a label. */
 const MIN_WIDTH = 64;
-
-/** A coloured outline: its colour for the border, its label held at `text`, washed when pressed. */
-function outlineOf(palette: UiPaletteColor, theme: UiTheme): Paint {
-  const { nonText } = theme.contrast;
-  const wash = washOf(theme, groundInk(palette, theme), tintOf(palette));
-  const under = theme.heldOn ?? [theme.palette.background.paper];
-  return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edgeOnSurfaces(palette.main, pageGrounds(theme), ABSOLUTE_INK, nonText) },
-    pressed: {
-      backgroundColor: painted(wash),
-      borderColor: edgeOnSurfaces(palette.dark, [...under, ...washedOver(under, wash)], ABSOLUTE_INK, nonText),
-    },
-    label: { color: groundInk(palette, theme) },
-    pressedInk: washedInk(groundInk(palette, theme), palette, theme),
-  };
-}
-
-/**
- * A neutral outline, as on the web: it rests on the one field border and
- * writes in the theme's text ink, a role that turns with the mode — grey 700
- * was dark on a dark ground.
- */
-function neutralOutline(theme: UiTheme): Paint {
-  if (theme.heldOn) return neutralOutlineOn(theme, theme.heldOn);
-  const ink = theme.palette.text.primary;
-  return {
-    container: {
-      backgroundColor: 'transparent',
-      borderWidth: FIELD_BORDER_WIDTH,
-      borderColor: controlEdge(theme, theme.contrast.nonText),
-    },
-    pressed: { backgroundColor: alpha(ink, BUTTON_WASH_ALPHA), borderColor: theme.palette.text.secondary },
-    label: { color: ink },
-  };
-}
-
-/** The same outline on grounds that are not the page: its line is held on them, washed when pressed. */
-function neutralOutlineOn(theme: UiTheme, grounds: readonly string[]): Paint {
-  const { primary: ink, secondary } = theme.palette.text;
-  const wash = washOf(theme, ink, ink);
-  const line = (on: readonly string[]): string => edgeOnSurfaces(inkOn(secondary, theme.palette.background.paper), on, ABSOLUTE_INK, theme.contrast.nonText);
-  return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: line(grounds) },
-    pressed: { backgroundColor: painted(wash), borderColor: line([...grounds, ...washedOver(grounds, wash)]) },
-    label: { color: ink },
-  };
-}
 
 export function paintFor(
   page: UiTheme,
@@ -305,6 +253,13 @@ const pressBoth = (onClick: Press | undefined, onPress: Press | null | undefined
   onPress?.(event);
 };
 
+/** What is left for the Pressable: `buttonLook` consumed the props named here, and the test ids stay off the element. */
+const pressableOf = (others: Omit<ResolvedProps, 'loading' | 'iconPosition' | 'pulse' | 'ripple' | 'children' | 'onClick' | 'onPress'>) => {
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, wrapLabel: _wl, style: _st, ...pressable } =
+    withoutTestIdProps(others);
+  return pressable;
+};
+
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const resolved = resolveButtonProps(rawProps);
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
@@ -334,10 +289,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
-  const rest = withoutTestIdProps(others);
-  // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, wrapLabel, style: _st, ...pressable } =
-    rest;
+  const pressable = pressableOf(others);
 
   const handlePress = pressBoth(onClick, onPress);
 
@@ -353,7 +305,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
           label={label}
           onFill={filled && activity !== 'disabled'}
           testID={testId}
-          wrap={wrapLabel}
+          wrap={resolved.wrapLabel}
         >
           {children}
         </ButtonContent>

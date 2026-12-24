@@ -272,6 +272,15 @@ function railColumnSx(theme: Theme, railVariant: SettingsRailVariant): Record<st
   return { flex: `0 0 ${width}`, width, borderRight: `1px solid ${theme.palette.divider}`, pr: sxRem(RAIL.paddingEnd) };
 }
 
+/**
+ * Its own scrollbar, so a settings area with twenty categories does
+ * not make the thing you NAVIGATE with scroll away while you read the
+ * panel. `minHeight: 0` is the load-bearing half: without it a flex
+ * child refuses to shrink below its content and `overflow` never
+ * engages.
+ */
+const OWN_SCROLL_SX = { height: '100%', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' } as const;
+
 /** The navigation column: title, the `switcher`'s disclosure, and the body. */
 export function SettingsRail({
   title,
@@ -306,14 +315,7 @@ export function SettingsRail({
         [atLeastRail(theme, breakpoint)]: {
           display: 'block',
           ...railColumnSx(theme, railVariant),
-          // Its own scrollbar, so a settings area with twenty categories does
-          // not make the thing you NAVIGATE with scroll away while you read the
-          // panel. `minHeight: 0` is the load-bearing half: without it a flex
-          // child refuses to shrink below its content and `overflow` never
-          // engages.
-          ...(fillHeight
-            ? { height: '100%', minHeight: 0, overflowY: 'auto' as const, overscrollBehavior: 'contain' as const }
-            : {}),
+          ...(fillHeight ? OWN_SCROLL_SX : {}),
         },
       })}
     >
