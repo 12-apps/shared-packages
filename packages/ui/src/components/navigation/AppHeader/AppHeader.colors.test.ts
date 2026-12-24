@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as web from './AppHeader.colors';
+import { commaHsl } from './AppHeader.colors.core';
 import * as native from './AppHeader.colors.native';
 
 /** One colour in three spellings. The channels of each are whole numbers, so no rounding hides in the pair. */
@@ -9,6 +10,24 @@ const SEEDS = [
   { hex: '#cc3333', hsl: 'hsl(0, 60%, 50%)', hsla: 'hsla(0, 60%, 50%, 1)' },
   { hex: '#808080', hsl: 'hsl(0, 0%, 50.196%)', hsla: 'hsla(0, 0%, 50.196%, 1)' },
 ];
+
+/** The same colours as CSS also writes them, each with its hex. */
+const SPELLED = [
+  ['hsl(220 60% 50%)', '#3366cc'],
+  ['hsla(220 60% 50% / 0.4)', '#3366cc'],
+  ['hsl(220 60% 50% / 40%)', '#3366cc'],
+  ['hsl(220 60% 50%/.4)', '#3366cc'],
+  ['HSL( 220deg 60 50 )', '#3366cc'],
+  ['hsl(-140 60% 50%)', '#3366cc'],
+  ['hsl(580 60% 50%)', '#3366cc'],
+  ['hsl(0.5turn 60% 50%)', '#33cccc'],
+  ['hsl(-.5turn 60% 50%)', '#33cccc'],
+  ['hsl(200grad 60% 50%)', '#33cccc'],
+  ['hsl(3.14159265rad 60% 50%)', '#33cccc'],
+  ['hsl(-140, 60%, 50%)', '#3366cc'],
+  ['hsla(220deg, 60%, 50%, 0.4)', '#3366cc'],
+  ['hsl(0.5turn, 60%, 50%)', '#33cccc'],
+] as const;
 
 describe.each([
   ['web', web],
@@ -22,8 +41,35 @@ describe.each([
     expect(brandGradient(hsl)).toBe(`linear-gradient(135deg, ${hsl} 0%, ${highlight} 100%)`);
   });
 
-  it('keeps a seed it cannot read', () => {
-    expect(highlightOf('var(--brand)')).toBe('var(--brand)');
-    expect(highlightOf('hsl(220 60% 50%)')).toBe('hsl(220 60% 50%)');
+  it.each(SPELLED)('is the same for %s and %s', (spelled, hex) => {
+    expect(highlightOf(spelled)).toBe(highlightOf(hex));
+    expect(brandGradient(spelled)).toBe(`linear-gradient(135deg, ${spelled} 0%, ${highlightOf(hex)} 100%)`);
   });
+
+  it.each(['var(--brand)', 'hsl(220 60%)', 'hsl(220 60% 50% 0.4)', 'hsl(220 60%, 50%)', 'hsl(1turns 60% 50%)', 'hsl(red 60% 50%)'])(
+    'keeps %s, which it cannot read',
+    (seed) => {
+      expect(highlightOf(seed)).toBe(seed);
+    },
+  );
+});
+
+describe('the comma spelling', () => {
+  it.each([
+    ['hsl(220 60% 50%)', 'hsl(220, 60%, 50%)'],
+    ['hsla(-0.25turn 60% 50% / 40%)', 'hsla(270, 60%, 50%, 0.4)'],
+    ['hsl(0.5TURN 60% 50%)', 'hsl(180, 60%, 50%)'],
+    ['hsl(0.0000000001turn 60% 50%)', 'hsl(0, 60%, 50%)'],
+    ['hsla(-90, 60%, 50%, .4)', 'hsla(270, 60%, 50%, 0.4)'],
+    ['hsla(220, 60%, 50%, 40%)', 'hsla(220, 60%, 50%, 0.4)'],
+  ])('of %s is %s', (spelled, comma) => {
+    expect(commaHsl(spelled)).toBe(comma);
+  });
+
+  it.each(['hsl(220, 60%, 50%)', 'hsla(220,60%,50%,.4)', 'hsl(580, 60%, 50%)', '#3366cc', 'rgb(1 2 3)', 'tomate'])(
+    'leaves %s as it is',
+    (color) => {
+      expect(commaHsl(color)).toBe(color);
+    },
+  );
 });

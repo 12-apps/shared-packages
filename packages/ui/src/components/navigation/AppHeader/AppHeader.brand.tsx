@@ -8,6 +8,7 @@ import React from 'react';
 import { rem } from '../../../tokens/relative';
 
 import { brandGradient, initialsOf } from './AppHeader.colors';
+import { commaHsl } from './AppHeader.colors.core';
 import { INITIALS_RATIO, INITIALS_TRACKING_EM, MARK_PX } from './AppHeader.metrics';
 import type { AppHeaderBrandProps } from './AppHeader.types';
 
@@ -29,7 +30,7 @@ function markSx(
     // painting it underneath would show at the corners of a transparent PNG.
     backgroundImage: showLogo ? 'none' : brandGradient(seed),
     backgroundColor: showLogo ? theme.palette.action.hover : 'transparent',
-    color: theme.palette.getContrastText(seed),
+    color: theme.palette.getContrastText(commaHsl(seed)),
     fontSize: rem(theme, Math.round(edge * INITIALS_RATIO)),
     fontWeight: 700,
     lineHeight: 1,

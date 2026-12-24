@@ -87,6 +87,20 @@ describe('AppHeaderBrand (native)', () => {
     expect(styleOf(byId('app-header-brand')).backgroundColor).toBe(drawn);
   });
 
+  it.each([
+    ['hsl(220 60% 50%)', '#3366cc', 'rgb(51, 102, 204)'],
+    ['hsl(-140deg 60% 50%)', '#3366cc', 'rgb(51, 102, 204)'],
+    ['hsl(0.5turn, 60%, 50%)', '#33cccc', 'rgb(51, 204, 204)'],
+    ['hsl(60 60% 50%)', '#cccc33', 'rgb(204, 204, 51)'],
+    ['hsla(220 60% 50% / 0.4)', 'hsla(220, 60%, 50%, 0.4)', 'rgba(51, 102, 204, 0.4)'],
+  ])('paints %s as it paints %s, with the same ink', (seedColor, same, painted) => {
+    render(<AppHeaderBrand name="A" seedColor={seedColor} />);
+    render(<AppHeaderBrand name="A" seedColor={same} dataTestId="same" />);
+    expect(styleOf(byId('app-header-brand')).backgroundColor).toBe(painted);
+    expect(styleOf(byId('same')).backgroundColor).toBe(painted);
+    expect(byId('app-header-brand-initials').style.color).toBe(byId('same-initials').style.color);
+  });
+
   it.each(['#1976d2', '#ff9800', '#ffeb3b', '#e53935', '#8bc34a', '#777777', '#111111'])(
     'writes initials that read at 4.5:1 on %s',
     (seedColor) => {

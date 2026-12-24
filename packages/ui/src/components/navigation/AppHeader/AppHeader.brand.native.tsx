@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Image, StyleSheet, Text as RNText, View } from 'react-native';
 
 import type { AppHeaderBrandBaseProps } from './AppHeader.base';
-import { initialsOf, toRgb } from './AppHeader.colors.core';
+import { commaHsl, initialsOf, toRgb } from './AppHeader.colors.core';
 import { INITIALS_RATIO, INITIALS_TRACKING_EM, MARK_PX } from './AppHeader.metrics';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -11,9 +11,9 @@ import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY, contrastText } from '../../../to
 import type { UiTheme } from '../../../tokens/theme';
 import { readableInk } from '../../data-display/HeatMap/heat-map-colors';
 
-/** The caller's colour, or the theme's primary for none and for one that is not a colour. */
+/** The caller's colour, or the theme's primary for none and for one that is not a colour, spelled as a device reads it. */
 function seedOf(theme: UiTheme, seedColor: string | null | undefined): string {
-  return seedColor && toRgb(seedColor, decomposeColor) ? seedColor : theme.palette.primary.main;
+  return commaHsl(seedColor && toRgb(seedColor, decomposeColor) ? seedColor : theme.palette.primary.main);
 }
 
 /**

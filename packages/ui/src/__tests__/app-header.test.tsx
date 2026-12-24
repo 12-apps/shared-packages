@@ -162,6 +162,19 @@ describe("AppHeaderBrand", () => {
     expect(violet).not.toBe(orange);
   });
 
+  it.each([
+    ["hsl(220 60% 50%)", "#3366cc"],
+    ["hsla(220 60% 50% / 0.4)", "#3366cc"],
+    ["hsl(-140deg 60% 50%)", "#3366cc"],
+    ["hsl(0.6111turn, 60%, 50%)", "#3366cc"],
+    ["hsl(60 60% 50%)", "#cccc33"],
+  ])("writes the initials on %s in the ink of %s", (spelled, hex) => {
+    render(<AppHeaderBrand name="Future Drink" seedColor={spelled} />);
+    render(<AppHeaderBrand name="Future Drink" seedColor={hex} dataTestId="hex" />);
+    const ink = (id: string): string => window.getComputedStyle(screen.getByTestId(id)).color;
+    expect(ink("app-header-brand")).toBe(ink("hex"));
+  });
+
   it("leaves a hueless seed grey instead of inventing a colour for it", () => {
     // Rotating the hue of a grey produces the same grey; pretending otherwise
     // would paint a brand a colour it never chose.
