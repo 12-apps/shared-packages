@@ -2,7 +2,7 @@ import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { surfaceGround, tileGround } from './mapGround';
+import { tileGround, type Ground } from './mapGround';
 import { GroundFill } from './GroundFill.native';
 import { getTileCoordinates, TILE_WORLD_UNITS } from './mapProjection';
 import { DECORATIVE_PINS, ROADS, TILES } from './MapPreview.metrics';
@@ -88,17 +88,19 @@ const Roads = (): React.JSX.Element => {
 export interface MapSurfaceProps {
   zoom: number;
   mapType: MapType;
+  /** What the map stands on, chosen on what is around its card. */
+  ground: Ground;
   position: LatLng;
   panOffset: { x: number; y: number };
 }
 
 /** The stand-in map: tiles at the right coordinates for the position and the zoom, and the streets over them. */
-export function MapSurface({ zoom, mapType, position, panOffset }: MapSurfaceProps): React.JSX.Element {
+export function MapSurface({ zoom, mapType, ground, position, panOffset }: MapSurfaceProps): React.JSX.Element {
   const theme = useUiTheme();
   const origin = getTileCoordinates(position.lat, position.lng, zoom);
   return (
     <View testID="static-map-view" style={[StyleSheet.absoluteFill, styles.surface]}>
-      <GroundFill ground={surfaceGround(mapType, theme, MAP_SURFACE)} style={StyleSheet.absoluteFill} />
+      <GroundFill ground={ground} style={StyleSheet.absoluteFill} />
       <View
         testID="map-tiles"
         style={[styles.grid, { transform: [{ translateX: panOffset.x }, { translateY: panOffset.y }] }]}
