@@ -373,6 +373,9 @@ const perStepDisabledSteps: [WorkflowStepItem, WorkflowStepItem] = [
 ];
 
 export const PerStepDisabledClickTest: Story = {
+  // react-native-web draws a disabled indicator as a disabled <button>, which a browser neither clicks
+  // nor focuses; WorkflowStep.native.test.tsx and the native harness prove a disabled step takes no press.
+  tags: ['native-skip'],
   // `WorkflowStep`'s own `handleStepClick` (`WorkflowStep.tsx`) has always
   // re-checked `step.disabled` itself, so driving the full component here
   // could not observe the defect this ticket fixes — that outer re-check
