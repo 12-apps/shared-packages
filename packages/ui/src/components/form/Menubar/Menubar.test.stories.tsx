@@ -6,6 +6,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
+import { InkedBar, useBarInk } from './__stories__/InkedBar';
 import { Menubar } from './Menubar';
 import type { MenubarItem } from './Menubar.types';
 import { Icon } from '../../../icons/Icon';
@@ -13,12 +14,12 @@ import DarkModeIcon from '../../../icons/glyphs/DarkMode';
 import HomeIcon from '../../../icons/glyphs/Home';
 import NotificationsIcon from '../../../icons/glyphs/Notifications';
 import SettingsIcon from '../../../icons/glyphs/Settings';
-import { useUiTheme } from '../../../provider/use-ui-theme';
 
 const meta: Meta<typeof Menubar> = {
   args: { ariaLabel: 'Navegação principal' },
   title: 'Navigation/Menubar/Tests',
   component: Menubar,
+  render: (args) => <InkedBar {...args} />,
   parameters: {
     layout: 'fullscreen',
     chromatic: { disableSnapshot: false },
@@ -50,18 +51,9 @@ const basicMenuItems: MenubarItem[] = [
   },
 ];
 
-/** What stands on a bar filled with the colour `on`: a device has no `currentColor`, so its icons name the bar's ink. */
-interface OnBar {
-  on?: 'primary';
-}
-
-const useBarInk = ({ on }: OnBar): string | undefined => {
-  const { palette } = useUiTheme();
-  return on && palette[on].contrastText;
-};
-
-const Logo = (props: OnBar) => {
-  const ink = useBarInk(props);
+/** A device has no `currentColor`, so the logo and the end content name the ink of the bar they stand on. */
+const Logo = () => {
+  const ink = useBarInk();
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: ink }}>
       <Icon glyph={HomeIcon} color={ink} />
@@ -72,8 +64,8 @@ const Logo = (props: OnBar) => {
   );
 };
 
-const EndContent = (props: OnBar) => {
-  const ink = useBarInk(props);
+const EndContent = () => {
+  const ink = useBarInk();
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <IconButton color="inherit" size="small" data-testid="notifications-btn">
@@ -352,11 +344,11 @@ export const ThemeVariations: Story = {
           <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
             Variant: {variant}
           </Typography>
-          <Menubar ariaLabel="Navegação principal"
+          <InkedBar ariaLabel="Navegação principal"
             items={basicMenuItems}
             variant={variant}
             color="primary"
-            logo={<Logo on={variant === 'glass' ? undefined : 'primary'} />}
+            logo={<Logo />}
             glass={variant === 'glass'}
             gradient={variant === 'gradient'}
             onClick={fn()}
@@ -400,7 +392,7 @@ export const VisualStates: Story = {
       <Typography variant="h6" gutterBottom>
         Loading State
       </Typography>
-      <Menubar ariaLabel="Navegação principal"
+      <InkedBar ariaLabel="Navegação principal"
         items={[]}
         loading
         logo={<Logo />}
@@ -413,7 +405,7 @@ export const VisualStates: Story = {
       <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
         Disabled State
       </Typography>
-      <Menubar ariaLabel="Navegação principal"
+      <InkedBar ariaLabel="Navegação principal"
         items={basicMenuItems}
         disabled
         logo={<Logo />}
@@ -427,7 +419,7 @@ export const VisualStates: Story = {
         Glass Effect
       </Typography>
       <Box sx={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', p: 2 }}>
-        <Menubar ariaLabel="Navegação principal"
+        <InkedBar ariaLabel="Navegação principal"
           items={basicMenuItems}
           variant="glass"
           glass
@@ -518,12 +510,12 @@ export const EdgeCases: Story = {
       <Typography variant="h6" gutterBottom>
         Empty Menu
       </Typography>
-      <Menubar ariaLabel="Navegação principal" items={[]} logo={<Logo />} />
+      <InkedBar ariaLabel="Navegação principal" items={[]} logo={<Logo />} />
 
       <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
         Mixed Item Types
       </Typography>
-      <Menubar ariaLabel="Navegação principal"
+      <InkedBar ariaLabel="Navegação principal"
         items={[
           { id: 'normal', label: 'Normal Item', action: fn() },
           { id: 'sep1', divider: true, label: '', action: fn() },
@@ -555,7 +547,7 @@ export const Integration: Story = {
   name: '🧪 Integration Test',
   render: () => (
     <Box>
-      <Menubar ariaLabel="Navegação principal"
+      <InkedBar ariaLabel="Navegação principal"
         items={[
           {
             id: 'actions',
@@ -568,8 +560,8 @@ export const Integration: Story = {
         ]}
         variant="elevated"
         color="primary"
-        logo={<Logo on="primary" />}
-        endContent={<EndContent on="primary" />}
+        logo={<Logo />}
+        endContent={<EndContent />}
         onFocus={fn()}
         onBlur={fn()}
         onClick={fn()}

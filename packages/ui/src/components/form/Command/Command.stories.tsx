@@ -184,6 +184,17 @@ const sampleItems: CommandItem[] = [
   },
 ];
 
+/** The palette of a story: a device has no `currentColor`, so on a `gradient` each row's icon names the surface's ink. */
+const InkedCommand = (props: CommandProps) => {
+  const { variant, color = 'primary', items } = props;
+  const ink = useUiTheme().palette[color].contrastText;
+  const inked = items?.map((item) => ({
+    ...item,
+    icon: React.isValidElement<{ color?: string }>(item.icon) ? React.cloneElement(item.icon, { color: ink }) : item.icon,
+  }));
+  return <Command {...props} items={variant === 'gradient' ? inked : items} />;
+};
+
 const CommandWrapper: React.FC<CommandProps> = (props) => {
   const [open, setOpen] = useState(false);
 
@@ -192,7 +203,7 @@ const CommandWrapper: React.FC<CommandProps> = (props) => {
       <Button variant="contained" onClick={() => setOpen(true)}>
         Open Command Palette
       </Button>
-      <Command {...props} open={open} onOpenChange={setOpen} />
+      <InkedCommand {...props} open={open} onOpenChange={setOpen} />
     </>
   );
 };
@@ -218,19 +229,8 @@ export const Glass: Story = {
   },
 };
 
-/** The rows for a `gradient` palette: a device has no `currentColor`, so each icon names the surface's ink. */
-const useGradientItems = (color: ColorValue = 'primary'): CommandItem[] => {
-  const ink = useUiTheme().palette[color].contrastText;
-  return sampleItems.map((item) => ({
-    ...item,
-    icon: React.isValidElement<{ color?: string }>(item.icon) ? React.cloneElement(item.icon, { color: ink }) : item.icon,
-  }));
-};
-
 export const Gradient: Story = {
-  render: function GradientComponent(args) {
-    return <CommandWrapper {...args} items={useGradientItems(args.color)} />;
-  },
+  render: (args) => <CommandWrapper {...args} items={sampleItems} />,
   args: {
     variant: 'gradient',
     color: 'primary',
@@ -532,7 +532,6 @@ export const HighContrast: Story = {
 export const AllVariants: Story = {
   render: function AllVariantsComponent() {
     const [openVariant, setOpenVariant] = useState<string | null>(null);
-    const gradientItems = useGradientItems();
     const variants = ['default', 'glass', 'gradient', 'minimal', 'elevated'] as const;
 
     return (
@@ -542,10 +541,10 @@ export const AllVariants: Story = {
             <Button variant="outlined" onClick={() => setOpenVariant(variant)}>
               Variant: {variant}
             </Button>
-            <Command
+            <InkedCommand
               open={openVariant === variant}
               onOpenChange={(open) => !open && setOpenVariant(null)}
-              items={variant === 'gradient' ? gradientItems : sampleItems}
+              items={sampleItems}
               variant={variant}
               placeholder={`Command palette (${variant})`}
               showCategories={true}
