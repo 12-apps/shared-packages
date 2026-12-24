@@ -41,6 +41,9 @@ export function SelectAllStrip<T>({
       testID={`${testIdPrefix}-select-all-strip`}
       direction="row"
       align="center"
+      // A 320 phone cannot hold the box, the toggle and the count on one line: the count
+      // drops below, still to the right, instead of running past the edge.
+      wrap
       gap={1}
       mt={1.5}
       px={1}

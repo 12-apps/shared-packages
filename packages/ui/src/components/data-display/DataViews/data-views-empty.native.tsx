@@ -51,15 +51,18 @@ export function DataViewsEmpty({
               {copy.grid.emptyFilteredHint}
             </Text>
           </Box>
-          <Button
-            variant="outline"
-            size="sm"
-            color="secondary"
-            onClick={onClearFilters}
-            dataTestId={`${testIdPrefix}-empty-clear`}
-          >
-            {copy.grid.emptyFilteredAction}
-          </Button>
+          {/* The native Button fills its row; its own Box keeps it centred under the hint. */}
+          <Box testID={`${testIdPrefix}-empty-clear-slot`}>
+            <Button
+              variant="outline"
+              size="sm"
+              color="secondary"
+              onClick={onClearFilters}
+              dataTestId={`${testIdPrefix}-empty-clear`}
+            >
+              {copy.grid.emptyFilteredAction}
+            </Button>
+          </Box>
         </>
       ) : (
         emptyState

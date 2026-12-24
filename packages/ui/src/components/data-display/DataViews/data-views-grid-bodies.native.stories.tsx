@@ -110,7 +110,8 @@ export const Board: Story = {
   render: () => <BoardDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByTestId("pedidos-board-column-novo-sum")).toHaveTextContent(BRL.format(69));
+    // `R$ 69,00` carries a no-break space, which `toHaveTextContent` would fold.
+    await expect(canvas.getByTestId("pedidos-board-column-novo-sum").textContent).toBe(BRL.format(69));
     await expect(canvas.getByTestId("pedidos-board-column-pronto-empty")).toBeInTheDocument();
     await expect(canvas.getByTestId("pedidos-board-column-__extra__")).toHaveTextContent("Sem etapa");
     await expect(canvas.getByTestId("pedidos-select-all-box")).toHaveAttribute("aria-checked", "mixed");
@@ -142,5 +143,17 @@ export const Empty: Story = {
     await userEvent.click(canvas.getByTestId("pedidos-empty-clear"));
     await expect(canvas.getByTestId("pedidos-empty")).toHaveTextContent("Nenhum pedido ainda.");
     await expect(canvas.getByTestId("pedidos-empty-icon-inbox")).toBeInTheDocument();
+  },
+};
+
+/** A search that matched nothing: the table's own copy and the way out, never the host's empty state. */
+export const EmptyFiltered: Story = {
+  render: () => (
+    <DataViewsEmpty filtered onClearFilters={() => {}} emptyState={<Text>Nenhum pedido ainda.</Text>} testIdPrefix="pedidos" />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId("pedidos-empty-filtered")).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.grid.emptyFilteredTitle);
+    await expect(canvas.queryByText("Nenhum pedido ainda.")).not.toBeInTheDocument();
   },
 };
