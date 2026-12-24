@@ -40,6 +40,7 @@ import {
   type SwitchGeometry,
 } from './Switch.metrics';
 import type { SwitchProps } from './Switch.types.native';
+import { nodeHolds } from '../../../platform/node-holds.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { useControlPressOn, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
@@ -376,8 +377,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 (Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
   [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
-(Switch as NoPressRuled<SwitchProps>).visibleTextWith = ({ label, checked, variant, onText, offText }) =>
-  checked === undefined || showsTrackLabels(variant, onText, offText) ? undefined : label;
+(Switch as NoPressRuled<SwitchProps>).visibleTextWith = ({ label, checked, variant, onText, offText, onIcon, offIcon }) => checked === undefined || showsTrackLabels(variant, onText, offText) || nodeHolds([onIcon, offIcon]).words !== '' ? undefined : label;
 (Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({

@@ -270,7 +270,7 @@ function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode):
   const own = ownHint(child);
   const said = own ?? joinWords(message, plainText(title) ?? undefined);
   const unread = takesNoPress(child)
-    ? offName(child) !== undefined
+    ? offName(child) !== undefined && !isOwnStop(child, true)
     : own === undefined && describingTextIsHint(child);
   return unread ? joinWords(describingText(child), said) : said;
 }

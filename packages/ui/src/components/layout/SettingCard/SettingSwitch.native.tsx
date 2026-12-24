@@ -21,6 +21,7 @@ import { SummaryText, useSummaryInfo } from './SettingCard.summary.native';
 import { OWN_TOUCH, type TapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
 import { webAria, webRole } from '../../../platform/aria';
+import { nodeHolds } from '../../../platform/node-holds.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -35,10 +36,16 @@ type SettingSwitchState = ReturnType<typeof useAsyncSwitch>;
 /**
  * Whether the switch is the control's own stop under a `Tooltip` while it is off:
  * always on Android, where the switch is named by the title and reads the rest,
- * and beside a `titleAction` anywhere, which stays a stop of its own.
+ * and anywhere beside a `titleAction`, or an icon, summary or dependent rows that
+ * may hold a control, which stays on and stays a stop of its own.
  */
-export const switchIsOwnStop = ({ titleAction }: Pick<SettingToggleProps, 'titleAction'>): boolean =>
-  Platform.OS === 'android' || Boolean(titleAction);
+export const switchIsOwnStop = ({
+  titleAction,
+  icon,
+  summary,
+  children,
+}: Pick<SettingToggleProps, 'titleAction' | 'icon' | 'summary'> & { children?: React.ReactNode }): boolean =>
+  Platform.OS === 'android' || Boolean(titleAction) || [icon, summary, children].some((node) => nodeHolds(node).control);
 
 export interface SettingSwitchBlockProps
   extends Pick<SettingToggleProps, 'title' | 'titleAction' | 'icon' | 'summary' | 'copy' | 'color' | 'accessibilityHint'> {
