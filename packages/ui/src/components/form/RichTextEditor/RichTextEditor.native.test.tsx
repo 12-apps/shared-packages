@@ -73,6 +73,14 @@ describe('RichTextEditor (native): the bridge', () => {
     expect(sent()).toHaveLength(1);
   });
 
+  it('mounts the web view and its page with the editor, before any focus or tap', () => {
+    const { onFocus } = setup();
+    expect(device.view).not.toBeNull();
+    expect(device.view?.source.html).toBe('<html>page</html>');
+    expect(screen.getByTestId('editor-toolbar')).toBeTruthy();
+    expect(onFocus).not.toHaveBeenCalled();
+  });
+
   it('loads its own page once and lets nothing navigate away from it', () => {
     setup();
     expect(device.view?.source).toEqual({ html: '<html>page</html>', baseUrl: 'about:blank' });
