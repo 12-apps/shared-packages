@@ -587,7 +587,7 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
-  // It reads `cursor: pointer` off a card with no `onItemClick`, CSS `animation` shorthands and a CSS gradient;
+  // It reads `cursor: pointer`, CSS `animation` shorthands and a CSS gradient;
   // React Native has no such styles, and `Animated` moves the entries and the dots.
   // What it asserts is in `Timeline.native.test.tsx`:
   // - 'draws one named card and one dot for each entry, in order, with its title a level 6 heading'
@@ -1065,6 +1065,15 @@ const atEachWidth = async (canvasElement: HTMLElement, check: () => Promise<void
   }
 };
 
+/** The transforms a style sheet gives this element under the mouse: a script cannot put the real one there. */
+const hoverRules = (element: Element) =>
+  [...document.styleSheets]
+    .flatMap((sheet) => [...sheet.cssRules])
+    .filter((rule) => rule instanceof CSSStyleRule)
+    .filter((rule) => rule.selectorText.endsWith(':hover') && element.matches(rule.selectorText.slice(0, -':hover'.length)))
+    .map((rule) => rule.style.transform)
+    .filter(Boolean);
+
 /** Side by side, a card keeps to its own column: the first starts where the row does, and no two overlap. Its metadata is read whole there. */
 export const HorizontalLongText: Story = {
   parameters: { layout: 'padded' },
@@ -1090,6 +1099,35 @@ export const HorizontalLongText: Story = {
         await expect(chip.scrollHeight).toBeLessThanOrEqual(chip.clientHeight);
       }
     });
+  },
+};
+
+/** A click on the card does something only when the host gave `onItemClick`, so only then does the card offer itself. */
+export const CardWithNothingToPress: Story = {
+  // It reads the web's hand and hover. Native's press is in `Timeline.native.test.tsx`: 'lifts a pressed card that has a press, and leaves one without'.
+  tags: ['native-skip'],
+  // Said out loud: Storybook hands every `on…` it is not told about a spy.
+  args: { items: LONG_TEXT_ITEMS.slice(0, 1), animated: false, onItemClick: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = canvas.getByTestId('timeline-card');
+    const toggle = canvas.getByRole('button', { name: 'Expand item details' });
+    await expect(getComputedStyle(card).cursor).not.toBe('pointer');
+    await expect(hoverRules(card)).toEqual([]);
+    await expect(getComputedStyle(toggle).cursor).toBe('pointer');
+  },
+};
+
+/** With `onItemClick` the card keeps its hand and its lift, and calls it. */
+export const CardToPress: Story = {
+  tags: ['native-skip'],
+  args: { items: LONG_TEXT_ITEMS.slice(0, 1), animated: false, onItemClick: fn() },
+  play: async ({ canvasElement, args }) => {
+    const card = within(canvasElement).getByTestId('timeline-card');
+    await expect(getComputedStyle(card).cursor).toBe('pointer');
+    await expect(hoverRules(card)).toEqual([expect.stringContaining('translateY')]);
+    await userEvent.click(card);
+    await expect(args.onItemClick).toHaveBeenCalledExactlyOnceWith(LONG_TEXT_ITEMS[0]);
   },
 };
 

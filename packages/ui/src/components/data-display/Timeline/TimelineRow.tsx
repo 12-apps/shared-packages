@@ -261,7 +261,7 @@ const TimelineRowCard: React.FC<{
   <TimelineCard
     timelineVariant={variant}
     isClickable={isClickable}
-    onClick={isClickable ? () => onItemClick?.(item) : undefined}
+    onClick={onItemClick ? () => onItemClick(item) : undefined}
     sx={reduced ? { transition: 'none' } : undefined}
     role="article"
     aria-label={labels.item(item.title)}
@@ -322,12 +322,8 @@ export const TimelineRow: React.FC<{
   onExpandClick,
   labels,
 }) => {
-
-    
-  // Determine if item should be clickable:
-  // - Has onItemClick callback, OR
-  // - Has a toggle (so it can be expanded)
-  const isClickable = !!onItemClick || hasToggle(item, variant);
+  // The toggle has its own press: a card that only opens does nothing when it is pressed itself.
+  const isClickable = !!onItemClick;
 
   return (
     <TimelineItemContainer

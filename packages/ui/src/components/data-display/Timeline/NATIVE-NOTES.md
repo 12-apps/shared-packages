@@ -1,6 +1,6 @@
 - The gradients of the dot, the line, the card and the action are painted flat at their first colour, and there is no `backdropFilter`.
 - The line ends at the next dot. On the web it runs on behind that dot and its card, unseen in the default look.
-- There is no pointer to hover: a card with `onItemClick` lifts while it is pressed. One without it does not react; the web's shows a pointer and lifts, yet a click on it does nothing.
+- There is no pointer to hover: a card with `onItemClick` lifts while it is pressed. One without it does not react, as on the web.
 - With `onItemClick`, a device's screen reader finds the press on the heading block (time and title), beside the toggle and the action; there it reads a button, not a heading, and the card's own `labels.item` name is not read.
 - The toggle and the action take a 44 px press, drawn and laid out at the web's 34 and 31 px. The toggle tells whether it is open (`aria-expanded`), which the web's does not. In `detailed` it only turns, as on the web, so it tells no state there.
 - Details open and close at once, without the web's `Collapse` and `Fade`. In `horizontal` closed details keep their width, as on the web, so opening one moves no card sideways.
