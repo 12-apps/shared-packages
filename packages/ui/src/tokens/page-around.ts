@@ -34,6 +34,8 @@ export interface SurfaceKeys {
   grounds?: readonly string[];
   typedOn?: readonly string[];
   paintedOn?: PaintedGrounds;
+  /** Whether the palette handed down starts from the page's calculated roles, as a painted ground's does. */
+  fromPage?: boolean;
 }
 
 /** What a surface around `theme` puts behind its content; nothing where the page is what lies there. */
