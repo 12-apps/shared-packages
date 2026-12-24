@@ -19,6 +19,20 @@ export interface ViewMutations {
   handleDelete: (view: SavedViewSummary) => Promise<void>;
 }
 
+/**
+ * The state a save sends, and so the state its modal previews: "Atualizar
+ * visão" (`captureLive`) and a new view take the live grid state, "Editar"
+ * keeps the view's stored one. One function, so the preview and the save never
+ * read two different states (FUT-7943).
+ */
+export function stateToSave(
+  editing: SavedViewSummary | null,
+  live: DataViewState,
+  captureLive: boolean,
+): DataViewState {
+  return editing && !captureLive ? editing.state : live;
+}
+
 /** The SavedView persistence handlers (create/update/delete), via injected `persistence`. */
 export function useViewMutations(
   persistence: DataViewPersistence,
@@ -29,7 +43,7 @@ export function useViewMutations(
   captureLive = false,
 ): ViewMutations {
   async function handleSave(payload: SaveViewPayload): Promise<void> {
-    const state = editing && !captureLive ? editing.state : currentRef.current;
+    const state = stateToSave(editing, currentRef.current, captureLive);
     const input: DataViewSaveInput = {
       name: payload.name,
       description: payload.description,
