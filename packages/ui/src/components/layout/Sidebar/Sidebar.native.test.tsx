@@ -277,19 +277,20 @@ describe('Sidebar (native): 0 wide', () => {
 
   it('stays drawn until the glide ends', async () => {
     motion(false);
-    const view = render(sidebar(true));
+    const { rerender } = render(sidebar(true));
     await settle();
-    let end: Animated.EndCallback | undefined;
-    vi.spyOn(Animated, 'timing').mockReturnValue({ start: (done) => void (end = done), stop: vi.fn(), reset: vi.fn() });
-    view.rerender(sidebar(false));
+    const start = vi.fn<Animated.CompositeAnimation['start']>();
+    vi.spyOn(Animated, 'timing').mockReturnValue({ start, stop: vi.fn(), reset: vi.fn() });
+    const end = (finished: boolean) => act(() => start.mock.lastCall?.[0]?.({ finished }));
+    rerender(sidebar(false));
     expect(reached()).toBe(true);
-    act(() => end?.({ finished: false }));
+    end(false);
     expect(reached()).toBe(true);
-    act(() => end?.({ finished: true }));
+    end(true);
     expect(reached()).toBe(false);
     // Closed again while it was still opening, it glides from where it is.
-    view.rerender(sidebar(true));
-    view.rerender(sidebar(false));
+    rerender(sidebar(true));
+    rerender(sidebar(false));
     expect(reached()).toBe(true);
   });
 
@@ -323,9 +324,9 @@ describe('Sidebar (native): the parts', () => {
   });
 
   it('lets the first tap reach an item while the keyboard is up, unless told otherwise', () => {
-    const view = render(<SidebarContent>itens</SidebarContent>);
+    const { rerender } = render(<SidebarContent>itens</SidebarContent>);
     expect(scrollers.at(-1)?.keyboardShouldPersistTaps).toBe('handled');
-    view.rerender(<SidebarContent keyboardShouldPersistTaps="never">itens</SidebarContent>);
+    rerender(<SidebarContent keyboardShouldPersistTaps="never">itens</SidebarContent>);
     expect(scrollers.at(-1)?.keyboardShouldPersistTaps).toBe('never');
   });
 

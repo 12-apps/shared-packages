@@ -35,12 +35,11 @@ describe('Breadcrumbs on the web', () => {
     render(<Breadcrumbs copy={copy} items={crumbs(5)} maxItems={maxItems} />);
     expect(screen.getByTestId('breadcrumbs-link-0')).toHaveTextContent('N0');
     expect(screen.getByTestId('breadcrumbs-collapsed-menu')).toBeInTheDocument();
-    expect([0, 1, 2].map((i) => screen.getByTestId(`breadcrumbs-collapsed-item-${i}`).textContent)).toEqual([
+    expect(screen.getAllByTestId(/^breadcrumbs-collapsed-item-/).map((crumb) => crumb.textContent)).toEqual([
       'N1',
       'N2',
       'N3',
     ]);
-    expect(screen.queryByTestId('breadcrumbs-collapsed-item-3')).toBeNull();
     expect(screen.getByText('N4').closest('[aria-current="page"]')).not.toBeNull();
   });
 });

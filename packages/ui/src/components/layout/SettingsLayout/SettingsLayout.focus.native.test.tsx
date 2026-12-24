@@ -3,6 +3,7 @@
  * that had it goes away: a section opened, the way back, a width crossed.
  */
 /* eslint-disable test-flakiness/no-focus-check -- the focus is what this file is about: it is moved in a layout effect, inside act */
+/* eslint-disable test-flakiness/await-async-events -- `focus()` and `blur()` here are the DOM's own synchronous calls */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
