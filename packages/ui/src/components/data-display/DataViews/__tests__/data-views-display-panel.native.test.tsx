@@ -258,6 +258,18 @@ describe("DataViewsDisplayPanel (native)", () => {
     expect(getComputedStyle(screen.getByTestId("lista-display-panel")).maxWidth).toBe("100%");
   });
 
+  it("wraps the footer's save buttons instead of pushing one past a 320 panel", async () => {
+    await openPanel(controller(), viewOf());
+    const saveAs = screen.getByTestId("lista-display-save-as");
+    const save = screen.getByTestId("lista-display-save");
+    let group = saveAs.parentElement;
+    while (group && !group.contains(save)) group = group.parentElement;
+    expect(group).not.toBeNull();
+    expect(getComputedStyle(group as HTMLElement).flexWrap).toBe("wrap");
+    expect(getComputedStyle(group as HTMLElement).justifyContent).toBe("flex-end");
+    expect(getComputedStyle(group as HTMLElement).maxWidth).toBe("100%");
+  });
+
   it("marks the pieces it is built from as block-level", () => {
     for (const piece of [ColumnsTab, SortTab, ViewsList, ViewActions, ViewHeader, ViewFooter])
       expect((piece as InlineLevel).inlineLevel).toBe(false);

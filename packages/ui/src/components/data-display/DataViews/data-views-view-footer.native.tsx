@@ -48,7 +48,8 @@ export function ViewFooter({
       >
         {copy.nav.reset}
       </Button>
-      <Box direction="row" align="center" gap={1} ml="auto">
+      {/* Capped and wrapping: at 320 "Salvar como nova" beside "Atualizar visão" is wider than the panel. */}
+      <Box direction="row" align="center" justify="end" wrap gap={1} ml="auto" maxWidth="100%">
         {/* Only meaningful with a view APPLIED: on the main view "Salvar" already is "save as new". */}
         {view.onUpdate ? (
           <Button
