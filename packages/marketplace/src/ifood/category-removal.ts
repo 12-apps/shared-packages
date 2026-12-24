@@ -1,18 +1,27 @@
 import type { CategoryItemsResult, CategoryItem } from "../core/category-removal-port";
 import type { CategoryCallContext, CategoryUpdateResult } from "../core/category-sync-port";
-import { categoriesPath } from "./catalogs";
-import { call, failureOf, ok, parse } from "./catalogue-call";
+import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
 import { catalogOf } from "./catalogue-category";
-import { patchCategory, refusalOf } from "./category-update";
+import { refusalOf } from "./category-update";
 
 /**
- * A category taken off iFood (FUT-7685): its item list, hidden, deleted.
+ * A category taken off iFood (FUT-7685): its item list, and its deletion.
  *
- * NEVER SENT to iFood by the time this shipped, in any environment: the hide
- * (`PATCH … { status }`) and the `DELETE`. iFood's pages name both methods and
- * paths; the PATCH's body is ESTIMATED from the create's fields. Only the item
- * list was measured (read, test merchant, 2026-12-24).
+ * DOCUMENTED (iFood's API reference, Catalog v2.0, 2026-12-24):
+ * `DELETE /merchants/{merchantId}/categories/{categoryId}`, at merchant level,
+ * answers 200, 400, or 404 for a category not found, and deletes every item in
+ * the category too, in all the merchant's services. It names no refusal for a
+ * category that still holds items, so the caller reads the list first.
+ * MEASURED: only the item list (read, test merchant, 2026-12-24). The DELETE
+ * was NEVER SENT to iFood by the time this shipped, in any environment.
  */
+
+/** What a refusal means: the category list has the last word, and one that does not say leaves the refusal as it was. */
+async function meaningOf(ctx: CategoryCallContext, externalId: string, refused: Failure): Promise<CategoryUpdateResult> {
+  const catalog = await catalogOf(ctx);
+  if ("kind" in catalog) return catalog.kind === "retry" ? catalog : refused;
+  return refusalOf(ctx, catalog.catalogId, externalId, refused);
+}
 
 /** The list as iFood answers it, or null when any of it is not as measured: an item not understood must not go uncounted. */
 function itemsOf(body: string): CategoryItem[] | null {
@@ -38,21 +47,14 @@ export async function categoryItems(ctx: CategoryCallContext, externalId: string
   }
   const failure = failureOf(listed);
   if (failure.kind === "retry" || listed.status !== 404) return failure;
-  const catalog = await catalogOf(ctx);
-  if ("kind" in catalog) return catalog;
-  const said = await refusalOf(ctx, catalog.catalogId, externalId, failure);
+  const said = await meaningOf(ctx, externalId, failure);
   return said.kind === "accepted" ? failure : said;
 }
 
-export const setCategoryAvailable = (ctx: CategoryCallContext, externalId: string, available: boolean): Promise<CategoryUpdateResult> =>
-  patchCategory(ctx, externalId, { status: available ? "AVAILABLE" : "UNAVAILABLE" });
-
 export async function deleteCategory(ctx: CategoryCallContext, externalId: string): Promise<CategoryUpdateResult> {
-  const catalog = await catalogOf(ctx);
-  if ("kind" in catalog) return catalog;
-  const deleted = await call(ctx, "DELETE", `${categoriesPath(catalog.catalogId)}/${encodeURIComponent(externalId)}`);
+  const deleted = await call(ctx, "DELETE", `categories/${encodeURIComponent(externalId)}`);
   if ("kind" in deleted) return deleted;
   if (ok(deleted)) return { kind: "accepted" };
   const failure = failureOf(deleted);
-  return failure.kind === "refused" ? refusalOf(ctx, catalog.catalogId, externalId, failure) : failure;
+  return failure.kind === "refused" ? meaningOf(ctx, externalId, failure) : failure;
 }

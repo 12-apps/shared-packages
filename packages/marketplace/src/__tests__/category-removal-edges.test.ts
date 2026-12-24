@@ -10,7 +10,6 @@ import { TENANT } from "./harness";
 
 /** The removal's odd moments (FUT-7685): purges, publishes on their way, refusals, sweeps, shared ids and two runs at once. */
 
-const HIDE = "UNAVAILABLE cat-1";
 const DELETE = "delete cat-1";
 const MOVE = "item into cat-Outros";
 const isSent = (store: Store, call: string) => () => store.calls.includes(call);
@@ -23,7 +22,7 @@ async function emptyCategory(): Promise<Store> {
   return shop;
 }
 /** iFood's answer to one call, by its method and the end of its path. */
-const on = (method: string, end: string, status: number): Store["hook"]["answer"] => (request) =>
+const on = (method: string, end: string, status: number): NonNullable<Store["hook"]["answer"]> => (request) =>
   request.method === method && request.url.endsWith(end) ? { status, body: JSON.stringify({ message: "not now" }) } : null;
 
 describe("a purge", () => {
@@ -33,7 +32,7 @@ describe("a purge", () => {
     store.rows.splice(0, store.rows.length);
     await store.settle();
 
-    expect(store.calls).toEqual([MOVE, HIDE, DELETE]);
+    expect(store.calls).toEqual([MOVE, DELETE]);
     expect(await store.view()).toMatchObject(deleted);
   });
 
@@ -59,19 +58,6 @@ describe("a publish on its way when the category leaves", () => {
 
     expect(store.menu()).toEqual({ Outros: ["AVAILABLE"] });
     expect(await store.view()).toMatchObject(deleted);
-  });
-
-  it("loses nothing when it lands after the hide: the product is moved before the delete", async () => {
-    const store = await storeWith();
-    await store.archive();
-    await store.settle(isSent(store, HIDE));
-    // A publish that already had the id, landing late: iFood has the product back in the hidden category.
-    store.onIfood[0]!.categoryId = "cat-1";
-    store.h.memory.tables.marketplaceCataloguePublication.rows[0]!.sentItem = { categoryId: "cat-1", categoryName: "Burgers" };
-    await store.settle();
-
-    expect(store.calls).toEqual([MOVE, HIDE, MOVE, DELETE]);
-    expect(store.menu()).toEqual({ Outros: ["AVAILABLE"] });
   });
 
   /** A first publish of p-2 that has the category's id and is about to send its item. */
@@ -140,7 +126,7 @@ describe("a publish on its way when the category leaves", () => {
     expect((await store.h.engine.categoryRemovals(TENANT)).map(({ removedAt }) => removedAt)).toEqual([expect.any(Date), expect.any(Date)]);
   });
 
-  it("is sent again when it lands in the hidden category, whose delete iFood refuses", async () => {
+  it("is sent again when it lands in a category whose delete iFood refused", async () => {
     const store = await storeWith();
     await sendingInto(store, async (request) => {
       if (request.method === "DELETE") return { status: 400, body: "{}" };
@@ -152,6 +138,57 @@ describe("a publish on its way when the category leaves", () => {
     await store.settle();
 
     expect(store.menu()).toEqual({ Burgers: [], ...BOTH });
+  });
+
+  /** A publish of p-2 with the id, landing after the removal ended and left the category there. */
+  async function landsAfterTheEnd(store: Store, keptCode: string, before: () => unknown) {
+    await sendingInto(store, async (request) => {
+      if (!isPut(request) || store.record()) return null;
+      await before();
+      await store.archive();
+      await store.settle();
+      expect(await store.view()).toMatchObject({ state: "DONE", keptCode });
+      return null;
+    });
+  }
+  /** p-2's one item call, and p-1's move while it was on its way: nothing was sent again. */
+  const SENT_ONCE = ["item into cat-1", MOVE];
+
+  it("is sent again when it lands in a category left there with a paused item", async () => {
+    const store = await storeWith();
+    await landsAfterTheEnd(store, "ITEMS_LEFT", () => store.onIfood.push({ id: "portal", categoryId: "cat-1", status: "UNAVAILABLE" }));
+    await store.settle();
+    expect(store.menu()).toEqual({ Burgers: ["UNAVAILABLE"], ...BOTH });
+  });
+
+  it("is sent again only once while the host still states the old category: it waits, and ends", async () => {
+    const store = await storeWith();
+    await landsAfterTheEnd(store, "ITEMS_LEFT", () => store.onIfood.push({ id: "portal", categoryId: "cat-1", status: "UNAVAILABLE" }));
+    const row = () => store.h.memory.tables.marketplaceCataloguePublication.rows[1]!;
+    await store.step();
+    Object.assign(store.sold["p-2"]!, { hostCategoryId: "hc-1", categoryName: "Burgers" });
+    await store.settle();
+    expect(store.calls).toEqual(SENT_ONCE);
+    expect(row()).toMatchObject({ status: "PUBLISHING" });
+
+    for (const minutes of [11, 11]) {
+      store.tick(minutes * 60_000);
+      await store.h.engine.sweepOutbound();
+      await store.settle();
+    }
+    expect(store.calls).toEqual(SENT_ONCE);
+    store.tick(25 * 60 * 60_000);
+    await store.h.engine.sweepOutbound();
+    await store.settle();
+    expect(row()).toMatchObject({ status: "FAILED" });
+    expect(store.calls).toEqual(SENT_ONCE);
+  });
+
+  it("is left where it landed when another category of the store shares the id", async () => {
+    const store = await storeWith();
+    await landsAfterTheEnd(store, "SHARED", () => stored(store.h, { name: "Lanches", hostCategoryId: "hc-2", externalId: "cat-1" }));
+    await store.settle();
+    expect(store.calls).toEqual(SENT_ONCE);
   });
 
   it("is sent once into an id that another category of the store has by now", async () => {
@@ -198,39 +235,63 @@ describe("a publish on its way when the category leaves", () => {
 });
 
 describe("iFood says no, or nothing", () => {
-  it.each([
-    ["hide", "PATCH", HIDE],
-    ["delete", "DELETE", DELETE],
-  ])("a refused %s is shown in iFood's words, and done when asked again", async (_name, method, call) => {
+  it.each([400, 404])("a delete refused with a %i, for a category iFood still lists, is shown in iFood's words, and done when asked again", async (status) => {
     const shop = await storeWith();
-    shop.hook.answer = on(method, "/categories/cat-1", 400);
+    shop.hook.answer = on("DELETE", "/categories/cat-1", status);
     await shop.archive();
     await shop.settle();
-    expect(await shop.view()).toMatchObject({ state: "FAILED", failureCode: "REFUSED", failureDetail: expect.stringContaining("not now") as string });
+    expect(await shop.view()).toMatchObject({ state: "FAILED", failureCode: "REFUSED", failureDetail: expect.stringContaining("not now") as string, removedAt: null });
     expect(shop.held.map(({ id }) => id)).toContain("cat-1");
 
     shop.hook.answer = null;
     shop.tick();
     await shop.h.engine.removeCategory(shop.input);
     await shop.settle();
-    expect(shop.calls.filter((sent) => sent === call)).toHaveLength(2);
+    expect(shop.calls.filter((sent) => sent === DELETE)).toHaveLength(2);
     expect(await shop.view()).toMatchObject({ ...deleted, failureCode: null });
   });
 
-  it("shows on a restore a category whose hide was never answered", async () => {
+  it("a refused delete keeps iFood's own words when the category list cannot be read either", async () => {
     const store = await storeWith();
-    store.hook.answer = (request) => {
-      if (request.method === "PATCH" && request.url.endsWith("/categories/cat-1")) throw new Error("timeout");
+    await store.archive();
+    await store.foundEmpty();
+    store.hook.answer = (request) => on("DELETE", "/categories/cat-1", 400)(request) ?? (request.url.endsWith("/catalogs") ? { status: 403, body: "{}" } : null);
+    await store.settle();
+    expect(await store.view()).toMatchObject({ state: "FAILED", failureCode: "REFUSED", failureDetail: expect.stringContaining("not now") as string });
+  });
+
+  it("sends no delete for a category that the last reading finds gone", async () => {
+    const store = await storeWith();
+    await store.archive();
+    await store.foundEmpty();
+    const seen = { lists: 0 };
+    store.hook.answer = ({ url }) => {
+      if (url.endsWith("/cat-1/items") && ++seen.lists === 2) store.held.splice(0, 1);
       return null;
     };
-    await store.archive();
     await store.settle();
-    store.hook.answer = null;
+    expect(store.calls).toEqual([MOVE]);
+    expect(await store.view()).toMatchObject(deleted);
+  });
+
+  it("creates the category again on a restore, when a delete whose answer was lost had taken it", async () => {
+    const store = await storeWith();
+    store.hook.answer = (request) => {
+      if (request.method !== "DELETE") return null;
+      store.held.splice(0, 1);
+      throw new Error("timeout");
+    };
+    await store.archive();
+    await store.settle(isSent(store, DELETE));
+    expect(await store.view()).toMatchObject({ state: "SENDING", removedAt: null });
     store.tick();
     await store.restore();
+    // A publish meanwhile waits for the restore to check the id.
+    await expect(publish(store.h, "p-1", FIRST)).rejects.toThrow("leaving the marketplace");
     await store.settle();
 
-    expect(store.calls.slice(-2)).toEqual(["AVAILABLE cat-1", "item into cat-1"]);
+    expect(store.menu()).toEqual({ Outros: [], Burgers: ["AVAILABLE"] });
+    expect(store.rows.find(({ hostCategoryId }) => hostCategoryId === "hc-1")?.externalId).toBe("cat-Burgers-new");
   });
 
   it("tries a delete with no answer again, then leaves it to the sweep, which gives up after a day", async () => {
@@ -271,7 +332,7 @@ describe("iFood says no, or nothing", () => {
 });
 
 describe("an id that is not this category's alone", () => {
-  it("is never hidden or deleted while another of the store's categories has it", async () => {
+  it("is never deleted while another of the store's categories has it", async () => {
     const store = await storeWith();
     stored(store.h, { name: "Lanches", hostCategoryId: "hc-2", externalId: "cat-1" });
     await store.archive();
@@ -291,19 +352,35 @@ describe("an id that is not this category's alone", () => {
     ]);
   });
 
+  it("is found by name by a new category of the store, once its removal ended, left it there, and the old one was purged", async () => {
+    const store = await storeWith();
+    store.onIfood.push({ id: "portal", categoryId: "cat-1", status: "UNAVAILABLE" });
+    await store.archive();
+    await store.settle();
+    expect(await store.view()).toMatchObject({ state: "DONE", keptCode: "ITEMS_LEFT" });
+    store.rows.splice(0, store.rows.length, ...store.rows.filter(({ hostCategoryId }) => hostCategoryId !== "hc-1"));
+
+    store.host.push({ id: "hc-9", name: "Burgers" });
+    Object.assign(store.sold["p-1"]!, { hostCategoryId: "hc-9", categoryName: "Burgers" });
+    await publish(store.h);
+    await store.settle();
+    expect(store.rows.find(({ hostCategoryId }) => hostCategoryId === "hc-9")).toMatchObject({ externalId: "cat-1" });
+    expect(store.held.map(({ name }) => name)).toEqual(["Burgers", "Outros"]);
+  });
+
   it("is each store's own: two removals of the same id at once, and one refused leaves the other's alone", async () => {
     const store = await storeWith();
     Object.assign(store.sold, { "p-9": { ...BURGER, hostCategoryId: "hc-9" } });
     store.host.push({ id: "hc-9", name: "Burgers" });
     const other = await store.another({ clientId: "other-store", provider: "IFOOD", productId: "p-9" });
-    store.hook.answer = on("DELETE", "merchant-other-store-IFOOD/catalogs/cg-default/categories/cat-1", 400);
+    store.hook.answer = on("DELETE", "merchant-other-store-IFOOD/categories/cat-1", 400);
     await store.archive();
     store.host.splice(0, store.host.length);
     Object.assign(store.sold["p-9"]!, { hostCategoryId: null, categoryName: "Outros" });
     await store.h.engine.removeCategory({ clientId: "other-store", hostCategoryId: "hc-9" });
     await store.settle();
 
-    expect([store.calls, other.calls]).toEqual([[MOVE, HIDE, DELETE], [MOVE, HIDE, DELETE]]);
+    expect([store.calls, other.calls]).toEqual([[MOVE, DELETE], [MOVE, DELETE]]);
     expect([store.menu(), store.menu(other)]).toEqual([{ Outros: ["AVAILABLE"] }, { Burgers: [], Outros: ["AVAILABLE"] }]);
     expect(await store.h.engine.categoryRemovals(TENANT)).toEqual([expect.objectContaining(deleted)]);
     expect(await store.h.engine.categoryRemovals("other-store")).toEqual([expect.objectContaining({ hostCategoryId: "hc-9", state: "FAILED", removedAt: null })]);
@@ -313,11 +390,11 @@ describe("an id that is not this category's alone", () => {
     const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
     const store = await storeWith({ options: { adapters: [ifood, { ...ifood, provider: "KEETA" }] } });
     const other = await store.another({ clientId: TENANT, provider: "KEETA", productId: "p-1" });
-    store.hook.answer = on("DELETE", "-KEETA/catalogs/cg-default/categories/cat-1", 400);
+    store.hook.answer = on("DELETE", "-KEETA/categories/cat-1", 400);
     await store.archive();
     await store.settle();
 
-    expect([store.calls, other.calls]).toEqual([[MOVE, HIDE, DELETE], [MOVE, HIDE, DELETE]]);
+    expect([store.calls, other.calls]).toEqual([[MOVE, DELETE], [MOVE, DELETE]]);
     const ends = async () => Object.fromEntries((await store.h.engine.categoryRemovals(TENANT)).map(({ provider, action, state }) => [provider, `${action} ${state}`]));
     expect(await ends()).toEqual({ IFOOD: "REMOVE DONE", KEETA: "REMOVE FAILED" });
 
@@ -325,7 +402,7 @@ describe("an id that is not this category's alone", () => {
     store.calls.length = 0;
     await store.h.engine.restoreCategory({ ...store.input, provider: "KEETA" });
     await store.settle();
-    expect(other.calls.slice(3)).toEqual(["AVAILABLE cat-1"]);
+    expect(other.calls.slice(2)).toEqual([]);
     expect(store.calls).toEqual([]);
     expect(await ends()).toEqual({ IFOOD: "REMOVE DONE", KEETA: "RESTORE DONE" });
   });
@@ -340,7 +417,7 @@ describe("two runs at once", () => {
     const ended = await Promise.allSettled([store.h.engine.runCategoryRemoval(job, FIRST), store.h.engine.runCategoryRemoval(job, FIRST)]);
 
     expect(ended.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect(store.calls).toEqual([HIDE]);
+    expect(store.h.enqueued.filter(({ delayMs }) => delayMs === 3 * 60_000)).toHaveLength(1);
   });
 
   it("one that lost its hold to another writes no end over the other's work", async () => {
@@ -360,42 +437,7 @@ describe("two runs at once", () => {
     expect(await store.view()).toMatchObject({ state: "SENDING", failureCode: null });
     await store.settle();
     expect(await store.view()).toMatchObject({ state: "DONE", keptCode: null });
-    expect(store.calls).toEqual([HIDE, DELETE]);
-  });
-
-  it("one whose refused hide comes late does not wipe the hide of the other, which a restore undoes", async () => {
-    const store = await emptyCategory();
-    await store.archive();
-    const payload = removalJob(store);
-    store.hook.answer = async ({ method }) => {
-      if (method !== "PATCH") return null;
-      store.hook.answer = null;
-      store.tick(4 * 60_000);
-      await store.h.engine.runCategoryRemoval(payload, LAST);
-      return { status: 400, body: "{}" };
-    };
-    await store.h.engine.runCategoryRemoval(payload, LAST);
-    store.tick();
-    await store.restore();
-    await store.settle();
-    expect(store.held).toEqual([expect.objectContaining({ id: "cat-1", status: "AVAILABLE" })]);
-  });
-
-  it("a restore asked while the hide is on its way shows the category again", async () => {
-    const store = await emptyCategory();
-    const once = { asked: false };
-    store.hook.answer = async (request) => {
-      if (once.asked || request.method !== "PATCH") return null;
-      once.asked = true;
-      store.tick();
-      await store.restore();
-      return null;
-    };
-    await store.archive();
-    await store.settle();
-
-    expect(store.calls).toEqual([HIDE, "AVAILABLE cat-1"]);
-    expect(await store.view()).toMatchObject({ action: "RESTORE", state: "DONE", hiddenAt: null });
+    expect(store.calls).toEqual([DELETE]);
   });
 });
 
@@ -420,6 +462,6 @@ describe("the host's side", () => {
 
     await categories.handle(removalJob(store), { engine: store.h.engine } as never, context as never);
 
-    expect(store.calls).toEqual([HIDE]);
+    expect(store.record()).toMatchObject({ emptySince: expect.any(Date) as Date });
   });
 });

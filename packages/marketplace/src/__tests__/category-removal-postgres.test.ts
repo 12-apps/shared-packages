@@ -29,23 +29,23 @@ async function mounted() {
      VALUES ('row-1', $1, 'IFOOD', 'hc-1', 'Burgers', 'cat-1', $2)`,
     [TENANT, NOW],
   );
-  const rows = async () => (await pg.query("SELECT action, state, claimed_at, hidden_at IS NOT NULL AS hidden, removed_at IS NOT NULL AS removed FROM marketplace_catalogue_category_removals")).rows;
+  const rows = async () => (await pg.query("SELECT action, state, claimed_at, empty_since IS NOT NULL AS empty, removed_at IS NOT NULL AS removed FROM marketplace_catalogue_category_removals")).rows;
   return { pg, store, rows };
 }
 
 describe("the category removal on real Postgres", () => {
-  it("hides, deletes and forgets the id, once the category's own row was purged too", async () => {
+  it("finds it empty, deletes it and forgets the id, once the category's own row was purged too", async () => {
     const { pg, store, rows } = await mounted();
     await store.archive();
     await store.archive();
-    await store.settle(() => store.calls.length > 0);
-    expect(await rows()).toEqual([{ action: "REMOVE", state: "SENDING", claimed_at: null, hidden: true, removed: false }]);
+    await store.step();
+    expect(await rows()).toEqual([{ action: "REMOVE", state: "SENDING", claimed_at: null, empty: true, removed: false }]);
 
     await pg.exec("DELETE FROM marketplace_catalogue_categories");
     await store.settle();
 
-    expect(store.calls).toEqual(["UNAVAILABLE cat-1", "delete cat-1"]);
-    expect(await rows()).toEqual([{ action: "REMOVE", state: "DONE", claimed_at: null, hidden: true, removed: true }]);
+    expect(store.calls).toEqual(["delete cat-1"]);
+    expect(await rows()).toEqual([{ action: "REMOVE", state: "DONE", claimed_at: null, empty: true, removed: true }]);
   });
 
   // PGlite serves one connection: this shows the claim's SQL and its millisecond stamps, not two backends racing on a row lock.
@@ -57,8 +57,7 @@ describe("the category removal on real Postgres", () => {
     const ended = await Promise.allSettled([store.h.engine.runCategoryRemoval(job, FIRST), store.h.engine.runCategoryRemoval(job, FIRST)]);
 
     expect(ended.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
-    expect(store.calls).toEqual(["UNAVAILABLE cat-1"]);
-    expect(await rows()).toMatchObject([{ claimed_at: null, hidden: true }]);
+    expect(await rows()).toMatchObject([{ claimed_at: null, empty: true }]);
   });
 
   it("replays its migration as a no-op, and refuses what it does not know", async () => {

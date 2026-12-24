@@ -8,7 +8,7 @@ import { BURGER, MERCHANT, mount, type Answer } from "./category-sync-fixture";
 import type { FakeCategory } from "./fake-ifood-categories";
 import { TENANT, type createHarness } from "./harness";
 
-/** A store whose category leaves its menu, on an iFood that keeps items, hides and deletes, with the queue running on the test's clock. */
+/** A store whose category leaves its menu, on an iFood that keeps items and deletes a category with its items, with the queue running on the test's clock. */
 
 interface FakeItem {
   id: string;
@@ -16,15 +16,15 @@ interface FakeItem {
   status: string;
 }
 
-type HeldCategory = FakeCategory & { status?: string };
-
 const json = (status: number, body: unknown): MarketplaceHttpResponse => ({ status, body: JSON.stringify(body) });
 const LIST = /\/categories\/([^/]+)\/items$/;
 const ONE = /\/categories\/([^/]+)$/;
+/** The only path iFood deletes a category at. */
+const AT_MERCHANT = /\/merchants\/[^/]+\/categories\/[^/]+$/;
 
 /** A merchant's side of iFood: its categories, its items, and the calls it got. */
 interface Shop {
-  held: HeldCategory[];
+  held: FakeCategory[];
   onIfood: FakeItem[];
   calls: string[];
 }
@@ -34,7 +34,7 @@ const merchantOf = ({ url }: MarketplaceHttpRequest) => /\/merchants\/([^/]+)\//
 const callOf = ({ method, url, body }: MarketplaceHttpRequest): string | null => {
   const id = ONE.exec(url)?.[1];
   if (method === "DELETE") return `delete ${id}`;
-  if (method === "PATCH" && id) return `${(JSON.parse(body ?? "{}") as { status?: string }).status} ${id}`;
+  if (method === "PATCH" && id) return `change ${id}`;
   if (method === "PUT") return `item into ${(JSON.parse(body ?? "{}") as { item: FakeItem }).item.categoryId}`;
   return null;
 };
@@ -55,7 +55,7 @@ function itemCall({ method, url, body }: MarketplaceHttpRequest, items: FakeItem
   return null;
 }
 
-function categoryCall({ method, url, body }: MarketplaceHttpRequest, held: HeldCategory[], items: readonly FakeItem[]): MarketplaceHttpResponse | null {
+function categoryCall({ method, url, body }: MarketplaceHttpRequest, held: FakeCategory[], items: FakeItem[]): MarketplaceHttpResponse | null {
   const listed = LIST.exec(url)?.[1];
   if (listed) {
     if (!held.some(({ id }) => id === listed)) return json(404, { error: { code: "NotFound", message: `Category was not found by owner m: [${listed}]` } });
@@ -68,9 +68,12 @@ function categoryCall({ method, url, body }: MarketplaceHttpRequest, held: HeldC
     return json(201, created);
   }
   const at = held.findIndex(({ id }) => id === ONE.exec(url)?.[1]);
-  if (at >= 0 && method === "DELETE") return json(200, held.splice(at, 1));
-  if (at >= 0 && method === "PATCH") return json(200, Object.assign(held[at]!, JSON.parse(body ?? "{}")));
-  return null;
+  if (method !== "DELETE") return null;
+  if (!AT_MERCHANT.test(url)) return json(404, { message: "no Route matched with those values" });
+  if (at < 0) return json(404, { message: "category not found" });
+  const [{ id: gone }] = held.splice(at, 1) as [FakeCategory];
+  items.splice(0, items.length, ...items.filter(({ categoryId }) => categoryId !== gone));
+  return json(200, {});
 }
 
 type Job = CatalogueJobPayload | CategorySyncJobPayload | CategoryRemovalJobPayload;
@@ -91,7 +94,7 @@ interface StoreInput {
 /** One store with `products` published in "Burgers" (`hc-1`, iFood's `cat-1`), a minute ago. */
 export async function storeWith({ products = ["p-1"], answer, options }: StoreInput = {}) {
   const host: HostCategory[] = [{ id: "hc-1", name: "Burgers" }];
-  const held: HeldCategory[] = [{ id: "cat-1", name: "Burgers" }];
+  const held: FakeCategory[] = [{ id: "cat-1", name: "Burgers" }];
   const onIfood: FakeItem[] = [];
   const sold: Record<string, CatalogueItem> = Object.fromEntries(products.map((id) => [id, { ...BURGER }]));
   const calls: string[] = [];
@@ -141,16 +144,21 @@ export async function storeWith({ products = ["p-1"], answer, options }: StoreIn
     }
     return true;
   };
-  /** Run the queue, waits and retries included, until it is empty or `until` holds. */
-  const settle = async (until: () => boolean = () => false): Promise<void> => {
+  /** Run the queue, waits and retries included, until it is empty or `until` holds. One that feeds itself fails the test. */
+  const settle = async (until: () => boolean = () => false, left = 500): Promise<void> => {
     if (until() || !(await step())) return;
-    await settle(until);
+    if (left === 0) throw new Error("the queue does not end");
+    await settle(until, left - 1);
   };
 
   for (const productId of products) await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId });
   await settle();
   tick();
   calls.length = 0;
+
+  /** The removal as recorded, and the queue run until its category was found empty. */
+  const record = () => h.memory.tables.marketplaceCatalogueCategoryRemoval.rows[0];
+  const foundEmpty = () => settle(() => Boolean(record()?.emptySince));
 
   const input = { clientId: TENANT, hostCategoryId: "hc-1" };
   /** What the host does on an archive: the category leaves its list, its products go to "Outros". */
@@ -185,6 +193,6 @@ export async function storeWith({ products = ["p-1"], answer, options }: StoreIn
     Object.fromEntries(shop.held.map(({ id, name }) => [name, shop.onIfood.filter(({ categoryId }) => categoryId === id).map(({ status }) => status)]));
   const view = async () => (await h.engine.categoryRemovals(TENANT))[0];
   const rows = h.memory.tables.marketplaceCatalogueCategory.rows;
-  return { h, host, held, onIfood, sold, calls, hook, during, tick, settle, step, archive, leave, restore, another, menu, view, rows, input };
+  return { h, host, held, onIfood, sold, calls, hook, during, tick, settle, step, archive, leave, restore, another, menu, view, rows, input, record, foundEmpty };
 }
 export type Store = Awaited<ReturnType<typeof storeWith>>;

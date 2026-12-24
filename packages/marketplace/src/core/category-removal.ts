@@ -13,7 +13,6 @@ import type {
 } from "./category-removal-port";
 import { removalCallsOf, removalHost, type RemovalHost } from "./category-removal-store";
 import { CategorySyncRetryError, unanswered } from "./category-sync";
-import type { CategoryUpdateResult } from "./category-sync-port";
 import { unclaimed } from "./catalogue-category";
 import { catalogueConnection, isLive, truncateReason, type CatalogueRow } from "./catalogue-store";
 import { liveConnections } from "./opening-hours";
@@ -28,16 +27,18 @@ import { SWEPT_JOBS } from "./retry-wait";
  *
  * 1. a product of the store still on sale there is published again: the host
  *    says which category it is in now, and the ordinary publish moves it;
- * 2. once nothing on sale is left, the category is hidden;
+ * 2. once its list was read, understood and empty, that moment is recorded;
  * 3. on a LATER pass, past the time a publish already on its way needs to
- *    land, and only on a list read, understood and empty, it is deleted.
+ *    land, and only on a list that is empty again, it is deleted.
  *
- * Any doubt stops it before a call that takes something away. The delete is
- * the one step nothing undoes, so its condition is read again every time.
+ * The category's status is never changed: a marketplace may apply that to the
+ * items in it, and put back on sale what the store paused. The delete takes
+ * whatever the category holds with it and nothing undoes it, so the list is
+ * read once more right before, with only the claim renewed in between.
  *
  * As the category sync's asks: every write holds to the ask the run serves,
- * under the run's own claim. A step the marketplace answered to is written
- * under the claim alone, whatever was asked since: the next run must know.
+ * under the run's own claim. A category that is gone is written under the
+ * claim alone, whatever was asked since: the next run must know.
  */
 
 interface Run {
@@ -89,12 +90,6 @@ async function notHeld(run: Run): Promise<CategoryRemovalRunOutcome> {
   throw new CategorySyncRetryError("another run is working on this category's removal");
 }
 
-/** Write what the marketplace did, under the run's claim and whichever ask the record has by now. */
-async function note(run: Held, data: Partial<CategoryRemovalRow>): Promise<void> {
-  await run.host.removals.updateMany({ where: { id: run.row.id, claimedAt: run.claimedAt }, data });
-  Object.assign(run.row, data);
-}
-
 async function settle(run: Run, data: Partial<CategoryRemovalRow>): Promise<void> {
   const { count } = await run.host.removals.updateMany({ where: { ...askOf(run), claimedAt: run.claimedAt }, data });
   if (count > 0) run.ctx.ports.publishChanged(run.payload.clientId);
@@ -136,22 +131,12 @@ async function itemsIn(run: Held, externalId: string): Promise<{ items: Category
   return result.kind === "gone" ? { items: [], gone: true } : { items: result.items, gone: false };
 }
 
-/** Whether the category is still there after the call. A refusal ends the pass, once `undo` is on record. */
-async function stillThere(run: Held, result: CategoryUpdateResult, undo: Partial<CategoryRemovalRow> = {}): Promise<boolean> {
-  if (result.kind === "retry") throw new CategorySyncRetryError(result.reason, result.retryAfterMs);
-  if (result.kind === "refused") {
-    await note(run, undo);
-    throw fails(run, "REFUSED", result.message);
-  }
-  return result.kind === "accepted";
-}
-
 /** The category is off the marketplace: its id is worth nothing, and a restore creates it again. */
 async function forget(run: Held): Promise<void> {
   const { clientId, provider, hostCategoryId, externalId } = run.row;
   // First: a record that says removed lets publishes through, and none may find the dead id.
   await run.host.rows.updateMany({ where: { clientId, provider, hostCategoryId, externalId }, data: { externalId: null, claimedAt: null } });
-  await note(run, { removedAt: nowOf(run) });
+  await run.host.removals.updateMany({ where: { id: run.row.id, claimedAt: run.claimedAt }, data: { removedAt: nowOf(run) } });
 }
 
 async function removed(run: Held): Promise<CategoryRemovalRunOutcome> {
@@ -163,31 +148,10 @@ async function removed(run: Held): Promise<CategoryRemovalRunOutcome> {
   return { kind: "done", ended: "REMOVED" };
 }
 
-/** Show the category again when a hide went out, answered or not. False when the marketplace no longer has it. */
-async function show(run: Held): Promise<boolean> {
-  const { row, calls, connection } = run;
-  if (row.hideSentAt === null) return true;
-  await hold(run);
-  const there = await stillThere(run, await calls.setCategoryAvailable({ ...connection, now: nowOf(run) }, row.externalId, true));
-  await (there ? note(run, { hideSentAt: null, hiddenAt: null }) : forget(run));
-  return there;
-}
-
-/** Leave the category as it was, with why. */
+/** Leave the category as it is, with why. */
 async function keep(run: Held, keptCode: CategoryKeptCode): Promise<CategoryRemovalRunOutcome> {
-  if (!(await show(run))) return removed(run);
   await settle(run, { state: "DONE", keptCode });
   return { kind: "done", ended: keptCode };
-}
-
-async function hide(run: Held): Promise<CategoryRemovalRunOutcome> {
-  const { row, calls, connection } = run;
-  const before = { hideSentAt: row.hideSentAt };
-  // On record before the call: an answer that never comes must not leave a hidden category nobody shows again.
-  await hold(run, { hideSentAt: nowOf(run) });
-  if (!(await stillThere(run, await calls.setCategoryAvailable({ ...connection, now: nowOf(run) }, row.externalId, false), before))) return removed(run);
-  await note(run, { hiddenAt: nowOf(run) });
-  return later(run, "hidden; deleted on a later pass, if it is empty then", LANDING_MS);
 }
 
 /** Send the store's products on sale there to their category of now; the pass ends unless none is left to move. */
@@ -197,12 +161,22 @@ async function moveOut(run: Held, items: readonly CategoryItem[], stored: Awaite
   await hold(run);
   for (const { row: publication } of due.filter((entry) => entry.due === "move")) await publishAgain(ctx, publication);
   const stuck = due.find((entry) => entry.due === "stuck");
-  if (stuck) {
-    // It stays there, so it must be seen there: it may have been put on sale after the hide.
-    if (!(await show(run))) throw new PassEnds(() => removed(run));
-    throw fails(run, "ITEMS_NOT_MOVED", stuck.row.failureReason);
-  }
+  if (stuck) throw fails(run, "ITEMS_NOT_MOVED", stuck.row.failureReason);
   if (due.some((entry) => entry.due !== "leave")) throw new PassEnds(() => later(run, "products are on their way out of the category", MOVING_MS));
+}
+
+/** The delete, for a category found empty twice, `LANDING_MS` apart. */
+async function deleteEmpty(run: Held): Promise<CategoryRemovalRunOutcome> {
+  const { calls, connection, row } = run;
+  // Nothing goes between this read and the delete but the claim: an item that comes in there is lost.
+  const last = await itemsIn(run, row.externalId);
+  if (last.gone) return removed(run);
+  await hold(run, last.items.length > 0 ? { emptySince: null } : {});
+  if (last.items.length > 0) return later(run, "an item came into the category", MOVING_MS);
+  const result = await calls.deleteCategory({ ...connection, now: nowOf(run) }, row.externalId);
+  if (result.kind === "retry") throw new CategorySyncRetryError(result.reason, result.retryAfterMs);
+  if (result.kind === "refused") throw fails(run, "REFUSED", result.message);
+  return removed(run);
 }
 
 async function remove(run: Held): Promise<CategoryRemovalRunOutcome> {
@@ -212,20 +186,20 @@ async function remove(run: Held): Promise<CategoryRemovalRunOutcome> {
     return { kind: "skipped", reason: "the category is in the store's menu again" };
   }
   const { items, gone } = await itemsIn(run, row.externalId);
+  // Whatever is in it now, the wait for late publishes starts again once it is out.
+  if (items.length > 0) await hold(run, { emptySince: null });
   const stored = await storedCategories(host.rows, payload);
   await moveOut(run, items, stored);
   if (stored.some((other) => other.externalId === row.externalId && other.hostCategoryId !== row.hostCategoryId)) return keep(run, "SHARED");
   if (gone) return removed(run);
   if (items.some(({ available }) => available)) return keep(run, "ITEMS_ON_SALE");
-  if (row.hiddenAt === null) return hide(run);
-  if (nowOf(run).getTime() - row.hiddenAt.getTime() < LANDING_MS) return later(run, "hidden a moment ago", LANDING_MS);
-  if (items.length > 0) {
-    await settle(run, { state: "DONE", keptCode: "ITEMS_LEFT" });
-    return { kind: "done", ended: "ITEMS_LEFT" };
+  if (items.length > 0) return keep(run, "ITEMS_LEFT");
+  if (row.emptySince === null) {
+    await hold(run, { emptySince: nowOf(run) });
+    return later(run, "empty; deleted on a later pass, if it is empty then", LANDING_MS);
   }
-  await hold(run);
-  await stillThere(run, await run.calls.deleteCategory({ ...run.connection, now: nowOf(run) }, row.externalId));
-  return removed(run);
+  if (nowOf(run).getTime() - row.emptySince.getTime() < LANDING_MS) return later(run, "found empty a moment ago", LANDING_MS);
+  return deleteEmpty(run);
 }
 
 /** The items of these publications that are paused on the marketplace: publishing one would put it on sale. */
@@ -259,7 +233,12 @@ async function bringBack(run: Held): Promise<void> {
 }
 
 async function restore(run: Held): Promise<CategoryRemovalRunOutcome> {
-  if (!run.row.removedAt) await show(run);
+  const { externalId, removedAt, emptySince } = run.row;
+  // Once it was found empty a delete may have gone out, with an answer nobody read: its list says whether the id is still good.
+  if (!removedAt && emptySince) {
+    if ((await itemsIn(run, externalId)).gone) await forget(run);
+    else await hold(run, { emptySince: null });
+  }
   await bringBack(run);
   await settle(run, { state: "DONE" });
   return { kind: "done", ended: "RESTORED" };

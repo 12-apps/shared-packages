@@ -67,6 +67,6 @@ export interface MarketplaceCategoryDb {
   };
   /** OPTIONAL (FUT-7684): the last ask's state per marketplace. */
   marketplaceCatalogueCategorySync?: MarketplaceCategorySyncDelegate;
-  /** OPTIONAL (FUT-7685): the categories leaving a marketplace. Absent, none is ever hidden or deleted there. */
+  /** OPTIONAL (FUT-7685): the categories leaving a marketplace. Absent, none is ever deleted there. */
   marketplaceCatalogueCategoryRemoval?: MarketplaceCategoryRemovalDelegate;
 }

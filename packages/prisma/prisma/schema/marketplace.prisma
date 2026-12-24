@@ -693,8 +693,8 @@ model MarketplaceCatalogueCategoryRemoval {
 
   requestedAt DateTime  @default(now()) @map("requested_at")
   claimedAt   DateTime? @map("claimed_at")
-  hideSentAt  DateTime? @map("hide_sent_at")
-  hiddenAt    DateTime? @map("hidden_at")
+  /// When its item list was first read empty, in a row.
+  emptySince  DateTime? @map("empty_since")
   removedAt   DateTime? @map("removed_at")
   failedAt    DateTime? @map("failed_at")
 

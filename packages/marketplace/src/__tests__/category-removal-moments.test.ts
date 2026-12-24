@@ -25,8 +25,8 @@ const empty = async () => {
 const BACK = { hostCategoryId: "hc-1", categoryName: "Burgers" };
 const askPublish = (shop: Store) => shop.h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId: "p-1" });
 const publication = (shop: Store) => shop.h.memory.tables.marketplaceCataloguePublication.rows[0]!;
-const hidden = async (shop: Store) => {
-  await shop.settle(() => shop.calls.includes("UNAVAILABLE cat-1"));
+const waited = async (shop: Store) => {
+  await shop.foundEmpty();
   shop.tick(4 * 60_000);
 };
 /** `act` runs once, right before iFood answers a call whose path ends so. */
@@ -53,15 +53,15 @@ describe("a pass", () => {
   const ends: [string, object, number, (shop: Store) => unknown][] = [
     ["shared", { kind: "done", ended: "SHARED" }, 1, (shop) => stored(shop.h, { name: "Lanches", hostCategoryId: "hc-2", externalId: "cat-1" })],
     ["on sale", { kind: "done", ended: "ITEMS_ON_SALE" }, 1, (shop) => shop.onIfood.push(portal("AVAILABLE"))],
-    ["not empty", { kind: "done", ended: "ITEMS_LEFT" }, 1, (shop) => (shop.onIfood.push(portal("UNAVAILABLE")), hidden(shop))],
-    ["empty", { kind: "done", ended: "REMOVED" }, 1, hidden],
-    ["refused", { kind: "failed", code: "REFUSED" }, 1, (shop) => (shop.hook.answer = ({ method }) => (method === "PATCH" ? said(400) : null))],
+    ["not empty", { kind: "done", ended: "ITEMS_LEFT" }, 1, (shop) => shop.onIfood.push(portal("UNAVAILABLE"))],
+    ["empty", { kind: "done", ended: "REMOVED" }, 1, waited],
+    ["refused", { kind: "failed", code: "REFUSED" }, 1, async (shop) => (await waited(shop), (shop.hook.answer = ({ method }) => (method === "DELETE" ? said(400) : null)))],
     ["of a connection that does not open", { kind: "failed", code: "CREDENTIALS" }, 1, (shop) => (shop.h.memory.tables.marketplaceIntegration.rows[0]!.credentials = "x")],
     ["in the menu again", { kind: "skipped", reason: "the category is in the store's menu again" }, 1, (shop) => shop.host.push({ id: "hc-1", name: "Burgers" })],
     ["unanswered", { kind: "owed", reason: "timeout" }, 0, (shop) => onceOn(shop, LIST, () => { throw new Error("timeout"); })],
     ["listed to a token iFood refuses", { kind: "owed", reason: "iFood refused the token" }, 0, (shop) => (shop.hook.answer = ({ url }) => (url.endsWith(LIST) ? said(401) : null))],
-    ["whose delete gets no token", { kind: "owed", reason: "iFood refused the token" }, 0, async (shop) => (await hidden(shop), (shop.hook.answer = ({ method }) => (method === "DELETE" ? said(401) : null)))],
-    ["to delete, and the catalogue unread", { kind: "owed", reason: expect.stringContaining("500") as string }, 0, async (shop) => (await hidden(shop), (shop.hook.answer = ({ url }) => (url.endsWith("/catalogs") ? said(500) : null)))],
+    ["whose delete gets no token", { kind: "owed", reason: "iFood refused the token" }, 0, async (shop) => (await waited(shop), (shop.hook.answer = ({ method }) => (method === "DELETE" ? said(401) : null)))],
+    ["whose refused delete cannot be looked up", { kind: "owed", reason: expect.stringContaining("500") as string }, 0, async (shop) => (await waited(shop), (shop.hook.answer = ({ method, url }) => (method === "DELETE" ? said(400) : url.endsWith("/catalogs") ? said(500) : null)))],
     ["gone, on a 500", { kind: "owed", reason: expect.stringContaining("500") as string }, 0, (shop) => (shop.held.pop(), (shop.hook.answer = ({ url }) => (url.endsWith(LIST) ? said(500) : null)))],
     ["gone, and the catalogue unread", { kind: "owed", reason: expect.stringContaining("500") as string }, 0, (shop) => (shop.held.pop(), (shop.hook.answer = ({ url }) => (url.endsWith("/catalogs") ? said(500) : null)))],
   ];
@@ -89,17 +89,18 @@ describe("a pass", () => {
     expect(await run(store)).toEqual({ kind: "done", ended: "RESTORED" });
   });
 
-  it("shows the whole record of a refused hide, which a restore has nothing to undo of", async () => {
+  it("shows the whole record of a refused delete, which a restore has nothing to undo of", async () => {
     const store = await empty();
-    store.hook.answer = ({ method }) => (method === "PATCH" ? said(400) : null);
+    store.hook.answer = ({ method }) => (method === "DELETE" ? said(400) : null);
     await store.archive();
+    const requestedAt = store.h.clock.at;
     await store.settle();
-    const at = store.h.clock.at;
-    expect(await store.view()).toEqual({ provider: "IFOOD", hostCategoryId: "hc-1", externalId: "cat-1", name: "Burgers", action: "REMOVE", state: "FAILED", keptCode: null, failureCode: "REFUSED", failureDetail: expect.any(String) as string, requestedAt: at, failedAt: at, hiddenAt: null, removedAt: null });
+    expect(await store.view()).toEqual({ provider: "IFOOD", hostCategoryId: "hc-1", externalId: "cat-1", name: "Burgers", action: "REMOVE", state: "FAILED", keptCode: null, failureCode: "REFUSED", failureDetail: expect.any(String) as string, requestedAt, failedAt: store.h.clock.at, removedAt: null });
     store.tick();
     await store.restore();
     await store.settle();
-    expect(store.calls).toEqual(["UNAVAILABLE cat-1"]);
+    expect(store.calls).toEqual(["delete cat-1"]);
+    expect(store.held).toEqual([{ id: "cat-1", name: "Burgers" }]);
   });
 });
 
@@ -113,9 +114,9 @@ describe("a product of the category", () => {
     ["that failed before the ask is moved", { keptCode: null, state: "DONE" }, [MOVE], (shop) => Object.assign(publication(shop), failed)],
     ["that iFood refuses to move keeps the category, with why", { state: "FAILED", failureCode: "ITEMS_NOT_MOVED", failureDetail: "no photo" }, [], (shop) => Object.assign(publication(shop), failed, { requestedAt: new Date(shop.h.clock.at.getTime() + 1) })],
     ["that failed and is not on iFood holds nothing", { keptCode: null, state: "DONE" }, [], (shop) => (shop.onIfood.pop(), Object.assign(publication(shop), failed, { requestedAt: new Date(shop.h.clock.at.getTime() + 1) }))],
-    ["paused on the portal in its new category is not put on sale by a restore", { action: "RESTORE", state: "DONE", hiddenAt: null }, [MOVE], async (shop) => (await hidden(shop), (shop.onIfood[0]!.status = "UNAVAILABLE"), shop.restore())],
-    ["that lands in it while it is deleted is sent again", { keptCode: null, state: "DONE" }, [MOVE, MOVE], async (shop) => (await hidden(shop), onceOn(shop, "/categories/cat-1", () => ((shop.onIfood[0]!.categoryId = "cat-1"), (publication(shop).sentItem = { categoryId: "cat-1", categoryName: "Burgers" }))))],
-    ["published when it was left hidden, and is in the menu again, has it shown", { action: "RESTORE", state: "DONE", hiddenAt: null }, [MOVE, "item into cat-1"], async (shop) => (shop.onIfood.push(portal("UNAVAILABLE")), await shop.settle(), shop.host.push({ id: "hc-1", name: "Burgers" }), Object.assign(shop.sold["p-1"]!, BACK), shop.tick(), askPublish(shop))],
+    ["paused on the portal in its new category is not put on sale by a restore", { action: "RESTORE", state: "DONE" }, [MOVE], async (shop) => (await waited(shop), (shop.onIfood[0]!.status = "UNAVAILABLE"), shop.restore())],
+    ["that lands in it while it is deleted is sent again", { keptCode: null, state: "DONE" }, [MOVE, MOVE], async (shop) => (await waited(shop), onceOn(shop, "/categories/cat-1", () => ((shop.onIfood[0]!.categoryId = "cat-1"), (publication(shop).sentItem = { categoryId: "cat-1", categoryName: "Burgers" }))))],
+    ["published when it was left there, and is in the menu again, goes back into it", { action: "RESTORE", state: "DONE" }, [MOVE, "item into cat-1"], async (shop) => (shop.onIfood.push(portal("UNAVAILABLE")), await shop.settle(), shop.host.push({ id: "hc-1", name: "Burgers" }), Object.assign(shop.sold["p-1"]!, BACK), shop.tick(), askPublish(shop))],
   ];
 
   it.each(cases)("%s", async (_name, ended, items, given) => {
@@ -128,7 +129,7 @@ describe("a product of the category", () => {
 
   it("on its way to its new category when the restore is asked is brought back", async () => {
     const store = await archived();
-    await hidden(store);
+    await waited(store);
     await askPublish(store);
     const passes: unknown[] = [];
     onceOn(store, "/items", async () => (store.tick(), await store.restore(), passes.push(await run(store))));
@@ -164,16 +165,16 @@ describe("a newer ask", () => {
   });
 
   it.each([
-    ["showing the category", "marketplaceIntegration", "findMany", ["UNAVAILABLE cat-1"]],
-    ["bringing its products back", "marketplaceCataloguePublication", "findMany", ["UNAVAILABLE cat-1", "AVAILABLE cat-1"]],
-  ] as const)("stops an older restore before %s", async (_name, table, method, calls) => {
+    ["it reads the list", "marketplaceIntegration"],
+    ["it brings the products back", "marketplaceCataloguePublication"],
+  ] as const)("stops an older restore before %s", async (_name, table) => {
     const shop = await archived();
-    await hidden(shop);
+    await waited(shop);
     await shop.restore();
     const [asked, job] = [publishes(shop), latest(asks(shop.h))];
-    before(shop.h.memory.db[table]!, method, () => (shop.tick(), shop.archive()));
+    before(shop.h.memory.db[table]!, "findMany", () => (shop.tick(), shop.archive()));
     expect(await shop.h.engine.runCategoryRemoval(job as CategoryRemovalJobPayload, LAST)).toMatchObject({ kind: "skipped" });
-    expect(shop.calls.slice(1)).toEqual(calls);
+    expect(shop.calls).toEqual([MOVE]);
     expect(publishes(shop)).toBe(asked);
   });
 

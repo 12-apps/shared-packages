@@ -23,18 +23,17 @@ export async function refusalOf(ctx: CategoryCallContext, catalogId: string, ext
  * Change ONE category in place (FUT-7684):
  * `PATCH /merchants/{id}/catalogs/{catalogId}/categories/{categoryId}`.
  *
- * ESTIMATED: iFood's pages name the method and the path but not the body; the
- * fields are taken to be the create's, so a rename sends `{ name }` alone. If
- * iFood refuses it, the refusal is the answer, in iFood's own words: this
- * never falls back to creating a category.
+ * DOCUMENTED (iFood's API reference, Catalog v2.0, 2026-12-24), and never sent
+ * to iFood yet: the body takes `name` (up to 100), `externalCode`, `status` and
+ * `index`, and a field not sent keeps its value, so a rename sends `{ name }`
+ * alone; 409 for two categories of one name. `status` is never sent: iFood may
+ * apply it to the items in the category. A refusal is the answer, in iFood's
+ * own words: this never falls back to creating a category.
  */
-export const updateCategory = (ctx: CategoryCallContext, externalId: string, change: { name: string }): Promise<CategoryUpdateResult> =>
-  patchCategory(ctx, externalId, { name: change.name });
-
-export async function patchCategory(ctx: CategoryCallContext, externalId: string, body: Record<string, string>): Promise<CategoryUpdateResult> {
+export async function updateCategory(ctx: CategoryCallContext, externalId: string, change: { name: string }): Promise<CategoryUpdateResult> {
   const catalog = await catalogOf(ctx);
   if ("kind" in catalog) return catalog;
-  const patched = await call(ctx, "PATCH", `${categoriesPath(catalog.catalogId)}/${encodeURIComponent(externalId)}`, body);
+  const patched = await call(ctx, "PATCH", `${categoriesPath(catalog.catalogId)}/${encodeURIComponent(externalId)}`, { name: change.name });
   if ("kind" in patched) return patched;
   if (ok(patched)) return { kind: "accepted" };
   const failure = failureOf(patched);

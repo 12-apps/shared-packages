@@ -1676,24 +1676,30 @@ without losing a product, and a restore brings it back. Unbound, everything is a
   While a product still states it, its publish waits, and after a day the removal is
   FAILED, `UNANSWERED`.
 - **What happens, in order.** The products on sale there are published to their new
-  category; the category is hidden once nothing in it is on sale; on a later pass, three
-  minutes on at least, it is deleted, and only if its item list was read and is empty. A
-  list that cannot be read or understood is never taken as empty.
+  category; once the category's item list is read empty, three minutes at least go by; it is
+  deleted if the list is empty again then. An item seen in it starts the wait again, and a
+  list that cannot be read or understood is never taken as empty. The engine never changes a
+  category's status: iFood may apply that to its items, and put paused ones back on sale.
+- **What nothing can stop.** iFood deletes a category's items with it. The list is read
+  right before the delete, so only an item that comes in between those two requests is lost.
 - **The move is an ordinary publish**, so it also sends whatever else the store changed on
   that product and had not sent. Tell the store, or send those first.
 - **What stays, and why** (`keptCode` in `engine.categoryRemovals(clientId)`, for the screen
-  to word): `ITEMS_LEFT`, it holds a paused product, so it is hidden and not deleted, and
-  the product stays paused; `ITEMS_ON_SALE`, it holds an item made on the marketplace's
+  to word): `ITEMS_LEFT`, it holds only paused items, so it stays as it was, and they
+  stay paused; `ITEMS_ON_SALE`, it holds an item made on the marketplace's
   portal, so it is left on sale; `SHARED`, another of the store's categories has the same
   marketplace category.
 - **A failure** has a `failureCode` and the marketplace's words in `failureDetail`; your own
   delete stands. `ITEMS_NOT_MOVED`: a product on sale there could not be moved, so the
-  category is left on sale, and shown again if it was hidden. **A publish on its way** that lands in the hidden or deleted category is
-  published again, to the product's category of that moment.
+  category is left on sale.
+- **A publish on its way** that lands in the category after the ask is published again, to
+  the product's category of that moment.
+- **A new category of the same name** as one that stayed gets a marketplace category of its
+  own while the old one's row is in `marketplace_catalogue_categories`; it adopts the old
+  one only once a purge took that row.
 - **Keep the record.** It has no foreign key, so a purge does not take it; delete it only
   with the store's publications. Linking the connection to another merchant before a removal
   ends leaves the category on the old one.
 
 **An adapter of your own** offers `categoryItems` (paused items too; `refused`, never an
-empty list, for an answer it does not understand), `setCategoryAvailable` and
-`deleteCategory`, all three or none.
+empty list, for an answer it does not understand) and `deleteCategory`, both or none.

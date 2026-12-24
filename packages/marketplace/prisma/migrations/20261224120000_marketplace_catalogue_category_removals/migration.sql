@@ -4,8 +4,8 @@
 -- table, its CHECKs, its unique key and the sweep's index.
 --
 -- One row per (store, marketplace, host category, marketplace category): the
--- last ask to remove it or bring it back, how that ended, and what is known of
--- the hide. No foreign key, on purpose: a purge of the host's category must
+-- last ask to remove it or bring it back, how that ended, and since when it was
+-- read empty. No foreign key, on purpose: a purge of the host's category must
 -- not take the record of what to remove with it.
 
 CREATE TABLE IF NOT EXISTS "marketplace_catalogue_category_removals" (
@@ -22,8 +22,7 @@ CREATE TABLE IF NOT EXISTS "marketplace_catalogue_category_removals" (
     "failure_detail" TEXT,
     "requested_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "claimed_at" TIMESTAMP(3),
-    "hide_sent_at" TIMESTAMP(3),
-    "hidden_at" TIMESTAMP(3),
+    "empty_since" TIMESTAMP(3),
     "removed_at" TIMESTAMP(3),
     "failed_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

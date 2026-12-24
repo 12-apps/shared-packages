@@ -21,13 +21,11 @@ export interface CategoryItem {
 /** `listed` only for an answer that was understood whole; `gone` when the marketplace no longer has the category. */
 export type CategoryItemsResult = { kind: "listed"; items: CategoryItem[] } | { kind: "gone" } | Exclude<OutboundResult, { kind: "accepted" }>;
 
-/** What a push marketplace that can lose a category offers, part of `PushCatalogue`: all three, or no category is removed there. */
+/** What a push marketplace that can lose a category offers, part of `PushCatalogue`: both, or no category is removed there. */
 export interface CategoryRemovals {
   /** OPTIONAL. Every item in ONE category, paused ones included. An answer not understood is `refused`, never an empty list. */
   categoryItems?(ctx: CategoryCallContext, externalId: string): Promise<CategoryItemsResult>;
-  /** OPTIONAL. Hide ONE category from buyers, or show it again. */
-  setCategoryAvailable?(ctx: CategoryCallContext, externalId: string, available: boolean): Promise<CategoryUpdateResult>;
-  /** OPTIONAL. Delete ONE category, for good. Called only after its item list was read empty. */
+  /** OPTIONAL. Delete ONE category, for good, with whatever it holds. Called right after its item list was read empty. */
   deleteCategory?(ctx: CategoryCallContext, externalId: string): Promise<CategoryUpdateResult>;
 }
 
@@ -46,14 +44,14 @@ export type CategoryRemovalAction = "REMOVE" | "RESTORE";
  * Why a REMOVE that is DONE left the category there.
  * - `SHARED`: another of the store's categories holds the same marketplace category.
  * - `ITEMS_ON_SALE`: it holds an item on sale that the engine did not send (made on the marketplace's portal), so it is as it was.
- * - `ITEMS_LEFT`: it is hidden, and holds paused items, which a delete would lose.
+ * - `ITEMS_LEFT`: it holds only paused items, which a delete would lose, so it is as it was.
  */
 export type CategoryKeptCode = "SHARED" | "ITEMS_ON_SALE" | "ITEMS_LEFT";
 
 /**
  * Why an ask is FAILED: the category sync's codes, and
  * - `ITEMS_NOT_MOVED`: a product still on sale there could not be sent to its new category (its publication says why).
- * - `ITEMS_UNREADABLE`: the category's item list was refused or not understood, so nothing was hidden or deleted.
+ * - `ITEMS_UNREADABLE`: the category's item list was refused or not understood, so nothing was deleted.
  */
 export type CategoryRemovalFailureCode = CategorySyncFailureCode | "ITEMS_NOT_MOVED" | "ITEMS_UNREADABLE";
 
@@ -72,14 +70,14 @@ export interface CategoryRemovalRow {
   failureDetail: string | null;
   requestedAt: Date;
   claimedAt: Date | null;
-  hideSentAt: Date | null;
-  hiddenAt: Date | null;
+  /** When its item list was first read empty, in a row; null once an item is read in it. */
+  emptySince: Date | null;
   removedAt: Date | null;
   failedAt: Date | null;
 }
 
 /** Where one category's removal stands on one marketplace, for the screen. */
-export type CategoryRemovalView = Omit<CategoryRemovalRow, "id" | "clientId" | "claimedAt" | "hideSentAt">;
+export type CategoryRemovalView = Omit<CategoryRemovalRow, "id" | "clientId" | "claimedAt" | "emptySince">;
 
 export interface CategoryRemovalInput {
   clientId: string;
@@ -102,7 +100,7 @@ export interface CategoryRemovalJobPayload extends CategorySyncJobPayload {
 /** What one run did. */
 export type CategoryRemovalRunOutcome =
   | Extract<CategorySyncRunOutcome, { kind: "skipped" | "owed" }>
-  /** A step is on its way (products moving, a hide just sent): a later run goes on. */
+  /** A step is on its way (products moving, or an empty category waited on): a later run goes on. */
   | { kind: "waiting"; reason: string }
   | { kind: "done"; ended: "REMOVED" | "RESTORED" | CategoryKeptCode }
   | { kind: "failed"; code: CategoryRemovalFailureCode };

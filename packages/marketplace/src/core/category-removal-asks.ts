@@ -35,14 +35,14 @@ export async function queueRemoval(ctx: EngineContext, row: Asked, pass?: { key:
   return enqueued ? "queued" : "not-queued";
 }
 
-/** Ask again on a record, for the same or the other action. What it knows of the hide stays; a category that is there again starts over. */
+/** Ask again on a record, for the same or the other action. A removal starts over: what an earlier one read is no reason to delete now. */
 export async function askAgain(ctx: EngineContext, { removals }: RemovalHost, row: CategoryRemovalRow, action: CategoryRemovalAction): Promise<Outcome> {
   const requestedAt = ctx.ports.clock.now();
-  const back = action === "REMOVE" && row.removedAt ? { removedAt: null, hideSentAt: null, hiddenAt: null } : {};
+  const anew = action === "REMOVE" ? { removedAt: null, emptySince: null } : {};
   // Only over the ask that was read: a newer one stands, and has a job of its own.
   const { count } = await removals.updateMany({
     where: { id: row.id, action: row.action, requestedAt: row.requestedAt },
-    data: { ...NOT_ENDED, ...back, action, requestedAt },
+    data: { ...NOT_ENDED, ...anew, action, requestedAt },
   });
   if (count === 0) return "queued";
   ctx.ports.publishChanged(row.clientId);
@@ -140,7 +140,7 @@ export const askFailedAgain = (ctx: EngineContext, { clientId, provider }: Conne
 export async function categoryRemovals(ctx: EngineContext, clientId: string): Promise<CategoryRemovalView[]> {
   const removals = (await ctx.ports.db()).marketplaceCatalogueCategoryRemoval;
   const rows = ((await removals?.findMany({ where: { clientId }, orderBy: { requestedAt: "desc" } })) ?? []) as CategoryRemovalRow[];
-  return rows.map(({ provider, hostCategoryId, externalId, name, action, state, keptCode, failureCode, failureDetail, requestedAt, hiddenAt, removedAt, failedAt }) => ({
+  return rows.map(({ provider, hostCategoryId, externalId, name, action, state, keptCode, failureCode, failureDetail, requestedAt, removedAt, failedAt }) => ({
     provider,
     hostCategoryId,
     externalId,
@@ -151,7 +151,6 @@ export async function categoryRemovals(ctx: EngineContext, clientId: string): Pr
     failureCode,
     failureDetail,
     requestedAt,
-    hiddenAt,
     removedAt,
     failedAt,
   }));

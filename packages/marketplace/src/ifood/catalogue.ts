@@ -12,7 +12,7 @@ import type {
 } from "../core/catalogue-port";
 import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
 import { categoryId, categoryMoved, categoryWentStale } from "./catalogue-category";
-import { categoryItems, deleteCategory, setCategoryAvailable } from "./category-removal";
+import { categoryItems, deleteCategory } from "./category-removal";
 import { updateCategory } from "./category-update";
 import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
 import { afterApplied, atSentState, partly, patchOnly, planOf, sendPatches, sentOptionsNow, type PatchCall } from "./catalogue-patch";
@@ -312,6 +312,5 @@ export const IFOOD_CATALOGUE: PushCatalogue = {
   withdrawItem: (ctx, item) => answered(() => withdraw(ctx, item)),
   updateCategory,
   categoryItems,
-  setCategoryAvailable,
   deleteCategory,
 };
