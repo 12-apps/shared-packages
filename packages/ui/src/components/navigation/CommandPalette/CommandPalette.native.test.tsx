@@ -262,6 +262,13 @@ describe('CommandPalette on React Native: the list', () => {
     expect(screen.getByTestId('command-palette-group-label-navegação')).toHaveTextContent('Navegação');
   });
 
+  it.each(['constructor', 'toString', '__proto__'])('draws a group named %s like any other', (category) => {
+    show({ commands: [...commands, command('odd', 'Outro', { category })] });
+    const group = within(screen.getByTestId(`command-palette-group-${category.toLowerCase()}`));
+    expect(group.getByText('Outro')).toBeInTheDocument();
+    expect(rows()).toEqual([...commands.map(({ id }) => id), 'odd']);
+  });
+
   it('names no category when there is only one', async () => {
     show();
     search('pedidos');
