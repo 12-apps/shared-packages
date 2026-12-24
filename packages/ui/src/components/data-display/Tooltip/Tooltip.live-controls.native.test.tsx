@@ -231,7 +231,7 @@ describe('a UserAvatar with no press of its own', () => {
 
 describe('a CategorySelect', () => {
   const select = (
-    <CategorySelect mode="single" dataTestId="c" options={[{ id: 'a', label: 'Um' }]} value="a" onChange={noop} copy={CATEGORY_COPY} />
+    <CategorySelect mode="single" dataTestId="c" options={[{ id: 'a', name: 'Um' }]} value="a" onChange={noop} copy={CATEGORY_COPY} />
   );
 
   it('opens the hint on a hold, and the release does not open its list', () => {

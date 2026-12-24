@@ -19,7 +19,7 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
 import { Button, paintFor } from '../Button/Button.native';
-import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 interface TriggerProps {
   copy: UploadButtonCopy;
@@ -35,6 +35,8 @@ interface TriggerProps {
   testID?: string;
   style?: StyleProp<ViewStyle>;
   onOpen: () => void;
+  /** What a Tooltip around the control opens its hint with. */
+  hold: TooltipHold;
 }
 
 /**

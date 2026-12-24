@@ -40,7 +40,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
 import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** MUI's halo on the outlined input, painted as a shadow. */
 function glowStyle(color: string): ViewStyle {
@@ -68,6 +68,8 @@ interface TriggerProps {
   triggerRef: React.Ref<View>;
   onToggle: () => void;
   onKey: (event: WebKeyEvent) => void;
+  /** What a Tooltip around the field opens its hint with. */
+  hold: TooltipHold;
 }
 
 /**

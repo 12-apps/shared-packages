@@ -240,12 +240,10 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
         style={[
           thumbStyle(theme, paint, palette, geometry, look, state),
           { top: geometry.padding, left: restX, opacity: pulse.opacity },
-          {
-            transform: [
-              { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) },
-              ...(pulse.scale === undefined ? [] : [{ scale: pulse.scale }]),
-            ],
-          },
+          { transform: [
+            { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) },
+            ...(pulse.scale === undefined ? [] : [{ scale: pulse.scale }]),
+          ] },
         ]}
       >
         {loading ? (
@@ -371,9 +369,10 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 
 (Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
 (Switch as PressOperated).changesByPress = true;
-/** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
 (Switch as TooltipHoldRuled).takesTooltipHold = true;
+/** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
 (Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
+/** The description is drawn only under a label. */
 (Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
   [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
@@ -381,9 +380,7 @@ Switch.displayName = 'Switch';
 (Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
-  labelBlock: {
-    flex: 1,
-  },
+  labelBlock: { flex: 1 },
   trackLabels: {
     ...StyleSheet.absoluteFill,
     flexDirection: 'row',
