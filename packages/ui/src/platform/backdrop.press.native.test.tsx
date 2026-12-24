@@ -1,24 +1,14 @@
 /** The `Backdrop` where a mouse follows a finger, and what an anchored layer reads from the same press. */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Pressable } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
+import { clickAt } from './__tests__/pressed-layer';
 import { Backdrop } from './backdrop.native';
 import { tap } from '../__tests__/press.native';
 
 const backdrop = (): HTMLElement => screen.getByTestId('b');
-
-/** One press of a mouse as a browser sends it, pointer event included, at a point of the window. */
-function clickAt(target: HTMLElement, x = 0, y = 0): void {
-  const at = { clientX: x, clientY: y, pageX: x, pageY: y, button: 0 };
-  fireEvent.pointerDown(target, { ...at, pointerType: 'mouse' });
-  fireEvent.mouseDown(target, at);
-  act(() => {
-    fireEvent.mouseUp(target, at);
-    fireEvent.click(target, at);
-  });
-}
 
 describe('Backdrop (native), a mouse after a finger', () => {
   it('answers the first press of the mouse after a tap, and each one after it, once', () => {
