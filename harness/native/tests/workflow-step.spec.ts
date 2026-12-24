@@ -74,7 +74,7 @@ test.describe('the native WorkflowStep', () => {
       await page.getByTestId('section-workflow-step').scrollIntoViewIfNeeded();
       const overlaps = await page.getByTestId('workflow').evaluate((bar) => {
         const boxOf = (el: Element) => el.getBoundingClientRect();
-        const pick = (kind: string) => [...bar.querySelectorAll(`[data-testid^="workflow-${kind}-"]`)];
+        const pick = (kind: string) => Array.from(bar.querySelectorAll(`[data-testid^="workflow-${kind}-"]`));
         const titles = pick('content').map((content) => content.firstElementChild!);
         const marks = [...pick('indicator'), ...pick('connector')];
         const hits: string[] = [];
