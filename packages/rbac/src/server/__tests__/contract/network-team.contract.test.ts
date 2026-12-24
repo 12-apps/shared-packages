@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { memberActor } from '../server-fixtures';
 
 import * as ptBR from '../../pt-BR';
-import { enrolMember } from '../fake-db';
+import { enrolMember, seedRole } from '../fake-db';
 import { call, dataOf, problemsOf, save, say, world } from './network-team-world';
 
 describe('NT1 an access covers its place and below, never above', () => {
@@ -81,6 +81,42 @@ describe('NT2 item 11: a store access enrols the person at the store', () => {
     // The enrolment answers its rows: nothing reads the memberships back in the transaction (FUT-8306).
     expect(w.h.calls.slice(before).filter((c) => c.txId !== null && c.op === 'membership.findMany')).toEqual([]);
     expect(w.h.state.memberships.filter((m) => ['ana', 'bia'].includes(m.userId))).toHaveLength(3);
+  });
+
+  it('a member whose only link is to an archived role leaves the list, and a later grant reuses their one membership', async () => {
+    const w = await world();
+    const gone = seedRole(w.h.state, { clientId: 'R', name: 'Antigo', permissions: ['titles:write'], archivedAt: new Date(0) });
+    const membershipId = enrolMember(w.h.state, 'S2', 'bia', 'Antigo');
+    w.h.state.membershipRoles.push({ id: 'mr-bia-antigo', membershipId, roleId: gone });
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
+    expect(dataOf<{ people: { userId: string }[] }>(read).people.map((p) => p.userId)).not.toContain('bia');
+    const before = w.h.calls.length;
+    const response = await save(w.h, 'own', [{ userId: 'bia', grant: [{ place: 'S2', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(200);
+    // Still a member: the plan links the membership it read, and enrols nobody.
+    expect(w.h.calls.slice(before).map((c) => c.op)).not.toContain('membership.createManyAndReturn');
+    expect(w.h.state.memberships.filter((m) => m.userId === 'bia' && m.clientId === 'S2').map((m) => m.id)).toEqual([membershipId]);
+    await expect(w.holds('bia', 'S2')).resolves.toBe(true);
+  });
+
+  it('a pair enrolled by another save after the plan read is linked on that one membership, never a second', async () => {
+    const w = await world();
+    const lookup = w.h.directory.get.bind(w.h.directory);
+    let raced: string | null = null;
+    // The directory answers after the plan read the memberships: a concurrent save enrols ana at S3 then.
+    w.h.directory.get = (userId: string) => {
+      if (userId === 'ana' && raced === null) raced = enrolMember(w.h.state, 'S3', 'ana', 'Sommelier');
+      return lookup(userId);
+    };
+    const before = w.h.calls.length;
+    const response = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(200);
+    const ops = w.h.calls.slice(before).filter((c) => c.txId !== null).map((c) => c.op);
+    expect(ops).toEqual(expect.arrayContaining(['membership.createManyAndReturn', 'membership.findMany']));
+    const rows = w.h.state.memberships.filter((m) => m.userId === 'ana' && m.clientId === 'S3');
+    expect(rows.map((m) => m.id)).toEqual([raced]);
+    expect(w.h.state.membershipRoles.filter((link) => link.membershipId === raced)).toHaveLength(1);
+    await expect(w.holds('ana', 'S3')).resolves.toBe(true);
   });
 });
 
@@ -250,6 +286,16 @@ describe('NT10 the read', () => {
     expect(snapshot.viewer.grantableRoles).toContain('Sommelier');
     expect(snapshot.viewer.grantableRoles).not.toContain('DIRECTOR');
     expect(snapshot.viewer.grantableRoles).not.toContain('Turnos');
+  });
+
+  it('a store link to a role owned outside the tree still shows as that access', async () => {
+    const w = await world();
+    const outside = seedRole(w.h.state, { clientId: 'X', name: 'Visitante', permissions: ['titles:write'] });
+    const membershipId = enrolMember(w.h.state, 'S2', 'bia', 'Visitante');
+    w.h.state.membershipRoles.push({ id: 'mr-bia-x', membershipId, roleId: outside });
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
+    const people = dataOf<{ people: { userId: string; accesses: unknown[] }[] }>(read).people;
+    expect(people.find((p) => p.userId === 'bia')?.accesses).toEqual([{ placeId: 'S2', roles: ['Visitante'] }]);
   });
 
   it('nobody with no team access anywhere reads it (403)', async () => {

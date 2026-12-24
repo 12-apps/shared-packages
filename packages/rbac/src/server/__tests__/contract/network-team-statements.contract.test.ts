@@ -10,7 +10,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { RbacChainDb } from '../../chain-db';
+import { CHAIN_ROLE_SELECT, type RbacChainDb } from '../../chain-db';
+import { MEMBERSHIP_SELECT } from '../../db';
 import { memberActor } from '../server-fixtures';
 
 import { call, save, world, type World } from './network-team-world';
@@ -18,13 +19,14 @@ import { call, save, world, type World } from './network-team-world';
 type Delegate = Record<string, (args: unknown) => Promise<unknown>>;
 
 /** Every chain-seam statement, as `model.method`, in the order issued. */
-function recordChain(db: RbacChainDb): string[] {
+function recordChain(db: RbacChainDb, seen: { op: string; args: unknown }[] = []): string[] {
   const ops: string[] = [];
   for (const model of ['role', 'roleAssignment', 'membershipRole'] as const) {
     const delegate = db[model] as unknown as Delegate;
     for (const [method, fn] of Object.entries(delegate)) {
       delegate[method] = (args: unknown) => {
         ops.push(`${model}.${method}`);
+        seen.push({ op: `${model}.${method}`, args });
         return fn.call(delegate, args);
       };
     }
@@ -87,5 +89,33 @@ describe('NS2 the save', () => {
       save(w.h, 'own', [{ userId: 'sm', grant: [{ place: 'S1', role: 'Sommelier' }] }]),
     );
     expect(statements).toEqual([...HOLDINGS, 'membershipRole.createMany'].sort());
+  });
+});
+
+describe('NS3 each statement reads only its columns', () => {
+  it('the roles read and the enrolment select their rows, never the whole table row', async () => {
+    const w = await world();
+    const seen: { op: string; args: unknown }[] = [];
+    recordChain(w.chain.db, seen);
+    const before = w.h.calls.length;
+    await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }]);
+    const roleReads = seen.filter((s) => s.op === 'role.findMany');
+    expect(roleReads.length).toBeGreaterThan(0);
+    roleReads.forEach((read) => expect(read.args).toMatchObject({ select: CHAIN_ROLE_SELECT }));
+    const enrol = w.h.calls.slice(before).filter((c) => c.op === 'membership.createManyAndReturn');
+    expect(enrol.map((c) => (c.args as { select: unknown }).select)).toEqual([MEMBERSHIP_SELECT]);
+  });
+});
+
+describe('NS4 a save that only revokes', () => {
+  it('a save that only takes accesses away: the holdings, then the link delete alone', async () => {
+    const { w, ops } = await warmed();
+    await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }]);
+    let status = 0;
+    const statements = await statementsOf(w, ops, async () => {
+      status = (await save(w.h, 'own', [{ userId: 'ana', revoke: [{ place: 'S2', role: 'Sommelier' }] }])).status;
+    });
+    expect(status).toBe(200);
+    expect(statements).toEqual([...HOLDINGS, 'membershipRole.deleteMany'].sort());
   });
 });
