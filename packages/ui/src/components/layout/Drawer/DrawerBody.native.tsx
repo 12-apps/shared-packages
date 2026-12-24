@@ -3,9 +3,9 @@ import { ScrollView, StyleSheet, View, type TextStyle } from 'react-native';
 
 import { DRAWER_CONTENT_MIN_HEIGHT, DRAWER_CONTENT_PADDING_UNITS } from './Drawer.metrics';
 import type { DrawerContentProps } from './Drawer.types.native';
-import { useFieldScroller, useLessRoom, type ScrollViewProps } from '../../../platform/field-scroller.native';
-import { revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
-import { ScrollScope } from '../../../platform/scroll-scope.native';
+import { useFieldScroller, type ScrollViewProps } from '../../../platform/field-scroller.native';
+import type { FieldScroller, ScrollerNode } from '../../../platform/focused-field.native';
+import { ScrollScope, useKeepFieldInView } from '../../../platform/scroll-scope.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { HUGGED_BODY, PaperHugsContext } from '../../../platform/paper-hug.native';
 import { resolveTestId } from '../../../platform/test-id';
@@ -149,7 +149,7 @@ export function DrawerBody({ children, hug = false }: { children: React.ReactNod
   const slots = React.Children.toArray(children);
   const pinned = slots.filter(isContent).length === 1;
 
-  const onRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
+  const onRoom = useKeepFieldInView(outer.at);
   const scroller: OwnScroller = {
     at: inner.at,
     props: {
