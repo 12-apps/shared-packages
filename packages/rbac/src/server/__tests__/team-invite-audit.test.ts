@@ -35,8 +35,11 @@ async function inviteAudit(result: Awaited<ReturnType<RbacInvitesPort['invite']>
   });
   expect(response.status).toBe(200);
   const entries = h.audits.filter((entry) => entry.action === 'team.invite');
-  expect(entries).toHaveLength(1);
-  return entries[0];
+  const [entry] = entries;
+  if (!entry || entries.length !== 1) {
+    throw new Error(`expected one team.invite entry, got ${entries.length}`);
+  }
+  return entry;
 }
 
 /** The address in any casing, anywhere in the entry: resourceId, before, after. */
