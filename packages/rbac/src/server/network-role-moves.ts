@@ -11,10 +11,14 @@
  * of its own and invalidates no cache: the RBAC triggers mark the rows these
  * statements touch (ADR 0229), and the host moves the tree.
  *
- * The host calls each function in its tree move, before or after moving the
- * store, in the same request; a store born inside a network needs none (it
- * starts with the network's roles by the chain rule) and must not be seeded
- * roles of its own.
+ * The host runs each one inside the transaction that moves the store in its
+ * tree (the `...InTx` form takes that transaction), so the tree and the roles
+ * move together or not at all; the plain form opens a transaction of its own.
+ * SYSTEM roles (the owner role and every ready tier role the host derives a
+ * member's tier from by its exact name at the store) are never renamed and
+ * never moved: they stay at the store. Only CUSTOM roles are renamed or move.
+ * A store born inside a network is still seeded its SYSTEM roles by the host;
+ * only its CUSTOM roles come from the network, by the chain rule.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -83,6 +87,15 @@ function samePermissions(a: string, b: string): boolean {
   return left.length === right.length && [...left].sort().join('\n') === [...right].sort().join('\n');
 }
 
+/**
+ * A role the move never renames nor moves: a SYSTEM role (the host reads a
+ * member's tier from it by its exact name at the store), a locked one, or an
+ * owner role by name.
+ */
+function stays(role: RoleRow, owners: ReadonlySet<string>): boolean {
+  return role.kind !== 'CUSTOM' || role.locked || owners.has(fold(role.name));
+}
+
 /** The root's live "Todas as lojas" roles, and every row of the store (archived ones too: their names are taken). */
 async function readRoles(tx: RbacChainTx, input: { storeId: string; rootId: string }): Promise<{ network: RoleRow[]; store: RoleRow[] }> {
   const network = await tx.role.findMany({
@@ -101,48 +114,47 @@ function binding(tx: RbacChainTx): NonNullable<RbacChainTx['renameRoles']> {
 }
 
 /**
- * R-P11: the store's roles become "Só da loja" (`one_store`). Each one whose
- * name the network's "Todas as lojas" roles already use, ready or custom,
- * changed or not, is renamed in place to "<papel> (<loja>)": its id, its
- * people and every host row keyed by it stay, so its permissions are the same
- * by construction, and the network's version comes in beside it. The owner
- * role is never renamed. At most five statements: two reads, the renames in
- * one, the level, and the renamed ready roles becoming custom.
+ * R-P11: the store's roles become "Só da loja" (`one_store`). Each CUSTOM one
+ * whose name the network's "Todas as lojas" roles already use, changed or not,
+ * is renamed in place to "<papel> (<loja>)": its id, its people and every host
+ * row keyed by it stay, so its permissions are the same by construction, and
+ * the network's version comes in beside it. SYSTEM roles keep their names, so
+ * the host's tier, seat count and owner readers see the same rows. At most
+ * four statements: two reads, the renames in one, the level. Refused before
+ * any write only when a rename is needed and `renameRoles` is unbound.
  */
-export async function rolesOnStoreJoin(db: RbacChainDb, input: RoleJoinInput): Promise<RoleJoinResult> {
-  return db.$transaction(async (tx) => {
-    const rename = binding(tx);
-    const { network, store } = await readRoles(tx, input);
-    const networkNames = new Set(network.map((role) => fold(role.name)));
-    const owners = new Set(input.ownerRoles.map(fold));
-    const taken = new Set([...network, ...store].map((role) => fold(role.name)));
-    const renamed: (RoleJoinResult['renamed'][number] & { kind: string })[] = [];
-    for (const role of store) {
-      if (!networkNames.has(fold(role.name)) || role.locked || owners.has(fold(role.name))) continue;
-      renamed.push({ id: role.id, from: role.name, to: freeName(role.name, input.storeName, taken), kind: role.kind });
-    }
-    if (renamed.length > 0) await rename(renamed.map(({ id, to }): RbacRoleRename => ({ id, name: to })));
-    await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'one_store' } });
-    const ready = renamed.filter((role) => role.kind !== 'CUSTOM').map((role) => role.to);
-    // A renamed ready role is the store's own now: no catalog default to reset it to.
-    if (ready.length > 0) {
-      await tx.role.updateMany({ where: { clientId: input.storeId, name: { in: ready } }, data: { kind: 'CUSTOM' } });
-    }
-    return { renamed: renamed.map(({ id, from, to }) => ({ id, from, to })) };
-  });
+export function rolesOnStoreJoin(db: RbacChainDb, input: RoleJoinInput): Promise<RoleJoinResult> {
+  return db.$transaction((tx) => rolesOnStoreJoinInTx(tx, input));
+}
+
+/** `rolesOnStoreJoin` inside the caller's transaction (the one moving the tree). */
+export async function rolesOnStoreJoinInTx(tx: RbacChainTx, input: RoleJoinInput): Promise<RoleJoinResult> {
+  const { network, store } = await readRoles(tx, input);
+  const networkNames = new Set(network.map((role) => fold(role.name)));
+  const owners = new Set(input.ownerRoles.map(fold));
+  const taken = new Set([...network, ...store].map((role) => fold(role.name)));
+  const renamed: RoleJoinResult['renamed'] = [];
+  for (const role of store) {
+    if (!networkNames.has(fold(role.name)) || stays(role, owners)) continue;
+    renamed.push({ id: role.id, from: role.name, to: freeName(role.name, input.storeName, taken) });
+  }
+  if (renamed.length > 0) await binding(tx)(renamed.map(({ id, to }): RbacRoleRename => ({ id, name: to })));
+  await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'one_store' } });
+  return { renamed };
 }
 
 interface LeavePlan {
   /** The network role id -> the store role its links move to. */
   target: Map<string, string>;
-  copies: RoleLeaveResult['copies'];
+  copies: (RoleLeaveResult['copies'][number] & { aside: boolean })[];
   renamed: RoleLeaveResult['renamed'];
 }
 
 /**
  * Which store role stands for each network role once the store leaves: its own
- * owner role when the permissions match, else a new copy (named aside when the
- * store's owner role holds the name; a non-owner row holding it is renamed).
+ * SYSTEM, locked or owner role of that name when the permissions match, else a
+ * new copy (named aside, as CUSTOM, when such a role holds the name; a CUSTOM
+ * row holding it is renamed).
  */
 function planLeave(network: RoleRow[], store: RoleRow[], input: RoleLeaveInput): LeavePlan {
   const owners = new Set(input.ownerRoles.map(fold));
@@ -151,13 +163,13 @@ function planLeave(network: RoleRow[], store: RoleRow[], input: RoleLeaveInput):
   const plan: LeavePlan = { target: new Map(), copies: [], renamed: [] };
   for (const role of network) {
     const own = byName.get(fold(role.name));
-    const ownOwner = own !== undefined && (own.locked || owners.has(fold(own.name)));
+    const ownOwner = own !== undefined && stays(own, owners);
     if (ownOwner && samePermissions(own.permissions, role.permissions)) {
       plan.target.set(role.id, own.id);
       continue;
     }
     if (own && !ownOwner) plan.renamed.push({ id: own.id, from: own.name, to: freeName(own.name, input.storeName, taken) });
-    const copy = { from: role.id, id: randomUUID(), name: ownOwner ? freeName(role.name, input.storeName, taken) : role.name };
+    const copy = { from: role.id, id: randomUUID(), name: ownOwner ? freeName(role.name, input.storeName, taken) : role.name, aside: ownOwner };
     plan.copies.push(copy);
     plan.target.set(role.id, copy.id);
   }
@@ -165,7 +177,7 @@ function planLeave(network: RoleRow[], store: RoleRow[], input: RoleLeaveInput):
 }
 
 /** The store's own copy of each network role, as it is that day. */
-function copyRows(network: RoleRow[], copies: RoleLeaveResult['copies'], storeId: string) {
+function copyRows(network: RoleRow[], copies: LeavePlan['copies'], storeId: string) {
   const source = new Map(network.map((role) => [role.id, role]));
   return copies.map((copy) => {
     const role = source.get(copy.from)!;
@@ -176,7 +188,8 @@ function copyRows(network: RoleRow[], copies: RoleLeaveResult['copies'], storeId
       permissions: role.permissions,
       description: role.description,
       isTemplate: false,
-      kind: role.kind,
+      // A copy named aside is no ready role of the catalog's name: it is the store's own.
+      kind: copy.aside ? 'CUSTOM' : role.kind,
       locked: role.locked,
       level: 'every_store' as const,
     };
@@ -187,64 +200,76 @@ function copyRows(network: RoleRow[], copies: RoleLeaveResult['copies'], storeId
  * R-P12: the store keeps its own roles and gets its own copy of each of the
  * network's "Todas as lojas" roles, as it is that day; its people's links to
  * those roles move to the copies. "Só a gerência" roles do not go with it.
- * The store's own owner role, when it carries the same permissions, stands for
- * the network's; any other row of the store holding a copy's name (an
- * archived one) is renamed out of the way. Its own roles become "Todas as
- * lojas" of a standalone store again. At most nine statements.
+ * The store's own SYSTEM, locked or owner role of the same name, when it
+ * carries the same permissions, stands for the network's (else the copy is
+ * named aside); a CUSTOM row of the store holding a copy's name (an archived
+ * one) is renamed out of the way. Its own roles become "Todas as
+ * lojas" of a standalone store again; its SYSTEM roles keep their names. At
+ * most nine statements.
  *
  * People from above lose the store when the host moves it out of the tree:
  * their grants are judged against the tree at each resolve.
  */
-export async function rolesOnStoreLeave(db: RbacChainDb, input: RoleLeaveInput): Promise<RoleLeaveResult> {
-  return db.$transaction(async (tx) => {
-    const { network, store } = await readRoles(tx, input);
-    const { target, copies, renamed } = planLeave(network, store, input);
-    const memberships = await tx.membership.findMany({ where: { clientId: input.storeId }, select: MEMBERSHIP_SELECT });
-    const links = await tx.membershipRole.findMany({
-      where: { membership: { clientId: input.storeId } },
-      select: MEMBERSHIP_ROLE_SELECT,
-    });
-    const membershipOf = new Map(memberships.map((m) => [m.userId, m.id]));
-    const moved = links.flatMap((link) => {
-      const to = target.get(link.role.id);
-      const membershipId = membershipOf.get(link.membership.userId);
-      return to && membershipId ? [{ membershipId, from: link.role.id, to }] : [];
-    });
-    if (renamed.length > 0) await binding(tx)(renamed.map(({ id, to }) => ({ id, name: to })));
-    if (copies.length > 0) {
-      await tx.role.createMany({ data: copyRows(network, copies, input.storeId), skipDuplicates: false });
-    }
-    if (moved.length > 0) {
-      await tx.membershipRole.createMany({
-        data: moved.map(({ membershipId, to }) => ({ membershipId, roleId: to })),
-        skipDuplicates: true,
-      });
-      await tx.membershipRole.deleteMany({
-        where: { OR: moved.map(({ membershipId, from }) => ({ membershipId, roleId: from })) },
-      });
-    }
-    await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'every_store' } });
-    return { copies, renamed };
+export function rolesOnStoreLeave(db: RbacChainDb, input: RoleLeaveInput): Promise<RoleLeaveResult> {
+  return db.$transaction((tx) => rolesOnStoreLeaveInTx(tx, input));
+}
+
+/** `rolesOnStoreLeave` inside the caller's transaction (the one moving the tree). */
+export async function rolesOnStoreLeaveInTx(tx: RbacChainTx, input: RoleLeaveInput): Promise<RoleLeaveResult> {
+  const { network, store } = await readRoles(tx, input);
+  const { target, copies, renamed } = planLeave(network, store, input);
+  const memberships = await tx.membership.findMany({ where: { clientId: input.storeId }, select: MEMBERSHIP_SELECT });
+  const links = await tx.membershipRole.findMany({
+    where: { membership: { clientId: input.storeId } },
+    select: MEMBERSHIP_ROLE_SELECT,
   });
+  const membershipOf = new Map(memberships.map((m) => [m.userId, m.id]));
+  const moved = links.flatMap((link) => {
+    const to = target.get(link.role.id);
+    const membershipId = membershipOf.get(link.membership.userId);
+    return to && membershipId ? [{ membershipId, from: link.role.id, to }] : [];
+  });
+  if (renamed.length > 0) await binding(tx)(renamed.map(({ id, to }) => ({ id, name: to })));
+  if (copies.length > 0) {
+    await tx.role.createMany({ data: copyRows(network, copies, input.storeId), skipDuplicates: false });
+  }
+  if (moved.length > 0) {
+    await tx.membershipRole.createMany({
+      data: moved.map(({ membershipId, to }) => ({ membershipId, roleId: to })),
+      skipDuplicates: true,
+    });
+    await tx.membershipRole.deleteMany({
+      where: { OR: moved.map(({ membershipId, from }) => ({ membershipId, roleId: from })) },
+    });
+  }
+  await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'every_store' } });
+  return { copies: copies.map(({ from, id, name }) => ({ from, id, name })), renamed };
 }
 
 /**
- * R-P13: the first network made from a store takes the store's roles as its
- * "Todas as lojas" roles. The rows move to the root whole, ids kept, so the
- * store's people keep every link and reach the same permissions through the
- * chain rule once the store sits under the root. Refused when the root holds
- * a role already. Two statements.
+ * R-P13: the first network made from a store takes the store's CUSTOM roles
+ * as its "Todas as lojas" roles. Those rows move to the root whole, ids kept,
+ * so the store's people keep every link and reach the same permissions through
+ * the chain rule once the store sits under the root (run it in the
+ * transaction that moves the tree). The SYSTEM and locked roles, the owner
+ * role among them, stay at the store as "Só da loja", so the host's tier and
+ * owner readers see the same rows. Refused when the root holds a role
+ * already. Three statements.
  */
-export async function rolesOnNetworkFromStore(db: RbacChainDb, input: RoleNetworkFromStoreInput): Promise<{ moved: number }> {
-  return db.$transaction(async (tx) => {
-    const existing = await tx.role.findMany({ where: { clientId: input.rootId }, select: ROLE_SELECT, take: 1 });
-    if (existing.length > 0) {
-      throw new RbacRoleMoveError('NETWORK_HAS_ROLES', `The network ${input.rootId} already has roles.`);
-    }
-    const { count } = await tx.role.updateMany({
-      where: { clientId: input.storeId },
-      data: { clientId: input.rootId, level: 'every_store' },
-    });
-    return { moved: count };
+export function rolesOnNetworkFromStore(db: RbacChainDb, input: RoleNetworkFromStoreInput): Promise<{ moved: number }> {
+  return db.$transaction((tx) => rolesOnNetworkFromStoreInTx(tx, input));
+}
+
+/** `rolesOnNetworkFromStore` inside the caller's transaction (the one moving the tree). */
+export async function rolesOnNetworkFromStoreInTx(tx: RbacChainTx, input: RoleNetworkFromStoreInput): Promise<{ moved: number }> {
+  const existing = await tx.role.findMany({ where: { clientId: input.rootId }, select: ROLE_SELECT, take: 1 });
+  if (existing.length > 0) {
+    throw new RbacRoleMoveError('NETWORK_HAS_ROLES', `The network ${input.rootId} already has roles.`);
+  }
+  const { count } = await tx.role.updateMany({
+    where: { clientId: input.storeId, kind: { in: ['CUSTOM'] }, locked: false },
+    data: { clientId: input.rootId, level: 'every_store' },
   });
+  await tx.role.updateMany({ where: { clientId: input.storeId }, data: { level: 'one_store' } });
+  return { moved: count };
 }

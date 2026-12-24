@@ -84,8 +84,11 @@ export {
 export {
   RbacRoleMoveError,
   rolesOnNetworkFromStore,
+  rolesOnNetworkFromStoreInTx,
   rolesOnStoreJoin,
+  rolesOnStoreJoinInTx,
   rolesOnStoreLeave,
+  rolesOnStoreLeaveInTx,
   type RbacRoleMoveCode,
   type RoleJoinInput,
   type RoleJoinResult,

@@ -4,7 +4,9 @@
  * FUT-1233 asks: every person of the store holds, at the store, exactly the
  * permissions they held there before, with a ready role the store changed, one
  * the network changed and a repeated name. People from above lose the store
- * when it leaves.
+ * when it leaves. SYSTEM roles (the owner role and the ready tier roles the
+ * host reads a member's tier from, by exact name at the store) are never
+ * renamed nor moved, so every member keeps their tier.
  *
  * ONE in-memory database seen through both seams (./state-chain-db), the
  * engine resolving over it, and a tree the test moves the way the host does.
@@ -15,7 +17,14 @@ import { createRbac } from '../../../core/engine';
 import { DEMO_CATALOG, type DemoPermission } from '../../../__tests__/demo-catalog';
 import type { RbacChainDb, RbacChainTx } from '../../chain-db';
 import { loadSubjectGrants } from '../../engine';
-import { RbacRoleMoveError, rolesOnNetworkFromStore, rolesOnStoreJoin, rolesOnStoreLeave } from '../../network-role-moves';
+import {
+  RbacRoleMoveError,
+  rolesOnNetworkFromStore,
+  rolesOnNetworkFromStoreInTx,
+  rolesOnStoreJoin,
+  rolesOnStoreJoinInTx,
+  rolesOnStoreLeave,
+} from '../../network-role-moves';
 import { PT_BR_RBAC_MESSAGES } from '../../pt-BR';
 import { assignRole, createFakeRbacDb, enrolMember, seedRole } from '../fake-db';
 
@@ -80,7 +89,24 @@ function world(options: { rename?: boolean } = {}) {
       .filter((r) => r.clientId === clientId)
       .map((r) => ({ id: r.id, name: r.name, kind: r.kind, level: chain.levels.get(r.id), archived: r.archivedAt !== null }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  return { fake, chain, parents, role, roleId, member, snapshot, rolesOf, permissionsAt };
+  /**
+   * The host's tier of each person at `store` (its `membership_tier`): the
+   * SYSTEM roles of the store itself, by name, that their links reach.
+   */
+  const tiers = (store: string): Record<string, string[]> =>
+    Object.fromEntries(
+      fake.state.memberships
+        .filter((m) => m.clientId === store)
+        .map((m) => [
+          m.userId,
+          fake.state.membershipRoles
+            .filter((l) => l.membershipId === m.id)
+            .flatMap((l) => fake.state.roles.filter((r) => r.id === l.roleId && r.clientId === store && r.kind === 'SYSTEM'))
+            .map((r) => r.name)
+            .sort(),
+        ]),
+    );
+  return { fake, chain, parents, role, roleId, member, snapshot, rolesOf, permissionsAt, tiers };
 }
 
 /** The network R's roles: ready roles as the network keeps them, a custom one, a management one. */
@@ -178,27 +204,25 @@ describe('R-P11 — a store joins a network', () => {
     expect(before.ana).toContain('titles:write');
   });
 
-  it('renames each colliding role in place with the store ending, ids and links kept; the rest only become "Só da loja"', async () => {
+  it('renames each colliding CUSTOM role in place with the store ending, ids and links kept; SYSTEM roles keep their names; all become "Só da loja"', async () => {
     const { w, ids, join } = joining();
     const links = [...w.fake.state.membershipRoles];
     const result = await join();
     expect(w.rolesOf('Z')).toEqual(
       [
         { id: ids.caixa, name: 'Caixa da casa', kind: 'CUSTOM', level: 'one_store', archived: false },
-        { id: ids.clerk, name: 'CLERK (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false },
+        { id: ids.clerk, name: 'CLERK', kind: 'SYSTEM', level: 'one_store', archived: false },
         { id: ids.director, name: 'DIRECTOR', kind: 'SYSTEM', level: 'one_store', archived: false },
         { id: ids.gerente, name: 'Gerente regional', kind: 'CUSTOM', level: 'one_store', archived: false },
-        { id: ids.selector, name: 'SELECTOR (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false },
+        { id: ids.selector, name: 'SELECTOR', kind: 'SYSTEM', level: 'one_store', archived: false },
         { id: ids.sommelier, name: 'sommelier (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false },
-        { id: ids.treasurer, name: 'TREASURER (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false },
+        { id: ids.treasurer, name: 'TREASURER', kind: 'SYSTEM', level: 'one_store', archived: false },
         { id: ids.turnos, name: 'Turnos (Loja Z 2)', kind: 'CUSTOM', level: 'one_store', archived: false },
         { id: ids.archivedTurnos, name: 'Turnos (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: true },
       ].sort((a, b) => a.name.localeCompare(b.name)),
     );
     expect(w.fake.state.membershipRoles).toEqual(links);
-    expect(result.renamed.map((r) => r.to).sort()).toEqual(
-      ['CLERK (Loja Z)', 'SELECTOR (Loja Z)', 'TREASURER (Loja Z)', 'Turnos (Loja Z 2)', 'sommelier (Loja Z)'].sort(),
-    );
+    expect(result.renamed.map((r) => r.to).sort()).toEqual(['Turnos (Loja Z 2)', 'sommelier (Loja Z)'].sort());
   });
 
   it('never renames the owner role: it stays at the store as "Só da loja"', async () => {
@@ -207,6 +231,14 @@ describe('R-P11 — a store joins a network', () => {
     const director = w.fake.state.roles.find((r) => r.id === ids.director)!;
     expect(director).toMatchObject({ name: 'DIRECTOR', locked: true, clientId: 'Z' });
     expect(w.chain.levels.get(ids.director)).toBe('one_store');
+  });
+
+  it('every member keeps their tier: the owner keeps the owner role, each ready tier role its holders', async () => {
+    const { w, join } = joining();
+    const before = w.tiers('Z');
+    await join();
+    expect(w.tiers('Z')).toEqual(before);
+    expect(before).toMatchObject({ ana: ['DIRECTOR'], bia: ['CLERK'], caio: ['TREASURER'], dani: ['SELECTOR'] });
   });
 
   it("leaves the network's roles as they were: its version comes in beside the store's", async () => {
@@ -230,19 +262,19 @@ describe('R-P11 — a store joins a network', () => {
     expect(before).toEqual(['copies:read', 'titles:read:all']);
   });
 
-  it('runs in at most five statements, the renames in one', async () => {
+  it('runs in at most four statements, the renames in one', async () => {
     const { w, join } = joining();
     const { db, statements } = counted(w.chain.db);
     await join(db);
-    expect(statements).toEqual(['role.findMany', 'role.findMany', 'renameRoles', 'role.updateMany', 'role.updateMany']);
+    expect(statements).toEqual(['role.findMany', 'role.findMany', 'renameRoles', 'role.updateMany']);
   });
 
   it('renames a single colliding role as well', async () => {
     const w = world();
     seedNetwork(w);
-    const clerk = w.role('Z', 'CLERK', 'every_store', ['copies:read'], { kind: 'SYSTEM' });
+    const turnos = w.role('Z', 'Turnos', 'every_store', ['copies:read']);
     await rolesOnStoreJoin(w.chain.db, { storeId: 'Z', rootId: 'R', storeName: 'Loja Z', ownerRoles: OWNER_ROLES });
-    expect(w.rolesOf('Z')).toEqual([{ id: clerk, name: 'CLERK (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false }]);
+    expect(w.rolesOf('Z')).toEqual([{ id: turnos, name: 'Turnos (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false }]);
   });
 
   it('with nothing colliding: three statements', async () => {
@@ -254,7 +286,27 @@ describe('R-P11 — a store joins a network', () => {
     expect(statements).toEqual(['role.findMany', 'role.findMany', 'role.updateMany']);
   });
 
-  it('is refused, writing nothing, when the host has not bound the set-based rename', async () => {
+  it('needs no rename binding when only SYSTEM roles collide', async () => {
+    const w = world({ rename: false });
+    seedNetwork(w);
+    const clerk = w.role('Z', 'CLERK', 'every_store', ['copies:read'], { kind: 'SYSTEM' });
+    await rolesOnStoreJoin(w.chain.db, { storeId: 'Z', rootId: 'R', storeName: 'Loja Z', ownerRoles: OWNER_ROLES });
+    expect(w.rolesOf('Z')).toEqual([{ id: clerk, name: 'CLERK', kind: 'SYSTEM', level: 'one_store', archived: false }]);
+  });
+
+  it('runs inside the caller\'s transaction: a tree move that fails after it leaves the roles as they were', async () => {
+    const { w } = joining();
+    const roles = structuredClone(w.fake.state.roles);
+    await expect(
+      w.chain.db.$transaction(async (tx) => {
+        await rolesOnStoreJoinInTx(tx, { storeId: 'Z', rootId: 'R', storeName: 'Loja Z', ownerRoles: OWNER_ROLES });
+        throw new Error('tree move failed');
+      }),
+    ).rejects.toThrow('tree move failed');
+    expect(w.fake.state.roles).toEqual(roles);
+  });
+
+  it('is refused, writing nothing, when a rename is needed and the host has not bound the set-based rename', async () => {
     const { w, join } = joining({ rename: false });
     const roles = structuredClone(w.fake.state.roles);
     await expect(join()).rejects.toMatchObject({ code: 'RENAME_NOT_BOUND' });
@@ -392,6 +444,27 @@ describe('R-P12 — a store leaves its network', () => {
     expect(w.fake.state.membershipRoles.filter((l) => l.membershipId === dani.id).map((l) => l.roleId)).toEqual([ids.director]);
   });
 
+  it("every member keeps their tier: the store's SYSTEM roles keep their names, a differing network one comes in named aside as CUSTOM", async () => {
+    const w = world();
+    seedNetwork(w);
+    const director = w.role('S3', 'DIRECTOR', 'one_store', '*', { kind: 'SYSTEM', locked: true });
+    const selector = w.role('S3', 'SELECTOR', 'one_store', ['titles:read:all'], { kind: 'SYSTEM' });
+    w.member('dani', 'S3', [director]);
+    w.member('caio', 'S3', [selector]);
+    w.member('ana', 'S3', [w.roleId('R', 'SELECTOR')]);
+    const before = await w.snapshot('S3');
+    const tiers = w.tiers('S3');
+    const result = await rolesOnStoreLeave(w.chain.db, { storeId: 'S3', rootId: 'R', storeName: 'Loja 3', ownerRoles: OWNER_ROLES });
+    w.parents.delete('S3');
+    expect(await w.snapshot('S3')).toEqual(before);
+    expect(w.tiers('S3')).toMatchObject({ dani: tiers.dani, caio: tiers.caio });
+    expect(tiers).toMatchObject({ dani: ['DIRECTOR'], caio: ['SELECTOR'] });
+    expect(result.renamed).toEqual([]);
+    const aside = w.fake.state.roles.find((r) => r.clientId === 'S3' && r.name === 'SELECTOR (Loja 3)')!;
+    expect(aside).toMatchObject({ kind: 'CUSTOM', permissions: w.fake.state.roles.find((r) => r.id === w.roleId('R', 'SELECTOR'))!.permissions });
+    expect(w.fake.state.roles.find((r) => r.id === selector)).toMatchObject({ name: 'SELECTOR', kind: 'SYSTEM', clientId: 'S3' });
+  });
+
   it('runs in at most nine statements', async () => {
     const { w, leave } = leaving();
     const { db, statements } = counted(w.chain.db);
@@ -441,28 +514,45 @@ describe('R-P13 — the first network made from a store', () => {
     return { w: fresh, found, ids: { director, clerk, caixa } };
   }
 
-  it("the store's roles become the network's \"Todas as lojas\" roles, and nobody's permissions at the store change", async () => {
+  it("the store's CUSTOM roles become the network's \"Todas as lojas\" roles; its SYSTEM roles stay as \"Só da loja\"; nobody's permissions at the store change", async () => {
     const { w, found, ids } = founding();
     const before = await w.snapshot('Z');
     await found();
     w.parents.set('Z', 'org:N');
     expect(await w.snapshot('Z')).toEqual(before);
     expect(before.bia).toEqual(['copies:read', 'titles:read:all']);
-    expect(w.rolesOf('Z')).toEqual([]);
-    expect(w.rolesOf('N').map((r) => [r.id, r.level])).toEqual(
-      expect.arrayContaining([
-        [ids.director, 'every_store'],
-        [ids.clerk, 'every_store'],
-        [ids.caixa, 'every_store'],
-      ]),
-    );
+    expect(w.rolesOf('Z')).toEqual([
+      { id: ids.clerk, name: 'CLERK', kind: 'SYSTEM', level: 'one_store', archived: false },
+      { id: ids.director, name: 'DIRECTOR', kind: 'SYSTEM', level: 'one_store', archived: false },
+    ]);
+    expect(w.rolesOf('N')).toEqual([{ id: ids.caixa, name: 'Caixa da casa', kind: 'CUSTOM', level: 'every_store', archived: false }]);
   });
 
-  it('runs in two statements', async () => {
+  it('every member keeps their tier: the founder keeps the owner role at the store', async () => {
+    const { w, found } = founding();
+    const before = w.tiers('Z');
+    await found();
+    expect(w.tiers('Z')).toEqual(before);
+    expect(before).toEqual({ ana: ['DIRECTOR'], bia: ['CLERK'] });
+  });
+
+  it("runs inside the caller's transaction: a tree move that fails after it leaves every role at the store", async () => {
+    const { w } = founding();
+    const roles = structuredClone(w.fake.state.roles);
+    await expect(
+      w.chain.db.$transaction(async (tx) => {
+        await rolesOnNetworkFromStoreInTx(tx, { storeId: 'Z', rootId: 'N' });
+        throw new Error('tree move failed');
+      }),
+    ).rejects.toThrow('tree move failed');
+    expect(w.fake.state.roles).toEqual(roles);
+  });
+
+  it('runs in three statements', async () => {
     const { w, found } = founding();
     const { db, statements } = counted(w.chain.db);
     await found(db);
-    expect(statements).toEqual(['role.findMany', 'role.updateMany']);
+    expect(statements).toEqual(['role.findMany', 'role.updateMany', 'role.updateMany']);
   });
 
   it('is refused, writing nothing, when the network already has roles', async () => {
