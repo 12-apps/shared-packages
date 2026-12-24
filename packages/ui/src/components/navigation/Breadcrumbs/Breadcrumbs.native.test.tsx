@@ -142,14 +142,28 @@ describe('Breadcrumbs (native)', () => {
 
     it('hides the middle behind a menu, one separator after its trigger', async () => {
       trail({ dataTestId: 't', items: plain(8), maxItems: 5, separator: <Text testID="sep">›</Text> });
-      expect(screen.getAllByRole('listitem')).toHaveLength(4);
-      expect(screen.getAllByTestId('sep')).toHaveLength(3);
+      expect(screen.getAllByRole('listitem').map((el) => el.textContent)).toEqual([
+        'N0',
+        '',
+        'N5',
+        'N6',
+        'N7',
+      ]);
+      expect(screen.getAllByTestId('sep')).toHaveLength(4);
       const trigger = await openMenu();
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['N1', 'N2', 'N3', 'N4']);
       fireEvent.click(screen.getByTestId('t-collapsed-menu-items-backdrop'));
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it.each([1, 2, 3])('keeps the current page on the line with maxItems %i', async (maxItems) => {
+      trail({ dataTestId: 't', items: plain(5), maxItems });
+      expect(screen.getAllByRole('listitem').map((el) => el.textContent)).toEqual(['N0', '', 'N4']);
+      expect(screen.getByText('N4').closest('[aria-current="page"]')).not.toBeNull();
+      await openMenu();
+      expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['N1', 'N2', 'N3']);
     });
 
     it('moves from a hidden crumb, and its handler can keep it', async () => {
