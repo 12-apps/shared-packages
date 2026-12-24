@@ -86,6 +86,15 @@ const DEGREES_IN: Record<string, number> = { deg: 1, grad: 0.9, rad: 180 / Math.
 /** Rounded far below what a channel shows, so that no exponent is written: a device reads none. */
 const plainNumber = (value: number): string => `${Number(value.toFixed(6))}`;
 
+/** A hue in degrees from 0 to 360. */
+function plainHue(hue: string, unit = 'deg'): string {
+  const degrees = Number(hue) * (DEGREES_IN[unit.toLowerCase()] ?? 1);
+  return plainNumber(((degrees % 360) + 360) % 360);
+}
+
+/** Whether a colour with commas is already in the one spelling: no unit, no alpha in percent, no hue below 0. */
+const isPlain = (hue: string, unit?: string, percent?: string): boolean => !unit && !percent && !hue.startsWith('-');
+
 /**
  * An `hsl()` colour in the one spelling every parser here reads: commas, and a
  * hue in degrees from 0 to 360. MUI's parser and the tokens' split on commas
@@ -97,9 +106,8 @@ export function commaHsl(color: string): string {
   const match = comma ?? SPACED_HSL.exec(color);
   if (!match) return color;
   const [, hue = '', unit, s = '', l = '', a, percent] = match;
-  if (comma && !unit && !percent && !hue.startsWith('-')) return color;
-  const degrees = Number(hue) * (DEGREES_IN[unit?.toLowerCase() ?? 'deg'] ?? 1);
-  const channels = `${plainNumber(((degrees % 360) + 360) % 360)}, ${Number(s)}%, ${Number(l)}%`;
+  if (comma && isPlain(hue, unit, percent)) return color;
+  const channels = `${plainHue(hue, unit)}, ${Number(s)}%, ${Number(l)}%`;
   return a === undefined ? `hsl(${channels})` : `hsla(${channels}, ${plainNumber(Number(a) / (percent ? 100 : 1))})`;
 }
 

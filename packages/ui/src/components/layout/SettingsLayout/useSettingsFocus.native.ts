@@ -115,6 +115,12 @@ function followSection(parts: SettingsFocusParts, before: Place, now: Place, pre
   return true;
 }
 
+/** The focus is lost: to what stands in for a part the width took, or to the panel a folded list opened. */
+function followLoss(parts: SettingsFocusParts, now: Place, takenByWidth: boolean, pressed: string | undefined): void {
+  if (takenByWidth) focusStandIn(parts, now);
+  else if (now.shape.folded && pressed !== undefined) focusPanel(parts.panel.current);
+}
+
 /** Moves the focus for what changed between two drawings. `pressed` is the row chosen before the second. */
 function followChange(parts: SettingsFocusParts, before: Place, now: Place, pressed: string | undefined): void {
   const shell = parts.shell.current as unknown as PageElement | null;
@@ -123,9 +129,7 @@ function followChange(parts: SettingsFocusParts, before: Place, now: Place, pres
   if (followSection(parts, before, now, pressed)) return;
   // The narrow index hides the panel, and the browser drops its focus only after this.
   if (now.shape.list && isInPanel(parts)) focusList(parts, now, []);
-  if (!isFocusLost(shell)) return;
-  if (taken && before.shape.wide !== now.shape.wide) focusStandIn(parts, now);
-  else if (now.shape.folded && pressed !== undefined) focusPanel(parts.panel.current);
+  if (isFocusLost(shell)) followLoss(parts, now, taken && before.shape.wide !== now.shape.wide, pressed);
 }
 
 /**
