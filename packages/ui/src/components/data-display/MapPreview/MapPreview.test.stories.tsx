@@ -409,8 +409,10 @@ export const DrawingsBehindTheWords: Story = {
 };
 
 // Under 208 px the controls and the bottom row stand closer, or the fifth control
-// is cut and the scale goes under the search field. The stories below read the web's own places: a native control is a finger tall,
-// touches the next and goes on in a second column (NATIVE-NOTES.md).
+// is cut and the scale goes under the search field. The stories below read the
+// web's own places: a native control is a finger tall, touches the next and goes
+// on in a second column (NATIVE-NOTES.md). They are padded, not centred, so that
+// a window narrower than their box makes it narrower too.
 const columnIn = (canvasElement: HTMLElement) => {
   const inside = within(canvasElement);
   const map = inside.getByTestId('static-map-view').getBoundingClientRect();
@@ -429,8 +431,9 @@ const columnIn = (canvasElement: HTMLElement) => {
 
 export const FiveControlsInAShortMap: Story = {
   tags: ['native-skip'],
+  parameters: { layout: 'padded' },
   render: (args) => (
-    <div style={{ width: 390 }}>
+    <div style={{ width: 390, maxWidth: '100%' }}>
       <MapPreview {...args} center={defaultCenter} height="200px" showControls animated={false} />
     </div>
   ),
@@ -452,6 +455,7 @@ const comfortable = createTheme({ ...densityThemeOptions('comfortable') });
 
 export const ScaleClearOfTheSearchInAShortMap: Story = {
   tags: ['native-skip'],
+  parameters: { layout: 'padded' },
   render: (args) => (
     <ThemeProvider theme={comfortable}>
       <div style={{ width: 390, maxWidth: '100%' }}>
@@ -468,8 +472,9 @@ export const ScaleClearOfTheSearchInAShortMap: Story = {
 
 export const ControlsAtTheDefaultHeight: Story = {
   tags: ['native-skip'],
+  parameters: { layout: 'padded' },
   render: (args) => (
-    <div style={{ width: 390 }}>
+    <div style={{ width: 390, maxWidth: '100%' }}>
       <MapPreview {...args} center={defaultCenter} showControls animated={false} />
     </div>
   ),
