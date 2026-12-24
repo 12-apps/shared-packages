@@ -25,6 +25,7 @@ import {
   type RbacNetworkInvitesPort,
 } from './network-invites';
 import {
+  belowRootOf,
   chainRoleKey,
   judgePlacedGrant,
   resolveChainRoles,
@@ -169,7 +170,8 @@ function judgeRow(
       };
     }
     const granter = granters.get(request.scope) ?? NO_REACH;
-    const refusal = judgePlacedGrant({ scope: request.scope, granter, catalog: deps.catalog }, role);
+    const belowRoot = belowRootOf(request.scope, deps.scopeParent);
+    const refusal = judgePlacedGrant({ scope: request.scope, granter, catalog: deps.catalog, belowRoot }, role);
     if (refusal) return { problem: { index: item.index, code: codeOf(refusal.reason), reason: refusal.reason } };
     rowGrants.push({ scope: request.scope, roleName: role.name, roleId: role.id, roleClientId: role.clientId });
   }

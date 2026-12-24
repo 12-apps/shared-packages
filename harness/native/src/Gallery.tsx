@@ -33,7 +33,7 @@ import { MapPreviewSection } from './MapPreviewSection';
 import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { MotionSections } from './MotionSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
-import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
+import { SectionOnboardingSection, StepSections } from './OnboardingSections';
 import { PasswordStrengthSection } from './PasswordStrengthSection';
 import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
@@ -300,7 +300,7 @@ export function Gallery(): React.JSX.Element {
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
       <SectionOnboardingSection onCount={onCount} />
-      <StepCardListSection />
+      <StepSections />
       <ToastSection />
       <SonnerSection />
       <IconAndMotionSections />

@@ -94,6 +94,11 @@ export interface PermissionRegistry<P extends string> {
    * valid `kind`, so a registered id always answers with its own.
    */
   kind(p: string): PermissionKind;
+  /**
+   * True for a permission conferred only by a grant at a scope with no parent
+   * (`PermissionSpec.rootGrantOnly`). Absent: no permission is marked.
+   */
+  rootGrantOnly?(p: string): boolean;
 }
 
 /**
@@ -169,6 +174,14 @@ export interface RbacConfig<P extends string> {
    * The walk is cycle-guarded by the engine.
    */
   scopeParent?: (scope: Scope) => Scope | null;
+  /**
+   * Is this scope KNOWN to have no parent (a network root, a standalone
+   * tenant)? Only then does a grant there confer a permission the catalogue
+   * marks `rootGrantOnly`. A scope whose parent edge the host has not read
+   * answers `false`, never `true`: `scopeParent`'s `null` cannot tell the two
+   * apart. Omitted with a `scopeParent`, only the global scope confers.
+   */
+  scopeIsRoot?: (scope: Scope) => boolean;
   /**
    * Entity gate — "the actor owns resources of this type". Returns a field name
    * or an explicit predicate. Only consulted for INSTANCE permissions.

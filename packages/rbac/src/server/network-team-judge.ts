@@ -73,6 +73,7 @@ export function judgeAtPlace(
     {
       scope: scopeOfPlace(place),
       catalog: ctx.config.catalog.governance,
+      belowRoot: place.parentId !== null,
       granter: {
         permissions: viewer.permissions.get(place.id) ?? new Set<string>(),
         reaches: managesAt(ctx, viewer, place.id),
