@@ -208,6 +208,37 @@ describe("DataViewsExportMenu (native)", () => {
       unhandled.restore();
     }
   });
+
+  it("draws its error line unfaded, so the danger ink holds 4.5:1 at night (FUT-7938 F53)", async () => {
+    const failure = new Error("falhou");
+    const unhandled = catchUnhandledRejections();
+    try {
+      render(
+        <Host>
+          <DataViewsExportMenu
+            config={{ onExport: () => Promise.reject(failure) }}
+            query={QUERY}
+            totalCount={3}
+            selectedIds={[]}
+            columns={[]}
+            testIdPrefix="lista"
+          />
+        </Host>,
+      );
+      fireEvent.click(screen.getByTestId("lista-export-trigger"));
+      fireEvent.click(await screen.findByTestId("lista-export-csv"));
+      const error = await screen.findByTestId("lista-export-error");
+      // Up to the panel only: the popover around it fades in on its own.
+      const panel = screen.getByTestId("lista-export-panel");
+      const chain = (el: HTMLElement | null): HTMLElement[] =>
+        el && el !== panel ? [el, ...chain(el.parentElement)] : [];
+      const opacity = chain(error).reduce((product, el) => product * Number(getComputedStyle(el).opacity || 1), 1);
+      expect(opacity).toBe(1);
+      await waitFor(() => expect(unhandled.reasons).toEqual([failure]));
+    } finally {
+      unhandled.restore();
+    }
+  });
 });
 
 describe("GridToolbar and ShellToolbar (native)", () => {

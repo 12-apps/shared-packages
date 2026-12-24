@@ -139,7 +139,14 @@ function ExportPanel({
           {copy.export.visibleColumns(columnCount)}
         </Text>
         {failed ? (
-          <Text variant="caption" color="danger" ink="onTint" role="alert" testID={`${testIdPrefix}-export-error`}>
+          <Text
+            variant="caption"
+            color="danger"
+            ink="onTint"
+            fade={false}
+            role="alert"
+            testID={`${testIdPrefix}-export-error`}
+          >
             {copy.export.failed}
           </Text>
         ) : null}
