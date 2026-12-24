@@ -95,7 +95,7 @@ describe('the body of a Dialog (native)', () => {
   });
 
   it('does not grow in the UsableModal sheet, which wears the same paper', () => {
-    render(<UsableModal open layout="sheet" onClose={() => undefined} title="Detalhe" dataTestId="u"><RNText>corpo</RNText></UsableModal>);
+    render(<UsableModal backLabel="Voltar" open layout="sheet" onClose={() => undefined} title="Detalhe" dataTestId="u"><RNText>corpo</RNText></UsableModal>);
     expect(screen.getByTestId('u').lastElementChild).toHaveStyle({ flexGrow: '0' });
   });
 });

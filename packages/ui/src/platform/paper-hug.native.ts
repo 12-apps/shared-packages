@@ -18,7 +18,7 @@ export const PaperHugsContext = React.createContext(false);
 export const HUGGED_BODY: ViewStyle = { flexGrow: 0 };
 
 /** Whether `style` gives a paper a height of its own. A `maxHeight` is a limit, not a height. */
-export function hasOwnHeight(style: StyleProp<ViewStyle>): boolean {
+export function hasOwnHeight(style: StyleProp<object>): boolean {
   const { height, minHeight, flex, flexGrow }: ViewStyle = StyleSheet.flatten(style) ?? {};
   if (height !== undefined && height !== null && height !== 'auto') return true;
   return Boolean(minHeight && minHeight !== 'auto') || Number(flex) > 0 || Number(flexGrow) > 0;
