@@ -105,21 +105,35 @@ const mounted = (nodes: readonly (ScrollerNode | null)[]): Scroller[] =>
     return node && content ? [{ node, content }] : [];
   });
 
+interface Reveal {
+  keyboardTop?: number | undefined;
+  control?: Field | null | undefined;
+}
+
 /**
  * Moves each scroller, from the innermost out, by what `field` needs to be in
  * view. Everything is measured together, where a scroller stands included. A
  * scroll reaches the measurements late on a device, so a second call may still
  * see the first one's start: it then sends the scroller to the same place again.
  *
- * What lies under `keyboardTop` counts as out of view.
+ * What lies under `keyboardTop` counts as out of view. Where the least room is
+ * less than `field` takes, it is `control`, a part of it, that has to be in
+ * view, once it can be measured.
  */
-async function moveInto(field: Field, scrollers: readonly Scroller[], keyboardTop = Infinity): Promise<void> {
+async function moveInto(field: Field, scrollers: readonly Scroller[], { keyboardTop = Infinity, control }: Reveal = {}): Promise<void> {
   if (scrollers.length === 0) return;
-  const [at, ...spans] = await Promise.all([field, ...scrollers.flatMap(({ node, content }) => [node, content])].map(measure));
-  if (!at || [at, ...spans].some(({ height }) => height === 0)) return;
-  scrollers.forEach(({ node }, index) => {
+  const [whole, part, ...spans] = (await Promise.all(
+    [field, control ?? field, ...scrollers.flatMap(({ node, content }) => [node, content])].map(measure),
+  )) as [Span, Span, ...Span[]];
+  if ([whole, ...spans].some(({ height }) => height === 0)) return;
+  const moves = scrollers.map(({ node }, index) => {
     const [box, content] = spans.slice(2 * index) as [Span, Span];
-    const wanted = revealBy(at, { top: box.top, height: Math.min(box.height, Math.max(0, keyboardTop - box.top)) });
+    return { node, box, content, room: Math.min(box.height, Math.max(0, keyboardTop - box.top)) };
+  });
+  const fits = whole.height <= Math.min(...moves.map(({ room }) => room));
+  const at = fits || part.height === 0 ? whole : part;
+  moves.forEach(({ node, box, content, room }) => {
+    const wanted = revealBy(at, { top: box.top, height: room });
     const offset = box.top - content.top;
     const furthest = Math.max(0, content.height - box.height);
     const to = Math.min(furthest, Math.max(0, offset + wanted));
@@ -152,9 +166,13 @@ export async function revealView(view: Field, scroller: FieldScroller): Promise<
   if (!field || field !== scroller.field) await moveInto(view, mounted([scroller.node]));
 }
 
-/** Brings `field` into view, clear of a keyboard that is up. `nodes` go from the innermost scroller out. */
-export async function revealField(field: Field, nodes: readonly (ScrollerNode | null)[]): Promise<void> {
+/**
+ * Brings `field` into view, clear of a keyboard that is up, or `control`, the
+ * part of it that is used, where there is no room for all of it. `nodes` go
+ * from the innermost scroller out.
+ */
+export async function revealField(field: Field, nodes: readonly (ScrollerNode | null)[], control?: Field | null): Promise<void> {
   await nextFrame();
   // react-native-web's `Keyboard` has no `metrics`.
-  await moveInto(field, mounted(nodes), (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY);
+  await moveInto(field, mounted(nodes), { keyboardTop: (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY, control });
 }
