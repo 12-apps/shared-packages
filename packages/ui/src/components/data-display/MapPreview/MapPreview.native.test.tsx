@@ -145,6 +145,11 @@ describe('MapPreview (native)', () => {
       expect(screen.getByText('1024,1024')).toBeInTheDocument();
     });
 
+    it('leaves the tile numbers out of a text selection, so a mouse drag only moves the map', () => {
+      draw({ zoom: 11, center: { lat: 0, lng: 0 } });
+      expect(getComputedStyle(screen.getByText('1024,1024')).userSelect).toBe('none');
+    });
+
     it.each([
       ['roadmap', ['#f5f5f5', '#eeeeee', '#f5f5f5', '#eeeeee']],
       ['hybrid', ['#f5f5f5', '#eeeeee', '#f5f5f5', '#eeeeee']],
