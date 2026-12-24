@@ -10,7 +10,7 @@ import { Button } from '../../form/Button/Button.native';
 import { buttonPalette, quietInk } from '../../form/Button/Button.metrics';
 import { Text } from '../../typography/Text/Text.native';
 import { Box } from '../Box/Box.native';
-import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { tooltipHint, tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** The funnel's size, as the web draws it. */
 const ICON_PX = 16;
@@ -50,6 +50,7 @@ export function FilterTrigger(props: FilterTriggerProps): React.JSX.Element {
       aria-expanded={open}
       aria-label={filterToggleName(open, openFiltersLabel, closeFiltersLabel)}
       onPress={() => onOpenChange(!open)}
+      accessibilityHint={tooltipHint(props)}
       {...tooltipHold(props)}
       icon={<Icon name="FilterList" size={ICON_PX} color={ink} />}
       iconPosition="left"
