@@ -19,6 +19,7 @@ import {
   toggleStyle,
 } from './SettingsLayout.shell.native';
 import { SettingsPane } from './SettingsPane.native';
+import { clearFromButton, type SettingsFocusParts } from './useSettingsFocus.native';
 import { Icon } from '../../../icons/Icon.native';
 import { iconSize } from '../../../icons/Icon.types';
 import { webAria } from '../../../platform/aria';
@@ -117,11 +118,13 @@ function RailSearch({
   onQueryChange,
   searchPlaceholder,
   testIdPrefix,
-}: Pick<SettingsRailProps, 'query' | 'onQueryChange' | 'searchPlaceholder' | 'testIdPrefix'>): React.JSX.Element {
+  parts,
+}: Pick<SettingsRailProps, 'query' | 'onQueryChange' | 'searchPlaceholder' | 'testIdPrefix' | 'parts'>): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID={`${testIdPrefix}-search`} style={{ marginBottom: theme.spacing(2) }}>
       <Input
+        ref={parts.search}
         value={query}
         onChangeText={onQueryChange}
         placeholder={searchPlaceholder}
@@ -139,17 +142,20 @@ function SearchEmpty({
   action,
   onClear,
   testIdPrefix,
+  parts,
 }: {
   label: React.ReactNode;
   action?: SettingsEmptySearchAction;
   onClear: () => void;
   testIdPrefix: string;
+  parts: SettingsFocusParts;
 }): React.JSX.Element {
   const theme = useUiTheme();
-  const clear = (): void => {
-    onClear();
-    action?.onClear?.();
-  };
+  const clear = (): void =>
+    clearFromButton(parts, () => {
+      onClear();
+      action?.onClear?.();
+    });
   return (
     <View
       testID={`${testIdPrefix}-empty`}
@@ -184,16 +190,17 @@ function RailBody({
   searchPlaceholder,
   ...rows
 }: RailSearchProps & RailRows & Pick<SettingsRailProps, 'filteredGroups'>): React.JSX.Element {
-  const { testIdPrefix } = rows;
+  const { testIdPrefix, parts } = rows;
   return (
     <View testID={`${testIdPrefix}-rail-body`}>
-      {searchable ? <RailSearch {...{ query, onQueryChange, searchPlaceholder, testIdPrefix }} /> : null}
+      {searchable ? <RailSearch {...{ query, onQueryChange, searchPlaceholder, testIdPrefix, parts }} /> : null}
       {filteredGroups.length === 0 ? (
         <SearchEmpty
           label={emptySearchLabel}
           action={emptySearchAction}
           onClear={() => onQueryChange('')}
           testIdPrefix={testIdPrefix}
+          parts={parts}
         />
       ) : (
         filteredGroups.map((group) => <SettingsRailGroup key={group.id} {...rows} group={group} />)
