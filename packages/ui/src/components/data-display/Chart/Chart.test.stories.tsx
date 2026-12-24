@@ -245,6 +245,18 @@ const radarNames = (canvasElement: HTMLElement): Array<string | null> => {
   });
 };
 
+/** Waits until the chart has drawn itself: it goes through other sizes on the way, and any of them could pass a check. */
+const atRest = async (canvasElement: HTMLElement) => {
+  const seen: string[] = [];
+  await waitFor(
+    () => {
+      seen.push(canvasElement.innerHTML);
+      expect(seen.at(-1)).toBe(seen.at(-2));
+    },
+    { interval: 250, timeout: 5000 },
+  );
+};
+
 const SKILLS = ['JavaScript', 'React', 'Node.js', 'Python', 'Database', 'DevOps'];
 
 /** The names beside a radar are read whole: its circle gives way to them, and only to them. */
@@ -298,6 +310,63 @@ export const RadarNameTooLong: Story = {
   },
 };
 
+/** At 320 px, a radar's names are these, whole and inside the drawing. */
+const namesAt320 =
+  (names: string[]): Story['play'] =>
+  async ({ canvasElement }) => {
+    canvasElement.style.width = '320px';
+    try {
+      await atRest(canvasElement);
+      await expect(canvasElement.querySelector('svg.recharts-surface')!.getBoundingClientRect().width).toBeLessThan(320);
+      await expect(radarNames(canvasElement)).toEqual(names);
+    } finally {
+      canvasElement.style.width = '';
+    }
+  };
+
+const TOPICS = ['Preço', 'Qualidade', 'Entrega', 'Pedidos'];
+const topicRows = (names: Array<string | null>) => names.map((topic, i) => ({ topic, score: 9 - i }));
+
+/** A row with no name has no spoke, so it moves no other name: each is given the room of the place it stands in. */
+export const RadarRowWithNoName: Story = {
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  args: { type: 'radar', data: topicRows([null, ...TOPICS]), xAxisKey: 'topic', animate: false },
+  play: namesAt320(TOPICS),
+};
+
+/** Two rows of one name share a spoke on the web, and it counts once. */
+export const RadarNameTwice: Story = {
+  ...RadarRowWithNoName,
+  tags: ['native-skip'],
+  args: { ...RadarRowWithNoName.args, data: topicRows(['Preço', ...TOPICS]) },
+};
+
+/** On a circle made smaller, the values of the radar's axis are thinned until none covers the next. */
+export const RadarValuesThinned: Story = {
+  ...RadarRowWithNoName,
+  tags: ['native-skip'],
+  args: { ...RadarRowWithNoName.args, data: topicRows(['Preço', 'Entrega rápida', 'Atendimento', 'Qualidade']) },
+  play: async ({ canvasElement }) => {
+    const written = async (width: string) => {
+      canvasElement.style.width = width;
+      await atRest(canvasElement);
+      return [...canvasElement.querySelectorAll('.recharts-polar-radius-axis-tick-value')]
+        .filter((value) => value.textContent)
+        .map((value) => value.getBoundingClientRect());
+    };
+    try {
+      const all = await written('900px');
+      const few = await written('320px');
+      await expect(few.length).toBeGreaterThan(1);
+      few.slice(1).forEach((value, i) => expect(value.left).toBeGreaterThanOrEqual(few[i]!.right));
+      await expect(few.length).toBeLessThan(all.length);
+    } finally {
+      canvasElement.style.width = '';
+    }
+  },
+};
+
 /** A font of one glyph, a wide box for every letter of Basic Latin, drawn for this story. */
 const WIDE_FONT =
   'AAEAAAAKAIAAAwAgT1MvMkT/RZ4AAAEoAAAAYGNtYXAAXwG+AAABkAAAAPJnbHlmsgqyCQAAAowAAAA0aGVhZDBE4Y4AAACsAAAANmhoZWEFrAJaAAAA5AAAACRobXR4Au4AMgAAAYgAAAAGbG9jYQAaAA0AAAKEAAAABm1heHAABAAGAAABCAAAACBuYW1lRz1wbgAAAsAAAABXcG9zdAADAAAAAAMYAAAAIAABAAAAAQAAtkv86F8PPPUAAwPoAAAAAOdSTysAAAAA51JPKwAyAAACWAJYAAAAAwACAAAAAAAAAAEAAAMg/zgAAAK8ADIAZAJYAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwK8AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAfgMgAAAAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAACvAAyADIAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQA3gAAAAQABAABAAAAfv//AAAAIP//AAAAAQAEAAAAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAANABoAAAABADIAAAJYAlgAAwAAMxEhETICJgJY/agAAAEAMgAAAlgCWAADAAAzESERMgImAlj9qAAAAAAEADYAAQAAAAAAAQAEAAAAAQAAAAAAAgAHAAQAAwABBAkAAQAIAAsAAwABBAkAAgAOABNXaWRlUmVndWxhcgBXAGkAZABlAFIAZQBnAHUAbABhAHIAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
@@ -318,15 +387,8 @@ export const RadarNamesInLateFont: Story = {
         expect(canvasElement.querySelector('svg.recharts-surface')!.getBoundingClientRect().width).toBeLessThan(320);
         expect(radarNames(canvasElement)).toEqual(SKILLS);
       });
-      // At rest first: a render still to come from the new width would measure the names again by itself.
-      const seen: string[] = [];
-      await waitFor(
-        () => {
-          seen.push(canvasElement.innerHTML);
-          expect(seen.at(-1)).toBe(seen.at(-2));
-        },
-        { interval: 250, timeout: 5000 },
-      );
+      // First at rest: a render still to come from the new width would measure the names again by itself.
+      await atRest(canvasElement);
       const before = widest();
       document.fonts.add(late);
       await waitFor(() => expect(widest()).toBeGreaterThan(before * 1.2));
