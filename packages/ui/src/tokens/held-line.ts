@@ -18,6 +18,10 @@ export const heldEdge = (theme: Around, line: string): string | undefined => {
   return heldOn && edgeOnSurfaces(line, heldOn, { ...ABSOLUTE_INK, ...themeEnds(theme) }, resolveContrast(theme.contrast).nonText);
 };
 
+/** {@link heldEdge} for the hairline MUI gives an outlined Chip. */
+export const chipEdge = (theme: Around & { palette: { grey: Record<400 | 700, string> } }): string | undefined =>
+  heldEdge(theme, theme.palette.grey[theme.palette.mode === 'dark' ? 700 : 400]);
+
 /**
  * {@link heldEdge} for a grey that says less than a role does (a step still ahead, a disabled slider): it reads as the
  * theme typed it or at `nonText`, whichever is less, so it never ends stronger than an enabled part. It takes the nearer
