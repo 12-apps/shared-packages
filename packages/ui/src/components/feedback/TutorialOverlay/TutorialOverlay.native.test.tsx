@@ -200,15 +200,50 @@ describe('TutorialOverlay (native)', () => {
       expect([styleOf(ring).left, styleOf(ring).width]).toEqual(['8px', '121px']);
     });
 
-    it('holds text, or more than one child, in a view as wide as they are, not as the column', () => {
+    it('holds text, or more than one child, in a view its parent lays out, so a centred column keeps it centred', () => {
       render(
-        <View testID="column">
+        <View testID="column" style={{ alignItems: 'center' }}>
           <TutorialTarget target="texto">Vender</TutorialTarget>
+          <TutorialTarget target="dois">
+            <Text>Vender</Text>
+            <Text>Fechar</Text>
+          </TutorialTarget>
         </View>,
       );
-      const box = screen.getByTestId('column').firstElementChild as HTMLElement;
-      expect(box.textContent).toBe('Vender');
-      expect(getComputedStyle(box).alignSelf).toBe('flex-start');
+      const column = screen.getByTestId('column');
+      const held = [...column.children] as HTMLElement[];
+      expect(held.map((box) => box.textContent)).toEqual(['Vender', 'VenderFechar']);
+      // No alignment of its own: the column's `alignItems: center` places each one.
+      expect(held.map((box) => styleOf(box).alignSelf || 'auto')).toEqual(['auto', 'auto']);
+      expect(styleOf(column).alignItems).toBe('center');
+    });
+
+    it('rings a child that keeps the ref to itself, held in a view of its own after the first commit', () => {
+      // A plain React 19 function component: it is handed `ref` as a prop and never passes it on.
+      function Plain(): React.JSX.Element {
+        return <View testID="plain" />;
+      }
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === 'tutorial-overlay') return new DOMRect(0, 0, 320, 640);
+        const first = this.firstElementChild as HTMLElement | null;
+        if (this.dataset.testid === 'plain' || first?.dataset.testid === 'plain') return new DOMRect(16, 40, 105, 40);
+        return new DOMRect(0, 0, 0, 0);
+      });
+      const steps: TutorialStep[] = [{ id: 'p', title: 'Vender', content: 'Comece por aqui.', target: 'plain' }];
+      render(
+        <View testID="column">
+          <TutorialTarget target="plain">
+            <Plain />
+          </TutorialTarget>
+          <TutorialOverlay copy={PT_BR_TUTORIAL_COPY} steps={steps} variant="spotlight" />
+        </View>,
+      );
+      settle();
+      const wrapper = screen.getByTestId('plain').parentElement as HTMLElement;
+      expect(wrapper.parentElement).toBe(screen.getByTestId('column'));
+      expect(card().getAttribute('aria-hidden')).toBeNull();
+      const ring = screen.getByTestId('tutorial-highlight');
+      expect([styleOf(ring).left, styleOf(ring).width]).toEqual(['8px', '121px']);
     });
 
     it('rings the target for the spotlight and the highlight, and not for the tooltip or the modal', () => {
@@ -346,6 +381,7 @@ describe('TutorialOverlay (native)', () => {
       const back = add.mock.calls[0]?.[1] as () => boolean;
       expect(back()).toBe(true);
       expect(onSkip).toHaveBeenCalledTimes(1);
+      // Closing unmounts the card, and the focus falls to the page with it.
       rerender({ active: false });
       expect(remove).toHaveBeenCalled();
     });
@@ -367,6 +403,7 @@ describe('TutorialOverlay (native)', () => {
       expect(screen.getByTestId('tutorial-step-title').textContent).toBe('Suas mesas');
       act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
       expect(onSkip).toHaveBeenCalledTimes(1);
+      // Closing unmounts the card, and the focus falls to the page with it.
       rerender({ active: false });
       act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
       act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
@@ -386,6 +423,7 @@ describe('TutorialOverlay (native)', () => {
       const { rerender } = draw({ variant: 'spotlight' });
       settle();
       expect(frames.size).toBeGreaterThan(0);
+      // Closing unmounts the card, and the focus falls to the page with it.
       rerender({ active: false });
       expect(frames.size).toBe(0);
     });
