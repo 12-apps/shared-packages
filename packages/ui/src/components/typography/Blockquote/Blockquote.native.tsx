@@ -39,6 +39,7 @@ import { alpha } from '../../../tokens/color';
 import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { neutralStep, neutralTones } from '../../../tokens/neutral-tones';
+import { roleRun } from '../../../tokens/role-run';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -127,6 +128,7 @@ export function blockquoteTextStyle(theme: UiTheme, variant: BlockquoteVariant):
  * box would thicken on the long side), so the first frame shows the border only.
  */
 function GradientRing({ hue, radius }: { hue: BlockquoteHue; radius: number }): React.JSX.Element {
+  const [from, to] = roleRun(useUiTheme(), hue, ['main', 'light']);
   const [size, setSize] = React.useState<{ width: number; height: number } | null>(null);
   // `useId` writes `:` or `«»`, which a `url(#…)` cannot carry.
   const id = `ring${React.useId().replace(/\W/g, '')}`;
@@ -142,8 +144,8 @@ function GradientRing({ hue, radius }: { hue: BlockquoteHue; radius: number }): 
         <Svg width={size.width} height={size.height}>
           <Defs>
             <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor={hue.main} />
-              <Stop offset="1" stopColor={hue.light} />
+              <Stop offset="0" stopColor={from} />
+              <Stop offset="1" stopColor={to} />
             </LinearGradient>
           </Defs>
           <Rect

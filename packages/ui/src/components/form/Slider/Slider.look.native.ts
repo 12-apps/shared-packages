@@ -7,6 +7,7 @@ import { keptLine } from '../../../tokens/held-line';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { HeldStops } from '../../../tokens/pair';
 import { stopsOf } from '../../../tokens/palette-role';
+import { roleRun } from '../../../tokens/role-run';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -37,7 +38,10 @@ const TOUCH_PADDING = 40;
 const MARK_LABEL_MIN = 64;
 
 export function sliderLook(theme: UiTheme, flags: LookFlags & Pick<SliderBaseProps, 'orientation'>): SliderLook {
-  const { main, light, contrastText } = theme.palette[flags.color] ?? theme.palette.primary;
+  const role = theme.palette[flags.color] ?? theme.palette.primary;
+  const { main, light: typedLight, contrastText } = role;
+  // A gradient is painted in its first stop, flat, so only that one is held on a surface around.
+  const light = flags.gradient ? (roleRun(theme, role, ['light'])[0] ?? typedLight) : typedLight;
   return {
     theme,
     flags,

@@ -13,6 +13,7 @@ import {
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { roleRun } from '../../../tokens/role-run';
 import type { UiTheme } from '../../../tokens/theme';
 
 export type LabelLook = Required<
@@ -34,9 +35,9 @@ function washColor(theme: UiTheme, look: LabelLook): string {
 }
 
 /** The first stop of the web's gradient, which paints every glyph of the label, its mark included. */
-function gradientInk({ palette }: UiTheme, { variant, color }: LabelLook): string | undefined {
+function gradientInk(theme: UiTheme, { variant, color }: LabelLook): string | undefined {
   if (variant !== 'gradient') return undefined;
-  return palette[color === 'neutral' ? 'primary' : color].light;
+  return roleRun(theme, theme.palette[color === 'neutral' ? 'primary' : color], ['light'], { as: 'text' })[0];
 }
 
 export function labelMarkInk(theme: UiTheme, look: LabelLook): string {

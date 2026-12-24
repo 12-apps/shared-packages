@@ -34,6 +34,7 @@ import { OnPageTheme, themeOnFill } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import { roleRun } from '../../../tokens/role-run';
 
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
@@ -95,7 +96,7 @@ const StyledBlockquote = styled('blockquote', {
         left: rem(theme, -BORDERED_RING_OUTSET),
         right: rem(theme, -BORDERED_RING_OUTSET),
         bottom: rem(theme, -BORDERED_RING_OUTSET),
-        background: `linear-gradient(135deg, ${colorPalette.main}, ${colorPalette.light})`,
+        background: `linear-gradient(135deg, ${roleRun(theme, colorPalette, ['main', 'light']).join(', ')})`,
         borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
         padding: rem(theme, BORDERED_RING_WIDTH),
         WebkitMask: `linear-gradient(${absoluteInk(theme).white} 0 0) content-box, linear-gradient(${absoluteInk(theme).white} 0 0)`,

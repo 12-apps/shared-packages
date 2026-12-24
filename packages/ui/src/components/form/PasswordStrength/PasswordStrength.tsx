@@ -39,6 +39,7 @@ import type { PasswordStrengthCopy } from '../../../copy';
 import { OnPageTheme, themeOnFill } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { roleRun } from '../../../tokens/role-run';
 
 interface RequirementIconProps {
   met: boolean;
@@ -140,6 +141,10 @@ const StepsContainer = styled(Box)(({ theme }) => ({
   gap: theme.spacing(1),
   marginTop: theme.spacing(2) }));
 
+/** A step's fill, from its signal's `main` to its `light`. */
+const stepRun = (theme: Theme, signal: 'success' | 'warning'): string =>
+  `linear-gradient(90deg, ${roleRun(theme, theme.palette[signal], ['main', 'light']).join(', ')})`;
+
 const Step = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'active' && prop !== 'completed' && prop !== 'animated' })<{ active: boolean; completed: boolean; animated?: boolean }>(
   ({ theme, active, completed, animated }) => ({
@@ -147,9 +152,9 @@ const Step = styled(Box, {
     height: rem(theme, STEPS.height),
     borderRadius: rem(theme, STEPS.radius),
     background: completed
-      ? `linear-gradient(90deg, ${theme.palette.success.main} 0%, ${theme.palette.success.light} 100%)`
+      ? stepRun(theme, 'success')
       : active
-        ? `linear-gradient(90deg, ${theme.palette.warning.main} 0%, ${theme.palette.warning.light} 100%)`
+        ? stepRun(theme, 'warning')
         : alpha(theme.palette.action.disabled, STEPS.idleAlpha),
     transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
     boxShadow: completed ? `0 ${rems(theme, STEPS.shadowOffset, STEPS.shadowBlur)} ${alpha(theme.palette.success.main, STEPS.shadowAlpha)}` : 'none' }),

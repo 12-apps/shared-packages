@@ -20,6 +20,7 @@ import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { roleRun } from '../../../tokens/role-run';
 import { drop } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { CircularDial } from '../../data-display/Progress/Progress.dial.native';
@@ -186,7 +187,7 @@ function Step({ state }: { state: StepState }): React.JSX.Element {
   const { fontScale } = useWindowDimensions();
   const { success, warning, action } = theme.palette;
   const radius = STEPS.radius * fontScale;
-  const filled = state === 'completed' ? success : warning;
+  const [from = '', to = from] = roleRun(theme, state === 'completed' ? success : warning, ['main', 'light']);
   return (
     <View
       testID={`strength-step-${state}`}
@@ -202,7 +203,7 @@ function Step({ state }: { state: StepState }): React.JSX.Element {
       {state === 'idle' ? null : (
         // Clipped in a box of its own: `overflow` on the step would cut its shadow.
         <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
-          <GradientFill from={{ color: filled.main, opacity: 1 }} to={{ color: filled.light, opacity: 1 }} />
+          <GradientFill from={{ color: from, opacity: 1 }} to={{ color: to, opacity: 1 }} />
         </View>
       )}
     </View>

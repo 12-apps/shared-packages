@@ -43,6 +43,7 @@ import type { DeclaredRole } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import type { HeldStops } from '../../../tokens/pair';
 import { rem } from '../../../tokens/relative';
+import { roleRun } from '../../../tokens/role-run';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
 // Every number below comes from `./Switch.metrics`, which the native renderer
@@ -341,6 +342,12 @@ const trackLabels = (
   }),
 });
 
+/** The run of a gradient track that is off, faint: held whole first, so its middle shows on a surface as its ends do. */
+const restingRun = (theme: Theme, palette: ColorPalette): string => {
+  const [light = palette.main, main = light] = roleRun(theme, palette, ['light', 'main']);
+  return `${alpha(light, SWITCH_GRADIENT.resting.lightAlpha)}, ${alpha(main, SWITCH_GRADIENT.resting.mainAlpha)}`;
+};
+
 const trackSx = (
   theme: Theme,
   flags: SwitchFlags,
@@ -367,7 +374,7 @@ const trackSx = (
     }),
     ...(gradient &&
       !glass && {
-        background: `linear-gradient(${SWITCH_GRADIENT.resting.angleDeg}deg, ${alpha(palette.light || palette.main, SWITCH_GRADIENT.resting.lightAlpha)}, ${alpha(palette.main, SWITCH_GRADIENT.resting.mainAlpha)})`,
+        background: `linear-gradient(${SWITCH_GRADIENT.resting.angleDeg}deg, ${restingRun(theme, palette)})`,
       }),
     ...(showsTrackLabels(customVariant, onText, offText) &&
       trackLabels(theme, offText)),
