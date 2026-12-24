@@ -35,6 +35,7 @@ import * as PasswordStrengthParts from '../../../form/PasswordStrength';
 import * as PhoneInputParts from '../../../form/PhoneInput';
 import * as TextareaParts from '../../../form/Textarea';
 import * as ToggleGroupParts from '../../../form/ToggleGroup';
+import { SettingsSectionHeader } from '../../../layout/SettingsLayout/SettingsSectionHeader';
 import * as SettingsLayoutParts from '../../../layout/SettingsLayout';
 import * as TableFilterParts from '../../../layout/TableFilter';
 import * as TutorialParts from '../../../feedback/TutorialOverlay';
@@ -88,6 +89,7 @@ const DRAWN: [string, () => React.ReactElement][] = [
   ['SettingsSectionChips', () => <SettingsSectionChips items={[{ id: 'a', label: 'um', href: '/a', status: 'attention' }, { id: 'b', label: 'dois', href: '/b' }]} activeItemId="b" ariaLabel="secoes" linkComponent="a" testIdPrefix="s" />],
   ['Avatar, loading', () => <Avatar loading fallback="JS" status="online" />],
   ['Textarea', () => <Textarea label="nota" value="texto" onChange={nothing} />],
+  ['the narrow header of a settings section', () => <SettingsSectionHeader href="/" backLabel="voltar" title="conta" description="dados" breakpoint="md" linkComponent="a" testIdPrefix="s" />],
   ['Textarea, glass', () => <Textarea label="nota" value="texto" variant="glass" onChange={nothing} />],
   ...(['grouped', 'framed', 'segmented', 'fit'] as const).map((look): [string, () => React.ReactElement] => [`ToggleGroup, ${look}`, () => <ToggleGroup options={OPTIONS} value="a" look={look} onChange={nothing} />]),
   ['PullRefreshIndicator', () => <PullRefreshIndicator {...({ offsetTop: 0, zIndex: 1, distance: 60, refreshing: false, copy: {} } as unknown as React.ComponentProps<typeof PullRefreshIndicator>)} />],

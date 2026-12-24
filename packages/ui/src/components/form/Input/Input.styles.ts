@@ -18,6 +18,7 @@ import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -72,13 +73,24 @@ export const pulseStyles = (theme: Theme, size: SizeValue = 'md'): CSSObject => 
   },
 });
 
-export const floatingLabelStyles = (theme: Theme): CSSObject => ({
+/** On a filled surface, the label's inks as the page writes them; nothing on the page, where MUI's own rules hold. */
+const onOwnPaper = (theme: Theme, warning: boolean): CSSObject => {
+  const page = pageAround(theme);
+  if (!page) return {};
+  const { text, primary, error, warning: tone } = page.palette;
+  if (warning) return { color: tone.main, '&.Mui-focused': { color: tone.main } };
+  return { color: text.secondary, '&.Mui-focused': { color: primary.main }, '&.Mui-disabled': { color: text.disabled }, '&.Mui-error': { color: error.main } };
+};
+
+export const floatingLabelStyles = (theme: Theme, warning = false): CSSObject => ({
   '& .MuiInputLabel-root': {
     transform: `translate(${rem(theme, FLOATING_LABEL.rest.x)}, ${rem(theme, FLOATING_LABEL.rest.y)}) scale(1)`,
     '&.MuiInputLabel-shrink': {
       transform: `translate(${rem(theme, FLOATING_LABEL.shrink.x)}, ${rem(theme, FLOATING_LABEL.shrink.y)}) scale(${FLOATING_LABEL.scale})`,
       backgroundColor: theme.palette.background.paper,
       padding: `0 ${rem(theme, FLOATING_LABEL.paddingX)}`,
+      // The raised label stands on that paper, not on the surface around the field.
+      ...onOwnPaper(theme, warning),
     },
   },
 });
