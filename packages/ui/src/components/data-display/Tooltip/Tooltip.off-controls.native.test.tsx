@@ -36,8 +36,9 @@ vi.mock('react-native', async (original) => {
   });
   Kept.displayName = 'Pressable';
   const Shown = forwardRef<unknown, Record<string, unknown>>((props, ref) => {
-    const { importantForAccessibility: hides } = props;
-    const marked = hides === undefined ? props : { ...props, dataSet: { hides } };
+    const { importantForAccessibility: hides, collapsable } = props;
+    const kept = collapsable === false ? 'yes' : undefined;
+    const marked = hides === undefined && kept === undefined ? props : { ...props, dataSet: { hides, kept } };
     return createElement(native.View as React.ComponentType<Record<string, unknown>>, { ...marked, ref });
   });
   Shown.displayName = 'View';
@@ -125,6 +126,8 @@ describe.each(['ios', 'android'] as const)('on %s', (os) => {
     draw(child);
     const cover = screen.getByTestId('tip-cover');
     expect(screen.getByTestId('tip-trigger').lastElementChild).toBe(cover);
+    // Android draws no view for one that only lays out, and no touch would land on it.
+    expect(cover).toHaveAttribute('data-kept', 'yes');
     fireEvent.click(cover);
     expect(opened()).toBeInTheDocument();
   });
