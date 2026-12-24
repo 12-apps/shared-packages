@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, Platform, View, type LayoutChangeEvent } from 'react-native';
 
 import { ringsTheTarget } from './TutorialOverlay.base';
-import { aroundTheRing, arrowStyle, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
+import { aroundTheRing, arrowInset, arrowStyle, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { placeTutorialCard, type TutorialBox, type TutorialSize } from './TutorialOverlay.placement';
 import type { TutorialOverlayProps, TutorialStep } from './TutorialOverlay.types.native';
@@ -106,6 +106,7 @@ interface StagePlace {
 
 /** The target in the layer's frame, the layer's size, and the card's place once all three have answered. */
 function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableNode | null>): StagePlace {
+  const theme = useUiTheme();
   const target = useStepTarget(step);
   const boxes = useFollowedBoxes({ layer: layerRef, target });
   const [size, setSize] = React.useState<TutorialSize | null>(null);
@@ -121,7 +122,7 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
     height: boxes.target.height,
   };
   const layer = { width: boxes.layer.width, height: boxes.layer.height };
-  const placed = size ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer) : null;
+  const placed = size ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer, arrowInset(theme)) : null;
   return { box, layer, placed, onLayout };
 }
 
@@ -156,12 +157,12 @@ export function TutorialStage({ step, currentStep, layerRef, variant, animated, 
         onLayout={onLayout}
         pointerEvents={placed ? 'auto' : 'none'}
         style={[
-          cardStyle(theme, layer?.width ?? UNMEASURED_WIDTH),
+          cardStyle(theme, layer ?? UNMEASURED_LAYER),
           placed ? placed.position : HIDDEN,
           { opacity: motion.opacity, transform: [{ translateY: motion.lift }] },
         ]}
       >
-        {placed ? <View pointerEvents="none" style={arrowStyle(theme, placed.placement)} /> : null}
+        {placed ? <View testID="tutorial-arrow" pointerEvents="none" style={arrowStyle(theme, placed.placement, placed.arrow)} /> : null}
         {children}
       </Animated.View>
     </>
@@ -169,5 +170,5 @@ export function TutorialStage({ step, currentStep, layerRef, variant, animated, 
 }
 
 const HIDDEN = { top: 0, left: 0 } as const;
-/** Before the layer has answered, the card is laid out at its widest. */
-const UNMEASURED_WIDTH = M.cardMaxWidth + M.edge * 2;
+/** Before the layer has answered, the card is laid out at its widest, and as tall as its content. */
+const UNMEASURED_LAYER = { width: M.cardMaxWidth + M.edge * 2, height: Number.POSITIVE_INFINITY } as const;

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Platform, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Platform, Pressable, Text, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TutorialOverlay, TutorialTarget } from './index.native';
@@ -473,6 +473,95 @@ describe('TutorialOverlay (native)', () => {
       const { onStepComplete } = draw({ allowKeyboardNavigation: false });
       act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
       expect(onStepComplete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the page blocked: the focus held in the card', () => {
+    /** Tab (or Shift+Tab) where the focus is, heard by the page as a browser sends it. */
+    const tab = (shiftKey = false): void => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey });
+    const focusOn = (testID: string): void => {
+      const control = screen.getByTestId(testID);
+      act(() => {
+        // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+        control.focus();
+      });
+    };
+
+    it('takes Tab past the card’s last control back to its first, and Shift+Tab before its first to its last', () => {
+      draw({ allowSkip: true });
+      settle(0);
+      focusOn('tutorial-next-button');
+      tab();
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-close-button')).toHaveFocus();
+      tab(true);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+    });
+
+    it('brings a focus left on the page back into the card at the first Tab', () => {
+      draw({ allowSkip: true });
+      settle(0);
+      tab();
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-close-button')).toHaveFocus();
+    });
+
+    it('holds nothing when presses go through to the page, or when the step waits on the page', () => {
+      const { rerender } = draw({ allowSkip: true, allowClickThrough: true });
+      settle(0);
+      focusOn('tutorial-next-button');
+      tab();
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+      const target = fakeTarget();
+      rerender({ allowClickThrough: false, steps: stepsFor(target, { requiresAction: true }) });
+      settle(0);
+      focusOn('tutorial-skip-button');
+      tab(true);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-skip-button')).toHaveFocus();
+    });
+
+    it('gives the focus back to what opened the tour once it closes', () => {
+      const app = (active: boolean) => (
+        <>
+          <Pressable testID="tour-opener" role="button">
+            <Text>Ver o tour</Text>
+          </Pressable>
+          <TutorialOverlay copy={PT_BR_TUTORIAL_COPY} steps={stepsFor(fakeTarget())} active={active} allowSkip />
+        </>
+      );
+      const { rerender } = render(app(false));
+      focusOn('tour-opener');
+      rerender(app(true));
+      settle(0);
+      focusOn('tutorial-skip-button');
+      press('tutorial-skip-button');
+      rerender(app(false));
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tour-opener')).toHaveFocus();
+    });
+  });
+
+  describe('a short screen and the arrow', () => {
+    it('is never taller than the layer less its clearance, and scrolls its body there', () => {
+      draw();
+      settle(0);
+      // The 640px layer less 16 above and below.
+      expect(styleOf(card()).maxHeight).toBe('608px');
+      expect(card().contains(screen.getByTestId('tutorial-step-body'))).toBe(true);
+      expect(card().contains(screen.getByTestId('tutorial-step-content'))).toBe(true);
+      expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
+    });
+
+    it('points the arrow at the target’s centre, not the card’s', () => {
+      draw();
+      settle(0);
+      // The target's centre is at x 76 and the card's left at 16: the arrow's centre 60 along, its 12px square from 54.
+      const arrow = screen.getByTestId('tutorial-arrow');
+      expect(arrow).toBe(card().firstElementChild);
+      expect(styleOf(arrow).left).toBe('54px');
     });
   });
 

@@ -8,6 +8,7 @@ import type { TutorialCopy } from '../../../copy';
 import { EN_US_TUTORIAL_COPY } from '../../../en-US.feedback';
 import { Icon } from '../../../icons/Icon.native';
 import { CloseButton } from '../../../platform/close-button.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { CELEBRATION_GRADIENTS } from '../../../tokens/ink.core';
 import { Button, buttonLabelType } from '../../form/Button/Button.native';
@@ -142,7 +143,12 @@ function StepDots({ currentStep, stepCount }: { currentStep: number; stepCount: 
   );
 }
 
-/** The card's content: title (and close), text, the count, the step's action, the dots and the controls. */
+/**
+ * The card's content: title (and close), text, the count, the step's action, the
+ * dots and the controls. The middle scrolls (`tutorial-step-body`), so a card held
+ * to a short screen keeps its title and its controls in reach, as the native
+ * `Modal` scrolls its body.
+ */
 export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Element {
   const { copy, step, currentStep, stepCount, allowSkip, showProgress, onSkip } = props;
   const theme = useUiTheme();
@@ -167,20 +173,22 @@ export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Elemen
           </View>
         ) : null}
       </View>
-      <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
-        {step.content}
-      </Text>
-      {showProgress ? (
-        <Text style={progressTextStyle(theme)}>
-          {(copy.progress ?? EN_US_TUTORIAL_COPY.progress)(currentStep + 1, stepCount)}
+      <FieldScrollView testID="tutorial-step-body" contentContainerStyle={{ gap: theme.spacing(2) }}>
+        <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
+          {step.content}
         </Text>
-      ) : null}
-      {step.action ? (
-        <Button size="sm" onPress={step.action.onClick} style={ACTION_FILL} testID="tutorial-action-button">
-          {step.action.label}
-        </Button>
-      ) : null}
-      <StepDots currentStep={currentStep} stepCount={stepCount} />
+        {showProgress ? (
+          <Text style={progressTextStyle(theme)}>
+            {(copy.progress ?? EN_US_TUTORIAL_COPY.progress)(currentStep + 1, stepCount)}
+          </Text>
+        ) : null}
+        {step.action ? (
+          <Button size="sm" onPress={step.action.onClick} style={ACTION_FILL} testID="tutorial-action-button">
+            {step.action.label}
+          </Button>
+        ) : null}
+        <StepDots currentStep={currentStep} stepCount={stepCount} />
+      </FieldScrollView>
       <View
         testID="tutorial-navigation"
         style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: theme.spacing(1) }}

@@ -20,6 +20,12 @@ export interface TutorialSize {
 export interface TutorialPlaced {
   position: { top: number; left: number };
   placement: string;
+  /**
+   * Where the arrow's centre sits along the card's edge that faces the target,
+   * in px from the card's start (its left on top and bottom, its top on left
+   * and right): the target's centre, kept inside the card. `null` on no side.
+   */
+  arrow: number | null;
 }
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -90,10 +96,30 @@ const clampToViewport = (
   left: Math.max(padding, Math.min(position.left, viewport.width - tooltip.width - padding)),
 });
 
+
+const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(value, high));
+
+// A card clamped sideways no longer has the target at its centre: the arrow
+// follows the target's centre, `inset` short of the card's corners.
+const arrowFor = (
+  placement: string,
+  target: TutorialBox,
+  tooltip: TutorialSize,
+  position: { top: number; left: number },
+  inset: number,
+): number | null => {
+  if (!isSide(placement)) return null;
+  const across = placement === 'top' || placement === 'bottom';
+  const centre = across ? target.left + target.width / 2 - position.left : target.top + target.height / 2 - position.top;
+  const length = across ? tooltip.width : tooltip.height;
+  return clamp(centre, Math.min(inset, length / 2), Math.max(length - inset, length / 2));
+};
+
 /**
- * The card's top-left and the side it took. `padding` is the clearance around
+ * The card's top-left, the side it took and where its arrow points. `padding` is the clearance around
  * the target and from the viewport's edges, in px. A side asked for that has
- * no room for the card gives way to the opposite one (`sideFor`).
+ * no room for the card gives way to the opposite one (`sideFor`). `arrowInset`
+ * is how far the arrow's centre stays from the card's corners, in px.
  */
 export const placeTutorialCard = (
   target: TutorialBox,
@@ -101,12 +127,14 @@ export const placeTutorialCard = (
   placement: string,
   padding: number,
   viewport: TutorialSize,
+  arrowInset = 0,
 ): TutorialPlaced => {
   const finalPlacement = sideFor(placement, target, tooltip, padding, viewport);
-  const offset = offsetFor(finalPlacement, target, tooltip, padding);
+  const position = clampToViewport(offsetFor(finalPlacement, target, tooltip, padding), tooltip, viewport, padding);
 
   return {
-    position: clampToViewport(offset, tooltip, viewport, padding),
+    position,
     placement: finalPlacement,
+    arrow: arrowFor(finalPlacement, target, tooltip, position, arrowInset),
   };
 };

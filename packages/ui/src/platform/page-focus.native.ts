@@ -17,6 +17,24 @@ interface FocusOptions {
   preventScroll?: boolean;
 }
 
+/** What Tab can stop on, as the web's `Dialog.focus` lists it. */
+const FOCUSABLE = [
+  'input:not([type="hidden"])',
+  'select',
+  'textarea',
+  'a[href]',
+  'button',
+  '[tabindex]',
+  'audio[controls]',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+].join(',');
+
+/** The controls in `box` that Tab stops on, in the page's order: none taken out of the order, none off. */
+export function tabStopsIn(box: PageElement): PageElement[] {
+  return [...box.querySelectorAll(FOCUSABLE)].filter((control) => control.tabIndex >= 0 && !control.matches(':disabled'));
+}
+
 /** Whether the focus is on something inside `box`. */
 export function holdsFocus(box: PageElement): boolean {
   const { activeElement } = box.ownerDocument;
