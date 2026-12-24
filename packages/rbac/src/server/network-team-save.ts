@@ -199,7 +199,7 @@ export async function planNetworkSave(
 }
 
 /** The 422 problems of the people who do not exist, at their input paths. */
-export function unknownPeople(
+function unknownPeople(
   ctx: NetworkTeamCtx,
   input: NetworkAccessSaveInput,
   exists: (userId: string) => boolean,

@@ -9,7 +9,7 @@
  * the host, and counted by its own suites. What is pinned is what the network
  * team adds on top of them.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type RbacChainDb } from '../../chain-db';
 import { MEMBERSHIP_SELECT } from '../../db';
@@ -28,17 +28,17 @@ interface Statement {
 
 /** Every chain-seam call, as `model.method` with its arguments, in the order issued. */
 function recordChain(db: RbacChainDb): Statement[] {
-  const seen: Statement[] = [];
+  const recorded: Statement[] = [];
   for (const model of ['role', 'roleAssignment', 'membershipRole'] as const) {
     const delegate = db[model] as unknown as Delegate;
     for (const [method, fn] of Object.entries(delegate)) {
       delegate[method] = (args: unknown) => {
-        seen.push({ op: `${model}.${method}`, args });
+        recorded.push({ op: `${model}.${method}`, args });
         return fn.call(delegate, args);
       };
     }
   }
-  return seen;
+  return recorded;
 }
 
 /**
@@ -64,13 +64,17 @@ function nestedReads(statements: readonly Statement[]): string[] {
  * the point). Each call counts as one statement only because each is flat:
  * a nested select fails here before it is counted.
  */
-async function statementsOf(w: World, ops: Statement[], run: () => Promise<unknown>): Promise<string[]> {
+async function measured<T>(w: World, ops: Statement[], run: () => Promise<T>): Promise<{ statements: string[]; result: T }> {
   const calls = w.h.calls.length;
   const chain = ops.length;
-  await run();
+  const result = await run();
   const issued = [...w.h.calls.slice(calls), ...ops.slice(chain)];
   expect(nestedReads(issued)).toEqual([]);
-  return issued.map((statement) => statement.op).sort();
+  return { statements: issued.map((statement) => statement.op).sort(), result };
+}
+
+async function statementsOf(w: World, ops: Statement[], run: () => Promise<unknown>): Promise<string[]> {
+  return (await measured(w, ops, run)).statements;
 }
 
 /**
@@ -109,10 +113,9 @@ describe('NS1 the read', () => {
     const gone = seedRole(w.h.state, { clientId: 'R', name: 'Antigo', permissions: ['titles:write'], archivedAt: new Date(0) });
     const membershipId = enrolMember(w.h.state, 'S2', 'bia', 'Antigo');
     w.h.state.membershipRoles.push({ id: 'mr-bia-antigo', membershipId, roleId: gone });
-    let people: string[] = [];
-    const statements = await statementsOf(w, ops, async () => {
+    const { statements, result: people } = await measured(w, ops, async () => {
       const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
-      people = dataOf<{ people: { userId: string }[] }>(read).people.map((p) => p.userId);
+      return dataOf<{ people: { userId: string }[] }>(read).people.map((p) => p.userId);
     });
     expect(statements).toEqual([...HOLDINGS].sort());
     expect(people).not.toContain('bia');
@@ -190,11 +193,10 @@ describe('NS4 a save that only revokes', () => {
   it('a save that only takes accesses away: the holdings, then the link delete alone', async () => {
     const { w, ops } = await warmed();
     await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }]);
-    let status = 0;
-    const statements = await statementsOf(w, ops, async () => {
-      status = (await save(w.h, 'own', [{ userId: 'ana', revoke: [{ place: 'S2', role: 'Sommelier' }] }])).status;
-    });
-    expect(status).toBe(200);
+    const { statements, result: response } = await measured(w, ops, () =>
+      save(w.h, 'own', [{ userId: 'ana', revoke: [{ place: 'S2', role: 'Sommelier' }] }]),
+    );
+    expect(response.status).toBe(200);
     expect(statements).toEqual([...HOLDINGS, 'membershipRole.deleteMany'].sort());
   });
 });
@@ -202,13 +204,13 @@ describe('NS4 a save that only revokes', () => {
 describe('NS5 the people a save names', () => {
   /** The ids the save looked up in the host's user directory (each lookup is a users read on a host). */
   function lookups(w: World): string[] {
-    const seen: string[] = [];
+    const asked: string[] = [];
     const get = w.h.directory.get.bind(w.h.directory);
     w.h.directory.get = (id: string) => {
-      seen.push(id);
+      asked.push(id);
       return get(id);
     };
-    return seen;
+    return asked;
   }
 
   it('reads no user for a person enrolled at a store of the tree', async () => {
@@ -223,16 +225,13 @@ describe('NS5 the people a save names', () => {
     const { w, ops } = await warmed();
     w.h.directory.set('zoe', { id: 'zoe', email: 'zoe@rede.test', name: 'Zoe Nova', image: null });
     const seen = lookups(w);
-    let status = 0;
-    const statements = await statementsOf(w, ops, async () => {
-      status = (
-        await save(w.h, 'own', [
-          { userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] },
-          { userId: 'zoe', grant: [{ place: 'S2', role: 'Sommelier' }] },
-        ])
-      ).status;
-    });
-    expect(status).toBe(200);
+    const { statements, result: response } = await measured(w, ops, () =>
+      save(w.h, 'own', [
+        { userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] },
+        { userId: 'zoe', grant: [{ place: 'S2', role: 'Sommelier' }] },
+      ]),
+    );
+    expect(response.status).toBe(200);
     expect(seen).toEqual([]);
     expect(statements).toEqual([...HOLDINGS, 'membership.createManyAndReturn', 'membershipRole.createMany'].sort());
   });
@@ -241,11 +240,10 @@ describe('NS5 the people a save names', () => {
     const { w, ops } = await warmed();
     const memberships = w.h.state.memberships.length;
     const seen = lookups(w);
-    let status = 0;
-    const statements = await statementsOf(w, ops, async () => {
-      status = (await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }], true)).status;
-    });
-    expect(status).toBe(200);
+    const { statements, result: response } = await measured(w, ops, () =>
+      save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }], true),
+    );
+    expect(response.status).toBe(200);
     expect(seen).toEqual([]);
     expect(statements).toEqual([...HOLDINGS, 'membership.createManyAndReturn', 'membershipRole.createMany'].sort());
     expect(w.h.state.memberships).toHaveLength(memberships);
@@ -289,14 +287,9 @@ describe('NS5 the people a save names', () => {
   it('a check of a revoke for a person the tree does not hold opens no transaction (R2 F5)', async () => {
     const { w } = await warmed();
     w.h.directory.set('zoe', { id: 'zoe', email: 'zoe@rede.test', name: 'Zoe Nova', image: null });
-    let opened = 0;
-    const open = w.chain.db.$transaction.bind(w.chain.db);
-    w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) => {
-      opened += 1;
-      return open(fn);
-    }) as typeof open;
+    const opened = vi.spyOn(w.chain.db, '$transaction');
     const response = await save(w.h, 'own', [{ userId: 'zoe', revoke: [{ place: 'S2', role: 'Sommelier' }] }], true);
     expect(response.status).toBe(200);
-    expect(opened).toBe(0);
+    expect(opened).not.toHaveBeenCalled();
   });
 });
