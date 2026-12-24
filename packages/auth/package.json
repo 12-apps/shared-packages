@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "license": "MIT",
   "type": "module",
-  "sideEffects": ["**/auth-handler.*","**/e2e/**"],
-  "description": "Plug-and-play authentication plugin: Auth.js wiring and the e-mail + password flow (.), host-mounted backend surface (./server: routes, messages, mail templates, the duck-typed credential and settings store seams), auth UI (./react: screens, whole login/sign-up pages, the platform settings screen), a Hono mount (./hono), delivery through @12-apps/notifications (./notifications) and packaged Gherkin journeys (./e2e) \u2014 plus the package-owned Prisma fragment synced into the host schema. Who the users are is the host's and arrives as config. Adoption contract in ADOPTING.md.",
+  "sideEffects": [
+    "**/auth-handler.*",
+    "**/e2e/**"
+  ],
+  "description": "Plug-and-play authentication plugin: Auth.js wiring and the e-mail + password flow (.), host-mounted backend surface (./server: routes, messages, mail templates, the duck-typed credential and settings store seams), auth UI (./react: screens, whole login/sign-up pages, the platform settings screen), a Hono mount (./hono), delivery through @12-apps/notifications (./notifications) and packaged Gherkin journeys (./e2e) — plus the package-owned Prisma fragment synced into the host schema. Who the users are is the host's and arrives as config. Adoption contract in ADOPTING.md.",
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server/index.ts",
@@ -43,12 +46,12 @@
     "zod": "^4.3.5"
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/i18n": "workspace:*",
-    "@12-apps/notifications": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
-    "@12-apps/ui": "workspace:*",
-    "@12-apps/wiring": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/i18n": "^1.0.0",
+    "@12-apps/notifications": "^4.37.1",
+    "@12-apps/typescript-config": "^1.0.2",
+    "@12-apps/ui": "^6.198.0",
+    "@12-apps/wiring": "^1.0.0",
     "@playwright/test": "^1.56.1",
     "@storybook/addon-docs": "^9.1.10",
     "@storybook/addon-links": "^9.1.10",
@@ -195,7 +198,7 @@
       },
       {
         "name": "SKIP_ENV_VALIDATION",
-        "description": "Skips the env schema \u2014 build steps that never serve a request."
+        "description": "Skips the env schema — build steps that never serve a request."
       }
     ]
   }

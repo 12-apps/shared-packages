@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "sideEffects": false,
-  "description": "The shell three SPAs of one product share (12-18). Framework-free core (.): the typed JSON API client and its ApiError, the WCAG brand-palette correction, pt-BR formatting, the stale-chunk recovery and the consent wire. Browser half (./react: createWebAppShell \u2014 MUI theme from a tenant brand seed, session through @12-apps/auth, the route error boundary, lazyRoute, the terms/privacy consent gate and Apple-device detection). Backend half (./server: createApiAppShell \u2014 the consent status/accept endpoints behind host seams) with a Hono adapter (./hono), plus the Vite dependency pre-bundling preset the SPAs share (./vite). Standardized adoption contract in ADOPTING.md.",
+  "description": "The shell three SPAs of one product share (12-18). Framework-free core (.): the typed JSON API client and its ApiError, the WCAG brand-palette correction, pt-BR formatting, the stale-chunk recovery and the consent wire. Browser half (./react: createWebAppShell — MUI theme from a tenant brand seed, session through @12-apps/auth, the route error boundary, lazyRoute, the terms/privacy consent gate and Apple-device detection). Backend half (./server: createApiAppShell — the consent status/accept endpoints behind host seams) with a Hono adapter (./hono), plus the Vite dependency pre-bundling preset the SPAs share (./vite). Standardized adoption contract in ADOPTING.md.",
   "exports": {
     ".": {
       "react-native": {
@@ -65,9 +65,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@12-apps/auth": "workspace:*",
-    "@12-apps/observability-frontend": "workspace:*",
-    "@12-apps/ui": "workspace:*"
+    "@12-apps/auth": "^2.39.2",
+    "@12-apps/observability-frontend": "^1.0.0",
+    "@12-apps/ui": "^6.198.0"
   },
   "peerDependencies": {
     "@12-apps/wiring": ">=1.9.0",
@@ -102,9 +102,9 @@
     }
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
-    "@12-apps/wiring": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/typescript-config": "^1.0.2",
+    "@12-apps/wiring": "^1.0.0",
     "@tanstack/react-query": "^5.62.0",
     "@testing-library/react": "^16.1.0",
     "@types/react": "19.2.2",

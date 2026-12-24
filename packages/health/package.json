@@ -27,9 +27,9 @@
     }
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
-    "@12-apps/wiring": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/typescript-config": "^1.0.2",
+    "@12-apps/wiring": "^1.0.0",
     "@types/node": "^22.10.0",
     "eslint": "^9.39.1",
     "eslint-plugin-test-flakiness": "^1.4.0",
