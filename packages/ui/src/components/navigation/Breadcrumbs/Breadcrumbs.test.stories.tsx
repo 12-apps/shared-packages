@@ -189,7 +189,8 @@ export const CollapsedItemsInteraction: Story = {
       await waitFor(() => expect(trigger).toHaveFocus());
       // The whole page: the native list is a menu drawn over it, outside the canvas.
       const page = within(canvasElement.ownerDocument.body);
-      await expect(page.queryAllByTestId('breadcrumbs-collapsed-item-0')).toHaveLength(0);
+      // Closed, the web keeps its list in the page and hides it; the native one is not there.
+      for (const row of page.queryAllByTestId('breadcrumbs-collapsed-item-0')) await waitFor(() => expect(row).not.toBeVisible());
       await userEvent.keyboard('{Enter}');
       await waitFor(() => expect(page.getByTestId('breadcrumbs-collapsed-item-0')).toBeVisible());
       await expect(page.getByTestId('breadcrumbs-collapsed-item-0')).toHaveTextContent('Level 2');
