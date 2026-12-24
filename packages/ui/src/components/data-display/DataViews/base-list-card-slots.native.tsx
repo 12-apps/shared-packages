@@ -5,6 +5,7 @@ import { Checkbox } from "../../form/Checkbox/index.native";
 import { Box } from "../../layout/Box/index.native";
 import { Text } from "../../typography/Text/index.native";
 import { Icon } from "../../../icons/Icon.native";
+import { tapReach } from "../../../platform/tap-reach";
 import { DescriptionItem, type DescriptionItemProps } from "../DescriptionItem/index.native";
 
 import { useDataViewsCopy } from "./data-views-copy-context";
@@ -130,7 +131,7 @@ export function ListCardActions({
 /**
  * The disclosure chevron: one glyph turned 90° when open, a press of its own
  * (the row's press opens the record, which is not the same act as peeking at
- * its detail).
+ * its detail). The press reaches out from the glyph to the shared tap floor.
  */
 export function DiscloseSlot({
   expanded,
@@ -151,7 +152,7 @@ export function DiscloseSlot({
       aria-expanded={expanded}
       aria-controls={expanded ? controls : undefined}
       aria-label={expanded ? copy.selection.collapseRow : copy.selection.expandRow}
-      hitSlop={10}
+      hitSlop={tapReach(GLYPH)}
       onPress={onToggle}
       testID={testId}
     >
