@@ -11,3 +11,4 @@
 - A label longer than the window wraps; the web cuts it off at the menu's edge.
 - At the default size a row takes 42 px, its 2 px gap included, where the web's takes 50, and the paper leaves no 8 px above its first row and below its last.
 - The shortcut of a disabled row keeps its ink; the web fades it with the row.
+- A shortcut that does not fit beside its label takes a line under it, at the end of the row.

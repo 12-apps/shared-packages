@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { recentSection, slug } from './CommandPalette.state';
+import { slug } from './CommandPalette.state';
 import { ShortcutChip } from './ShortcutChip';
 import type { PaletteCommand } from './CommandPalette.types';
 import type { CommandPaletteCopy } from '../../../copy';
@@ -103,9 +103,7 @@ export const PaletteResults: React.FC<{
   listRef: React.Ref<globalThis.HTMLUListElement>;
   dataTestId?: string;
   searchQuery: string;
-  showRecent?: boolean;
-  commands: PaletteCommand[];
-  recentCommandIds: string[];
+  recentCommands: PaletteCommand[];
   filteredCommands: PaletteCommand[];
   groupedCommands: Record<string, PaletteCommand[]>;
   selectedIndex: number;
@@ -116,9 +114,7 @@ export const PaletteResults: React.FC<{
   listRef,
   dataTestId,
   searchQuery,
-  showRecent,
-  commands,
-  recentCommandIds,
+  recentCommands,
   filteredCommands,
   groupedCommands,
   selectedIndex,
@@ -138,8 +134,6 @@ export const PaletteResults: React.FC<{
     );
   }
 
-  const recent = recentSection({ commands, searchQuery, showRecent, recentCommandIds });
-
   // One running index across both sections, so keyboard selection lines up with
   // what is on screen.
   let commandIndex = 0;
@@ -158,22 +152,23 @@ export const PaletteResults: React.FC<{
     );
   };
 
-  const showCategoryLabels = Object.keys(groupedCommands).length > 1;
+  const groups = Object.entries(groupedCommands);
+  const showCategoryLabels = groups.length > 1;
 
   return (
     <ResultsList ref={listRef} data-testid={`${dataTestId}-list`}>
-      {recent && (
+      {recentCommands.length > 0 && (
         <>
           <CategoryLabel data-testid={`${dataTestId}-group-recent`}>
             <RecentIcon sx={{ fontSize: sxRem(14), mr: 0.5, verticalAlign: 'middle' }} />
             {copy.recent}
           </CategoryLabel>
-          {recent.map(row)}
-          {filteredCommands.length > recentCommandIds.length && <Divider sx={{ my: 1 }} />}
+          {recentCommands.map(row)}
+          {groups.length > 0 && <Divider sx={{ my: 1 }} />}
         </>
       )}
 
-      {Object.entries(groupedCommands).map(([category, categoryCommands]) => (
+      {groups.map(([category, categoryCommands]) => (
         <Box key={category} data-testid={`${dataTestId}-group-${slug(category)}`}>
           {showCategoryLabels && (
             <CategoryLabel data-testid={`${dataTestId}-group-label-${slug(category)}`}>

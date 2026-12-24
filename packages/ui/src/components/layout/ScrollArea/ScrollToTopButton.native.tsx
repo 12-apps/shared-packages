@@ -74,7 +74,8 @@ export interface ScrollToTopButtonProps {
   /** How far the button sits from the area's end. */
   bottom: number;
   testId: string;
-  onPress: () => void;
+  /** Whether the button shows a keyboard's focus, which goes when the button does. */
+  onPress: (byKeyboard: boolean) => void;
 }
 
 export function ScrollToTopButton({
@@ -93,7 +94,7 @@ export function ScrollToTopButton({
         aria-label={label}
         testID={testId}
         hitSlop={SCROLL_TO_TOP.hitSlop}
-        onPress={onPress}
+        onPress={() => onPress(focused)}
         {...handlers}
         style={({ pressed }) => buttonLook(theme, glass, pressed, focused)}
       >

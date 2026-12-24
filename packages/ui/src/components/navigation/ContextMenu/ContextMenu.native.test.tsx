@@ -575,6 +575,23 @@ describe('ContextMenu (native), its rows', () => {
     expect([minHeight, marginTop, marginBottom]).toEqual([`${height}px`, '1px', '1px']);
   });
 
+  it.each([['sm', '6px'], ['md', '6px'], ['lg', '12px']] as const)('keeps room above and under a label that wraps, at %s', async (size, room) => {
+    await opened({ size });
+    const { paddingTop, paddingBottom } = getComputedStyle(screen.getByRole('menuitem', { name: /Edit/ }));
+    expect([paddingTop, paddingBottom]).toEqual([room, room]);
+  });
+
+  it('gives a shortcut that does not fit a line of its own under the label, at the end of the row, and never cuts it', async () => {
+    await opened();
+    const shortcut = screen.getByText('Ctrl+E');
+    expect(getComputedStyle(shortcut)).toMatchObject({ maxWidth: '100%', marginLeft: 'auto' });
+    const words = shortcut.parentElement as Element;
+    expect(words).toBe(screen.getByText('Edit').parentElement);
+    // No basis of 0: a menu is as wide as its widest row, and that would count the words as nothing.
+    expect(getComputedStyle(words)).toMatchObject({ flexWrap: 'wrap', flexGrow: '1', flexShrink: '1', flexBasis: 'auto', columnGap: '16px' });
+    expect(getComputedStyle(screen.getByText('Edit'))).toMatchObject({ flexGrow: '1', flexShrink: '1', maxWidth: '100%' });
+  });
+
   it.each(['light', 'dark'] as const)('draws each variant on its own paper in %s', async (mode) => {
     const papers: string[] = [];
     for (const variant of ['default', 'glass', 'dark'] as const) {

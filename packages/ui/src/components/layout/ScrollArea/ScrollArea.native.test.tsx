@@ -1,11 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, type RenderResult } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import {
   AccessibilityInfo,
   Animated,
   Keyboard,
   Platform,
-  Pressable,
   TextInput,
   UIManager,
   View,
@@ -20,9 +19,11 @@ import {
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScrollArea, type ScrollAreaProps } from './index.native';
+import { PullRefresh } from '../../utility/PullRefresh/index.native';
+import { LABELS, pullTracker, THRESHOLD } from '../../utility/PullRefresh/PullRefresh.fixtures';
 import { touch } from '../../../platform/__tests__/touch.fixture';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** What each `ScrollView` and `Pressable` was last given: react-native-web drops what only a device reads. */
@@ -75,9 +76,6 @@ function scroll(node: HTMLElement, to: { top?: number; left?: number }): void {
   fireEvent.scroll(node);
 }
 
-/** jsdom has no layout: this is the number the area last wrote, whatever the window's size. */
-const offset = (node: HTMLElement): number => node.scrollLeft;
-
 function Area(props: Partial<ScrollAreaProps>): React.JSX.Element {
   return <ScrollArea {...({ regionLabel: LABEL, children: <View testID="lista" />, ...props } as ScrollAreaProps)} />;
 }
@@ -94,6 +92,12 @@ function onPlatform(os: 'ios' | 'android', run: () => void): void {
     Platform.OS = before;
   }
 }
+
+/** `Platform.OS` until the test ends: a two-way area is two scrollers on a device and one in a browser. */
+const setPlatform = (os: typeof Platform.OS): void => {
+  Platform.OS = os;
+};
+const { OS } = Platform;
 
 let scrollTo: ReturnType<typeof vi.fn>;
 
@@ -117,6 +121,7 @@ afterAll(async () => {
 });
 
 afterEach(() => {
+  setPlatform(OS);
   Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
   vi.restoreAllMocks();
 });
@@ -233,10 +238,7 @@ describe('ScrollArea (native) keyboard focus', () => {
     await waitFor(() => expect(screen.getByTestId('fora')).toHaveFocus());
   });
 
-  it.each([
-    ['vertical turns horizontal', FULL, SIDEWAYS],
-    ['horizontal turns vertical', SIDEWAYS, FULL],
-  ])('stays in a field, with what was typed, when %s', async (_name, before, after) => {
+  it.each(changes.slice(2))('stays in a field, with what was typed, when %s', async (_name, before, after) => {
     const { rerender } = render(<Area {...before}><TextInput testID="campo" /></Area>);
     const field = screen.getByTestId<HTMLInputElement>('campo');
     focus(field);
@@ -316,14 +318,18 @@ describe('ScrollArea (native) direction', () => {
     expect(screen.getByText('texto')).toHaveStyle({ maxWidth: '184px' });
   });
 
-  it('pads the content of a two-way area, fills its height and makes way for the iOS keyboard', () => {
+  it.each(['ios', 'android'] as const)('pads the content of a two-way area on %s, fills its height and makes way for the keyboard', (os) => {
+    setPlatform(os);
     render(<Area orientation="both" contentPadding={1} />);
     expect(scrollers.get('scroll-area-viewport')).toMatchObject({ automaticallyAdjustKeyboardInsets: true });
+    // The browser's one scroller is a row, open both ways; a device's outer one stays a column.
+    expect(viewport()).toHaveStyle({ flexDirection: 'column', overflowX: 'hidden' });
     expect(contentOf(viewport())).toHaveStyle({ flexGrow: '1' });
     expect(contentOf(sideways())).toHaveStyle({ paddingLeft: '8px', paddingTop: '8px', alignItems: 'flex-start' });
   });
 
-  it('scrolls both ways and tells the caller both positions in each event', () => {
+  it('scrolls both ways on a device and tells the caller both positions in each event', () => {
+    setPlatform('android');
     const seen: NativeScrollEvent[] = [];
     const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => seen.push(event.nativeEvent);
     render(<Area orientation="both" onScroll={onScroll} {...withButton} />);
@@ -343,113 +349,46 @@ describe('ScrollArea (native) direction', () => {
   });
 });
 
-/** The keys a browser would act on for a two-way area, had it one scroller. */
-describe('ScrollArea (native) sideways keys', () => {
-  /** A two-way area with the content scrolled 100 sideways. */
-  const twoWay = (props: Partial<ScrollAreaProps> = {}): RenderResult => {
-    const view = render(<Area orientation="both" {...props}><TextInput testID="campo" /><Pressable testID="botao" /></Area>);
-    scroll(sideways(), { left: 100 });
-    return view;
-  };
-  /** Whether the browser still does what it does with the key. */
-  const press = (node: HTMLElement, key: string, held: object = {}): boolean => fireEvent.keyDown(node, { key, ...held });
-
-  it('leaves the named region as the one tab stop', () => {
-    twoWay();
-    expect(viewport()).toHaveAttribute('tabindex', '0');
-    expect(sideways()).toHaveAttribute('tabindex', '-1');
+/** One element scrolls both ways, so a diagonal swipe, the arrows and a press are the browser's own. */
+describe('ScrollArea (native) two-way in a browser', () => {
+  it('is one scroller, open both ways', () => {
+    render(<Area orientation="both" />);
+    expect(screen.queryAllByTestId('scroll-area-sideways')).toHaveLength(0);
+    expect(viewport()).toHaveStyle({ overflowX: 'auto', overflowY: 'auto', flexDirection: 'row' });
+    expect(scrollers.get('scroll-area-viewport')).not.toHaveProperty('horizontal');
   });
 
-  it.each([[{}], [{ loading: true }]])('moves 40 px each way from the region, %o', (props) => {
-    twoWay(props);
-    expect(press(viewport(), 'ArrowRight')).toBe(false);
-    expect(offset(sideways())).toBe(140);
-    expect(press(viewport(), 'ArrowLeft')).toBe(false);
-    press(viewport(), 'ArrowLeft');
-    expect(offset(sideways())).toBe(60);
-  });
-
-  it.each(['ArrowDown', 'ArrowUp', 'PageDown', 'Home', ' '])('leaves %o to the browser', (key) => {
-    twoWay();
-    expect(press(viewport(), key)).toBe(true);
-    expect(offset(sideways())).toBe(100);
-  });
-
-  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('leaves an arrow with %s to the browser', (held) => {
-    twoWay();
-    expect(press(viewport(), 'ArrowRight', { [held]: true })).toBe(true);
-    expect(offset(sideways())).toBe(100);
-  });
-
-  it.each(['campo', 'botao'])('leaves the arrows of %s, inside, to it', (inside) => {
-    twoWay();
-    expect(press(screen.getByTestId(inside), 'ArrowRight')).toBe(true);
-    expect(offset(sideways())).toBe(100);
-  });
-
-  it('stands still when disabled', () => {
-    twoWay({ disabled: true });
-    expect(press(viewport(), 'ArrowRight')).toBe(true);
-    expect(offset(sideways())).toBe(100);
-  });
-
-  it('lets an arrow through that has nowhere to go', () => {
-    twoWay();
-    vi.spyOn(sideways(), 'scrollLeft', 'set').mockImplementation(() => undefined);
-    expect(press(viewport(), 'ArrowRight')).toBe(true);
-  });
-
-  it.each(['vertical', 'horizontal'] as const)('adds nothing to a %s area, which has one scroller', (orientation) => {
+  it.each(['vertical', 'horizontal'] as const)('leaves a %s area open one way', (orientation) => {
     render(<Area orientation={orientation} />);
-    expect(press(viewport(), 'ArrowRight')).toBe(true);
-    expect(offset(viewport())).toBe(0);
+    expect(viewport()).toHaveStyle({ [orientation === 'vertical' ? 'overflowX' : 'overflowY']: 'hidden' });
   });
 
-  it('leaves the focus of a mouse press to the browser, which gives it to the region', async () => {
-    twoWay();
-    // The browser focuses the nearest element with a `tabindex` once the event is over.
-    const nearest = vi.fn();
-    const seen = (event: Event): void => nearest((event.target as HTMLElement).closest('[tabindex]'));
-    document.addEventListener('mousedown', seen, { once: true });
-    fireEvent.mouseDown(contentOf(sideways()));
-    expect(nearest.mock.calls).toEqual([[viewport()]]);
-    // Out of the tab order again, with the button still down.
-    await waitFor(() => expect(sideways()).toHaveAttribute('tabindex', '-1'));
+  it('is shut both ways when disabled', () => {
+    render(<Area orientation="both" disabled />);
+    expect(viewport()).toHaveStyle({ overflowX: 'hidden', overflowY: 'hidden' });
   });
 
-  it('survives an unmount in the middle of a press', async () => {
-    const { unmount } = twoWay();
-    const scroller = sideways();
-    fireEvent.mouseDown(contentOf(scroller));
-    unmount();
-    await waitFor(() => expect(scroller).toHaveAttribute('tabindex', '-1'));
+  it('gives its content the padding on every side, all of its width and more when the content is wider', () => {
+    render(<Area orientation="both" contentPadding={1}>texto</Area>);
+    layOut(viewport(), 200, 100);
+    expect(contentOf(viewport())).toHaveStyle({ paddingLeft: '8px', paddingRight: '8px', paddingBottom: '8px', minWidth: '100%', flexShrink: '0', alignSelf: 'flex-start' });
+    expect(screen.getByText('texto')).toHaveStyle({ maxWidth: '184px' });
   });
 
-  it('hands the region a focus the inner scroller gets without a press', async () => {
-    twoWay();
-    const handOver = vi.spyOn(viewport(), 'focus');
-    focus(sideways());
-    await waitFor(() => expect(viewport()).toHaveFocus());
-    // The area may be partly out of view: this must not move the page.
-    expect(handOver.mock.calls).toEqual([[{ preventScroll: true }]]);
+  it('tells the caller both positions, and brings the way back for the vertical one', () => {
+    const seen: unknown[] = [];
+    render(<Area orientation="both" onScroll={({ nativeEvent }) => seen.push({ ...nativeEvent.contentOffset })} {...withButton} />);
+    scroll(viewport(), { left: 40, top: 150 });
+    expect(seen).toEqual([{ x: 40, y: 150 }]);
+    expect(topButton()).not.toBeNull();
   });
 
-  it('leaves the focus of a field, then of a button, inside, to each', async () => {
-    twoWay();
-    for (const inside of ['campo', 'botao']) {
-      focus(screen.getByTestId(inside));
-      await waitFor(() => expect(screen.getByTestId(inside)).toHaveFocus());
-    }
-  });
-
-  it.each(['ios', 'android'] as const)('gives %s nothing of this', (os) => {
-    onPlatform(os, () => {
-      render(<Area orientation="both" />);
-    });
-    expect(scrollers.get('scroll-area-viewport')).not.toHaveProperty('onKeyDown');
-    expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('tabIndex');
-    expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('onFocus');
-    expect(scrollers.get('scroll-area-sideways')).not.toHaveProperty('onMouseDown');
+  // The browser focuses the nearest element with a `tabindex` when a press is over, whatever a child stops.
+  it('has the region as its one tab stop, nearest to a press on content that stops it', () => {
+    render(<Area orientation="both"><View testID="linha" {...{ onMouseDown: (event: Event) => event.stopPropagation() }} /></Area>);
+    fireEvent.mouseDown(screen.getByTestId('linha'));
+    expect(screen.getByTestId('linha').closest('[tabindex]')).toBe(viewport());
+    expect(viewport()).toHaveAttribute('tabindex', '0');
   });
 });
 
@@ -480,10 +419,57 @@ describe('ScrollArea (native) states', () => {
     rerender(<Area loading {...withButton} />);
     expect(topButton()).toBeNull();
     expect(viewport()).toHaveAttribute('aria-busy', 'true');
-    expect(viewport()).toHaveStyle({ opacity: '0.5', pointerEvents: 'none' });
+    expect(viewport()).toHaveStyle({ pointerEvents: 'none' });
+    expect(contentOf(viewport())).toHaveStyle({ opacity: '0.9' });
     const spinner = screen.getByRole('progressbar', { hidden: true });
     expect(spinner.closest('[aria-hidden="true"]')).toHaveStyle({ pointerEvents: 'none' });
     expect(spinner.innerHTML).toContain(theme.palette.primary.main);
+  });
+
+  /** How strongly `node` is drawn: every faded element around it fades it once more. */
+  const strength = (node: HTMLElement | null): number =>
+    node ? Number(getComputedStyle(node).opacity || 1) * strength(node.parentElement) : 1;
+
+  /** The contrast of `node`'s text at `opacity`, on the page it lies on. */
+  const contrastAt = (node: HTMLElement, opacity: number, page: string): number => {
+    const { color } = getComputedStyle(node);
+    return getContrastRatio(blend(page, color, (decomposeColor(color).values[3] ?? 1) * opacity), page);
+  };
+
+  // A browser's refresh control wraps the scroller and takes a copy of its style.
+  const pulls: Array<[string, (areas: React.JSX.Element) => React.JSX.Element]> = [
+    ['alone', (areas) => areas],
+    ['inside PullRefresh', (areas) => (
+      <PullRefresh refreshing={false} onRefresh={vi.fn()} labels={LABELS} tracker={pullTracker()} thresholdPx={THRESHOLD} canStart={() => true}>
+        {areas}
+      </PullRefresh>
+    )],
+  ];
+
+  describe.each(pulls)('%s', (_name, wrap) => {
+    it.each(['light', 'dark'] as const)('keeps its own text readable while loading, %s', (mode) => {
+      const theme = createUiTheme({ mode });
+      const { default: page, paper } = theme.palette.background;
+      render(
+        <UiProvider theme={theme}>
+          {wrap(<Area loading>Texto solto</Area>)}
+          {wrap(<Area loading orientation="both">Texto largo</Area>)}
+          {wrap(<Area loading emptyContent="Nada aqui">{null}</Area>)}
+        </UiProvider>,
+      );
+      for (const text of ['Texto solto', 'Texto largo', 'Nada aqui']) {
+        const node = screen.getByText(text);
+        expect(contrastAt(node, strength(node), page)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastAt(node, strength(node), paper)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it('dims by as much as the faintest of that text allows', () => {
+      const theme = createUiTheme({ mode: 'light' });
+      render(<UiProvider theme={theme}>{wrap(<Area loading emptyContent="Nada aqui">{null}</Area>)}</UiProvider>);
+      const node = screen.getByText('Nada aqui');
+      expect(contrastAt(node, strength(node) - 0.01, theme.palette.background.default)).toBeLessThan(4.5);
+    });
   });
 
   it('centres what stands in for missing content, in the quieter ink', () => {
@@ -552,7 +538,7 @@ describe('ScrollArea (native) back to the top', () => {
     const { rerender } = render(<Area orientation="both" {...withButton} />);
     await settle();
     scroll(viewport(), { top: 200 });
-    scroll(sideways(), { left: 40 });
+    scroll(viewport(), { left: 40 });
     expect(topButton()).not.toBeNull();
     rerender(<Area {...({ orientation: 'both', scrollToTopLabel: TOP } as Partial<ScrollAreaProps>)} />);
     expect(topButton()).toBeNull();
@@ -612,6 +598,7 @@ describe('ScrollArea (native) back to the top', () => {
   });
 
   it('forgets where the replaced scrollers of a two-way area were', async () => {
+    setPlatform('android');
     const seen: Array<{ x: number; y: number }> = [];
     const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => seen.push(event.nativeEvent.contentOffset);
     const { rerender } = await scrolledDown({ orientation: 'both', onScroll });
@@ -682,7 +669,70 @@ describe('ScrollArea (native) back to the top', () => {
     expect(scrollTo.mock.contexts[0]).toBe(viewport());
   });
 
-  it('hands the caller the same scroller', () => {
+  it('keeps the sideways place of a two-way area', async () => {
+    await scrolledDown({ orientation: 'both' });
+    scroll(viewport(), { left: 300 });
+    fireEvent.click(topButton() as HTMLElement);
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 300, behavior: 'auto' });
+    expect(scrollTo.mock.contexts[0]).toBe(viewport());
+  });
+
+  it.each(['ios', 'android'] as const)('sends only the vertical scroller of a two-way area back on %s', async (os) => {
+    setPlatform(os);
+    await scrolledDown({ orientation: 'both' });
+    scroll(sideways(), { left: 300 });
+    fireEvent.click(topButton() as HTMLElement);
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, left: 0, behavior: 'auto' });
+    expect(scrollTo.mock.contexts[0]).toBe(viewport());
+  });
+
+  describe('used from a keyboard', () => {
+    /** The browser's verdict on a focus: jsdom matches no `:focus-visible`. */
+    const goBack = async (how: 'key' | 'mouse', props: Changes = {}): Promise<ReturnType<typeof vi.spyOn>> => {
+      motion(true);
+      render(<Area {...withButton} {...props} />);
+      await settle();
+      scroll(viewport(), { top: 200 });
+      vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
+      // Through the prototype, as in Tabs' tests: the flakiness lint crashes on `act(() => x.focus())`.
+      act(() => HTMLElement.prototype.focus.call(topButton()));
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      fireEvent.click(topButton() as HTMLElement);
+      return focus;
+    };
+
+    it.each(['vertical', 'both'] as const)('leaves the focus on the region, ring and all, once the button is gone, %s', async (orientation) => {
+      const focus = await goBack('key', { orientation });
+      await waitFor(() => expect(viewport()).toHaveFocus());
+      expect(ring()).not.toBeNull();
+      // Without this the browser would move the page to the area, in the middle of the way back.
+      expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      scroll(viewport(), { top: 0 });
+      await waitFor(() => expect(topButton()).toBeNull());
+      await waitFor(() => expect(viewport()).toHaveFocus());
+    });
+
+    it('takes no focus for a mouse', async () => {
+      const focus = await goBack('mouse');
+      expect(scrollTo).toHaveBeenCalled();
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it.each(['ios', 'android'] as const)('asks %s for no focus, whose scroller takes no such command', (os) => {
+      onPlatform(os, () => {
+        render(<Area {...withButton} />);
+        scroll(viewport(), { top: 200 });
+        focusByKeyboard(topButton() as HTMLElement);
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        fireEvent.click(topButton() as HTMLElement);
+        expect(scrollTo).toHaveBeenCalled();
+        expect(focus).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  it.each(['web', 'ios', 'android'] as const)('hands the caller the scroller that carries the region, %s', (os) => {
+    Platform.OS = os;
     const scrollRef = React.createRef<ScrollView>();
     render(<Area orientation="both" scrollRef={scrollRef} />);
     act(() => scrollRef.current?.scrollTo({ y: 70, animated: false }));
@@ -723,6 +773,7 @@ describe('ScrollArea (native) under the soft keyboard', () => {
   });
 
   const settled = (props: Partial<ScrollAreaProps>, contentHeight: number) => {
+    if (props.orientation === 'both') setPlatform('android');
     render(<Area {...props}><TextInput testID="campo" /></Area>);
     layOut(viewport(), 390, 600);
     if (props.orientation === 'both') layOut(contentOf(contentOf(sideways())), 390, contentHeight);
