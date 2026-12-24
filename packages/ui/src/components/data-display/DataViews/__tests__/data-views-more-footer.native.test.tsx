@@ -72,6 +72,9 @@ describe("native Mais panel: the footer stays out of the scroll", () => {
     expect(getComputedStyle(panel).maxHeight).toBe(`${room}px`);
   });
 
+  // A guard on the structure the fix relies on, not a proof of F12: the footer
+  // already sat outside the fields' scroller before the fix, so this passes on
+  // the pre-fix code too. The test above is the one that fails without it.
   it("draws the footer after the fields' scroller, not inside it", () => {
     renderOpen();
     const panel = screen.getByTestId("pedidos-more-panel");

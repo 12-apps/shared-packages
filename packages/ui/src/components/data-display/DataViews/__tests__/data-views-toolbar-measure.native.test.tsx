@@ -47,8 +47,14 @@ function insetAbove(node: HTMLElement): number {
  * ancestors' padding takes, so a padded band and the row inside it differ.
  */
 async function renderAt(width: number): Promise<HTMLElement> {
+  // jsdom's own `offsetWidth`, put back once the test ends: `undo` only
+  // deletes what `layOut` defined, and this test redefines it again below.
+  const jsdomOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
   const layout = layOut({ width, height: 640 }, { width, height: 40 });
-  onTestFinished(() => layout.undo());
+  onTestFinished(() => {
+    layout.undo();
+    if (jsdomOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", jsdomOffsetWidth);
+  });
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
     configurable: true,
     get(this: HTMLElement) {
