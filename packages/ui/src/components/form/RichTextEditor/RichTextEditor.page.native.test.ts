@@ -305,6 +305,18 @@ describe('Given a limit on the text length', () => {
     expect(view.sent.at(-1)).toEqual({ type: 'limit' });
   });
 
+  it('then a limit of 0 means no limit, as on the web', () => {
+    const view = openPage({ value: '<p>abc</p>', maxLength: 0 });
+    view.select(textOf(view, 'p'), 3);
+    const event = new view.window.InputEvent('beforeinput', { inputType: 'insertText', data: 'xy', cancelable: true });
+
+    view.fire(view.editor, event);
+    view.enter('xy');
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(view.changes().at(-1)).toBe('<p>abcxy</p>');
+  });
+
   it('then a link that would pass it is not added', () => {
     const view = openPage({ value: '<p>abc</p>', maxLength: 5 });
     view.select(textOf(view, 'p'), 3);

@@ -168,7 +168,8 @@ function setEditable(readOnly, disabled) {
 }
 
 function setLimit(maxLength) {
-  state.maxLength = typeof maxLength === 'number' ? maxLength : null;
+  // As on the web (RichTextEditor.limit.ts): 0, or no number, means no limit.
+  state.maxLength = typeof maxLength === 'number' && maxLength ? maxLength : null;
 }
 
 function isEditable() {
