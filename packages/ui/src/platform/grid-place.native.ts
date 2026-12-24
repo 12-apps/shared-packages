@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { View, ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type View, type ViewStyle } from 'react-native';
 
 import { useKeptNode } from './control-press';
 
@@ -19,6 +19,8 @@ export interface GridCellInfo {
   columns: readonly string[];
   /** One column's width. */
   width?: ViewStyle['width'];
+  /** The whole row's width in px, once it is known. */
+  row?: number;
   /** Gives the row to whatever holds the caller, until the returned call: an open card asks, however deep it is. */
   holdRow: HoldRow;
   /** Tells the cell of a card in it, until the returned call. By ref: a browser's view becomes another element with another role. */
@@ -50,19 +52,78 @@ export function useHeldRow(around: HoldRow | undefined): { held: boolean; holdRo
 interface GridPlace {
   /** For the card's outer view: it hands the node to the host's ref too, as if that ref stood alone. */
   ref: React.RefCallback<View>;
-  /** One column or the row, as tall as the row's tallest card, in a grid. Nothing anywhere else. */
-  look: ViewStyle | null;
+  /** The host's style, and the card's place in a grid: one column or the row, as tall as the row's tallest card. Last of the outer view's styles. */
+  look: StyleProp<ViewStyle>;
   /** The context for what the card holds: a card in there is not the cell's own, though an open one still takes the row. */
   inside: GridCellInfo | null;
 }
 
-function placeLook(cell: GridCellInfo | null, id: string, { held, fill }: { held: boolean; fill: boolean }): ViewStyle | null {
-  if (cell?.columns.includes(id)) return { width: held && cell.opensToRow ? '100%' : cell.width };
-  return fill && cell?.fills ? FILL : null;
+/** What sets a card's width in a row that wraps, and nothing in a CSS grid; and the sides, which `inColumn` works out. */
+const ROW_KEYS = [
+  'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'minWidth', 'maxWidth',
+  'marginStart', 'marginEnd', 'marginInline', 'marginInlineStart', 'marginInlineEnd', 'marginHorizontal',
+] as const;
+
+/** A length in px, a percentage being of the column. Nothing for what cannot be told from here. */
+function inPx(length: unknown, column: number): number | undefined {
+  if (typeof length === 'number') return length;
+  const share = typeof length === 'string' && length.endsWith('%') ? parseFloat(length) : NaN;
+  return Number.isNaN(share) ? undefined : (share * column) / 100;
 }
 
-/** A card's place in the grid around it, if any. `open` takes the whole row, with no frame drawn in one column. */
-export function useGridPlace(host: React.ForwardedRef<View>, { open = false, fill = true } = {}): GridPlace {
+/** The host's margins at the sides, the closest key first, as React Native reads them. */
+function sideMargins(style: ViewStyle): { left: unknown; right: unknown } {
+  const both = style.marginInline ?? style.marginHorizontal ?? style.margin;
+  return {
+    left: style.marginInlineStart ?? style.marginStart ?? style.marginLeft ?? both,
+    right: style.marginInlineEnd ?? style.marginEnd ?? style.marginRight ?? both,
+  };
+}
+
+/** The width a CSS grid gives an item in a column of `column` px. The right margin takes what is left, so the next card is in the next column. */
+function boxInColumn(style: ViewStyle, column: number): ViewStyle {
+  const margins = sideMargins(style);
+  const left = inPx(margins.left, column) ?? 0;
+  const right = inPx(margins.right, column) ?? 0;
+  const wanted = inPx(style.width, column) ?? column - left - right;
+  const width = Math.max(inPx(style.minWidth, column) ?? 0, Math.min(inPx(style.maxWidth, column) ?? Infinity, wanted));
+  const spare = Math.max(0, column - left - width - right);
+  const marginLeft = margins.left === 'auto' ? spare / (margins.right === 'auto' ? 2 : 1) : left;
+  return { width, marginLeft, marginRight: column - marginLeft - width };
+}
+
+/**
+ * The host's style on a card that is an item of the row itself. It keeps to its
+ * column, as an item of a CSS grid does: flex keys do nothing to it there, and a
+ * percentage is of the column.
+ */
+function inColumn(host: StyleProp<ViewStyle>, width: ViewStyle['width'], row: number | undefined): ViewStyle {
+  const style = StyleSheet.flatten(host);
+  if (!style) return { width };
+  const column = typeof width === 'number' ? width : row;
+  const { left, right } = sideMargins(style);
+  const sized = [style.width, style.minWidth, style.maxWidth, left, right].some((each) => each !== undefined);
+  const placed: ViewStyle = { ...style, ...(sized && column !== undefined ? boxInColumn(style, column) : { width: style.width ?? width }) };
+  for (const key of ROW_KEYS) delete placed[key];
+  return placed;
+}
+
+interface PlaceOptions {
+  /** The host's own style. */
+  style?: StyleProp<ViewStyle>;
+  /** Takes the whole row, with no frame drawn in one column. */
+  open?: boolean;
+  /** Whether the card fills its cell's height. */
+  fill?: boolean;
+}
+
+function placeLook(cell: GridCellInfo | null, id: string, { style, held, fill }: PlaceOptions & { held: boolean }): StyleProp<ViewStyle> {
+  if (cell?.columns.includes(id)) return inColumn(style, held && cell.opensToRow ? '100%' : cell.width, cell.row);
+  return fill && cell?.fills ? [FILL, style] : style;
+}
+
+/** A card's place in the grid around it, if any. */
+export function useGridPlace(host: React.ForwardedRef<View>, { style, open = false, fill = true }: PlaceOptions = {}): GridPlace {
   const cell = React.useContext(GridCellContext);
   const id = React.useId();
   const own = React.useRef<View>(null);
@@ -74,5 +135,5 @@ export function useGridPlace(host: React.ForwardedRef<View>, { open = false, fil
   React.useLayoutEffect(() => cell?.settle?.());
   React.useLayoutEffect(() => (open && inGrid ? holdRow() : undefined), [open, inGrid, holdRow]);
   const inside = React.useMemo(() => (inGrid ? { fills: false, opensToRow: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, holdRow]);
-  return { ref, look: placeLook(cell, id, { held, fill }), inside };
+  return { ref, look: placeLook(cell, id, { style, held, fill }), inside };
 }

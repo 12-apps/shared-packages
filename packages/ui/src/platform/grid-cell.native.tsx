@@ -61,6 +61,8 @@ function useSeveralCards() {
 interface GridCellProps {
   /** One column's width. */
   width: ViewStyle['width'];
+  /** The whole row's width in px, once it is known: for a column that is all of it. */
+  row?: number;
   /** The cell's own look while it is a box. */
   style?: ViewStyle;
   /** Whether a card in it fills its height. */
@@ -78,15 +80,15 @@ interface GridCellProps {
  * beside them stay in the one column, stacked. The child stays where it is in
  * the tree either way and at every width, so an open card keeps its draft.
  */
-export function GridCell({ width, style, fills = false, opensToRow = false, children }: GridCellProps): React.JSX.Element {
+export function GridCell({ width, row, style, fills = false, opensToRow = false, children }: GridCellProps): React.JSX.Element {
   // A card open in a grid inside this cell widens the cells around it too, as the web's `:has()` does.
   const { held, holdRow } = useHeldRow(React.useContext(GridCellContext)?.holdRow);
   const { cell, cards, join, settle } = useSeveralCards();
   const several = cards.length > 0;
   const columnWidth = several ? width : undefined;
   const context = React.useMemo(
-    () => ({ fills, opensToRow, columns: cards, width: columnWidth, holdRow, join, settle }),
-    [fills, opensToRow, cards, columnWidth, holdRow, join, settle],
+    () => ({ fills, opensToRow, columns: cards, width: columnWidth, row, holdRow, join, settle }),
+    [fills, opensToRow, cards, columnWidth, row, holdRow, join, settle],
   );
   return (
     <GridCellContext.Provider value={context}>
