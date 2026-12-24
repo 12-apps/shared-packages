@@ -93,6 +93,8 @@ export type PageMessage =
   | { type: 'selection'; active: RichTextFormat[]; collapsed: boolean }
   /** The content's height, px, for the host to size or scroll the web view. */
   | { type: 'height'; height: number; caretBottom: number | null }
+  /** The text length after `init` or `setValue`, counted as `change` counts it; no `change` follows. */
+  | { type: 'length'; length: number }
   /** An input refused because it would pass `maxLength`. */
   | { type: 'limit' }
   | { type: 'focus' }
@@ -124,6 +126,7 @@ const PAYLOAD_CHECKS: Readonly<Record<PageMessageType, (message: Record<string, 
   selection: (message) => isFormatList(message.active) && typeof message.collapsed === 'boolean',
   height: (message) =>
     isFiniteNumber(message.height) && (message.caretBottom === null || isFiniteNumber(message.caretBottom)),
+  length: (message) => isFiniteNumber(message.length),
   limit: () => true,
   focus: () => true,
   blur: () => true,
