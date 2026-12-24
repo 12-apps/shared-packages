@@ -29,7 +29,7 @@ import { ModalLayer } from '../../../platform/modal-layer.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -98,7 +98,8 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
     persistent, glass, gradient: _gradient, glow, pulse, borderRadius, onClose, ...others
   } = withDialogDefaults(rawProps);
 
-  const theme = useUiTheme();
+  // The paper lies on the page, not on the Card the dialog was written in.
+  const theme = usePageTheme();
   // `side-panel` reads the window here, inside the package, as the web reads
   // its media query: the panel from 900px, the edge-to-edge sheet below it.
   const { width } = useWindowDimensions();

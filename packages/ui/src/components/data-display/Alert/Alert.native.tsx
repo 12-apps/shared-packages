@@ -32,6 +32,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { tintOf } from '../../../tokens/declared-role';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -232,7 +233,7 @@ const AlertOnPaper = React.forwardRef<View, AlertProps>((alertProps, ref) => {
         style={[look.root, fadeIn, style]}
         {...rest}
       >
-        {pulse ? <Pulse color={look.palette.main} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
+        {pulse ? <Pulse color={tintOf(look.palette)} radius={look.root.borderRadius as number} testID={testIdFor(testId, 'pulse')} /> : null}
         {showIcon ? <IconSlot variant={variant} icon={icon} color={look.iconColor} animate={animate} testID={testIdFor(testId, 'icon')} /> : null}
         <AlertContent title={title} description={description} ink={look.ink} seeThrough={variant === 'glass'} testId={testId}>
           {children}

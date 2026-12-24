@@ -32,6 +32,9 @@ import { showsFocusRing } from '../../../platform/focus-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { decomposeColor } from '../../../tokens/color';
+import { pageAround } from '../../../tokens/page-around';
+import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { OnPageTheme } from '../../../provider/PageTheme.native';
 
@@ -94,16 +97,17 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
   const [summary, ...content] = React.Children.toArray(children);
   const header = React.isValidElement<AccordionSummaryProps>(summary) ? summary.props : undefined;
   const state = { expanded, pressed: pressed && !disabled, disabled };
+  const look = accordionLook(theme, variant, state);
 
   return (
     <AccordionContext.Provider value={{ ...state, disableGutters, toggle, setPressed }}>
       <View
         ref={ref}
         testID={resolveTestId(others, 'accordion')}
-        style={[accordionLook(theme, variant, state), style]}
+        style={[look, style]}
         {...withoutTestIdProps(others)}
       >
-        <OnPageTheme>
+        <OnPageTheme {...groundOf(theme, look)}>
           {summary}
           <View
             role="region"
@@ -121,6 +125,13 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
 
 Accordion.displayName = 'Accordion';
 (Accordion as InlineLevel).inlineLevel = false;
+
+/** The ground a look paints: a paper of its own, or a wash the surface around shows through. */
+function groundOf(theme: UiTheme, look: ViewStyle): Omit<React.ComponentProps<typeof OnPageTheme>, 'children'> {
+  const ground = look.backgroundColor as string;
+  if ((decomposeColor(ground).values[3] ?? 1) === 1) return {};
+  return { paper: false, fill: pageAround(theme) ? ground : undefined };
+}
 
 const HIDDEN: ViewStyle = { display: 'none' };
 
@@ -238,17 +249,25 @@ export const AccordionDetails = React.forwardRef<View, AccordionDetailsProps>(({
 AccordionDetails.displayName = 'AccordionDetails';
 (AccordionDetails as InlineLevel).inlineLevel = false;
 
+/** Bare text in the actions, in the body ink of their own ground. */
+function ActionWords({ children }: { children?: React.ReactNode }): React.JSX.Element {
+  return <>{renderTextChildren(children, accordionTextLook(useUiTheme()))}</>;
+}
+
 export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
   ({ children, disableSpacing = false, style, ...others }, ref) => {
     const theme = useUiTheme();
+    const look = actionsLook(theme, disableSpacing);
     return (
       <View
         ref={ref}
         testID={resolveTestId(others, 'accordion-actions')}
-        style={[actionsLook(theme, disableSpacing), style]}
+        style={[look, style]}
         {...withoutTestIdProps(others)}
       >
-        {renderTextChildren(children, accordionTextLook(theme))}
+        <OnPageTheme {...groundOf(theme, look)}>
+          <ActionWords>{children}</ActionWords>
+        </OnPageTheme>
       </View>
     );
   },

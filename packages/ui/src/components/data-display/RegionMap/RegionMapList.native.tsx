@@ -8,6 +8,7 @@ import Check from '../../../icons/glyphs/Check';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -206,8 +207,10 @@ function RegionRow({
 function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
-  const { palette } = theme;
+  const page = usePageTheme();
   const excluded = region.excluded === true;
+  // Inverted, the pill is a ground of its own: the page's ink with the page's paper on it.
+  const { palette } = excluded ? page : theme;
   const ink = excluded ? palette.background.paper : region.outside ? palette.text.secondary : palette.text.primary;
   const text: TextStyle = { fontFamily: theme.typography.fontFamily, color: ink };
   const height = CHIP.height * fontScale;
