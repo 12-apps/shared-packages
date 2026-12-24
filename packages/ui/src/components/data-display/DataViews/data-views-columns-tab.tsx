@@ -11,6 +11,7 @@ import { Box } from "../../../mui/Box";
 import { Text } from "../../typography/Text";
 
 import type { HideableColumn } from "./data-views-columns";
+import { moved } from "./data-views-display.core";
 import { sxRem } from "../../../tokens/relative";
 
 /* ── Colunas ─────────────────────────────────────────────────────────────── */
@@ -25,16 +26,6 @@ interface ColumnsTabProps {
   onShowAll: () => void;
   onReset: () => void;
   testIdPrefix: string;
-}
-
-/** Swap the column at `id` with its neighbour `delta` places away. */
-function moved(order: string[], id: string, delta: number): string[] {
-  const from = order.indexOf(id);
-  const to = from + delta;
-  if (from < 0 || to < 0 || to >= order.length) return order;
-  const next = [...order];
-  [next[from], next[to]] = [next[to]!, next[from]!];
-  return next;
 }
 
 /**

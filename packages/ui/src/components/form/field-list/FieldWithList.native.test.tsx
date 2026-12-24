@@ -210,6 +210,18 @@ describe('rows', () => {
     expect(styleOf('row-0').minHeight).toBe('40px');
   });
 
+  it("washes the field's value more than the row the cursor is on, and most with the cursor on it", () => {
+    const alphaOf = (id: string) => Number(/, ([\d.]+)\)$/.exec(styleOf(id).backgroundColor)?.[1]);
+    const rows = [row(0, { chosen: true }), row(1), row(2)];
+    const at = (activeIndex: number) => <UiProvider><Subject rows={rows} activeIndex={activeIndex} /></UiProvider>;
+    const { rerender } = render(at(1));
+    const [chosen, active] = [alphaOf('row-0'), alphaOf('row-1')];
+    expect(chosen).toBeGreaterThan(active);
+    expect(active).toBeGreaterThan(alphaOf('row-2'));
+    rerender(at(0));
+    expect(alphaOf('row-0')).toBeGreaterThan(chosen);
+  });
+
   it('says a disabled option is one and never picks it', () => {
     draw(<Subject rows={[row(0, { disabled: true }), row(1, { selected: true })]} />);
     const [disabled, chosen] = screen.getAllByRole('option');
@@ -223,6 +235,11 @@ describe('rows', () => {
     draw(<Subject rows={[]} message={{ text: 'Carregando...', busy: true }} />);
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(within(screen.getByRole('listbox')).getByText('Carregando...')).toBeInTheDocument();
+  });
+
+  it('lets a message of one long word break inside the list', () => {
+    draw(<Subject rows={[]} message={{ text: 'x'.repeat(60) }} />);
+    expect(screen.getByText('x'.repeat(60)).style).toMatchObject({ flexShrink: '1', minWidth: '0px' });
   });
 });
 

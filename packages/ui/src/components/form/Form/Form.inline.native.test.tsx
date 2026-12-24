@@ -154,6 +154,7 @@ const WEB: Record<string, Row[]> = {
     [{ children: [<Button key="a" />, <Button key="b" />] }, 'line'],
   ],
   ContentToolbar: line,
+  CreatableSelect: line,
   Dashboard: line,
   'Dashboard.Action': asItHolds,
   'Dashboard.Body': line,

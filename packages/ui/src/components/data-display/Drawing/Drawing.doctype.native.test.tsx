@@ -15,7 +15,7 @@ describe('Drawing (native) with entities its DOCTYPE declares', () => {
   it('draws an entity whose text holds a comment, without the comment', () => {
     const svg = `<!DOCTYPE svg [<!ENTITY t "a <!-- x --> b">]><svg viewBox="0 0 50 50"><text y="20">&t;</text></svg>`;
     render(<Drawing svg={svg} width={32} height={32} />);
-    expect(screen.getByTestId('drawing').querySelector('text')?.textContent).toBe('a  b');
+    expect(screen.getByTestId('drawing').querySelector('text')?.textContent).toBe('a b');
   });
 
   it.each([
