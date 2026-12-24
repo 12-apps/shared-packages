@@ -10,6 +10,7 @@ import { useColorScheme, View } from 'react-native';
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
 import { CreatableSelectSections } from './CreatableSelectSections';
+import { DataViewsSection } from './DataViewsSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
@@ -51,6 +52,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       return <TotalFormSections form={queryParam('form')} />;
     case 'tutorial':
       return <TutorialOverlaySection />;
+    case 'data-views':
+      return <DataViewsSection />;
     default:
       return <Gallery />;
   }
@@ -72,6 +75,7 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=creatable-select` is the CreatableSelect's, the same way.
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
+ * `?view=data-views` is the whole DataViews table alone, in server mode.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
