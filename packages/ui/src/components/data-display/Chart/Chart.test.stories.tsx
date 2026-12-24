@@ -499,19 +499,47 @@ export const RadarValuesClearOfNames: Story = {
   },
 };
 
-/** Right to left the names are not where the rule above has them, so no value is left out for one. */
+/** Right to left, a radar's names and values stand where they do left to right, so the same values are left out. */
 export const RadarValuesRightToLeft: Story = {
   tags: ['native-skip'],
   parameters: { layout: 'padded' },
   render: () => (
-    <div dir="rtl" style={{ width: 390 }}>
-      <Chart type="radar" data={topicRows(TOPICS)} xAxisKey="topic" animate={false} />
-    </div>
+    <>
+      {[3, 4, 8].flatMap((rows) =>
+        (['ltr', 'rtl'] as const).map((dir) => (
+          <div key={`${dir}-${rows}`} data-testid={`${dir}-${rows}`} dir={dir}>
+            <Chart type="radar" data={topicRows([...TOPICS, 'Limpeza', 'Sabor', 'Tempo', 'Porção'].slice(0, rows))} xAxisKey="topic" animate={false} />
+          </div>
+        )),
+      )}
+    </>
   ),
   play: async ({ canvasElement }) => {
-    await atRest(canvasElement);
-    const values = [...canvasElement.querySelectorAll('.recharts-polar-radius-axis-tick-value')].map((text) => text.textContent);
-    await expect(values).toEqual(['0', '3', '6', '9', '12']);
+    const canvas = within(canvasElement);
+    /** Each word beside the circle or on its axis, and its box in the drawing. */
+    const placesOf = (id: string) => {
+      const drawing = canvas.getByTestId(id).querySelector('svg.recharts-surface')!;
+      const { left, top } = drawing.getBoundingClientRect();
+      return [...drawing.querySelectorAll('.recharts-polar-angle-axis-tick-value, .recharts-polar-radius-axis-tick-value')]
+        .filter((text) => text.textContent)
+        .map((text) => ({ text: text.textContent, box: text.getBoundingClientRect() }))
+        .map(({ text, box }) => ({ text, at: [box.left - left, box.right - left, box.top - top, box.bottom - top] }));
+    };
+    try {
+      for (const width of [320, 390, 900]) {
+        canvasElement.style.width = `${width}px`;
+        await atRest(canvasElement);
+        for (const rows of [3, 4, 8]) {
+          const [ltr, rtl] = [placesOf(`ltr-${rows}`), placesOf(`rtl-${rows}`)];
+          await expect(rtl.map(({ text }) => text)).toEqual(ltr.map(({ text }) => text));
+          for (const [i, { at }] of rtl.entries()) for (const [side, edge] of at.entries()) await expect(Math.abs(edge - ltr[i]!.at[side]!)).toBeLessThanOrEqual(1);
+        }
+      }
+      const values = [...canvas.getByTestId('rtl-4').querySelectorAll('.recharts-polar-radius-axis-tick-value')].map((text) => text.textContent);
+      await expect(values).toEqual(['0', '3', '6', '9']);
+    } finally {
+      canvasElement.style.width = '';
+    }
   },
 };
 
