@@ -237,6 +237,14 @@ describe('R-P11 — a store joins a network', () => {
     expect(statements).toEqual(['role.findMany', 'role.findMany', 'renameRoles', 'role.updateMany', 'role.updateMany']);
   });
 
+  it('renames a single colliding role as well', async () => {
+    const w = world();
+    seedNetwork(w);
+    const clerk = w.role('Z', 'CLERK', 'every_store', ['copies:read'], { kind: 'SYSTEM' });
+    await rolesOnStoreJoin(w.chain.db, { storeId: 'Z', rootId: 'R', storeName: 'Loja Z', ownerRoles: OWNER_ROLES });
+    expect(w.rolesOf('Z')).toEqual([{ id: clerk, name: 'CLERK (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false }]);
+  });
+
   it('with nothing colliding: three statements', async () => {
     const w = world();
     seedNetwork(w);
@@ -355,6 +363,33 @@ describe('R-P12 — a store leaves its network', () => {
     expect(await w.permissionsAt('gil', 'S3')).toEqual([]);
     // Still the network's owner at the network.
     expect(await w.permissionsAt('gil', 'org:R')).toContain('titles:write');
+  });
+
+  it("keeps the store's owner role when its permissions differ: the network's comes in beside it, named aside and locked", async () => {
+    const w = world();
+    seedNetwork(w);
+    const director = w.role('S3', 'DIRECTOR', 'one_store', ['titles:read:all'], { kind: 'SYSTEM', locked: true });
+    w.member('ana', 'S3', [w.roleId('R', 'DIRECTOR')]);
+    w.member('dani', 'S3', [director]);
+    const before = await w.snapshot('S3');
+    await rolesOnStoreLeave(w.chain.db, { storeId: 'S3', rootId: 'R', storeName: 'Loja 3', ownerRoles: OWNER_ROLES });
+    w.parents.delete('S3');
+    expect(await w.snapshot('S3')).toEqual(before);
+    const rows = w.fake.state.roles
+      .filter((r) => r.clientId === 'S3' && r.name.startsWith('DIRECTOR'))
+      .sort((x, y) => x.name.localeCompare(y.name));
+    expect(rows.map((r) => [r.name, r.id === director, r.locked, r.permissions])).toEqual([
+      ['DIRECTOR', true, true, '["titles:read:all"]'],
+      ['DIRECTOR (Loja 3)', false, true, '*'],
+    ]);
+  });
+
+  it("a person holding the store's owner role and the network's identical one keeps one link", async () => {
+    const { w, leave, ids } = leaving();
+    const dani = w.fake.state.memberships.find((m) => m.clientId === 'S3' && m.userId === 'dani')!;
+    w.fake.state.membershipRoles.push({ id: 'mr-dani-network-director', membershipId: dani.id, roleId: w.roleId('R', 'DIRECTOR') });
+    await leave();
+    expect(w.fake.state.membershipRoles.filter((l) => l.membershipId === dani.id).map((l) => l.roleId)).toEqual([ids.director]);
   });
 
   it('runs in at most nine statements', async () => {
