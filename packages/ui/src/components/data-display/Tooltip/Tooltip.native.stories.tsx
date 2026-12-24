@@ -4,11 +4,18 @@ import { useWindowDimensions } from 'react-native';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Tooltip } from './Tooltip.native';
+import { PT_BR_UPLOAD_BUTTON_COPY } from '../../../pt-BR';
 import { Button } from '../../form/Button/Button.native';
+import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import { HeaderButton } from '../../form/HeaderButton/HeaderButton.native';
+import { RadioGroup } from '../../form/RadioGroup/RadioGroup.native';
+import { Select } from '../../form/Select/Select.native';
+import { Switch } from '../../form/Switch/Switch.native';
 import { Toggle } from '../../form/Toggle/Toggle.native';
 import { ToggleGroup } from '../../form/ToggleGroup/ToggleGroup.native';
+import { UploadButton } from '../../form/UploadButton/UploadButton.native';
 import { Box } from '../../layout/Box/Box.native';
+import { BoxLink } from '../../layout/BoxLink/BoxLink.native';
 import { RowButton } from '../../layout/RowButton/RowButton.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { TargetCard } from '../../layout/TargetCard/TargetCard.native';
@@ -107,6 +114,24 @@ export const LiveControls: Story = {
               value="day"
               onChange={press}
             />
+          </Tooltip>
+          <Tooltip title="Toca um som a cada pedido" dataTestId="switch">
+            <Switch label="Som" checked onChange={press} />
+          </Tooltip>
+          <Tooltip title="Imprime a via da cozinha" dataTestId="checkbox">
+            <Checkbox label="Via da cozinha" checked onChange={press} />
+          </Tooltip>
+          <Tooltip title="Onde o pedido é servido" dataTestId="radio">
+            <RadioGroup value="table" options={[{ value: 'table', label: 'Na mesa' }]} onChange={press} />
+          </Tooltip>
+          <Tooltip title="Escolhe o salão" dataTestId="select">
+            <Select aria-label="Salão" value="inside" options={[{ value: 'inside', label: 'Interno' }]} />
+          </Tooltip>
+          <Tooltip title="Abre a lista de mesas" dataTestId="box-link">
+            <BoxLink to="/mesas">Ver mesas</BoxLink>
+          </Tooltip>
+          <Tooltip title="Envia uma foto do prato" dataTestId="upload">
+            <UploadButton copy={PT_BR_UPLOAD_BUTTON_COPY} onSelect={press} pickFiles={async () => []} />
           </Tooltip>
         </Stack>
       </Box>

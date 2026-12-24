@@ -17,17 +17,13 @@ import { Stack } from '../components/layout/Stack/Stack.native';
 import { Text } from '../components/typography/Text/Text.native';
 import { EN_US_USER_AVATAR_COPY } from '../en-US.utility';
 import type { InlineLevel } from '../platform/inline-level';
+import { tooltipHold, type TakesTooltipPress, type TooltipHoldRuled } from '../platform/tooltip-press';
 
 /** A round avatar of the user: the portrait, else the initials. Pressable when `onClick` is given. */
-export function UserAvatar({
-  src,
-  name,
-  size = 'md',
-  onClick,
-  interactive = false,
-  copy,
-  style,
-}: UserAvatarProps): React.ReactElement {
+export function UserAvatar(props: UserAvatarProps): React.ReactElement {
+  const { src, name, size = 'md', onClick, interactive = false, copy, style } = props;
+  // Pressable, its own press takes the touch; else the `Avatar` takes the press that opens the hint.
+  const { tooltipPress } = props as UserAvatarProps & TakesTooltipPress;
   const avatarAlt = copy?.avatarAlt ?? EN_US_USER_AVATAR_COPY.avatarAlt;
   return (
     <Avatar
@@ -38,10 +34,12 @@ export function UserAvatar({
       variant="circle"
       interactive={interactive || !!onClick}
       onClick={onClick}
+      {...(onClick ? tooltipHold(props) : { tooltipPress })}
       style={style}
     />
   );
 }
+(UserAvatar as TooltipHoldRuled).takesTooltipHold = true;
 (UserAvatar as InlineLevel).inlineLevel = true;
 
 /** The signed-in user on a card: avatar, name and e-mail, and the sign-out action. */

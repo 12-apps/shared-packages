@@ -37,6 +37,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** The props that turn the checkbox off. */
 const checkboxTakesNoPress = ({ disabled, loading }: Pick<CheckboxProps, 'disabled' | 'loading'>): boolean =>
@@ -248,6 +249,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
 });
 /** Drawn only beside a label. */
 (Checkbox as HintRuled<CheckboxProps>).describingTextWith = ({ label, helperText }) => (label === undefined ? undefined : helperText);
+(Checkbox as TooltipHoldRuled).takesTooltipHold = true;
 Checkbox.displayName = 'Checkbox';
 (Checkbox as NoPressRuled<CheckboxProps>).visibleTextWith = ({ label }) => label;
 (Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;

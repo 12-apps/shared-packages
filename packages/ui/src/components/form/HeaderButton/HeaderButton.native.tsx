@@ -112,6 +112,8 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
     'aria-expanded': expanded,
   } = props;
   const { onPressIn, onLongPress } = props as TooltipHold;
+  // The id a `Tooltip` gives its trigger.
+  const { testID } = props as { testID?: string };
   const theme = useUiTheme();
   const collapsed = useBreakpointDown(collapseBelow);
   const tap = Math.max(HEADER_BUTTON_MIN_TAP, fieldHeightPx(theme.fieldHeight, 'md'));
@@ -139,6 +141,7 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
       onPressIn={onPressIn}
       onLongPress={onLongPress}
       dataTestId={dataTestId}
+      {...(testID !== undefined && { testID })}
       aria-label={nameOf(text)}
       aria-haspopup={hasPopup}
       aria-expanded={expanded}

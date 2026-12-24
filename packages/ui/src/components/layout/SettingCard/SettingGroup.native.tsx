@@ -14,7 +14,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import type { HintRuled } from '../../../platform/own-hint';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren, textContent } from '../../../platform/text-children';
-import type { TakesTooltipPress, TooltipPressRuled } from '../../../platform/tooltip-press';
+import { type TakesTooltipPress, type TooltipPressRuled, tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -37,13 +37,15 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const { controlRef, target } = useTapTarget(state, disabled);
   // Off, the title has nothing of its own to do: a `Tooltip` around the group is heard through it.
   const { tooltipPress } = props as SettingGroupProps & TakesTooltipPress;
-  const titleTap = disabled ? { ...target, props: { ...target.props, ...tooltipPress } } : target;
+  // The title and the switch each take their own touch.
+  const hold = disabled ? undefined : tooltipHold(props);
+  const titleTap = { ...target, props: { ...target.props, ...(hold ?? tooltipPress) } };
   const testId = resolveTestId(props);
   const place = useGridPlace(ref);
 
   return (
     <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look, style]}>
-      <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={titleTap} />
+      <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={titleTap} hold={hold} />
       {active ? null : (
         <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
           <Icon name="InfoOutlined" size="xs" color={theme.palette.text.secondary} style={hintGlyphLook} />
@@ -73,5 +75,6 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
 (SettingGroup as HintRuled<SettingGroupProps>).describingTextWith = ({ summary, inactiveHint }) =>
   [textContent(summary), inactiveHint].filter(Boolean).join(' ') || undefined;
 (SettingGroup as TooltipPressRuled).takesTooltipPressOff = true;
+(SettingGroup as TooltipHoldRuled).takesTooltipHold = true;
 (SettingGroup as InlineLevel).inlineLevel = false;
 SettingGroup.displayName = 'SettingGroup';

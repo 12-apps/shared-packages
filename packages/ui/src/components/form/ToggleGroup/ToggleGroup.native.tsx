@@ -304,8 +304,8 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   );
 });
 
-/** The group is read as one while it is off, so it says what is chosen in it. */
 (ToggleGroup as TooltipHoldRuled).takesTooltipHold = true;
+/** The group is read as one while it is off, so it says what is chosen in it. */
 (ToggleGroup as NoPressRuled<ToggleGroupProps>).readsWhenOffAs = ({ options, value }) =>
   readsValue(options.filter((option) => isChosen(value, option.value)).map((option) => option.ariaLabel ?? option.label).join(', '));
 (ToggleGroup as PressOperated).changesByPress = true;

@@ -49,6 +49,7 @@ import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 const nativeDriver = Platform.OS !== 'web';
 
@@ -371,6 +372,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 (Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
 (Switch as PressOperated).changesByPress = true;
 /** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
+(Switch as TooltipHoldRuled).takesTooltipHold = true;
 (Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
 (Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
   [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;

@@ -14,7 +14,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { textContent } from '../../../platform/text-children';
-import type { TakesTooltipPress, TooltipPressRuled } from '../../../platform/tooltip-press';
+import { type TakesTooltipPress, type TooltipPressRuled, tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /**
  * The native `SettingToggle`: one switch, whose flip saves at once. The web's
@@ -36,16 +36,18 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   const { tooltipPress } = props as SettingToggleProps & TakesTooltipPress;
   const testId = resolveTestId(props);
   const place = useGridPlace(ref, { fill: variant === 'card' });
+  // The row and the switch each take their own touch.
+  const hold = inactive ? undefined : tooltipHold(props);
 
   return (
     <Pressable
       ref={place.ref}
       {...target.props}
-      {...(inactive ? tooltipPress : {})}
+      {...(hold ?? tooltipPress)}
       testID={testId}
       style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), place.look, target.look, style]}
     >
-      <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
+      <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} hold={hold} />
     </Pressable>
   );
 });
@@ -55,5 +57,6 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
 (SettingToggle as NoPressRuled<SettingToggleProps>).holdsOwnControlWith = ({ titleAction }) => Boolean(titleAction);
 (SettingToggle as HintRuled<SettingToggleProps>).describingTextWith = ({ summary }) => textContent(summary) || undefined;
 (SettingToggle as TooltipPressRuled).takesTooltipPressOff = true;
+(SettingToggle as TooltipHoldRuled).takesTooltipHold = true;
 (SettingToggle as InlineLevel).inlineLevel = false;
 SettingToggle.displayName = 'SettingToggle';

@@ -20,6 +20,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 import { FormControl, FormLabel, FormMessage } from '../Form/Form.native';
+import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 interface PanelProps {
   props: CategorySelectProps;
@@ -161,6 +162,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
         onOpen={state.openPanel}
         onClear={clearable && applied.length > 0 ? clear : undefined}
         triggerRef={triggerRef}
+        hold={tooltipHold(props)}
         dataTestId={dataTestId}
         copy={copy}
       />
@@ -194,6 +196,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
   );
 }
 
+(CategorySelect as TooltipHoldRuled).takesTooltipHold = true;
 (CategorySelect as InlineLevel).inlineLevel = false;
 (CategorySelect as KeepsTouch).keepsItsTouch = true;
 (CategorySelect as NoPressRuled<CategorySelectProps>).readsWhenOffAs = (props) =>

@@ -29,6 +29,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 type Flags = Required<Pick<AnimatedIconBaseProps, keyof typeof ANIMATED_ICON_DEFAULTS>>;
 
@@ -186,11 +187,12 @@ function useMotions(flags: Flags & Pick<AnimatedIconBaseProps, 'variant'>, movin
  * press area reaches the 40px floor past a smaller ring. Anything else is an
  * image, never announced as a disabled control.
  */
-function pressProps({ onPress, onClick, onFocus, onBlur, tabIndex }: AnimatedIconProps, ring: number) {
+function pressProps(props: AnimatedIconProps, ring: number) {
+  const { onPress, onClick, onFocus, onBlur, tabIndex } = props;
   const press = onPress ?? onClick;
   const focusable = tabIndex !== undefined && tabIndex >= 0;
   if (!press && !focusable) return null;
-  return { role: press ? ('button' as const) : ('img' as const), onPress: press, focusable, onFocus, onBlur, hitSlop: press ? tapReach(ring) : undefined };
+  return { role: press ? ('button' as const) : ('img' as const), onPress: press, focusable, onFocus, onBlur, hitSlop: press ? tapReach(ring) : undefined, ...tooltipHold(props) };
 }
 
 /**
@@ -233,6 +235,8 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
     </View>
   );
 }
+
+(AnimatedIcon as TooltipHoldRuled).takesTooltipHold = true;
 
 const styles = StyleSheet.create({ glyph: { alignItems: 'center', justifyContent: 'center' } });
 

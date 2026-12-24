@@ -40,6 +40,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
 import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { tooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** MUI's halo on the outlined input, painted as a shadow. */
 function glowStyle(color: string): ViewStyle {
@@ -91,6 +92,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
       aria-disabled={disabled}
       disabled={disabled}
       onPress={props.onToggle}
+      {...props.hold}
       style={[look.box, glow ? glowStyle(theme.palette.primary.main) : null]}
       {...webAria({
         'aria-haspopup': 'listbox',
@@ -279,6 +281,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
           display={display}
           naming={triggerNaming({ caller, label, labelId, helperText, helperId, display })}
           triggerRef={triggerRef}
+          hold={tooltipHold(rawProps)}
           onToggle={() => (open ? closeList() : openList())}
           onKey={(event) => {
             if (!disabled) openByKey(event, openList);
@@ -308,6 +311,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
 
 (Select as KeepsTouch).keepsItsTouch = true;
 Select.displayName = 'Select';
+(Select as TooltipHoldRuled).takesTooltipHold = true;
 // On a device the helper text is its hint, which a hint handed to it would replace.
 (Select as HintRuled<SelectProps>).describingTextWith = ({ helperText }) => helperText;
 (Select as HintRuled<SelectProps>).describingTextIsHint = true;

@@ -12,7 +12,7 @@ export const OWN_TOUCH = {
 
 /** What a surface that flips the switch when touched is given. */
 export interface TapTarget {
-  props: Pick<PressableProps, 'accessible' | 'tabIndex' | 'onPress' | 'onFocus'>;
+  props: Pick<PressableProps, 'accessible' | 'tabIndex' | 'onPress' | 'onFocus' | 'onPressIn' | 'onLongPress'>;
   /** The pointer says a surface flips only while a tap on it can. */
   look: ViewStyle;
 }

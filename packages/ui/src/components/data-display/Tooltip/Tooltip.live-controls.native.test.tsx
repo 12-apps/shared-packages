@@ -24,6 +24,22 @@ import { Link } from '../../navigation/Link/Link.native';
 import type { NavigationBinding } from '../../navigation/Link/Link.types.native';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
+import { PT_BR_CATEGORY_SELECT_COPY as CATEGORY_COPY, PT_BR_UPLOAD_BUTTON_COPY as UPLOAD_COPY } from '../../../pt-BR';
+import { SocialLoginButton } from '../../../social-login-button/social-login-button.native';
+import { UserAvatar } from '../../../user-avatar/user-avatar.native';
+import { CategorySelect } from '../../form/CategorySelect/CategorySelect.native';
+import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import { RadioGroup } from '../../form/RadioGroup/RadioGroup.native';
+import { Select } from '../../form/Select/Select.native';
+import { Switch } from '../../form/Switch/Switch.native';
+import { UploadButton } from '../../form/UploadButton/UploadButton.native';
+import { Accordion, AccordionDetails, AccordionSummary } from '../../layout/Accordion/Accordion.native';
+import { BoxLink } from '../../layout/BoxLink/BoxLink.native';
+import { FilterTrigger } from '../../layout/ContentToolbar/FilterTrigger.native';
+import { Panel } from '../../layout/Panel/Panel.native';
+import { SettingGroup } from '../../layout/SettingCard/SettingGroup.native';
+import { SettingToggle } from '../../layout/SettingCard/SettingToggle.native';
+import { AnimatedIcon } from '../../utility/AnimatedIcon/AnimatedIcon.native';
 
 /** A browser's `Text` has no long press, a device's has: what a `Text` is given is kept here. */
 const texts = vi.hoisted((): Array<Record<string, unknown>> => []);
@@ -69,22 +85,29 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const draw = (child: React.ReactElement, uploading = false): void => {
+const inApp = (node: React.ReactNode): void => {
   render(
     <UiProvider>
       <NavigationProvider binding={BINDING}>
         <PortalHost>
-          <FormHoldProvider>
-            {uploading ? <Uploading /> : null}
-            <Tooltip title={HINT} dataTestId="tip">
-              {child}
-            </Tooltip>
-          </FormHoldProvider>
+          <FormHoldProvider>{node}</FormHoldProvider>
         </PortalHost>
       </NavigationProvider>
     </UiProvider>,
   );
 };
+const hinted = (child: React.ReactElement): React.JSX.Element => (
+  <Tooltip title={HINT} dataTestId="tip">
+    {child}
+  </Tooltip>
+);
+const draw = (child: React.ReactElement, uploading = false): void =>
+  inApp(
+    <>
+      {uploading ? <Uploading /> : null}
+      {hinted(child)}
+    </>,
+  );
 const bubble = (): string | undefined => screen.queryByTestId('tip-content')?.textContent ?? undefined;
 
 /** A finger down, `ms` later up again, and the click a browser sends after it. */
@@ -103,7 +126,18 @@ const press = (node: HTMLElement, ms: number): void => {
 const own = () => ({ onLongPress: vi.fn(), onPressIn: vi.fn() });
 
 type Make = (acts: () => void, extra: object) => React.ReactElement;
-const CONTROLS: Array<[string, Make, string]> = [
+/** The control, how it is drawn, and where the finger lands: its words, or a node found. */
+type Control = [string, Make, string | (() => HTMLElement)];
+const SETTING = {
+  title: 'Avisos',
+  summary: 'Recebe um aviso',
+  inactiveHint: 'Ligue antes',
+  checked: true,
+  copy: { saving: 'Salvando', saveFailed: 'Não salvou' },
+  testID: 's',
+};
+const byRole = (role: string) => (): HTMLElement => screen.getByRole(role);
+const CONTROLS: Control[] = [
   ['a Toggle with onChange alone', (acts, extra) => <Toggle value="b" onChange={acts} {...extra}>Negrito</Toggle>, 'Negrito'],
   ['a Toggle with onClick', (acts, extra) => <Toggle value="b" onClick={acts} {...extra}>Negrito</Toggle>, 'Negrito'],
   ['a RowButton', (acts, extra) => <RowButton aria-label="Mesa 4" onClick={acts} {...extra}>Mesa 4</RowButton>, 'Mesa 4'],
@@ -111,29 +145,116 @@ const CONTROLS: Array<[string, Make, string]> = [
   ['a TargetCard', (acts, extra) => <TargetCard heading="Salão" onClick={acts} {...extra} />, 'Salão'],
   ['a Link drawn as a button, with `to` alone', (_acts, extra) => <Link to="/mesas" appearance="button" {...extra}>Mesas</Link>, 'Mesas'],
   ['a Link drawn as a button, with onClick', (acts, extra) => <Link to="/mesas" appearance="button" onClick={acts} {...extra}>Mesas</Link>, 'Mesas'],
+  ['a BoxLink with `to` alone', (_acts, extra) => <BoxLink to="/mesas" {...extra}><Button>Mesas</Button></BoxLink>, byRole('link')],
+  ['a Switch that is on', (acts, extra) => <Switch aria-label="Som" checked onChange={acts} {...extra} />, byRole('checkbox')],
+  ['a Checkbox that is on', (acts, extra) => <Checkbox aria-label="Som" checked onChange={acts} {...extra} />, byRole('checkbox')],
+  ['a RadioGroup', (acts, extra) => <RadioGroup value="a" options={[{ value: 'a', label: 'Aqui' }]} onChange={acts} {...extra} />, byRole('radio')],
+  ['a Select', (acts, extra) => <Select aria-label="Mesa" value="a" options={[{ value: 'a', label: 'Um' }]} onOpen={acts} {...extra} />, byRole('combobox')],
+  ['an UploadButton', (acts, extra) => <UploadButton copy={UPLOAD_COPY} onSelect={noop} pickFiles={async () => (acts(), [])} {...extra} />, byRole('button')],
+  ['an UploadButton drawn as a dropzone', (acts, extra) => <UploadButton variant="dropzone" copy={UPLOAD_COPY} onSelect={noop} pickFiles={async () => (acts(), [])} {...extra} />, byRole('button')],
+  ['a pressable AnimatedIcon', (acts, extra) => <AnimatedIcon aria-label="Sino" onClick={acts} {...extra}>!</AnimatedIcon>, '!'],
+  ['a FilterTrigger', (acts, extra) => <FilterTrigger open={false} onOpenChange={acts} {...extra} />, 'Filtros'],
+  ['a SocialLoginButton', (acts, extra) => <SocialLoginButton provider="google" onClick={acts} dataTestId="g" {...extra} />, byRole('button')],
+  ['a pressable UserAvatar', (acts, extra) => <UserAvatar name="Ana Braga" onClick={acts} {...extra} />, 'AB'],
+  ['the row of a SettingToggle that is on', (acts, extra) => <SettingToggle {...SETTING} onChange={acts} {...extra} />, 'Recebe um aviso'],
+  ['the title of a SettingGroup that is on', (acts, extra) => <SettingGroup {...SETTING} onChange={acts} {...extra}>Dentro</SettingGroup>, 'Avisos'],
+  ['the switch of a SettingGroup that is on', (acts, extra) => <SettingGroup {...SETTING} onChange={acts} {...extra}>Dentro</SettingGroup>, byRole('switch')],
 ];
 
-describe.each(CONTROLS)('%s', (name, make, label) => {
+const found = (at: Control[2]): HTMLElement => (typeof at === 'string' ? screen.getByText(at) : at());
+
+describe.each(CONTROLS)('%s', (name, make, at) => {
   const moves = name.includes('`to` alone');
 
+  /** Bare: an `onLongPress` of the caller's would make the control pressable to the Tooltip. */
   it('opens the hint on a hold, and the release does not press', () => {
     const acts = vi.fn();
-    const mine = own();
-    draw(make(acts, mine));
-    press(screen.getByText(label), 600);
+    draw(make(acts, {}));
+    press(found(at), 600);
     expect(bubble()).toBe(HINT);
     expect(acts).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('runs the caller’s own two on a hold, which opens the hint', () => {
+    const mine = own();
+    draw(make(noop, mine));
+    press(found(at), 600);
+    expect(bubble()).toBe(HINT);
     expect(mine.onPressIn).toHaveBeenCalledTimes(1);
     expect(mine.onLongPress).toHaveBeenCalledTimes(1);
   });
 
-  it('still presses on a short press', () => {
+  it('still presses on a short press', async () => {
     const acts = vi.fn();
     draw(make(acts, {}));
-    press(screen.getByText(label), 50);
+    press(found(at), 50);
+    // A setting saves in a turn of its own.
+    await act(async () => undefined);
     expect(moves ? navigate : acts).toHaveBeenCalledTimes(1);
     expect(bubble()).toBeUndefined();
+  });
+});
+
+/** The `Tooltip` is around the summary alone: the `Accordion` takes its first child for it. */
+describe('an AccordionSummary', () => {
+  const panel = (onChange: () => void) => (
+    <Accordion onChange={onChange}>
+      {hinted(<AccordionSummary>Detalhes</AccordionSummary>)}
+      <AccordionDetails>Dentro</AccordionDetails>
+    </Accordion>
+  );
+
+  it('opens the hint on a hold, and the release does not open the panel', () => {
+    const onChange = vi.fn();
+    inApp(panel(onChange));
+    press(screen.getByText('Detalhes'), 600);
+    expect(bubble()).toBe(HINT);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('still opens the panel on a short press', () => {
+    const onChange = vi.fn();
+    inApp(panel(onChange));
+    press(screen.getByText('Detalhes'), 50);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a UserAvatar with no press of its own', () => {
+  it('opens the hint on a hold', () => {
+    draw(<UserAvatar name="Ana Braga" />);
+    press(screen.getByText('AB'), 600);
+    expect(bubble()).toBe(HINT);
+  });
+});
+
+describe('a CategorySelect', () => {
+  const select = (
+    <CategorySelect mode="single" dataTestId="c" options={[{ id: 'a', label: 'Um' }]} value="a" onChange={noop} copy={CATEGORY_COPY} />
+  );
+
+  it('opens the hint on a hold, and the release does not open its list', () => {
+    draw(select);
+    press(screen.getByTestId('c-trigger'), 600);
+    expect(bubble()).toBe(HINT);
+    expect(screen.getByTestId('c-trigger').getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('a HeaderButton', () => {
+  it('takes the test id the Tooltip gives its trigger', () => {
+    draw(<HeaderButton text="Imprimir" icon="⎙" onClick={noop} />);
+    expect(screen.queryAllByTestId('tip-trigger')).toHaveLength(1);
+  });
+});
+
+/** No press of its own, so the wrapper’s hears the hold. */
+describe('a Panel', () => {
+  it('has its hint opened by a hold', () => {
+    draw(<Panel title="Caixa">Dentro</Panel>);
+    press(screen.getByText('Dentro'), 600);
+    expect(bubble()).toBe(HINT);
   });
 });
 

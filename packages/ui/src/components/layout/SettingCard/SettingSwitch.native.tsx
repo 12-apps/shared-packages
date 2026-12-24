@@ -28,6 +28,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 import { SwitchInternalsContext } from '../../form/Switch/Switch.internal.native';
 import { Switch } from '../../form/Switch/Switch.native';
+import { type TooltipHold } from '../../../platform/tooltip-press';
 
 type SettingSwitchState = ReturnType<typeof useAsyncSwitch>;
 
@@ -41,6 +42,8 @@ export interface SettingSwitchBlockProps
   controlRef: React.Ref<View>;
   /** Makes the title a tap target, on a surface that is not one itself. */
   titleTap?: TapTarget;
+  /** A `Tooltip`'s hold, for the switch's own press. */
+  hold?: TooltipHold;
 }
 
 /**
@@ -72,7 +75,7 @@ function SettingTitle(props: SettingSwitchBlockProps & { theme: UiTheme }): Reac
 
 /** The switch itself, with the spinner beside it while a flip is saving. */
 function SettingControl(props: SettingSwitchBlockProps & { theme: UiTheme; describedBy: string }): React.JSX.Element {
-  const { title, summary, accessibilityHint, color, disabled, state, theme, testId, describedBy, controlRef } = props;
+  const { title, summary, accessibilityHint, color, disabled, state, theme, testId, describedBy, controlRef, hold } = props;
   const { shown, saving, error, flip } = state;
   const { focused, handlers } = useFocusRing();
   const internals = React.useMemo(
@@ -96,6 +99,7 @@ function SettingControl(props: SettingSwitchBlockProps & { theme: UiTheme; descr
           {...webAria({ 'aria-describedby': describedBy || undefined })}
           {...(color ? { color } : {})}
           {...handlers}
+          {...hold}
           hitSlop={SWITCH_SLOP}
           checked={shown}
           disabled={disabled}

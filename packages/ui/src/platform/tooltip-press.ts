@@ -50,6 +50,12 @@ export function takesTooltipHold(element: React.ReactElement): boolean {
   return (element.type as unknown as TooltipHoldRuled).takesTooltipHold === true;
 }
 
+/** The two, read off the props of a control whose public type does not name them. */
+export function tooltipHold(props: object): TooltipHold {
+  const { onPressIn, onLongPress } = props as TooltipHold;
+  return { onPressIn, onLongPress };
+}
+
 /** A box's two presses: its own when it acts, else the one handed to it. */
 export function boxPresses(own: ((event: GestureResponderEvent) => void) | undefined, handed: TooltipPress | undefined) {
   return { onPress: own ?? handed?.onPress, onLongPress: handed?.onLongPress };
