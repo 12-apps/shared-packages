@@ -1,3 +1,4 @@
+import type { declaredPair } from '../../../tokens/declared-role';
 import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
 
 /**
@@ -6,15 +7,13 @@ import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten 
  * palette so a store's brand colour wins.
  *
  * The label sits on both, in the palette's `contrastText`, so BOTH must keep
- * WCAG AA text contrast (4.5:1) with it AS DRAWN (alpha-blended, `drawnInk`)
+ * the theme's `contrast.text` with it AS DRAWN (alpha-blended, `drawnInk`)
  * — for any palette, not just the default
  * one. A washed-out track (the button's colour at some alpha) cannot promise
  * that: `#1976d2` at 65 % over white gave 2.6:1. So the track is the button's
  * colour pushed AWAY from the ink until it reads, and the fill is the track
  * pushed further the same way, so the two stay apart and both stay readable.
  */
-export const BUTTON_PROGRESS_MIN_CONTRAST = 4.5;
-
 /** The least contrast between fill and track: the bar must show at a glance. */
 export const BUTTON_PROGRESS_MIN_SEPARATION = 1.3;
 
@@ -45,12 +44,21 @@ function awayFromInk(color: string, ink: string, coefficient: number): string {
 }
 
 /** The nearest shade of `color`, away from `ink`, that keeps `minimum` contrast with it. */
-export function withContrast(color: string, ink: string, minimum = BUTTON_PROGRESS_MIN_CONTRAST): string {
+export function withContrast(color: string, ink: string, minimum: number): string {
   for (let coefficient = 0; coefficient <= 1; coefficient += STEP) {
     const shade = awayFromInk(color, ink, coefficient);
     if (labelContrast(ink, shade) >= minimum) return shade;
   }
   return awayFromInk(color, ink, 1);
+}
+
+/** `track` moved {@link FILL_SHIFT} away from `ink`, or further where that is needed to stand `apart` from it. */
+function pushedApart(track: string, ink: string, apart: number): string {
+  for (let coefficient = FILL_SHIFT; coefficient < 1; coefficient += STEP) {
+    const shade = awayFromInk(track, ink, coefficient);
+    if (getContrastRatio(track, shade) >= apart) return shade;
+  }
+  return awayFromInk(track, ink, 1);
 }
 
 export interface ButtonProgressColors {
@@ -68,7 +76,7 @@ function towardInk(color: string, ink: string, coefficient: number): string {
  * it — for a colour already at the far end (black under white ink), the only
  * room left to put a second shade in.
  */
-function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROGRESS_MIN_CONTRAST): string {
+function lastReadableTowardInk(color: string, ink: string, minimum: number): string {
   for (let coefficient = 1; coefficient > 0; coefficient -= STEP / 2) {
     const shade = towardInk(color, ink, coefficient);
     if (labelContrast(ink, shade) >= minimum) return shade;
@@ -83,12 +91,16 @@ function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROG
  * track moves TOWARD the ink instead, to the last shade that still reads, and
  * the far-end colour becomes the fill. Either way the label reads on both and
  * the two stay {@link BUTTON_PROGRESS_MIN_SEPARATION} apart.
+ *
+ * `minimum` is the theme's `contrast.text`. `typed` is the role as the host declared it:
+ * one the theme moved to a darker or lighter shade keeps its bar as visible as the typed one's.
  */
-export function buttonProgressColors(main: string, ink: string): ButtonProgressColors {
-  const readable = withContrast(main, ink);
-  const pushed = awayFromInk(readable, ink, FILL_SHIFT);
+export function buttonProgressColors(main: string, ink: string, minimum: number, typed?: ReturnType<typeof declaredPair>): ButtonProgressColors {
+  const readable = withContrast(main, ink, minimum);
+  const asTyped = typed && buttonProgressColors(typed.main, typed.contrastText, minimum);
+  const pushed = pushedApart(readable, ink, asTyped ? getContrastRatio(asTyped.track, asTyped.fill) : 1);
   if (getContrastRatio(readable, pushed) >= BUTTON_PROGRESS_MIN_SEPARATION) {
     return { track: readable, fill: pushed };
   }
-  return { track: lastReadableTowardInk(readable, ink), fill: readable };
+  return { track: lastReadableTowardInk(readable, ink, minimum), fill: readable };
 }

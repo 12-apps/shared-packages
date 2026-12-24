@@ -6,7 +6,7 @@ import React from 'react';
 import { rem, sxRem } from '../../../tokens/relative';
 
 import type { DayBand } from './Calendar.band';
-import { bandColor, endpointFill, endpointHoverFill } from './Calendar.band';
+import { bandColor, endpointPaint } from './Calendar.band';
 import { colorFor, dayName, isEndpoint } from './Calendar.look';
 import { DAY_SIZE, MONTH_SIZE, WEEK_COLUMNS } from './Calendar.metrics';
 import type { DayRenderArgs } from './Calendar.types';
@@ -67,11 +67,11 @@ const inDirection = (band: Exclude<DayBand, 'none'>, theme: Theme): Exclude<DayB
 };
 
 const faceBackgroundFor = (day: DayRenderArgs): ((theme: Theme) => string) | string =>
-  isEndpoint(day) ? endpointFill : 'transparent';
+  isEndpoint(day) ? (theme) => endpointPaint(theme).main : 'transparent';
 
 const hoverBackgroundFor = (day: DayRenderArgs): ((theme: Theme) => string) | string | undefined => {
   if (day.disabled) return undefined;
-  return isEndpoint(day) ? endpointHoverFill : 'action.hover';
+  return isEndpoint(day) ? (theme) => endpointPaint(theme).hover : 'action.hover';
 };
 
 // The band reaches the cell's edges so neighbouring days join; where a week
@@ -148,7 +148,7 @@ const dayCellSx = (
   background: 'none',
   backgroundImage: band === 'none' ? 'none' : (theme: Theme) => BAND_IMAGE[inDirection(band, theme)](bandColor(theme)),
   cursor: day.disabled ? 'not-allowed' : 'pointer',
-  color: colorFor(day, visible, locked),
+  color: isEndpoint(day) ? (theme) => endpointPaint(theme).contrastText : colorFor(day, visible, locked),
   opacity: !day.inCurrentMonth && visible ? DAY_SIZE.outsideOpacity : 1,
   fontWeight: day.today || isEndpoint(day) ? 'bold' : 'normal',
   // `nth-child`, counting every cell of the week: a hidden outside day is an

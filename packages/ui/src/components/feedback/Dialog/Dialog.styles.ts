@@ -15,6 +15,7 @@ import {
   DIALOG_SHEET,
   DIALOG_WIDTH_PERCENT,
 } from './Dialog.metrics';
+import { tintOf } from '../../../tokens/declared-role';
 import { scrim, shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { dynamicViewportHeight } from '../../../utils/viewport';
@@ -111,7 +112,7 @@ function pulseStylesOf(theme: Theme, pulse: boolean) {
 function defaultVariantStyles(theme: Theme, opts: VariantStyleOptions) {
   const gradientStyles = opts.gradient
     ? {
-        background: `linear-gradient(${DIALOG_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, DIALOG_GRADIENT.stopAlpha)}, ${alpha(theme.palette.secondary.main, DIALOG_GRADIENT.stopAlpha)})`,
+        background: `linear-gradient(${DIALOG_GRADIENT.angleDeg}deg, ${alpha(tintOf(theme.palette.primary), DIALOG_GRADIENT.stopAlpha)}, ${alpha(tintOf(theme.palette.secondary), DIALOG_GRADIENT.stopAlpha)})`,
         backdropFilter: `blur(${rem(theme, DIALOG_GRADIENT.blurPx)})`,
       }
     : {};

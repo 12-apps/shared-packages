@@ -21,6 +21,7 @@ import {
 import type { AvatarGroupProps, AvatarProps } from './Avatar.types.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { TakesTooltipPress, TooltipPress } from '../../../platform/tooltip-press';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -140,6 +141,8 @@ function withTooltipPress(rest: object, handed: TooltipPress | undefined, clicka
  */
 export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
   const theme = useUiTheme();
+  // The status dot is ringed in the page's paper.
+  const page = usePageTheme();
   const { args, variant, size, color, pulse, status, opacity, badgeTestID } = useAvatarModel(raw);
 
   const surface = (
@@ -156,7 +159,7 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
   return (
     <View testID={badgeTestID} style={styles.relative}>
       {surface}
-      <View style={avatarStatusDotStyle(theme, size, statusColor(theme, status))} />
+      <View style={avatarStatusDotStyle(page, size, statusColor(page, status))} />
     </View>
   );
 });

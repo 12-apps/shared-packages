@@ -21,6 +21,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -68,7 +69,7 @@ export function Drawer({
   // DOM attributes here: read for the test id, and never forwarded.
   ...others
 }: DrawerProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const edge = resolveDrawerAnchor(anchor, variant);
   const hug = hugsContent(edge, { height, paperStyle });
   const body = renderTextChildren(children, bodyText(theme));

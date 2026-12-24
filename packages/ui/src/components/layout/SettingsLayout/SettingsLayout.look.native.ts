@@ -13,6 +13,11 @@ import {
   TOUCH_TARGET,
 } from './SettingsLayout.metrics';
 import { alpha, blend } from '../../../tokens/color';
+import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/declared-role';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { surfaceAround } from '../../../tokens/page-around';
+import { wordInk } from '../../../tokens/palette-role';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { STATUS_MARK_SOFT_OPACITY } from '../../data-display/StatusMark/StatusMark.metrics';
@@ -49,32 +54,49 @@ export function statusMarkStyle(theme: UiTheme, status: DrawnStatus): ViewStyle 
 
 /** The theme's soft warning ground, as the web's `softSignal` blends it. */
 function softWarning({ palette }: UiTheme): string {
-  return blend(palette.background.paper, palette.warning.main, STATUS_MARK_SOFT_OPACITY);
+  return blend(palette.background.paper, tintOf(palette.warning), STATUS_MARK_SOFT_OPACITY);
 }
 
-/** The ink of what is open, a chip's or a row's: the primary's step that reads on its own wash. */
-export function openInk({ palette: { mode, primary } }: UiTheme): string {
-  return primary[mode === 'dark' ? 'light' : 'dark'];
+/**
+ * The ink of what is open, a chip's or a row's: the primary's readable step, held at the theme's
+ * `contrast.text` on every wash it is read on, over the painted surface around where there is one, as the web's `openInk` is.
+ */
+export function openInk(theme: UiTheme, washes: readonly string[]): string {
+  const { palette, contrast } = theme;
+  const ink = palette.primary[palette.mode === 'dark' ? 'light' : 'dark'];
+  return holdContrast(ink, paintedOver(washes, surfaceAround(theme)?.grounds ?? pageGrounds({ palette })), contrast.text, ABSOLUTE_INK);
 }
+
+/** The wash of what is open. */
+export const openWash = ({ palette }: UiTheme, opacity: number): string => alpha(tintOf(palette.primary), opacity);
 
 /** Small body text, with no tracking: the web draws it with `font: inherit` or in a button, which drop the body's letter spacing. */
 export function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
   return { ...muiTypeStyle(theme, 'body1', fontSize), letterSpacing: 0 };
 }
 
-/** The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. */
+/**
+ * The visible word: 13px bold, in an ink that reads on the panel, the attention chip and the selected row. On a
+ * painted surface the panel is that surface, and the attention chip is on the page's theme (`SettingsSectionChips`).
+ * Where no step of the warning reads there, the word takes the body ink as any other word on that surface does.
+ */
 export function statusWordStyle(theme: UiTheme): TextStyle {
   const { palette } = theme;
-  const { paper } = palette.background;
+  const behind = surfaceAround(theme)?.grounds;
+  const panels = behind ?? [palette.background.paper];
   return {
     ...smallTextStyle(theme, STATUS_WORD.fontSize),
     fontWeight: `${STATUS_WORD.weight}`,
     flexShrink: 0,
-    color: readableStatusInk(palette, () => [
-      paper,
-      softWarning(theme),
-      blend(paper, palette.primary.main, SELECTED_ROW_OPACITY),
-    ]),
+    color: readableStatusInk(
+      { ...palette, text: { ...palette.text, primary: wordInk(theme, palette.text.primary) } },
+      () => [
+        ...panels,
+        ...(behind ? [] : [softWarning(theme)]),
+        ...panels.map((panel) => blend(panel, tintOf(palette.primary), SELECTED_ROW_OPACITY)),
+      ],
+      theme.contrast.text,
+    ),
   };
 }
 
@@ -98,7 +120,7 @@ function chipTone(theme: UiTheme, { active, attention }: ChipState): ViewStyle {
   const { primary, warning, divider } = theme.palette;
   if (active) {
     return {
-      backgroundColor: alpha(primary.main, CHIP_TONE.activeFill),
+      backgroundColor: openWash(theme, CHIP_TONE.activeFill),
       borderColor: alpha(primary.main, CHIP_TONE.activeBorder),
     };
   }
@@ -125,7 +147,8 @@ export function chipTextStyle(theme: UiTheme, active: boolean): TextStyle {
   return {
     ...smallTextStyle(theme, CHIP.fontSize),
     fontWeight: `${active ? CHIP.activeWeight : CHIP.weight}`,
-    color: active ? openInk(theme) : theme.palette.text.secondary,
+    // The press wash replaces the chip's own.
+    color: active ? openInk(theme, [openWash(theme, CHIP_TONE.activeFill), theme.palette.action.hover]) : theme.palette.text.secondary,
   };
 }
 

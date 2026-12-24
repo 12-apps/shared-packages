@@ -8,9 +8,12 @@ import { HeaderActions } from './HeaderActions.native';
 import type { HeaderActionItem } from './HeaderActions.types.native';
 import Add from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
-import { hexToRgb } from '../../../tokens/color';
+import { decomposeColor, recomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { headerButtonInk } from '../HeaderButton/HeaderButton.native';
+
+/** A theme colour, in hex or calculated, as jsdom reports it. */
+const asRgb = (color: string): string => recomposeColor(decomposeColor(color));
 
 const theme = createUiTheme();
 const MORE = 'Mais ações';
@@ -161,7 +164,7 @@ describe('HeaderActions (native)', () => {
     expect(fillIn('add')).toBe(headerButtonInk(theme, look));
     expect(headerButtonInk(theme, look)).not.toBe(headerButtonInk(theme, {}));
     expect(window.getComputedStyle(screen.getByTestId('new')).borderTopWidth).toBe('1px');
-    expect(window.getComputedStyle(screen.getByTestId('new')).borderTopColor).toBe(hexToRgb(theme.palette.secondary.main));
+    expect(window.getComputedStyle(screen.getByTestId('new')).borderTopColor).toBe(asRgb(theme.palette.secondary.main));
   });
 
   it.each([

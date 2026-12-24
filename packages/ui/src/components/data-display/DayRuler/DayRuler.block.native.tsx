@@ -23,7 +23,7 @@ import { webKeyDownCapture } from '../../../platform/web-keys';
 import { nativeBlockPaint } from '../ScheduleGrid/block-paint.native';
 import { focusRingStyle } from '../ScheduleGrid/ScheduleGrid.styles.native';
 import { ScheduleHatch } from '../ScheduleGrid/ScheduleHatch.native';
-import { dashedLabelGround } from '../ScheduleGrid/schedule-tones.base';
+import { dashedLabel } from '../ScheduleGrid/schedule-tones.base';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -105,12 +105,13 @@ function identityOf(bar: DrawnBar, row: DayRulerRow, fit: BlockTextFit, testId: 
 function BarWords({ bar, fit, look }: { bar: DrawnBar; fit: BlockTextFit; look: RulerLook }): React.JSX.Element | null {
   const { block, text } = bar;
   if (fit === 'none') return null;
-  const { ink } = nativeBlockPaint(look.theme, block.tone, true);
+  const label = dashedLabel(look.theme, block.tone);
+  const ink = label?.ink ?? nativeBlockPaint(look.theme, block.tone, true).ink;
   return (
     <Text
       {...webData({ drText: fit })}
       numberOfLines={1}
-      style={[barTextStyle(look, ink), { backgroundColor: dashedLabelGround(look.theme, block.tone) }]}
+      style={[barTextStyle(look, ink), { backgroundColor: label?.ground }]}
     >
       {fit === 'full' ? text : (block.shortLabel ?? text)}
     </Text>

@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 
+import { badgeGradient } from './Badge.gradient';
 import {
   BADGE_DESTRUCTIVE_FONT_WEIGHT,
   GLASS_BACKGROUND_ALPHA,
@@ -13,7 +14,8 @@ import {
   SECONDARY_BORDER_ALPHA,
 } from './Badge.metrics';
 import type { BadgePalette, BadgeSizeStyles } from './Badge.styles';
-import { absoluteInk, onMedia, sheen } from '../../../tokens/ink';
+import { tintOf } from '../../../tokens/declared-role';
+import { absoluteInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 const BADGE_VARIANTS: Record<
@@ -46,15 +48,15 @@ const BADGE_VARIANTS: Record<
         padding: sizeStyles.padding,
         borderRadius: '50%' }),
   gradient: (theme, colorPalette, sizeStyles) => ({
-        background: `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`,
-        color: onMedia(theme),
+        background: badgeGradient(theme, colorPalette).run,
+        color: badgeGradient(theme, colorPalette).ink,
         minWidth: sizeStyles.minWidth,
         height: sizeStyles.height,
         fontSize: rem(theme, sizeStyles.step.fontSize),
         padding: sizeStyles.padding,
         borderRadius: sizeStyles.pillRadius }),
   glass: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: alpha(colorPalette.main, GLASS_BACKGROUND_ALPHA),
+        backgroundColor: alpha(tintOf(colorPalette), GLASS_BACKGROUND_ALPHA),
         backdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
         WebkitBackdropFilter: `blur(${rem(theme, GLASS_BLUR_PX)}) saturate(${GLASS_SATURATE * 100}%)`,
         border: `1px solid ${alpha(colorPalette.main, GLASS_BORDER_ALPHA)}`,
@@ -75,7 +77,7 @@ const BADGE_VARIANTS: Record<
         padding: sizeStyles.padding,
         borderRadius: sizeStyles.pillRadius }),
   secondary: (theme, colorPalette, sizeStyles) => ({
-        backgroundColor: alpha(colorPalette.main, SECONDARY_BACKGROUND_ALPHA),
+        backgroundColor: alpha(tintOf(colorPalette), SECONDARY_BACKGROUND_ALPHA),
         color: colorPalette.main,
         border: `1px solid ${alpha(colorPalette.main, SECONDARY_BORDER_ALPHA)}`,
         minWidth: sizeStyles.minWidth,

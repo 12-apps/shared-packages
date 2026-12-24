@@ -13,6 +13,7 @@ import { RichTextEditorToolbar } from './RichTextEditorToolbar';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 
@@ -84,7 +85,7 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
     paddingLeft: theme.spacing(2),
     margin: `${theme.spacing(1)} 0`,
     fontStyle: 'italic',
-    backgroundColor: alpha(theme.palette.primary.main, 0.05) },
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.05) },
   '& pre': {
     backgroundColor: alpha(theme.palette.text.primary, 0.08),
     padding: theme.spacing(1),

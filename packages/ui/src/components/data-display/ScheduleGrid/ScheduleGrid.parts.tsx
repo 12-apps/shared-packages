@@ -38,6 +38,7 @@ import type {
 } from './ScheduleGrid.types';
 import { ScheduleNameCell } from './ScheduleNameCell';
 import type { GridDragApi } from './useGridDrag';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 /** A row's shared columns, as an `sx` part. */
 type RowSx = (theme: Theme) => CSSObject;
@@ -303,7 +304,7 @@ function PersonRow({ row, body }: { row: ScheduleGridRow; body: BodyProps }): Re
   const { grid, rowSx, hasTotal, can, dragApi, labels, testId } = body;
   return (
     <Box role="row" sx={[rowSx, personRowSx]} data-testid={`${testId}-row-${row.id}`}>
-      <NameCell row={row} />
+      <OnPageTheme><NameCell row={row} /></OnPageTheme>
       {grid.columns.map((column, day) => (
         <GridCell
           key={`${day}-${column.label}`}

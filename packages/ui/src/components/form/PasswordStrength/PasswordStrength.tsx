@@ -36,6 +36,8 @@ import {
 } from './PasswordStrength.scoring';
 import type { PasswordRequirements, PasswordStrengthProps } from './PasswordStrength.types';
 import type { PasswordStrengthCopy } from '../../../copy';
+import { OnPageTheme, themeOnFill } from '../../../provider/PageTheme';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
 interface RequirementIconProps {
@@ -73,11 +75,17 @@ const slideInAnimation = (theme: Theme) => keyframes`
 `;
 
 // Styled components
+/** The two ends of the wash the meter is laid on, over whatever is behind it. */
+const containerGround = ({ palette }: Theme): { fills: string[] } => ({
+  fills: [alpha(palette.background.paper, CONTAINER.gradientFromAlpha), alpha(palette.background.paper, CONTAINER.gradientToAlpha)],
+});
+
 const StrengthContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'animated' })<{ animated?: boolean }>(({ theme, animated }) => ({
   width: '100%',
   padding: theme.spacing(2),
-  background: `linear-gradient(${CONTAINER.gradientDeg}deg, ${alpha(theme.palette.background.paper, CONTAINER.gradientFromAlpha)} 0%, ${alpha(theme.palette.background.paper, CONTAINER.gradientToAlpha)} 100%)`,
+  color: themeOnFill(theme, containerGround(theme)).palette.text.primary,
+  background: `linear-gradient(${CONTAINER.gradientDeg}deg, ${containerGround(theme).fills.join(', ')})`,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
   border: `1px solid ${alpha(theme.palette.divider, CONTAINER.borderAlpha)}`,
@@ -107,7 +115,7 @@ const RequirementItem = styled(Box, {
   padding: theme.spacing(0.75, 1),
   borderRadius: theme.shape.borderRadius,
   background: met
-    ? alpha(theme.palette.success.main, REQUIREMENT.metAlpha)
+    ? alpha(tintOf(theme.palette.success), REQUIREMENT.metAlpha)
     : alpha(theme.palette.action.disabled, REQUIREMENT.unmetAlpha),
   transition: animated ? `all ${CHANGE_SECONDS} ease` : 'none',
   animation: animated ? `${slideInAnimation(theme)} ${CHANGE_SECONDS} ease` : 'none',
@@ -120,7 +128,7 @@ const StrengthLabel = styled(Chip, {
   const palette = theme.palette[strengthTone(strength)];
 
   return {
-    background: alpha(palette.main, PILL.backgroundAlpha),
+    background: alpha(tintOf(palette), PILL.backgroundAlpha),
     color: palette.main,
     border: `1px solid ${alpha(palette.main, PILL.borderAlpha)}`,
     fontWeight: PILL.fontWeight,
@@ -185,9 +193,11 @@ const StrengthIndicator: React.FC<{
                 justifyContent: 'center',
                 flexDirection: 'column' }}
             >
-              <Typography variant="h6" fontWeight="bold">
-                {strength}%
-              </Typography>
+              <OnPageTheme>
+                <Typography variant="h6" fontWeight="bold" color="text.primary">
+                  {strength}%
+                </Typography>
+              </OnPageTheme>
             </Box>
           </Box>
         </Box>
@@ -330,6 +340,7 @@ export const PasswordStrength: FC<PasswordStrengthProps> = ({
   variant = 'linear',
   animated = true,
   'data-testid': dataTestId }) => {
+  const theme = useTheme();
 
   const strength = useMemo(
     () => calculatePasswordStrength(value, requirements),
@@ -348,19 +359,21 @@ export const PasswordStrength: FC<PasswordStrengthProps> = ({
 
   return (
     <StrengthContainer animated={animated} data-testid={dataTestId}>
-      <PasswordStrengthBody
-        copy={copy}
-        value={value}
-        strength={strength}
-        requirements={requirements}
-        requirementChecks={requirementChecks}
-        suggestions={suggestions}
-        showStrengthLabel={showStrengthLabel}
-        showRequirements={showRequirements}
-        showSuggestions={showSuggestions}
-        variant={variant}
-        animated={animated}
-      />
+      <OnPageTheme paper={false} fill={containerGround(theme)}>
+        <PasswordStrengthBody
+          copy={copy}
+          value={value}
+          strength={strength}
+          requirements={requirements}
+          requirementChecks={requirementChecks}
+          suggestions={suggestions}
+          showStrengthLabel={showStrengthLabel}
+          showRequirements={showRequirements}
+          showSuggestions={showSuggestions}
+          variant={variant}
+          animated={animated}
+        />
+      </OnPageTheme>
     </StrengthContainer>
   );
 };

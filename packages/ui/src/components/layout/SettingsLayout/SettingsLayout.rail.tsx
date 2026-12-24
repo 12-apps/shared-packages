@@ -6,7 +6,7 @@ import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import InputAdornment from '@mui/material/InputAdornment/index.js';
 import TextField from '@mui/material/TextField/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import { type Theme, useTheme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React from 'react';
 
@@ -21,6 +21,7 @@ import type {
   SettingsRailBreakpoint,
   SettingsRailVariant,
 } from './SettingsLayout.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 interface RailToggleProps {
   title?: React.ReactNode;
@@ -271,6 +272,15 @@ function railColumnSx(theme: Theme, railVariant: SettingsRailVariant): Record<st
   return { flex: `0 0 ${width}`, width, borderRight: `1px solid ${theme.palette.divider}`, pr: sxRem(RAIL.paddingEnd) };
 }
 
+/**
+ * Its own scrollbar, so a settings area with twenty categories does
+ * not make the thing you NAVIGATE with scroll away while you read the
+ * panel. `minHeight: 0` is the load-bearing half: without it a flex
+ * child refuses to shrink below its content and `overflow` never
+ * engages.
+ */
+const OWN_SCROLL_SX = { height: '100%', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' } as const;
+
 /** The navigation column: title, the `switcher`'s disclosure, and the body. */
 export function SettingsRail({
   title,
@@ -284,6 +294,7 @@ export function SettingsRail({
   ...bodyProps
 }: SettingsRailProps): React.JSX.Element {
   const { variant, breakpoint, atIndex } = bodyProps;
+  const around = useTheme();
   // In `drilldown` the rail is the index's list below the breakpoint and the
   // left column above it — so inside a section it steps aside for the chip
   // strip. It is `display: none`, never unmounted: the two navigation forms
@@ -304,14 +315,7 @@ export function SettingsRail({
         [atLeastRail(theme, breakpoint)]: {
           display: 'block',
           ...railColumnSx(theme, railVariant),
-          // Its own scrollbar, so a settings area with twenty categories does
-          // not make the thing you NAVIGATE with scroll away while you read the
-          // panel. `minHeight: 0` is the load-bearing half: without it a flex
-          // child refuses to shrink below its content and `overflow` never
-          // engages.
-          ...(fillHeight
-            ? { height: '100%', minHeight: 0, overflowY: 'auto' as const, overscrollBehavior: 'contain' as const }
-            : {}),
+          ...(fillHeight ? OWN_SCROLL_SX : {}),
         },
       })}
     >
@@ -341,12 +345,15 @@ export function SettingsRail({
           testIdPrefix={testIdPrefix}
         />
       ) : null}
-      <SettingsRailBody
-        navOpen={navOpen}
-        testIdPrefix={testIdPrefix}
-        card={railVariant === 'card'}
-        {...bodyProps}
-      />
+      <OnPageTheme paper={railVariant === 'card'}>
+        <SettingsRailBody
+          navOpen={navOpen}
+          testIdPrefix={testIdPrefix}
+          card={railVariant === 'card'}
+          around={railVariant === 'card' ? around : undefined}
+          {...bodyProps}
+        />
+      </OnPageTheme>
     </Box>
   );
 }

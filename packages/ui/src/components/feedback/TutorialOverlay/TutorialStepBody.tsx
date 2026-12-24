@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import React, {  } from 'react';
 
+import { themeContrast } from '../../../tokens/contrast';
 import { onMedia, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
@@ -130,7 +131,7 @@ const TutorialStepNav: React.FC<{
                 onClick={onNext}
                 sx={(theme) => {
                   const [from, to] = uiInk(theme).celebration.mint;
-                  return { background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`, color: finishInk([from, to]) };
+                  return { background: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`, color: finishInk([from, to], themeContrast(theme).text) };
                 }}
                 data-testid="tutorial-finish-button"
               >

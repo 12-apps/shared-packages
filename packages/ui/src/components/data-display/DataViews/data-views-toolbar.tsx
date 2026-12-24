@@ -16,6 +16,7 @@ import { DataViewsExportMenu, type DataViewExport } from "./data-views-export";
 import { renderBulkActions } from "./data-views-grid-helpers";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state";
+import { OnPageTheme } from "../../../provider/PageTheme";
 import { sxRem } from "../../../tokens/relative";
 import { STICKY_BAR_ATTR } from "./data-views-sticky-head";
 
@@ -153,45 +154,47 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
   const copy = useDataViewsCopy();
   const { testIdPrefix, selectedRows } = props;
   return (
-    <Box
-      ref={props.barRef}
-      {...(props.sticky ? { [STICKY_BAR_ATTR]: "" } : {})}
-      sx={{
-        ...(props.sticky && { position: "sticky", top: 0, zIndex: 3, bgcolor: "background.default" }),
-        borderTop: 1,
-        borderBottom: 1,
-        borderColor: "divider",
-        py: 1.25,
-        mx: { xs: -2, md: -3 },
-        px: { xs: 2, md: 3 },
-      }}
-    >
-      <ContentToolbar
-        selectAllLabel={copy.selection.selectAll}
-        selectAllText={copy.selection.selectAllOnPage}
-        clearAllText={copy.filters.clearAll}
-        hasSelection={selectedRows.length > 0}
-        selectedCount={selectedRows.length}
-        selectedCountLabel={copy.selection.selectedCount}
-        selectAll={props.selectAll}
-        clearSelection={props.clearSelection}
-        selectAllTestId={`${testIdPrefix}-select-all`}
-        clearAllTestId={`${testIdPrefix}-clear-all`}
-        selectionExtra={props.selectionExtra}
-        allSelected={props.allOnPageSelected}
-        actions={renderBulkActions({
-          rowActions: props.rowActions,
-          bulkActions: props.bulkActions,
-          selectedRows,
-          clearSelection: props.clearSelection,
-          testIdPrefix,
-        })}
-        leadingControls={props.filterControls}
-        // Selection takes the whole line: no Select All while browsing, and no
-        // search/filters/Exibir/Exportar once a row is ticked.
-        exclusiveSelection
-        rightControls={<ToolbarRightControls {...props} />}
-      />
-    </Box>
+    <OnPageTheme paper={props.sticky === true}>
+      <Box
+        ref={props.barRef}
+        {...(props.sticky ? { [STICKY_BAR_ATTR]: "" } : {})}
+        sx={{
+          ...(props.sticky && { position: "sticky", top: 0, zIndex: 3, bgcolor: "background.default" }),
+          borderTop: 1,
+          borderBottom: 1,
+          borderColor: "divider",
+          py: 1.25,
+          mx: { xs: -2, md: -3 },
+          px: { xs: 2, md: 3 },
+        }}
+      >
+        <ContentToolbar
+          selectAllLabel={copy.selection.selectAll}
+          selectAllText={copy.selection.selectAllOnPage}
+          clearAllText={copy.filters.clearAll}
+          hasSelection={selectedRows.length > 0}
+          selectedCount={selectedRows.length}
+          selectedCountLabel={copy.selection.selectedCount}
+          selectAll={props.selectAll}
+          clearSelection={props.clearSelection}
+          selectAllTestId={`${testIdPrefix}-select-all`}
+          clearAllTestId={`${testIdPrefix}-clear-all`}
+          selectionExtra={props.selectionExtra}
+          allSelected={props.allOnPageSelected}
+          actions={renderBulkActions({
+            rowActions: props.rowActions,
+            bulkActions: props.bulkActions,
+            selectedRows,
+            clearSelection: props.clearSelection,
+            testIdPrefix,
+          })}
+          leadingControls={props.filterControls}
+          // Selection takes the whole line: no Select All while browsing, and no
+          // search/filters/Exibir/Exportar once a row is ticked.
+          exclusiveSelection
+          rightControls={<ToolbarRightControls {...props} />}
+        />
+      </Box>
+    </OnPageTheme>
   );
 }

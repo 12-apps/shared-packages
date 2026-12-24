@@ -10,6 +10,7 @@ import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
+import { onGrounds } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import {
@@ -66,7 +67,8 @@ const nameOf = (text: React.ReactNode): string | undefined => {
 
 /**
  * The ink a button draws its icons in: React Native has no `currentColor` for a
- * glyph to take. A disabled button draws them in the page's ink, and fades them.
+ * glyph to take. It is calculated on the grounds the `Button` stands on, as its
+ * label is. A disabled button draws them in the page's ink, and fades them.
  */
 export function headerButtonInk(
   theme: UiTheme,
@@ -74,7 +76,8 @@ export function headerButtonInk(
 ): string {
   if (disabled || (color === 'inherit' && variant === 'text')) return theme.palette.text.primary;
   const house = COLORS[color];
-  return String(paintFor(theme, VARIANTS[variant], house, buttonPalette(theme, house), false).label.color);
+  const held = onGrounds(theme);
+  return String(paintFor(held, VARIANTS[variant], house, buttonPalette(held, house), false).label.color);
 }
 
 /**

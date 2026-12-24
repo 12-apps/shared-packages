@@ -10,6 +10,7 @@ import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, getContrastRatio } from '../../../tokens/color';
 import { ATTENTION_INK } from '../../../tokens/ink.core';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import type { NavigationBinding } from '../Link/Link.types.native';
 import { NavigationProvider } from '../Link/navigation-context';
@@ -202,7 +203,7 @@ describe('NavigationMenu (native): a row', () => {
     expect(row('orders')).toHaveAttribute('aria-current', 'page');
     expect(row('help')).not.toHaveAttribute('aria-current');
     // react-native-web writes two decimals of the 0.125.
-    expect(styleOf(row('home')).backgroundColor).toBe(asCss(alpha(palette.primary.main, 0.13)));
+    expect(styleOf(row('home')).backgroundColor).toBe(asCss(alpha(tintOf(palette.primary), 0.13)));
     expect(screen.getByText('Início').style.fontWeight).toBe('600');
     expect(screen.getByText('Ajuda').style.fontWeight).toBe('400');
   });

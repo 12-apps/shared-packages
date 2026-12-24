@@ -1,7 +1,10 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
+import { themeContrast } from '../../../tokens/contrast';
+import { tintOf } from '../../../tokens/declared-role';
+import { framedEdge } from '../../../tokens/framed-edge';
+import { absoluteInk, modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import {
   ACTIVE_CRUMB,
@@ -45,13 +48,25 @@ export const pulse = (theme: Theme) => {
 `;
 };
 
+/** The frosted ground of the glass bar, and of the list the "..." opens. */
+export const glassGround = (theme: Theme, opacity: number): string =>
+  theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, opacity) : sheen(theme, opacity);
+
+/** What the bar paints under its crumbs, at rest and pointed at; null for a variant that paints no glass. */
+export const barGround = (theme: Theme, visualStyle: string | undefined): { fills: string[] } | null =>
+  visualStyle === 'glass' ? { fills: [glassGround(theme, BAR_GLASS.alpha), glassGround(theme, BAR_GLASS.hoverAlpha)] } : null;
+
+/** The border of the glass bar on what is behind it: `around` is the theme there, not the one the crumbs are drawn in. */
+export const barEdge = (around: Theme, visualStyle: string | undefined): string | undefined => {
+  const ground = barGround(around, visualStyle);
+  return ground ? framedEdge(around, { edge: alpha(modeInk(around), BAR_GLASS.borderAlpha), fills: ground.fills }, themeContrast(around).nonText, absoluteInk(around)) : undefined;
+};
+
 const BAR_VARIANTS: Record<string, (theme: Theme, elevation: number) => CSSObject> = {
   glass: (theme, elevation) => ({
-      background:
-        theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, BAR_GLASS.alpha) : sheen(theme, BAR_GLASS.alpha),
+      background: glassGround(theme, BAR_GLASS.alpha),
       backdropFilter: `blur(${rem(theme, 10)})`,
       WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-      border: `1px solid ${alpha(modeInk(theme), BAR_GLASS.borderAlpha)}`,
       boxShadow:
         theme.palette.mode === 'dark'
           ? `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.dark)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.dark)}`
@@ -93,16 +108,19 @@ export const breadcrumbsBarStyles = ({
   size,
   color,
   visualStyle,
-  elevation = 0 }: {
+  elevation = 0,
+  edge }: {
   theme: Theme;
   size?: string;
   color?: string;
   visualStyle?: string;
   elevation?: number;
+  edge?: string;
 }): CSSObject => ({
     padding: theme.spacing(barPaddingY(size), BAR_PADDING_X),
     borderRadius: theme.spacing(visualStyle === 'glass' ? BAR_RADIUS.glass : BAR_RADIUS.default),
   ...barVariantStyles(theme, visualStyle, elevation),
+  ...(edge ? { border: `1px solid ${edge}` } : {}),
     animation: `${slideIn(theme)} 0.3s ease-out`,
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     position: 'relative',
@@ -128,8 +146,7 @@ export const breadcrumbsBarStyles = ({
 
     '&:hover': {
       ...(visualStyle === 'glass' && {
-        background:
-          theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, 0.85) : sheen(theme, 0.85),
+        background: glassGround(theme, BAR_GLASS.hoverAlpha),
         boxShadow:
           theme.palette.mode === 'dark'
             ? `0 ${rem(theme, elevation * 6)} ${rem(theme, elevation * 12)} ${shadowInk(theme, 0.4)}`
@@ -146,7 +163,7 @@ const linkGlassIdleStyles = (theme: Theme): CSSObject => ({
           left: 0,
           right: 0,
           bottom: 0,
-          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`,
+          background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0)} 0%, ${alpha(tintOf(theme.palette.primary), 0.05)} 100%)`,
           opacity: 0,
           transition: 'opacity 0.3s ease',
           borderRadius: 'inherit' } });
@@ -158,7 +175,7 @@ const linkActiveStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
       fontWeight: ACTIVE_CRUMB.weight,
 
       ...(visualStyle === 'glass' && {
-        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, CRUMB_GLASS.from)} 0%, ${alpha(theme.palette.primary.main, CRUMB_GLASS.to)} 100%)`,
+        background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), CRUMB_GLASS.from)} 0%, ${alpha(tintOf(theme.palette.primary), CRUMB_GLASS.to)} 100%)`,
         animation: `${pulse(theme)} 2s infinite` }) });
 
 // Hover treatment. The tint is a touch stronger on the glass variant so it still
@@ -166,7 +183,7 @@ const linkActiveStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
 const linkHoverStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
   '&:hover, &[data-hover="true"]': {
       color: theme.palette.primary.main,
-      backgroundColor: alpha(theme.palette.primary.main, visualStyle === 'glass' ? 0.1 : 0.08),
+      backgroundColor: alpha(tintOf(theme.palette.primary), visualStyle === 'glass' ? 0.1 : 0.08),
       transform: `translateY(${rem(theme, -1)})`,
 
       '&::before': {
@@ -208,12 +225,12 @@ export const breadcrumbLinkStyles = ({
 
     '&:active': {
       transform: 'translateY(0)',
-      backgroundColor: alpha(theme.palette.primary.main, CRUMB_PRESSED_ALPHA) },
+      backgroundColor: alpha(tintOf(theme.palette.primary), CRUMB_PRESSED_ALPHA) },
 
     '&:focus-visible': {
       outline: `${rem(theme, CRUMB_FOCUS.width)} solid ${theme.palette.primary.main}`,
       outlineOffset: rem(theme, CRUMB_FOCUS.offset),
-      backgroundColor: alpha(theme.palette.primary.main, CRUMB_FOCUS.washAlpha) },
+      backgroundColor: alpha(tintOf(theme.palette.primary), CRUMB_FOCUS.washAlpha) },
 
 
 

@@ -3,6 +3,8 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { TableDensity, TableStripeColor } from './Table.types';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
+import { tintOf } from '../../../tokens/declared-role';
+import { themeUnder } from '../../../tokens/page-around';
 import { rem, rems } from '../../../tokens/relative';
 
 const pulseAnimation = (theme: Theme) => keyframes`
@@ -31,14 +33,17 @@ const getDensityConfig = (theme: Theme, density: TableDensity = 'normal') => {
     headerPadding: rems(theme, ...metrics.headerPadding) };
 };
 
-const getStripeColorFromTheme = (theme: { palette: { primary: { main: string }; secondary: { main: string }; info: { main: string }; success: { main: string }; warning: { main: string }; error: { main: string }; action: { hover: string } } }, stripeColor: TableStripeColor = 'neutral') => {
+type StripeRole = Parameters<typeof tintOf>[0];
+
+/** An accent stripe is a wash, so it is laid from the role as typed. */
+const getStripeColorFromTheme = (theme: { palette: Record<'primary' | 'secondary' | 'info' | 'success' | 'warning' | 'error', StripeRole> & { action: { hover: string } } }, stripeColor: TableStripeColor = 'neutral') => {
   const colorMap: Record<TableStripeColor, string> = {
-    primary: theme.palette.primary.main,
-    secondary: theme.palette.secondary.main,
-    info: theme.palette.info.main,
-    success: theme.palette.success.main,
-    warning: theme.palette.warning.main,
-    danger: theme.palette.error.main,
+    primary: tintOf(theme.palette.primary),
+    secondary: tintOf(theme.palette.secondary),
+    info: tintOf(theme.palette.info),
+    success: tintOf(theme.palette.success),
+    warning: tintOf(theme.palette.warning),
+    danger: tintOf(theme.palette.error),
     neutral: theme.palette.action.hover };
   return colorMap[stripeColor];
 };
@@ -53,7 +58,7 @@ const getStripeColorFromTheme = (theme: { palette: { primary: { main: string }; 
  * solid #808080 on a white card, which reads as a selected or errored row
  * rather than as a stripe (FUT-755). It is used as-is instead.
  *
- * The named colours are opaque `*.main` values with no alpha of their own, so
+ * The named colours are opaque values with no alpha of their own, so
  * they still need one.
  */
 const stripeRowColor = (
@@ -70,7 +75,7 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
   default: ({ theme }) => ({
       backgroundColor: theme.palette.background.paper,
       '& .MuiTableHead-root': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.1) } }),
+        backgroundColor: alpha(tintOf(theme.palette.primary), 0.1) } }),
   striped: ({ theme, stripeColor }) => ({
       backgroundColor: theme.palette.background.paper,
       '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': {
@@ -84,10 +89,10 @@ const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
       '& .MuiTableCell-root': {
         borderBottom: `1px solid ${alpha(theme.palette.divider, 0.1)}` } }),
   gradient: ({ theme }) => ({
-      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.05)}, ${alpha(theme.palette.secondary.main, 0.05)})`,
+      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.05)}, ${alpha(tintOf(theme.palette.secondary), 0.05)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
       '& .MuiTableHead-root': {
-        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)}, ${alpha(theme.palette.secondary.main, 0.15)})` },
+        background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.15)}, ${alpha(tintOf(theme.palette.secondary), 0.15)})` },
       '& .MuiTableCell-root': {
         borderBottom: `1px solid ${alpha(theme.palette.divider, 0.15)}` } }) };
 
@@ -127,20 +132,25 @@ const virtualisedStyles = (theme: Theme): CSSObject => ({
 const stickyHeaderStyles = (
   theme: Theme,
   densityConfig: ReturnType<typeof getDensityConfig>,
-): CSSObject => ({
+): CSSObject => {
+  // The head paints the page's paper whatever the rows stand on.
+  const { palette } = themeUnder(theme);
+  return {
       '& .MuiTableHead-root': {
         position: 'sticky',
         top: 0,
         zIndex: 100,
-        backgroundColor: theme.palette.background.paper,
+        backgroundColor: palette.background.paper,
         '& .MuiTableCell-root': {
-          borderBottom: `${rem(theme, 2)} solid ${theme.palette.divider}`,
+          color: palette.text.primary,
+          borderBottom: `${rem(theme, 2)} solid ${palette.divider}`,
           fontWeight: 600,
-          padding: densityConfig.headerPadding } } });
+          padding: densityConfig.headerPadding } } };
+};
 
 const hoverableRowStyles = (theme: Theme): CSSObject => ({
       '& .MuiTableBody-root .MuiTableRow-root:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.08),
+        backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
         cursor: 'pointer',
         transition: 'background-color 0.15s ease-in-out' } });
 
@@ -252,9 +262,9 @@ export const tableStyles = ({
 
     // Selection styles
     '& .MuiTableRow-root.selected': {
-      backgroundColor: alpha(theme.palette.primary.main, 0.12),
+      backgroundColor: alpha(tintOf(theme.palette.primary), 0.12),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.16) } },
+        backgroundColor: alpha(tintOf(theme.palette.primary), 0.16) } },
 
     // Glow effect
 

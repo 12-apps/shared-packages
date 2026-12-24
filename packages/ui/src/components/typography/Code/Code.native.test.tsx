@@ -16,6 +16,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -103,7 +104,7 @@ describe('Code (native)', () => {
     expect(md.paddingHorizontal).toBe(8);
     expect(md.borderWidth).toBe(1);
     expect(md.borderRadius).toBe(ui.radius.md);
-    expect(md.backgroundColor).toBe(alpha(ui.palette.primary.main, 0.08));
+    expect(md.backgroundColor).toBe(alpha(tintOf(ui.palette.primary), 0.08));
     expect(inlineCodeStyle(ui, 'xs').paddingHorizontal).toBe(4);
     expect(inlineCodeStyle(ui, 'lg').paddingVertical).toBe(6);
     expect(codeTextStyle(ui, 'inline', 'sm').fontSize).toBe(13);

@@ -1,6 +1,5 @@
 import Drawer from '@mui/material/Drawer/index.js';
 import SwipeableDrawer from '@mui/material/SwipeableDrawer/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
 import type { BackdropProps } from '@mui/material/Backdrop/index.js';
 import React, { useId } from 'react';
 
@@ -11,6 +10,7 @@ import {
   DEFAULT_VELOCITY_THRESHOLD,
   SPRING_CONFIG,
 } from './Sheet.animations';
+import { usePageTheme } from '../../../provider/PageTheme';
 import { SheetBody } from './Sheet.body';
 import { HELD_SHEET_ATTRIBUTE } from './held-sheet';
 import { useSheetDrag, useSheetOpen } from './Sheet.hooks';
@@ -152,7 +152,7 @@ export const Sheet: React.FC<SheetProps> = (props) => {
   const { position, variant, showOverlay, swipeable, className, dataTestId, zIndex, asDialog } = resolved;
   const titleId = useId();
 
-  const theme = useTheme();
+  const theme = usePageTheme();
   const orientation = orientationOf(resolved);
 
   // Support both the dataTestId prop and a plain data-testid attribute.

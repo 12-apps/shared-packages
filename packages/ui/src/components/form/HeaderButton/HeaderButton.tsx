@@ -3,7 +3,10 @@
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import type { ButtonProps } from '@mui/material/Button/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { pageAround } from '../../../tokens/page-around';
 import { sxRem } from '../../../tokens/relative';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
 import type { HeaderButtonBaseProps } from './HeaderButton.base';
@@ -29,6 +32,16 @@ export interface HeaderButtonProps extends HeaderButtonBaseProps {
 }
 
 /**
+ * The wash a disabled filled button lays over a coloured surface, which a glyph in it reads on. Nothing on the
+ * page, null on a surface while the button paints none ({@link OnPageTheme}'s `fill`).
+ */
+const useDisabledWash = (painted: boolean): string | null | undefined => {
+  const theme = useTheme();
+  if (!pageAround(theme)) return undefined;
+  return painted ? theme.palette.action.disabledBackground : null;
+};
+
+/**
  * A page-header action that adapts to width: below `collapseBelow` it renders
  * ONLY its icon (compact, so several fit one line on phones); at/above it renders
  * the icon + text label. The accessible name is always `text`, so the icon-only
@@ -52,6 +65,7 @@ export function HeaderButton({
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
   const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
+  const wash = useDisabledWash(Boolean(disabled) && variant === 'contained');
   return (
     <Button
       variant={variant}
@@ -76,14 +90,18 @@ export function HeaderButton({
       }}
     >
       <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-        {icon}
+        <OnPageTheme paper={false} fill={wash}>
+          {icon}
+        </OnPageTheme>
       </Box>
       <Box component="span" sx={{ display: labelDisplay }}>
         {text}
       </Box>
       {endIcon != null && (
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
-          {endIcon}
+          <OnPageTheme paper={false} fill={wash}>
+            {endIcon}
+          </OnPageTheme>
         </Box>
       )}
     </Button>

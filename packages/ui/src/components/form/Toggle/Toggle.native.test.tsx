@@ -268,7 +268,7 @@ describe('Toggle (native): paint', () => {
   it('rests transparent in the field hairline and fills the colour when selected', () => {
     const { divider, background, text, primary } = theme.palette;
     expect(paintOf(theme, {})).toEqual({
-      frame: { backgroundColor: 'transparent', borderWidth: 1, borderColor: resolveFieldEdge(divider, background.paper) },
+      frame: { backgroundColor: 'transparent', borderWidth: 1, borderColor: resolveFieldEdge(divider, background.paper, theme.contrast.nonText) },
       ink: text.primary,
     });
     expect(paintOf(theme, { selected: true })).toEqual({
@@ -367,5 +367,40 @@ describe.each(THEMES)('Toggle (native): 4.5:1 in %s', (_mode, on) => {
         }
       }
     });
+  });
+});
+
+describe.each(['light', 'dark'] as const)('Toggle (native): a declared 7 in %s', (mode) => {
+  const at = (text: number, primary?: string) => createUiTheme({ mode, contrast: { text }, palette: primary ? { primary } : {} });
+  const worst = (on: ReturnType<typeof createUiTheme>, variant: (typeof VARIANTS)[number], color: 'primary' | (typeof COLORS)[number]) => {
+    const { frame, ink } = togglePaint(on, { variant, color, selected: true, disabled: false });
+    const { default: page, paper } = on.palette.background;
+    const grounds = [page, paper].map((surface) => inkOn(String(frame.backgroundColor), surface));
+    return Math.min(...grounds.map((ground) => getContrastRatio(inkOn(ink, ground), ground)));
+  };
+
+  it.each([undefined, '#0E9F6E', '#D42B1F', '#1565C0'])('holds it on a selected primary, %s', (primary) => {
+    for (const variant of VARIANTS) expect(worst(at(7, primary), variant, 'primary'), variant).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(COLORS)('holds it on a selected soft %s, and takes the best ink a stock fill allows', (color) => {
+    const on = at(7);
+    expect(worst(on, 'soft', color)).toBeGreaterThanOrEqual(7);
+    const { main } = togglePalette(on, color);
+    const best = Math.min(7, Math.max(getContrastRatio('#fff', main), getContrastRatio('#000', main)));
+    for (const variant of ['default', 'outline'] as const) expect(worst(on, variant, color), variant).toBeGreaterThanOrEqual(best);
+  });
+
+  it.each([4.5, 7])('chooses the ink of a selected translucent brand on what it paints, at %s', (text) => {
+    const seed = 'rgba(21,101,192,.6)';
+    const on = createUiTheme({ mode, contrast: { text }, palette: { primary: seed, secondary: seed } });
+    const { default: page, paper } = on.palette.background;
+    for (const color of ['primary', 'secondary'] as const) {
+      const { frame, ink } = togglePaint(on, { variant: 'default', color, selected: true, disabled: false });
+      for (const surface of [page, paper]) {
+        const ground = inkOn(String(frame.backgroundColor), surface);
+        expect(getContrastRatio(inkOn(ink, ground), ground), color).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

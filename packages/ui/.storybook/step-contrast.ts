@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 
 import { blend, decomposeColor, getContrastRatio } from '../src/tokens/color';
+import { resolveContrast } from '../src/tokens/contrast.core';
 import { waitForSettled } from './wait-for-settled';
+
+/** What the stories' theme declares: none states its own, so they are the default theme's. */
+const { text: TEXT, nonText: NON_TEXT } = resolveContrast();
 
 /** A circle's computed fill, and its digit's contrast on it with the ink's alpha composited. */
 const readStepPaint = async (page: Page, testId: string) => {
@@ -34,7 +38,7 @@ export const runTrustedStepHover = async (page: Page) => {
     // eslint-disable-next-line no-await-in-loop -- see above
     const hovered = await readStepPaint(page, testId);
     assert.notEqual(hovered.fill, rest.fill, `${testId}: the pointer did not repaint the step`);
-    assert.ok(ratio >= 4.5, `${testId}: hovered digit reads at ${ratio.toFixed(2)}:1`);
+    assert.ok(ratio >= TEXT, `${testId}: hovered digit reads at ${ratio.toFixed(2)}:1`);
   }
 };
 
@@ -102,7 +106,7 @@ const rippleOf = (testId: string) => `[data-testid="${testId}"] .MuiTouchRipple-
 const assertPainted = async (page: Page, testId: string, state: string) => {
   await settleStep(page, testId);
   const ratio = await paintedRatio(page, testId);
-  assert.ok(ratio >= 4.5, `${testId}: ${state} digit paints at ${ratio.toFixed(2)}:1`);
+  assert.ok(ratio >= TEXT, `${testId}: ${state} digit paints at ${ratio.toFixed(2)}:1`);
 };
 
 /** A finger held on the step: no `:hover` matches, so only the resting styles paint under the ripple. */
@@ -171,12 +175,12 @@ export const runTrustedStepPress = async (page: Page) => {
 /**
  * How the outline or halo of a focused circle reaches the letters of its label:
  * `erased` letter pixels that changed, and `touched` new dark pixels right beside
- * a letter. Only pixels at 3:1 or more on the ground count as dark, which leaves
+ * a letter. Only pixels at `nonText` or more on the ground count as dark, which leaves
  * out the circle's grey edge at the top of the label's box.
  */
 const labelDamage = async (page: Page, rest: Buffer, now: Buffer) =>
   page.evaluate(
-    async ([before, after]) => {
+    async ([before, after, nonText]) => {
       const decode = async (data: string) => {
         const image = new Image();
         image.src = `data:image/png;base64,${data}`;
@@ -189,7 +193,7 @@ const labelDamage = async (page: Page, rest: Buffer, now: Buffer) =>
         context.drawImage(image, 0, 0);
         return context.getImageData(0, 0, canvas.width, canvas.height);
       };
-      const [a, b] = [await decode(before ?? ''), await decode(after ?? '')];
+      const [a, b] = [await decode(before), await decode(after)];
       const channel = (value: number) =>
         value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
       const luminance = ({ data }: ImageData, at: number) =>
@@ -198,7 +202,7 @@ const labelDamage = async (page: Page, rest: Buffer, now: Buffer) =>
       const ground = luminance(a, (a.height - 1) * a.width * 4);
       const dark = (shot: ImageData, at: number) => {
         const own = luminance(shot, at);
-        return (Math.max(own, ground) + 0.05) / (Math.min(own, ground) + 0.05) >= 3;
+        return (Math.max(own, ground) + 0.05) / (Math.min(own, ground) + 0.05) >= nonText;
       };
       const offsets = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy] as const));
       let [letters, erased, touched] = [0, 0, 0];
@@ -217,7 +221,7 @@ const labelDamage = async (page: Page, rest: Buffer, now: Buffer) =>
       }
       return { letters, erased, touched };
     },
-    [rest.toString('base64'), now.toString('base64')],
+    [rest.toString('base64'), now.toString('base64'), NON_TEXT] as const,
   );
 
 /** One line per state whose outline or halo reached the label. */

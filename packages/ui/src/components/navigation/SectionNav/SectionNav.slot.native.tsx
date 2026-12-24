@@ -11,6 +11,7 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 interface SlotProps {
@@ -93,7 +94,7 @@ export function SectionNavSlot({ destination, copy, testId, compact }: SlotProps
             paddingHorizontal: theme.spacing(SLOT_PILL.sideUnits),
             paddingVertical: theme.spacing(SLOT_PILL.endUnits),
             borderRadius: SLOT_PILL.radius,
-            backgroundColor: lit ? alpha(theme.palette.primary.main, SLOT_PILL.litAlpha) : 'transparent',
+            backgroundColor: lit ? alpha(tintOf(theme.palette.primary), SLOT_PILL.litAlpha) : 'transparent',
           }}
         >
           <NavIcon icon={destination.icon} loading={destination.loading === true} notLive={notLive} size={SLOT_ICON_SIZE} ink={ink.icon} />

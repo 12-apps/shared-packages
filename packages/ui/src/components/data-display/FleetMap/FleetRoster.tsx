@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { useHeldTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 import { Skeleton } from '../../layout/Skeleton/Skeleton';
 
@@ -44,7 +45,7 @@ function RowText({
   freshness,
   testId,
 }: Pick<RowProps, 'unit' | 'copy' | 'freshness' | 'testId'>): React.JSX.Element {
-  const theme = useTheme();
+  const theme = useHeldTheme();
 
   // Dropped rather than rendered empty: a phone that reports no accuracy radius
   // would otherwise print a trailing separator with nothing after it.
@@ -175,7 +176,8 @@ function FleetRow({
   position,
   testId,
 }: RowProps): React.JSX.Element {
-  const theme = useTheme();
+  // The row's wash, its dot and its words are read on what is behind the row, a gradient Card too (FUT-8028).
+  const theme = useHeldTheme();
   const color = freshnessColor(freshness, theme);
   const row = useKeptInView(selected, position);
 

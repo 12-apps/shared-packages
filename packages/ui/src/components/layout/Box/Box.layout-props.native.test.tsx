@@ -429,7 +429,7 @@ describe('Box (native): grid and container', () => {
   });
 
   it('draws the field edge a resting input draws', () => {
-    const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+    const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
     expect(nativeBoxLayout(resolveBoxLayout({ bordered: true, borderColor: 'field' }, theme))).toMatchObject({ borderColor: edge, borderWidth: 1 });
     render(<Box bordered borderColor="field" dataTestId="chip" />);
     expect(screen.getByTestId('chip').style.borderTopWidth).toBe('1px');

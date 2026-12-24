@@ -7,6 +7,7 @@ import { Picture, type PictureSize, pictureSize } from './LazyImage.picture.nati
 import type { ResolvedNativeProps } from './LazyImage.state.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { Skeleton } from '../../layout/Skeleton/Skeleton.native';
@@ -77,15 +78,17 @@ export function Loading({ props, kind, onPlaceholderSize, onPlaceholderError }: 
 function FallbackGround({ testID, children }: { testID: string; children: React.ReactNode }) {
   const theme = useUiTheme();
   return (
-    <View testID={testID} style={[StyleSheet.absoluteFill, { backgroundColor: theme.palette.background.paper }]}>
-      <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: theme.palette.action.disabledBackground }]}>
-        {renderTextChildren(children, {
-          color: theme.palette.text.primary,
-          fontSize: theme.typography.sizes.sm.fontSize,
-          textAlign: 'center',
-        })}
+    <OnPageTheme>
+      <View testID={testID} style={[StyleSheet.absoluteFill, { backgroundColor: theme.palette.background.paper }]}>
+        <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: theme.palette.action.disabledBackground }]}>
+          {renderTextChildren(children, {
+            color: theme.palette.text.primary,
+            fontSize: theme.typography.sizes.sm.fontSize,
+            textAlign: 'center',
+          })}
+        </View>
       </View>
-    </View>
+    </OnPageTheme>
   );
 }
 

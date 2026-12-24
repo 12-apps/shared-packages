@@ -16,6 +16,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textContent } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { onGrounds } from '../../../tokens/palette-role';
 
 /**
  * The box round a field, which gives way beside another in a row, as a web
@@ -117,7 +118,7 @@ export function FormLabel({ required, error, children, htmlFor, dataTestId }: Fo
   const theme = useUiTheme();
   const focusField = useFieldLabel(htmlFor, textContent(children));
   const style: TextStyle = {
-    color: error ? errorTextInk(theme) : theme.palette.text.primary,
+    color: error ? errorTextInk(theme) : onGrounds(theme).palette.text.primary,
     fontFamily: theme.typography.fontFamily,
     fontSize: FORM_LABEL_FONT_SIZE,
     lineHeight: FORM_LABEL_FONT_SIZE * FORM_LINE_HEIGHT,
@@ -152,7 +153,7 @@ export function FormMessage({ error, children, dataTestId, id }: FormMessageProp
   const theme = useUiTheme();
   useFieldMessage(id, textContent(children));
   const style: TextStyle = {
-    color: error ? errorTextInk(theme) : theme.palette.text.secondary,
+    color: error ? errorTextInk(theme) : onGrounds(theme).palette.text.secondary,
     fontFamily: theme.typography.fontFamily,
     fontSize: FORM_MESSAGE_FONT_SIZE,
     lineHeight: FORM_MESSAGE_FONT_SIZE * FORM_LINE_HEIGHT,

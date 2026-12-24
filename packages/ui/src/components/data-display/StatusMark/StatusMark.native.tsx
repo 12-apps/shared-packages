@@ -10,26 +10,28 @@ import {
 } from './StatusMark.metrics';
 import type { StatusMarkProps, StatusMarkTone } from './StatusMark.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { blend } from '../../../tokens/color';
-import type { UiTheme } from '../../../tokens/theme';
+import { tintOf } from '../../../tokens/declared-role';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The palette slot of a signal: the native theme names `error` `danger`. */
-function slot(theme: UiTheme, tone: StatusMarkTone): string | undefined {
+function slot(theme: UiTheme, tone: StatusMarkTone): UiPaletteColor | undefined {
   if (!isSignalTone(tone)) return undefined;
-  return theme.palette[tone === 'error' ? 'danger' : tone].main;
+  return theme.palette[tone === 'error' ? 'danger' : tone];
 }
 
 /** The ink. `inherit` has no surrounding colour to read on native, so it takes the secondary text. */
 function ink(theme: UiTheme, tone: StatusMarkTone): string {
-  return slot(theme, tone) ?? theme.palette.text.secondary;
+  return slot(theme, tone)?.main ?? theme.palette.text.secondary;
 }
 
-/** The ground of a mark with a glyph: the signal's main blended over the paper, as the web's `softSignal`. */
+/** The ground of a mark with a glyph: the signal as declared, blended over the paper, as the web's `softSignal`. */
 function ground(theme: UiTheme, tone: StatusMarkTone): string {
-  const main = slot(theme, tone);
-  if (main !== undefined) return blend(theme.palette.background.paper, main, STATUS_MARK_SOFT_OPACITY);
+  const signal = slot(theme, tone);
+  if (signal !== undefined) return blend(theme.palette.background.paper, tintOf(signal), STATUS_MARK_SOFT_OPACITY);
   return tone === 'neutral' ? theme.palette.action.hover : 'transparent';
 }
 
@@ -38,8 +40,11 @@ function ground(theme: UiTheme, tone: StatusMarkTone): string {
  * it. With `label` an image with that name; without, hidden from assistive technology.
  */
 export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size, style, ...testIdProps }) => {
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const page = usePageTheme();
   const hasGlyph = glyph !== undefined && glyph !== '';
+  // A signal's soft ground is opaque, so its glyph reads on that and not on what is around the mark.
+  const theme = hasGlyph && isSignalTone(tone) ? page : around;
   const diameter = statusMarkSize(size, glyph);
   const glyphSize = statusMarkGlyphSize(diameter);
   const circle: ViewStyle = {

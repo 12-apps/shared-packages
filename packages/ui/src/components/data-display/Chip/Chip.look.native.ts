@@ -13,13 +13,17 @@ import {
   DELETE_ICON_ON_COLOR_ALPHA,
   OUTLINED_BORDER_ALPHA,
   OUTLINED_HOVER_ALPHA,
-  SOFT_GROUND_ALPHA,
-  SOFT_HOVER_ALPHA,
-  SOFT_WARNING_LIGHT_DARKEN,
   type ChipMuiSize,
   type ChipSizeMetrics,
 } from './Chip.metrics';
-import { alpha, darken } from '../../../tokens/color';
+import { softPair } from './Chip.soft-ink';
+import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces, washAway } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { pageAround } from '../../../tokens/page-around';
+import { solidRole, wordInk } from '../../../tokens/palette-role';
+import type { Ground } from '../../../tokens/surface-theme';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `action.selectedOpacity`; its hover wash adds `OUTLINED_HOVER_ALPHA` on top. */
@@ -31,30 +35,42 @@ export interface ChipPaint {
   pressed: ViewStyle;
   label: TextStyle;
   deleteColor: string;
+  /** The role's fill its icon stands on; none where the chip lets the page through. */
+  ground?: Ground;
 }
 
 /** `neutral` is MUI's `default`: no accent, the ink and the ramp instead. */
 const isAccented = (color: ChipColor): boolean => color !== 'neutral';
 
 /** An unaccented chip's hairline, which follows the mode rather than a hue. */
-const neutralBorder = (theme: UiTheme): string =>
-  theme.mode === 'light' ? theme.palette.grey[400] : theme.palette.grey[700];
+const neutralBorder = (theme: UiTheme): string => {
+  const line = theme.mode === 'light' ? theme.palette.grey[400] : theme.palette.grey[700];
+  return theme.heldOn ? edgeOnSurfaces(line, theme.heldOn, ABSOLUTE_INK, theme.contrast.nonText) : line;
+};
+
+/** An unaccented filled chip's wash under a finger: turned away from the label on grounds that are not the page. */
+const neutralPressed = (theme: UiTheme): string => {
+  const typed = { color: (pageAround(theme) ?? theme).palette.action.selected, share: SELECTED_OPACITY + OUTLINED_HOVER_ALPHA };
+  const { color, share } = theme.heldOn ? washAway(theme.palette.text.primary, typed, theme, ABSOLUTE_INK) : typed;
+  return alpha(color, share);
+};
 
 function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   if (!isAccented(color)) {
     return {
       container: { backgroundColor: theme.palette.action.selected },
-      pressed: { backgroundColor: alpha(theme.palette.action.selected, SELECTED_OPACITY + OUTLINED_HOVER_ALPHA) },
+      pressed: { backgroundColor: neutralPressed(theme) },
       label: { color: theme.palette.text.primary },
       deleteColor: alpha(theme.palette.text.primary, DELETE_ICON_ALPHA),
     };
   }
-  const accent = theme.palette[color];
+  const { main, contrastText: ink, hover } = solidRole(theme, theme.palette[color]);
   return {
-    container: { backgroundColor: accent.main },
-    pressed: { backgroundColor: accent.dark },
-    label: { color: accent.contrastText },
-    deleteColor: alpha(accent.contrastText, DELETE_ICON_ON_COLOR_ALPHA),
+    container: { backgroundColor: main },
+    ground: { fills: [main], typed: [tintOf(theme.palette[color])] },
+    pressed: { backgroundColor: hover },
+    label: { color: ink },
+    deleteColor: alpha(ink, DELETE_ICON_ON_COLOR_ALPHA),
   };
 }
 
@@ -68,13 +84,11 @@ function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
     };
   }
   const accent = theme.palette[color];
-  // The ink that reads on a 14% tint: `dark` over a light page, `light` over a dark
-  // one; a light-mode warning darkens `dark` further, as the web does (FUT-4464).
-  const lightInk = color === 'warning' ? darken(accent.dark, SOFT_WARNING_LIGHT_DARKEN) : accent.dark;
-  const ink = theme.mode === 'dark' ? accent.light : lightInk;
+  // The step nearest to one that reads on a 14% tint: `dark` over a light page, `light` over a dark one.
+  const { ink, rest, hover } = softPair(theme, theme.mode === 'dark' ? accent.light : accent.dark, tintOf(accent));
   return {
-    container: { backgroundColor: alpha(accent.main, SOFT_GROUND_ALPHA) },
-    pressed: { backgroundColor: alpha(accent.main, SOFT_HOVER_ALPHA) },
+    container: { backgroundColor: rest },
+    pressed: { backgroundColor: hover },
     label: { color: ink, fontWeight: '600' },
     deleteColor: ink,
   };
@@ -95,11 +109,13 @@ function outlinedPaint(theme: UiTheme, color: ChipColor, dashed: boolean): ChipP
     };
   }
   const accent = theme.palette[color];
+  // Back on the paper of a part inside a painted ground its label is a word there; on any other surface the role is as handed.
+  const ink = theme.backOn ? wordInk(theme, accent.main) : accent.main;
   return {
     container: { ...border, borderColor: dashed ? accent.main : alpha(accent.main, OUTLINED_BORDER_ALPHA) },
-    pressed: { backgroundColor: alpha(accent.main, OUTLINED_HOVER_ALPHA) },
-    label: { color: accent.main },
-    deleteColor: alpha(accent.main, OUTLINED_BORDER_ALPHA),
+    pressed: { backgroundColor: alpha(tintOf(accent), OUTLINED_HOVER_ALPHA) },
+    label: { color: ink },
+    deleteColor: alpha(ink, OUTLINED_BORDER_ALPHA),
   };
 }
 

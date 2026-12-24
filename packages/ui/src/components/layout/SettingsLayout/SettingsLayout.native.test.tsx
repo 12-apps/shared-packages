@@ -11,11 +11,14 @@ import { beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { SettingsLayout as EntryLayout } from './index.native';
 import type { SettingsNavGroup } from './SettingsLayout.base';
 import { SettingsLayout } from './SettingsLayout.native';
-import { BESIDE_WORD } from './SettingsLayout.shell.native';
+import { BESIDE_WORD, rowInk, rowStyle } from './SettingsLayout.shell.native';
 import type { SettingsLayoutProps } from './SettingsLayout.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 
@@ -522,8 +525,8 @@ describe('a row', () => {
   it.each(['light', 'dark'] as const)('is inked and washed by the primary when open, in %s', (mode) => {
     draw(WIDE, {}, mode);
     const { palette } = createUiTheme({ mode });
-    expect(look('item-profile').backgroundColor).toBe(alpha(palette.primary.main, 0.12));
-    expect(look('item-profile', true).backgroundColor).toBe(alpha(palette.primary.main, 0.18));
+    expect(look('item-profile').backgroundColor).toBe(alpha(tintOf(palette.primary), 0.12));
+    expect(look('item-profile', true).backgroundColor).toBe(alpha(tintOf(palette.primary), 0.18));
     expect(look('item-contact').backgroundColor).toBeUndefined();
     expect(look('item-contact', true).backgroundColor).toBe(palette.action.hover);
     const open = screen.getByText('Perfil e marca');
@@ -531,6 +534,19 @@ describe('a row', () => {
     const other = screen.getByText('Contato');
     expectDrawn(other, { color: css(palette.text.secondary), fontWeight: '500' });
   });
+
+  it.each((['light', 'dark'] as const).flatMap((mode) => ['#0E9F6E', '#1565C0', '#D42B1F'].map((primary) => ({ mode, primary }))))(
+    'holds a declared 7 while open, at rest and pressed, $mode, $primary',
+    ({ mode, primary }) => {
+      const theme = createUiTheme({ mode, contrast: { text: 7 }, palette: { primary } });
+      for (const pressed of [false, true]) {
+        const row = rowStyle(theme, { active: true, card: false, shape: { wide: true } as never, pressed, focused: false });
+        for (const page of pageGrounds(theme)) {
+          expect(exactSeen(rowInk(theme, true, false), inkOn(String(row.backgroundColor), page))).toBeGreaterThanOrEqual(7);
+        }
+      }
+    },
+  );
 
   it('shows its focus inside itself', () => {
     draw(WIDE);

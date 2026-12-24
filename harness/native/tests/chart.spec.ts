@@ -18,8 +18,9 @@ const WEB = {
   bars: [69.38, 201.26, 323.55, 322.09],
   stackedBars: [69.38, 25.03, 323.55, 274.51],
 } as const;
-const SALES = '#6366F1';
-const REVENUE = '#8B5CF6';
+/** The default light brand pair, `#6366F1` and `#8B5CF6`, each held at the theme's `contrast.text` under white. */
+const SALES = 'rgb(95, 97, 231)';
+const REVENUE = 'rgb(133, 88, 236)';
 
 async function openGallery(page: Page): Promise<void> {
   await page.goto('/');

@@ -11,7 +11,9 @@ import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldEdge } from '../../../tokens/field-edge';
+import { paperHover } from '../../../tokens/paper-hover';
 import { sxRem } from '../../../tokens/relative';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 export interface TriggerProps {
   label: string;
@@ -54,6 +56,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
       <Typography id={`${baseId}-label`} component="label" sx={{ fontSize: sxRem(MULTI_SELECT.stacked.labelFontSize), fontWeight: MULTI_SELECT.stacked.labelFontWeight, color: 'text.secondary' }}>
         {label}
       </Typography>
+      <OnPageTheme>
       <Button
         variant="outlined"
         color="inherit"
@@ -85,6 +88,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
           {triggerLabel}
         </Box>
       </Button>
+      </OnPageTheme>
     </Box>
   );
 }
@@ -113,6 +117,7 @@ export function PillTrigger({
 }: PillTriggerProps): React.JSX.Element {
   const active = selectedCount > 0;
   return (
+    <OnPageTheme paper={!active}>
     <Button
       variant="outlined"
       color="inherit"
@@ -168,11 +173,12 @@ export function PillTrigger({
         textTransform: 'none',
         borderColor: (theme) => (active ? theme.palette.primary.main : fieldEdge(theme)),
         bgcolor: active ? 'action.selected' : 'background.paper',
-        '&:hover': { borderColor: active ? 'primary.main' : 'text.primary', bgcolor: active ? 'action.selected' : 'action.hover' },
+        '&:hover': { borderColor: active ? 'primary.main' : 'text.primary', bgcolor: active ? 'action.selected' : paperHover },
       }}
     >
       {label}
       {active ? ` (${selectedCount})` : ''}
     </Button>
+    </OnPageTheme>
   );
 }

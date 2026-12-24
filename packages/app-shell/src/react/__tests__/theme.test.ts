@@ -47,7 +47,10 @@ describe('createAppTheme semantics (FUT-810 rule 9)', () => {
 
 describe('createAppTheme palette', () => {
   it('paints the platform tokens when no tenant seed is given', () => {
-    expect(createAppTheme('light').palette.primary.main).toBe(DEFAULT_THEME_TOKENS.light.primary);
+    // White on the light token is 4.47:1, so it is painted at the theme's contrast (FUT-8028).
+    expect(createAppTheme('light').palette.primary.main).toBe('rgb(95, 97, 231)');
+    const asTyped = createAppTheme('light', { contrast: { text: 3 } });
+    expect(asTyped.palette.primary.main).toBe(DEFAULT_THEME_TOKENS.light.primary);
     expect(createAppTheme('dark').palette.primary.main).toBe(DEFAULT_THEME_TOKENS.dark.primary);
   });
 
@@ -67,7 +70,8 @@ describe('createAppTheme palette', () => {
 
   it('leaves a tenant secondary alone when only a primary was set', () => {
     const theme = createAppTheme('light', { override: { primary: '#5B57E0' } });
-    expect(theme.palette.secondary.main).toBe(DEFAULT_THEME_TOKENS.light.secondary);
+    expect(theme.palette.secondary.main).toBe(createAppTheme('light').palette.secondary.main);
+    expect(theme.palette.secondary.main).toBe('rgb(133, 88, 236)');
   });
 
   /**
@@ -409,11 +413,11 @@ describe('createAppTheme with no density — regression guard, unchanged output'
     expect(theme.density).toBeUndefined();
   });
 
-  it("an unset density leaves theme.components byte-equal to today's top-level spread", () => {
+  it("an unset density leaves theme.components styleOverrides equal to today's top-level spread", () => {
     const theme = createAppTheme('light', { components: { MuiChip: { styleOverrides: { root: { height: 1 } } } } });
     // Today's rule: a host's own component entry REPLACES the whole entry —
     // `fieldOverrides` never touches MuiChip, so only the host's survives.
-    expect(theme.components?.MuiChip).toEqual({ styleOverrides: { root: { height: 1 } } });
+    expect(theme.components?.MuiChip?.styleOverrides).toEqual({ root: { height: 1 } });
   });
 });
 
@@ -475,7 +479,7 @@ describe('createAppTheme with a density (FUT-2967)', () => {
       densityTheme: densityThemeOptions,
     });
     expect(theme.components?.MuiButton?.defaultProps).toEqual({ disableRipple: true });
-    expect(theme.components?.MuiButton?.variants).toEqual([soft]);
+    expect(theme.components?.MuiButton?.variants?.at(-1)).toEqual(soft);
   });
 
   it('an explicit fieldHeight wins over density, for theme.fieldHeight and for MuiOutlinedInput.input', () => {

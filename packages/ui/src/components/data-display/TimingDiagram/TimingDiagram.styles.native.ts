@@ -5,13 +5,14 @@ import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS, TIMING_PHASES } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { markInk, wordInk } from '../../../tokens/palette-role';
 import { drop, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** A design px as the reader's font scale draws it: what `rem` is on the web. */
 export type Scale = (px: number) => number;
 
-export const phaseColor = (key: PhaseKey): string => TIMING_PHASES[PHASE_INK[key]];
+export const phaseColor = (theme: UiTheme, key: PhaseKey): string => markInk(theme, TIMING_PHASES[PHASE_INK[key]]);
 
 const textStyle = (theme: UiTheme, fontSize: number, fontWeight: TextStyle['fontWeight']): TextStyle => ({
   ...muiTypeStyle(theme, 'body1', fontSize),
@@ -55,13 +56,13 @@ export const captionStyle = (theme: UiTheme, fontWeight: TextStyle['fontWeight']
 export const totalStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'body2'),
   fontWeight: 'bold',
-  color: theme.palette.primary.main,
+  color: wordInk(theme, theme.palette.primary.main),
 });
 export const rowLabelStyle = (theme: UiTheme): TextStyle => textStyle(theme, M.horizontal.fontSize, '500');
 export const rowValueStyle = (theme: UiTheme, color: string): TextStyle => ({
   ...textStyle(theme, M.horizontal.fontSize, '600'),
   textAlign: 'right',
-  color,
+  color: wordInk(theme, color),
 });
 
 /** A bar's own shadow, in its own colour. */

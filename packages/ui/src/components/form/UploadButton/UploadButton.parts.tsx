@@ -11,6 +11,8 @@ import type { DragHandlers } from './UploadButton.hooks';
 import { UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonProps } from './UploadButton.types';
 import type { UploadButtonCopy } from '../../../copy';
+import { ReplaceTheme, useHeldTheme } from '../../../provider/PageTheme';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
 /** Shared shape for the two trigger variants. */
@@ -50,12 +52,12 @@ export function UploadDropzone({
         padding: UPLOAD_DROPZONE.paddingUnits,
         textAlign: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        backgroundColor: isDragOver ? alpha(theme.palette.primary.main, UPLOAD_TINT.dragOver) : 'transparent',
+        backgroundColor: isDragOver ? alpha(tintOf(theme.palette.primary), UPLOAD_TINT.dragOver) : 'transparent',
         transition: 'all 0.2s ease-in-out',
         ...(!disabled && {
           '&:hover': {
             borderColor: theme.palette.primary.main,
-            backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.hover),
+            backgroundColor: alpha(tintOf(theme.palette.primary), UPLOAD_TINT.hover),
           },
         }),
         opacity: disabled ? UPLOAD_DROPZONE.disabledOpacity : 1,
@@ -116,7 +118,7 @@ export function UploadTrigger({
       aria-describedby={describedBy}
       sx={{
         ...(variant === 'ghost' && {
-          '&:hover': { backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.ghostHover) },
+          '&:hover': { backgroundColor: alpha(tintOf(theme.palette.primary), UPLOAD_TINT.ghostHover) },
         }),
       }}
     >
@@ -180,11 +182,14 @@ export function UploadFeedback({
   errorId?: string;
   announceDragOver: boolean;
 }): React.ReactElement {
+  const held = useHeldTheme();
   return (
     <>
       {isUploading && progress > 0 && (
         <Box sx={{ mt: UPLOAD_FEEDBACK.barGapUnits }}>
-          <LinearProgress variant="determinate" value={progress} sx={{ borderRadius: 1 }} />
+          <ReplaceTheme theme={held}>
+            <LinearProgress variant="determinate" value={progress} sx={{ borderRadius: 1 }} />
+          </ReplaceTheme>
           <Typography variant="caption" sx={{ mt: UPLOAD_FEEDBACK.textGapUnits, display: 'block' }}>
             {copy.percentUploaded(Math.round(progress))}
           </Typography>

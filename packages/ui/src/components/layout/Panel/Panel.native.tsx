@@ -4,6 +4,7 @@ import { ScrollView, View, type LayoutChangeEvent, type ViewStyle } from 'react-
 import { panelPart, type PanelAction, type PanelSubmit } from './Panel.base';
 import { PANEL_METRICS } from './Panel.metrics';
 import type { PanelProps } from './Panel.types.native';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
@@ -99,27 +100,29 @@ export const Panel = React.forwardRef<View, PanelProps>(function Panel(
   const titleId = React.useId();
 
   return (
-    <View ref={ref} testID={dataTestId} aria-labelledby={titleId} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={[frameStyle(theme, maxWidth), style]}>
-      <View style={{ paddingHorizontal: gutter, paddingTop: gutter, paddingBottom: theme.spacing(2), gap: theme.spacing(0.75) }}>
-        <View nativeID={titleId}>{inText(title)}</View>
-        {hint ? (
-          <View testID={panelPart(dataTestId, 'hint')} style={narrow ? { display: 'none' } : undefined}>
-            {inText(hint)}
+    <OnPageTheme>
+      <View ref={ref} testID={dataTestId} aria-labelledby={titleId} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)} style={[frameStyle(theme, maxWidth), style]}>
+        <View style={{ paddingHorizontal: gutter, paddingTop: gutter, paddingBottom: theme.spacing(2), gap: theme.spacing(0.75) }}>
+          <View nativeID={titleId}>{inText(title)}</View>
+          {hint ? (
+            <View testID={panelPart(dataTestId, 'hint')} style={narrow ? { display: 'none' } : undefined}>
+              {inText(hint)}
+            </View>
+          ) : null}
+        </View>
+        <ScrollView testID={panelPart(dataTestId, 'body')} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
+          {inText(children)}
+        </ScrollView>
+        {aside ? (
+          <View testID={panelPart(dataTestId, 'aside')} style={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
+            {inText(aside)}
           </View>
         ) : null}
+        {actions.length > 0 || submit ? (
+          <PanelFooter actions={actions} submit={submit} onSubmit={onSubmit} narrow={narrow} theme={theme} dataTestId={dataTestId} />
+        ) : null}
       </View>
-      <ScrollView testID={panelPart(dataTestId, 'body')} style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
-        {inText(children)}
-      </ScrollView>
-      {aside ? (
-        <View testID={panelPart(dataTestId, 'aside')} style={{ paddingHorizontal: gutter, paddingBottom: theme.spacing(2) }}>
-          {inText(aside)}
-        </View>
-      ) : null}
-      {actions.length > 0 || submit ? (
-        <PanelFooter actions={actions} submit={submit} onSubmit={onSubmit} narrow={narrow} theme={theme} dataTestId={dataTestId} />
-      ) : null}
-    </View>
+    </OnPageTheme>
   );
 });
 

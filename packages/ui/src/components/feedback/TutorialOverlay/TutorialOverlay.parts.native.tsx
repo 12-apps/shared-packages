@@ -33,8 +33,6 @@ type NavProps = Omit<TutorialStepBodyProps, 'step' | 'showProgress'>;
 
 /** A gradient's first stop: React Native core has no gradient fill (NATIVE-NOTES.md). */
 const FINISH_FILL = { backgroundColor: CELEBRATION_GRADIENTS.mint[0] } as const;
-/** The ink over it, the web's too (`finishInk`): the one thing the Button cannot set, as `social-login-button` does. */
-const FINISH_INK = finishInk(CELEBRATION_GRADIENTS.mint);
 const ACTION_FILL = { backgroundColor: CELEBRATION_GRADIENTS.violet[0] } as const;
 
 /** Skip and start over, on the start side. */
@@ -75,6 +73,8 @@ function NavEnd(props: NavProps): React.JSX.Element {
   const { copy, currentStep, stepCount, isLastStep, requiresActionBeforeNext, onNext, onPrev, primaryRef } = props;
   const theme = useUiTheme();
   const onPrimary = theme.palette.primary.contrastText;
+  // The ink over the finish fill, the web's too: the one thing the Button cannot set, as `social-login-button` does.
+  const onFinish = finishInk(CELEBRATION_GRADIENTS.mint, theme.contrast.text);
   return (
     <View style={{ flexDirection: 'row', gap: theme.spacing(1), marginLeft: 'auto' }}>
       {stepCount > 1 && currentStep > 0 ? (
@@ -96,9 +96,9 @@ function NavEnd(props: NavProps): React.JSX.Element {
           style={FINISH_FILL}
           testID="tutorial-finish-button"
           iconPosition="right"
-          icon={<Icon name="CheckCircle" size={GLYPH.button} color={FINISH_INK} />}
+          icon={<Icon name="CheckCircle" size={GLYPH.button} color={onFinish} />}
         >
-          <Text style={[buttonLabelType(theme, 'sm'), { color: FINISH_INK }]} numberOfLines={1}>
+          <Text style={[buttonLabelType(theme, 'sm'), { color: onFinish }]} numberOfLines={1}>
             {stepCount === 1 ? copy.complete : copy.finish}
           </Text>
         </Button>

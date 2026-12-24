@@ -4,8 +4,13 @@ import type { WorkflowStepItem, WorkflowStepProps } from './WorkflowStep.types';
 import type { WorkflowStepLabels } from '../../../copy/labels';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { resolveLabels } from '../../../utils/resolve-labels';
-import { inkPair, neutralTones } from '../../../tokens/ink';
-import { paletteKey } from '../../../tokens/scales';
+import { themeContrast } from '../../../tokens/contrast';
+import { tintOf } from '../../../tokens/declared-role';
+import { keptLine } from '../../../tokens/held-line';
+import { absoluteInk, inkPair, neutralTones } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
+import { edgeShade } from '../../../tokens/role-shade';
+import { accentFor, paletteKey } from '../../../tokens/scales';
 import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 
 type StepColor = NonNullable<WorkflowStepProps['color']>;
@@ -36,7 +41,7 @@ interface StepPalette {
 export const stepPalette = (theme: Theme, color?: StepColor): StepPalette => {
   const key = paletteKey(color || 'primary');
   if (key === 'grey') {
-    const main = neutralTones(theme).emphasis;
+    const { main } = accentFor(theme, 'neutral');
     return {
       main,
       contrastText: theme.palette.getContrastText(main),
@@ -61,25 +66,46 @@ interface StepState {
 
 /** What a step still ahead is filled with, its connector too: the track by day, the idle step's at night. */
 export function pendingFill(theme: Theme): string {
-  return theme.palette.mode === 'dark' ? stepFills(theme).idle : neutralTones(theme).track;
+  return theme.palette.mode === 'dark' ? stepFills(theme).idle : keptLine(theme, neutralTones(theme).track);
 }
+
+/** {@link pendingFill} as the theme types it by day, before a gradient Card holds it. */
+export const pendingTyped = (theme: Theme): string => (theme.palette.mode === 'dark' ? pendingFill(theme) : neutralTones(theme).track);
 
 /**
  * A pending step: the quiet track by day. At night that light grey sat under
  * light text (1.22:1), so the fill is the idle step's (FUT-8133). `outlined`
- * paints no fill, and keeps its border.
+ * paints no fill, and keeps its border. The fill is seen against what is `around` the workflow (FUT-8028).
  */
-function pendingColors(theme: Theme, variant: WorkflowStepProps['variant']) {
+function pendingColors(theme: Theme, variant: WorkflowStepProps['variant'], around: Theme) {
   const { track } = neutralTones(theme);
   const ink = theme.palette.text.secondary;
-  const fill = pendingFill(theme);
-  if (theme.palette.mode !== 'dark') return { backgroundColor: fill, borderColor: fill, textColor: ink };
+  const ground = variant === 'outlined' ? theme : around;
+  const fill = pendingFill(ground);
   return {
     backgroundColor: fill,
-    borderColor: variant === 'outlined' ? track : fill,
-    textColor: stepInkOver(theme, fill, ink, inkPair(theme)),
+    borderColor: variant === 'outlined' && theme.palette.mode === 'dark' ? track : fill,
+    textColor: stepInkOver(ground, fill, ink, inkPair(theme)),
   };
 }
+
+/**
+ * Whether the circle lies on a grey or a paper of the page's rather than on the role: what it
+ * writes and rims reads there, whatever filled surface the workflow stands on (FUT-8028).
+ */
+export const paintsOwnGround = ({ isActive, isCompleted, isError, variant }: StepState): boolean =>
+  variant === 'outlined' || !(isError || isCompleted || (isActive && variant === 'filled'));
+
+/**
+ * The coloured rim of a circle that lies on a paper of its own, seen against what holds the workflow
+ * ({@link edgeShade}); nothing where the rim is not a role's, or the circle is the role itself.
+ */
+export const rimShade = (around: Theme, color: StepColor | undefined, state: StepState): string | undefined => {
+  const page = pageAround(around);
+  if (!page || !paintsOwnGround(state) || !(state.isError || state.isCompleted || state.isActive)) return undefined;
+  const role = state.isError ? page.palette.error : stepPalette(page, color);
+  return edgeShade(around, { typed: tintOf(role), shade: role.main }, page.palette.background.paper, themeContrast(page).nonText, absoluteInk(page));
+};
 
 /**
  * An indicator is one of four things, in priority order: failed, done, the step
@@ -90,6 +116,7 @@ export const stepColors = (
   theme: Theme,
   palette: StepPalette,
   { isActive, isCompleted, isError, variant }: StepState,
+  around: Theme = theme,
 ): StepColors => {
   if (isError) {
     return {
@@ -116,7 +143,7 @@ export const stepColors = (
     };
   }
 
-  return pendingColors(theme, variant);
+  return pendingColors(theme, variant, around);
 };
 
 /**

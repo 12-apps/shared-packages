@@ -140,7 +140,7 @@ describe('Text (native)', () => {
     const code = textStyle(theme, base({ variant: 'code' }));
     expect(code.fontSize).toBe(14);
     expect(code.backgroundColor).toBe('rgba(99, 102, 241, 0.08)');
-    expect(code.borderColor).toBe('rgba(99, 102, 241, 0.12)');
+    expect(code.borderColor).toBe('rgba(95, 97, 231, 0.12)');
     expect(code.borderRadius).toBe(2);
     expect(code.paddingVertical).toBe(2);
     expect(code.paddingHorizontal).toBe(6);

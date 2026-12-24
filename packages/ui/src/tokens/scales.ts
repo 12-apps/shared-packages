@@ -1,5 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { onGrounds, roleOnGrounds } from './palette-role';
+import type { DeclaredRole } from './declared-role';
 import type { ColorValue, MuiColor } from './vocabulary';
 
 /**
@@ -52,6 +54,13 @@ export {
   resolveDensityFactor,
   useDensity,
 } from './density';
+// The contrast a theme declares and the one walk that holds a pair at it
+// (FUT-8028); `UiContrast` is already exported above, through `./theme`.
+export { resolveContrast, themeContrast } from './contrast';
+export { holdContrast, pageGrounds, type Absolutes } from './hold-contrast';
+// The fill of a hovered solid (FUT-8028), and MUI's own solids put on it.
+export { solidRole, themeHoverFill, type SolidTheme } from './palette-role';
+export { hoverFillOverrides } from './hover-overrides';
 // The IconButton/Chip geometry overrides density threads through both
 // consumption paths (FUT-2766), and Checkbox/Radio/Switch's (FUT-2767) and
 // ToggleButton/Tab/TableCell/PaginationItem/Slider's (FUT-2768) — exported
@@ -75,12 +84,17 @@ export interface Accent {
   light: string;
   dark: string;
   contrastText: string;
+  /** The fill of a hovered solid; read it with `themeHoverFill`. */
+  hover?: string;
+  /** The pair as the host typed it; read it with `tintOf`. */
+  declared?: DeclaredRole;
 }
 
 export function accentFor(theme: Theme, color: ColorValue): Accent {
   if (color === 'neutral') {
     const grey = theme.palette.grey;
-    return {
+    // No palette key holds it, so a gradient Card hands it to nobody: it is calculated on the stops here.
+    return roleOnGrounds(onGrounds(theme), {
       // Explicit fallbacks: the ramp is indexed, and under
       // `noUncheckedIndexedAccess` every stop is `string | undefined`.
       main: grey[600] ?? '#757575',
@@ -88,7 +102,7 @@ export function accentFor(theme: Theme, color: ColorValue): Accent {
       dark: grey[800] ?? '#424242',
       // Grey 600 carries white text in both themes.
       contrastText: '#fff',
-    };
+    });
   }
   // Past the `neutral` return, `paletteKey` can only produce a `MuiColor` — but
   // its signature still admits `'grey'`, and TS cannot narrow a return type by

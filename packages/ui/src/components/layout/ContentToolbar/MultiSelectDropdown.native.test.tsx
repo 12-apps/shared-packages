@@ -6,11 +6,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { MultiSelectDropdown } from './index.native';
 import type { MultiSelectDropdownProps } from './MultiSelectDropdown.base';
 import { drawnAt } from '../../../platform/__tests__/laid-out';
+import { themeOnGrounds } from '../../../provider/PageTheme.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from '../../form/Button/Button.hover';
+import { cardGradient } from '../Card/Card.gradient';
 import { menuInks, pillLook, triggerInks } from './MultiSelectDropdown.look.native';
 
 /** jsdom lays nothing out: the window, every box and the trigger's place are given here. */
@@ -230,7 +232,7 @@ describe('MultiSelectDropdown (native) triggers', () => {
   it('outlines the stacked field in the field edge on its paper', () => {
     const theme = createUiTheme();
     render(<Held layout="stacked" />);
-    sameColor(css(trigger()).borderTopColor, resolveFieldEdge(theme.palette.divider, theme.palette.background.paper));
+    sameColor(css(trigger()).borderTopColor, resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText));
     expect(css(trigger()).borderTopWidth).toBe('1px');
     sameColor(css(trigger()).backgroundColor, theme.palette.background.paper);
   });
@@ -705,6 +707,25 @@ describe('MultiSelectDropdown (native) inks', () => {
     expect(ratio(menu.clear, card)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(['light', 'dark'] as const)('holds every label at the ratio the theme declares in %s', (mode) => {
+    const theme = createUiTheme({ mode, contrast: { text: 7 }, palette: { primary: '#0E9F6E' } });
+    const { paper: card, default: page } = theme.palette.background;
+    const { text: min, nonText } = theme.contrast;
+    expect(min).toBe(7);
+    const triggers = triggerInks(theme);
+    const menu = menuInks(theme, card);
+    const pill = pillLook(theme, true);
+    const read: Array<[string, string]> = [
+      ...[card, page].flatMap((ground): Array<[string, string]> => [[triggers.text, ground], [triggers.muted, ground]]),
+      [triggers.fieldMuted, card],
+      ...[card, menu.pressed].flatMap((ground): Array<[string, string]> => [[menu.text, ground], [menu.muted, ground]]),
+      [menu.clear, card],
+      ...[card, page].map((ground): [string, string] => [pill.text, inkOn(pill.ground, ground)]),
+    ];
+    for (const [ink, ground] of read) expect(ratio(ink, ground)).toBeGreaterThanOrEqual(min);
+    for (const ground of [card, page]) expect(ratio(pill.cross, inkOn(pill.ground, ground))).toBeGreaterThanOrEqual(nonText);
+  });
+
   /** A theme whose own secondary ink and divider fail everywhere, so a skipped hold shows. */
   const faint = () => {
     const base = createUiTheme();
@@ -793,6 +814,20 @@ describe('MultiSelectDropdown (native) inks', () => {
     expect(ratio(edgy, washed)).toBeLessThan(4.5);
     expect(ratio(triggerInks(theme).text, washed)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(menuInks(theme, card).clear, washed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['light', 'dark'] as const)('reads on every stop of a gradient Card in %s', (mode) => {
+    const page = createUiTheme({ mode, contrast: { text: 7 }, palette: { primary: 'rgba(21, 101, 192, 0.4)' } });
+    const stops = cardGradient(page, [page.palette.primary, page.palette.secondary], false).grounds;
+    const theme = themeOnGrounds(page, stops);
+    const inks = triggerInks(theme);
+    const card = theme.palette.background.paper;
+    for (const stop of stops) {
+      expect(ratio(inks.text, stop)).toBeGreaterThanOrEqual(7);
+      expect(ratio(inks.muted, stop)).toBeGreaterThanOrEqual(7);
+    }
+    expect(ratio(inks.fieldText, card)).toBeGreaterThanOrEqual(7);
+    expect(ratio(inks.fieldMuted, card)).toBeGreaterThanOrEqual(7);
   });
 
   it('paints each inline and menu text in the held ink, not the theme one', () => {

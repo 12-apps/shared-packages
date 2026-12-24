@@ -150,7 +150,7 @@ describe("CollapsedSearch (native)", () => {
     expect(screen.queryAllByTestId("busca-dot")).toHaveLength(0);
     const square = screen.getByTestId("busca-collapsed").firstElementChild as HTMLElement;
     expect(square.style.borderTopColor || square.style.borderColor).toBe(
-      toRgb(resolveFieldEdge(theme.palette.divider, theme.palette.background.paper), container),
+      toRgb(resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText), container),
     );
     rerender(withUi(<CollapsedSearch active onOpen={vi.fn()} testId="busca" />));
     expect(screen.getByTestId("busca-dot")).toHaveStyle({ position: "absolute", width: "6px", height: "6px" });

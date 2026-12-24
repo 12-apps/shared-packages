@@ -25,9 +25,12 @@ import {
   TEXT_WEIGHTS,
   textStepOf,
 } from './Text.metrics';
-import { inkOf } from './Text.ink';
+import { inkOf, isStep } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { useHeldRoot } from '../../../provider/PageTheme';
+import { tintOf } from '../../../tokens/declared-role';
+import { inkOnFill, stepAsText, wordInk } from '../../../tokens/palette-role';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -48,7 +51,9 @@ const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' |
 // which the native Text reads too.
 const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main'): string => {
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  const drawn = inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  if (role && ink === 'onFill') return inkOnFill(theme, drawn);
+  return wordInk(theme, role && isStep(ink) ? stepAsText(theme, drawn) : drawn);
 };
 
 // Derived from the shared metrics, not restated: the native `Text` reads the
@@ -156,7 +161,7 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
         ...base,
         fontFamily: 'Monaco, Menlo, "Ubuntu Mono", "Courier New", monospace',
         fontSize: sizeOverride(theme, a.customSize, CODE_FONT_SIZE),
-        backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
+        backgroundColor: alpha(tintOf(theme.palette.primary), CODE_BACKGROUND_ALPHA),
         padding: rems(theme, CODE_PADDING.vertical, CODE_PADDING.horizontal),
         borderRadius: theme.shape.borderRadius * CODE_RADIUS_FACTOR,
         border: `1px solid ${alpha(theme.palette.primary.main, CODE_BORDER_ALPHA)}`,
@@ -278,6 +283,22 @@ const StyledText = styled(Typography, {
   };
 });
 
+/**
+ * Body ink nobody chose, and `onFill`: a filled Button or Badge around it writes in its own ink instead, the one held on its fill.
+ * A colour of the page is named too: a bar or a bubble of another colour picks a shade that reads there (`wordsOn`).
+ */
+const pageMark = (color: NonNullable<TextProps['color']>, ink: TextProps['ink'], props: object): { 'data-page-ink'?: string; 'data-on-ground'?: string } => {
+  if ('className' in props || 'sx' in props) return {};
+  if (ink !== undefined) return ink === 'onFill' ? { 'data-page-ink': 'on-fill' } : {};
+  return color === 'neutral' ? { 'data-page-ink': '' } : { 'data-on-ground': color.replace('secondary', '') };
+};
+
+/** `onFill` is written on a Box of the role, and on a gradient Card that Box paints the role as typed: no held theme. */
+function useTextRoot(ink: TextProps['ink']): ReturnType<typeof useHeldRoot> | Record<string, never> {
+  const held = useHeldRoot();
+  return ink === 'onFill' ? {} : held;
+}
+
 export const Text = React.forwardRef<HTMLElement, TextProps>(
   (
     {
@@ -310,11 +331,14 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
+    const held = useTextRoot(ink);
     const props = withoutTestIdProps(others);
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
+        {...held}
+        {...pageMark(color, ink, props)}
         customVariant={variant}
         customColor={color}
         customInk={ink}

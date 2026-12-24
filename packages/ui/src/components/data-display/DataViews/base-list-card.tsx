@@ -8,6 +8,7 @@ import type { DescriptionItemProps } from "../DescriptionItem";
 import { Box } from "../../../mui/Box";
 
 import { type CardSurfaceProps } from "./card-surface";
+import { OnCardGround, useCardGround } from "./card-surface-ground";
 import { DropIndicator } from "./data-views-drag";
 import { useDisclosure } from "./base-list-card-disclosure";
 import { actionProps, rowStyles, useRowShell } from "./base-list-card-geometry";
@@ -280,6 +281,7 @@ export function BaseListCard(props: BaseListCardProps): React.JSX.Element {
   const { selected = false, onClick } = props;
   const shell = useRowShell(props);
   const { actionable, selectable, slot, drag, reserve, pad, padY, acts } = shell;
+  const ground = useCardGround({ variant: props.variant, selected, selectable, hoverWash: acts || props.href != null });
   const meta = metaShape(props);
   const disclosure = useDisclosure(props);
   const { cells, configured, cellTemplate, compactTemplate, opens, stack } = useRowLayout(props, shell, disclosure.expandable);
@@ -294,42 +296,45 @@ export function BaseListCard(props: BaseListCardProps): React.JSX.Element {
         aria-disabled={actionable ? undefined : true}
         onContextMenu={props.onContextMenu}
         {...(acts ? actionProps(onClick) : {})}
+        {...ground.pointer}
         {...drag.itemProps}
         // A PLAIN OBJECT: `Card` merges by spreading, so a function sx vanishes.
         sx={rowStyles(props, shell, { cellTemplate, compactTemplate }, stack)}
       >
-        {drag.dropEdge != null && <DropIndicator edge={drag.dropEdge} />}
-        <DiscloseSlot
-          expandable={disclosure.expandable}
-          expanded={disclosure.expanded}
-          reserve={reserve}
-          onToggle={disclosure.toggle}
-          controls={disclosure.regionId}
-          testId={slot("disclose")}
-        />
-        <DragSlot drag={drag} reserve={reserve} testId={slot("drag")} />
-        <SelectSlot
-          selectable={selectable}
-          selected={selected}
-          reserve={reserve}
-          onToggleSelect={props.onToggleSelect}
-          testId={slot("checkbox")}
-        />
-        <Box data-slot="leading" sx={{ display: "flex", alignItems: "center" }}>
-          {props.leading}
-        </Box>
-        <RowContent
-          card={props}
-          cells={cells}
-          configured={configured}
-          slot={slot}
-          actionable={actionable}
-          meta={meta}
-          opens={opens}
-        />
-        <ExpandableBody disclosure={disclosure} padY={padY} pad={pad}>
-          {props.children}
-        </ExpandableBody>
+        <OnCardGround theme={ground.theme}>
+          {drag.dropEdge != null && <DropIndicator edge={drag.dropEdge} />}
+          <DiscloseSlot
+            expandable={disclosure.expandable}
+            expanded={disclosure.expanded}
+            reserve={reserve}
+            onToggle={disclosure.toggle}
+            controls={disclosure.regionId}
+            testId={slot("disclose")}
+          />
+          <DragSlot drag={drag} reserve={reserve} testId={slot("drag")} />
+          <SelectSlot
+            selectable={selectable}
+            selected={selected}
+            reserve={reserve}
+            onToggleSelect={props.onToggleSelect}
+            testId={slot("checkbox")}
+          />
+          <Box data-slot="leading" sx={{ display: "flex", alignItems: "center" }}>
+            {props.leading}
+          </Box>
+          <RowContent
+            card={props}
+            cells={cells}
+            configured={configured}
+            slot={slot}
+            actionable={actionable}
+            meta={meta}
+            opens={opens}
+          />
+          <ExpandableBody disclosure={disclosure} padY={padY} pad={pad}>
+            {props.children}
+          </ExpandableBody>
+        </OnCardGround>
       </Card>
     </StandaloneContainer>
   );

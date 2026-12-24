@@ -45,7 +45,7 @@ export function tooltipLook(theme: UiTheme, variant: TooltipVariant, size: strin
       }),
     },
     text: {
-      color: contrastText(ground),
+      color: contrastText(ground, theme.contrast.large),
       fontFamily: theme.typography.fontFamily,
       fontSize: fontSize * scale,
       fontWeight: TOOLTIP_WEIGHT,

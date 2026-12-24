@@ -6,12 +6,14 @@ import { chipRole, isClickable, makeTestId } from './Chip.helpers';
 import { chipMuiSize } from './Chip.metrics';
 import {
   avatarFor,
+  chipGround,
   chipStyles,
   iconWithTestId,
   makeKeyDownHandler,
 } from './Chip.styles';
 import type { ChipProps } from './Chip.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { OnPageTheme, useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
 
 type MuiChipColor =
   | 'primary'
@@ -71,6 +73,12 @@ const deleteControl = (
   </span>
 );
 
+/** A soft chip's ink was picked for the page: a ground of another colour picks one that reads there (`wordsOn`). */
+const pageInkOf = (variant: ChipProps['variant'], color: ChipProps['color']): string | undefined => {
+  if (variant !== 'soft') return undefined;
+  return color === 'neutral' ? '' : color;
+};
+
 export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   label,
   variant = 'filled',
@@ -101,16 +109,19 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   const chipId = testID ?? dataTestId;
   const testId = makeTestId(chipId);
   const clickable = isClickable(disabled, onClick, selectable);
+  const held = useHeldRoot();
+  const ground = chipGround(useHeldTheme(), variant, color);
 
   return (
     <MuiChip
       ref={ref}
-      label={<span data-testid={testId('label')}>{label}</span>}
+      {...held}
+      label={<span data-testid={testId('label')}><OnPageTheme paper={false} fill={ground}>{label}</OnPageTheme></span>}
       variant={muiVariantFor(variant)}
       size={chipMuiSize(size)}
       color={muiColorFor(color)}
       avatar={avatarFor(avatar, avatarSrc)}
-      icon={iconWithTestId(icon, testId('icon'))}
+      icon={iconWithTestId(icon, testId('icon'), ground)}
       onDelete={deletable ? onDelete : undefined}
       deleteIcon={deletable ? deleteControl(deleteLabel, testId('delete'), onDelete, disabled) : undefined}
       disabled={disabled}
@@ -121,6 +132,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
+      data-on-ground={pageInkOf(variant, color)}
       sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, labelSize, inline, dashed })}
       {...props}
     />

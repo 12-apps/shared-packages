@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { blend } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { DARK_TEXT_PRIMARY, inkOver } from '../../../tokens/ink-over';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
+import type { HeldStops } from '../../../tokens/pair';
+import { stopsOf, type SolidShades, type SolidTheme } from '../../../tokens/palette-role';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -133,13 +137,13 @@ export function metallicGreys(theme: GreyTheme): readonly string[] {
 }
 
 /** The part of either renderer's theme the glyph's default colour reads. */
-export interface GlyphTheme extends GreyTheme {
-  palette: GreyTheme['palette'] & {
-    primary: { main: string; contrastText: string };
-    secondary: { main: string };
-    background: { paper: string };
-  };
-}
+export type GlyphTheme = GreyTheme & SolidTheme & { palette: { primary: SolidShades; secondary: SolidShades } };
+
+/** The gradient face: the primary and the secondary as typed, each in the shade that holds under the one ink of both. */
+export const gradientFace = (theme: GlyphTheme): HeldStops => {
+  const { primary, secondary } = theme.palette;
+  return stopsOf(theme, [tintOf(primary), tintOf(secondary)], declaredPair(primary).contrastText);
+};
 
 /**
  * A see-through face painted BEHIND the glyph: its stops, and the opacity they
@@ -156,7 +160,7 @@ export interface Wash {
  * primary on every face, as it always has). The primary, except on the
  * surfaces that paint themselves in a colour the primary does not read on
  * (it measured 1.01:1 on the gradient): the gradient (primary to secondary)
- * takes the ink that reads on both its ends, the metallic greys the ink that
+ * takes the one ink of {@link gradientFace}, the metallic greys the ink that
  * reads on all of them. The gradient is painted over the metallic, so it wins.
  * A wash over all of that (the native holographic face, 2.40:1 under the
  * primary) takes the ink that reads on each of its stops as it shows over what
@@ -167,13 +171,13 @@ export interface Wash {
  * Only the glyph: the glow and the ripple keep the primary.
  */
 export function defaultGlyphColor(flags: Pick<AnimatedIconBaseProps, 'gradient' | 'metallic'>, theme: GlyphTheme, wash?: Wash): string {
-  const { primary, secondary, background } = theme.palette;
-  const under = flags.gradient ? [primary.main, secondary.main] : flags.metallic ? metallicGreys(theme) : [background.paper];
-  const ink = flags.gradient
-    ? inkOver(under, primary.contrastText)
+  const { primary, background } = theme.palette;
+  const { text } = resolveContrast(theme.contrast);
+  const { ink, fills: under } = flags.gradient
+    ? gradientFace(theme)
     : flags.metallic
-      ? inkOver(under, DARK_TEXT_PRIMARY)
-      : primary.main;
+      ? { ink: inkOver(metallicGreys(theme), DARK_TEXT_PRIMARY, text), fills: metallicGreys(theme) }
+      : { ink: primary.main, fills: [background.paper] };
   if (!wash) return ink;
-  return inkOver(wash.stops.flatMap((stop) => under.map((fill) => blend(fill, stop, wash.opacity))), ink);
+  return inkOver(wash.stops.flatMap((stop) => under.map((fill) => blend(fill, stop, wash.opacity))), ink, text);
 }

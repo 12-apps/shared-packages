@@ -7,6 +7,7 @@ import { BADGE_SIZES, badgeAnchor, badgePalette } from './Badge.metrics';
 import { Badge } from './Badge.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, hexToRgb } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -110,15 +111,22 @@ describe('Badge (native)', () => {
       </>,
     );
     const main = theme.palette.primary.main;
+    const typed = tintOf(theme.palette.primary);
     expect(chip('o').style.borderTopColor).toBe(paint(main));
     expect(chip('o').style.borderTopWidth).toBe('2px');
-    expect(chip('s').style.backgroundColor).toBe(alpha(main, 0.15));
+    expect(chip('s').style.backgroundColor).toBe(alpha(typed, 0.15));
     expect(chip('x').style.backgroundColor).toBe(paint(theme.palette.danger.main));
-    expect(chip('g').style.backgroundColor).toBe(alpha(main, 0.1));
+    expect(chip('g').style.backgroundColor).toBe(alpha(typed, 0.1));
     const destructive = screen.getByTestId('x-content').firstElementChild as HTMLElement;
     expect(destructive.style.fontWeight).toBe('700');
     const glass = screen.getByTestId('g-content').firstElementChild as HTMLElement;
     expect(glass.style.textTransform).toBe('uppercase');
+  });
+
+  it('writes a gradient badge in the ink of its role, dark on a dark theme\'s lighter fill', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(badgeTextStyle(dark, 'gradient', 'md', 'primary')).toMatchObject({ color: dark.palette.primary.contrastText });
+    expect(dark.palette.primary.contrastText).toBe('rgba(0, 0, 0, 0.87)');
   });
 
   it('paints neutral from the greys and danger from the error slot', () => {

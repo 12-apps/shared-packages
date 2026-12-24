@@ -1,6 +1,6 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { TOUCH, type PressState, accent, capsStyle, focusOutline, px, reachPast, ring, type } from './CategorySelect.look.native';
+import { TOUCH, type PressState, accent, accentInk, capsStyle, focusOutline, mutedOnTray, px, reachPast, ring, type, wash } from './CategorySelect.look.native';
 import { ACCENT_ALPHA, CHIP, EMPTY, FOOTER, METRICS, PANEL_HEAD, PANEL_SHADOW, PINNED, SHEET } from './CategorySelect.metrics';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
@@ -121,7 +121,7 @@ export function searchFieldStyle(theme: UiTheme, focused: boolean): TextStyle {
     paddingRight: px(theme, SEARCH.paddingRight),
     borderWidth: FIELD_BORDER_WIDTH,
     borderStyle: 'solid',
-    borderColor: focused ? primary.main : resolveFieldEdge(divider, background.paper),
+    borderColor: focused ? primary.main : resolveFieldEdge(divider, background.paper, theme.contrast.nonText),
     borderRadius: theme.radius.field,
     backgroundColor: background.paper,
     ...(focused ? ring(theme, ACCENT_ALPHA.ring) : {}),
@@ -213,11 +213,12 @@ export const trayStyle = (theme: UiTheme): ViewStyle => ({
   borderBottomWidth: 1,
   borderStyle: 'solid',
   borderBottomColor: theme.palette.divider,
-  backgroundColor: accent(theme, ACCENT_ALPHA.pinnedTray),
+  backgroundColor: wash(theme, ACCENT_ALPHA.pinnedTray),
 });
 
 export const trayLabelStyle = (theme: UiTheme): TextStyle => ({
   ...capsStyle(theme, PINNED.labelFontSize, PINNED.labelLetterSpacingEm),
+  color: mutedOnTray(theme),
   flexShrink: 0,
   paddingTop: px(theme, PINNED.paddingY),
 });
@@ -235,7 +236,13 @@ export const chipWrapStyle = (theme: UiTheme): ViewStyle => ({
   gap: px(theme, PINNED.chipGap),
 });
 
-export const chipInk = (theme: UiTheme): string => theme.palette.primary.dark;
+/** A chip in its tray, at rest and under its pressed remove button. */
+const CHIP_WASHES = [
+  [ACCENT_ALPHA.pinnedTray, ACCENT_ALPHA.soft],
+  [ACCENT_ALPHA.pinnedTray, ACCENT_ALPHA.soft, ACCENT_ALPHA.chipRemoveHover],
+];
+
+export const chipInk = (theme: UiTheme): string => accentInk(theme, CHIP_WASHES);
 
 export const chipStyle = (theme: UiTheme): ViewStyle => ({
   flexDirection: 'row',
@@ -249,7 +256,7 @@ export const chipStyle = (theme: UiTheme): ViewStyle => ({
   borderStyle: 'solid',
   borderColor: accent(theme, ACCENT_ALPHA.edge),
   borderRadius: px(theme, CHIP.radius),
-  backgroundColor: accent(theme, ACCENT_ALPHA.soft),
+  backgroundColor: wash(theme, ACCENT_ALPHA.soft),
 });
 
 /** It wraps inside the chip, a word longer than the chip too. */
@@ -288,7 +295,7 @@ export const chipRemovePictureStyle = (theme: UiTheme, state: PressState): ViewS
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: px(theme, CHIP.removeRadius),
-  backgroundColor: state.pressed ? accent(theme, ACCENT_ALPHA.chipRemoveHover) : 'transparent',
+  backgroundColor: state.pressed ? wash(theme, ACCENT_ALPHA.chipRemoveHover) : 'transparent',
   opacity: state.pressed || state.focused ? 1 : CHIP.removeOpacity,
   ...focusOutline(theme, state.focused),
 });

@@ -2,12 +2,14 @@ import * as React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { BadgeSize, BadgeVariant } from './Badge.base';
-import { badgeMetrics, badgeTextStyle } from './Badge.look.native';
+import { ON_FILL, badgeGround, badgeMetrics, badgeTextStyle } from './Badge.look.native';
 import { BADGE_CONTENT_GAP } from './Badge.metrics';
+import { textOnFill } from '../../typography/Text/Text.on-fill.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnFill } from '../../../provider/OnFill.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 export interface BadgeContentProps {
@@ -21,6 +23,14 @@ export interface BadgeContentProps {
   onClose: () => void;
   closeLabel?: string;
 }
+
+/** The icon in the ink of the fill it lies on; on a badge with no fill it keeps its own. */
+const iconOn = (variant: BadgeVariant, ink: string, icon: React.ReactNode): React.ReactNode =>
+  ON_FILL.has(variant) ? <OnFill ink={ink}>{icon}</OnFill> : icon;
+
+/** The same for a Text in the content. */
+const textOn = (variant: BadgeVariant, ink: string): ReturnType<typeof textOnFill> | undefined =>
+  ON_FILL.has(variant) ? textOnFill(ink) : undefined;
 
 /**
  * The badge's inner run: optional icon, the content itself, optional close
@@ -38,7 +48,7 @@ export function BadgeContent({
   onClose,
   closeLabel = EN_US_UI_LABELS.common.close,
 }: BadgeContentProps): React.JSX.Element | null {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   if (variant === 'dot') return null;
 
   const metrics = badgeMetrics(size);
@@ -47,29 +57,31 @@ export function BadgeContent({
   if (!icon && !hasContent && !closable) return null;
 
   return (
-    <View style={styles.run}>
-      {icon ? (
-        <View testID={idFor('icon')} style={{ height: metrics.iconSize, justifyContent: 'center' }}>
-          {icon}
-        </View>
-      ) : null}
-      {hasContent ? (
-        <View testID={idFor('content')} style={styles.centre}>
-          {renderTextChildren(content, text, 1)}
-        </View>
-      ) : null}
-      {closable ? (
-        <Pressable
-          testID={idFor('close')}
-          role="button"
-          aria-label={closeLabel}
-          onPress={onClose}
-          style={styles.close}
-        >
-          <Icon name="Close" size={metrics.closeIconSize} color={text.color as string} />
-        </Pressable>
-      ) : null}
-    </View>
+    <OnPageTheme paper={false} fill={badgeGround(theme, variant, color)}>
+      <View style={styles.run}>
+        {icon ? (
+          <View testID={idFor('icon')} style={{ height: metrics.iconSize, justifyContent: 'center' }}>
+            {iconOn(variant, text.color as string, icon)}
+          </View>
+        ) : null}
+        {hasContent ? (
+          <View testID={idFor('content')} style={styles.centre}>
+            {renderTextChildren(content, text, 1, undefined, textOn(variant, text.color as string))}
+          </View>
+        ) : null}
+        {closable ? (
+          <Pressable
+            testID={idFor('close')}
+            role="button"
+            aria-label={closeLabel}
+            onPress={onClose}
+            style={styles.close}
+          >
+            <Icon name="Close" size={metrics.closeIconSize} color={text.color as string} />
+          </Pressable>
+        ) : null}
+      </View>
+    </OnPageTheme>
   );
 }
 

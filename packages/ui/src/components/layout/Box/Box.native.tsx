@@ -4,12 +4,13 @@ import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type Vi
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
 import { BOX_INERT_OPACITY } from './Box.base';
-import { useFrameWidth, useViewWidth } from './box-arranged-width.native';
+import { bothLayouts, useFrameWidth, useViewWidth } from './box-arranged-width.native';
 import { QueryProbe } from './box-query-probe.native';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { sharesLine } from './box-inline';
+import { boxGround } from './box-ground';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
@@ -18,6 +19,7 @@ import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -201,14 +203,6 @@ export function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
   return { borderRadius: corner.unit === 'x' ? corner.value * theme.radius.md : corner.value };
 }
 
-/** Both handlers: the caller's own `onLayout`, and the measure a grid or a container needs. */
-function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, measure: (event: LayoutChangeEvent) => void) {
-  return (event: LayoutChangeEvent) => {
-    own?.(event);
-    measure(event);
-  };
-}
-
 /**
  * `androidElevation`, on Android only and only when the caller sets it: a
  * `zIndex` box that names none gets no new shadow and no new order.
@@ -312,11 +306,6 @@ function scrollerWidth(insets: HorizontalInsets | null, outer: number | null, ar
   return contentWidth(outer, insets) ?? arranged;
 }
 
-/**
- * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
- * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
- * the layout arranging the children (see `splitScrollLayout`).
- */
 /** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
@@ -385,9 +374,22 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   );
 });
 
-BoxElementView.displayName = 'Box';
-(BoxElementView as RowReadable).rowReadable = true;
-// A `<div>` on the web, unless a screen shared with it asks there for an inline box.
-(BoxElementView as InlineLevel).inlineLevel = (props) => sharesLine(props, props.component === 'span');
+BoxElementView.displayName = 'BoxView';
 
-export const Box = BoxElementView as BoxComponent;
+/**
+ * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
+ * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
+ * the layout arranging the children (see `splitScrollLayout`).
+ */
+const BoxOnPaper = React.forwardRef<View, BoxProps & { component?: unknown }>((props, ref) => (
+  <OnPageTheme {...boxGround(props, useUiTheme())}>
+    <BoxElementView ref={ref} {...props} />
+  </OnPageTheme>
+));
+
+BoxOnPaper.displayName = 'Box';
+(BoxOnPaper as RowReadable).rowReadable = true;
+// A `<div>` on the web, unless a screen shared with it asks there for an inline box.
+(BoxOnPaper as InlineLevel).inlineLevel = (props) => sharesLine(props, props.component === 'span');
+
+export const Box = BoxOnPaper as BoxComponent;

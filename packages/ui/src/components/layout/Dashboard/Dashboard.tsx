@@ -33,6 +33,7 @@ import type {
   DashboardProps,
 } from './Dashboard.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { sxRem } from '../../../tokens/relative';
 
 export { markDashboardSlot } from './Dashboard.slots';
@@ -232,7 +233,7 @@ const DashboardMoreFilters = ({
       </Button>
       <Collapse in={moreFiltersOpen} unmountOnExit data-testid={`${testIdPrefix}-more-filters-panel`}>
         <Box sx={{ mt: 1.5, p: 2, borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-          {children}
+          <OnPageTheme>{children}</OnPageTheme>
         </Box>
       </Collapse>
     </Box>

@@ -8,6 +8,7 @@ import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker
 import { useCentredChip } from './useCentredChip.native';
 import { useLinkPress } from './useLinkPress.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
 
@@ -19,7 +20,7 @@ interface ChipProps {
 }
 
 /** The pressable and the pill in it; `press` is what makes it a link or a button. */
-function ChipBody({ item, active, testIdPrefix, onLayout, press }: ChipProps & { press: PressableProps }): React.JSX.Element {
+function ChipOn({ item, active, testIdPrefix, onLayout, press }: ChipProps & { press: PressableProps }): React.JSX.Element {
   const theme = useUiTheme();
   const word = visibleStatusWord(item);
   const state = { active, attention: item.status === 'attention' };
@@ -49,6 +50,15 @@ function ChipBody({ item, active, testIdPrefix, onLayout, press }: ChipProps & {
         </View>
       )}
     </Pressable>
+  );
+}
+
+/** The chip that asks for attention lies on an opaque ground of the page's; any other is seen through. */
+function ChipBody(props: ChipProps & { press: PressableProps }): React.JSX.Element {
+  return (
+    <OnPageTheme paper={props.item.status === 'attention' && !props.active}>
+      <ChipOn {...props} />
+    </OnPageTheme>
   );
 }
 

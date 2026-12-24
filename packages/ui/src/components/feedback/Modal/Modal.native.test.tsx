@@ -465,10 +465,8 @@ describe('Modal (native) look', () => {
     expect(look({ pulse: true }).panel.overflow).toBe('visible');
   });
 
-  it('paints gradient as the first stop of the web\'s wash, laid opaque on the paper', () => {
-    expect(look({ gradient: true }).panel.backgroundColor).toBe(
-      blend(theme.palette.background.paper, theme.palette.primary.main, 0.1),
-    );
+  it('paints gradient as the first stop of the web\'s wash, in the brand as typed, laid opaque on the paper', () => {
+    expect(look({ gradient: true }).panel.backgroundColor).toBe(blend(theme.palette.background.paper, '#6366F1', 0.1));
   });
 
   it('keeps its own text at 4.5:1 or more on every fill, light and dark, hiding the page behind', () => {

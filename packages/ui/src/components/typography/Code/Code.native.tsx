@@ -10,7 +10,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import {
   BLOCK_BORDER_ALPHA,
@@ -28,7 +27,6 @@ import {
   GUTTER_MIN_WIDTH_EM,
   HIGHLIGHT_BORDER_ALPHA,
   HIGHLIGHT_RULE_WIDTH,
-  HIGHLIGHT_WASH_ALPHA,
   INLINE_BORDER_ALPHA,
   INLINE_SIZES,
   INLINE_WASH_ALPHA,
@@ -40,6 +38,7 @@ import {
   type CodeStep,
 } from './Code.metrics';
 import { copyCode } from './Code.copy.native';
+import { HighlightFill, highlightWashes, OnGround } from './Code.ground.native';
 import type { CodeProps, CodeVariant } from './Code.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import Check from '../../../icons/glyphs/Check';
@@ -50,6 +49,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import type { UiTheme } from '../../../tokens/theme';
@@ -87,7 +87,7 @@ export function inlineCodeStyle(theme: UiTheme, size: SizeValue): TextStyle {
   const step = stepFor(INLINE_SIZES, size);
   return {
     ...codeTextStyle(theme, 'inline', size),
-    backgroundColor: alpha(theme.palette.primary.main, INLINE_WASH_ALPHA),
+    backgroundColor: alpha(tintOf(theme.palette.primary), INLINE_WASH_ALPHA),
     borderWidth: 1,
     borderColor: alpha(theme.palette.primary.main, INLINE_BORDER_ALPHA),
     borderRadius: theme.radius.md,
@@ -160,27 +160,19 @@ const chipStyle = (theme: UiTheme): ViewStyle => {
   };
 };
 
-/** `highlight`'s ground: primary to secondary at 10%, corner to corner, stretched from a unit box. */
-function HighlightFill({ theme }: { theme: UiTheme }): React.JSX.Element {
-  // `useId` writes `:` or `«»`, which a `url(#…)` cannot carry.
-  const id = `code${React.useId().replace(/\W/g, '')}`;
+const chipFills = (theme: UiTheme): string[] => [String(chipStyle(theme).backgroundColor)];
+
+function CopyGlyph({ copied }: { copied: boolean }): React.JSX.Element {
+  const { success, action } = useUiTheme().palette;
+  return <Icon glyph={copied ? Check : ContentCopy} size={COPY_ICON_SIZE} color={copied ? success.main : action.active} />;
+}
+
+function LanguageName({ language }: { language: string | undefined }): React.JSX.Element {
+  const theme = useUiTheme();
   return (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 1 1"
-      preserveAspectRatio="none"
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-    >
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={alpha(theme.palette.primary.main, HIGHLIGHT_WASH_ALPHA)} />
-          <Stop offset="1" stopColor={alpha(theme.palette.secondary.main, HIGHLIGHT_WASH_ALPHA)} />
-        </LinearGradient>
-      </Defs>
-      <Rect width="1" height="1" fill={`url(#${id})`} />
-    </Svg>
+    <RNText style={[styles.languageText, { fontFamily: monospace(theme), color: alpha(theme.palette.text.primary, LANGUAGE_INK_ALPHA) }]}>
+      {language}
+    </RNText>
   );
 }
 
@@ -234,11 +226,9 @@ function CodeCopyButton({
           : null,
       ]}
     >
-      <Icon
-        glyph={copied ? Check : ContentCopy}
-        size={COPY_ICON_SIZE}
-        color={copied ? theme.palette.success.main : theme.palette.action.active}
-      />
+      <OnGround fills={chipFills(theme)}>
+        <CopyGlyph copied={copied} />
+      </OnGround>
     </Pressable>
   );
 }
@@ -275,60 +265,58 @@ type CodeBlockProps = Omit<CodeProps, 'variant' | 'size' | 'style'> & {
   rest: Record<string, unknown>;
 };
 
-/** `block` and `highlight`: a horizontal scroll that never wraps, with the badge and the copy button. */
-const CodeBlock = React.forwardRef<View, CodeBlockProps>(
-  (
-    {
-      variant,
-      size,
-      language,
-      copyable = false,
-      copyLabel = EN_US_UI_LABELS.code.copy,
-      copiedLabel = EN_US_UI_LABELS.code.copied,
-      lineNumbers = false,
-      children,
-      style,
-      testID,
-      rest,
-    },
-    ref,
-  ) => {
-    const theme = useUiTheme();
-    const showLanguage = Boolean(language);
-    const text = codeTextStyle(theme, variant, size);
-    const args = { variant, size, copyable, labelled: showLanguage };
-    const padding = blockCodePadding(theme, args);
-    const viewport = blockCodeViewport(args);
+/** What lies on a block's ground: the code, with the badge and the copy button over it. */
+function BlockContent({
+  variant,
+  size,
+  language,
+  copyable = false,
+  copyLabel = EN_US_UI_LABELS.code.copy,
+  copiedLabel = EN_US_UI_LABELS.code.copied,
+  lineNumbers = false,
+  children,
+}: Omit<CodeBlockProps, 'style' | 'rest'>): React.JSX.Element {
+  const theme = useUiTheme();
+  const showLanguage = Boolean(language);
+  const text = codeTextStyle(theme, variant, size);
+  const args = { variant, size, copyable, labelled: showLanguage };
+  return (
+    <>
+      <ScrollView horizontal style={blockCodeViewport(args)} contentContainerStyle={blockCodePadding(theme, args)}>
+        {lineNumbers && typeof children === 'string' ? (
+          <NumberedLines source={children} text={text} />
+        ) : (
+          <RNText {...webRole('code')} style={text}>
+            {children}
+          </RNText>
+        )}
+      </ScrollView>
+      {showLanguage ? (
+        <View style={[chipStyle(theme), styles.language, { left: theme.spacing(2), borderRadius: theme.radius.md / 2 }]}>
+          <OnGround fills={chipFills(theme)}>
+            <LanguageName language={language} />
+          </OnGround>
+        </View>
+      ) : null}
+      {copyable ? <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} /> : null}
+    </>
+  );
+}
 
-    return (
-      <View ref={ref} testID={testID} style={[blockCodeStyle(theme, variant), style]} {...rest}>
-        {variant === 'highlight' ? <HighlightFill theme={theme} /> : null}
-        <ScrollView horizontal style={viewport} contentContainerStyle={padding}>
-          {lineNumbers && typeof children === 'string' ? (
-            <NumberedLines source={children} text={text} />
-          ) : (
-            <RNText {...webRole('code')} style={text}>
-              {children}
-            </RNText>
-          )}
-        </ScrollView>
-        {showLanguage ? (
-          <View style={[chipStyle(theme), styles.language, { left: theme.spacing(2), borderRadius: theme.radius.md / 2 }]}>
-            <RNText
-              style={[
-                styles.languageText,
-                { fontFamily: monospace(theme), color: alpha(theme.palette.text.primary, LANGUAGE_INK_ALPHA) },
-              ]}
-            >
-              {language}
-            </RNText>
-          </View>
-        ) : null}
-        {copyable ? <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} /> : null}
-      </View>
-    );
-  },
-);
+/** `block` and `highlight`: a horizontal scroll that never wraps, with the badge and the copy button. */
+const CodeBlock = React.forwardRef<View, CodeBlockProps>(({ style, testID, rest, ...content }, ref) => {
+  const theme = useUiTheme();
+  const { variant } = content;
+  const frame = blockCodeStyle(theme, variant);
+  return (
+    <View ref={ref} testID={testID} style={[frame, style]} {...rest}>
+      {variant === 'highlight' ? <HighlightFill theme={theme} /> : null}
+      <OnGround fills={variant === 'highlight' ? highlightWashes(theme) : [String(frame.backgroundColor)]}>
+        <BlockContent {...content} />
+      </OnGround>
+    </View>
+  );
+});
 CodeBlock.displayName = 'CodeBlock';
 
 export const Code = React.forwardRef<View, CodeProps>(

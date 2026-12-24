@@ -10,6 +10,8 @@ import type { TabItem, TabsProps } from './Tabs.types.native';
 import { revealOffset, useRevealSelected } from './use-reveal-selected.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { Text as UiText } from '../../typography/Text/Text.native';
+import { tintOf } from '../../../tokens/declared-role';
 
 const items: TabItem[] = [
   { id: 'a', label: 'Itens', content: <Text>corpo a</Text>, count: { value: 2 } },
@@ -324,7 +326,7 @@ describe('tabsPaint', () => {
     const pills = paint({ variant: 'pills' });
     expect(pills.tab(on).backgroundColor).toBe(theme.palette.primary.main);
     expect(pills.tab({ ...on, pressed: true }).backgroundColor).toBe(theme.palette.primary.dark);
-    expect(pills.tab({ ...off, pressed: true }).backgroundColor).toBe(alpha(theme.palette.primary.main, 0.08));
+    expect(pills.tab({ ...off, pressed: true }).backgroundColor).toBe(alpha(tintOf(theme.palette.primary), 0.08));
     expect(pills.indicator).toBeNull();
   });
 
@@ -406,5 +408,24 @@ describe('revealing the selected tab', () => {
     expect(scrollTo).not.toHaveBeenCalled();
     rerender({ value: 'b' });
     expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ x: 100, animated: true });
+  });
+});
+
+/** As a chip's slot (FUT-8028): on the web the icon inherits the pill's ink. */
+describe('an icon in a tab', () => {
+  const { primary, text } = createUiTheme().palette;
+  const dom = (color: string): string => {
+    const probe = document.createElement('i');
+    probe.style.color = color;
+    return probe.style.color;
+  };
+  const icon = <UiText testID="tab-icon">*</UiText>;
+
+  it.each([
+    ['a', primary.contrastText],
+    ['b', text.primary],
+  ])('on the pill strip with %s selected writes in the ink of its own ground', (value, ink) => {
+    renderTabs({ variant: 'pills', value, items: [{ id: 'a', label: 'Itens', icon, content: 'a' }, { id: 'b', label: 'Notas', content: 'b' }] });
+    expect(screen.getByTestId('tab-icon').style.color).toBe(dom(ink));
   });
 });

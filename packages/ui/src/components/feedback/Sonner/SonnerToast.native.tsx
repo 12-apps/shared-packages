@@ -25,6 +25,7 @@ import { Button } from '../../form/Button/Button.native';
 import { useCompact } from '../../layout/useCompact/useCompact.native';
 import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 /** Up and down only: the two buttons stand side by side. */
 const ACTION_HIT_SLOP = { top: 8, bottom: 8 };
@@ -106,23 +107,25 @@ export function SonnerToast({ toast, closable, onDismiss }: {
       {...webAria({ 'aria-atomic': 'true' })}
       style={sonnerRootStyle(theme, variant, compact)}
     >
-      {icon ? <View style={styles.icon}>{icon}</View> : null}
-      <ToastContent
-        title={title}
-        description={description}
-        important={important}
-        action={toast.action}
-        cancel={toast.cancel}
-        testID={id}
-      />
-      {closable ? (
-        <ToastCloseButton
-          label={dismissLabel}
-          ink={theme.palette.text.secondary}
-          testID={`${id}-close`}
-          onPress={() => onDismiss(toast)}
+      <OnPageTheme>
+        {icon ? <View style={styles.icon}>{icon}</View> : null}
+        <ToastContent
+          title={title}
+          description={description}
+          important={important}
+          action={toast.action}
+          cancel={toast.cancel}
+          testID={id}
         />
-      ) : null}
+        {closable ? (
+          <ToastCloseButton
+            label={dismissLabel}
+            ink={theme.palette.text.secondary}
+            testID={`${id}-close`}
+            onPress={() => onDismiss(toast)}
+          />
+        ) : null}
+      </OnPageTheme>
     </View>
   );
 }

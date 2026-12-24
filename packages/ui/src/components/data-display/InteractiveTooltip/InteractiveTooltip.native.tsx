@@ -12,6 +12,8 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { widthCap } from '../../../platform/width-cap';
+import { themeOnGrounds } from '../../../provider/PageTheme.native';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { TOOLTIP_MAX_WIDTH } from '../Tooltip/Tooltip.metrics';
 
@@ -40,7 +42,9 @@ function Bubble({ tip, content, bubbleRef, room }: BubbleProps): React.JSX.Eleme
   const window = useWindowDimensions();
   const reduced = useReducedMotion();
   const { variant = 'default', size, glow = false, pulse = false, maxWidth = TOOLTIP_MAX_WIDTH } = tip;
-  const { bubble, padding, text, radius, border } = bubbleLook(theme, variant, size, glow);
+  const { bubble, padding, text, radius, border, ground } = bubbleLook(theme, variant, size, glow);
+  // A host's Button or Text in it is calculated on the bubble, which is not the page's paper.
+  const inside = React.useMemo(() => themeOnGrounds(theme, [ground]), [theme, ground]);
   const pulsing = usePulse(pulse && !reduced);
   return (
     <Animated.View testID={`${resolveTestId(tip, 'interactive-tooltip')}-pulse`} style={pulsing}>
@@ -55,7 +59,7 @@ function Bubble({ tip, content, bubbleRef, room }: BubbleProps): React.JSX.Eleme
           style={{ maxHeight: room.height - 2 * border, borderRadius: radius - border }}
           contentContainerStyle={padding}
         >
-          {renderTextChildren(content, text)}
+          <UiThemeContext.Provider value={inside}>{renderTextChildren(content, text)}</UiThemeContext.Provider>
         </ScrollView>
       </View>
     </Animated.View>

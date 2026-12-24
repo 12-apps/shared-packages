@@ -31,7 +31,8 @@ import { Icon } from '../../../icons/Icon.native';
 import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnFill } from '../../../provider/OnFill.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
 interface SlotArgs {
@@ -142,15 +143,17 @@ function ChipBody({
   inlineLabel,
   idFor,
 }: ChipBodyProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
+  const onFill = (node: React.ReactNode): React.ReactNode =>
+    node && variant === 'filled' ? <OnFill ink={paint.label.color as string}>{node}</OnFill> : node;
   return (
     <>
       <LeadingSlot
         metrics={metrics}
         variant={variant}
-        avatar={avatar}
+        avatar={onFill(avatar)}
         avatarSrc={avatarSrc}
-        icon={icon}
+        icon={icon && <OnPageTheme paper={false} fill={paint.ground ?? null}>{onFill(icon)}</OnPageTheme>}
         testID={idFor('icon')}
       />
       <RNText
@@ -220,7 +223,7 @@ interface LookArgs {
 }
 
 /** The pill's numbers, its paint, and its container style: the variant's, `inline`'s over it, the caller's last. */
-function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
+function chipLook(theme: ReturnType<typeof useHeldTheme>, a: LookArgs) {
   const metrics = chipMetrics(chipMuiSize(a.size));
   const paint = chipPaint(theme, a.variant, a.color, Boolean(a.selected), Boolean(a.dashed));
   const inlined = a.inline ? chipInlineStyle(theme, a.variant, a.color) : null;
@@ -260,7 +263,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
     tooltipPress,
     ...rest
   } = props as ChipProps & TakesTooltipPress;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const chipId = testID ?? dataTestId;
   const { metrics, paint, base, inlineLabel } = chipLook(theme, { variant, size, color, selected, dashed, disabled, inline, style });
   const acts = onClick ?? onPress;

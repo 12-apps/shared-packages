@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +20,7 @@ import { ReturnFocus } from '../../../platform/return-focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
+import { PageModal, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -143,11 +143,13 @@ function wrapTrigger(
 export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const { variant = 'default', items, trigger, size = 'md', maxHeight, minWidth, showIconSpace = false } = props;
   const theme = useUiTheme();
+  // The list lies on the page; only the trigger stands where it is written.
+  const page = usePageTheme();
   const win = useWindowDimensions();
   const { open, panel, triggerRef, focusFirst, toggle, close, trail, pick } = useMenuState(props);
   const testID = resolveTestId(props, 'dropdown-menu');
   const rowSize = menuRowSize(size);
-  const look = menuLook(theme);
+  const look = menuLook(page);
   const wrapped = wrapTrigger(trigger, toggle, triggerRef, { color: theme.palette.text.primary, fontSize: MENU_ITEM_FONT_SIZE[rowSize] });
   const level = levelOf(items, trail);
   const firstId = firstFocus(level);
@@ -159,7 +161,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   return (
     <>
       {wrapped}
-      <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
+      <PageModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         {/* An item that opened an overlay leaves the focus there; that overlay gives it back to this trigger. */}
         <ReturnFocus to={triggerRef} />
         <NoRefreshScope>
@@ -170,7 +172,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
             onLayout={panel.onLayout}
             onFocus={claimFocus}
             style={[
-              menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
+              menuPaperStyle(page, variant === 'minimal' || variant === 'glass'),
               panel.style,
               { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
             ]}
@@ -182,9 +184,9 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
                   item={item}
                   size={rowSize}
                   showIconSpace={showIconSpace}
-                  theme={theme}
+                  theme={page}
                   look={look}
-                  ink={inkOf(theme, item.color)}
+                  ink={inkOf(page, item.color)}
                   onPick={() => pick(item)}
                   itemRef={item.id === firstId ? focusFirst : undefined}
                   // Only the first list: a submenu opens at its top.
@@ -194,7 +196,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
             </ScrollView>
           </View>
         </NoRefreshScope>
-      </Modal>
+      </PageModal>
     </>
   );
 }

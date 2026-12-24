@@ -35,6 +35,8 @@ export interface AlertLookArgs {
   color: ColorValue | undefined;
   glow: boolean;
   pulse: boolean;
+  /** The hue of the hairline, where what holds the alert asks for another shade than its own. */
+  edge?: string;
 }
 
 export interface AlertLook {
@@ -52,7 +54,7 @@ export interface AlertLook {
  */
 export function alertLook(theme: UiTheme, a: AlertLookArgs): AlertLook {
   const palette = alertPalette(theme, a.color ?? a.variant);
-  const surface = alertSurface(theme, a.variant, palette);
+  const surface = alertSurface(theme, a.variant, palette, a.edge);
   const root: ViewStyle = {
     flexDirection: 'row',
     paddingVertical: theme.spacing(ALERT_PADDING_UNITS.vertical),

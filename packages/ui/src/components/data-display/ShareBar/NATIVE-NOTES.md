@@ -5,5 +5,5 @@
 - A screen reader stops once on each row and reads its name, percent and figure together; a browser reads them as the texts of a list item.
 - On iOS, VoiceOver is not expected to say the list's `label`: the list's `View` is not `accessible`, and making it so would swallow its rows. Read in react-native 0.83.1, not heard on a device; TalkBack is not known. `layout/List` has the same shape.
 - The names, percents and figures are set in MUI's default `body2` numbers; a host that re-themes MUI's typography variants moves the web only.
-- The percent inside a segment takes the theme's contrast text for that fill, as on the web. On four default fills that is white under 4.5:1: `info` (3.9), `secondary` (4.2) and `warning` (3.1) in light, `info.dark` (3.9) in dark; the same percent is in the list, in the text ink.
+- The percent inside a segment takes the theme's contrast text for that fill, as on the web. On three default fills that is white under 4.5:1: `info` (3.9) and `warning` (3.1) in light, `info.dark` (3.9) in dark; the same percent is in the list, in the text ink.
 - `className` is not in the native props.

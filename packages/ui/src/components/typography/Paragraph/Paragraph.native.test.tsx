@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Paragraph, paragraphStyle } from './Paragraph.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { roleAsText } from '../../../tokens/palette-role';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the
@@ -67,7 +68,7 @@ describe('Paragraph (native)', () => {
   it('maps colours the way the web does — secondary is the palette slot, not the muted ink', () => {
     const ui = createUiTheme();
     expect(paragraphStyle(ui, base({ color: 'neutral' })).color).toBe(ui.palette.text.primary);
-    expect(paragraphStyle(ui, base({ color: 'secondary' })).color).toBe(ui.palette.secondary.main);
+    expect(paragraphStyle(ui, base({ color: 'secondary' })).color).toBe(roleAsText(ui, ui.palette.secondary));
     expect(paragraphStyle(ui, base({ color: 'danger' })).color).toBe(ui.palette.danger.main);
     expect(paragraphStyle(ui, base({ color: 'info' })).color).toBe(ui.palette.info.main);
     expect(paragraphStyle(ui, base({ variant: 'lead', color: 'success' })).color).toBe(ui.palette.success.main);

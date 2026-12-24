@@ -64,7 +64,7 @@ function IssuesPanel({
       role="region"
       aria-label={copy.steps.chrome.issuesRegion}
       data-testid="discount-issues-panel"
-      sx={{ bgcolor: (theme) => alpha(theme.palette.warning.main, 0.1), borderRadius: 1, px: 1, py: 0.5 }}
+      sx={{ bgcolor: ({ palette: { warning } }) => alpha(warning.declared?.main ?? warning.main, 0.1), borderRadius: 1, px: 1, py: 0.5 }}
     >
       <List disablePadding>
         {issues.map((issue, index) => (

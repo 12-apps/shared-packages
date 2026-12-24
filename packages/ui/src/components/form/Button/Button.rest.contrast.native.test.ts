@@ -49,3 +49,23 @@ describe('a palette that already passes keeps its pair', () => {
     expect((paint.label as { color: string }).color).toBe(theme.palette.success.contrastText);
   });
 });
+
+describe('the native Button reads the floors its theme declares (FUT-8028)', () => {
+  // The seed states its ink, so the theme hands the pair over as typed and the button's own floor is what holds it.
+  const paint = (text: number, variant: 'solid' | 'outline' | 'gradient') => {
+    const theme = createUiTheme({ contrast: { text }, palette: { primary: { main: '#6366F1', contrastText: '#fff' } } });
+    return paintFor(theme, variant, 'primary', buttonPalette(theme, 'primary'), false);
+  };
+
+  it.each([3, 4.5, 7])('labels at %s', (text) => {
+    const solid = paint(text, 'solid');
+    expect(ratio(String(solid.label.color), String(solid.container.backgroundColor))).toBeGreaterThanOrEqual(text);
+    const gradient = paint(text, 'gradient');
+    expect(ratio(String(gradient.label.color), String(gradient.container.backgroundColor))).toBeGreaterThanOrEqual(text);
+    expect(ratio(String(paint(text, 'outline').label.color), '#fff')).toBeGreaterThanOrEqual(text);
+  });
+
+  it('keeps the seed at 3', () => {
+    expect(paint(3, 'solid').container.backgroundColor).toBe('#6366F1');
+  });
+});

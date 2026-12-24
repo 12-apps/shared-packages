@@ -13,6 +13,8 @@ import React from 'react';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { heldEdge, heldOpacity } from '../../../tokens/held-line';
 import { neutralTones } from '../../../tokens/ink';
 import { accentFor, muiSize, rem } from '../../../tokens/scales';
 
@@ -199,11 +201,25 @@ export const CarouselIndicators: React.FC<CarouselIndicatorsProps> = (props) => 
   );
 };
 
+interface ArrowPaint {
+  color: Color;
+  /** The hairline round the disc, on a gradient Card. */
+  edge?: string;
+  /** The glyph of a disabled arrow. */
+  off: string;
+  isOverlay: boolean;
+  /** How opaque one laid over the slide is at rest. */
+  rest: number;
+  hideOnTouch: boolean;
+}
+
 /**
  * All three positions place the arrow the same way; only `overlay` fades it back
  * until hovered, and only `outside` sits it clear of the frame.
  */
-const arrowSx = (theme: Theme, color: Color, isOverlay: boolean, hideOnTouch: boolean): CSSObject => ({
+const arrowSx = (theme: Theme, { color, edge, off, isOverlay, rest, hideOnTouch }: ArrowPaint): CSSObject => ({
+  // A shadow and not a border, which would grow the disc.
+  ...(edge && { boxShadow: `0 0 0 ${rem(theme, 1)} ${edge}` }),
   '&:focus-visible': focusRing(theme),
   position: 'absolute',
   top: '50%',
@@ -211,26 +227,46 @@ const arrowSx = (theme: Theme, color: Color, isOverlay: boolean, hideOnTouch: bo
   zIndex: 3,
   backgroundColor: alpha(theme.palette.background.paper, ARROW_ALPHA.ground),
   color: accentFor(theme, color).main,
-  '&:disabled': { opacity: ARROW_ALPHA.disabled },
+  // MUI paints no disc under a disabled one: its glyph lies on what is around the arrow.
+  '&:disabled': { opacity: ARROW_ALPHA.disabled, color: off },
   ...(hideOnTouch && { '@media (hover: none) and (pointer: coarse)': { display: 'none' } }),
   ...(isOverlay
     ? {
-        opacity: ARROW_ALPHA.overlay,
+        opacity: rest,
         '&:hover': { backgroundColor: theme.palette.background.paper, opacity: 1 },
       }
     : { '&:hover': { backgroundColor: theme.palette.background.paper } }),
 });
 
-export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
-  const {
-    copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size,
-    className, style, variant,
-  } = withDefaults(props, ARROWS_DEFAULTS) as CarouselArrowsProps &
-    Required<Pick<CarouselArrowsProps, keyof typeof ARROWS_DEFAULTS>>;
+type ResolvedArrows = CarouselArrowsProps & Required<Pick<CarouselArrowsProps, keyof typeof ARROWS_DEFAULTS>>;
 
+/** An arrow's disc, at rest and pointed at. */
+const arrowGrounds = ({ palette: { background: { paper } } }: Theme, surface: boolean): string[] => [
+  alpha(paper, surface ? ARROW_ALPHA.surfaceGround : ARROW_ALPHA.ground),
+  paper,
+];
+
+export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
+  const resolved = withDefaults(props, ARROWS_DEFAULTS) as ResolvedArrows;
+  const around = useTheme();
+  const fills = arrowGrounds(around, resolved.variant === 'surface');
+  const edge = heldEdge(around, around.palette.background.paper);
+  const [disc = ''] = fills;
+  const rest = heldOpacity(around, { drawn: edge ?? disc, typed: disc }, ARROW_ALPHA.overlay);
+  return (
+    <OnPageTheme paper={false} fill={{ fills }}>
+      <ArrowPair {...resolved} edge={edge} off={around.palette.action.disabled} rest={rest} />
+    </OnPageTheme>
+  );
+};
+
+const ArrowPair: React.FC<ResolvedArrows & Pick<ArrowPaint, 'edge' | 'off' | 'rest'>> = ({
+  copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size,
+  className, style, variant, edge, off, rest,
+}) => {
   const theme = useTheme();
   const surface = variant === 'surface';
-  const sx = { ...arrowSx(theme, color, position === 'overlay', Boolean(hideOnTouch)), ...(surface && surfaceArrowSx(theme)) };
+  const sx = { ...arrowSx(theme, { color, edge, off, isOverlay: position === 'overlay', rest, hideOnTouch: Boolean(hideOnTouch) }), ...(surface && surfaceArrowSx(theme)) };
   const offset = rem(theme, position === 'outside' ? ARROW_OFFSET.outside : ARROW_OFFSET[surface ? 'surface' : 'default']);
 
   return (
@@ -314,6 +350,9 @@ const Thumbnail: React.FC<{
   );
 };
 
+/** The strip's own ground, a shade off opaque. */
+const thumbnailGround = (theme: Theme): string => alpha(theme.palette.background.paper, THUMBNAIL.groundAlpha);
+
 export const CarouselThumbnails: React.FC<CarouselThumbnailsProps> = ({
   items,
   activeIndex,
@@ -338,21 +377,23 @@ export const CarouselThumbnails: React.FC<CarouselThumbnailsProps> = ({
         display: 'flex',
         gap: 1,
         p: 1,
-        backgroundColor: alpha(theme.palette.background.paper, THUMBNAIL.groundAlpha),
+        backgroundColor: thumbnailGround(theme),
         borderRadius: 1,
         ...style,
       }}
     >
-      {items.map((item, index) => (
-        <Thumbnail
-          key={item.id}
-          item={item}
-          index={index}
-          isActive={index === activeIndex}
-          side={side}
-          onSelect={() => onSelect(index)}
-        />
-      ))}
+      <OnPageTheme paper={false} fill={thumbnailGround(theme)}>
+        {items.map((item, index) => (
+          <Thumbnail
+            key={item.id}
+            item={item}
+            index={index}
+            isActive={index === activeIndex}
+            side={side}
+            onSelect={() => onSelect(index)}
+          />
+        ))}
+      </OnPageTheme>
     </Box>
   );
 };

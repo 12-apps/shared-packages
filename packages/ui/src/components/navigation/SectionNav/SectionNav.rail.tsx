@@ -4,6 +4,7 @@ import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.j
 import type { ElementType, ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/scales';
 
 import { destinationState, isMenu, quietNamer } from './SectionNav.helpers';
@@ -352,41 +353,43 @@ export function SectionNavRail({
         bgcolor: 'background.paper',
       }}
     >
-      {back ? (
-        <RailBack back={back} linkComponent={linkComponent} testId={`${dataTestId}-back`} compact={compact} />
-      ) : null}
-      {heading ? <RailHeading compact={compact}>{heading}</RailHeading> : null}
-      {isMenu(primary) ? (
-        <RailCreateMenu
-          menu={primary}
-          linkComponent={linkComponent}
-          copy={copy}
-          testId={`${dataTestId}-primary`}
-          compact={compact}
-        />
-      ) : null}
-      {destinations.map((destination) => (
-        <RailDestination
-          key={destination.id}
-          destination={destination}
-          linkComponent={linkComponent}
-          copy={copy}
-          testId={destination.dataTestId ?? `${dataTestId}-dest-${destination.id}`}
-          compact={compact}
-        />
-      ))}
-      {primary && !isMenu(primary) ? (
-        <RailAction
-          action={primary}
-          linkComponent={linkComponent}
-          copy={copy}
-          testId={`${dataTestId}-primary`}
-          compact={compact}
-        />
-      ) : null}
-      {more ? (
-        <RailMenu menu={more} linkComponent={linkComponent} copy={copy} testId={`${dataTestId}-more`} compact={compact} />
-      ) : null}
+      <OnPageTheme>
+        {back ? (
+          <RailBack back={back} linkComponent={linkComponent} testId={`${dataTestId}-back`} compact={compact} />
+        ) : null}
+        {heading ? <RailHeading compact={compact}>{heading}</RailHeading> : null}
+        {isMenu(primary) ? (
+          <RailCreateMenu
+            menu={primary}
+            linkComponent={linkComponent}
+            copy={copy}
+            testId={`${dataTestId}-primary`}
+            compact={compact}
+          />
+        ) : null}
+        {destinations.map((destination) => (
+          <RailDestination
+            key={destination.id}
+            destination={destination}
+            linkComponent={linkComponent}
+            copy={copy}
+            testId={destination.dataTestId ?? `${dataTestId}-dest-${destination.id}`}
+            compact={compact}
+          />
+        ))}
+        {primary && !isMenu(primary) ? (
+          <RailAction
+            action={primary}
+            linkComponent={linkComponent}
+            copy={copy}
+            testId={`${dataTestId}-primary`}
+            compact={compact}
+          />
+        ) : null}
+        {more ? (
+          <RailMenu menu={more} linkComponent={linkComponent} copy={copy} testId={`${dataTestId}-more`} compact={compact} />
+        ) : null}
+      </OnPageTheme>
     </Box>
   );
 }

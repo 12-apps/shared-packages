@@ -27,7 +27,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Switch } from './Switch';
 import { IOS_THUMB_SHADOW, TAP_TARGET_MIN, iosTrackShadow } from './Switch.metrics';
-import { onTrackInk, switchSx } from './Switch.styles';
+import { checkedPaint, onTrackInk, switchSx } from './Switch.styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { createUiTheme } from '../../../tokens/theme';
 
 /** A real seeded tenant's brand: 1.76:1 against white, which is the whole point. */
 const PALE_BRAND = '#7ED957';
@@ -382,14 +385,15 @@ describe('the ink on a tenant-coloured track (FUT-1924)', () => {
       `gradient` paints the track `light → main → dark`, so the thumb travels
       over all three. Judged by `main` alone this teal takes dark ink, at
       4.86:1 — and the bar's own dark end is `rgb(0, 95, 86)`, where that same
-      ink is 2.78:1 and the white it replaced was 7.55:1. Over the whole bar
-      white is the better worst case, so the flat track's answer is the wrong
-      one to copy onto a gradient.
+      ink is 2.78:1. The three stops and their one ink are calculated together,
+      so whichever ink it is reads on every stop the bar really paints.
     */
     const teal = themed('#00897b');
+    const { fills, ink } = checkedPaint(teal, { gradient: true }, teal.palette.primary);
 
-    expect(onTrackInk(teal, {})).toBe(DARK_INK);
-    expect(onTrackInk(teal, { gradient: true })).toBe('#fff');
+    expect(onTrackInk(teal, { gradient: true })).toBe(ink);
+    expect(fills).toHaveLength(3);
+    for (const fill of fills) expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps the RESTING thumb white, over a track no tenant picked', () => {
@@ -411,6 +415,40 @@ describe('the ink on a tenant-coloured track (FUT-1924)', () => {
     // repainted it would be a redesign wearing a bug fix's clothes.
     expect(thumbFill(rules, 'resting')).toBe('#fff');
   });
+});
+
+describe('the words of the `label` variant', () => {
+  it('shows only the word of the state it is in, the on one in the ink of the fill', () => {
+    const theme = themed(PALE_BRAND);
+    const sx = switchSx(theme, { customVariant: 'label', onText: 'ON', offText: 'OFF' });
+    const resting = sx['& .MuiSwitch-track'] as CSSObject;
+    const base = sx['& .MuiSwitch-switchBase'] as CSSObject;
+    const checked = (base['&.Mui-checked'] as CSSObject)['& + .MuiSwitch-track'] as CSSObject;
+
+    expect(resting['&::before']).toBeUndefined();
+    expect(resting['&::after']).toMatchObject({ content: '"OFF"', color: theme.palette.text.secondary });
+    expect(checked['&::before']).toMatchObject({ content: '"ON"', color: DARK_INK });
+    // The thumb covers only part of the off word, and its grey is for the resting track.
+    expect(checked['&::after']).toEqual({ content: '""' });
+  });
+});
+
+describe.each(['light', 'dark'] as const)('the gradient of the checked track, %s', (mode) => {
+  it.each([4.5, 7].flatMap((text) => [undefined, '#0E9F6E', '#D42B1F', '#1565C0'].map((primary) => ({ text, primary }))))(
+    'holds $text under the thumb and the word at each stop, $primary',
+    ({ text, primary }) => {
+      const theme = createTheme(
+        muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: primary ? { primary } : {} })),
+      );
+      const base = switchSx(theme, { gradient: true })['& .MuiSwitch-switchBase'] as CSSObject;
+      const checked = base['&.Mui-checked'] as CSSObject;
+      const track = checked['& + .MuiSwitch-track'] as CSSObject;
+      const stops = String(track.background).match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) ?? [];
+
+      expect(stops).toHaveLength(3);
+      for (const stop of stops) expect(exactSeen(String(checked.color), stop)).toBeGreaterThanOrEqual(text);
+    },
+  );
 });
 
 describe('the iOS shadows scale with the type like every other length (FUT-2598)', () => {

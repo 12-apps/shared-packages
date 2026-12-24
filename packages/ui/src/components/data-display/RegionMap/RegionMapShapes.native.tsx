@@ -10,6 +10,7 @@ import type { RegionMapDot, RegionMapGhost } from './RegionMap.types';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 const FIXED_STROKE = { vectorEffect: 'non-scaling-stroke' } as const;
@@ -47,7 +48,7 @@ export function PinShapes({
 /** Round the pin: solid in the primary colour, faintly filled. Round the centre: dashed. */
 function Circles({ at, radii, theme: { palette } }: { at: PlanePoint | null; radii: readonly number[]; theme: UiTheme }): React.JSX.Element {
   const look = at
-    ? { stroke: palette.primary.main, strokeWidth: M.pinCircle.stroke, fill: alpha(palette.primary.main, M.pinCircle.fillAlpha) }
+    ? { stroke: palette.primary.main, strokeWidth: M.pinCircle.stroke, fill: alpha(tintOf(palette.primary), M.pinCircle.fillAlpha) }
     : { stroke: palette.info.main, strokeWidth: M.circle.stroke, fill: 'none', strokeDasharray: M.circle.dash };
   return (
     <>

@@ -3,6 +3,7 @@
 import { Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 
+import { tintOf } from '../tint-of';
 import type { TenderSplitCopy } from './copy';
 import type { TenderSplitState } from './math';
 import { PickedTender, TenderChoice } from './tender-card';
@@ -104,7 +105,7 @@ function ChangeLine({
         px: 1.5,
         py: 1,
         borderRadius: 1,
-        bgcolor: alpha(theme.palette.success.main, 0.12),
+        bgcolor: alpha(tintOf(theme.palette.success), 0.12),
         color: 'success.main',
         fontWeight: 500,
         fontVariantNumeric: 'tabular-nums',

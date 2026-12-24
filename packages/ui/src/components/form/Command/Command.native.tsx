@@ -22,7 +22,7 @@ import { PulseRing } from '../../../platform/pulse-ring.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { dialogBackdrop, dialogKeyboardLift, dialogLook } from '../../feedback/Dialog/Dialog.look.native';
 
 export {
@@ -76,7 +76,7 @@ function useMaxHeight(maxHeight: CommandProps['maxHeight'] = COMMAND_MAX_HEIGHT)
  * at the first tap, with the keyboard up.
  */
 export function Command(props: CommandProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const resolved = resolveCommandProps(props);
   const { open, variant, size, color, glow, pulse, items: _items, ...rest } = resolved;
   const surface = { variant, size, color, glow };

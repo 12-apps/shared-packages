@@ -8,8 +8,10 @@ import Check from '../../../icons/glyphs/Check';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
+import { heldLine } from '../../../tokens/held-line';
 import type { UiTheme } from '../../../tokens/theme';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 import { CHIP_FONT_SIZE, CHIP_RADIUS, CHIP_SIZES } from '../Chip/Chip.metrics';
@@ -206,8 +208,10 @@ function RegionRow({
 function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
-  const { palette } = theme;
+  const page = usePageTheme();
   const excluded = region.excluded === true;
+  // Inverted, the pill is a ground of its own: the page's ink with the page's paper on it.
+  const { palette } = excluded ? page : theme;
   const ink = excluded ? palette.background.paper : region.outside ? palette.text.secondary : palette.text.primary;
   const text: TextStyle = { fontFamily: theme.typography.fontFamily, color: ink };
   const height = CHIP.height * fontScale;
@@ -215,7 +219,7 @@ function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
     <View
       style={[
         { flexDirection: 'row', alignItems: 'center', height, maxWidth: '100%', borderRadius: height / 2 },
-        excluded ? { backgroundColor: palette.text.primary } : { borderWidth: 1, borderColor: palette.grey[theme.mode === 'light' ? 400 : 700] },
+        excluded ? { backgroundColor: palette.text.primary } : { borderWidth: 1, borderColor: heldLine(theme, palette.grey[theme.mode === 'light' ? 400 : 700]) },
       ]}
     >
       {excluded ? (

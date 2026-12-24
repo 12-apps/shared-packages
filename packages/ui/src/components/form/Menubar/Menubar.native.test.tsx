@@ -316,12 +316,13 @@ describe('Menubar (native), its paint', () => {
 
   it.each(['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const)('is filled with %s', (color) => {
     const { fill, ink } = paint({ color });
-    expect([fill, ink]).toEqual([css(palette[color].main), css(palette[color].contrastText)]);
+    expect(fill).toBe(css(palette[color].main));
+    expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('is transparent when asked, and keeps its ink', () => {
+  it('is transparent when asked, in the ink of the page', () => {
     const { fill, ink } = paint({ color: 'primary', transparent: true });
-    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.primary.contrastText)]);
+    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.text.primary)]);
   });
 
   it.each([
@@ -339,7 +340,8 @@ describe('Menubar (native), its paint', () => {
     expect([flat.fill, flat.ink]).toEqual([css(palette.success.main), css(palette.success.contrastText)]);
     cleanup();
     const blended = paint({ variant: 'gradient', color: 'warning', gradient: true });
-    expect(blended.fill).toBe(css(palette.warning.light));
+    expect(getContrastRatio(blended.fill, '#fff')).toBeGreaterThanOrEqual(3);
+    expect(getContrastRatio(blended.ink, blended.fill)).toBeGreaterThanOrEqual(4.5);
     cleanup();
     const held = paint({ variant: 'gradient', color: 'primary', gradient: true });
     expect(held.fill).not.toBe(css(palette.primary.main));

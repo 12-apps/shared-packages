@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Backdrop } from './backdrop.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
+import { PageModal } from '../provider/PageTheme.native';
 import { NoRefreshScope } from './refresh-scope.native';
 import { ReturnFocus } from './return-focus.native';
 import { PortalRoot, useModalPortals } from '../components/utility/Portal/PortalHost.native';
@@ -69,7 +70,7 @@ export function ModalLayer({
   const keyboard = useKeyboardOverlap();
   const portals = useModalPortals(onRequestBack ?? onRequestDismiss);
   return (
-    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
+    <PageModal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
       <ReturnFocus />
       {/* A field in here is not in whatever renders this layer, a drawer say. */}
       <NoRefreshScope>
@@ -80,6 +81,6 @@ export function ModalLayer({
           </View>
         </PortalRoot>
       </NoRefreshScope>
-    </Modal>
+    </PageModal>
   );
 }

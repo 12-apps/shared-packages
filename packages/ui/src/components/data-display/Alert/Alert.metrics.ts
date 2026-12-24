@@ -1,7 +1,9 @@
 import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
+import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
-import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
+import { onGrounds } from '../../../tokens/palette-role';
+import { type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
 import { deriveGradient, gradientBasis } from './Alert.gradient.core';
 
@@ -213,6 +215,8 @@ export interface AlertPalette {
   main: string;
   light?: string;
   dark?: string;
+  /** The pair as typed, where the theme moved `main` to hold its contrast: the tint is laid from it. */
+  declared?: DeclaredRole;
 }
 
 /**
@@ -251,14 +255,14 @@ export interface AlertSurface {
 export const SEMANTIC_VARIANTS: ReadonlySet<AlertVariant> = new Set(['info', 'success', 'warning', 'danger']);
 
 /** The opaque tint and same-hue ink, inverted for dark mode; the hairline keeps its alpha. */
-export function semanticSurface(theme: UiTheme, palette: AlertPalette): AlertSurface {
+export function semanticSurface(theme: UiTheme, palette: AlertPalette, edge = palette.main): AlertSurface {
   const dark = theme.mode === 'dark';
   return {
     backgroundColor: dark
-      ? darken(palette.main, SEMANTIC_SURFACE.tint.dark)
-      : lighten(palette.main, SEMANTIC_SURFACE.tint.light),
+      ? darken(tintOf(palette), SEMANTIC_SURFACE.tint.dark)
+      : lighten(tintOf(palette), SEMANTIC_SURFACE.tint.light),
     color: dark ? lighten(palette.main, SEMANTIC_SURFACE.ink) : darken(palette.main, SEMANTIC_SURFACE.ink),
-    borderColor: alpha(palette.main, SEMANTIC_SURFACE.borderAlpha),
+    borderColor: alpha(edge, SEMANTIC_SURFACE.borderAlpha),
     iconColor: palette.main,
   };
 }
@@ -287,21 +291,16 @@ export function gradientStops(palette: AlertPalette): { from: string; to: string
  * web's shimmer and tint, which native does not draw — a stricter bar than
  * native needs, so one derivation serves both. Native has no hover or press on
  * the alert itself (only its close button presses), so rest is its only state.
- * Without a theme it paints the hue's `light` end under `contrastText`, as
- * before.
  */
-export function gradientSurface(palette: AlertPalette, theme?: UiTheme): AlertSurface {
-  if (theme === undefined) {
-    const ink = contrastText(palette.main);
-    return { backgroundColor: gradientStops(palette).from, color: ink, iconColor: ink };
-  }
+export function gradientSurface(palette: AlertPalette, theme: UiTheme): AlertSurface {
+  const { heldOn } = onGrounds(theme);
   const { ink, from } = deriveGradient(
     gradientBasis(theme.mode, {
       paper: theme.palette.background.paper,
       textPrimary: theme.palette.text.primary,
       white: ABSOLUTE_INK.white,
       black: ABSOLUTE_INK.black,
-    }),
+    }, theme.contrast.text, heldOn && { grounds: heldOn, min: theme.contrast.nonText }),
     GRADIENT_MODEL,
     palette.light || palette.main,
     palette.dark || palette.main,
@@ -310,8 +309,8 @@ export function gradientSurface(palette: AlertPalette, theme?: UiTheme): AlertSu
 }
 
 /** The surface for a variant, `glass` and `gradient` included. */
-export function alertSurface(theme: UiTheme, variant: AlertVariant, palette: AlertPalette): AlertSurface {
+export function alertSurface(theme: UiTheme, variant: AlertVariant, palette: AlertPalette, edge?: string): AlertSurface {
   if (variant === 'glass') return glassSurface(theme);
   if (variant === 'gradient') return gradientSurface(palette, theme);
-  return semanticSurface(theme, palette);
+  return semanticSurface(theme, palette, edge);
 }

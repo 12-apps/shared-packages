@@ -4,7 +4,7 @@ import { Modal, StyleSheet, Text, View } from 'react-native';
 import { type EdgeInsets, useEdgeInsets } from './Lightbox.insets.native';
 import { makeTestId } from './Lightbox.logic';
 import { CAPTION_OVER_STRIP, COUNTER, EDGE, LIGHTBOX_DEFAULTS, PANEL, SWIPE_DISTANCE, ZOOM_MS } from './Lightbox.metrics';
-import { BACKDROP, WORDS_GROUND, WORDS_INK } from './Lightbox.paint.native';
+import { BACKDROP, WORDS_GROUND, wordsInk } from './Lightbox.paint.native';
 import { LightboxCopyProvider } from './lightbox-copy-context';
 import type { LightboxProps, LightboxRef } from './Lightbox.types.native';
 import { LightboxControls } from './LightboxControls.native';
@@ -66,6 +66,7 @@ function Media({ props: { items, copy }, state, testId, duration }: StageProps &
 /** What is only read over the photo, and lets every touch through to it. */
 function Words({ props: { items, showCaptions, thumbnails }, state, insets, testId }: StageProps): React.JSX.Element {
   const theme = useUiTheme();
+  const ink = { color: wordsInk(theme) };
   const caption = showCaptions ? state.item?.caption : undefined;
   const bottom = (thumbnails ? CAPTION_OVER_STRIP : EDGE) + insets.bottom;
   return (
@@ -73,13 +74,13 @@ function Words({ props: { items, showCaptions, thumbnails }, state, insets, test
       {Boolean(caption) && (
         <View pointerEvents="none" style={[styles.captionPlace, { bottom }]}>
           <View testID={testId('caption')} style={styles.caption}>
-            <Text style={[muiTypeStyle(theme, 'body1'), styles.captionWords]}>{caption}</Text>
+            <Text style={[muiTypeStyle(theme, 'body1'), styles.captionWords, ink]}>{caption}</Text>
           </View>
         </View>
       )}
       {items.length > 1 && (
         <View pointerEvents="none" style={[styles.counter, { top: COUNTER.top + insets.top, right: EDGE + insets.right }]}>
-          <Text testID={testId('counter')} aria-live="polite" style={[muiTypeStyle(theme, 'body1', COUNTER.fontSize), styles.words]}>
+          <Text testID={testId('counter')} aria-live="polite" style={[muiTypeStyle(theme, 'body1', COUNTER.fontSize), ink]}>
             {`${state.index + 1} / ${items.length}`}
           </Text>
         </View>
@@ -142,10 +143,9 @@ Lightbox.displayName = 'Lightbox';
 const styles = StyleSheet.create({
   ground: { flex: 1, backgroundColor: BACKDROP },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  words: { color: WORDS_INK },
   captionPlace: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   caption: { maxWidth: PANEL.captionMaxWidth, padding: PANEL.captionPadding, borderRadius: PANEL.radius, backgroundColor: WORDS_GROUND },
-  captionWords: { color: WORDS_INK, textAlign: 'center' },
+  captionWords: { textAlign: 'center' },
   counter: {
     position: 'absolute',
     paddingVertical: COUNTER.paddingY,

@@ -27,6 +27,7 @@ import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platfor
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { onGrounds } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -72,11 +73,12 @@ export const cardTitleStyle = (
 /**
  * MUI's header subheader: `body1` (or `body2` beside an avatar), in the muted
  * ink — which does NOT follow the card's own ink, because MUI's `CardHeader`
- * pins the subheader to `textSecondary` explicitly rather than inheriting.
+ * pins the subheader to `textSecondary` explicitly rather than inheriting. On
+ * a gradient card that muted ink is calculated on its stops (FUT-8028).
  */
 export const cardSubtitleStyle = (theme: UiTheme, hasAvatar: boolean): TextStyle => ({
   ...muiTypeStyle(theme, hasAvatar ? 'body2' : 'body1'),
-  color: theme.palette.text.secondary,
+  color: onGrounds(theme).palette.text.secondary,
 });
 
 export function CardHeader({

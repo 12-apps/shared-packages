@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { claimFocus } from '../../../platform/focused-field.native';
 import { PaperHugsContext } from '../../../platform/paper-hug.native';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { PageModal } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -55,7 +56,7 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
   const portals = useModalPortals(onClose);
   return (
     // The Modal is the dialog: named by the sheet's title, as the web sheet is.
-    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} aria-label={title}>
+    <PageModal visible={open} transparent onRequestClose={portals.onRequestClose} aria-label={title}>
       <NoRefreshScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]} onLayout={keyboard.onLayout}>
@@ -83,7 +84,7 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
           </View>
         </PortalRoot>
       </NoRefreshScope>
-    </Modal>
+    </PageModal>
   );
 }
 

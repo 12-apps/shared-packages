@@ -2,7 +2,7 @@ import type { Insets, TextStyle, ViewStyle } from 'react-native';
 
 import { SETTING_CARD, SETTING_GROUP_INACTIVE_OPACITY, SETTING_HINT_GLYPH_TOP, SETTING_SPACE } from './SettingCard.metrics';
 import { tapReach } from '../../../platform/tap-reach';
-import { resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { keptEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -121,13 +121,13 @@ export const dependentsLook = (theme: UiTheme, active: boolean): ViewStyle => ({
 
 /**
  * What a setting changes on the `Switch` it draws, as the web's
- * `settingSwitchStyles` does: a resting track at 3:1 on both grounds a setting
+ * `settingSwitchStyles` does: a resting track at the theme's `nonText` on both grounds a setting
  * sits on, and an ink ring round the track while the keyboard is on it.
  */
 export function settingSwitchInternals(theme: UiTheme, focused: boolean): SwitchInternals {
   const { divider, background, text } = theme.palette;
   return {
-    restingTrack: resolveFieldEdgeOnAll(divider, [background.paper, background.default]),
+    restingTrack: keptEdge(theme, resolveFieldEdgeOnAll(divider, [background.paper, background.default], theme.contrast.nonText), theme.contrast.nonText),
     ...(focused
       ? {
           controlStyle: {

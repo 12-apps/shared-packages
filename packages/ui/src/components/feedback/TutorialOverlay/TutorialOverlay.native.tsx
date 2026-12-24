@@ -12,6 +12,7 @@ import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { hearPageKeys, type WebKeyEvent } from '../../../platform/web-keys';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Progress } from '../../data-display/Progress/Progress.native';
 import { Portal } from '../../utility/Portal/Portal.native';
@@ -131,45 +132,48 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
 
   return (
     <Portal>
-      <View
-        ref={layerRef}
-        testID="tutorial-overlay"
-        collapsable={false}
-        pointerEvents={allowClickThrough ? 'box-none' : 'auto'}
-        style={[StyleSheet.absoluteFill, LAYER_CLIP, { zIndex: theme.zIndex.modal + M.zAbove.overlay }]}
-      >
-        {dimsThePage(variant) ? <View pointerEvents="none" style={[scrimStyle, StyleSheet.absoluteFill]} /> : null}
-        <TutorialStage
-          key={currentStep}
-          step={step}
-          currentStep={currentStep}
-          layerRef={layerRef as React.RefObject<MeasurableNode | null>}
-          variant={variant}
-          animated={animated}
-          onPlaced={focus.onPlaced}
+      {/* With no `PortalHost` it is drawn in place: its card is the page's paper there too. */}
+      <OnPageTheme>
+        <View
+          ref={layerRef}
+          testID="tutorial-overlay"
+          collapsable={false}
+          pointerEvents={allowClickThrough ? 'box-none' : 'auto'}
+          style={[StyleSheet.absoluteFill, LAYER_CLIP, { zIndex: theme.zIndex.modal + M.zAbove.overlay }]}
         >
-          <TutorialStepBody
-            copy={copy}
+          {dimsThePage(variant) ? <View pointerEvents="none" style={[scrimStyle, StyleSheet.absoluteFill]} /> : null}
+          <TutorialStage
+            key={currentStep}
             step={step}
             currentStep={currentStep}
-            stepCount={steps.length}
-            isLastStep={isLastStep}
-            allowSkip={allowSkip}
-            showProgress={showProgress}
-            requiresActionBeforeNext={Boolean(step.requiresAction) && !isLastStep}
-            onNext={focus.onNext}
-            onPrev={focus.onPrev}
-            onSkip={handleSkip}
-            onRestart={focus.onRestart}
-            primaryRef={focus.primaryRef}
-          />
-        </TutorialStage>
-        {showProgress ? (
-          <View pointerEvents="none" style={[styles.progress, { zIndex: theme.zIndex.modal + M.zAbove.progress }]}>
-            <Progress variant="linear" size="sm" value={tour.progress} dataTestId="tutorial-progress" />
-          </View>
-        ) : null}
-      </View>
+            layerRef={layerRef as React.RefObject<MeasurableNode | null>}
+            variant={variant}
+            animated={animated}
+            onPlaced={focus.onPlaced}
+          >
+            <TutorialStepBody
+              copy={copy}
+              step={step}
+              currentStep={currentStep}
+              stepCount={steps.length}
+              isLastStep={isLastStep}
+              allowSkip={allowSkip}
+              showProgress={showProgress}
+              requiresActionBeforeNext={Boolean(step.requiresAction) && !isLastStep}
+              onNext={focus.onNext}
+              onPrev={focus.onPrev}
+              onSkip={handleSkip}
+              onRestart={focus.onRestart}
+              primaryRef={focus.primaryRef}
+            />
+          </TutorialStage>
+          {showProgress ? (
+            <View pointerEvents="none" style={[styles.progress, { zIndex: theme.zIndex.modal + M.zAbove.progress }]}>
+              <Progress variant="linear" size="sm" value={tour.progress} dataTestId="tutorial-progress" />
+            </View>
+          ) : null}
+        </View>
+      </OnPageTheme>
     </Portal>
   );
 }

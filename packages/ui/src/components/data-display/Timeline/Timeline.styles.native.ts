@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { TimelineVariant } from './timeline-model';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { CELEBRATION_GRADIENTS, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import { drop, WHITE } from '../../../tokens/shadow';
@@ -115,7 +116,7 @@ export const chipStyle = (theme: UiTheme, scale: Scale): ViewStyle => ({
   borderRadius: M.mui.chip.radius,
   borderWidth: 1,
   borderColor: alpha(theme.palette.primary.main, M.chip.borderAlpha),
-  backgroundColor: alpha(theme.palette.primary.main, M.chip.fillAlpha),
+  backgroundColor: alpha(tintOf(theme.palette.primary), M.chip.fillAlpha),
 });
 
 export const chipTextStyle = (theme: UiTheme): TextStyle => ({

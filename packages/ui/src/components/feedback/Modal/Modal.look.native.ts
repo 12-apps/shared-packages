@@ -14,6 +14,7 @@ import {
 } from './Modal.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { cssLengthToPx } from '../../../tokens/css-units';
+import { tintOf } from '../../../tokens/declared-role';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, drop, halo } from '../../../tokens/shadow';
@@ -132,7 +133,7 @@ function surface(theme: UiTheme, a: ModalLookArgs): ViewStyle {
   // through the panel's text: gradient's first stop is laid on the paper as an
   // opaque tint, and glass is the paper at `nativeFillAlpha` (opaque).
   const fill = a.gradient
-    ? blend(background.paper, primary.main, MODAL_GRADIENT.stopAlpha)
+    ? blend(background.paper, tintOf(primary), MODAL_GRADIENT.stopAlpha)
     : a.glass
       ? alpha(background.paper, MODAL_GLASS.nativeFillAlpha)
       : background.paper;

@@ -21,6 +21,7 @@ import { alpha } from '../../../tokens/color';
 import { BLACK, drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { inText } from '../../typography/Text/in-text.native';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 const FULL_HEIGHT: ViewStyle = { height: '100%' };
 
@@ -118,7 +119,9 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
       testID={resolveTestId(rest, 'sidebar')}
       style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), widthStyle, style]}
     >
-      <NoRefreshScope when={variant === 'floating'}>{inText(children)}</NoRefreshScope>
+      <OnPageTheme paper={variant !== 'collapsible'}>
+        <NoRefreshScope when={variant === 'floating'}>{inText(children)}</NoRefreshScope>
+      </OnPageTheme>
     </Animated.View>
   );
 });

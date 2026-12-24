@@ -27,6 +27,7 @@ import { PulseRing } from '../../../platform/pulse-ring.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -233,7 +234,7 @@ export function AlertDialog({
   // MUI's here too: the footer picks what it knows, and nothing is forwarded.
   ...others
 }: AlertDialogProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const insets = useOptionalSafeAreaInsets();
   const { width } = useWindowDimensions();
   const narrow = width < ALERT_DIALOG_NARROW_BELOW;

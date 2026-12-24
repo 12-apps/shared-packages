@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { statusWordStyle } from './SettingsLayout.look.native';
-import { STATUS_WORD_MIN_CONTRAST } from './SettingsLayout.metrics';
+import { Box } from '../Box/Box.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { tintOf } from '../../../tokens/declared-role';
 
 const MODES = ['light', 'dark'] as const;
 type Mode = (typeof MODES)[number];
@@ -54,13 +55,30 @@ describe.each(MODES)('SettingsStatusMarker (native, %s)', (mode) => {
     expect(screen.getByTestId('m')).toHaveAttribute('data-status', 'locked');
   });
 
+  it.each(['inverse', 'inverse-opaque'] as const)('takes a body ink that reads where no step of the warning does, on a Box in %s', (bg) => {
+    draw(<Box bg={bg} dataTestId="box"><SettingsStatusWord text="Pendente" testId="w" /></Box>, mode);
+    const { color } = getComputedStyle(screen.getByTestId('w'));
+    expect(getContrastRatio(color, getComputedStyle(screen.getByTestId('box')).backgroundColor)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('inks the word at 4.5:1 or better on the panel, the attention chip and the selected row', () => {
     draw(<SettingsStatusWord text="Pendente" testId="w" />, mode);
-    const { palette } = createUiTheme({ mode });
+    const { palette, contrast } = createUiTheme({ mode });
     const { paper } = palette.background;
     const ink = getComputedStyle(screen.getByTestId('w')).color;
-    for (const ground of [paper, blend(paper, palette.warning.main, 0.08), blend(paper, palette.primary.main, 0.18)]) {
-      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(STATUS_WORD_MIN_CONTRAST);
+    for (const ground of [paper, blend(paper, palette.warning.main, 0.08), blend(paper, tintOf(palette.primary), 0.18)]) {
+      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(contrast.text);
+    }
+  });
+});
+
+describe('the status word on a theme that declares its contrast (FUT-8028)', () => {
+  it.each(['light', 'dark'] as const)('holds a declared 7 on every ground of its own, %s', (mode) => {
+    const theme = createUiTheme({ mode, contrast: { text: 7 } });
+    const { background, primary, warning } = theme.palette;
+    const ink = statusWordStyle(theme).color as string;
+    for (const ground of [background.paper, blend(background.paper, warning.main, 0.08), blend(background.paper, tintOf(primary), 0.18)]) {
+      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(7);
     }
   });
 });

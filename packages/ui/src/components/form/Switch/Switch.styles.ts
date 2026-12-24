@@ -37,10 +37,12 @@ import {
   type SwitchLook,
 } from './Switch.metrics';
 import type { SwitchVariant } from './Switch.base';
+import { checkedStops } from './Switch.checked';
 
-import { absoluteInk, controlNeutral, inkPair, neutralTones } from '../../../tokens/ink';
+import type { DeclaredRole } from '../../../tokens/declared-role';
+import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import type { HeldStops } from '../../../tokens/pair';
 import { rem } from '../../../tokens/relative';
-import { inkOver } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
 // Every number below comes from `./Switch.metrics`, which the native renderer
@@ -51,6 +53,8 @@ interface ColorPalette {
   dark?: string;
   light?: string;
   contrastText?: string;
+  /** The role as the host typed it, where its colours were calculated. */
+  declared?: DeclaredRole;
 }
 
 /** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */
@@ -82,6 +86,7 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
     dark: palette.dark || palette.main || primary.dark,
     light: palette.light || palette.main || primary.light,
     contrastText: palette.contrastText || absoluteInk(theme).white,
+    declared: palette.declared,
   };
 };
 
@@ -126,7 +131,7 @@ const rippleOverlay = (palette: ColorPalette): CSSObject => ({
 });
 
 /**
- * The ink on the CHECKED track — the thumb, the `on` wording and any on-icon
+ * The CHECKED track's fills and the ink on them — the thumb, the `on` wording and any on-icon
  * (FUT-1924).
  *
  * All three stated `#fff`, and the checked track is `palette.main`: the one
@@ -136,24 +141,33 @@ const rippleOverlay = (palette: ColorPalette): CSSObject => ({
  * than a colour they dislike.
  *
  * The `gradient` flag paints the track `light → main → dark`, so the fills the
- * thumb travels over are handed over together and {@link inkOver} takes the
- * worst of them.
+ * thumb travels over are handed over together and one ink reads on them all.
  *
  * The RESTING track is not here on purpose: it is `theme.palette.action.disabled`
  * washed over the page, which no tenant chooses, and a white thumb on it is the
  * conventional look in both modes.
  */
-const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => {
-  const fills = flags.gradient
-    ? [palette.light || palette.main, palette.main, palette.dark || palette.main]
-    : [palette.main];
+export const checkedPaint = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): HeldStops => {
+  const stops = flags.gradient ? [palette.light || palette.main, palette.main, palette.dark || palette.main] : undefined;
 
-  return inkOver(fills, palette.contrastText || absoluteInk(theme).white, inkPair(theme));
+  return checkedStops(theme, { ...palette, contrastText: palette.contrastText || absoluteInk(theme).white }, stops, absoluteInk(theme));
 };
+
+const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => checkedPaint(theme, flags, palette).ink;
+
+/** The CHECKED words: `on` in the ink of the fill, and no `off`, whose grey is for the resting track. */
+const checkedWords = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
+  '&::before': {
+    content: `"${flags.onText ?? ''}"`,
+    left: theme.spacing(TRACK_LABEL.insetUnits),
+    color: checkedInk(theme, flags, palette),
+  },
+  '&::after': { content: '""' },
+});
 
 /** The checked track: the filled bar behind the thumb once the switch is on. */
 const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
-  backgroundColor: palette.main,
+  backgroundColor: checkedPaint(theme, flags, palette).fills[0],
   opacity: 1,
   border: 0,
   position: 'relative',
@@ -163,10 +177,11 @@ const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): 
     boxShadow: `0 0 ${rem(theme, SWITCH_GLOW.blur)} ${alpha(palette.main, SWITCH_GLOW.alpha)}, inset 0 0 ${rem(theme, SWITCH_GLOW.insetBlur)} ${alpha(palette.main, SWITCH_GLOW.insetAlpha)}`,
   }),
   ...(flags.gradient && {
-    background: `linear-gradient(${SWITCH_GRADIENT.checked.angleDeg}deg, ${palette.light || palette.main} ${SWITCH_GRADIENT.checked.stops[0]}%, ${palette.main} ${SWITCH_GRADIENT.checked.stops[1]}%, ${palette.dark || palette.main} ${SWITCH_GRADIENT.checked.stops[2]}%)`,
+    background: `linear-gradient(${SWITCH_GRADIENT.checked.angleDeg}deg, ${checkedPaint(theme, flags, palette).fills.map((stop, at) => `${stop} ${SWITCH_GRADIENT.checked.stops[at]}%`).join(', ')})`,
     backgroundSize: '200% 100%',
     animation: `${shimmerAnimation} ${seconds(SWITCH_GRADIENT.shimmerMs)} ease infinite`,
   }),
+  ...(showsTrackLabels(flags.customVariant, flags.onText, flags.offText) && checkedWords(theme, flags, palette)),
 });
 
 const switchBaseSx = (
@@ -295,12 +310,9 @@ const thumbSx = (
   }),
 });
 
-/** The on/off wording the `label` variant prints inside the track. */
+/** The wording of the `label` variant: the `off` word at rest, {@link checkedWords} once checked. */
 const trackLabels = (
   theme: Theme,
-  flags: SwitchFlags,
-  palette: ColorPalette,
-  onText?: string,
   offText?: string,
 ): CSSObject => ({
   display: 'flex',
@@ -320,15 +332,6 @@ const trackLabels = (
     transform: 'translateY(-50%)',
     zIndex: 1,
   },
-  ...(onText && {
-    '&::before': {
-      content: `"${onText}"`,
-      left: theme.spacing(TRACK_LABEL.insetUnits),
-      // The `on` word sits at the end the thumb travels TO, which is the
-      // filled half of the track once checked.
-      color: checkedInk(theme, flags, palette),
-    },
-  }),
   ...(offText && {
     '&::after': {
       content: `"${offText}"`,
@@ -367,7 +370,7 @@ const trackSx = (
         background: `linear-gradient(${SWITCH_GRADIENT.resting.angleDeg}deg, ${alpha(palette.light || palette.main, SWITCH_GRADIENT.resting.lightAlpha)}, ${alpha(palette.main, SWITCH_GRADIENT.resting.mainAlpha)})`,
       }),
     ...(showsTrackLabels(customVariant, onText, offText) &&
-      trackLabels(theme, flags, palette, onText, offText)),
+      trackLabels(theme, offText)),
   };
 };
 

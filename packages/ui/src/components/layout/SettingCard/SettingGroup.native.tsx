@@ -13,7 +13,7 @@ import { GridCellContext, useGridPlace } from '../../../platform/grid-place.nati
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { Box } from '../Box/Box.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -27,7 +27,7 @@ import type { NoPressRuled } from '../../../platform/takes-no-press';
  */
 export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function SettingGroup(props, ref) {
   const { checked, onChange, copy, formatError, inactiveHint, children, disabled = false, style } = props;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const titleId = `${React.useId()}-title`;
   const state = useAsyncSwitch({ checked, onChange, formatError, fallback: copy.saveFailed });
   const active = checked && state.shown && !disabled;
@@ -37,27 +37,29 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const place = useGridPlace(ref, { style });
 
   return (
-    <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look]}>
-      <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
-      {active ? null : (
-        <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
-          <Icon name="InfoOutlined" size="xs" color={theme.palette.text.secondary} style={hintGlyphLook} />
-          <RNText style={hintTextLook(theme)}>{inactiveHint}</RNText>
-        </View>
-      )}
-      <Box
-        role="group"
-        aria-labelledby={titleId}
-        aria-hidden={!active}
-        inert={!active}
-        testID={partTestId(testId, 'dependents')}
-        style={dependentsLook(theme, active)}
-      >
-        <SettingGroupContext.Provider value={context}>
-          <GridCellContext.Provider value={place.inside}>{renderTextChildren(children, bodyTextLook(theme))}</GridCellContext.Provider>
-        </SettingGroupContext.Provider>
-      </Box>
-    </View>
+    <OnPageTheme>
+      <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look]}>
+        <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
+        {active ? null : (
+          <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
+            <Icon name="InfoOutlined" size="xs" color={theme.palette.text.secondary} style={hintGlyphLook} />
+            <RNText style={hintTextLook(theme)}>{inactiveHint}</RNText>
+          </View>
+        )}
+        <Box
+          role="group"
+          aria-labelledby={titleId}
+          aria-hidden={!active}
+          inert={!active}
+          testID={partTestId(testId, 'dependents')}
+          style={dependentsLook(theme, active)}
+        >
+          <SettingGroupContext.Provider value={context}>
+            <GridCellContext.Provider value={place.inside}>{renderTextChildren(children, bodyTextLook(theme))}</GridCellContext.Provider>
+          </SettingGroupContext.Provider>
+        </Box>
+      </View>
+    </OnPageTheme>
   );
 });
 

@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { rem, sxRem } from '../../../tokens/relative';
 
+import { endpointPaint } from './Calendar.band';
 import { TOUCH_TARGET } from './Calendar.metrics';
 import type { PickerOption } from './Calendar.views';
 import { moveInGrid } from './Calendar.views';
@@ -12,8 +13,8 @@ import { moveInGrid } from './Calendar.views';
 /** A pick button's smallest edge: a touch target at any width (44 design px). */
 const TARGET_SIZE = sxRem(TOUCH_TARGET);
 
-const inkFor = ({ current, disabled }: PickerOption): string => {
-  if (current) return 'primary.contrastText';
+const inkFor = ({ current, disabled }: PickerOption): string | ((theme: Theme) => string) => {
+  if (current) return (theme) => endpointPaint(theme).contrastText;
   return disabled ? 'text.disabled' : 'text.primary';
 };
 
@@ -25,9 +26,9 @@ const optionSx = (option: PickerOption): SxProps<Theme> => ({
   font: 'inherit',
   typography: 'body1',
   border: 1,
-  borderColor: option.current ? 'primary.main' : 'divider',
+  borderColor: option.current ? (theme: Theme) => endpointPaint(theme).main : 'divider',
   borderRadius: 1,
-  backgroundColor: option.current ? 'primary.main' : 'transparent',
+  backgroundColor: option.current ? (theme: Theme) => endpointPaint(theme).main : 'transparent',
   color: inkFor(option),
   cursor: option.disabled ? 'not-allowed' : 'pointer',
   '&:hover': { backgroundColor: option.current || option.disabled ? undefined : 'action.hover' },

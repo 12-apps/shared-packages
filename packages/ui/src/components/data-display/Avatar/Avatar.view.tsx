@@ -27,8 +27,11 @@ import {
   avatarErrorPaint,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import type { Ground } from '../../../tokens/surface-theme';
 
 export type { ContentType };
 
@@ -61,8 +64,14 @@ const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
 // Read from the shared metrics, not restated: the native `Avatar` reads the
 // same table, so the two renderers cannot disagree on a box. Design px; every
 // read below draws it through the type scale.
-/** The failed portrait's fill and ink, held at AA (see `avatarErrorPaint`). */
-const errorPaint = (theme: Theme) => avatarErrorPaint(theme.palette.error.main, theme.palette.error.contrastText);
+/** The failed portrait's fill and ink, held at the theme's ratio (see `avatarErrorPaint`). */
+const errorPaint = (theme: Theme) => avatarErrorPaint(theme, theme.palette.error);
+
+/** The ground of the avatar's content. */
+const avatarGround = (theme: Theme, { color, imageError }: Pick<AvatarViewProps, 'color' | 'imageError'>): Ground => {
+  const role = imageError ? theme.palette.error : getColorFromTheme(theme, color);
+  return { fills: [imageError ? errorPaint(theme).fill : role.main], typed: [tintOf(role)] };
+};
 
 const boxPx = (size: AvatarSize): number => (AVATAR_SIZES[size] || AVATAR_SIZES.md).box;
 
@@ -206,6 +215,7 @@ const StyledAvatar = styled(MuiAvatar, {
     interactive,
   }) => {
     const palette = getColorFromTheme(theme, customColor);
+    const ink = hasError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white);
     return {
       ...boxStyles(theme, customSize),
       fontSize: rem(theme, glyphPx(customSize)),
@@ -215,7 +225,9 @@ const StyledAvatar = styled(MuiAvatar, {
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: interactive ? 'pointer' : 'default',
       backgroundColor: hasError ? errorPaint(theme).fill : palette.main,
-      color: hasError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
+      color: ink,
+      // MUI writes a chip's avatar in grey, whatever its fill; it states a fill of its own for these two.
+      '&&.MuiChip-avatar:not(.MuiChip-avatarColorPrimary):not(.MuiChip-avatarColorSecondary)': { color: ink },
       ...interactiveStyles(theme, interactive, palette.main),
       ...loadingStyles(isLoading, palette.main),
       ...variantRadius(customVariant, theme),
@@ -312,6 +324,7 @@ export interface AvatarViewProps {
 /** The avatar box itself: the styled MUI avatar plus the loading overlay. */
 function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
   const { showSpinner, dataTestId, clickable } = props;
+  const theme = useTheme();
   const testId = (suffix: string): string | undefined =>
     dataTestId ? `${dataTestId}-${suffix}` : undefined;
 
@@ -346,13 +359,15 @@ function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
           slotProps={{ img: { onError: props.handleImageError, onLoad: props.handleImageLoad } }}
         >
           {showSpinner ? null : (
-            <span data-testid={testId(props.contentType)}>{props.content}</span>
+            <span data-testid={testId(props.contentType)}><OnPageTheme paper={false} fill={avatarGround(theme, props)}>{props.content}</OnPageTheme></span>
           )}
         </StyledAvatar>
         {showSpinner && (
-          <LoadingOverlay size={props.size} data-testid={testId('loading')}>
-            <div className="loading-spinner" data-testid={testId('loading-spinner')} />
-          </LoadingOverlay>
+          <OnPageTheme paper={false} fill={alpha(theme.palette.background.paper, LOADING_OVERLAY.paperAlpha)}>
+            <LoadingOverlay size={props.size} data-testid={testId('loading')}>
+              <div className="loading-spinner" data-testid={testId('loading-spinner')} />
+            </LoadingOverlay>
+          </OnPageTheme>
         )}
       </div>
     </Fade>
@@ -361,7 +376,8 @@ function AvatarSurface(props: AvatarViewProps): React.JSX.Element {
 
 /** Presentational avatar: the surface, wrapped in a status dot badge when requested. */
 export function AvatarView(props: AvatarViewProps): React.JSX.Element {
-  const theme = useTheme();
+  // The dot stands in a ring of paper of its own.
+  const theme = usePageTheme();
   const surface = <AvatarSurface {...props} />;
 
   if (props.variant === 'status' && props.status) {

@@ -22,22 +22,27 @@ import {
   TEXT_WEIGHTS,
   textStepOf,
 } from './Text.metrics';
-import { inkOf } from './Text.ink';
+import { inkOf, isStep } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
 import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import { inkOnFill, stepAsText, wordInk } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** Same mapping as the web `getColorFromTheme`, through the same `inkOf`: the step is `Text.ink.ts`'s. */
 const inkFor = (theme: UiTheme, color: ColorValue, ink: TextInk = 'main'): string => {
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[color];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  const drawn = inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  if (role && ink === 'onFill') return inkOnFill(theme, drawn);
+  return wordInk(theme, role && isStep(ink) ? stepAsText(theme, drawn) : drawn);
 };
 
 /** React Native wants the weight as a string. */
@@ -151,7 +156,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         fontFamily: monoFamily(theme),
         fontSize,
         lineHeight: fontSize * step.lineHeight,
-        backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
+        backgroundColor: alpha(tintOf(theme.palette.primary), CODE_BACKGROUND_ALPHA),
         paddingVertical: CODE_PADDING.vertical,
         paddingHorizontal: CODE_PADDING.horizontal,
         borderRadius: theme.radius.md * CODE_RADIUS_FACTOR,
@@ -184,6 +189,10 @@ function lineLimit(
 function writtenSize(style: TextProps['style'], own: TextStyle, size: TextSize): number {
   return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
 }
+
+/** `onFill` inside a filled Button or Badge: the ink held on that fill, not the role's own. */
+const inkOfFill = (theme: UiTheme, ink: TextProps['ink']): TextStyle | undefined =>
+  ink === 'onFill' && theme.fillInk ? { color: theme.fillInk } : undefined;
 
 export const Text = React.forwardRef<RNText, TextProps>(
   (
@@ -218,10 +227,13 @@ export const Text = React.forwardRef<RNText, TextProps>(
     ref,
   ) => {
     const rest = withoutTestIdProps(others);
-    const theme = useUiTheme();
+    const held = useHeldTheme();
+    const own = useUiTheme();
+    // `onFill` is written on a Box of the role, and on a gradient Card that Box paints the role as typed.
+    const theme = ink === 'onFill' ? own : held;
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
-      [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
+      () => ({ ...textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }), ...inkOfFill(own, ink) }),
+      [theme, own, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
     const drawnSize = useTextDrawnSize(writtenSize(style, resolved, size), rest.allowFontScaling, rest.maxFontSizeMultiplier);
 

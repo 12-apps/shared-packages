@@ -42,7 +42,7 @@ describe("QuickChip (native)", () => {
     const { rerender } = render(withUi(<QuickChip quick={late} active={false} onToggle={vi.fn()} testIdPrefix="p" />));
     const pill = (): HTMLElement => screen.getByTestId("p-quick-late").firstElementChild as HTMLElement;
     expect(pill().style.borderTopColor || pill().style.borderColor).toBe(
-      written(resolveFieldEdge(theme.palette.divider, theme.palette.background.paper)),
+      written(resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText)),
     );
     expect(pill().style.backgroundColor).toBe(written(theme.palette.background.paper));
     expect(screen.getByText("12")).toHaveStyle({ color: written(theme.palette.danger.main) });

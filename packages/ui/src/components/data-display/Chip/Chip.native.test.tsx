@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { chipPaint } from './Chip.look.native';
 import { Chip } from './Chip.native';
-import { CHIP_RADIUS, CHIP_SIZES, SOFT_WARNING_LIGHT_DARKEN } from './Chip.metrics';
+import { CHIP_RADIUS, CHIP_SIZES } from './Chip.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, darken, hexToRgb } from '../../../tokens/color';
+import { alpha, blend, getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
+import { Text } from '../../typography/Text/Text.native';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid`, `role` and
@@ -256,18 +258,73 @@ describe('Chip (native)', () => {
     );
     expect(screen.getByTestId('s-label').style.color).toBe(paint(dark.palette.danger.light));
     expect(chipPaint(dark, 'soft', 'danger', false).label.color).toBe(dark.palette.danger.light);
-    expect(chipPaint(theme, 'soft', 'danger', false).label.color).toBe(theme.palette.danger.dark);
     // The delete glyph is the full ink in both modes, as on the web.
     expect(chipPaint(dark, 'soft', 'danger', false).deleteColor).toBe(dark.palette.danger.light);
-    expect(chipPaint(theme, 'soft', 'danger', false).deleteColor).toBe(theme.palette.danger.dark);
+    expect(chipPaint(theme, 'soft', 'danger', false).deleteColor).toBe(chipPaint(theme, 'soft', 'danger', false).label.color);
   });
 
-  it('darkens a light-mode soft warning ink as the web does, and nothing else (FUT-4464)', () => {
-    const ink = darken(theme.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN);
-    expect(chipPaint(theme, 'soft', 'warning', false).label.color).toBe(ink);
-    expect(chipPaint(theme, 'soft', 'warning', false).deleteColor).toBe(ink);
+  it('darkens a light-mode soft ink only where its dark step misses the ratio, at rest or pressed (FUT-4464)', () => {
+    for (const color of ['warning', 'danger'] as const) {
+      const { label, container, pressed } = chipPaint(theme, 'soft', color, false);
+      expect(label.color).not.toBe(theme.palette[color].dark);
+      for (const { backgroundColor } of [container, pressed]) {
+        const ground = blend('#ffffff', theme.palette[color].main, Number(/([\d.]+)\)$/.exec(String(backgroundColor))?.[1]));
+        expect(exactSeen(String(label.color), ground)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
     expect(chipPaint(theme, 'soft', 'success', false).label.color).toBe(theme.palette.success.dark);
     const dark = createUiTheme({ mode: 'dark' });
     expect(chipPaint(dark, 'soft', 'warning', false).label.color).toBe(dark.palette.warning.light);
+  });
+});
+
+/** React Native has no inherited colour: the slot's `Text` wrote the page's ink on the brand (3.99:1, FUT-8028). */
+describe('what a host puts in the slot of a chip', () => {
+  const inkOf = (variant: 'filled' | 'outlined' | 'soft', slot: 'icon' | 'avatar'): string => {
+    const { unmount } = render(<Chip label="a" variant={variant} {...{ [slot]: <Text testID="slot">AB</Text> }} />);
+    const { color } = screen.getByTestId('slot').style;
+    unmount();
+    return color;
+  };
+
+  it.each(['icon', 'avatar'] as const)('the %s of a filled one writes in the fill\'s ink', (slot) => {
+    expect(inkOf('filled', slot)).toBe(paint(theme.palette.primary.contrastText));
+  });
+
+  it.each(['outlined', 'soft'] as const)('an %s one keeps the page\'s', (variant) => {
+    expect(inkOf(variant, 'avatar')).toBe(paint(theme.palette.text.primary));
+  });
+
+  it.each(['icon', 'avatar'] as const)('a bare string as the %s of a filled one writes in the fill\'s ink too', (slot) => {
+    render(<Chip label="a" {...{ [slot]: 'AB' }} />);
+    expect(screen.getByText('AB').style.color).toBe(paint(theme.palette.primary.contrastText));
+  });
+
+  it('a node that states its colour keeps it', () => {
+    render(<Chip label="a" icon={<Text testID="own" color="danger">!</Text>} />);
+    expect(screen.getByTestId('own').style.color).not.toBe(paint(theme.palette.primary.contrastText));
+  });
+});
+
+/** MUI's white read 3.11 on a light warning fill, the label and the letter alike (FUT-8028). */
+describe('the one ink of a filled chip', () => {
+  it.each([
+    ['light', 'warning'],
+    ['light', 'info'],
+    ['dark', 'danger'],
+  ] as const)('%s %s: label, letter and pressed fill hold the declared ratio', (mode, color) => {
+    const own = createUiTheme({ mode });
+    render(<UiProvider theme={own}><Chip label="a" color={color} avatar="AB" /></UiProvider>);
+    const { container, pressed, label } = chipPaint(own, 'filled', color, false);
+    const ink = label.color as string;
+    expect(getContrastRatio(ink, container.backgroundColor as string)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(ink, pressed.backgroundColor as string)).toBeGreaterThanOrEqual(4.5);
+    expect(screen.getByTestId('chip-label').style.color).toBe(paint(ink));
+    expect(screen.getByText('AB').style.color).toBe(paint(ink));
+  });
+
+  it.each(['primary', 'secondary', 'success', 'danger'] as const)('a light %s one already holds, and keeps the role\'s ink', (color) => {
+    const role = theme.palette[color];
+    expect(chipPaint(theme, 'filled', color, false).label.color).toBe(role.contrastText);
   });
 });

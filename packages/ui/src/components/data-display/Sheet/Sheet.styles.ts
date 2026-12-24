@@ -11,6 +11,7 @@ import {
   SHEET_SIDE_WIDTH,
 } from './Sheet.metrics';
 import type { SheetProps } from './Sheet.types';
+import { tintOf, tintStep } from '../../../tokens/declared-role';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -189,13 +190,13 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => Record<string, unknown>
           `,
   }),
 
-  gradient: ({ theme, color, gradient, accent }) => ({
+  gradient: ({ theme, color, gradient }) => ({
     background: gradient
       ? `linear-gradient(
                 135deg,
                 ${theme.palette.background.paper} 0%,
-                ${alpha(accent, 0.08)} 50%,
-                ${alpha(accentFor(theme, color)?.dark || accent, 0.12)} 100%
+                ${alpha(tintOf(accentFor(theme, color)), 0.08)} 50%,
+                ${alpha(tintStep(accentFor(theme, color), 'dark'), 0.12)} 100%
               )`
       : theme.palette.background.paper,
     position: 'relative' as const,

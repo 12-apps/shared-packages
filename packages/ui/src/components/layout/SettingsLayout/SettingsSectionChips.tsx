@@ -8,7 +8,11 @@ import { physicalScrollLeft, toRawScrollLeft, watchVisitorScroll } from './Setti
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker';
 import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsSectionChipsBaseProps } from './SettingsLayout.base';
 import { CHIP, CHIP_HEIGHT, CHIP_TONE, SCROLL_AIM_SLACK, STRIP, TOUCH_TARGET } from './SettingsLayout.metrics';
+import { openInk } from './SettingsLayout.styles';
 import type { SettingsLayoutProps, SettingsNavItem } from './SettingsLayout.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
+import { tintOf } from '../../../tokens/declared-role';
+import { themeUnder } from '../../../tokens/page-around';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
@@ -146,7 +150,7 @@ function useCentreActiveChip(
 function chipTone(theme: Theme, active: boolean, attention: boolean): Record<string, string> {
   if (active) {
     return {
-      bgcolor: alpha(theme.palette.primary.main, CHIP_TONE.activeFill),
+      bgcolor: alpha(tintOf(theme.palette.primary), CHIP_TONE.activeFill),
       border: `1px solid ${alpha(theme.palette.primary.main, CHIP_TONE.activeBorder)}`,
     };
   }
@@ -159,7 +163,14 @@ function chipTone(theme: Theme, active: boolean, attention: boolean): Record<str
   return { bgcolor: 'transparent', border: `1px solid ${theme.palette.divider}` };
 }
 
-/** One chip: a link when the host gave it a target, else a button. */
+type ChipHost = Pick<SettingsLayoutProps, 'linkComponent'> & { onSelectItem?: (id: string) => void };
+/** A link when the host gave the chip a target, else a button. */
+const chipBehaviour = (item: SettingsNavItem, linkComponent: ChipHost['linkComponent'], onSelectItem: ChipHost['onSelectItem']) =>
+  item.href !== undefined && linkComponent !== undefined
+    ? { component: linkComponent, href: item.href }
+    : { component: 'button' as const, type: 'button' as const, onClick: () => onSelectItem?.(item.id) };
+
+/** One chip of the strip. */
 function SectionChip({
   item,
   active,
@@ -175,69 +186,68 @@ function SectionChip({
   onSelectItem?: (id: string) => void;
   testIdPrefix: string;
 }): React.JSX.Element {
-  const asLink = item.href !== undefined && linkComponent !== undefined;
+  // A closed chip that asks for attention paints an opaque ground of its own.
+  const attention = item.status === 'attention' && !active;
   const word = visibleStatusWord(item);
-  const behaviour = asLink
-    ? { component: linkComponent, href: item.href }
-    : { component: 'button' as const, type: 'button' as const, onClick: () => onSelectItem?.(item.id) };
+  const behaviour = chipBehaviour(item, linkComponent, onSelectItem);
 
   return (
-    <Box
-      {...behaviour}
-      data-chip-id={item.id}
-      data-testid={`${testIdPrefix}-chip-${item.id}`}
-      aria-current={active ? 'page' : undefined}
-      sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: CHIP.gap,
-        flex: '0 0 auto',
-        position: 'relative',
-        // The chip LOOKS this tall; it is still tapped at `TOUCH_TARGET`.
-        //
-        // Shrinking `minHeight` alone would have bought a slimmer strip with a
-        // smaller hit area — on the one width where the strip IS the navigation
-        // and the input is a thumb. The `::after` below keeps the tappable
-        // region at the full target while the pill itself takes less room, so
-        // this is a visual change and not an accessibility trade.
-        minHeight: PILL_HEIGHT,
-        px: CHIP.paddingX,
-        borderRadius: CHIP.radius,
-        cursor: 'pointer',
-        font: 'inherit',
-        fontSize: rem(theme, CHIP.fontSize),
-        fontWeight: active ? CHIP.activeWeight : CHIP.weight,
-        textDecoration: 'none',
-        whiteSpace: 'nowrap',
-        // The open chip's ink is the primary's darker step in light mode and its lighter step at night: `primary.main`
-        // on the chip's 12% wash measured 3.87:1 at 13px (FUT-6400), the same pairing the rail's active row fixed.
-        color: active ? (theme.palette.mode === 'dark' ? 'primary.light' : 'primary.dark') : 'text.secondary',
-        ...chipTone(theme, active, item.status === 'attention'),
-        // Spans the chip's width only, so neighbours never overlap: the strip
-        // is a row, and the extra reach is vertical.
-        '&::after': {
-          content: '""',
-          position: 'absolute',
-          insetInlineStart: 0,
-          insetInlineEnd: 0,
-          top: '50%',
-          transform: 'translateY(-50%)',
-          height: rem(theme, TOUCH_TARGET),
-        },
-      }}
-    >
-      {item.status ? (
-        <SettingsStatusMarker
-          status={item.status}
-          label={statusMeaning(item)}
-          testId={`${testIdPrefix}-chip-status-${item.id}`}
-        />
-      ) : null}
-      {item.label}
-      {word ? (
-        <SettingsStatusWord text={word} separated testId={`${testIdPrefix}-chip-status-text-${item.id}`} />
-      ) : null}
-    </Box>
+    <OnPageTheme paper={attention}>
+      <Box
+        {...behaviour}
+        data-chip-id={item.id}
+        data-testid={`${testIdPrefix}-chip-${item.id}`}
+        aria-current={active ? 'page' : undefined}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: CHIP.gap,
+          flex: '0 0 auto',
+          position: 'relative',
+          // The chip LOOKS this tall; it is still tapped at `TOUCH_TARGET`. Shrinking `minHeight` alone would have bought a slimmer strip with a
+          // smaller hit area — on the one width where the strip IS the navigation
+          // and the input is a thumb. The `::after` below keeps the tappable
+          // region at the full target while the pill itself takes less room, so
+          // this is a visual change and not an accessibility trade.
+          minHeight: PILL_HEIGHT,
+          px: CHIP.paddingX,
+          borderRadius: CHIP.radius,
+          cursor: 'pointer',
+          font: 'inherit',
+          fontSize: rem(theme, CHIP.fontSize),
+          fontWeight: active ? CHIP.activeWeight : CHIP.weight,
+          textDecoration: 'none',
+          whiteSpace: 'nowrap',
+          // The open chip's ink is the primary's darker step in light mode and its lighter step at night: `primary.main`
+          // on the chip's 12% wash measured 3.87:1 at 13px (FUT-6400), the same pairing the rail's active row fixed.
+          color: active ? openInk(theme, [CHIP_TONE.activeFill]) : 'text.secondary',
+          ...chipTone(themeUnder(theme, attention), active, attention),
+          // Spans the chip's width only, so neighbours never overlap: the strip
+          // is a row, and the extra reach is vertical.
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            insetInlineStart: 0,
+            insetInlineEnd: 0,
+            top: '50%',
+            transform: 'translateY(-50%)',
+            height: rem(theme, TOUCH_TARGET),
+          },
+        }}
+      >
+        {item.status ? (
+          <SettingsStatusMarker
+            status={item.status}
+            label={statusMeaning(item)}
+            testId={`${testIdPrefix}-chip-status-${item.id}`}
+          />
+        ) : null}
+        {item.label}
+        {word ? (
+          <SettingsStatusWord text={word} separated testId={`${testIdPrefix}-chip-status-text-${item.id}`} />
+        ) : null}
+      </Box>
+    </OnPageTheme>
   );
 }
 

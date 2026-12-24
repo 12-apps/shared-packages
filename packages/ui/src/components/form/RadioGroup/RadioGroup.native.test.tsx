@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RadioGroup } from './RadioGroup.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { tintOf } from '../../../tokens/declared-role';
 
 const theme = createUiTheme();
 const OPTIONS = [
@@ -38,7 +39,7 @@ describe('RadioGroup (native)', () => {
     render(<RadioGroup variant="rows" value="r1" options={OPTIONS} dataTestId="registers" />);
     const chosen = getComputedStyle(screen.getByTestId('registers-option-0'));
     expect(chosen.borderTopColor).toBe(toRgb(theme.palette.primary.main));
-    expect(chosen.backgroundColor).toBe(toRgb(alpha(theme.palette.primary.main, 0.08)));
+    expect(chosen.backgroundColor).toBe(toRgb(alpha(tintOf(theme.palette.primary), 0.08)));
     const taken = getComputedStyle(screen.getByTestId('registers-option-1'));
     expect(taken.backgroundColor).toBe(toRgb(theme.palette.action.hover));
     expect(screen.getByText('já é o PC-FUNDOS')).toBeInTheDocument();

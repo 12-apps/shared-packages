@@ -12,7 +12,7 @@ import { DAY_RULER_LABELS } from "../DayRuler.labels";
 import { hitBoundsOf, textFitOf } from "../day-ruler-model";
 import { hasContent } from "../DayRuler.parts";
 import type { DayRulerProps } from "../DayRuler.types";
-import { dashedLabelGround } from "../../ScheduleGrid/schedule-tones";
+import { dashedLabel } from "../../ScheduleGrid/schedule-tones";
 
 afterEach(() => {
   cleanup();
@@ -135,10 +135,10 @@ describe("the now line never cuts a label", () => {
   it("gives a label an opaque ground only where the block's fill is not opaque", () => {
     const theme = createTheme();
     for (const tone of ["plan", "away", "uncovered"] as const) {
-      expect(decomposeColor(dashedLabelGround(theme, tone)!).values[3] ?? 1).toBe(1);
+      expect(decomposeColor(dashedLabel(theme, tone)!.ground).values[3] ?? 1).toBe(1);
     }
-    expect(dashedLabelGround(theme, "late")).toBeUndefined();
-    expect(dashedLabelGround(theme, "onduty")).toBeUndefined();
+    expect(dashedLabel(theme, "late")).toBeUndefined();
+    expect(dashedLabel(theme, "onduty")).toBeUndefined();
   });
 });
 

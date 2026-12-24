@@ -15,13 +15,14 @@ import {
 import type { ParagraphProps, ParagraphVariant } from './Paragraph.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { roleAsText, wordInk } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
 const inkFor = (theme: UiTheme, color: ColorValue): string =>
-  color === 'neutral' ? theme.palette.text.primary : theme.palette[color].main;
+  wordInk(theme, color === 'neutral' ? theme.palette.text.primary : roleAsText(theme, theme.palette[color]));
 
 /** `lead` and `small` step up or down relative to the scale, but only at the default size. */
 const sizeOverride = (size: SizeValue, atDefault: number): number =>
@@ -64,13 +65,13 @@ export function paragraphStyle(theme: UiTheme, a: ParagraphStyleArgs): TextStyle
     case 'muted':
       return {
         ...metrics(step.fontSize, step.lineHeight),
-        color: theme.palette.text.secondary,
+        color: wordInk(theme, theme.palette.text.secondary),
         opacity: MUTED_OPACITY,
       };
     case 'small':
       return {
         ...metrics(sizeOverride(a.size, SMALL_FONT_SIZE), SMALL_LINE_HEIGHT),
-        color: theme.palette.text.secondary,
+        color: wordInk(theme, theme.palette.text.secondary),
       };
     default:
       return { ...metrics(step.fontSize, step.lineHeight), color: inkFor(theme, a.color) };

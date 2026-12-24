@@ -10,18 +10,24 @@ import { carriesLabel, formatTime, PHASE_INK, type Phase, type PhaseKey } from '
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import type { TimingData } from './TimingDiagram.types';
 import type { TimingDiagramCopy } from '../../../copy';
-import { onMedia, sheen, uiInk } from '../../../tokens/ink';
+import { themeContrast } from '../../../tokens/contrast';
+import { inkOn, losesOn } from '../../../tokens/hold-contrast';
+import { inkPair, onMedia, sheen, uiInk } from '../../../tokens/ink';
+import { inkOver } from '../../../tokens/ink-over';
+import { surfaceAround } from '../../../tokens/page-around';
+import { markInk, wordInk } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 // Each phase's colour, from the theme's named timing set (`uiInk`).
 export const phaseColors = (theme: Theme): Record<PhaseKey, string> => {
   const phases = uiInk(theme).timingPhases;
+  const drawn = (key: PhaseKey): string => markInk(theme, phases[PHASE_INK[key]]);
   return {
-    dns: phases[PHASE_INK.dns],
-    connect: phases[PHASE_INK.connect],
-    ssl: phases[PHASE_INK.ssl],
-    request: phases[PHASE_INK.request],
-    response: phases[PHASE_INK.response],
+    dns: drawn('dns'),
+    connect: drawn('connect'),
+    ssl: drawn('ssl'),
+    request: drawn('request'),
+    response: drawn('response'),
   };
 };
 
@@ -62,6 +68,19 @@ const withTooltip = (
     element
   );
 
+/** How much of a bar's colour is left at its far end. */
+const BAR_END = { waterfall: 0.8, stacked: 0.85 } as const;
+
+/** The time on a bar whose far end lets the ground through: as given, unless a surface's moved grounds leave it short and worse there. */
+const barWord = (theme: Theme, bar: string, given: string, end: number): string => {
+  const around = surfaceAround(theme);
+  if (!around) return given;
+  const over = (grounds: readonly string[]): string[] => grounds.flatMap((ground) => [bar, alpha(bar, end)].map((stop) => inkOn(stop, ground)));
+  const moved = { grounds: over(around.grounds), typedOn: over(around.typedOn) };
+  const { text } = themeContrast(theme);
+  return losesOn(given, moved, text) ? inkOver(moved.grounds, given, text, inkPair(theme)) : given;
+};
+
 const WaterfallContainer = styled(Box)(({ theme }) => ({
   position: 'relative',
   width: '100%',
@@ -81,12 +100,12 @@ const WaterfallBar = styled(Box, {
   height: rem(theme, M.waterfall.barHeight),
   left: `${offset}%`,
   width: `${widthPct}%`,
-  background: `linear-gradient(90deg, ${phaseColor} 0%, ${alpha(phaseColor, 0.8)} 100%)`,
+  background: `linear-gradient(90deg, ${phaseColor} 0%, ${alpha(phaseColor, BAR_END.waterfall)} 100%)`,
   borderRadius: theme.shape.borderRadius,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  color: theme.palette.getContrastText(phaseColor),
+  color: barWord(theme, phaseColor, theme.palette.getContrastText(phaseColor), BAR_END.waterfall),
   fontSize: rem(theme, M.waterfall.fontSize),
   fontWeight: 500,
   boxShadow: `${rems(theme, 0, M.waterfall.shadow.offsetY, M.waterfall.shadow.blurRadius)} ${alpha(phaseColor, M.waterfall.shadow.alpha)}`,
@@ -199,11 +218,11 @@ const StackedSegment = styled(Box, {
   shouldForwardProp: (prop) => !['phaseColor', 'widthPct'].includes(prop as string),
 })<{ phaseColor: string; widthPct: number }>(({ theme, phaseColor, widthPct }) => ({
   width: `${widthPct}%`,
-  background: `linear-gradient(135deg, ${phaseColor} 0%, ${alpha(phaseColor, 0.85)} 100%)`,
+  background: `linear-gradient(135deg, ${phaseColor} 0%, ${alpha(phaseColor, BAR_END.stacked)} 100%)`,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  color: onMedia(theme),
+  color: barWord(theme, phaseColor, onMedia(theme), BAR_END.stacked),
   fontSize: rem(theme, M.stacked.fontSize),
   fontWeight: 600,
   position: 'relative',
@@ -312,7 +331,7 @@ const HorizontalSegment = styled(Box, {
     textAlign: 'right',
     fontSize: rem(theme, M.horizontal.fontSize),
     fontWeight: 600,
-    color: phaseColor,
+    color: wordInk(theme, phaseColor),
   },
 }));
 
@@ -344,7 +363,7 @@ export const HorizontalView: FC<TimingViewProps> = ({
         </HorizontalSegment>
       ))}
       <Box sx={{ mt: 2, pt: 2, borderTop: `1px solid ${alpha(theme.palette.divider, M.rule.alpha)}` }}>
-        <Typography variant="body2" fontWeight="bold" color="primary">
+        <Typography variant="body2" fontWeight="bold" sx={{ color: wordInk(theme, theme.palette.primary.main) }}>
           {copy.totalTime(formatTime(data.total))}
         </Typography>
       </Box>

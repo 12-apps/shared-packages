@@ -36,3 +36,11 @@ export function useFrameWidth(scroll: boolean, needed: boolean) {
   }, [scroll, needed]);
   return { width: needed ? width : null, onLayout };
 }
+
+/** Both handlers: the caller's own `onLayout`, and the measure a grid or a container needs. */
+export function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, measure: (event: LayoutChangeEvent) => void) {
+  return (event: LayoutChangeEvent) => {
+    own?.(event);
+    measure(event);
+  };
+}

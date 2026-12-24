@@ -18,7 +18,10 @@ import {
   CARD_LOADING,
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
-import { cardStyles } from './Card.styles';
+import { cardStyles, cardWashes, webGradient } from './Card.styles';
+import { ReplaceTheme, themeOnFill, themeOnGrounds, usePageTheme } from '../../../provider/PageTheme';
+import { pageAround, surfaceAround } from '../../../tokens/page-around';
+import { onGrounds } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -135,6 +138,40 @@ function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: Ca
   return { ...base, ...(sx as CardLook) } as SxProps<Theme>;
 }
 
+interface Paint {
+  variant: CardProps['variant'] & string;
+  interactive: boolean;
+  accent: CardAccent | undefined;
+  surface: CardSurface | undefined;
+}
+
+/**
+ * The theme of what is really behind a Card's children: a gradient's own stops, a see-through Card's wash over the
+ * surface it stands on, that surface itself where the Card paints nothing, else the page.
+ */
+function themeWithin(around: Theme, { variant, interactive, accent, surface }: Paint): Theme {
+  const page = pageAround(around) ?? around;
+  if (variant === 'gradient' && !accent) {
+    const { grounds, typed } = webGradient(page, interactive);
+    return themeOnGrounds(page, grounds, typed);
+  }
+  if (!surfaceAround(around)) return page;
+  if (accent) return surface === 'transparent' ? around : page;
+  const fills = cardWashes(page, variant, interactive);
+  return fills ? themeOnFill(around, { fills }) : page;
+}
+
+const useThemeWithin = ({ variant, interactive, accent, surface }: Paint): Theme => {
+  const around = useTheme();
+  return React.useMemo(() => themeWithin(around, { variant, interactive, accent, surface }), [around, variant, interactive, accent, surface]);
+};
+
+/** What a Card holds, under `theme`: the Card's root is a paper, and so already on the page. */
+function CardContents({ theme, children }: { theme: Theme; children: React.ReactNode }) {
+  const root = useTheme();
+  return theme === root ? <>{children}</> : <ReplaceTheme theme={theme}>{children}</ReplaceTheme>;
+}
+
 export const Card: React.FC<CardProps> = (rawProps) => {
   const {
     children,
@@ -165,7 +202,8 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     ...restProps
   } = resolveCardProps(rawProps);
 
-  const theme = useTheme();
+  const theme = usePageTheme();
+  const within = useThemeWithin({ variant, interactive, accent, surface });
   // Every spelling of the test id the shared contract allows, mapped to the one
   // the DOM reads, and stripped from what is spread — `testID` is React
   // Native's name for it and is not a DOM attribute. The native `Card` does the
@@ -195,20 +233,22 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       component={as}
       {...props}
     >
-      {loading && (
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            zIndex: CARD_LOADING.spinnerZIndex,
-          }}
-        >
-          <CircularProgress />
-        </Box>
-      )}
-      {children}
+      <CardContents theme={within}>
+        {loading && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: CARD_LOADING.spinnerZIndex,
+            }}
+          >
+            <CircularProgress />
+          </Box>
+        )}
+        {children}
+      </CardContents>
     </MuiCard>
   );
 };
@@ -244,6 +284,8 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
       } as Record<string, unknown>}
       subheaderTypographyProps={{
         'data-testid': childTestId(others, 'subtitle', 'card'),
+        // The muted ink, calculated on the stops of a gradient Card.
+        sx: { color: (theme: Theme) => onGrounds(theme).palette.text.secondary },
       } as Record<string, unknown>}
       {...props}
     />

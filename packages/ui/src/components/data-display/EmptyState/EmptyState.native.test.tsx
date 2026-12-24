@@ -13,8 +13,8 @@ import {
   titleStyle,
 } from './EmptyState.native';
 import { MUI_CONTAINED_SHADOW } from './EmptyState.metrics';
-import { fillUnderInk } from '../../form/Button/Button.hover';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { solidRole } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -27,7 +27,7 @@ const theme = createUiTheme();
 
 const action = (label: string) => ({ label, onClick: vi.fn() });
 
-const held = (main: string): string => fillUnderInk(main, '#fff', { white: '#fff', black: '#000' });
+const held = (role: 'primary'): string => solidRole(theme, theme.palette[role]).main;
 
 describe('EmptyState (native)', () => {
   it('is a region labelled by its level-3 heading, under the default test id', () => {
@@ -99,13 +99,13 @@ describe('EmptyState (native)', () => {
     expect(contained.style.paddingLeft).toBe('16px');
     expect(contained.style.borderTopLeftRadius).toBe('4px');
     // FUT-4894: the contained action is a solid Button, whose rest fill is held under its white label.
-    expect(contained).toHaveStyle({ backgroundColor: held(theme.palette.primary.main) });
+    expect(contained).toHaveStyle({ backgroundColor: held('primary') });
     expect(actionStyle(theme, 'contained')).toMatchObject({ boxShadow: MUI_CONTAINED_SHADOW, overflow: 'visible' });
     expect(contained.getAttribute('style')).toContain('box-shadow');
     const outlined = screen.getByTestId('empty-state-secondary-action');
     expect(outlined.style.paddingTop).toBe('5px');
     expect(outlined.style.paddingLeft).toBe('15px');
-    expect(outlined.style.borderTopColor).toBe('rgba(99, 102, 241, 0.5)');
+    expect(outlined.style.borderTopColor).toBe('rgba(95, 97, 231, 0.5)');
   });
 
   it('keeps the action row for the action variant even with nothing in it', () => {
@@ -134,7 +134,7 @@ describe('EmptyState (native)', () => {
     expect(link).toBe(screen.getByTestId('empty-state-help-link'));
     expect(link).toHaveAttribute('href', '/ajuda');
     expect(link).not.toHaveAttribute('target');
-    expect(link.style.color).toBe('rgb(99, 102, 241)');
+    expect(link.style.color).toBe('rgb(95, 97, 231)');
     expect(link.style.marginTop).toBe('8px');
     expect(link.style.fontSize).toBe('16px');
     expect(link.style.textDecoration).toBe('none');
@@ -190,9 +190,9 @@ describe('EmptyState (native)', () => {
         <EmptyState title="T" helpLink={{ label: 'h', href: '#' }} primaryAction={action('p')} />
       </UiProvider>,
     );
-    expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(0, 137, 123)');
-    // FUT-4894: the solid action's rest pair is held at AA (dark ink, the fill one 4% step lighter).
-    expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: 'rgb(10, 141, 128)' });
+    // The theme holds the seed's pair at AA (white stays, the fill one 4% step darker): FUT-4894, FUT-8028.
+    expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(0, 131, 118)');
+    expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: 'rgb(0, 131, 118)' });
   });
 
   it('passes View props and a style through to the region', () => {

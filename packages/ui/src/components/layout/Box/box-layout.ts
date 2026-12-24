@@ -11,12 +11,11 @@ import {
   type BoxLayer,
   type BoxOffset,
   type BoxRing,
-  type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
+import { background, washOf } from './box-ground';
 import { writePx, type BoxPx, type WithoutPx } from './box-px';
-import { alpha, blend } from '../../../tokens/color';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { paperEdge } from '../../../tokens/field-edge.core';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -108,31 +107,6 @@ const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   around: 'space-around',
   evenly: 'space-evenly',
 };
-
-/** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
-const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
-
-const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
-
-/** How much of the body ink `inverse-opaque` mixes into the paper. */
-const INVERSE_OPAQUE_STRENGTH = 0.9;
-
-function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
-  if (bg === 'transparent') return 'transparent';
-  // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
-  if (bg === 'inverse') return theme.palette.text.primary;
-  // The same ink flattened onto the paper, so nothing shows through a floating layer.
-  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
-  // The theme's own action grounds, not a tint that approximates them.
-  if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
-  if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
-  return theme.palette[bg].main;
-}
-
-/** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
-function tintOf(theme: UiTheme, tint: BoxTint): string {
-  return alpha(tint.color === 'text' ? theme.palette.text.primary : theme.palette[tint.color].main, tint.alpha);
-}
 
 type SpacingKey = keyof Pick<
   BoxLayout,
@@ -230,7 +204,7 @@ const BORDER_SIDE_WIDTH = {
 /** A border or ring colour: the divider, the body ink, none (`transparent`), or a palette slot's step (`main` unless named). */
 function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main'): string {
   if (color === 'divider') return theme.palette.divider;
-  if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  if (color === 'field') return paperEdge(theme, theme.contrast.nonText);
   if (color === 'transparent') return 'transparent';
   return color === 'text' ? theme.palette.text.primary : theme.palette[color][step];
 }
@@ -313,7 +287,7 @@ const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | unde
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
-  if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
+  if (props.tint !== undefined) layout.backgroundColor = washOf(theme, props.tint);
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, borderLayout(props, theme));

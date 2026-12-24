@@ -5,6 +5,7 @@ import { alpha } from '@mui/material/styles';
 import type { FocusEvent } from 'react';
 
 import { CloseIcon } from '../components/checkout/icons';
+import { tintOf } from '../tint-of';
 import type { TenderSplitCopy } from './copy';
 import type { TenderOption } from './tender-split.base';
 
@@ -102,7 +103,7 @@ export function PickedTender<T extends string>({
         borderRadius: CARD_RADIUS,
         border: 1.5,
         borderColor: 'primary.main',
-        bgcolor: alpha(theme.palette.primary.main, 0.08),
+        bgcolor: alpha(tintOf(theme.palette.primary), 0.08),
       })}
     >
       <TenderHeading tender={tender} />

@@ -15,8 +15,6 @@ export const STATUS_LOCK_SIZE = 16;
 
 /** The visible word beside an `attention` marker. */
 export const STATUS_WORD = { fontSize: 13, weight: 700, separator: '·', separatorGap: 4 } as const;
-/** The contrast WCAG asks of 13px text. */
-export const STATUS_WORD_MIN_CONTRAST = 4.5;
 /** How far each step moves the word's ink towards black or white, and how many steps are tried. */
 export const STATUS_WORD_INK_STEP = 0.05;
 export const STATUS_WORD_INK_STEPS = 20;

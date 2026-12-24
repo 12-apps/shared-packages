@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
-import { resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
+import { themeContrast } from './contrast';
+import { controlEdge, keptEdge, paperEdge, resolveFieldEdgeOnAll } from './field-edge.core';
 
 /**
  * THE EDGE THAT TELLS YOU WHERE A FIELD IS.
@@ -37,8 +38,8 @@ import { resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
  *
  * ## The floor, and why it is measured rather than picked
  *
- * WCAG 2.1 SC 1.4.11 (Non-text Contrast) puts a control's own boundary at
- * {@link MIN_UI_CONTRAST}. A hex cannot satisfy that on its own, because the
+ * WCAG 2.1 SC 1.4.11 (Non-text Contrast) puts a control's own boundary at 3:1, and a theme
+ * states its own number as `contrast.nonText`. A hex cannot satisfy that on its own, because the
  * ratio is a fact about a PAIR — the same border is fine on white and gone on a
  * dark card. So {@link fieldEdge} takes the theme's hairline as a SEED and walks
  * it away from the surface until it clears, which means:
@@ -69,8 +70,6 @@ import { resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
  * file is the MUI-typed door onto it, and the argument above.
  */
 
-export { MIN_UI_CONTRAST } from './field-edge.core';
-
 /**
  * The resting boundary for a form control on `surface`.
  *
@@ -81,12 +80,13 @@ export { MIN_UI_CONTRAST } from './field-edge.core';
  * as the pair it is given.
  */
 export function fieldEdge(theme: Theme, surface?: string): string {
-  return resolveFieldEdge(theme.palette.divider, surface ?? theme.palette.background.paper);
+  const { nonText } = themeContrast(theme);
+  return surface ? paperEdge(theme, nonText, surface) : controlEdge(theme, nonText);
 }
 
 /**
  * The resting boundary for a control that sits on the card OR on the page:
- * 3:1 or more against both `background.paper` and `background.default`
+ * `contrast.nonText` or more against both `background.paper` and `background.default`
  * (FUT-6181). A setting's switch is the case — `SettingToggle`'s `card` draws
  * on paper, its `row` has no surface and draws on whatever is behind it, most
  * often the page. A host that paints its page outside the palette states that
@@ -94,9 +94,11 @@ export function fieldEdge(theme: Theme, surface?: string): string {
  * the paper, this is {@link fieldEdge}.
  */
 export function groundFieldEdge(theme: Theme): string {
-  return resolveFieldEdgeOnAll(theme.palette.divider, [
+  const { nonText } = themeContrast(theme);
+  const edge = resolveFieldEdgeOnAll(theme.palette.divider, [
     theme.palette.background.paper,
     theme.palette.background.default,
     theme.uiSurfaces?.page ?? theme.palette.background.default,
-  ]);
+  ], nonText);
+  return keptEdge(theme, edge, nonText);
 }

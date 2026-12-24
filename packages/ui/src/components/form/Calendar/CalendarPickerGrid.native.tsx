@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text as RNText, View, type LayoutChangeEvent } from 'react-native';
 
+import { endpointPaint } from './Calendar.band';
 import { TOUCH_TARGET } from './Calendar.metrics';
 import type { PickerOption } from './Calendar.views';
 import { moveInGrid } from './Calendar.views';
@@ -13,12 +14,12 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
 const inkFor = (theme: UiTheme, { current, disabled }: PickerOption): string => {
-  if (current) return theme.palette.primary.contrastText;
+  if (current) return endpointPaint(theme).contrastText;
   return disabled ? theme.palette.text.disabled : theme.palette.text.primary;
 };
 
 const fillFor = (theme: UiTheme, { current, disabled }: PickerOption, pressed: boolean): string => {
-  if (current) return theme.palette.primary.main;
+  if (current) return endpointPaint(theme).main;
   return pressed && !disabled ? theme.palette.action.hover : 'transparent';
 };
 

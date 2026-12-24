@@ -1,7 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { SettingsRailVariant } from './SettingsLayout.base';
-import { openInk, smallTextStyle } from './SettingsLayout.look.native';
+import { openInk, openWash, smallTextStyle } from './SettingsLayout.look.native';
 import {
   ACTIVE_ROW_OPACITY,
   BACK_LINK,
@@ -15,7 +15,6 @@ import {
   TOUCH_TARGET,
 } from './SettingsLayout.metrics';
 import type { SettingsShape } from './SettingsLayout.shape.native';
-import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -132,9 +131,9 @@ export interface RowState {
   readonly focused: boolean;
 }
 
-function rowGround({ palette }: UiTheme, { active, pressed }: RowState): ViewStyle | null {
-  if (active) return { backgroundColor: alpha(palette.primary.main, pressed ? SELECTED_ROW_OPACITY : ACTIVE_ROW_OPACITY) };
-  return pressed ? { backgroundColor: palette.action.hover } : null;
+function rowGround(theme: UiTheme, { active, pressed }: RowState): ViewStyle | null {
+  if (active) return { backgroundColor: openWash(theme, pressed ? SELECTED_ROW_OPACITY : ACTIVE_ROW_OPACITY) };
+  return pressed ? { backgroundColor: theme.palette.action.hover } : null;
 }
 
 /** The ring sits inside the row, as the web's does: a scrolling rail would clip one outside it. */
@@ -165,7 +164,7 @@ export function rowStyle(theme: UiTheme, state: RowState): ViewStyle {
 
 /** The open row reads in the primary's readable step; the rest in the body colour on a card, else quieter. */
 export function rowInk(theme: UiTheme, active: boolean, card: boolean): string {
-  if (active) return openInk(theme);
+  if (active) return openInk(theme, [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY].map((opacity) => openWash(theme, opacity)));
   return card ? theme.palette.text.primary : theme.palette.text.secondary;
 }
 

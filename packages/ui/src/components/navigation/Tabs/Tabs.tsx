@@ -4,31 +4,37 @@ import Box from '@mui/material/Box/index.js';
 import Divider from '@mui/material/Divider/index.js';
 import MuiTab from '@mui/material/Tab/index.js';
 import MuiTabs from '@mui/material/Tabs/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import { alpha, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { resolveScrollButtons } from './Tabs.scroll-buttons';
 import { CustomTabPanel } from './TabsPanel';
 import {
   COUNT_PILL,
-  DISABLED_STRIP_OPACITY,
   drawsPanels,
   PANELS_GAP,
   TAB_BADGE,
   TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
-import { tabsRootStyles } from './Tabs.styles';
+import { buildTabsSx, TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
+import { themeContrast } from '../../../tokens/contrast';
+import { holdContrast, inkOn, softOnGrounds } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/declared-role';
+import { absoluteInk } from '../../../tokens/ink';
+import { pageAround, surfaceAround } from '../../../tokens/page-around';
+import { discOnFill, solidOnFill } from '../../../tokens/palette-role';
 import { rem, sxRem } from '../../../tokens/relative';
+import { OnPageTheme, onHeld, useHeldRoot } from '../../../provider/PageTheme';
 
 const StyledTabs = styled(MuiTabs, {
   shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean }>(
-  ({ theme, customVariant, size, density, showDividers }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, density, showDividers }) }),
+  onHeld(({ theme, customVariant, size, density, showDividers, textColor }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, textColor }) })),
 );
 
-const CloseButton = styled(Box)(({ theme }) => ({
+const CloseButton = styled(Box)(onHeld(({ theme }) => ({
   marginLeft: theme.spacing(TAB_CLOSE.ml),
   padding: theme.spacing(TAB_CLOSE.p),
   width: rem(theme, TAB_CLOSE.size),
@@ -40,26 +46,56 @@ const CloseButton = styled(Box)(({ theme }) => ({
   borderRadius: '50%',
   color: theme.palette.action.active,
   '&:hover': {
-    backgroundColor: alpha(theme.palette.error.main, TAB_CLOSE.hoverWash),
-    color: theme.palette.error.main } }));
+    backgroundColor: alpha(tintOf(theme.palette.error), TAB_CLOSE.hoverWash),
+    color: theme.palette.error.main } })));
 
-const BadgeWrapper = styled(Badge)(({ theme }) => ({
+/** The disc on a tab: on a selected pill it is held on that pill's own fill. */
+const discOf = (theme: Theme, onPill: boolean) => {
+  const { main, contrastText } = onPill ? solidOnFill(theme, theme.palette.error, theme.palette.primary) : theme.palette.error;
+  return { backgroundColor: main, color: contrastText };
+};
+
+const BadgeWrapper = styled(Badge, { shouldForwardProp: (prop) => prop !== 'onPill' })<{ onPill: boolean }>(onHeld(({ theme, onPill }) => ({
   '& .MuiBadge-badge': {
     right: rem(theme, TAB_BADGE.right),
     top: rem(theme, TAB_BADGE.top),
     fontSize: rem(theme, TAB_BADGE.fontSize),
     minWidth: rem(theme, TAB_BADGE.size),
     height: rem(theme, TAB_BADGE.size),
-    padding: 0 } }));
+    ...((theme.heldOn || onPill) && discOf(theme, onPill)),
+    padding: 0 } })));
 
 /** A tab's inline count pill, toned by what it asks for. */
 const CountPill = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone',
-})<{ tone: NonNullable<TabCount['tone']> }>(({ theme, tone }) => {
+  shouldForwardProp: (prop) => !['tone', 'onFill', 'onPill'].includes(prop as string),
+})<{ tone: NonNullable<TabCount['tone']>; onFill: boolean; onPill: boolean }>(onHeld(({ theme, tone, onFill, onPill }) => {
+  // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
+  // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
+  // On a gradient Card's own ground the wash and the ink are the ones calculated there; on a Box a role fills, the
+  // warning's ink is the one the Box hands down.
+  const { action, background, text, warning } = (pageAround(theme) ?? theme).palette;
+  const onPaper = (wash: string, own: string) => {
+    const ground = inkOn(wash, background.paper);
+    const seen = inkOn(own, ground);
+    const held = holdContrast(seen, [ground], themeContrast(theme).text, absoluteInk(theme));
+    // A see-through grey that misses gives way to the body's, see-through too: an opaque grey is lost on a coloured ground.
+    const faint = own === text.secondary && !onFill ? text.primary : held;
+    const disc = { ground, ink: held === seen ? own : faint };
+    const { ground: laid, ink: read } = onPill ? discOnFill(theme, disc, theme.palette.primary) : disc;
+    return { backgroundColor: onFill ? laid : wash, color: read };
+  };
+  const here = theme.palette;
+  const { ink, washes: [warned] } = softOnGrounds(here.warning.dark, tintOf(warning), [COUNT_PILL.warningWash], theme, themeContrast(theme).text, absoluteInk(theme));
+  const onStops = {
+    neutral: { backgroundColor: here.action.selected, color: here.text.secondary },
+    warning: { backgroundColor: warned && alpha(warned.color, warned.share), color: ink },
+  };
+  const handed = !onFill && surfaceAround(theme) ? { warning: { backgroundColor: alpha(tintOf(warning), COUNT_PILL.warningWash), color: here.warning.dark } } : {};
   const look = {
-    neutral: { backgroundColor: theme.palette.action.selected, color: theme.palette.text.secondary },
-    warning: { backgroundColor: alpha(theme.palette.warning.main, COUNT_PILL.warningWash), color: theme.palette.warning.dark },
-    danger: { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText },
+    neutral: onPaper(action.selected, text.secondary),
+    warning: onPaper(alpha(tintOf(warning), COUNT_PILL.warningWash), warning.dark),
+    ...(theme.heldOn && !onFill ? onStops : handed),
+    danger: discOf(theme, onPill),
   }[tone];
   return {
     display: 'inline-flex',
@@ -74,7 +110,7 @@ const CountPill = styled('span', {
     lineHeight: 1,
     ...look,
   };
-});
+}));
 
 const TABS_DEFAULTS: Partial<TabsProps> = {
   variant: 'default',
@@ -143,73 +179,27 @@ const definedProps = (props: TabsProps): Partial<TabsProps> =>
     Object.entries(props).filter(([, value]) => value !== undefined),
   ) as Partial<TabsProps>;
 
-/**
- * The `scrollButtons` value handed to MUI (FUT-4408).
- *
- * A strip that does not scroll has no buttons. A scrollable one honours the
- * host: `false` drops the buttons entirely (the host may draw its own, or let
- * the strip be swiped), `true` keeps them on whether or not the row overflows,
- * and `'auto'` — the default — shows them while it does.
- *
- * The legacy strings `'desktop'`, `'on'` and `'off'` keep resolving to
- * `'auto'`, exactly as they always have: hosts already pass them (one passes
- * `'off'` on a scrollable strip and gets buttons today), so giving them a new
- * meaning in a patch release would move existing screens. They are deprecated
- * in `TabsProps`; a host that wants none passes `false`.
- */
-const resolveScrollButtons = (
-  scrollable: boolean | undefined,
-  scrollButtons: TabsProps['scrollButtons'],
-): 'auto' | boolean => {
-  if (!scrollable) return false;
-  if (typeof scrollButtons === 'boolean') return scrollButtons;
-  return 'auto';
-};
-
-const buildTabsSx = ({
-  fullWidth,
-  sticky,
-  stickyOffset,
-  indicatorColor,
-  disabled }: {
-  fullWidth?: boolean;
-  sticky?: boolean;
-  /** The pinned list's `top`, already through the theme (the prop is design px). */
-  stickyOffset: (theme: Theme) => string;
-  indicatorColor?: string;
-  disabled?: boolean;
-}) => ({
-  ...(fullWidth && { width: '100%' }),
-  // Pin the tab list while panels scroll beneath it. Opaque background + bottom
-  // divider so scrolled content does not show through.
-  ...(sticky && {
-    position: 'sticky',
-    top: stickyOffset,
-    zIndex: 2,
-    backgroundColor: 'background.default',
-    borderBottom: 1,
-    borderColor: 'divider' }),
-  ...(indicatorColor && {
-    '& .MuiTabs-indicator': { backgroundColor: indicatorColor } }),
-  ...(disabled && { opacity: DISABLED_STRIP_OPACITY, pointerEvents: 'none' }) });
-
 // A tab's label: icon, text, optional close affordance, optionally badged.
 const TabLabel: React.FC<{
   item: TabItem;
+  onFill: boolean;
+  /** The tab is a selected pill, a solid fill of the brand. */
+  onPill: boolean;
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
-}> = ({ item, closeTabLabel, onClose }) => {
+}> = ({ item, onFill, onPill, closeTabLabel, onClose }) => {
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill onFill={onFill} onPill={onPill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
       {item.closable && (
         <CloseButton
+          className={TAB_CLOSE_CLASS}
           onClick={(e) => onClose(e, item.id)}
           role="button"
           tabIndex={0}
@@ -228,7 +218,7 @@ const TabLabel: React.FC<{
   if (item.badge === undefined) return content;
 
   return (
-    <BadgeWrapper badgeContent={item.badge} color="error">
+    <BadgeWrapper onPill={onPill} badgeContent={item.badge} color="error">
       {content}
     </BadgeWrapper>
   );
@@ -244,7 +234,9 @@ const TabsBar: React.FC<
     onChange: (event: React.SyntheticEvent, newValue: string) => void;
     onCloseTab: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
   }
-> = ({ rest, items, value, onChange, onCloseTab, dataTestId, ...p }) => (
+> = ({ rest, items, value, onChange, onCloseTab, dataTestId, ...p }) => {
+  const held = useHeldRoot();
+  return (
   <StyledTabs
     {...rest}
     value={value}
@@ -273,9 +265,21 @@ const TabsBar: React.FC<
   >
     {items.map((item, index) => (
       <MuiTab
+        {...held}
         key={item.id}
         value={item.id}
-        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} onClose={onCloseTab} />}
+        label={
+          // The open enclosed tab is a paper of its own (`openTab`), so what it holds is the page's.
+          <OnPageTheme paper={p.variant === 'enclosed' && item.id === value}>
+            <TabLabel
+              closeTabLabel={p.closeTabLabel}
+              item={item}
+              onClose={onCloseTab}
+              onFill={p.variant === 'enclosed' || (p.variant === 'pills' && item.id === value)}
+              onPill={p.variant === 'pills' && item.id === value}
+            />
+          </OnPageTheme>
+        }
         disabled={item.disabled || p.disabled}
         className={item.className}
         id={`tab-${item.id}`}
@@ -285,7 +289,8 @@ const TabsBar: React.FC<
       />
     ))}
   </StyledTabs>
-);
+  );
+};
 
 const TabsPanels: React.FC<ResolvedTabs> = ({
   items,
@@ -346,19 +351,23 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       event.stopPropagation();
       onTabClose?.(tabId);
     };
+    // A pinned strip paints the page's own ground under itself, so it is read there.
+    const Strip = resolved.sticky ? OnPageTheme : React.Fragment;
 
     return (
       <Box className={className} ref={ref} data-testid={dataTestId || 'tabs'}>
-        <TabsBar
-          {...resolved}
-          // The destructuring above drops the props this component USES;
-          // `domPassthrough` drops the ones it merely OWNS. Both have to go:
-          // `rest` is spread onto the DOM node, and the second group is where
-          // 12-86's warnings came from.
-          rest={domPassthrough(rest as unknown as Record<string, unknown>)}
-          onChange={handleChange}
-          onCloseTab={handleTabClose}
-        />
+        <Strip>
+          <TabsBar
+            {...resolved}
+            // The destructuring above drops the props this component USES;
+            // `domPassthrough` drops the ones it merely OWNS. Both have to go:
+            // `rest` is spread onto the DOM node, and the second group is where
+            // 12-86's warnings came from.
+            rest={domPassthrough(rest as unknown as Record<string, unknown>)}
+            onChange={handleChange}
+            onCloseTab={handleTabClose}
+          />
+        </Strip>
 
         {showDividers && variant !== 'enclosed' && <Divider />}
 

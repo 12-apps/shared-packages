@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createTheme } from "../../../../mui/styles";
 import { DEFAULT_BRAND } from "../../../../tokens/theme";
 import { getContrastRatio } from "../../../../tokens/color";
-import { bandFor, endpointFill, endpointHoverFill } from "../Calendar.band";
+import { bandFor, endpointPaint } from "../Calendar.band";
 import type { DayRenderArgs } from "../Calendar.types";
 import { Calendar } from "../Calendar";
 
@@ -74,20 +74,20 @@ describe("the endpoint fill (FUT-4162)", () => {
   // takes white too (MUI's 3:1 rule) at 3.86:1. `#FF9800` takes dark ink.
   it.each(["#6366F1", "#0288D1", "#FF9800", "#2E7D32"])("reads at AA under its own ink on %s", (primary) => {
     const theme = createTheme({ palette: { primary: { main: primary } } });
-    const ink = theme.palette.primary.contrastText;
-    expect(getContrastRatio(ink, endpointFill(theme))).toBeGreaterThanOrEqual(4.5);
-    expect(getContrastRatio(ink, endpointHoverFill(theme))).toBeGreaterThanOrEqual(4.5);
+    const { main, contrastText, hover } = endpointPaint(theme);
+    expect(getContrastRatio(contrastText, main)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(contrastText, hover)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("leaves a brand that already passes as it is", () => {
     const theme = createTheme({ palette: { primary: { main: "#2E7D32" } } });
-    expect(endpointFill(theme)).toBe(theme.palette.primary.main);
+    expect(endpointPaint(theme).main).toBe(theme.palette.primary.main);
   });
 
   it("moves the default indigo by no more than a few percent", () => {
     const theme = brandTheme();
-    expect(endpointFill(theme)).not.toBe(theme.palette.primary.main);
-    expect(getContrastRatio(endpointFill(theme), theme.palette.primary.main)).toBeLessThan(1.1);
+    expect(endpointPaint(theme).main).not.toBe(theme.palette.primary.main);
+    expect(getContrastRatio(endpointPaint(theme).main, theme.palette.primary.main)).toBeLessThan(1.1);
   });
 });
 

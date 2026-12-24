@@ -16,7 +16,10 @@ import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { glassDisabled, glassGround } from '../../../tokens/glass-ground';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -71,13 +74,24 @@ export const pulseStyles = (theme: Theme, size: SizeValue = 'md'): CSSObject => 
   },
 });
 
-export const floatingLabelStyles = (theme: Theme): CSSObject => ({
+/** On a filled surface, the label's inks as the page writes them; nothing on the page, where MUI's own rules hold. */
+const onOwnPaper = (theme: Theme, warning: boolean): CSSObject => {
+  const page = pageAround(theme);
+  if (!page) return {};
+  const { text, primary, error, warning: tone } = page.palette;
+  if (warning) return { color: tone.main, '&.Mui-focused': { color: tone.main } };
+  return { color: text.secondary, '&.Mui-focused': { color: primary.main }, '&.Mui-disabled': { color: text.disabled }, '&.Mui-error': { color: error.main } };
+};
+
+export const floatingLabelStyles = (theme: Theme, warning = false): CSSObject => ({
   '& .MuiInputLabel-root': {
     transform: `translate(${rem(theme, FLOATING_LABEL.rest.x)}, ${rem(theme, FLOATING_LABEL.rest.y)}) scale(1)`,
     '&.MuiInputLabel-shrink': {
       transform: `translate(${rem(theme, FLOATING_LABEL.shrink.x)}, ${rem(theme, FLOATING_LABEL.shrink.y)}) scale(${FLOATING_LABEL.scale})`,
       backgroundColor: theme.palette.background.paper,
       padding: `0 ${rem(theme, FLOATING_LABEL.paddingX)}`,
+      // The raised label stands on that paper, not on the surface around the field.
+      ...onOwnPaper(theme, warning),
     },
   },
 });
@@ -98,15 +112,16 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant): CSSObject
   switch (variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.rest),
+        backgroundColor: glassGround(theme, INPUT_GLASS.background.rest),
         backdropFilter: `blur(${rem(theme, INPUT_GLASS.blur)})`,
+        ...glassDisabled(theme, [INPUT_GLASS.background.rest, INPUT_GLASS.background.hover]),
         border: `${FIELD_BORDER_WIDTH}px solid ${fieldEdge(theme)}`,
         '&:hover': {
-          backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.hover),
+          backgroundColor: glassGround(theme, INPUT_GLASS.background.hover),
           borderColor: alpha(theme.palette.primary.main, INPUT_GLASS.hoverBorderAlpha),
         },
         '&.Mui-focused': {
-          backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.focused),
+          backgroundColor: glassGround(theme, INPUT_GLASS.background.focused),
           borderColor: theme.palette.primary.main,
           boxShadow: `0 0 0 ${rem(theme, INPUT_GLASS.focusRing.width)} ${alpha(theme.palette.primary.main, INPUT_GLASS.focusRing.alpha)}`,
         },
@@ -132,7 +147,7 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant): CSSObject
 
 /** The 135° fill between the two brand hues, at one of its three strengths. */
 const gradientFill = (theme: Theme, strength: number): string =>
-  `linear-gradient(${INPUT_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, strength)}, ${alpha(theme.palette.secondary.main, strength)})`;
+  `linear-gradient(${INPUT_GRADIENT.angleDeg}deg, ${alpha(tintOf(theme.palette.primary), strength)}, ${alpha(tintOf(theme.palette.secondary), strength)})`;
 
 // The border is a gradient painted behind the field and masked to a 2px ring,
 // since CSS cannot put a gradient on `border-color` directly.

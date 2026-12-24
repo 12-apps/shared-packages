@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { forgetProps, photoArrives, photoProps, propsOf } from './__tests__/native.fixture';
 import { Lightbox, type LightboxProps } from './index.native';
-import { BACKDROP, CONTROL_GROUND, DISABLED_INK, GLYPH_INK, THUMBNAIL_TILE, WORDS_GROUND, WORDS_INK } from './Lightbox.paint.native';
+import { BACKDROP, CONTROL_GROUND, DISABLED_INK, glyphInk, THUMBNAIL_TILE, WORDS_GROUND, wordsInk } from './Lightbox.paint.native';
+import { createUiTheme } from '../../../tokens/theme';
 import RestartAlt from '../../../icons/glyphs/RestartAlt';
 import ZoomIn from '../../../icons/glyphs/ZoomIn';
 import ZoomOut from '../../../icons/glyphs/ZoomOut';
@@ -37,6 +38,9 @@ const video = { src: 'https://x.test/v.mp4', type: 'video' as const };
 const element = (props: Partial<LightboxProps> = {}) => (
   <Lightbox copy={PT_BR_LIGHTBOX_COPY} isOpen onClose={() => {}} items={items} {...props} />
 );
+const GLYPH_INK = glyphInk(createUiTheme());
+const WORDS_INK = wordsInk(createUiTheme());
+
 const mount = async (props: Partial<LightboxProps> = {}, wrapper?: React.ComponentType<{ children: React.ReactNode }>) => {
   const view = render(element(props), { wrapper });
   // The reduced-motion answer arrives a tick after mount.

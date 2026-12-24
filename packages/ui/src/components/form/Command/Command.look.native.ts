@@ -5,8 +5,12 @@ import type { CommandBaseProps } from './Command.base';
 import { COMMAND_GLASS, COMMAND_GLOW, COMMAND_SIZE } from './Command.metrics';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { alpha } from '../../../tokens/color';
-import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { tintOf } from '../../../tokens/declared-role';
+import { absoluteAway } from '../../../tokens/hold-contrast';
+import { heldLine } from '../../../tokens/held-line';
+import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { solidRole } from '../../../tokens/palette-role';
 import { halo } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { DIALOG_PAPER_SHADOW } from '../../feedback/Dialog/Dialog.metrics';
@@ -37,16 +41,16 @@ export const paperInks = (theme: UiTheme): CommandInks => ({
   accent: theme.palette.primary.main,
   icon: theme.palette.action.active,
   hairline: theme.palette.divider,
-  chipHairline: theme.palette.grey[theme.mode === 'dark' ? 700 : 400],
-  wash: theme.palette.primary.main,
+  chipHairline: heldLine(theme, theme.palette.grey[theme.mode === 'dark' ? 700 : 400]),
+  wash: tintOf(theme.palette.primary),
 });
 
-/** The inks for a surface: on `gradient` every one is the colour's own `contrastText`. */
+/** The inks for a surface: on `gradient` every one is the ink of its fill, over a wash that only adds contrast. */
 export function inksFor(theme: UiTheme, { variant, color }: Surface): CommandInks {
   if (variant !== 'gradient') return paperInks(theme);
-  const ink = accentOf(theme, color).contrastText;
+  const ink = solidRole(theme, accentOf(theme, color)).contrastText;
   const hairline = alpha(ink, 0.4);
-  return { text: ink, quiet: ink, accent: ink, icon: ink, hairline, chipHairline: hairline, wash: ink };
+  return { text: ink, quiet: ink, accent: ink, icon: ink, hairline, chipHairline: hairline, wash: absoluteAway(ink, ABSOLUTE_INK) };
 }
 
 /** `null` stands for the theme's own paper. */
@@ -58,7 +62,7 @@ const surfaceStyle = (theme: UiTheme, { variant, color }: Surface): ViewStyle =>
     case 'glass':
       return { borderWidth: 1, borderColor: alpha(accent.main, COMMAND_GLASS.borderAlpha) };
     case 'gradient':
-      return { backgroundColor: accent.main };
+      return { backgroundColor: solidRole(theme, accent).main };
     case 'elevated':
       return { boxShadow: ELEVATION_SHADOWS[8] };
     case 'minimal':

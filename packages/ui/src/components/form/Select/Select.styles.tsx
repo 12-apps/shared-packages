@@ -16,6 +16,8 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { glassDisabled, glassGround } from '../../../tokens/glass-ground';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
@@ -73,17 +75,18 @@ const pulseStyles = (theme: Theme, size: SizeValue): CSSObject => ({
 
 /** `glass` variant: translucent, blurred background. */
 const glassVariant = (theme: Theme): CSSObject => ({
-  backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.rest),
+  backgroundColor: glassGround(theme, SELECT_GLASS.background.rest),
   backdropFilter: `blur(${rem(theme, SELECT_GLASS.blur)})`,
+  ...glassDisabled(theme, [SELECT_GLASS.background.rest, SELECT_GLASS.background.hover]),
   // `SELECT_BORDER.rest` is the field hairline.
   border: `${FIELD_BORDER_WIDTH}px solid ${fieldEdge(theme)}`,
   '& fieldset': { border: 'none' },
   '&:hover': {
-    backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.hover),
+    backgroundColor: glassGround(theme, SELECT_GLASS.background.hover),
     borderColor: alpha(theme.palette.primary.main, SELECT_GLASS.hoverBorderAlpha),
   },
   '&.Mui-focused': {
-    backgroundColor: alpha(theme.palette.background.paper, SELECT_GLASS.background.focused),
+    backgroundColor: glassGround(theme, SELECT_GLASS.background.focused),
     borderColor: theme.palette.primary.main,
     boxShadow: `0 0 0 ${rem(theme, SELECT_GLASS.focusRing.width)} ${alpha(theme.palette.primary.main, SELECT_GLASS.focusRing.alpha)}`,
   },
@@ -91,7 +94,7 @@ const glassVariant = (theme: Theme): CSSObject => ({
 
 /** `gradient` variant: gradient fill with a masked gradient border. */
 const gradientFill = (theme: Theme, strength: number): string =>
-  `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, strength)}, ${alpha(theme.palette.secondary.main, strength)})`;
+  `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${alpha(tintOf(theme.palette.primary), strength)}, ${alpha(tintOf(theme.palette.secondary), strength)})`;
 
 const gradientVariant = (theme: Theme): CSSObject => ({
   background: gradientFill(theme, SELECT_GRADIENT.fill.rest),

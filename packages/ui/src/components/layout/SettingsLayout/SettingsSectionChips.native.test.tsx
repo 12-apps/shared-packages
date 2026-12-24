@@ -14,8 +14,11 @@ import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsSectionChips } from './SettingsSectionChips.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend } from '../../../tokens/color';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
+import { tintOf } from '../../../tokens/declared-role';
 
 interface Recorded {
   testID?: string;
@@ -153,7 +156,7 @@ describe('SettingsSectionChips (native)', () => {
     const { palette } = createUiTheme({ mode });
     const ink = (label: string): string => getComputedStyle(screen.getByText(label)).color;
     const soft = blend(palette.background.paper, palette.warning.main, 0.08);
-    expect(pill('hours').backgroundColor).toBe(css(alpha(palette.primary.main, 0.12)));
+    expect(pill('hours').backgroundColor).toBe(css(alpha(tintOf(palette.primary), 0.12)));
     expect(pill('hours').borderTopColor).toBe(css(alpha(palette.primary.main, 0.4)));
     expect(pill('address').backgroundColor).toBe(css(soft));
     expect(pill('address').borderTopColor).toBe(css(alpha(palette.warning.main, 0.5)));
@@ -162,6 +165,21 @@ describe('SettingsSectionChips (native)', () => {
     expect(ink('Perfil')).toBe(css(palette.text.secondary));
     expect([true, false].map((active) => chipTextStyle(createUiTheme({ mode }), active).fontWeight)).toEqual(['700', '500']);
     expect(chipTextStyle(createUiTheme({ mode }), true).letterSpacing).toBe(0);
+  });
+
+  // FUT-8028: the wash is the brand's own, wherever `main` moved to hold its label; the ink holds the declared ratio on it.
+  it.each([
+    { mode: 'light', text: 4.5, seed: '#a587d2' },
+    { mode: 'light', text: 7, seed: '#0E9F6E' },
+    { mode: 'dark', text: 7, seed: '#0E9F6E' },
+  ] as const)('holds $text on the open chip, at rest and pressed ($mode, $seed)', ({ mode, text, seed }) => {
+    const theme = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } });
+    const { action, background, primary } = theme.palette;
+    const ink = chipTextStyle(theme, true).color as string;
+    for (const page of [background.default, background.paper]) {
+      expect(exactSeen(ink, blend(page, tintOf(primary), 0.12))).toBeGreaterThanOrEqual(text);
+      expect(exactSeen(ink, inkOn(action.hover, page))).toBeGreaterThanOrEqual(text);
+    }
   });
 
   it('washes a chip while it is pressed', () => {

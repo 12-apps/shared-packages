@@ -14,7 +14,7 @@ import {
 import { CARD_ACCENT } from './Card.accent.metrics';
 import type { CardAccent, CardAccentSide, CardSurface } from './Card.accent';
 import { resolveCardProps } from './Card.helpers';
-import { cardLook, type CardLook } from './Card.look.native';
+import { cardLook, cardWashes, nativeGradient, type CardLook, type CardLookArgs } from './Card.look.native';
 import { CARD_LOADING, CARD_PULSE } from './Card.metrics';
 import { CardInkContext } from './CardParts.native';
 import type { CardProps } from './Card.types.native';
@@ -24,8 +24,12 @@ import { PulseRing } from '../../../platform/pulse-ring.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { themeOnGrounds } from '../../../provider/PageTheme.native';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { pageAround, surfaceAround } from '../../../tokens/page-around';
+import { groundTheme } from '../../../tokens/surface-theme';
 import type { UiTheme } from '../../../tokens/theme';
 
 // The shared stories import all five names from `./Card`, which resolves here
@@ -167,6 +171,8 @@ function accentLooks(theme: UiTheme, { accent, accentSide, dashed, surface }: Ca
 interface CardBodyProps {
   theme: UiTheme;
   look: CardLook;
+  /** The theme of what is really behind the children ({@link themeWithin}). */
+  within: UiTheme;
   strip: ViewStyle | null;
   pulse: boolean;
   loading: boolean;
@@ -180,32 +186,58 @@ interface CardBodyProps {
  * bare text children directly: on the web one `color` on the card covers both,
  * because CSS inherits and React Native does not.
  */
-function CardBody({ theme, look, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
+function CardBody({ theme, look, within, strip, pulse, loading, idFor, children }: CardBodyProps): React.JSX.Element {
   return (
-    <CardInkContext.Provider value={look.ink}>
-      {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
-      {pulse ? (
-        <PulseRing
-          color={theme.palette.primary.main}
-          radius={look.radius}
-          spread={CARD_PULSE.spread}
-          durationMs={CARD_PULSE.durationMs}
-          fadeAt={CARD_PULSE.fadeAt}
-          opacity={CARD_PULSE.alpha}
-          testID={idFor('pulse')}
-        />
-      ) : null}
-      {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
-      {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
-    </CardInkContext.Provider>
+    <UiThemeContext.Provider value={within}>
+      <CardInkContext.Provider value={look.ink}>
+        {strip ? <View style={strip} testID={idFor('accent-edge')} /> : null}
+        {pulse ? (
+          <PulseRing
+            color={theme.palette.primary.main}
+            radius={look.radius}
+            spread={CARD_PULSE.spread}
+            durationMs={CARD_PULSE.durationMs}
+            fadeAt={CARD_PULSE.fadeAt}
+            opacity={CARD_PULSE.alpha}
+            testID={idFor('pulse')}
+          />
+        ) : null}
+        {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} /> : null}
+        {renderTextChildren(children, { ...muiTypeStyle(theme, 'body1'), color: look.ink })}
+      </CardInkContext.Provider>
+    </UiThemeContext.Provider>
   );
+}
+
+type Paint = Pick<CardLookArgs, 'variant' | 'interactive'> & Pick<CardAccentArgs, 'accent' | 'surface'>;
+
+/**
+ * The theme of what is really behind a Card's children: a gradient's own stop, a see-through Card's wash over the
+ * surface it stands on, that surface itself where the Card paints nothing, else the page.
+ */
+function themeWithin(around: UiTheme, { variant, interactive, accent, surface }: Paint): UiTheme {
+  const page = pageAround(around) ?? around;
+  if (variant === 'gradient' && !accent) {
+    const { grounds, typed } = nativeGradient(page, interactive);
+    return themeOnGrounds(page, grounds, typed);
+  }
+  if (!surfaceAround(around)) return page;
+  if (accent) return surface === 'transparent' ? around : page;
+  const fills = cardWashes(page, variant, interactive);
+  return fills ? groundTheme(around, { fills }) : page;
 }
 
 export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const resolved = resolveCardProps(rawProps);
   const { children, loading, pulse, onClick, onPress, onFocus, onBlur, ...others } = resolved;
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  const theme = pageAround(around) ?? around;
   const look = cardLook(theme, resolved);
+  const { variant: painted, interactive: lifts, accent: edge, surface: paper } = resolved;
+  const within = React.useMemo(
+    () => themeWithin(around, { variant: painted, interactive: lifts, accent: edge, surface: paper }),
+    [around, painted, lifts, edge, paper],
+  );
 
   const testID = resolveTestId(others, 'card');
   const idFor = (suffix: string): string => childTestId(others, suffix, 'card');
@@ -238,7 +270,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   };
 
   const body = (
-    <CardBody theme={theme} look={look} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
+    <CardBody theme={theme} look={look} within={within} strip={strip} pulse={pulse} loading={loading} idFor={idFor}>
       {children}
     </CardBody>
   );

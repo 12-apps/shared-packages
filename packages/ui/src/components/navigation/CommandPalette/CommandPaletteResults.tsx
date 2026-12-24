@@ -15,6 +15,7 @@ import { slug } from './CommandPalette.state';
 import { ShortcutChip } from './ShortcutChip';
 import type { PaletteCommand } from './CommandPalette.types';
 import type { CommandPaletteCopy } from '../../../copy';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const ResultsList = styled(List)(({ theme }) => ({
@@ -42,14 +43,14 @@ const CommandItem = styled(ListItem)<{ selected?: boolean }>(({ theme, selected 
   transition: theme.transitions.create(['background-color', 'transform']),
   cursor: 'pointer',
   ...(selected && {
-    backgroundColor: alpha(theme.palette.primary.main, 0.12),
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.12),
     transform: `translateX(${rem(theme, 4)})`,
     '& .MuiListItemIcon-root': {
       color: theme.palette.primary.main,
     },
   }),
   '&:hover': {
-    backgroundColor: alpha(theme.palette.primary.main, 0.08),
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
   },
 }));
 

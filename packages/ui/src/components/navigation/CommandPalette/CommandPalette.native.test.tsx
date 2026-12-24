@@ -15,6 +15,7 @@ import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { PT_BR_COMMAND_PALETTE_COPY } from '../../../pt-BR';
 import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { DIALOG_PAPER_SHADOW } from '../../feedback/Dialog/Dialog.metrics';
 
@@ -562,7 +563,7 @@ describe('CommandPalette on React Native: the boxes', () => {
 
   it('washes the row under the finger', async () => {
     show();
-    const wash = { backgroundColor: alpha(light.palette.primary.main, 0.08) };
+    const wash = { backgroundColor: alpha(tintOf(light.palette.primary), 0.08) };
     expect(row('home')).not.toHaveStyle(wash);
     fireEvent.mouseDown(row('home'));
     await waitFor(() => expect(row('home')).toHaveStyle(wash));

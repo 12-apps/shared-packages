@@ -1,6 +1,9 @@
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { rem, sxRem } from '../../../tokens/relative';
+import { tintOf } from '../../../tokens/declared-role';
+import { surfaceAround } from '../../../tokens/page-around';
+import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
 
 import { RAIL } from './SettingsLayout.metrics';
 import type { SettingsNavStatus, SettingsRailBreakpoint } from './SettingsLayout.types';
@@ -10,6 +13,17 @@ export const railWidth = (theme: Theme): string => rem(theme, RAIL.width);
 
 /** Width of the rail drawn as a card (`railVariant="card"`, 200 design px). */
 export const railCardWidth = (theme: Theme): string => rem(theme, RAIL.cardWidth);
+
+/**
+ * The open section's ink on its own wash: the darker step of the primary in
+ * light mode and the lighter one at night (FUT-6400), held on every wash it is
+ * read on ({@link inkOnPrimaryWash}), over the painted surface around where there is one.
+ */
+export function openInk(theme: Theme, washes: readonly number[]): string {
+  const { primary, mode } = theme.palette;
+  const around = surfaceAround(theme);
+  return inkOnPrimaryWash(around ? { ...theme, heldOn: around.grounds } : theme, mode === 'dark' ? primary.light : primary.dark, washes.map((wash) => [wash]), tintOf(primary));
+}
 
 /** Visually hidden, still read aloud — for text a marker's colour cannot carry. */
 export const SR_ONLY_SX: SxProps<Theme> = {

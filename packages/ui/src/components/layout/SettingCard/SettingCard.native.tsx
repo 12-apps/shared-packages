@@ -16,6 +16,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Chip } from '../../data-display/Chip/Chip.native';
 import { Button } from '../../form/Button/Button.native';
@@ -75,7 +76,7 @@ function CardHeader({ props, titleId, titleRef, testId, info, edit }: HeaderProp
  */
 export const SettingCard = React.forwardRef<View, SettingCardProps>(function SettingCard(props, ref) {
   const { title, summary, copy, learnMore, children, closedPreview, titleAction, style } = props;
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const base = React.useId();
   const titleId = `${base}-title`;
   const card = useSettingCardState(props);
@@ -105,29 +106,31 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
   );
 
   return (
-    <GridCellContext.Provider value={place.inside}>
-      <View
-        ref={place.ref}
-        role="region"
-        aria-labelledby={titleId}
-        aria-busy={card.saving || undefined}
-        {...webData({ state: open ? 'open' : 'closed' })}
-        testID={testId}
-        style={[surfaceLook(theme), open ? openLook(theme) : null, place.look]}
-      >
-        <CardHeader props={props} titleId={titleId} titleRef={titleRef} testId={testId} info={info} edit={edit} />
-        {open ? (
-          <OpenBody bodyRef={bodyRef} titleId={titleId} errorId={`${base}-error`} copy={copy} learnMore={learnMore} card={card} testId={testId}>
-            {children}
-          </OpenBody>
-        ) : (
-          <>
-            {summary == null ? null : <SummaryText {...text} />}
-            {renderTextChildren(closedPreview, bodyTextLook(theme))}
-          </>
-        )}
-      </View>
-    </GridCellContext.Provider>
+    <OnPageTheme>
+      <GridCellContext.Provider value={place.inside}>
+        <View
+          ref={place.ref}
+          role="region"
+          aria-labelledby={titleId}
+          aria-busy={card.saving || undefined}
+          {...webData({ state: open ? 'open' : 'closed' })}
+          testID={testId}
+          style={[surfaceLook(theme), open ? openLook(theme) : null, place.look]}
+        >
+          <CardHeader props={props} titleId={titleId} titleRef={titleRef} testId={testId} info={info} edit={edit} />
+          {open ? (
+            <OpenBody bodyRef={bodyRef} titleId={titleId} errorId={`${base}-error`} copy={copy} learnMore={learnMore} card={card} testId={testId}>
+              {children}
+            </OpenBody>
+          ) : (
+            <>
+              {summary == null ? null : <SummaryText {...text} />}
+              {renderTextChildren(closedPreview, bodyTextLook(theme))}
+            </>
+          )}
+        </View>
+      </GridCellContext.Provider>
+    </OnPageTheme>
   );
 });
 

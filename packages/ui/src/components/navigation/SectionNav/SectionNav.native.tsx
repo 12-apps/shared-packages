@@ -9,7 +9,7 @@ import { SectionNavSlot } from './SectionNav.slot.native';
 import type { SectionNavProps } from './SectionNav.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme.native';
 
 const HAIRLINE = 1;
 
@@ -31,7 +31,7 @@ export function SectionNav({
   dataTestId = 'section-nav',
   compact = false,
 }: SectionNavProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = usePageTheme();
   const { bottom } = useOptionalSafeAreaInsets();
   const lift = primary ? sectionNavBarMetrics(compact).raisedLift : 0;
   const height = lift + sectionNavBarInset(theme, { compact, bottomInset: bottom });
@@ -49,25 +49,27 @@ export function SectionNav({
           { top: lift, backgroundColor: theme.palette.background.paper, borderTopColor: theme.palette.divider },
         ]}
       />
-      {barSlots(destinations, false, primary !== undefined).map((slot) => {
-        if (slot.kind === 'destination') {
-          const { destination } = slot;
+      <OnPageTheme>
+        {barSlots(destinations, false, primary !== undefined).map((slot) => {
+          if (slot.kind === 'destination') {
+            const { destination } = slot;
+            return (
+              <View key={`dest-${destination.id}`} style={[styles.cell, { marginTop: lift + HAIRLINE }]}>
+                <SectionNavSlot
+                  destination={destination}
+                  copy={copy}
+                  testId={destination.dataTestId ?? `${dataTestId}-dest-${destination.id}`}
+                  compact={compact}
+                />
+              </View>
+            );
+          }
+          if (!primary) return null;
           return (
-            <View key={`dest-${destination.id}`} style={[styles.cell, { marginTop: lift + HAIRLINE }]}>
-              <SectionNavSlot
-                destination={destination}
-                copy={copy}
-                testId={destination.dataTestId ?? `${dataTestId}-dest-${destination.id}`}
-                compact={compact}
-              />
-            </View>
+            <SectionNavRaised key="primary" action={primary} testId={primary.dataTestId ?? `${dataTestId}-primary`} compact={compact} />
           );
-        }
-        if (!primary) return null;
-        return (
-          <SectionNavRaised key="primary" action={primary} testId={primary.dataTestId ?? `${dataTestId}-primary`} compact={compact} />
-        );
-      })}
+        })}
+      </OnPageTheme>
     </View>
   );
 }

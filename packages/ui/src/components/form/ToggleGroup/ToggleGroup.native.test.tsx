@@ -1,11 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import Svg from 'react-native-svg';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ToggleGroup } from './ToggleGroup.native';
 import { fieldDisabledOf, fieldLineOf } from './ToggleGroup.tones';
+import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { cardGradient } from '../../layout/Card/Card.gradient';
+import { Card } from '../../layout/Card/Card.native';
 
 const theme = createUiTheme();
 const OPTIONS = [
@@ -100,5 +104,23 @@ describe('ToggleGroup (native)', () => {
     render(<ToggleGroup value="unit" options={OPTIONS} />);
     expect(screen.getByRole('group')).not.toHaveAttribute('aria-invalid');
     expect(screen.getByRole('group')).not.toHaveAttribute('aria-describedby');
+  });
+});
+
+describe.each(['light', 'dark'] as const)('ToggleGroup at rest on a gradient Card, %s (native)', (mode) => {
+  it.each(['grouped', 'framed'] as const)('%s: its label and its icon read on what is behind them', (look) => {
+    const ui = createUiTheme({ mode });
+    const [stop = ''] = cardGradient(ui, [ui.palette.primary], false).rest;
+    const icon = <Svg testID="icon" stroke="currentColor" />;
+    render(
+      <UiProvider theme={ui}>
+        <Card variant="gradient"><ToggleGroup look={look} options={[{ value: 'a', label: 'Esquerda', icon }]} /></Card>
+      </UiProvider>,
+    );
+    const ground = look === 'framed' ? ui.palette.background.paper : stop;
+    const label = window.getComputedStyle(screen.getAllByText('Esquerda')[0] as Element).color;
+    const inherited = window.getComputedStyle(screen.getByTestId('icon').parentElement as Element).color;
+    expect(getContrastRatio(label, ground)).toBeGreaterThanOrEqual(ui.contrast.text);
+    expect(inherited).toBe(label);
   });
 });

@@ -12,7 +12,8 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { ACTIVE_ROW_OPACITY, GROUP, ROW, SELECTED_ROW_OPACITY } from './SettingsLayout.metrics';
-import { atLeastRail, TOUCH_TARGET } from './SettingsLayout.styles';
+import { atLeastRail, openInk, TOUCH_TARGET } from './SettingsLayout.styles';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { SettingsStatusMarker, SettingsStatusWord, visibleStatusWord } from './SettingsStatusMarker';
 import type {
@@ -30,6 +31,8 @@ export interface RailShape {
   atIndex: boolean;
   /** The rail is drawn as a card (`railVariant="card"`): denser rows, darker text. */
   card?: boolean;
+  /** The theme outside that card: below the breakpoint no card is painted, and the open row stands on the surface around. */
+  around?: Theme;
 }
 
 interface RailItemProps extends RailShape {
@@ -93,11 +96,11 @@ function RailItemContent({
 /**
  * The row's text colour. The active row's ink is the darker step of the primary in light mode, on the card and
  * on the ruled column alike, since `primary.main` on its 12% wash measured 4.19:1 (3.85:1 on a brand's red,
- * 3.54:1 hovered) — under AA at 16px; at night the lighter step, which holds 4.5:1 on the hovered wash too
- * (FUT-6400). The rest read in the body colour on the card, as its prototype draws them.
+ * 3.54:1 hovered) — under AA at 16px; at night the lighter step (FUT-6400), and both hold the theme's ratio on
+ * the hovered wash too ({@link openInk}). The rest read in the body colour on the card, as its prototype draws them.
  */
-function railItemColor(active: boolean, card: boolean, mode: 'light' | 'dark'): string {
-  if (active) return mode === 'dark' ? 'primary.light' : 'primary.dark';
+function railItemColor(active: boolean, card: boolean, theme: Theme): string {
+  if (active) return openInk(theme, [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY]);
   return card ? 'text.primary' : 'text.secondary';
 }
 
@@ -115,9 +118,19 @@ const FOCUS_RING_SX = {
 } as const;
 
 /** The card's rows from the breakpoint up: 36px, the prototype's rail density. */
-function cardRowSx(theme: Theme, breakpoint: SettingsRailBreakpoint): Record<string, unknown> {
-  return { [atLeastRail(theme, breakpoint)]: { minHeight: rem(theme, ROW.cardMinHeight), py: sxRem(ROW.cardPaddingY) } };
+function cardRowSx(theme: Theme, breakpoint: SettingsRailBreakpoint, color: string): Record<string, unknown> {
+  return { [atLeastRail(theme, breakpoint)]: { minHeight: rem(theme, ROW.cardMinHeight), py: sxRem(ROW.cardPaddingY), color } };
 }
+
+/**
+ * In `drilldown` the narrow rail IS the page's list, so its rows are the
+ * primary touch targets rather than a secondary column — hence the 44px floor
+ * below the breakpoint. Above it, the row goes back to rail density.
+ */
+const touchFloorSx = (theme: Theme, { variant, breakpoint }: Pick<RailItemProps, 'variant' | 'breakpoint'>): Record<string, unknown> | null =>
+  variant === 'drilldown'
+    ? { minHeight: rem(theme, TOUCH_TARGET), [atLeastRail(theme, breakpoint)]: { minHeight: 'auto' } }
+    : null;
 
 /** One rail entry — a link when it has `href`, inert text when it says so, else a button. */
 export function SettingsRailItem({
@@ -130,27 +143,22 @@ export function SettingsRailItem({
   variant,
   breakpoint,
   card = false,
+  around,
 }: RailItemProps): React.JSX.Element {
   const theme = useTheme();
-  // In `drilldown` the narrow rail IS the page's list, so its rows are the
-  // primary touch targets rather than a secondary column — hence the 44px floor
-  // below the breakpoint. Above it, the row goes back to rail density.
-  const touchFloor =
-    variant === 'drilldown'
-      ? { minHeight: rem(theme, TOUCH_TARGET), [atLeastRail(theme, breakpoint)]: { minHeight: 'auto' } }
-      : null;
+  const color = railItemColor(active, card, theme);
   const shared = {
     'data-testid': `${testIdPrefix}-item-${item.id}`,
     sx: {
       borderRadius: ROW.radius,
       mb: ROW.marginBottom,
       gap: ROW.gap,
-      ...touchFloor,
-      ...(card ? cardRowSx(theme, breakpoint) : null),
-      color: railItemColor(active, card, theme.palette.mode),
+      ...touchFloorSx(theme, { variant, breakpoint }),
+      color: active && around ? railItemColor(active, card, around) : color,
+      ...(card ? cardRowSx(theme, breakpoint, color) : null),
       '&.Mui-selected': {
-        bgcolor: alpha(theme.palette.primary.main, ACTIVE_ROW_OPACITY),
-        '&:hover': { bgcolor: alpha(theme.palette.primary.main, SELECTED_ROW_OPACITY) },
+        bgcolor: alpha(tintOf(theme.palette.primary), ACTIVE_ROW_OPACITY),
+        '&:hover': { bgcolor: alpha(tintOf(theme.palette.primary), SELECTED_ROW_OPACITY) },
       },
       ...FOCUS_RING_SX,
     },

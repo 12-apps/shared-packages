@@ -63,7 +63,7 @@ describe('Box (native)', () => {
       borderStyle: 'solid',
       borderColor: theme.palette.divider,
     });
-    expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
+    expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe('#6366F1');
     expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
     // The native theme has no named surfaces: raised paints paper, sunken the page.
     const twoTone = createUiTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
@@ -90,6 +90,12 @@ describe('Box (native)', () => {
     expect(resolveBoxLayout({ bg: 'paper', tint: { color: 'warning', alpha: 0.18 } }, theme).backgroundColor).toBe(
       alpha(theme.palette.warning.main, 0.18),
     );
+  });
+
+  it('washes a brand as typed, not the fill its contrast moved, so muted text on it reads as before', () => {
+    const held = createUiTheme({ contrast: { text: 7 }, palette: { primary: '#7da112' } });
+    expect(held.palette.primary.main).not.toBe('#7da112');
+    expect(resolveBoxLayout({ tint: { color: 'primary', alpha: 0.15 } }, held).backgroundColor).toBe(alpha('#7da112', 0.15));
   });
 
   it('writes all three flex-item longhands or none, so Yoga shrinks as the web does', () => {
