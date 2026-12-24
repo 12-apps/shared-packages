@@ -23,7 +23,7 @@ import { holdContrast, inkOn, softOnGrounds } from '../../../tokens/hold-contras
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { pageAround, surfaceAround } from '../../../tokens/page-around';
-import { solidOnFill } from '../../../tokens/palette-role';
+import { discOnFill, solidOnFill } from '../../../tokens/palette-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { OnPageTheme, onHeld, useHeldRoot } from '../../../provider/PageTheme';
 
@@ -79,7 +79,9 @@ const CountPill = styled('span', {
     const held = holdContrast(seen, [ground], themeContrast(theme).text, absoluteInk(theme));
     // A see-through grey that misses gives way to the body's, see-through too: an opaque grey is lost on a coloured ground.
     const faint = own === text.secondary && !onFill ? text.primary : held;
-    return { backgroundColor: onFill ? ground : wash, color: held === seen ? own : faint };
+    const disc = { ground, ink: held === seen ? own : faint };
+    const { ground: laid, ink: read } = onPill ? discOnFill(theme, disc, theme.palette.primary) : disc;
+    return { backgroundColor: onFill ? laid : wash, color: read };
   };
   const here = theme.palette;
   const { ink, washes: [warned] } = softOnGrounds(here.warning.dark, tintOf(warning), [COUNT_PILL.warningWash], theme, themeContrast(theme).text, absoluteInk(theme));

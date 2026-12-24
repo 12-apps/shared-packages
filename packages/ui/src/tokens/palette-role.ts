@@ -141,12 +141,27 @@ const overGrounds = <T extends SolidShades>(theme: SolidTheme, role: T, held: T 
   return over === held ? held : (calculatedRole(role, over) as T & HeldSolid);
 };
 
+/** The solid fill of `fill`, at rest and hovered, as painted and as typed: what a mark on a selected pill stands on. */
+const fillUnder = (theme: SolidTheme, fill: SolidShades): MovedGrounds => {
+  const [{ main, hover }, was] = [solidRole(theme, fill), typedSteps(fill)];
+  return { grounds: [main, hover], typedOn: [was.main, was.dark] };
+};
+
 /** {@link solidRole} for a disc drawn over the solid fill of another role (a count on a selected pill): held on that fill, at rest and hovered. */
-export function solidOnFill<T extends SolidShades>(theme: SolidTheme, role: T, fill: SolidShades): T & HeldSolid {
-  const { main, hover } = solidRole(theme, fill);
-  const was = typedSteps(fill);
-  return overGrounds(theme, role, solidRole(theme, role), { grounds: [main, hover], typedOn: [was.main, was.dark] });
-}
+export const solidOnFill = <T extends SolidShades>(theme: SolidTheme, role: T, fill: SolidShades): T & HeldSolid =>
+  overGrounds(theme, role, solidRole(theme, role), fillUnder(theme, fill));
+
+/**
+ * A pale disc and its ink on the solid fill of a role: as they are, unless the fill moved and the disc is lost on it.
+ * Then the disc is the first step away from that fill which shows as it did on the typed one, under an ink held on it.
+ */
+export const discOnFill = (theme: SolidTheme, disc: { ground: string; ink: string }, fill: SolidShades): { ground: string; ink: string } => {
+  const { text, nonText } = resolveContrast(theme.contrast);
+  const ends: Absolutes = { ...ABSOLUTE_INK, ...themeEnds(theme) };
+  const moved = fillUnder(theme, fill);
+  const ground = keptOn(disc.ground, absoluteOver(moved.grounds, ends), moved, nonText);
+  return ground === disc.ground ? disc : { ground, ink: holdContrast(inkOn(disc.ink, ground), [ground], text, ends) };
+};
 
 /**
  * {@link heldStops} on this theme's grounds, each stop as it shows on the `paper`, as {@link solidRole} paints a solid:

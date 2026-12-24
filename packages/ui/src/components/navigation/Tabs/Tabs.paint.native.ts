@@ -21,7 +21,7 @@ import { holdContrast, inkOn } from '../../form/Button/Button.hover';
 import { tintOf } from '../../../tokens/declared-role';
 import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
 import { pageAround } from '../../../tokens/page-around';
-import { roleAsText, roleInk, solidOnFill, solidRole } from '../../../tokens/palette-role';
+import { discOnFill, roleAsText, roleInk, solidOnFill, solidRole } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
@@ -228,7 +228,7 @@ export function dangerLook(theme: UiTheme, onSolid: boolean): Look {
 /**
  * The count pill's ground and ink, by what the count asks for. The two washes
  * are laid on the paper here, so the pill reads the same on every tab: on a
- * selected pill the web's translucent ones let the brand colour through.
+ * selected pill the web's translucent ones let the brand colour through. There (`onSolid`) the disc shows on that pill's fill.
  */
 export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>, onSolid = false): Look {
   if (tone === 'danger') return dangerLook(theme, onSolid);
@@ -239,7 +239,8 @@ export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>, o
   // `text.secondary` is translucent: laid on the ground first, or no step can move it.
   const seen = inkOn(own, ground);
   const held = holdContrast(seen, [ground], theme.contrast.text, INK_ENDS);
-  return { ground, ink: held === seen ? own : held };
+  const look = { ground, ink: held === seen ? own : held };
+  return onSolid ? discOnFill(theme, look, theme.palette.primary) : look;
 }
 
 /** The close affordance: `onSolid` is on a selected pill, where a grey or a red glyph is lost in the fill. */
