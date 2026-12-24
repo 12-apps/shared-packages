@@ -16,6 +16,7 @@ import { TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { glassDisabled, glassGround } from '../../../tokens/glass-ground';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { pageAround } from '../../../tokens/page-around';
@@ -111,15 +112,16 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant): CSSObject
   switch (variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.rest),
+        backgroundColor: glassGround(theme, INPUT_GLASS.background.rest),
         backdropFilter: `blur(${rem(theme, INPUT_GLASS.blur)})`,
+        ...glassDisabled(theme, [INPUT_GLASS.background.rest, INPUT_GLASS.background.hover]),
         border: `${FIELD_BORDER_WIDTH}px solid ${fieldEdge(theme)}`,
         '&:hover': {
-          backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.hover),
+          backgroundColor: glassGround(theme, INPUT_GLASS.background.hover),
           borderColor: alpha(theme.palette.primary.main, INPUT_GLASS.hoverBorderAlpha),
         },
         '&.Mui-focused': {
-          backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.focused),
+          backgroundColor: glassGround(theme, INPUT_GLASS.background.focused),
           borderColor: theme.palette.primary.main,
           boxShadow: `0 0 0 ${rem(theme, INPUT_GLASS.focusRing.width)} ${alpha(theme.palette.primary.main, INPUT_GLASS.focusRing.alpha)}`,
         },
