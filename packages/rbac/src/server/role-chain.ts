@@ -104,7 +104,12 @@ function ownersOf(scope: string, roots: ReadonlyMap<string, string>): { place: s
   return { place, root: chainPlace(roots.get(scope) ?? scope) ?? place };
 }
 
-function pick(rows: readonly ChainRoleRow[], name: string, owners: { place: string; root: string }): ChainRoleRow | null {
+/** R2-2 over rows already read: the role named at the place, else the one at its root. */
+export function pickChainRole(
+  rows: readonly ChainRoleRow[],
+  name: string,
+  owners: { place: string; root: string },
+): ChainRoleRow | null {
   const named = rows.filter((row) => row.name === name);
   return (
     named.find((row) => row.clientId === owners.place) ??
@@ -143,7 +148,7 @@ export async function resolveChainRoles(
     select: CHAIN_ROLE_SELECT,
   });
   for (const { request, owners } of owned) {
-    resolved.set(chainRoleKey(request), pick(rows, request.name, owners));
+    resolved.set(chainRoleKey(request), pickChainRole(rows, request.name, owners));
   }
   return resolved;
 }

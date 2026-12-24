@@ -97,3 +97,14 @@ export function hearEscape(run: () => void): () => void {
 export function webKeyUp(handler: (event: WebKeyEvent & { stopPropagation: () => void }) => void): object {
   return { onKeyUp: handler };
 }
+
+/**
+ * Every key pressed on the page, in a browser (react-native-web): what the web
+ * hears on `window`. A device has no page to listen on, so there it hears
+ * nothing and the returned stop does nothing.
+ */
+export function hearPageKeys(onKey: WebKeyHandler): () => void {
+  if (typeof page.addEventListener !== 'function') return () => undefined;
+  page.addEventListener('keydown', onKey, false);
+  return () => page.removeEventListener('keydown', onKey, false);
+}

@@ -1,3 +1,5 @@
+import type { RbacChainTx } from './chain-db';
+
 /**
  * An audit event this surface emits through the host's sink. `team.role_set`
  * is no longer one: the `PATCH /team/:userId` swap that wrote it went in
@@ -29,6 +31,16 @@ export interface RbacAuditEntry {
  * complete trail should also persist inside its own transaction (the
  * @12-apps/audit ticket owns that seam). */
 export type RbacAuditSink = (entry: RbacAuditEntry) => Promise<void> | void;
+
+/**
+ * A host's audit write for many events in ONE statement, inside the write's own
+ * transaction (FUT-8306). Bound, the network save hands it every access given
+ * or taken with the rows that changed them: one statement for any number of
+ * changes, and a failed audit write rolls the save back, so the trail never
+ * lacks an event the store kept. Unbound, those events go one by one through
+ * {@link RbacAuditSink} after the commit, as before.
+ */
+export type RbacAuditBatchSink = (tx: RbacChainTx, entries: readonly RbacAuditEntry[]) => Promise<void>;
 
 /**
  * The fence around the host's sink: every store/governance call site reports

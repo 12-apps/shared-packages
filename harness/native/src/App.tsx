@@ -15,12 +15,16 @@ import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 import { TotalFormSections } from './TotalFormSections';
+import { TutorialOverlaySection } from './TutorialOverlaySection';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
   const search = (globalThis as { location?: { search?: string } }).location?.search ?? '';
   return new URLSearchParams(search).get(name);
 }
+
+/** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view }: { view: string | null }): React.JSX.Element {
@@ -45,6 +49,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       return <EmailPreviewsSection />;
     case 'total-form':
       return <TotalFormSections form={queryParam('form')} />;
+    case 'tutorial':
+      return <TutorialOverlaySection />;
     default:
       return <Gallery />;
   }
@@ -61,7 +67,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * scrolls, with no `Screen` around it. `?view=form-kinds` renders the children
  * of an inline form one by one, `&open=dialog` with that overlay open.
  * `?view=autocomplete` is the Autocomplete's places and states, under a
- * `PortalHost` mounted at the root.
+ * `PortalHost` mounted at the root, and `?view=tutorial` the tour over its
+ * targets, under one too.
  * `?view=creatable-select` is the CreatableSelect's, the same way.
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
@@ -75,7 +82,7 @@ export function App(): React.JSX.Element {
   const asked = queryParam('mode');
   const mode = asked === 'dark' || asked === 'light' ? asked : system;
   const theme = React.useMemo(() => ({ mode }) as const, [mode]);
-  const Root = ['autocomplete', 'creatable-select'].includes(queryParam('view') ?? '') ? PortalHost : React.Fragment;
+  const Root = PORTAL_VIEWS.has(queryParam('view') ?? '') ? PortalHost : React.Fragment;
   return (
     <UiProvider theme={theme}>
       <ToastProvider>

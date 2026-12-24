@@ -9,7 +9,6 @@ import { RbacApiError, type RbacActor } from './context';
 import type { InputProblem } from './problems';
 import { heldFromAbove, judgeAtPlace, networkViewer, type NetworkViewer } from './network-team-judge';
 import {
-  scopeOfPlace,
   type NetworkAccessSaveInput,
   type NetworkRoleAtPlace,
   type RbacNetworkPlace,
@@ -17,12 +16,12 @@ import {
 import {
   readHoldings,
   readTree,
+  treeRole,
   viewerPermissions,
   type NetworkHolding,
   type NetworkTeamCtx,
   type NetworkTree,
 } from './network-team-tree';
-import { chainRoleKey, resolveChainRoles } from './role-chain';
 import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-policy';
 
 /** One role given or taken at one place, after R-Q6's merge. */
@@ -42,8 +41,16 @@ export interface NetworkSavePlan {
   revokes: NetworkChange[];
   /** The (person, store) pairs a store grant needs a membership for (item 11). */
   enrol: { userId: string; storeId: string; role: string }[];
+  /** `"<userId> <storeId>"` of the active memberships the plan read, to their ids: the links' targets. */
+  members: ReadonlyMap<string, string>;
   /** The writer, for the store's own ownership rules inside the write. */
   tier: RbacActorTier;
+  /**
+   * The people new to the tree the save gives an access to, with their input
+   * path: read by nobody before the write, whose user key on the membership or
+   * the grant it inserts is their existence check (FUT-8306).
+   */
+  unverified: { userId: string; path: string }[];
 }
 
 interface Entry {
@@ -138,7 +145,7 @@ export async function planNetworkSave(
   input: NetworkAccessSaveInput,
 ): Promise<NetworkSavePlan> {
   const tree = await readTree(ctx, actor);
-  const [permissions, { holdings, members, disabled }] = await Promise.all([
+  const [permissions, { holdings, members, disabled, enrolled, roles }] = await Promise.all([
     viewerPermissions(ctx, actor, tree),
     readHoldings(ctx, tree),
   ]);
@@ -149,39 +156,71 @@ export async function planNetworkSave(
     .filter((entry) => !tree.byId.has(entry.place))
     .map((entry) => ({ path: `${entry.path}.place`, message: ctx.words.placeOutside }));
   const userIds = [...new Set(input.people.map((person) => person.userId))];
-  const [resolved, identities] = await Promise.all([
-    resolveChainRoles(
-      ctx.chain,
-      inside.map((entry) => ({ name: entry.role, scope: scopeOfPlace(tree.byId.get(entry.place) as RbacNetworkPlace) })),
-    ),
-    ctx.config.directory.getUsers(userIds),
-  ]);
+  // Nobody is looked up before the write (FUT-8306, the statement budget). A
+  // person with a membership or a grant in the tree has a user row (its key); a
+  // person new to the tree given an access is checked by the write itself, the
+  // user key of the membership or grant it inserts. Only a newcomer the save
+  // writes nothing for (a revoke alone) is read here.
+  const known = new Set([...enrolled, ...holdings.map((holding) => holding.userId)]);
+  const granted = new Set(inside.filter((entry) => entry.kind === 'grant').map((entry) => entry.userId));
+  const strangers = userIds.filter((id) => !known.has(id));
+  const idle = strangers.filter((id) => !granted.has(id));
+  const found = idle.length > 0 ? await ctx.config.directory.getUsers(idle) : [];
   const judged = inside.map((entry) => {
     const place = tree.byId.get(entry.place) as RbacNetworkPlace;
-    return { entry, place, role: resolved.get(chainRoleKey({ name: entry.role, scope: scopeOfPlace(place) })) ?? null };
+    return { entry, place, role: treeRole(tree, roles, entry.role, place) };
   });
-  const known = new Map(identities.map((identity) => [identity.id, identity.name ?? identity.email]));
-  const unknown = input.people.flatMap((person, i) =>
-    known.has(person.userId) ? [] : [{ path: `people.${i}.userId`, message: ctx.words.unknownPerson }],
-  );
-  const nameOf = (id: string) => known.get(id) ?? id;
-  const problems = [...unknown, ...outside, ...entryProblems(ctx, tree, viewer, judged, { holdings, disabled, nameOf })];
-  if (problems.length > 0) throw new RbacApiError(422, ctx.words.saveRefused, problems);
+  const problemsNaming = (exists: (id: string) => boolean, nameOf: (id: string) => string) => [
+    ...unknownPeople(ctx, input, exists),
+    ...outside,
+    ...entryProblems(ctx, tree, viewer, judged, { holdings, disabled, nameOf }),
+  ];
+  const presumed = new Set([...known, ...found.map((identity) => identity.id), ...strangers.filter((id) => granted.has(id))]);
+  if (problemsNaming((id) => presumed.has(id), (id) => id).length > 0) {
+    // A refusal names the people it is about, and says who does not exist:
+    // the directory is read only then.
+    const names = await namesOf(ctx, userIds);
+    throw new RbacApiError(
+      422,
+      ctx.words.saveRefused,
+      problemsNaming((id) => known.has(id) || names.has(id), (id) => names.get(id) ?? id),
+    );
+  }
   const tier: RbacActorTier = {
     role: null,
     isPlatformActor: platformActorOf(actor),
     userId: actor.userId,
     isBounded: boundedByCeiling(actor),
   };
-  return { ...planOf(tree, judged, holdings, members), tier };
+  const unverified = input.people.flatMap((person, i) =>
+    strangers.includes(person.userId) && granted.has(person.userId) ? [{ userId: person.userId, path: `people.${i}.userId` }] : [],
+  );
+  return { ...planOf(tree, judged, holdings, members), tier, unverified };
+}
+
+/** The 422 problems of the people who do not exist, at their input paths. */
+function unknownPeople(
+  ctx: NetworkTeamCtx,
+  input: NetworkAccessSaveInput,
+  exists: (userId: string) => boolean,
+): InputProblem[] {
+  return input.people.flatMap((person, i) =>
+    exists(person.userId) ? [] : [{ path: `people.${i}.userId`, message: ctx.words.unknownPerson }],
+  );
+}
+
+/** The names a refusal shows, by user id: the name, else the e-mail. */
+export async function namesOf(ctx: NetworkTeamCtx, userIds: readonly string[]): Promise<Map<string, string>> {
+  const identities = userIds.length > 0 ? await ctx.config.directory.getUsers(userIds) : [];
+  return new Map(identities.map((identity) => [identity.id, identity.name ?? identity.email]));
 }
 
 function planOf(
   tree: NetworkTree,
   judged: readonly Judged[],
   holdings: readonly NetworkHolding[],
-  members: ReadonlySet<string>,
-): Omit<NetworkSavePlan, 'tier'> {
+  members: ReadonlyMap<string, string>,
+): Omit<NetworkSavePlan, 'tier' | 'unverified'> {
   const held = new Set(holdings.map((holding) => holdingKey(holding.userId, holding.placeId, holding.role)));
   const change = ({ entry, place, role }: Judged): NetworkChange => {
     const isHeld = held.has(holdingKey(entry.userId, place.id, entry.role));
@@ -201,5 +240,5 @@ function planOf(
     if (grant.place.kind !== 'store' || members.has(key) || enrol.has(key)) continue;
     enrol.set(key, { userId: grant.userId, storeId: grant.place.id, role: grant.roleName });
   }
-  return { tree, grants, revokes, enrol: [...enrol.values()] };
+  return { tree, grants, revokes, enrol: [...enrol.values()], members };
 }

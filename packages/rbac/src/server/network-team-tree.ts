@@ -6,12 +6,12 @@
  */
 import { resolveRbacCopy } from '../core/copy';
 
-import { CHAIN_ASSIGNMENT_SELECT } from './chain-db';
+import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
 import { RbacApiError, gatesOf, messagesOf, type RbacActor, type RbacServerConfig } from './context';
-import { MEMBERSHIP_ROLE_SELECT, MEMBERSHIP_SELECT } from './db';
+import { MEMBERSHIP_SELECT } from './db';
 import type { RbacGuards } from './guards';
 import { scopeOfPlace, type RbacNetworkMessages, type RbacNetworkPlace, type RbacNetworkPort } from './network-team-port';
-import { chainDepsOf, chainPlace, type ChainDeps } from './role-chain';
+import { chainDepsOf, chainPlace, pickChainRole, type ChainDeps } from './role-chain';
 
 /** One request's view of the network team: the config, the ports and the reader's words. */
 export interface NetworkTeamCtx<P extends string = string> {
@@ -105,33 +105,41 @@ export interface NetworkHolding {
 /** The memberships at the tree's stores, the save's enrolment check. */
 interface NetworkHoldings {
   holdings: NetworkHolding[];
-  /** `"<userId> <storeId>"` of every active membership at a store of the tree. */
-  members: ReadonlySet<string>;
+  /** `"<userId> <storeId>"` of every active membership at a store of the tree, to its id. */
+  members: ReadonlyMap<string, string>;
   /** `"<userId> <storeId>"` of every disabled membership: the store's own call, never the network's. */
   disabled: ReadonlySet<string>;
+  /** Every user with a membership at a store of the tree, active or not: their user row exists. */
+  enrolled: ReadonlySet<string>;
+  /** The live roles owned at the tree's places: what the panel lists and a grant resolves to. */
+  roles: ChainRoleRow[];
 }
 
-const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
+export const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
 
 /**
  * Who holds what in the tree: the membership links at its stores (an active
- * membership, never the customer tier) and the `org:` grants at its groups and
- * root, with the disabled memberships the save refuses to grant on. Three
- * reads, whatever the tree's size.
+ * membership, never the customer tier, a live role) and the `org:` grants at
+ * its groups and root, with the disabled memberships the save refuses to grant
+ * on, and the live roles of the tree's places. Four flat statements at once,
+ * whatever the tree's size (FUT-8306); a fifth only for a link to a live role
+ * owned outside the tree.
  */
 export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Promise<NetworkHoldings> {
   const storeIds = tree.places.filter((place) => place.kind === 'store').map((place) => place.id);
   const orgPlaces = tree.places.filter((place) => place.kind !== 'store');
   const [db, chain] = await Promise.all([ctx.config.db(), ctx.chain.chainDb()]);
-  const [memberships, links, grants] = await Promise.all([
+  const [memberships, links, grants, roles] = await Promise.all([
     storeIds.length === 0
       ? Promise.resolve([])
       : db.membership.findMany({ where: { clientId: { in: storeIds } }, select: MEMBERSHIP_SELECT }),
     storeIds.length === 0
       ? Promise.resolve([])
-      : db.membershipRole.findMany({
-          where: { membership: { clientId: { in: storeIds } } },
-          select: MEMBERSHIP_ROLE_SELECT,
+      : chain.membershipRole.findMany({
+          // A link to an archived role is no holding (archiving keeps its links),
+          // so the join leaves it out here, never in a read of its own (R1 F3).
+          where: { membership: { clientId: { in: storeIds } }, role: { archivedAt: null } },
+          select: CHAIN_LINK_SELECT,
         }),
     orgPlaces.length === 0
       ? Promise.resolve([])
@@ -139,19 +147,40 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
           where: { scope: { in: orgPlaces.map(scopeOfPlace) } },
           select: CHAIN_ASSIGNMENT_SELECT,
         }),
+    chain.role.findMany({
+      where: { clientId: { in: tree.places.map((place) => place.id) }, archivedAt: null },
+      select: CHAIN_ROLE_SELECT,
+    }),
   ]);
-  const keysOf = (active: boolean) =>
-    new Set(memberships.filter((row) => row.active === active).map((row) => memberKey(row.userId, row.clientId)));
-  const members = keysOf(true);
+  const active = memberships.filter((row) => row.active);
+  const members = new Map(active.map((row) => [memberKey(row.userId, row.clientId), row.id]));
+  const byMembership = new Map(active.map((row) => [row.id, row]));
+  const roleById = new Map(roles.map((role) => [role.id, role]));
+  const outside = [...new Set(links.map((link) => link.roleId).filter((id) => !roleById.has(id)))];
+  if (outside.length > 0) {
+    const others = await chain.role.findMany({ where: { id: { in: outside }, archivedAt: null }, select: CHAIN_ROLE_SELECT });
+    others.forEach((role) => roleById.set(role.id, role));
+  }
   const customer = ctx.config.customerRole;
-  const atStores = links
-    .filter((link) => members.has(memberKey(link.membership.userId, link.membership.clientId)))
-    .filter((link) => link.role.name !== customer)
-    .map((link) => ({ userId: link.membership.userId, placeId: link.membership.clientId, role: link.role.name }));
+  const atStores = links.flatMap((link) => {
+    const membership = byMembership.get(link.membershipId);
+    const role = roleById.get(link.roleId);
+    if (!membership || !role || role.name === customer) return [];
+    return [{ userId: membership.userId, placeId: membership.clientId, role: role.name }];
+  });
   const atOrgs = grants.map((grant) => ({
     userId: grant.userId,
     placeId: chainPlace(grant.scope) ?? grant.scope,
     role: grant.roleName,
   }));
-  return { holdings: [...atStores, ...atOrgs], members, disabled: keysOf(false) };
+  const disabled = new Set(
+    memberships.filter((row) => !row.active).map((row) => memberKey(row.userId, row.clientId)),
+  );
+  const enrolled = new Set(memberships.map((row) => row.userId));
+  return { holdings: [...atStores, ...atOrgs], members, disabled, enrolled, roles };
+}
+
+/** The role a name resolves to at a place of the tree: the place's own, else the root's (R2-2). */
+export function treeRole(tree: NetworkTree, roles: readonly ChainRoleRow[], name: string, place: RbacNetworkPlace) {
+  return pickChainRole(roles, name, { place: place.id, root: tree.root.id });
 }

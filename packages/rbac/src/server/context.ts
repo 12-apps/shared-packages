@@ -2,7 +2,7 @@ import type { RbacCatalog } from '../core/compose';
 import { resolveRbacCopy, type RbacCopySource } from '../core/copy';
 import type { AuthzContext, OwnershipPredicate } from '../core/types';
 
-import type { RbacAuditSink } from './audit';
+import type { RbacAuditBatchSink, RbacAuditSink } from './audit';
 import type { RbacDbProvider } from './db';
 import type { RbacGrantsOption } from './grants';
 import type { RbacInvitesPort } from './invites';
@@ -80,7 +80,7 @@ export interface RbacRoute {
 }
 
 /** The audit seam lives in `./audit`; re-exported so its import path is unchanged. */
-export { fencedAudit, type RbacAuditEntry, type RbacAuditSink } from './audit';
+export { fencedAudit, type RbacAuditBatchSink, type RbacAuditEntry, type RbacAuditSink } from './audit';
 
 /** A member's identity, resolved by the host's user directory. */
 export interface RbacUserIdentity {
@@ -232,6 +232,11 @@ export interface RbacServerConfig<
   reservedRoleNames?: readonly string[];
   /** Optional audit sink; every write and governance denial reports here. */
   audit?: RbacAuditSink;
+  /**
+   * Optional bulk audit write inside the write's transaction (see
+   * {@link RbacAuditBatchSink}); the network save uses it instead of `audit`.
+   */
+  auditBatch?: RbacAuditBatchSink;
   /** Optional invites seam — see {@link RbacInvitesPort}. */
   invites?: RbacInvitesPort;
   /**

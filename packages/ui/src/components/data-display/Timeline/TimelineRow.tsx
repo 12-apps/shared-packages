@@ -14,7 +14,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { areDetailsOpen, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
+import { areDetailsOpen, entranceDelayMs, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import type { TimelineItem } from './Timeline.types';
 import { onMedia, uiInk } from '../../../tokens/ink';
@@ -36,7 +36,7 @@ const TimelineItemContainer = styled(Box, {
   gap: theme.spacing(M.gapUnits),
   position: 'relative',
   ...(animated && {
-    animation: `${slideInAnimation(theme)} ${M.slide.durationMs / 1000}s ease ${(index * M.slide.staggerMs) / 1000}s both`,
+    animation: `${slideInAnimation(theme)} ${M.slide.durationMs / 1000}s ease ${entranceDelayMs(index) / 1000}s both`,
   }),
   ...(orientation === 'vertical' &&
     alternating && {
@@ -103,10 +103,14 @@ const TimelineCard = styled(Card, {
 })<{ timelineVariant: TimelineVariant; isClickable: boolean }>(
   ({ theme, timelineVariant, isClickable }) => ({
     flex: 1,
+    // Side by side the card is centred in its column, and one wider than that would cover its neighbours.
+    maxWidth: '100%',
     background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, M.card.paperAlpha)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
     backdropFilter: `blur(${rem(theme, 10)})`,
     WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
     border: `1px solid ${alpha(theme.palette.divider, M.card.borderAlpha)}`,
+    // The card hides what runs past it, so a word longer than its line breaks.
+    overflowWrap: 'break-word',
     transition: theme.transitions.create(['transform', 'box-shadow']),
     ...(isClickable && {
       cursor: 'pointer',
@@ -136,10 +140,17 @@ const TimelineTimestamp = styled(Typography)(({ theme }) => ({
 }));
 
 const MetadataChip = styled(Chip)(({ theme }) => ({
-  height: rem(theme, M.chip.minHeight),
+  height: 'auto',
+  minHeight: rem(theme, M.chip.minHeight),
   fontSize: rem(theme, M.chip.fontSize),
   background: alpha(theme.palette.primary.main, M.chip.fillAlpha),
   border: `1px solid ${alpha(theme.palette.primary.main, M.chip.borderAlpha)}`,
+  // Words too long for the card go on to the next line, off the chip's edge.
+  '& .MuiChip-label': {
+    paddingBlock: rem(theme, M.chip.paddingVertical),
+    whiteSpace: 'normal',
+    overflowWrap: 'anywhere',
+  },
 }));
 
 // Description, metadata chips and the action button, revealed on expand — or
@@ -148,12 +159,14 @@ const TimelineDetails: React.FC<{
   item: TimelineItem;
   isExpanded: boolean;
   variant: TimelineVariant;
-}> = ({ item, isExpanded, variant }) => {
+  reduced: boolean;
+}> = ({ item, isExpanded, variant, reduced }) => {
   const open = areDetailsOpen(isExpanded, variant);
+  const timeout = reduced ? 0 : undefined;
 
   return (
-    <Collapse in={open}>
-      <Fade in={open}>
+    <Collapse in={open} timeout={timeout}>
+      <Fade in={open} timeout={timeout}>
         <Stack spacing={1.5} sx={{ mt: 1 }}>
           {item.description && (
             <Typography variant="body2" color="text.secondary">
@@ -198,13 +211,14 @@ const TimelineCardHeader: React.FC<{
   item: TimelineItem;
   variant: TimelineVariant;
   isExpanded: boolean;
+  reduced: boolean;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
-}> = ({ item, variant, isExpanded, onExpandClick, labels }) => (
+}> = ({ item, variant, isExpanded, reduced, onExpandClick, labels }) => (
   <Box
     sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
   >
-    <Box sx={{ flex: 1 }}>
+    <Box sx={{ flex: 1, minWidth: 0 }}>
       <TimelineTimestamp data-testid="timeline-timestamp">
         {item.timestamp}
       </TimelineTimestamp>
@@ -223,7 +237,7 @@ const TimelineCardHeader: React.FC<{
         aria-label={isExpanded ? labels.collapseDetails : labels.expandDetails}
         sx={{
           transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-          transition: `transform ${M.turnMs / 1000}s ease`,
+          transition: reduced ? 'none' : `transform ${M.turnMs / 1000}s ease`,
         }}
       >
         <ExpandIcon />
@@ -239,14 +253,16 @@ const TimelineRowCard: React.FC<{
   variant: TimelineVariant;
   isClickable: boolean;
   isExpanded: boolean;
+  reduced: boolean;
   onItemClick?: (item: TimelineItem) => void;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
-}> = ({ item, variant, isClickable, isExpanded, onItemClick, onExpandClick, labels }) => (
+}> = ({ item, variant, isClickable, isExpanded, reduced, onItemClick, onExpandClick, labels }) => (
   <TimelineCard
     timelineVariant={variant}
     isClickable={isClickable}
-    onClick={isClickable ? () => onItemClick?.(item) : undefined}
+    onClick={onItemClick ? () => onItemClick(item) : undefined}
+    sx={reduced ? { transition: 'none' } : undefined}
     role="article"
     aria-label={labels.item(item.title)}
     data-testid="timeline-card"
@@ -257,6 +273,7 @@ const TimelineRowCard: React.FC<{
           item={item}
           variant={variant}
           isExpanded={isExpanded}
+          reduced={reduced}
           onExpandClick={onExpandClick}
           labels={labels}
         />
@@ -268,7 +285,7 @@ const TimelineRowCard: React.FC<{
         )}
 
         {variant !== 'compact' && (
-          <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} />
+          <TimelineDetails item={item} isExpanded={isExpanded} variant={variant} reduced={reduced} />
         )}
       </Stack>
     </CardContent>
@@ -286,6 +303,7 @@ export const TimelineRow: React.FC<{
   animated: boolean;
   alternating: boolean;
   isExpanded: boolean;
+  reduced: boolean;
   onItemClick?: (item: TimelineItem) => void;
   onExpandClick: (itemId: string, event: React.MouseEvent) => void;
   labels: TimelineLabels;
@@ -299,16 +317,13 @@ export const TimelineRow: React.FC<{
   animated,
   alternating,
   isExpanded,
+  reduced,
   onItemClick,
   onExpandClick,
   labels,
 }) => {
-
-    
-  // Determine if item should be clickable:
-  // - Has onItemClick callback, OR
-  // - Has description and variant is not compact (so it can be expanded)
-  const isClickable = !!onItemClick || hasToggle(item, variant);
+  // The toggle has its own press: a card that only opens does nothing when it is pressed itself.
+  const isClickable = !!onItemClick;
 
   return (
     <TimelineItemContainer
@@ -346,6 +361,7 @@ export const TimelineRow: React.FC<{
         variant={variant}
         isClickable={isClickable}
         isExpanded={isExpanded}
+        reduced={reduced}
         onItemClick={onItemClick}
         onExpandClick={onExpandClick}
         labels={labels}

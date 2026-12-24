@@ -32,7 +32,8 @@ export interface ChainRoleRow {
 }
 
 export interface ChainRoleWhere {
-  id?: string;
+  /** One role, or the roles a read of links named (the network team's holdings, FUT-8306). */
+  id?: string | { in: string[] };
   clientId?: string | { in: string[] };
   name?: string | { in: string[] } | { equals: string; mode: 'insensitive' };
   archivedAt: null;
@@ -112,11 +113,33 @@ export interface ChainMembershipRoleRow {
   role: ChainRoleRow & { archivedAt: Date | null };
 }
 
+/**
+ * A link's two ids and nothing joined: the network team's holdings read
+ * (FUT-8306). A nested select costs Prisma one statement per relation; this
+ * one is one statement, the relation filter a join inside it.
+ */
+export const CHAIN_LINK_SELECT = { membershipId: true, roleId: true } as const;
+
+interface ChainLinkRow {
+  membershipId: string;
+  roleId: string;
+}
+
+type ChainLinkSelect = typeof CHAIN_MEMBERSHIP_ROLE_SELECT | typeof CHAIN_LINK_SELECT;
+
+/** What a read of links selects answers: the two ids, or the joined sides. */
+type ChainLinkRowOf<S extends ChainLinkSelect> = S extends typeof CHAIN_LINK_SELECT
+  ? ChainLinkRow
+  : ChainMembershipRoleRow;
+
 export interface ChainMembershipRoleDelegate {
-  findMany(args: {
-    where: { membership: { userId: string } } | { roleId: string };
-    select: typeof CHAIN_MEMBERSHIP_ROLE_SELECT;
-  }): Promise<ChainMembershipRoleRow[]>;
+  findMany<S extends ChainLinkSelect>(args: {
+    where:
+      | { membership: { userId: string } }
+      | { roleId: string }
+      | { membership: { clientId: { in: string[] } }; role: { archivedAt: null } };
+    select: S;
+  }): Promise<ChainLinkRowOf<S>[]>;
 }
 
 /** The chain delegates. A host's Prisma client satisfies it once it has the columns. */
@@ -139,7 +162,7 @@ export interface RbacChainDb {
 export interface RbacChainTx {
   roleAssignment: Pick<ChainAssignmentDelegate, 'findMany' | 'updateMany' | 'createMany' | 'deleteMany'>;
   role: Pick<RoleDelegate, 'findMany' | 'updateMany'>;
-  membership: Pick<MembershipDelegate, 'findMany' | 'createMany'>;
+  membership: Pick<MembershipDelegate, 'findMany' | 'createManyAndReturn'>;
   membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'>;
 }
 

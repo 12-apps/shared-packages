@@ -166,6 +166,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   selectorText: { flexShrink: 1 },
-  sizer: { height: 0, opacity: 0 },
+  // Clipped: a browser draws the button's focus ring around whatever overflows it.
+  sizer: { height: 0, opacity: 0, overflow: 'hidden' },
   arrows: { flexDirection: 'row', marginStart: 'auto' },
 });

@@ -211,7 +211,7 @@ function rowNames(input: RadarInput): Array<string | null> {
 }
 
 /** From the top, with the clock, every named row the same step from the next. */
-function rowAngles(names: ReadonlyArray<string | null>): Array<number | null> {
+export function rowAngles(names: ReadonlyArray<string | null>): Array<number | null> {
   const step = FULL / Math.max(names.filter((name) => name !== null).length, 1);
   let turn = 0;
   return names.map((name) => (name === null ? null : 90 - step * turn++));
@@ -225,6 +225,15 @@ function nameDrop(degrees: number, em: number): number {
   return Math.sin(radians(degrees)) > 0 ? -RADAR.aboveEm * em : RADAR.belowEm * em;
 }
 
+/** The wanted circle of a radar, or a smaller one that keeps the names beside it in the drawing, and the room each name then has. */
+export function radarFit(wanted: number, width: number, names: ReadonlyArray<string | null>, angles: ReadonlyArray<number | null>, measure: (name: string) => number) {
+  const beside = angles.flatMap((degrees, row) =>
+    degrees === null || sideOf(Math.cos(radians(degrees))) === 'middle' ? [] : [{ name: names[row] ?? '', degrees }],
+  );
+  const outer = fitted(wanted, beside.map(({ name, degrees }) => roomBeside(width / 2, measure(name), degrees) - RADAR.nameGap));
+  return { outer, rooms: beside.map(({ name, degrees }) => ({ name, room: width / 2 - Math.abs(Math.cos(radians(degrees))) * (outer + RADAR.nameGap) })) };
+}
+
 /** The web's circle, smaller where a name would leave the box, and higher where one would touch the legend. */
 function radarCircle(input: RadarInput, names: ReadonlyArray<string | null>, angles: ReadonlyArray<number | null>): Circle | null {
   const { width, height, margin, legend, line, em } = input;
@@ -233,13 +242,13 @@ function radarCircle(input: RadarInput, names: ReadonlyArray<string | null>, ang
   const beyond = RADAR.nameGap + RADAR.belowEm * em + line / 2;
   const longest = Math.min((RADAR.share * inner) / 2, floor / 2 - beyond);
   if (longest < em) return null;
-  const limits = angles.flatMap((degrees, row) => {
-    if (degrees === null || sideOf(Math.cos(radians(degrees))) === 'middle') return [];
-    return [roomBeside(width / 2, input.measure(names[row] ?? ''), degrees) - RADAR.nameGap];
-  });
-  const outer = fitted(longest, limits);
+  const { outer } = radarFit(longest, width, names, angles, input.measure);
   return { cx: width / 2, cy: Math.min(height / 2, floor - beyond - outer), outer };
 }
+
+/** Which of a radar's values are written. They run across the axis, so a small circle has room for every second one, or for both ends. */
+export const tickStep = (outer: number, count: number, em: number): number =>
+  [1, 2].find((step) => (step * outer) / (count - 1) >= em) ?? count - 1;
 
 /** Whether a value, running down from the axis, would be written over a name. */
 function touches(tick: RadarTick, axis: number, name: RadarName & { length: number }, em: number): boolean {
@@ -269,8 +278,7 @@ export function radarLayout(input: RadarInput): RadarLayout | null {
     angles.map((degrees, row) => (degrees === null ? null : around(circle, radius(row), degrees)));
   const drawn = (points: ReadonlyArray<ChartPoint | null>): ChartPoint[] => points.filter((point) => point !== null);
   const centre = place({ x: circle.cx, y: circle.cy });
-  // The values are written across the axis, so a small circle has room for every second one, or for both ends.
-  const every = [1, 2].find((step) => (step * circle.outer) / (ticks.length - 1) >= input.em) ?? ticks.length - 1;
+  const every = tickStep(circle.outer, ticks.length, input.em);
   const written = angles.flatMap((degrees, row) => {
     if (degrees === null) return [];
     const { x, y } = around(circle, circle.outer + RADAR.nameGap, degrees);

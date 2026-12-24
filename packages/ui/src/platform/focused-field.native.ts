@@ -14,6 +14,8 @@ export interface FieldScroller {
   node: ScrollerNode | null;
   /** The text field last focused inside it. */
   field: Field | null;
+  /** The text field focused behind the layer as it opened: never one inside. */
+  behind?: Field | null;
 }
 
 interface Span {
@@ -56,6 +58,15 @@ export function claimFocus({ nativeEvent }: { nativeEvent: object }): void {
 /** The text field a focus event is for, or `null` when a layer inside has it. */
 export function fieldOf({ nativeEvent }: { nativeEvent: object }): Field | null {
   return claimed.has(nativeEvent) ? null : focusedField();
+}
+
+/**
+ * Notes the field a focus event inside the scroller is for. A device can still
+ * name the one behind the layer as a button inside takes the focus.
+ */
+export function noteField(scroller: FieldScroller, event: { nativeEvent: object }): void {
+  const field = fieldOf(event);
+  scroller.field = field === scroller.behind ? null : field;
 }
 
 /** A node that is gone, or not displayed, answers zeros: `measureInWindow` has no failure to report. */
@@ -118,6 +129,17 @@ export async function revealFocusedField(scrollers: readonly FieldScroller[]): P
   await nextFrame();
   const field = focusedField();
   if (field) await moveInto(field, mounted(scrollers.map(({ node, field: inside }) => (inside === field ? node : null))));
+}
+
+/**
+ * The same for a view that is no text field, such as the button a dialog opens
+ * on: a device never scrolls to what takes the focus. A text field inside the
+ * scroller that has the focus by then keeps its place.
+ */
+export async function revealView(view: Field, scroller: FieldScroller): Promise<void> {
+  await nextFrame();
+  const field = focusedField();
+  if (!field || field !== scroller.field) await moveInto(view, mounted([scroller.node]));
 }
 
 /** Brings `field` into view, clear of a keyboard that is up. `nodes` go from the innermost scroller out. */

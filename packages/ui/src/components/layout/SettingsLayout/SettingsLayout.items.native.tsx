@@ -17,6 +17,7 @@ import {
 } from './SettingsLayout.shell.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { useLinkPress } from './useLinkPress.native';
+import type { SettingsFocusParts } from './useSettingsFocus.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
@@ -30,7 +31,8 @@ export interface RailRows {
   activeItemId?: string;
   onSelectItem?: (id: string) => void;
   /** Called after a choice, so the `switcher`'s rail can fold again. */
-  onNavigate: () => void;
+  onNavigate: (id: string) => void;
+  parts: SettingsFocusParts;
   testIdPrefix: string;
 }
 
@@ -98,15 +100,20 @@ function InertRow(props: RowProps): React.JSX.Element {
 function PressRow({ press, ...props }: RowProps & { press: PressableProps }): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
-  const { item, shape, card, activeItemId, testIdPrefix, onNavigate } = props;
+  const { item, shape, card, activeItemId, testIdPrefix, onNavigate, parts } = props;
+  const { rows } = parts;
   const active = item.id === activeItemId;
   return (
     <Pressable
+      ref={(row) => {
+        if (row) rows.current.set(item.id, row);
+        else rows.current.delete(item.id);
+      }}
       {...press}
       {...handlers}
       onPress={(event) => {
         press.onPress?.(event);
-        onNavigate();
+        onNavigate(item.id);
       }}
       aria-label={rowName(item)}
       // A browser announces the open section from `aria-current`, a device from `aria-selected`.
