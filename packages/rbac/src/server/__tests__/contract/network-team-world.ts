@@ -40,7 +40,7 @@ export interface World {
 }
 
 /** What a world adds to the tree: more stores straight under R (S4, S5, …), and pending invites. */
-export interface WorldOptions {
+interface WorldOptions {
   moreStores?: number;
   invites?: readonly RbacNetworkInvite[];
   /** Told of each read of the invites: the host's own statement. */

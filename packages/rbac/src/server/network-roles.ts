@@ -78,7 +78,7 @@ export interface NetworkRoleWritten {
 }
 
 /** The role store and the grant rules the writes run through. */
-export interface NetworkRolesDeps {
+interface NetworkRolesDeps {
   governance: GrantGovernance;
   roles: RolesStore;
 }

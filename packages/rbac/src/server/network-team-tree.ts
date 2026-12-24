@@ -105,7 +105,7 @@ export function placesHolding(
 }
 
 /** What a network read shows: people only where the viewer reads, places above those without them. */
-export interface ReadableView {
+interface ReadableView {
   /** The places whose people and invites the viewer reads. */
   readable: ReadonlySet<string>;
   /** Those places and every place above them, the places the read answers. */

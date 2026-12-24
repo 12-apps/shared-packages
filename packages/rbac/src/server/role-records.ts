@@ -29,7 +29,7 @@ export interface RoleRecordOf<H> {
 }
 
 /** Builds one request's role records: the reader's words, chosen once. */
-export type RoleRecordBuilder = <H>(row: ChainRoleRow, holders: H[]) => RoleRecordOf<H> | null;
+type RoleRecordBuilder = <H>(row: ChainRoleRow, holders: H[]) => RoleRecordOf<H> | null;
 
 /** The record builder of one request, for the tree's live roles. */
 export function roleRecordBuilder(ctx: NetworkTeamCtx, tree: NetworkTree): RoleRecordBuilder {
