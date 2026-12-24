@@ -1,3 +1,4 @@
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -52,15 +53,22 @@ export const HIGHLIGHT_WASH_ALPHA = 0.1;
 export const HIGHLIGHT_BORDER_ALPHA = 0.2;
 export const HIGHLIGHT_RULE_WIDTH = 4;
 
-/** Room on the right of a copyable block for the button. */
-export const COPYABLE_PADDING_RIGHT = 60;
-
 /**
  * The copy button: the shared tap floor (40px) as its touch target, holding the
  * same 16px glyph. A copyable block is at least the button plus a spacing unit
  * above and below it tall, so a one-line `xs` or `sm` block does not clip it.
  */
-export { TAP_FLOOR_PX as COPY_BUTTON_SIZE } from '../../../platform/tap-reach';
+export const COPY_BUTTON_SIZE = TAP_FLOOR_PX;
+/** The button's inset from the block's right edge: one spacing unit (`spacing(1)`). */
+export const COPY_BUTTON_INSET = 8;
+/** The gap between a line's end and the button. */
+export const COPY_BUTTON_GAP = 12;
+/**
+ * Room on the right of a copyable block for the button: its inset, the button
+ * and the gap (8 + 40 + 12 = 60 today), so a long line never runs under the
+ * button when the floor moves.
+ */
+export const COPYABLE_PADDING_RIGHT = COPY_BUTTON_INSET + COPY_BUTTON_SIZE + COPY_BUTTON_GAP;
 export const COPY_ICON_SIZE = 16;
 /** How long the button reads "copied" after a copy, in ms. */
 export const COPIED_FLASH_MS = 2000;

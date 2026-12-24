@@ -9,8 +9,11 @@ import { cleanup, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ALERT_DIALOG_BUTTON_HEIGHT } from '../../components/data-display/AlertDialog/AlertDialog.metrics';
+import { BANNER_CONTROL_MIN } from '../../components/data-display/Banner/Banner.metrics';
 import { DataViewsCopyProvider } from '../../components/data-display/DataViews/data-views-copy-context';
 import { DayRangeCalendar } from '../../components/data-display/DataViews/data-views-range-calendar';
+import { RETRY_MIN_HEIGHT } from '../../components/data-display/ErrorState/ErrorState.metrics';
 import { DAY_RULER_METRICS } from '../../components/data-display/DayRuler/DayRuler.metrics';
 import { SCHEDULE_NAME_METRICS } from '../../components/data-display/ScheduleGrid/ScheduleGrid.metrics';
 import { chipTapSlop } from '../../components/data-display/Chip/Chip.look.native';
@@ -22,6 +25,8 @@ import {
 } from '../../components/feedback/StackedModal/StackedModal.metrics';
 import { INLINE_TAP_HEIGHT } from '../../components/form/Button/Button.metrics';
 import { HEADER_BUTTON_MIN_TAP } from '../../components/form/HeaderButton/HeaderButton.metrics';
+import { OTP_FIT_MIN_HEIGHT_PX } from '../../components/form/InputOTP/InputOTP.metrics';
+import { NATIVE_SELECT_MIN_HEIGHT } from '../../components/form/NativeSelect/NativeSelect.metrics';
 import { RichTextEditor } from '../../components/form/RichTextEditor';
 import { ROW_TAP_FLOOR_PX } from '../../components/form/SearchPalette/SearchPalette.metrics';
 import { TAP_TARGET_MIN } from '../../components/form/Switch/Switch.metrics';
@@ -30,7 +35,7 @@ import { MULTI_SELECT } from '../../components/layout/ContentToolbar/MultiSelect
 import { SETTING_CARD } from '../../components/layout/SettingCard/SettingCard.metrics';
 import { TargetCard } from '../../components/layout/TargetCard/TargetCard';
 import { TAB_CLOSE } from '../../components/navigation/Tabs/Tabs.metrics';
-import { COPY_BUTTON_SIZE } from '../../components/typography/Code/Code.metrics';
+import { COPY_BUTTON_SIZE, COPYABLE_PADDING_RIGHT } from '../../components/typography/Code/Code.metrics';
 import { PT_BR_DATA_VIEWS_COPY } from '../../pt-BR.data-display';
 
 const MOVED_FLOOR = 52;
@@ -63,6 +68,11 @@ describe('the shared tap floor', () => {
       toggleFitMinWidth: FIT_PART.minWidth,
       toggleFitMinHeight: FIT_PART.minHeight,
       COPY_BUTTON_SIZE,
+      ALERT_DIALOG_BUTTON_HEIGHT,
+      BANNER_CONTROL_MIN,
+      RETRY_MIN_HEIGHT,
+      OTP_FIT_MIN_HEIGHT_PX,
+      NATIVE_SELECT_MIN_HEIGHT,
     }).toEqual({
       CHIP_TAP_FLOOR_PX: MOVED_FLOOR,
       CHIP_DELETE_TARGET_PX: MOVED_FLOOR,
@@ -79,6 +89,11 @@ describe('the shared tap floor', () => {
       toggleFitMinWidth: MOVED_FLOOR,
       toggleFitMinHeight: MOVED_FLOOR,
       COPY_BUTTON_SIZE: MOVED_FLOOR,
+      ALERT_DIALOG_BUTTON_HEIGHT: MOVED_FLOOR,
+      BANNER_CONTROL_MIN: MOVED_FLOOR,
+      RETRY_MIN_HEIGHT: MOVED_FLOOR,
+      OTP_FIT_MIN_HEIGHT_PX: MOVED_FLOOR,
+      NATIVE_SELECT_MIN_HEIGHT: MOVED_FLOOR,
     });
   });
 
@@ -87,6 +102,8 @@ describe('the shared tap floor', () => {
     expect(STACKED_MODAL_ICON.size + 2 * STACKED_MODAL_ICON.padding + 2 * STACKED_MODAL_ICON_HIT_SLOP).toBe(MOVED_FLOOR);
     // The [i]'s 16px glyph gives back exactly what its target grew by, above and below.
     expect(16 - 2 * SETTING_CARD.infoTapMarginBlock).toBe(MOVED_FLOOR);
+    // A copyable Code block keeps its inset, the button and the gap free on the right: 8 + 52 + 12.
+    expect(COPYABLE_PADDING_RIGHT).toBe(72);
   });
 
   it("is TargetCard's own button target", () => {
