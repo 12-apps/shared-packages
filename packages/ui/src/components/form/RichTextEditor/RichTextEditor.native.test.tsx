@@ -1,8 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HostMessage, PageMessage } from './RichTextEditor.bridge.native';
 import { RichTextEditor, type RichTextEditorProps } from './index.native';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
+import { createUiTheme } from '../../../tokens/theme';
 
 /** THE NATIVE `RichTextEditor` (FUT-7866), with `react-native-webview` and the page mocked at their boundary. */
 interface ViewProps {
@@ -11,7 +14,11 @@ interface ViewProps {
   onShouldStartLoadWithRequest: (request: { url: string; navigationType: string }) => boolean;
   onRenderProcessGone: () => void;
   onContentProcessDidTerminate: () => void;
+  onOpenWindow: (event: unknown) => void;
+  originWhitelist: string[];
   accessibilityLabel?: string;
+  'aria-describedby'?: string;
+  keyboardDisplayRequiresUserAction?: boolean;
 }
 
 const device = vi.hoisted(() => ({ view: null as ViewProps | null, injected: [] as string[], mounts: 0 }));
@@ -48,12 +55,12 @@ const sentOf = <T extends HostMessage['type']>(type: T): Extract<HostMessage, { 
   sent().filter((message): message is Extract<HostMessage, { type: T }> => message.type === type);
 const page = (message: PageMessage): void => act(() => device.view?.onMessage({ nativeEvent: { data: JSON.stringify(message) } }));
 
-function setup(props: Partial<RichTextEditorProps> = {}) {
+function setup(props: Partial<RichTextEditorProps> = {}, wrapper?: React.ComponentType<{ children: React.ReactNode }>) {
   const onChange = vi.fn();
   const onFocus = vi.fn();
   const onBlur = vi.fn();
   const all = { value: '<p>Hi</p>', onChange, onFocus, onBlur, ...props };
-  const view = render(<RichTextEditor {...all} />);
+  const view = render(<RichTextEditor {...all} />, { wrapper });
   const rerender = (next: Partial<RichTextEditorProps>) => view.rerender(<RichTextEditor {...all} {...next} />);
   return { ...view, onChange, onFocus, onBlur, rerender };
 }
@@ -119,6 +126,64 @@ describe('RichTextEditor (native): the bridge', () => {
     expect(sentOf('setEditable')).toEqual([{ type: 'setEditable', readOnly: false, disabled: true }]);
     rerender({ maxLength: 20, disabled: true });
     expect(sentOf('setLimit')).toEqual([{ type: 'setLimit', maxLength: 20 }]);
+  });
+
+  it('hands the web view its name, its description, the keyboard on focus, and asks it about every address', () => {
+    setup({ 'aria-label': 'Descrição', 'aria-describedby': 'field-help' });
+    expect(device.view?.accessibilityLabel).toBe('Descrição');
+    expect(device.view?.['aria-describedby']).toBe('field-help');
+    expect(device.view?.keyboardDisplayRequiresUserAction).toBe(false);
+    expect(device.view?.originWhitelist).toEqual(['*']);
+    expect(typeof device.view?.onOpenWindow).toBe('function');
+    expect(device.view?.onOpenWindow({ nativeEvent: { targetUrl: 'https://evil.example' } })).toBeUndefined();
+  });
+
+  it('sends the theme again only when it changes', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    let theme = createUiTheme({ mode: 'light' });
+    const Themed = ({ children }: { children: React.ReactNode }) => <UiThemeContext.Provider value={theme}>{children}</UiThemeContext.Provider>;
+    const { rerender } = setup({}, Themed);
+    ready();
+    rerender({ placeholder: 'Same theme' });
+    expect(sentOf('setTheme')).toEqual([]);
+    theme = dark;
+    rerender({ placeholder: 'Dark theme' });
+    const [message] = sentOf('setTheme');
+    expect(sentOf('setTheme')).toHaveLength(1);
+    expect(message?.theme).not.toEqual(sentOf('init')[0]?.init.theme);
+  });
+
+  it('tells the caller once per page message, under StrictMode too', () => {
+    const { onChange, onFocus, onBlur } = setup({}, React.StrictMode);
+    ready();
+    page({ type: 'focus' });
+    page({ type: 'height', height: 500, caretBottom: 200 });
+    page({ type: 'change', value: '<p>Once</p>', length: 4 });
+    page({ type: 'blur' });
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(reveal.fields).toHaveLength(1);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes two changes in one batch, never updating the parent while it draws', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const seen: string[] = [];
+    function Parent() {
+      const [value, setValue] = React.useState('<p>Hi</p>');
+      seen.push(value);
+      return <RichTextEditor value={value} onChange={setValue} maxLength={10} />;
+    }
+    render(<Parent />);
+    ready();
+    act(() => {
+      device.view?.onMessage({ nativeEvent: { data: JSON.stringify({ type: 'change', value: '<p>A</p>', length: 1 }) } });
+      device.view?.onMessage({ nativeEvent: { data: JSON.stringify({ type: 'change', value: '<p>AB</p>', length: 2 }) } });
+    });
+    expect(errors).not.toHaveBeenCalled();
+    expect(seen.at(-1)).toBe('<p>AB</p>');
+    expect(screen.getByTestId('editor-counter').textContent).toContain('2');
+    expect(sentOf('setValue')).toEqual([]);
   });
 
   it('ignores a message outside the contract', () => {
@@ -253,6 +318,43 @@ describe('RichTextEditor (native): counter, limit, size and focus', () => {
       expect(sentOf('init').map((message) => message.init.value)).toEqual(['<p>Hi</p>', '<p>Typed</p>']);
     },
   );
+
+  it('forgets a page whose process ended: the toolbar is off, nothing is sent, and the focus is lost once', () => {
+    const { onBlur, rerender } = setup({ maxLength: 20 });
+    ready();
+    page({ type: 'focus' });
+    act(() => device.view?.onRenderProcessGone());
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('toolbar-bold').getAttribute('aria-disabled')).toBe('true');
+    const before = device.injected.length;
+    rerender({ value: '<p>Later</p>', maxLength: 30, readOnly: true });
+    fireEvent.click(screen.getByTestId('toolbar-bold'));
+    expect(device.injected).toHaveLength(before);
+    ready();
+    expect(sentOf('init').at(-1)?.init).toMatchObject({ value: '<p>Later</p>', maxLength: 30, readOnly: true });
+    expect(device.injected).toHaveLength(before + 1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a link answered while the new page is not ready yet', () => {
+    setup();
+    ready();
+    fireEvent.click(screen.getByTestId('toolbar-link'));
+    act(() => device.view?.onRenderProcessGone());
+    fireEvent.change(screen.getByTestId('editor-prompt-input'), { target: { value: 'https://12apps.com' } });
+    fireEvent.click(screen.getByTestId('editor-prompt-confirm'));
+    expect(sentOf('link')).toEqual([]);
+  });
+
+  it('gives a new page the text an uncontrolled editor had', () => {
+    setup({ value: undefined });
+    ready();
+    page({ type: 'change', value: '<p>typed</p>', length: 5 });
+    act(() => device.view?.onRenderProcessGone());
+    ready();
+    expect(sentOf('init').map((message) => message.init.value)).toEqual(['', '<p>typed</p>']);
+    expect(sentOf('setValue')).toEqual([]);
+  });
 
   it('brings the caret into view as it moves while focused, a line above its bottom', () => {
     setup();

@@ -123,16 +123,21 @@ export function RichTextEditor(props: RichTextEditorProps): React.JSX.Element {
     },
     [reveal, lineHeight],
   );
-  const host = useEditorHost({ value: init.value, init, onChange: props.onChange, onFocus: props.onFocus, onBlur: props.onBlur, onCaret });
+  const host = useEditorHost({ value: init.value, controlled: props.value !== undefined, init, onChange: props.onChange, onFocus: props.onFocus, onBlur: props.onBlur, onCaret });
   const actions = useToolbarActions(host.send);
   const formats = React.useMemo<Required<ToolbarFormatsConfig>>(() => ({ ...DEFAULT_TOOLBAR_FORMATS, ...props.toolbar }), [props.toolbar]);
   // Written once: a new source would load the page again and lose the caret.
   const [source] = React.useState(() => ({ html: richTextEditorPage(), baseUrl: OWN_DOCUMENT }));
   // A device under memory pressure may end the page's process (Android's
   // renderer, iOS's content process), leaving a dead view: a new one is
-  // mounted, and its `ready` sends the latest props again.
+  // mounted, the host forgets the dead page, and the new page's `ready`
+  // sends the latest props again.
   const [generation, setGeneration] = React.useState(0);
-  const remount = React.useCallback(() => setGeneration((count) => count + 1), []);
+  const { reset } = host;
+  const remount = React.useCallback(() => {
+    reset();
+    setGeneration((count) => count + 1);
+  }, [reset]);
   const disabled = Boolean(props.disabled);
   const { state } = host;
 

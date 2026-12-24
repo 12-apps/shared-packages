@@ -27,8 +27,10 @@ export interface PageState {
 const START: PageState = { ready: false, focused: false, active: new Set(), count: null, limitReached: false, height: null };
 
 export interface HostOptions {
-  /** The host's HTML value, the controlled prop. */
+  /** The host's HTML value: the `value` prop, or `''` when there is none. */
   value: string;
+  /** A `value` prop was given; without one, a page that loads again gets the text it last reported. */
+  controlled: boolean;
   /** Everything `init` carries, from the latest props. */
   init: RichTextPageInit;
   onChange?: (value: string) => void;
@@ -39,36 +41,42 @@ export interface HostOptions {
 }
 
 type Latest = HostOptions & { lastValue: string };
+type Message = Exclude<PageMessage, { type: 'ready' }>;
+type Reducer<T extends Message['type']> = (state: PageState, message: Extract<Message, { type: T }>) => PageState;
+type Effect<T extends Message['type']> = (previous: PageState, message: Extract<Message, { type: T }>, latest: Latest) => void;
 
-type Reducer<T extends PageMessage['type']> = (state: PageState, message: Extract<PageMessage, { type: T }>, latest: Latest) => PageState;
-
-/** The state each page message leaves, and what it tells the caller; `ready` is the host's own. */
-const REDUCERS: { [T in Exclude<PageMessage['type'], 'ready'>]: Reducer<T> } = {
-  change: (state, message, latest) => {
-    latest.lastValue = message.value;
-    latest.onChange?.(message.value);
-    return { ...state, count: message.length, limitReached: false };
-  },
+/** The state each page message leaves: pure, so React may run it as often as it likes; `ready` is the host's own. */
+const REDUCERS: { [T in Message['type']]: Reducer<T> } = {
+  change: (state, message) => ({ ...state, count: message.length, limitReached: false }),
   length: (state, message) => ({ ...state, count: message.length }),
   selection: (state, message) => ({ ...state, active: new Set(message.active) }),
-  height: (state, message, latest) => {
-    if (state.focused && message.caretBottom !== null) latest.onCaret(message.caretBottom);
-    return { ...state, height: message.height };
-  },
+  height: (state, message) => ({ ...state, height: message.height }),
   limit: (state) => ({ ...state, limitReached: true }),
-  focus: (state, _message, latest) => {
-    latest.onFocus?.();
-    return { ...state, focused: true };
-  },
-  blur: (state, _message, latest) => {
-    latest.onBlur?.();
-    return { ...state, focused: false };
-  },
+  focus: (state) => ({ ...state, focused: true }),
+  blur: (state) => ({ ...state, focused: false }),
 };
 
-function reduce(state: PageState, message: Exclude<PageMessage, { type: 'ready' }>, latest: Latest): PageState {
+/** What a page message tells the caller, run once per message, outside any render. */
+const EFFECTS: { [T in Message['type']]?: Effect<T> } = {
+  change: (_previous, message, latest) => {
+    latest.lastValue = message.value;
+    latest.onChange?.(message.value);
+  },
+  height: (previous, message, latest) => {
+    if (previous.focused && message.caretBottom !== null) latest.onCaret(message.caretBottom);
+  },
+  focus: (_previous, _message, latest) => latest.onFocus?.(),
+  blur: (_previous, _message, latest) => latest.onBlur?.(),
+};
+
+function reduce(state: PageState, message: Message): PageState {
   const reducer = REDUCERS[message.type] as Reducer<typeof message.type>;
-  return reducer(state, message, latest);
+  return reducer(state, message);
+}
+
+function tell(previous: PageState, message: Message, latest: Latest): void {
+  const effect = EFFECTS[message.type] as Effect<typeof message.type> | undefined;
+  effect?.(previous, message, latest);
 }
 
 /** The settings sent after `init` only when they change, each keyed by what it carries. */
@@ -86,46 +94,65 @@ const keysOf = (settings: Record<string, HostMessage>): Record<string, string> =
 /**
  * The host half of the bridge: it sends `init` once the page is ready, then
  * only what changed (an outside value, editability, theme, limit), and keeps
- * what the page says. A value the page itself reported is never sent back.
+ * what the page says. A value the page itself reported is never sent back,
+ * and nothing is sent to a page that is not ready.
  */
 export function useEditorHost(options: HostOptions) {
   const view = React.useRef<WebView>(null);
   const [state, setState] = React.useState<PageState>(START);
+  // The state as the last message left it, so each message reduces from it and its effects run once.
+  const current = React.useRef<PageState>(START);
   const latest = React.useRef<Latest>({ ...options, lastValue: options.value });
   const sent = React.useRef<Record<string, string>>({});
   React.useEffect(() => {
     latest.current = { ...options, lastValue: latest.current.lastValue };
   });
 
-  const send = React.useCallback((message: HostMessage) => view.current?.injectJavaScript(hostScript(message)), []);
+  const commit = React.useCallback((next: PageState) => {
+    current.current = next;
+    setState(next);
+  }, []);
+  const send = React.useCallback((message: HostMessage) => {
+    if (current.current.ready) view.current?.injectJavaScript(hostScript(message));
+  }, []);
 
   const onMessage = React.useCallback(
     (event: WebViewMessageEvent) => {
       const message = parsePageMessage(event.nativeEvent.data);
       if (!message) return;
       if (message.type !== 'ready') {
-        setState((previous) => reduce(previous, message, latest.current));
+        const previous = current.current;
+        commit(reduce(previous, message));
+        tell(previous, message, latest.current);
         return;
       }
-      // A page that loads again (a process the system reclaimed) starts over from the props.
-      const { init } = latest.current;
+      // A page that loads again starts over from the props, and keeps the text an uncontrolled editor had.
+      const { controlled, lastValue } = latest.current;
+      const init = controlled ? latest.current.init : { ...latest.current.init, value: lastValue };
       latest.current.lastValue = init.value;
       sent.current = keysOf(settingsOf(init));
+      commit({ ...START, ready: true });
       send({ type: 'init', init });
-      setState({ ...START, ready: true });
     },
-    [send],
+    [commit, send],
   );
+
+  /** The page's process ended: nothing is known of the next page until its `ready`, and a focused field lost its focus. */
+  const reset = React.useCallback(() => {
+    const wasFocused = current.current.focused;
+    commit(START);
+    if (wasFocused) latest.current.onBlur?.();
+  }, [commit]);
 
   useSettings(state.ready, options.init, sent, send);
 
   React.useEffect(() => {
-    if (!state.ready || options.value === latest.current.lastValue) return;
+    if (!state.ready || !options.controlled || options.value === latest.current.lastValue) return;
     latest.current.lastValue = options.value;
     send({ type: 'setValue', value: options.value });
-  }, [state.ready, options.value, send]);
+  }, [state.ready, options.controlled, options.value, send]);
 
-  return { view, state, send, onMessage };
+  return { view, state, send, onMessage, reset };
 }
 
 /** Sends each setting whose content changed since `init` or since it was last sent. */
