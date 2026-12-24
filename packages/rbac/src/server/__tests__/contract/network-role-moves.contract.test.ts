@@ -154,14 +154,14 @@ describe('R-P11 — a store joins a network', () => {
     const gerente = w.role('Z', 'Gerente regional', 'every_store', ['authors:read']);
     // The ending "(Loja Z)" is taken by an archived role: the next one is used.
     const turnos = w.role('Z', 'Turnos', 'every_store', ['shift:end:any', 'copies:read']);
-    w.role('Z', 'Turnos (Loja Z)', 'every_store', ['copies:read'], { archivedAt: new Date('2026-12-01') });
+    const archivedTurnos = w.role('Z', 'Turnos (Loja Z)', 'every_store', ['copies:read'], { archivedAt: new Date('2026-12-01') });
     w.member('ana', 'Z', [director]);
     w.member('bia', 'Z', [clerk, sommelier]);
     w.member('caio', 'Z', [treasurer]);
     w.member('dani', 'Z', [selector, caixa]);
     w.member('eva', 'Z', [gerente]);
     w.member('fabi', 'Z', [turnos]);
-    const ids = { director, clerk, treasurer, selector, sommelier, caixa, gerente, turnos };
+    const ids = { director, clerk, treasurer, selector, sommelier, caixa, gerente, turnos, archivedTurnos };
     const join = (db: RbacChainDb = w.chain.db) =>
       rolesOnStoreJoin(db, { storeId: 'Z', rootId: 'R', storeName: 'Loja Z', ownerRoles: OWNER_ROLES });
     return { w, ids, join };
@@ -192,8 +192,8 @@ describe('R-P11 — a store joins a network', () => {
         { id: ids.sommelier, name: 'sommelier (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false },
         { id: ids.treasurer, name: 'TREASURER (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: false },
         { id: ids.turnos, name: 'Turnos (Loja Z 2)', kind: 'CUSTOM', level: 'one_store', archived: false },
-        expect.objectContaining({ name: 'Turnos (Loja Z)', archived: true }),
-      ].sort((a, b) => (a.name as string).localeCompare(b.name as string)),
+        { id: ids.archivedTurnos, name: 'Turnos (Loja Z)', kind: 'CUSTOM', level: 'one_store', archived: true },
+      ].sort((a, b) => a.name.localeCompare(b.name)),
     );
     expect(w.fake.state.membershipRoles).toEqual(links);
     expect(result.renamed.map((r) => r.to).sort()).toEqual(

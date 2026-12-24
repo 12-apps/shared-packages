@@ -79,7 +79,20 @@ export {
   type RbacChainDb,
   type RbacChainDbProvider,
   type RbacChainTx,
+  type RbacRoleRename,
 } from './chain-db';
+export {
+  RbacRoleMoveError,
+  rolesOnNetworkFromStore,
+  rolesOnStoreJoin,
+  rolesOnStoreLeave,
+  type RbacRoleMoveCode,
+  type RoleJoinInput,
+  type RoleJoinResult,
+  type RoleLeaveInput,
+  type RoleLeaveResult,
+  type RoleNetworkFromStoreInput,
+} from './network-role-moves';
 export {
   chainPlace,
   chainRootOf,

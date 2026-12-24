@@ -50,7 +50,7 @@ export interface StateChain {
 
 const notBound = (): Promise<never> => Promise.reject(new Error('stateChainDb: pass the five-model fake as `rows`'));
 const NO_ROWS = {
-  role: { findMany: notBound, updateMany: notBound },
+  role: { findMany: notBound, createMany: notBound, updateMany: notBound },
   membership: { findMany: notBound, createManyAndReturn: notBound },
   membershipRole: { findMany: notBound, createMany: notBound, deleteMany: notBound },
 };
