@@ -96,6 +96,8 @@ export const BasicInteraction: Story = {
 
 // Form Interaction Test - Tests address selection and data extraction
 export const FormInteraction: Story = {
+  // Finds the label by its exact words; the native one holds the required mark in the same text. The native test picks an address and reads it.
+  tags: ['native-skip'],
   args: {
     label: 'Delivery Address',
     placeholder: 'Enter delivery address...',
