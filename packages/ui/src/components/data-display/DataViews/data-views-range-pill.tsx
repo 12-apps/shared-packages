@@ -39,6 +39,7 @@ import type { RangeFieldConfig, RangeValue } from './data-views-types';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { OnPageTheme } from '../../../provider/PageTheme';
 import { fieldHeight } from '../../../tokens/field-height';
+import { paperHover } from '../../../tokens/paper-hover';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { rem, remPx, sxRem } from '../../../tokens/relative';
 
@@ -141,7 +142,7 @@ function RangeTrigger<T extends Record<string, unknown>>({
         bgcolor: active ? 'action.selected' : 'background.paper',
         '&:hover': {
           borderColor: active ? tone : 'text.primary',
-          bgcolor: active ? 'action.selected' : 'action.hover',
+          bgcolor: active ? 'action.selected' : paperHover,
         },
       }}
     >

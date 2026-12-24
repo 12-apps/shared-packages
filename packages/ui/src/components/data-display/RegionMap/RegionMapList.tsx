@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { themeUnder } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import { SR_ONLY_SX } from '../../form/Label/Label.styles';
 
@@ -100,7 +101,8 @@ function rowSx(pressed: boolean, outside: boolean, theme: Theme): SxProps<Theme>
   if (!pressed) {
     return { color: outside ? 'text.secondary' : 'text.primary', '&.Mui-focusVisible': ring };
   }
-  const inverted = { bgcolor: 'text.primary', color: 'background.paper' };
+  const page = themeUnder(theme).palette;
+  const inverted = { bgcolor: page.text.primary, color: page.background.paper };
   return {
     ...inverted,
     '& .MuiChip-icon': { color: 'inherit' },
