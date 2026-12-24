@@ -218,9 +218,9 @@ it('keeps no width of an arranging View that is gone', async () => {
   expect(used()).toBe(490);
 });
 
-type Pads = Pick<React.ComponentProps<typeof Box>, 'pr' | 'style'>;
+type Pads = Pick<React.ComponentProps<typeof Box>, 'pr' | 'style'> & { scroll?: 'end' };
 /** `at` stays a column from a query width of `width` up, `over` is a row below one more. */
-const Queried = ({ width, scroll = true, ...pads }: Pads & { width: number; scroll?: boolean }) => (
+const Queried = ({ width, scroll = true, ...pads }: Omit<Pads, 'scroll'> & { width: number; scroll?: boolean | 'end' }) => (
   <Box dataTestId="k" container="k" scroll={scroll} {...pads}>
     <Box dataTestId="at" direction="column" below={{ container: 'k', width, direction: 'row' }} />
     <Box dataTestId="over" direction="column" below={{ container: 'k', width: width + 1, direction: 'row' }} />
@@ -234,6 +234,7 @@ it.each<[string, Pads, number]>([
   ['paddingInline 16', { style: { paddingInline: 16 } }, 473],
   ['a start beside a p right', { pr: 1, style: { paddingInlineStart: 16 } }, 481],
   ['a percentage', { style: { padding: '10%' } }, 404],
+  ['a scroller kept at its end', { scroll: 'end', style: { paddingInline: 16 } }, 473],
 ])('queries the page less its padding, whatever the arranging View reports: %s', async (_name, pads, width) => {
   paddedPage();
   render(<Queried width={width} {...pads} />);
