@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { LayoutChangeEvent, View } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 /** The device: its platform, what `Keyboard.metrics()` answers, and who listens. */
 const device = vi.hoisted(() => ({
@@ -57,44 +57,37 @@ const MOUNTS: Array<[string, (hooks: Hooks) => () => number]> = [
   }],
 ];
 
+/** The hooks as that device loads them: the platform's events are chosen as the module loads. */
+async function hooksOn(os: typeof device.os, metrics: typeof device.metrics): Promise<Hooks> {
+  Object.assign(device, { os, metrics });
+  vi.resetModules();
+  return import('./keyboard-overlap.native');
+}
+
 describe.each(MOUNTS)('%s, for what mounts while the keyboard is already there', (_name, mount) => {
-  /** The platform's events are chosen as the module loads. */
-  async function mountOn(os: 'ios' | 'android'): Promise<() => number> {
-    device.os = os;
-    return mount(await import('./keyboard-overlap.native'));
-  }
-
-  beforeEach(() => {
-    vi.resetModules();
-  });
-
-  afterEach(() => {
-    device.metrics = undefined;
-  });
+  const mountOn = async (os: typeof device.os, metrics: typeof device.metrics): Promise<() => number> =>
+    mount(await hooksOn(os, metrics));
 
   describe.each(['ios', 'android'] as const)('on %s', (os) => {
     const hide = os === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
     const show = os === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
 
     it('counts a keyboard that is up at once, with no event, and drops it as it leaves', async () => {
-      device.metrics = up;
-      const overlap = await mountOn(os);
+      const overlap = await mountOn(os, up);
       expect(overlap()).toBe(WINDOW - KEYBOARD_TOP);
       send(hide);
       expect(overlap()).toBe(0);
     });
 
     it.each([['down', down], ['not told by the renderer', undefined]])('counts nothing while it is %s, then follows it', async (_state, metrics) => {
-      device.metrics = metrics;
-      const overlap = await mountOn(os);
+      const overlap = await mountOn(os, metrics);
       expect(overlap()).toBe(0);
       send(show, KEYBOARD_TOP);
       expect(overlap()).toBe(WINDOW - KEYBOARD_TOP);
     });
 
     it('drops one that was already leaving once it is gone', async () => {
-      device.metrics = up;
-      const overlap = await mountOn(os);
+      const overlap = await mountOn(os, up);
       expect(overlap()).toBe(WINDOW - KEYBOARD_TOP);
       send('keyboardDidHide');
       expect(overlap()).toBe(0);
@@ -102,8 +95,7 @@ describe.each(MOUNTS)('%s, for what mounts while the keyboard is already there',
   });
 
   it('keeps one that iOS has announced again when the last one\'s keyboardDidHide comes late', async () => {
-    device.metrics = up;
-    const overlap = await mountOn('ios');
+    const overlap = await mountOn('ios', up);
     send('keyboardWillHide');
     send('keyboardWillShow', KEYBOARD_TOP);
     send('keyboardDidHide');

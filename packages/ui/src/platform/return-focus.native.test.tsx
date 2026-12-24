@@ -35,14 +35,14 @@ const holdsFocus = async (testID: string): Promise<void> => {
 async function press(testID: string): Promise<void> {
   const button = await screen.findByTestId(testID);
   act(() => {
-    // eslint-disable-next-line test-flakiness/no-focus-check -- the browser's own move on a press; what follows is awaited in `holdsFocus`.
+    // eslint-disable-next-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- the browser's own synchronous move on a press; what follows is awaited in `holdsFocus`.
     button.focus();
   });
   pressWithMouse(button);
 }
 
 const focusNode = (ref: React.RefObject<View | null>): void => {
-  // eslint-disable-next-line test-flakiness/no-focus-check -- the caller under test moves the focus itself.
+  // eslint-disable-next-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- synchronous: the caller under test moves the focus itself.
   (ref.current as unknown as HTMLElement | null)?.focus();
 };
 
