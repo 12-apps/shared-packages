@@ -1,10 +1,13 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Tabs } from './Tabs.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { exactSeen } from '../../../tokens/__tests__/measure';
-import { createUiTheme } from '../../../tokens/theme';
+import { decomposeColor } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -26,5 +29,21 @@ describe('Text in the icon slot of a selected pill (native)', () => {
 
     expect(seen('muted')).toBeGreaterThan(4);
     expect(seen('brand')).toBeGreaterThan(ui.contrast.nonText);
+  });
+
+  it('hands the slot the pill as the host typed it, beside the one it paints', () => {
+    const { primary } = ui.palette;
+    const read = vi.fn<(ground: UiTheme['paintedOn']) => void>();
+    const Probe = (): null => {
+      read(useUiTheme().paintedOn);
+      return null;
+    };
+    const items = [{ id: 'a', label: 'Vendas', icon: <Probe />, content: null }];
+    render(<UiProvider theme={ui}><Tabs variant="pills" closeTabLabel="Fechar" value="a" onChange={() => undefined} items={items} /></UiProvider>);
+    const under = read.mock.lastCall?.[0];
+    const rgb = (colors: readonly string[] | undefined): number[][] | undefined => colors?.map((color) => decomposeColor(color).values);
+
+    expect(rgb(under?.typedOn)).toEqual(rgb([tintOf(primary)]));
+    expect(rgb(under?.typedOn)).not.toEqual(rgb(under?.grounds));
   });
 });
