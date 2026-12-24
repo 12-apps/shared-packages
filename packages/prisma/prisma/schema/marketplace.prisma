@@ -671,3 +671,37 @@ model MarketplaceCatalogueCategorySync {
   @@index([state, requestedAt])
   @@map("marketplace_catalogue_category_syncs")
 }
+
+/// A store's category leaving a marketplace (FUT-7685): the last ask and how it
+/// ended. No relation to the host's category or to the engine's row of it: a
+/// purge takes both, and this still says what to remove.
+model MarketplaceCatalogueCategoryRemoval {
+  id             String @id @default(uuid())
+  clientId       String @map("client_id")
+  provider       String
+  hostCategoryId String @map("host_category_id")
+  externalId     String @map("external_id")
+  name           String
+
+  /// REMOVE | RESTORE
+  action        String  @default("REMOVE")
+  /// SENDING | DONE | FAILED
+  state         String  @default("SENDING")
+  keptCode      String? @map("kept_code")
+  failureCode   String? @map("failure_code")
+  failureDetail String? @map("failure_detail")
+
+  requestedAt DateTime  @default(now()) @map("requested_at")
+  claimedAt   DateTime? @map("claimed_at")
+  hideSentAt  DateTime? @map("hide_sent_at")
+  hiddenAt    DateTime? @map("hidden_at")
+  removedAt   DateTime? @map("removed_at")
+  failedAt    DateTime? @map("failed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([clientId, provider, hostCategoryId, externalId], map: "marketplace_catalogue_category_removals_category_key")
+  @@index([state, requestedAt])
+  @@map("marketplace_catalogue_category_removals")
+}

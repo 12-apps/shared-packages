@@ -93,6 +93,7 @@ export interface MarketplaceJobDeps {
     | "runDisputeAnswer"
     | "runOpeningHours"
     | "runCategorySync"
+    | "runCategoryRemoval"
     | "runAfterLink"
   >;
 }

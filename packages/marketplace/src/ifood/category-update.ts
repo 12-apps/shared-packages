@@ -9,7 +9,7 @@ import { catalogOf, categoryIdsIn } from "./catalogue-category";
  * not in it is `gone`. A list that says nothing (refused itself, or not a
  * list) leaves the refusal as it was; one not answered is a retry.
  */
-async function refusalOf(ctx: CategoryCallContext, catalogId: string, externalId: string, refused: Failure): Promise<CategoryUpdateResult> {
+export async function refusalOf(ctx: CategoryCallContext, catalogId: string, externalId: string, refused: Failure): Promise<CategoryUpdateResult> {
   const listed = await call(ctx, "GET", categoriesPath(catalogId));
   if ("kind" in listed) return listed.kind === "retry" ? listed : refused;
   if (!ok(listed)) {
@@ -28,10 +28,13 @@ async function refusalOf(ctx: CategoryCallContext, catalogId: string, externalId
  * iFood refuses it, the refusal is the answer, in iFood's own words: this
  * never falls back to creating a category.
  */
-export async function updateCategory(ctx: CategoryCallContext, externalId: string, change: { name: string }): Promise<CategoryUpdateResult> {
+export const updateCategory = (ctx: CategoryCallContext, externalId: string, change: { name: string }): Promise<CategoryUpdateResult> =>
+  patchCategory(ctx, externalId, { name: change.name });
+
+export async function patchCategory(ctx: CategoryCallContext, externalId: string, body: Record<string, string>): Promise<CategoryUpdateResult> {
   const catalog = await catalogOf(ctx);
   if ("kind" in catalog) return catalog;
-  const patched = await call(ctx, "PATCH", `${categoriesPath(catalog.catalogId)}/${encodeURIComponent(externalId)}`, { name: change.name });
+  const patched = await call(ctx, "PATCH", `${categoriesPath(catalog.catalogId)}/${encodeURIComponent(externalId)}`, body);
   if ("kind" in patched) return patched;
   if (ok(patched)) return { kind: "accepted" };
   const failure = failureOf(patched);

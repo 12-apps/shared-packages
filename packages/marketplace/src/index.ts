@@ -341,6 +341,7 @@ export type { CategorySyncAskOutcome, CategorySyncFailureCode, CategorySyncJobPa
 export type { CategorySyncState, CategorySyncView, MarketplaceCategorySyncEngine, SyncCategoriesResult } from "./core/category-sync";
 export type { CategoryCallContext, CategoryUpdateResult, CategoryUpdates, HostCategory } from "./core/category-sync-port";
 export type { MarketplaceCategoriesPort, MarketplaceCategorySyncDelegate } from "./core/category-sync-port";
+export type * from "./core/category-removal-port";
 export {
   WEEKDAYS,
   clockOf,

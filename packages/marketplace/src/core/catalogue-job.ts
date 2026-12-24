@@ -23,6 +23,7 @@ import {
   type CatalogueRow,
   type CatalogueTable,
 } from "./catalogue-store";
+import { followCategory } from "./category-removal-asks";
 import { askIfBehind } from "./category-sync";
 import { underCurrentCategoryNames, underHeldCategoryName } from "./category-sent-name";
 import { resolveLinkTargets } from "./menu-links";
@@ -276,6 +277,8 @@ async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAc
     return { ...run, sentItem, waited: categoryState.waited };
   } finally {
     if (categoryState.unsure) await askIfBehind(ctx, row, categoryState.unsure);
+    const follow = categoryState.unsure ?? categoryState.underRemoval;
+    if (follow) await followCategory(ctx, row, follow);
   }
 }
 
