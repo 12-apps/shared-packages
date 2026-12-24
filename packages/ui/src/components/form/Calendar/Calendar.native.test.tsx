@@ -188,8 +188,8 @@ describe('Calendar (native): the month', () => {
     expect(align()).not.toBe('stretch');
     rerender(<Single value={MARCH_14} fullWidth />);
     expect(align()).toBe('stretch');
-    rerender(<Single value={MARCH_14} fullWidth style={{ alignSelf: 'center' }} />);
-    expect(align()).toBe('center');
+    rerender(<Single value={MARCH_14} fullWidth style={{ alignSelf: 'flex-start' }} />);
+    expect(align()).toBe('flex-start');
   });
 
   it('takes focus on arrival only when asked', async () => {
