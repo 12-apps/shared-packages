@@ -58,4 +58,13 @@ describe.each([
     if (field.current) field.current.value = '#ffffff';
     expect(screen.getByTestId('hex')).toHaveValue('#ffffff');
   });
+
+  it('hands a multiline field its textarea, the element the user types in', () => {
+    const field = React.createRef<HTMLInputElement>();
+    render(<Field data-testid="message" ref={field} multiline />);
+    const textarea = screen.getByTestId('message');
+
+    expect(textarea.tagName).toBe('TEXTAREA');
+    expect(field.current).toBe(textarea);
+  });
 });
