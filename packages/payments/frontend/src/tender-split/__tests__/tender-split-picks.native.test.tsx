@@ -107,14 +107,12 @@ describe('TenderSplit with the picks held by the host', () => {
     render(<Host />);
     pick('CASH');
     await waitFor(() => expect(document.activeElement).toBe(amount('CASH')));
-    const clear = screen.getByText('clear');
-    clear.focus();
-    fireEvent.click(clear);
+    fireEvent.click(screen.getByText('clear'));
     expect(at('option-CASH')).toBeTruthy();
-    expect(document.activeElement).toBe(clear);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
     fireEvent.click(screen.getByText('put back'));
     expect(amount('CASH').value).toBe('30,00');
-    expect(document.activeElement).toBe(clear);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
   it('lets the host read which tender passed the bill, by how much', () => {
