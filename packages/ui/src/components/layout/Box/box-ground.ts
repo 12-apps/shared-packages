@@ -29,9 +29,15 @@ const ownFill = (props: Pick<BoxBaseProps, 'bg' | 'tint'>, theme: UiTheme): stri
   return props.bg !== undefined && (paintsFill(props) || paintsWash(props)) ? background(theme, props.bg) : null;
 };
 
+/** The wash the box lays on the page itself, which only what calculates its own colour (a quiet Button) is held on. */
+const pageWash = ({ bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>, theme: UiTheme): string | undefined => {
+  if (!paintsWash({ bg, tint }) || surfaceAround(theme)) return undefined;
+  return tint ? washOf(theme, tint) : bg && background(theme, bg);
+};
+
 /** What the box lays under its content, as `OnPageTheme` takes it: a surface of the page, or a colour of its own. No `fill` where neither is stated. */
-export const boxGround = (props: Pick<BoxBaseProps, 'bg' | 'tint'>, theme: UiTheme): { paper: boolean; fill?: string | null } => ({
-  paper: paintsPaper(props), fill: 'bg' in props || 'tint' in props ? ownFill(props, theme) : undefined,
+export const boxGround = (props: Pick<BoxBaseProps, 'bg' | 'tint'>, theme: UiTheme): { paper: boolean; fill?: string | null; wash?: string } => ({
+  paper: paintsPaper(props), fill: 'bg' in props || 'tint' in props ? ownFill(props, theme) : undefined, wash: pageWash(props, theme),
 });
 
 /** The wash's colour at its alpha, the same string on both renderers: the brand as typed, so a fill that moved does not darken it. */

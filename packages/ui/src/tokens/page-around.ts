@@ -34,6 +34,8 @@ export interface SurfaceKeys {
   grounds?: readonly string[];
   typedOn?: readonly string[];
   paintedOn?: PaintedGrounds;
+  /** The page as it shows under a see-through wash (a selected row, a tint); empty where the part that lays one has none. */
+  washedOn?: readonly string[];
   /** Whether the palette handed down starts from the page's calculated roles, as a painted ground's does. */
   fromPage?: boolean;
   /** The paper of a part that stands on the page again inside a painted ground ({@link pageAgain}). */
@@ -48,6 +50,9 @@ export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surf
 
 /** The theme a part is drawn with: the page's when it paints a paper of its own, else the one around it. */
 export const themeUnder = <P extends Surfaced>(around: P & { pageTheme?: P }, paper = true): P => (paper && pageAround(around)) || around;
+
+/** `theme` without the wash laid on the page around: a paper of its own covers it. */
+export const unwashed = <T extends SurfaceKeys>(theme: T): T => (theme.washedOn ? { ...theme, washedOn: undefined } : theme);
 
 /**
  * The page's theme for a part that lays the page's paper inside a painted ground (a card in an inverse Box). Its
@@ -65,9 +70,11 @@ export const wordGrounds = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfac
 
 /**
  * The theme a part with no fill of its own (a quiet Button, a soft Chip) calculates on: where a surface
- * painted what lies behind it, those are the grounds it is held on, as a gradient Card's already are.
+ * painted what lies behind it, or a wash lies on the page there, those are the grounds it is held on, as a gradient Card's are.
  */
 export const onSurface = <T extends Surfaced & SurfaceKeys & { pageTheme?: Surfaced }>(theme: T): T => {
-  const painted = theme.heldOn ? undefined : surfaceAround(theme);
+  if (theme.heldOn) return theme;
+  const { washedOn } = theme;
+  const painted = surfaceAround(theme) ?? (washedOn?.length ? { grounds: washedOn, typedOn: washedOn } : undefined);
   return painted ? { ...theme, heldOn: painted.grounds, typedOn: painted.typedOn } : theme;
 };
