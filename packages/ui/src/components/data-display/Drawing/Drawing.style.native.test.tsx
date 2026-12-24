@@ -757,6 +757,11 @@ describe('a style with an attribute beside it', () => {
   ])('reads a long length attribute in linear time: %s', { timeout: 4000 }, (_case, attribute) => {
     expect(handed('rect', `fill="red" ${attribute}`)).toHaveProperty('fill', 'red');
   });
+
+  it('reads path data with a long run of spaces in linear time', { timeout: 4000 }, () => {
+    const d = `M0 0${' '.repeat(200_000)}L1 1`;
+    expect(handed('path', `d="${d}"`)).toHaveProperty('d', d);
+  });
 });
 
 /**
