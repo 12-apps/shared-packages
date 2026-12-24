@@ -17,17 +17,36 @@ import { Progress } from '../../data-display/Progress/Progress.native';
 import { Portal } from '../../utility/Portal/Portal.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 
+/** A step moved by a key: `fromCard` says the key went to something inside the tour's layer (its card's buttons). */
+type KeyStep = (fromCard: boolean) => void;
+
+/**
+ * Whether the key went to a node inside the layer. react-native-web's view is a
+ * DOM element, typed here without the DOM lib; a key heard on the window itself
+ * has the window as its target, which is no node.
+ */
+const insideLayer = (layer: View | null, event: WebKeyEvent): boolean => {
+  const target = event.target as { nodeType?: unknown } | null | undefined;
+  if (typeof target?.nodeType !== 'number') return false;
+  return (layer as unknown as { contains?: (node: unknown) => boolean } | null)?.contains?.(target) === true;
+};
+
 /** In a browser (react-native-web), the arrows step through the tour and Escape skips it, as on the web. */
-function useTourKeys(enabled: boolean, onNext: () => void, onPrev: () => void, onSkip: () => void): void {
+function useTourKeys(
+  enabled: boolean,
+  layerRef: React.RefObject<View | null>,
+  keys: { onKeyNext: KeyStep; onKeyPrev: KeyStep; onSkip: () => void },
+): void {
+  const { onKeyNext, onKeyPrev, onSkip } = keys;
   React.useEffect(() => {
     if (!enabled) return undefined;
     const onKey = (event: WebKeyEvent): void => {
-      if (event.key === 'ArrowLeft') onPrev();
-      else if (event.key === 'ArrowRight') onNext();
+      if (event.key === 'ArrowLeft') onKeyPrev(insideLayer(layerRef.current, event));
+      else if (event.key === 'ArrowRight') onKeyNext(insideLayer(layerRef.current, event));
       else if (event.key === 'Escape') onSkip();
     };
     return hearPageKeys(onKey);
-  }, [enabled, onNext, onPrev, onSkip]);
+  }, [enabled, layerRef, onKeyNext, onKeyPrev, onSkip]);
 }
 
 /** The device's Back skips the tour. A browser has none (react-native-web has no BackHandler): its Escape is `useTourKeys`. */
@@ -41,15 +60,17 @@ interface CarriedFocus {
   onNext: () => void;
   onPrev: () => void;
   onRestart: () => void;
-  /** The same moves from the page's keys: they drop a carry still waiting, and carry none. */
-  onKeyNext: () => void;
-  onKeyPrev: () => void;
+  /** The same moves from the arrows: they carry the focus only from inside the card, and drop a carry still waiting otherwise. */
+  onKeyNext: KeyStep;
+  onKeyPrev: KeyStep;
 }
 
 /**
  * A step moved from its own card's buttons mounts a new card, and the button
  * that had the focus goes with the old one: the new card's main button takes
  * the focus once the card is placed, as the web's does, rather than the page.
+ * An arrow pressed in the card carries it the same way; one pressed with the
+ * focus on the page leaves the focus there.
  * A carry that finds no card to land on (the tour closed, or the step's target
  * never answered) is dropped: nothing moves the focus later by surprise.
  */
@@ -66,18 +87,18 @@ function useCarriedFocus(go: { onNext: () => void; onPrev: () => void; onRestart
     focusOn(primaryRef.current);
   }, []);
   return React.useMemo(() => {
-    const moved = (carries: boolean, move: () => void) => () => {
+    const carried = (move: () => void) => (carries: boolean) => {
       carry.current = carries;
       move();
     };
     return {
       primaryRef,
       onPlaced,
-      onNext: moved(true, onNext),
-      onPrev: moved(true, onPrev),
-      onRestart: moved(true, onRestart),
-      onKeyNext: moved(false, onNext),
-      onKeyPrev: moved(false, onPrev),
+      onNext: () => carried(onNext)(true),
+      onPrev: () => carried(onPrev)(true),
+      onRestart: () => carried(onRestart)(true),
+      onKeyNext: carried(onNext),
+      onKeyPrev: carried(onPrev),
     };
   }, [onPlaced, onNext, onPrev, onRestart]);
 }
@@ -104,7 +125,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
   const { currentStep, currentStepData: step, isLastStep, handleNext, handlePrev, handleSkip, handleRestart } = tour;
   useDeviceBack(handleSkip, active && step !== undefined);
   const focus = useCarriedFocus({ onNext: handleNext, onPrev: handlePrev, onRestart: handleRestart }, active);
-  useTourKeys(props.allowKeyboardNavigation && active, focus.onKeyNext, focus.onKeyPrev, handleSkip);
+  useTourKeys(props.allowKeyboardNavigation && active, layerRef, { onKeyNext: focus.onKeyNext, onKeyPrev: focus.onKeyPrev, onSkip: handleSkip });
 
   if (!active || !step || steps.length === 0) return null;
 

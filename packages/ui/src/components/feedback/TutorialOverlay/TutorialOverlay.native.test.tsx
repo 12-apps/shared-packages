@@ -336,6 +336,26 @@ describe('TutorialOverlay (native)', () => {
       expect(document.body).toHaveFocus();
     });
 
+    it('carries the focus across an arrow pressed in the card: the new card’s main button takes it, as on the web', () => {
+      draw();
+      settle(0);
+      const next = screen.getByTestId('tutorial-next-button');
+      act(() => {
+        // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+        next.focus();
+      });
+      fireEvent.keyDown(next, { key: 'ArrowRight' });
+      settle(1);
+      expect(screen.getByTestId('tutorial-step-title').textContent).toBe('O caixa');
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+      fireEvent.keyDown(screen.getByTestId('tutorial-next-button'), { key: 'ArrowLeft' });
+      settle(0);
+      expect(screen.getByTestId('tutorial-step-title').textContent).toBe('Suas mesas');
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+    });
+
     it('drops the carry when the tour closes: Finish, close and reopen leave the focus on the page', () => {
       const { rerender } = draw({ initialStep: 2 });
       settle(2);
