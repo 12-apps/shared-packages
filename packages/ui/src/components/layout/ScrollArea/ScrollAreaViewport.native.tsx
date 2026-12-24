@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import type { ScrollOrientation } from './ScrollArea.base';
-import { SCROLL_AREA } from './ScrollArea.metrics';
+import { NATIVE_LOADING_OPACITY, SCROLL_AREA } from './ScrollArea.metrics';
 import { useSidewaysKeys, type useScrollPosition } from './ScrollArea.hooks.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
@@ -51,7 +51,7 @@ const regionA11y = (label: string, busy: boolean, disabled: boolean) => ({
 
 /** The scroller's own look. */
 const regionLook = (loading: boolean, disabled: boolean): ViewStyle => ({
-  opacity: loading ? SCROLL_AREA.loadingOpacity : 1,
+  opacity: loading ? NATIVE_LOADING_OPACITY : 1,
   pointerEvents: disabled || loading ? 'none' : 'auto',
   // The ring is drawn over the content: without this a browser adds its own around it,
   // and its `auto` style pays no heed to the width.

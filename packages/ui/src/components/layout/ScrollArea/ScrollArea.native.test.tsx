@@ -22,7 +22,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { ScrollArea, type ScrollAreaProps } from './index.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** What each `ScrollView` and `Pressable` was last given: react-native-web drops what only a device reads. */
@@ -480,10 +480,40 @@ describe('ScrollArea (native) states', () => {
     rerender(<Area loading {...withButton} />);
     expect(topButton()).toBeNull();
     expect(viewport()).toHaveAttribute('aria-busy', 'true');
-    expect(viewport()).toHaveStyle({ opacity: '0.5', pointerEvents: 'none' });
+    expect(viewport()).toHaveStyle({ opacity: '0.9', pointerEvents: 'none' });
     const spinner = screen.getByRole('progressbar', { hidden: true });
     expect(spinner.closest('[aria-hidden="true"]')).toHaveStyle({ pointerEvents: 'none' });
     expect(spinner.innerHTML).toContain(theme.palette.primary.main);
+  });
+
+  /** The contrast of `node`'s text at `opacity`, on the page it lies on. */
+  const contrastAt = (node: HTMLElement, opacity: number, page: string): number => {
+    const { color } = getComputedStyle(node);
+    return getContrastRatio(blend(page, color, (decomposeColor(color).values[3] ?? 1) * opacity), page);
+  };
+
+  it.each(['light', 'dark'] as const)('keeps its own text readable while loading, %s', (mode) => {
+    const theme = createUiTheme({ mode });
+    const { default: page, paper } = theme.palette.background;
+    render(
+      <UiProvider theme={theme}>
+        <Area loading>Texto solto</Area>
+        <Area loading emptyContent="Nada aqui">{null}</Area>
+      </UiProvider>,
+    );
+    for (const text of ['Texto solto', 'Nada aqui']) {
+      const node = screen.getByText(text);
+      const opacity = Number(getComputedStyle(node.closest('[role="region"]') as HTMLElement).opacity);
+      expect(contrastAt(node, opacity, page)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastAt(node, opacity, paper)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('dims by as much as the faintest of that text allows', () => {
+    const theme = createUiTheme({ mode: 'light' });
+    render(<UiProvider theme={theme}><Area loading emptyContent="Nada aqui">{null}</Area></UiProvider>);
+    const opacity = Number(getComputedStyle(viewport()).opacity);
+    expect(contrastAt(screen.getByText('Nada aqui'), opacity - 0.01, theme.palette.background.default)).toBeLessThan(4.5);
   });
 
   it('centres what stands in for missing content, in the quieter ink', () => {

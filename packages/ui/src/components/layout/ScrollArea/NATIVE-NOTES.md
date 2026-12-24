@@ -7,7 +7,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `width`, `height`, `maxWidth` and `maxHeight` take dp, `'auto'` or a percentage. CSS lengths such as `50vh` or `clamp()` are web-only. Lengths do not follow the device's text size; the web scales them with the theme's type scale.
 - `contentPadding` is a number of spacing steps; the web also takes a CSS string.
 - `variant="glass"` tints the scroll-to-top button without the web's backdrop blur, because React Native has no backdrop filter.
-- The content dims at once while it loads; the web fades it over 300ms.
+- The content dims at once while it loads, to 0.9, so the area's own text keeps 4.5:1 with the package's theme; the web fades it over 300ms, to 0.5.
 - A press on the scroll-to-top button shows the colour the web shows under the mouse, because a device has no hover; there is no ripple.
 - The scroll-to-top arrow takes the ink that reads on its background; the web draws it in MUI's default button ink.
 - `smoothScroll` drives the scroll-to-top button only; a host that scrolls through `scrollRef` says `animated` itself. A person who asked for less motion goes back at once.

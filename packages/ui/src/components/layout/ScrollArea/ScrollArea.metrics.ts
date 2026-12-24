@@ -4,7 +4,7 @@ export const SCROLL_AREA = {
   threshold: 100,
   /** The least height the empty state is centred in. */
   emptyMinHeight: 200,
-  /** The content's strength while it loads. */
+  /** The content's strength while it loads, on the web. */
   loadingOpacity: 0.5,
   /** The ring of a focused area, drawn inside its edge. */
   focusRing: { width: 2, offset: -2 },
@@ -13,6 +13,13 @@ export const SCROLL_AREA = {
   /** The strength of the glass button's colour, at rest and under the mouse. */
   glass: { rest: 0.2, hover: 0.3 },
 } as const;
+
+/**
+ * The native content's strength while it loads: the least, to two places, at
+ * which the area's own text keeps 4.5:1. The light empty state sets it: the
+ * same text at 0.89 has 4.48:1.
+ */
+export const NATIVE_LOADING_OPACITY = 0.9;
 
 /** How far a browser scrolls for one press of an arrow key, in px. */
 export const ARROW_KEY_STEP = 40;
