@@ -267,7 +267,34 @@ describe('store Equipe in a network', () => {
     expect(empty.textContent).toContain(CHAIN.nobodyFound);
     expect(screen.queryAllByText('nova@example.com')).toHaveLength(0);
     searchFor('NOVA');
-    expect(await screen.findAllByText('nova@example.com', {}, { timeout: 5000 })).not.toHaveLength(0);
+    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
+  });
+
+  it("keeps a second search when the roster's grid would echo the first one back (FUT-8766)", async () => {
+    mountTeam(fakePort(), [{ id: 'i-1', email: 'nova@example.com', role: 'CLERK' }]);
+    await screen.findAllByText('nova@example.com');
+    vi.useFakeTimers();
+    try {
+      searchFor('zzz');
+      // The box writes `q=zzz` at 250 ms, and `NOVA` is typed before React
+      // renders that write, so the box's next write is due right before the
+      // grid's own 250 ms echo of `zzz` would be.
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+        searchFor('NOVA');
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      expect(screen.getByTestId('query').textContent).toBe('?q=NOVA');
+      expect(inputOf('store-chain-search').value).toBe('NOVA');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
   });
 
   it('says the invite holds only in this store (C-Q7)', async () => {
