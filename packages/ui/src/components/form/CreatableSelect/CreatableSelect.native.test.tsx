@@ -417,6 +417,15 @@ describe('what it says', () => {
     expect(drawn.Pressable![`${ID}-arrow`]).toMatchObject({ disabled: true });
   });
 
+  it('draws the arrow in the colour of an active control, and of a disabled one when it is off', () => {
+    const { action } = themeOf().palette;
+    const arrow = () => screen.getByTestId(`${ID}-arrow`).querySelector('path')?.getAttribute('fill');
+    const { rerender } = render(<Host />);
+    expect(arrow()).toBe(action.active);
+    rerender(<Host disabled />);
+    expect(arrow()).toBe(action.disabled);
+  });
+
   it('keeps its touch under a tooltip that a press opens', () => {
     render(
       <UiProvider>
