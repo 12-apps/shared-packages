@@ -7,6 +7,7 @@ import MuiTabs from '@mui/material/Tabs/index.js';
 import { alpha, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { resolveScrollButtons } from './Tabs.scroll-buttons';
 import { CustomTabPanel } from './TabsPanel';
 import {
   COUNT_PILL,
@@ -178,29 +179,6 @@ const definedProps = (props: TabsProps): Partial<TabsProps> =>
     Object.entries(props).filter(([, value]) => value !== undefined),
   ) as Partial<TabsProps>;
 
-/**
- * The `scrollButtons` value handed to MUI (FUT-4408).
- *
- * A strip that does not scroll has no buttons. A scrollable one honours the
- * host: `false` drops the buttons entirely (the host may draw its own, or let
- * the strip be swiped), `true` keeps them on whether or not the row overflows,
- * and `'auto'` — the default — shows them while it does.
- *
- * The legacy strings `'desktop'`, `'on'` and `'off'` keep resolving to
- * `'auto'`, exactly as they always have: hosts already pass them (one passes
- * `'off'` on a scrollable strip and gets buttons today), so giving them a new
- * meaning in a patch release would move existing screens. They are deprecated
- * in `TabsProps`; a host that wants none passes `false`.
- */
-const resolveScrollButtons = (
-  scrollable: boolean | undefined,
-  scrollButtons: TabsProps['scrollButtons'],
-): 'auto' | boolean => {
-  if (!scrollable) return false;
-  if (typeof scrollButtons === 'boolean') return scrollButtons;
-  return 'auto';
-};
-
 // A tab's label: icon, text, optional close affordance, optionally badged.
 const TabLabel: React.FC<{
   item: TabItem;
@@ -291,13 +269,16 @@ const TabsBar: React.FC<
         key={item.id}
         value={item.id}
         label={
-          <TabLabel
-            closeTabLabel={p.closeTabLabel}
-            item={item}
-            onClose={onCloseTab}
-            onFill={p.variant === 'enclosed' || (p.variant === 'pills' && item.id === value)}
-            onPill={p.variant === 'pills' && item.id === value}
-          />
+          // The open enclosed tab is a paper of its own (`openTab`), so what it holds is the page's.
+          <OnPageTheme paper={p.variant === 'enclosed' && item.id === value}>
+            <TabLabel
+              closeTabLabel={p.closeTabLabel}
+              item={item}
+              onClose={onCloseTab}
+              onFill={p.variant === 'enclosed' || (p.variant === 'pills' && item.id === value)}
+              onPill={p.variant === 'pills' && item.id === value}
+            />
+          </OnPageTheme>
         }
         disabled={item.disabled || p.disabled}
         className={item.className}

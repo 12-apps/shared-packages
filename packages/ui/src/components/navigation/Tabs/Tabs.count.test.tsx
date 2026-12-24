@@ -10,8 +10,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn } from '../../../tokens/hold-contrast';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
-import { createUiTheme } from '../../../tokens/theme';
+import { UiProvider } from '../../../provider/UiProvider';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box';
+import { Card } from '../../layout/Card/Card';
 import { declaredPair, tintOf, tintStep } from '../../../tokens/declared-role';
 import { COUNT_PILL, PILL_TAB } from './Tabs.metrics';
 import { Tabs } from './Tabs';
@@ -130,5 +132,24 @@ describe('a count on a Box a role fills (FUT-8028)', () => {
       const was = exactSeen(typed, inkOn(alpha(declaredPair(warning).main, COUNT_PILL.warningWash), ground));
       expect(exactSeen(color, inkOn(wash, ground))).toBeGreaterThanOrEqual(Math.min(ui.contrast.text, was) - 0.02);
     }
+  });
+});
+
+describe('a count on the open enclosed tab of a gradient Card (FUT-8028)', () => {
+  const rows = (['light', 'dark'] as const).flatMap((mode) => ([4.5, 7] as const).map((text) => [mode, text] as const));
+  const disc = (ui: UiTheme, onCard: boolean): string[] => {
+    const tabs = <Tabs closeTabLabel="Fechar" value="a" onChange={() => undefined} variant="enclosed" items={[{ id: 'a', label: 'A', count: { value: 2, tone: 'danger' }, content: null }, { id: 'b', label: 'B', content: null }]} />;
+    render(<UiProvider theme={ui}>{onCard ? <Card variant="gradient">{tabs}</Card> : tabs}</UiProvider>);
+    const { backgroundColor, color } = getComputedStyle(screen.getByText('2'));
+    cleanup();
+    return [backgroundColor, color];
+  };
+
+  it.each(rows)('%s, text %s: the red disc and its number are the page\'s, as the tab\'s paper is', (mode, text) => {
+    const ui = createUiTheme({ mode, contrast: { text } });
+    const [ground = '', ink = ''] = disc(ui, true);
+    expect([ground, ink]).toEqual(disc(ui, false));
+    expect(exactSeen(ground, ui.palette.background.paper)).toBeGreaterThanOrEqual(ui.contrast.nonText);
+    expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(text);
   });
 });
