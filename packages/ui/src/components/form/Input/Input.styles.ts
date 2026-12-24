@@ -94,23 +94,37 @@ export const inputRadiusStyles = (theme: Theme, variant?: InputVariant): CSSObje
   return { borderRadius: radius };
 };
 
-export const inputBaseStyles = (theme: Theme, variant?: InputVariant): CSSObject => {
+/** The glass focus ring in `ink`: a halo that follows the notched outline's own pixels. */
+const glassRing = (theme: Theme, ink: string): CSSObject => ({
+  filter: `drop-shadow(0 0 ${rem(theme, INPUT_GLASS.focusRing.width)} ${alpha(ink, INPUT_GLASS.focusRing.alpha)})`,
+});
+
+/**
+ * `glass`: a wash of paper under a blur. Its edge is MUI's notched outline,
+ * the `fieldset` that leaves a gap for the floated label; the root keeps its
+ * 1px border for the box's size but draws it transparent. Until FUT-8116 the
+ * root drew its own border and a `boxShadow` ring, straight through the label
+ * and in primary even on an error field. The ring is now a `drop-shadow` on the
+ * fieldset, so it stops at the notch, and takes the field's tone.
+ */
+const glassStyles = (theme: Theme, warning?: boolean): CSSObject => ({
+  backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.rest),
+  backdropFilter: `blur(${rem(theme, INPUT_GLASS.blur)})`,
+  border: `${FIELD_BORDER_WIDTH}px solid transparent`,
+  '&:hover': {
+    backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.hover),
+  },
+  '&.Mui-focused': {
+    backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.focused),
+    '& fieldset': glassRing(theme, warning ? theme.palette.warning.main : theme.palette.primary.main),
+  },
+  '&.Mui-focused.Mui-error fieldset': glassRing(theme, theme.palette.error.main),
+});
+
+export const inputBaseStyles = (theme: Theme, variant?: InputVariant, warning?: boolean): CSSObject => {
   switch (variant) {
     case 'glass':
-      return {
-        backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.rest),
-        backdropFilter: `blur(${rem(theme, INPUT_GLASS.blur)})`,
-        border: `${FIELD_BORDER_WIDTH}px solid ${fieldEdge(theme)}`,
-        '&:hover': {
-          backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.hover),
-          borderColor: alpha(theme.palette.primary.main, INPUT_GLASS.hoverBorderAlpha),
-        },
-        '&.Mui-focused': {
-          backgroundColor: alpha(theme.palette.background.paper, INPUT_GLASS.background.focused),
-          borderColor: theme.palette.primary.main,
-          boxShadow: `0 0 0 ${rem(theme, INPUT_GLASS.focusRing.width)} ${alpha(theme.palette.primary.main, INPUT_GLASS.focusRing.alpha)}`,
-        },
-      };
+      return glassStyles(theme, warning);
     case 'underline':
       return {
         '&:before': {
