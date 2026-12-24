@@ -14,7 +14,8 @@ export type AnchorSource = MeasurableNode | React.RefObject<MeasurableNode | nul
 
 const CORNER: AnchorRect = { x: 0, y: 0, width: 0, height: 0 };
 
-function nodeOf(source: AnchorSource): MeasurableNode | null {
+/** The view an anchor stands for now. */
+export function nodeOf(source: AnchorSource): MeasurableNode | null {
   if (source === null || source === undefined) return null;
   return 'current' in source ? source.current : source;
 }

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { createPortalStore, PortalContext, type PortalStore } from './portal-store.native';
+import { createPortalStore, CutByModalContext, PortalContext, type PortalStore } from './portal-store.native';
 import type { PortalHostProps } from './Portal.types.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -17,7 +17,9 @@ function PortalLayer({ store }: { store: PortalStore }): React.JSX.Element | nul
     <View testID="portal-host-layer" style={[styles.layer, { zIndex: theme.zIndex.modal }]}>
       {entries.map(([key, entry]) => (
         <UiThemeContext.Provider key={key} value={entry.theme}>
-          <NoRefreshScope>{entry.node}</NoRefreshScope>
+          <CutByModalContext.Provider value={false}>
+            <NoRefreshScope>{entry.node}</NoRefreshScope>
+          </CutByModalContext.Provider>
         </UiThemeContext.Provider>
       ))}
     </View>
@@ -33,7 +35,7 @@ export function PortalRoot({ store, onFocus, children }: PortalRootProps): React
   return (
     <PortalContext.Provider value={store}>
       <View style={styles.root} onTouchStart={store.touched} onFocus={onFocus}>
-        {children}
+        <CutByModalContext.Provider value={store.ofModal}>{children}</CutByModalContext.Provider>
         <PortalLayer store={store} />
       </View>
     </PortalContext.Provider>
@@ -46,7 +48,7 @@ export function PortalRoot({ store, onFocus, children }: PortalRootProps): React
  * under it stays usable wherever a portal draws nothing.
  */
 export function PortalHost({ children }: PortalHostProps): React.JSX.Element {
-  const [store] = React.useState(createPortalStore);
+  const [store] = React.useState(() => createPortalStore());
   return <PortalRoot store={store}>{children}</PortalRoot>;
 }
 
@@ -61,7 +63,7 @@ export function useModalPortals(dismiss: (() => void) | undefined): {
   store: PortalStore;
   onRequestClose: () => void;
 } {
-  const [store] = React.useState(createPortalStore);
+  const [store] = React.useState(() => createPortalStore({ ofModal: true }));
   const onRequestClose = (): void => {
     if (!store.dismissTop()) dismiss?.();
   };

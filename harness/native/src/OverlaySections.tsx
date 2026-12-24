@@ -2,6 +2,7 @@ import { Avatar } from '@12-apps/ui/data-display/Avatar';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Popover } from '@12-apps/ui/data-display/Popover';
 import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
+import { Dialog, DialogContent, DialogHeader } from '@12-apps/ui/feedback/Dialog';
 import { Modal, ModalContent } from '@12-apps/ui/feedback/Modal';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
@@ -267,6 +268,51 @@ export function TopLayerSection(): React.JSX.Element {
 
 const NOTICE = 'O estoque deste produto acabou enquanto o pedido era montado. Confira com a cozinha.';
 
+/** The same two inside something else: a paper written in a card that takes a press, and a notice in a short dialog. */
+function PopoverInside(): React.JSX.Element {
+  const [presses, setPresses] = React.useState(0);
+  const [open, setOpen] = React.useState<'card' | 'dialog' | null>(null);
+  const [anchor, setAnchor] = React.useState<React.ComponentRef<typeof Button> | null>(null);
+  const opener = React.useRef<React.ComponentRef<typeof Button>>(null);
+  const close = (): void => setOpen(null);
+  return (
+    <>
+      <Stack direction="row" gap={1}>
+        <Button ref={opener} variant="outline" onClick={() => setOpen('card')} testID="popover-card-open">
+          Ver no pedido
+        </Button>
+        <Button variant="outline" onClick={() => setOpen('dialog')} testID="popover-dialog-open">
+          Editar item
+        </Button>
+      </Stack>
+      <Pressable onPress={() => setPresses((now) => now + 1)} testID="popover-card">
+        <Text testID="popover-card-count">{`Pedido: ${presses}`}</Text>
+        <Popover open={open === 'card'} anchorEl={opener.current} onClose={close} maxWidth={220} dataTestId="popover-in-card" aria-label="Pedido">
+          <Text>{NOTICE}</Text>
+        </Popover>
+      </Pressable>
+      <Dialog open={open === 'dialog'} size="xs" onClose={close} dataTestId="popover-dialog">
+        <DialogHeader title="Editar item" />
+        <DialogContent>
+          <Button ref={setAnchor} testID="popover-dialog-add">
+            Adicionar
+          </Button>
+          <Popover
+            nonModal
+            open={anchor !== null}
+            anchorEl={anchor}
+            anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+            maxWidth={220}
+            dataTestId="popover-dialog-notice"
+          >
+            <Text>{NOTICE}</Text>
+          </Popover>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 /** An anchored paper that takes the screen, and a notice that leaves it to what is under. */
 export function PopoverSection(): React.JSX.Element {
   const [anchor, setAnchor] = React.useState<React.ComponentRef<typeof Button> | null>(null);
@@ -315,6 +361,7 @@ export function PopoverSection(): React.JSX.Element {
       <Popover nonModal open={notice} anchorEl={underNode} maxWidth={220} dataTestId="popover-notice">
         <Text>{NOTICE}</Text>
       </Popover>
+      <PopoverInside />
     </Section>
   );
 }

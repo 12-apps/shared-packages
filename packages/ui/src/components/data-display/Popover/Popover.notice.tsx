@@ -49,6 +49,20 @@ function dataAttributes(props: object): Record<string, unknown> {
  */
 const pageBody = () => document.body;
 
+type NoticeAnchor = PopperProps['anchorEl'];
+
+/**
+ * The same for an anchor that is an object or a function: an element it gives
+ * keeps its own document. Not told by `nodeType`, which a virtual anchor has too.
+ */
+function homeOf(anchor: NoticeAnchor): (() => HTMLElement) | undefined {
+  if (anchor === null || anchor === undefined || 'ownerDocument' in anchor) return undefined;
+  return () => {
+    const held = typeof anchor === 'function' ? anchor() : anchor;
+    return held !== null && 'ownerDocument' in held ? (held as Element).ownerDocument.body : document.body;
+  };
+}
+
 /**
  * What the popper is held to: the caller's anchor or, with `anchorReference`
  * at `anchorPosition`, an empty box at that point of the window. By value:
@@ -66,9 +80,11 @@ function useNoticeAnchor(props: Pick<PopoverProps, 'anchorEl' | 'anchorReference
         : { getBoundingClientRect: () => new DOMRect(left, top, 0, 0) },
     [top, left],
   );
+  const held = anchorEl as NoticeAnchor;
+  const home = React.useMemo(() => homeOf(held), [held]);
   return point
     ? { anchor: point, origin: TOP_LEFT, tether: false, home: pageBody }
-    : { anchor: anchorEl as PopperProps['anchorEl'], origin: anchorOrigin, tether: true, home: undefined };
+    : { anchor: held, origin: anchorOrigin, tether: true, home };
 }
 
 interface NoticeProps extends Omit<PopoverProps, 'PaperProps' | 'children' | 'ref'> {

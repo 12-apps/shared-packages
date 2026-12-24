@@ -1,16 +1,20 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import type { PopoverCorner } from './Popover.base';
 import { popoverPaper, spillsOver } from './Popover.look.native';
 import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types.native';
+import { Backdrop, KEEPS_ITS_CLICK } from '../../../platform/backdrop.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
+import { nodeOf, useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
+import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { Portal } from '../../utility/Portal/Portal.native';
+import { CutByModalContext } from '../../utility/Portal/portal-store.native';
 import { TopLayer } from '../../utility/TopLayer/TopLayer.native';
 
 const TOP_LEFT: PopoverCorner = { vertical: 'top', horizontal: 'left' };
@@ -41,6 +45,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
       testID={childTestId(props, 'paper', POPOVER_TEST_ID)}
       aria-label={props['aria-label']}
       onLayout={panel.onLayout}
+      {...(nonModal ? null : KEEPS_ITS_CLICK)}
       style={[...popoverPaper({ theme, window, variant, maxWidth, paperStyle }), panel.style]}
     >
       {nonModal || spillsOver(variant, paperStyle) ? (
@@ -56,11 +61,6 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
 function ModalPopover(props: PartProps): React.JSX.Element {
   const { open, onClose } = props;
   const panel = usePlace(props);
-  const tapOutside = (event: GestureResponderEvent): void => {
-    // In a browser a touch is followed by a click, which would land on what the closed popover covered.
-    event.preventDefault();
-    onClose?.();
-  };
   return (
     <TopLayer
       open={open}
@@ -69,17 +69,25 @@ function ModalPopover(props: PartProps): React.JSX.Element {
       initialFocusRef={props.initialFocusRef}
       dataTestId={resolveTestId(props, POPOVER_TEST_ID)}
     >
-      {/* Not a `Pressable`: that always has a `tabindex`, and react-native-web's focus trap focuses even a -1. */}
-      <View
-        aria-hidden
-        testID={childTestId(props, 'backdrop', POPOVER_TEST_ID)}
-        onStartShouldSetResponder={() => true}
-        onResponderRelease={tapOutside}
-        style={StyleSheet.absoluteFill}
-      />
+      <Backdrop testID={childTestId(props, 'backdrop', POPOVER_TEST_ID)} onPress={onClose} />
       <Paper {...props} panel={panel} />
     </TopLayer>
   );
+}
+
+/** Tells when the anchor moved, for a notice that is not drawn beside it: no scroll carries the two together. */
+function AnchorWatch({ anchorEl, onMove }: Pick<PopoverProps, 'anchorEl'> & { onMove: () => void }): null {
+  const box = useFollowedBoxes({
+    anchor: {
+      get current() {
+        return nodeOf(anchorEl);
+      },
+    },
+  });
+  React.useEffect(() => {
+    if (box !== null) onMove();
+  }, [box, onMove]);
+  return null;
 }
 
 /**
@@ -87,8 +95,9 @@ function ModalPopover(props: PartProps): React.JSX.Element {
  * moved back to the window's corner by what the probe measures. It takes no
  * room, no touch and no focus.
  */
-function NonModalPopover(props: PartProps): React.JSX.Element | null {
+function Notice({ hosted = false, ...props }: PartProps & { hosted?: boolean }): React.JSX.Element | null {
   const { open, keepMounted = false } = props;
+  const [, placeAgain] = React.useReducer((count: number) => count + 1, 0);
   const theme = useUiTheme();
   const window = useWindowDimensions();
   const probe = React.useRef<View>(null);
@@ -99,7 +108,6 @@ function NonModalPopover(props: PartProps): React.JSX.Element | null {
     <View
       ref={probe}
       collapsable={false}
-      pointerEvents="none"
       aria-hidden
       testID={resolveTestId(props, POPOVER_TEST_ID)}
       style={[styles.probe, { zIndex: theme.zIndex.tooltip, opacity: open && origin !== null ? 1 : 0 }]}
@@ -114,12 +122,29 @@ function NonModalPopover(props: PartProps): React.JSX.Element | null {
           <Paper {...props} panel={panel} />
         </NoRefreshScope>
       </View>
+      {hosted && open ? <AnchorWatch anchorEl={props.anchorEl} onMove={placeAgain} /> : null}
     </View>
   );
 }
 
+/**
+ * A modal cuts what is drawn past its content, so in one the notice is drawn by
+ * the modal's own portal host, over all of it. Anywhere else, inside a `Portal`
+ * or a host an app mounted included, it is drawn where it is written.
+ */
+function NonModalPopover(props: PartProps): React.JSX.Element | null {
+  const cut = React.useContext(CutByModalContext);
+  if (!cut) return <Notice {...props} />;
+  if (!props.open && props.keepMounted !== true) return null;
+  return (
+    <Portal>
+      <Notice {...props} hosted />
+    </Portal>
+  );
+}
+
 const styles = StyleSheet.create({
-  probe: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'visible' },
+  probe: { position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'visible', pointerEvents: 'none' },
   window: { position: 'absolute', overflow: 'visible' },
 });
 
