@@ -148,17 +148,20 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
 export function MonthFrame({
   index,
   fill,
+  isAlone,
   keys,
   children,
 }: {
   index: number;
   fill: boolean;
+  /** No other month is drawn beside it. */
+  isAlone: boolean;
   /** Key handlers for everything inside, as `webKeyDown` and its siblings give them. */
   keys?: object;
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling]} {...keys}>
+    <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling, isAlone && !fill ? styles.monthAlone : null]} {...keys}>
       {fill ? null : (
         <View aria-hidden style={styles.sizer}>
           {Array.from({ length: WEEK_COLUMNS }, (_, column) => (
@@ -202,7 +205,7 @@ export function CalendarMonth({
   const isLast = monthIndex === monthsToShow - 1;
 
   return (
-    <MonthFrame index={monthIndex} fill={dayContext.fullWidth}>
+    <MonthFrame index={monthIndex} fill={dayContext.fullWidth} isAlone={monthsToShow === 1}>
       <View testID="calendar-header" style={[styles.header, { marginBottom: theme.spacing(1) }]}>
         {isFirst ? (
           <MonthArrow to="previous" labels={labels} disabled={navigationDisabled} onPress={onPreviousMonth} />
@@ -230,6 +233,8 @@ const HOST_TITLE_ROOM = { ring: 4, glow: 20 } as const;
 
 const styles = StyleSheet.create({
   month: { flexGrow: 1, flexShrink: 1, flexBasis: MONTH_SIZE.basis, minWidth: 0 },
+  // Alone, a phone's layout engine gives a hugged month its basis and no more. Two of this would stack where two fit.
+  monthAlone: { flexBasis: MONTH_WIDTH },
   monthCeiling: { maxWidth: MONTH_WIDTH },
   sizer: { flexDirection: 'row', flexWrap: 'wrap', height: 0 },
   sizerColumn: { width: TOUCH_TARGET },

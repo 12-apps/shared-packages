@@ -169,6 +169,8 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
           backgroundColor: theme.palette.background.paper,
           boxShadow: ELEVATION_SHADOWS[1],
         },
+        // A host that hugs it would give a phone's month its own 280, and not the room there is.
+        props.fullWidth ? styles.fullWidth : null,
         style,
       ]}
       {...webKeyDown(onKeyDown)}
@@ -201,4 +203,5 @@ export default Calendar;
 const styles = StyleSheet.create({
   months: { flexDirection: 'row', flexWrap: 'wrap' },
   footer: { borderTopWidth: 1 },
+  fullWidth: { alignSelf: 'stretch' },
 });

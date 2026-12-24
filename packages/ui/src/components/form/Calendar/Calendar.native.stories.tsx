@@ -71,7 +71,7 @@ export const HostDaysKeepTheMonthInside: Story = {
   },
 };
 
-/** A `fullWidth` month that its host hugs is as wide as a week of the host's days, and no wider than the room. */
+/** A `fullWidth` month takes the room of a host that hugs it, so a week of the host's days stands apart where the room is enough. */
 export const FullWidthKeepsHostDaysApart: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (

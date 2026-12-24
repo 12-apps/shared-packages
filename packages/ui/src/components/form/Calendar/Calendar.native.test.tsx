@@ -169,6 +169,29 @@ describe('Calendar (native): the month', () => {
     expect(maxWidth()).not.toBe('308px');
   });
 
+  // What a browser shows of this is the same either way: a phone's layout engine sizes a hugged month by its basis alone.
+  it('asks for seven touch targets when one month is drawn, and for less beside another or in the width it is given', () => {
+    const { rerender } = render(<Single value={MARCH_14} />);
+    const basis = (month = 0): string => getComputedStyle(screen.getByTestId(`calendar-month-${month}`)).flexBasis;
+    expect(basis()).toBe('308px');
+    rerender(<Single value={MARCH_14} captionLayout="selectors" />);
+    expect(basis()).toBe('308px');
+    rerender(<Single value={MARCH_14} numberOfMonths={2} />);
+    expect([basis(0), basis(1)]).toEqual(['280px', '280px']);
+    rerender(<Single value={MARCH_14} fullWidth />);
+    expect(basis()).toBe('280px');
+  });
+
+  it("takes the room of a host that hugs it with `fullWidth` alone, and the host's own style stands", () => {
+    const { rerender } = render(<Single value={MARCH_14} />);
+    const align = (): string => getComputedStyle(screen.getByTestId('calendar-container')).alignSelf;
+    expect(align()).not.toBe('stretch');
+    rerender(<Single value={MARCH_14} fullWidth />);
+    expect(align()).toBe('stretch');
+    rerender(<Single value={MARCH_14} fullWidth style={{ alignSelf: 'center' }} />);
+    expect(align()).toBe('center');
+  });
+
   it('takes focus on arrival only when asked', async () => {
     const { unmount } = render(<Single value={MARCH_14} />);
     await waitFor(() => expect(document.body).toHaveFocus());
