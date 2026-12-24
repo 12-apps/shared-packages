@@ -1,11 +1,17 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Text } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Platform, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TutorialOverlay, TutorialTarget } from './index.native';
 import type { TutorialOverlayProps, TutorialStep } from './index.native';
 import { PT_BR_TUTORIAL_COPY } from '../../../pt-BR.feedback';
+
+// The system a test runs on: react-native-web says `web`, and a test that is a phone says so through a spy on this getter.
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return { ...actual, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+});
 
 /** The frames asked for and not drawn yet: the test draws them, so nothing waits for a clock. */
 const frames = new Map<number, FrameRequestCallback>();
@@ -257,6 +263,7 @@ describe('TutorialOverlay (native)', () => {
 
   describe('Back and the keys', () => {
     it('skips on the device’s Back while shown, and lets Back go once it closes', () => {
+      vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
       const remove = vi.fn();
       const add = vi.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
       const { onSkip, rerender } = draw();
@@ -266,6 +273,15 @@ describe('TutorialOverlay (native)', () => {
       expect(onSkip).toHaveBeenCalledTimes(1);
       rerender({ active: false });
       expect(remove).toHaveBeenCalled();
+    });
+
+    it('asks a browser for no Back, which react-native-web has not', () => {
+      vi.spyOn(Platform, 'OS', 'get').mockReturnValue('web');
+      const add = vi.spyOn(BackHandler, 'addEventListener');
+      const { onSkip } = draw();
+      expect(add).not.toHaveBeenCalled();
+      act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+      expect(onSkip).toHaveBeenCalledTimes(1);
     });
 
     it('steps with the arrows and skips with Escape in a browser, and stops hearing them once closed', () => {
@@ -324,6 +340,27 @@ describe('TutorialOverlay (native)', () => {
       moving.rerender({ active: false });
       // The fade, and the float.
       expect(stopped).toHaveBeenCalledTimes(2);
+    });
+
+    it('turns the float on and off with animated on a tour already shown', async () => {
+      const stopped = vi.fn();
+      const realLoop = Animated.loop;
+      const loop = vi.spyOn(Animated, 'loop').mockImplementation((...args) => {
+        const made = realLoop(...args);
+        const stop = made.stop.bind(made);
+        return Object.assign(made, { stop: () => (stopped(), stop()) });
+      });
+      const tour = draw({ animated: false });
+      await act(async () => undefined);
+      settle();
+      expect(loop).not.toHaveBeenCalled();
+      expect(() => tour.rerender({ animated: true })).not.toThrow();
+      expect(loop).toHaveBeenCalledTimes(1);
+      expect(() => tour.rerender({ animated: false })).not.toThrow();
+      expect(stopped).toHaveBeenCalledTimes(1);
+      tour.rerender({ animated: true });
+      expect(loop).toHaveBeenCalledTimes(2);
+      expect(card().getAttribute('aria-hidden')).toBeNull();
     });
 
     it('keeps the card still for a person who asked for less motion', async () => {

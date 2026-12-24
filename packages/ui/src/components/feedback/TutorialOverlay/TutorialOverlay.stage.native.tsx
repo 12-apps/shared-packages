@@ -48,7 +48,9 @@ function useCardMotion(placed: boolean, animated: boolean): { opacity: Animated.
   const opacity = React.useRef(new Animated.Value(0)).current;
   const float = React.useRef(new Animated.Value(0)).current;
   // The float is decoration: a person who asked the device for less motion gets a card that stands still.
-  const floats = animated && !useReducedMotion();
+  // The hook runs on every render, whatever `animated` is, so a tour can turn its float on and off.
+  const reduced = useReducedMotion();
+  const floats = animated && !reduced;
   React.useEffect(() => {
     if (!placed) return undefined;
     const fade = Animated.timing(opacity, { toValue: 1, duration: M.fadeMs, easing: FADE_EASING, useNativeDriver: NATIVE_DRIVER });

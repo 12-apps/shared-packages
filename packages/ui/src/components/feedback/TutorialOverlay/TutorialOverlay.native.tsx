@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { dimsThePage, resolveTutorialProps } from './TutorialOverlay.base';
 import { scrimStyle } from './TutorialOverlay.look.native';
@@ -29,6 +29,11 @@ function useTourKeys(enabled: boolean, onNext: () => void, onPrev: () => void, o
   }, [enabled, onNext, onPrev, onSkip]);
 }
 
+/** The device's Back skips the tour. A browser has none (react-native-web has no BackHandler): its Escape is `useTourKeys`. */
+function useDeviceBack(onSkip: () => void, shown: boolean): void {
+  useEscapeKey(onSkip, { active: shown && Platform.OS !== 'web' });
+}
+
 /**
  * THE GUIDED TOUR, ON REACT NATIVE: a layer over the whole app (through the
  * `PortalHost`) that rings each step's target and sets its card beside it.
@@ -49,7 +54,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
     onStepComplete: props.onStepComplete,
   });
   const { currentStep, currentStepData: step, isLastStep, handleNext, handlePrev, handleSkip, handleRestart } = tour;
-  useEscapeKey(handleSkip, { active: active && step !== undefined });
+  useDeviceBack(handleSkip, active && step !== undefined);
   useTourKeys(props.allowKeyboardNavigation && active, handleNext, handlePrev, handleSkip);
 
   if (!active || !step || steps.length === 0) return null;
