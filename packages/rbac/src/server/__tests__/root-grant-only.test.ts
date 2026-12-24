@@ -353,13 +353,13 @@ describe('previewing a role', () => {
 describe('the server engine and the parent walk', () => {
   it('passes the host\'s root predicate to the engine', async () => {
     const assignments: RoleAssignment[] = [{ role: 'ADMIN', scope: 'org:R', permissions: [ROOT_ONLY] }];
-    const rbac = createDbEngine<DemoPermission>({
+    const engine = createDbEngine<DemoPermission>({
       catalog: { permissions: MARKED, roleTemplates: DEMO_CATALOG.roleTemplates },
       grants: { get: () => Promise.resolve({ assignments, memberships: [] }) },
       scopeParent: (scope: string) => PARENTS[scope] ?? null,
       scopeIsRoot,
     } as never);
-    await expect(rbac.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(true);
+    await expect(engine.can('u1', ROOT_ONLY, null, { scope: 'S1' })).resolves.toBe(true);
   });
 
   it('counts GLOBAL, and every scope of a host with no parent walk, as the root', () => {
