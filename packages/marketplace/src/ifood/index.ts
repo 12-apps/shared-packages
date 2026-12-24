@@ -8,6 +8,7 @@ import { IFOOD_COURIER } from "./courier";
 import { IFOOD_DISPUTES } from "./disputes";
 import { IFOOD_LOGISTICS } from "./logistics";
 import { IFOOD_SHIPPING } from "./shipping-calls";
+import { unstatedOffPlatformEnd } from "./shipping-events";
 import { ifoodFetchOrder } from "./fetch-order";
 import { IFOOD_APP_LINKING } from "./app-linking";
 import { IFOOD_EVENTS_POLLING } from "./events-polling";
@@ -136,6 +137,8 @@ export function createIfoodAdapter(config: IfoodAdapterConfig): MarketplaceAdapt
     logistics: IFOOD_LOGISTICS,
     // The Shipping module: iFood's courier for the store's own deliveries, on the store's connection (FUT-6430).
     shipping: IFOOD_SHIPPING,
+    // The end of the store's own delivery, when its event names no sales channel (FUT-8992).
+    unstatedOffPlatformEnd,
     // No per-order deep link is known, so the portal, where a live order is
     // on the first screen.
     appLink: () => IFOOD_PORTAL_URL,
