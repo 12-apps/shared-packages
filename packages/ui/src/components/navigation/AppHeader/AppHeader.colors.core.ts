@@ -1,4 +1,4 @@
-import { hslToRgb, recomposeColor } from '../../../tokens/color';
+import { blend, hslToRgb, recomposeColor } from '../../../tokens/color';
 
 /**
  * Turning ONE brand colour into the mark's fill.
@@ -132,6 +132,23 @@ export function toRgb(spelled: string, decompose: Decompose): [number, number, n
     // A CSS variable, a colour name the parser does not know, a typo in a
     // tenant's config. The caller falls back rather than painting nothing.
     return null;
+  }
+}
+
+/**
+ * The colour the eye sees where `spelled` is painted on `ground`: laid over it
+ * when it has an alpha, and as it is, in the one spelling, when it is opaque or
+ * cannot be read.
+ */
+export function seenOver(ground: string, spelled: string, decompose: Decompose): string {
+  const color = commaHsl(spelled);
+  try {
+    const written = decompose(color).values[3];
+    if (written === undefined) return color;
+    const alpha = color.endsWith('%)') ? written / 100 : written;
+    return alpha < 1 ? blend(ground, color, alpha) : color;
+  } catch {
+    return color;
   }
 }
 

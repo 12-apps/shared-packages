@@ -1,3 +1,4 @@
+import { ThemeProvider, createTheme } from "@mui/material/styles/index.js";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -164,7 +165,7 @@ describe("AppHeaderBrand", () => {
 
   it.each([
     ["hsl(220 60% 50%)", "#3366cc"],
-    ["hsla(220 60% 50% / 0.4)", "#3366cc"],
+    ["hsla(220 60% 50% / 0.4)", "#3366cc66"],
     ["hsl(-140deg 60% 50%)", "#3366cc"],
     ["hsl(0.6111turn, 60%, 50%)", "#3366cc"],
     ["hsl(60 60% 50%)", "#cccc33"],
@@ -173,6 +174,26 @@ describe("AppHeaderBrand", () => {
     render(<AppHeaderBrand name="Future Drink" seedColor={hex} dataTestId="hex" />);
     const ink = (id: string): string => window.getComputedStyle(screen.getByTestId(id)).color;
     expect(ink("app-header-brand")).toBe(ink("hex"));
+  });
+
+  it.each([
+    ["light", "#0055ff66", "#99bbff", "#0055ff"],
+    ["light", "rgba(0, 85, 255, 0.4)", "#99bbff", "#0055ff"],
+    ["light", "rgba(0, 85, 255, 40%)", "#99bbff", "#0055ff"],
+    ["light", "hsl(220 100% 50% / 40%)", "#99bbff", "#0055ff"],
+    ["light", "hsla(220, 100%, 50%, 0.4)", "#99bbff", "#0055ff"],
+    ["dark", "#ffeb3b33", "#413d1a", "#ffeb3b"],
+  ] as const)("writes the initials for the colour the eye sees, in %s, on %s", (mode, seedColor, seen, opaque) => {
+    render(
+      <ThemeProvider theme={createTheme({ palette: { mode } })}>
+        <AppHeaderBrand name="Future Drink" seedColor={seedColor} />
+        <AppHeaderBrand name="Future Drink" seedColor={seen} dataTestId="seen" />
+        <AppHeaderBrand name="Future Drink" seedColor={opaque} dataTestId="opaque" />
+      </ThemeProvider>,
+    );
+    const ink = (id: string): string => window.getComputedStyle(screen.getByTestId(id)).color;
+    expect(ink("app-header-brand")).toBe(ink("seen"));
+    expect(ink("app-header-brand")).not.toBe(ink("opaque"));
   });
 
   it("leaves a hueless seed grey instead of inventing a colour for it", () => {

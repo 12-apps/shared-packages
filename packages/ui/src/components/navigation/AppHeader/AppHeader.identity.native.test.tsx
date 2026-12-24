@@ -94,6 +94,7 @@ describe('AppHeaderBrand (native)', () => {
     ['hsl(60 60% 50%)', '#cccc33', 'rgb(204, 204, 51)'],
     ['hsl(220 160% 50%)', '#0055ff', 'rgb(0, 85, 255)'],
     ['hsl(220 -10% 50%)', '#808080', 'rgb(128, 128, 128)'],
+    ['hsl(220, 160%, 50%)', '#0055ff', 'rgb(0, 85, 255)'],
     ['hsla(220 60% 50% / 0.4)', 'hsla(220, 60%, 50%, 0.4)', 'rgba(51, 102, 204, 0.4)'],
   ])('paints %s as it paints %s, with the same ink', (seedColor, same, painted) => {
     render(<AppHeaderBrand name="A" seedColor={seedColor} />);
@@ -112,6 +113,30 @@ describe('AppHeaderBrand (native)', () => {
       expect(getContrastRatio(ink, seedColor)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  /** Each seen over the theme's paper, whole. */
+  it.each([
+    ['light', '#0055ff66', '#99bbff'],
+    ['light', 'rgba(0, 85, 255, 0.4)', '#99bbff'],
+    ['light', 'rgba(0, 85, 255, 40%)', '#99bbff'],
+    ['light', 'hsl(220 100% 50% / 40%)', '#99bbff'],
+    ['light', 'hsla(220, 100%, 50%, 0.4)', '#99bbff'],
+    ['dark', '#ffeb3b33', undefined],
+  ] as const)('writes the initials for the colour the eye sees, in %s, on %s', (mode, seedColor, flat) => {
+    const theme = createUiTheme({ mode });
+    const seen = flat ?? blend(theme.palette.background.paper, '#ffeb3b', 0.2);
+    render(
+      <UiProvider theme={theme}>
+        <AppHeaderBrand name="A" seedColor={seedColor} />
+        <AppHeaderBrand name="A" seedColor={seen} dataTestId="seen" />
+        <AppHeaderBrand name="A" seedColor={mode === 'light' ? '#0055ff' : '#ffeb3b'} dataTestId="opaque" />
+      </UiProvider>,
+    );
+    const ink = byId('app-header-brand-initials').style.color;
+    expect(ink).toBe(byId('seen-initials').style.color);
+    expect(ink).not.toBe(byId('opaque-initials').style.color);
+    expect(styleOf(byId('app-header-brand')).backgroundColor).toMatch(/^rgba\(/);
+  });
 
   it('draws the logo in place of the initials', () => {
     render(<AppHeaderBrand name="Future Drink" logoUrl="https://example.com/logo.png" />);

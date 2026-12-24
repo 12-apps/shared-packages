@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Image, StyleSheet, Text as RNText, View } from 'react-native';
 
 import type { AppHeaderBrandBaseProps } from './AppHeader.base';
-import { commaHsl, initialsOf, toRgb } from './AppHeader.colors.core';
+import { commaHsl, initialsOf, seenOver, toRgb } from './AppHeader.colors.core';
 import { INITIALS_RATIO, INITIALS_TRACKING_EM, MARK_PX } from './AppHeader.metrics';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -35,7 +35,9 @@ export function AppHeaderBrand({
   React.useEffect(() => setBroken(false), [logoUrl]);
 
   const edge = MARK_PX[size];
-  const seed = seedOf(theme, seedColor);
+  const painted = seedOf(theme, seedColor);
+  // The ink is picked on what the eye sees: a colour with an alpha, over the header's paper.
+  const seed = seenOver(theme.palette.background.paper, painted, decomposeColor);
   const logo = broken ? null : logoUrl;
   const fontSize = Math.round(edge * INITIALS_RATIO);
   return (
@@ -50,7 +52,7 @@ export function AppHeaderBrand({
           width: edge,
           height: edge,
           borderRadius: shape === 'circle' ? '50%' : '30%',
-          backgroundColor: logo ? theme.palette.action.hover : seed,
+          backgroundColor: logo ? theme.palette.action.hover : painted,
         },
       ]}
     >
