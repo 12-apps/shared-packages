@@ -5,10 +5,10 @@ import { createTheme } from '@mui/material/styles/index.js';
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../../../provider/mui-bridge';
 import { themeOnGrounds } from '../../../../provider/PageTheme.native';
 import { themeOnGrounds as webOnGrounds } from '../../../../provider/PageTheme';
-import { declaredPair } from '../../../../tokens/declared-role';
+import { declaredPair, tintOf, tintStep } from '../../../../tokens/declared-role';
 import { fieldEdge, groundFieldEdge } from '../../../../tokens/field-edge';
 import { controlEdge } from '../../../../tokens/field-edge.core';
-import { inkOn, worstRatio } from '../../../../tokens/hold-contrast';
+import { inkOn, isTranslucent, worstRatio } from '../../../../tokens/hold-contrast';
 import { neutralTones } from '../../../../tokens/neutral-tones';
 import { pageAround } from '../../../../tokens/page-around';
 import { onGrounds, solidRole, stepAsText } from '../../../../tokens/palette-role';
@@ -28,6 +28,8 @@ const THEMES: Record<string, UiThemeOptions> = {
 };
 const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
 const STOPS = ['#6366F1', '#8B5CF6'];
+/** What 8 bits a channel can lose of a ratio. */
+const ROUNDED = 0.02;
 
 describe('the theme of a gradient Card (FUT-8028)', () => {
   it.each(Object.entries(THEMES))('%s: a part that calculates there starts from the page, not from what is handed down', (_name, options) => {
@@ -41,17 +43,30 @@ describe('the theme of a gradient Card (FUT-8028)', () => {
     expect({ text, action, primary, error }).toEqual({ text: was.text, action: was.action, primary: was.primary, error: was.error });
   });
 
-  it.each(Object.entries(THEMES))('%s: a role as typed is calculated for the page as the page has it', (_name, options) => {
+  it.each(Object.entries(THEMES))('%s: a role is painted as on the page, unless it would sink into the stops where the typed one does not', (_name, options) => {
     const page = createUiTheme(options);
     const inside = themeOnGrounds(page, STOPS);
+    const { text, nonText } = page.contrast;
+    const on = (fill: string, ground: string): number => worstRatio(fill, [ground], nonText);
     for (const key of ROLES) {
+      const role = page.palette[key];
       const { main, contrastText, hover } = solidRole(inside, inside.palette[key]);
-      const was = solidRole(page, page.palette[key]);
-      expect({ main, contrastText }, key).toEqual({ main: was.main, contrastText: was.contrastText });
+      const was = solidRole(page, role);
+      // Each stop on its own: the fill at rest is asked the typed one, and a hover the better of the typed one and its `dark`.
+      const [atRest, pointed] = [[tintOf(role)], [tintOf(role), tintStep(role, 'dark')]].map((typed) => STOPS.map((stop) => Math.min(nonText, Math.max(...typed.map((fill) => on(fill, stop)))) - ROUNDED)) as [number[], number[]];
+      const holds = (fill: string, floors: number[]): boolean => STOPS.every((stop, i) => on(fill, stop) >= (floors[i] ?? 0));
+      if (holds(was.main, atRest) && holds(was.hover, pointed)) {
+        expect({ main, contrastText }, key).toEqual({ main: was.main, contrastText: was.contrastText });
+        expect(worstRatio(hover, [page.palette.background.default, page.palette.background.paper], nonText), key).toBeGreaterThanOrEqual(nonText - 0.01);
+      }
+      // A see-through fill takes the colour of the stop behind it, so what it reads there is no floor for a solid one: it keeps the page's.
+      if (isTranslucent(tintOf(role))) expect({ main, hover }, key).toEqual({ main: was.main, hover: was.hover });
+      else {
+        expect(holds(main, atRest), `${key} at rest: ${main}`).toBe(true);
+        expect(holds(hover, pointed), `${key} hovered: ${hover}`).toBe(true);
+      }
       // The hover handed down reads under the ink as typed, so it may lie a step further than the page's.
-      const { text, nonText } = page.contrast;
-      expect(worstRatio(contrastText, [hover], text), key).toBeGreaterThanOrEqual(text - 0.01);
-      expect(worstRatio(hover, [page.palette.background.default, page.palette.background.paper], nonText), key).toBeGreaterThanOrEqual(nonText - 0.01);
+      for (const fill of [main, hover]) expect(worstRatio(contrastText, [fill], text), key).toBeGreaterThanOrEqual(text - 0.01);
     }
   });
 

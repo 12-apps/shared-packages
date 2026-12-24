@@ -1,6 +1,7 @@
 import { resolveContrast } from './contrast.core';
 import { calculatedRole, declaredPair, hoverOf, tintStep } from './declared-role';
-import { absoluteAway, absoluteOver, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, worstRatio } from './hold-contrast';
+import { absoluteAway, absoluteOver, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, rgbaValues, washAway, worstRatio } from './hold-contrast';
+import { alpha } from './color';
 import { handedMark } from './faint-mark';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
@@ -24,7 +25,7 @@ type Page = SolidTheme & {
   palette: SolidTheme['palette'] & {
     text?: Inks;
     divider?: string;
-    action?: { hover: string; selected: string; focus: string; disabled?: string; disabledBackground?: string };
+    action?: { active?: string; hover: string; selected: string; focus: string; disabled?: string; disabledBackground?: string };
     grey?: object;
   };
 };
@@ -39,7 +40,7 @@ const withWashes = (page: Page, { grounds, typedOn }: MovedGrounds): MovedGround
 const WASHES = ['hover', 'selected', 'focus', 'disabledBackground'] as const;
 
 /** What the page draws see-through, its divider and the washes of its controls, as it shows on the stops. */
-const handedMarks = ({ palette: { action, divider } }: Page, mark: (typed: string) => string): { action?: object; divider?: string } => ({
+const handedMarks = ({ palette: { action, divider } }: Page, mark: (typed: string) => string): { action?: NonNullable<Page['palette']['action']>; divider?: string } => ({
   ...(divider ? { divider: mark(divider) } : {}),
   ...(action ? { action: { ...action, ...Object.fromEntries(WASHES.flatMap((key) => (action[key] ? [[key, mark(action[key])]] : []))) } } : {}),
 });
@@ -119,38 +120,56 @@ const moved = ({ grounds, typedOn }: MovedGrounds): boolean => grounds.some((gro
 const handedFaint = (page: Page, { disabled }: { disabled?: string }, { seen, ends }: Handing): { disabled?: string } =>
   disabled ? { disabled: disabledOn({ ...page, heldOn: seen.grounds, typedOn: seen.typedOn }, disabled, absoluteOver(seen.grounds, ends)) } : {};
 
+/** An ink of the page held at the theme's number on every stop, and under the page's washes where a shade does both. */
+const heldInk = (page: Page, ink: string, { stops, seen, text, ends }: Handing): string => {
+  const from = inkOn(ink, page.palette.background.paper);
+  const holds = (shade: string): boolean => worstRatio(shade, stops.grounds, text) >= text;
+  const keeps = (shade: string): boolean => keepsAll([ink], shade, seen, text);
+  if (keeps(ink) && holds(ink)) return ink;
+  const bare = holdContrast(from, stops.grounds, text, ends);
+  // The bare stops come first; a shade that also reads under their washes is taken where there is one.
+  const shades = [holdContrast(from, seen.grounds, text, ends), bare, keptOn(from, absoluteOver(seen.grounds, ends), seen, text), ends.black, ends.white];
+  return shades.find((shade) => holds(shade) && keeps(shade)) ?? shades.find(keeps) ?? bare;
+};
+
 /**
  * The page's own inks, for what draws them straight from the palette. On a ground that only holds what it is given
  * they move where they would read worse than on the one typed. On stops that calculate (a gradient Card's) and that
  * moved they are held at the theme's number on every one, as the Card's own words are; stops as typed leave them typed.
  */
-const handedInks = (page: Page, inks: Inks, handing: Handing, calculates: boolean): object => {
+const handedInks = (page: Page, inks: Inks, handing: Handing, calculates: boolean): Inks => {
   const { stops, seen, text, ends } = handing;
   const kept = (ink: string): string => (losesOn(ink, seen, text) ? keptOn(ink, absoluteOver(seen.grounds, ends), seen, text) : ink);
   if (!calculates) return { ...inks, primary: kept(inks.primary), secondary: kept(inks.secondary) };
   if (!moved(stops)) return inks;
-  const held = (ink: string): string => {
-    const from = inkOn(ink, page.palette.background.paper);
-    const holds = (shade: string): boolean => worstRatio(shade, stops.grounds, text) >= text;
-    const keeps = (shade: string): boolean => keepsAll([ink], shade, seen, text);
-    if (keeps(ink) && holds(ink)) return ink;
-    const bare = holdContrast(from, stops.grounds, text, ends);
-    // The bare stops come first; a shade that also reads under their washes is taken where there is one.
-    const shades = [holdContrast(from, seen.grounds, text, ends), bare, keptOn(from, absoluteOver(seen.grounds, ends), seen, text), ends.black, ends.white];
-    return shades.find((shade) => holds(shade) && keeps(shade)) ?? shades.find(keeps) ?? bare;
-  };
-  return { ...inks, primary: held(inks.primary), secondary: held(inks.secondary), ...handedFaint(page, inks, handing) };
+  return { ...inks, primary: heldInk(page, inks.primary, handing), secondary: heldInk(page, inks.secondary, handing), ...handedFaint(page, inks, handing) };
 };
+
+/** The page's wash under `ink`: as it is where the ink reads on it, else laid away from that ink and as visible as the typed one was. */
+const handedWash = (page: Page, wash: string, ink: string, { stops, text, ends }: Handing): string => {
+  if (worstRatio(ink, stops.grounds.map((stop) => inkOn(wash, stop)), text) >= text) return wash;
+  const { color, share } = washAway(ink, { color: alpha(wash, 1), share: rgbaValues(wash)[3] ?? 1 }, { ...page, heldOn: stops.grounds, typedOn: stops.typedOn }, ends);
+  return alpha(color, share);
+};
+
+/** The page's actions on stops that moved: its icon ink is held as a word, since a raw toggle writes in it, and a wash leaves the body ink its number. */
+const handedAction = (page: Page, action: NonNullable<Page['palette']['action']>, ink: string | undefined, handing: Handing): object => ({
+  ...action,
+  ...(ink ? Object.fromEntries((['hover', 'selected', 'focus'] as const).map((key) => [key, handedWash(page, action[key], ink, handing)])) : {}),
+  ...(action.active ? { active: heldInk(page, action.active, handing) } : {}),
+  ...handedFaint(page, page.palette.action ?? {}, handing),
+});
 
 const paletteOn = (page: Page, stops: MovedGrounds, calculates: boolean, fromPage: boolean): object => {
   const { text, nonText } = resolveContrast(page.contrast);
   const ends = { ...ABSOLUTE_INK, ...themeEnds(page) };
   const handing: Handing = { stops, seen: withWashes(page, stops), text, ends, fromPage };
   const roles = Object.entries(page.palette).map(([name, value]) => [name, isRole(value) ? handedRole(page, value, handing) : value]);
-  const { grey, text: inks } = page.palette;
+  const { grey, text: typedInks } = page.palette;
+  const inks = typedInks && handedInks(page, typedInks, handing, calculates);
   const marks = handedMarks(page, (typed) => handedMark(typed, stops, { nonText, ends }));
-  const faint = marks.action && calculates && moved(stops) ? { action: { ...marks.action, ...handedFaint(page, page.palette.action ?? {}, handing) } } : {};
-  return { ...Object.fromEntries(roles), ...marks, ...faint, ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}), ...(inks ? { text: handedInks(page, inks, handing, calculates) } : {}) };
+  const action = marks.action && calculates && moved(stops) ? { action: handedAction(page, marks.action, inks?.primary, handing) } : {};
+  return { ...Object.fromEntries(roles), ...marks, ...action, ...(grey ? { grey: handedGrey(grey as Record<string, string>, handing) } : {}), ...(inks ? { text: inks } : {}) };
 };
 
 const known = new WeakMap<object, Map<string, object>>();

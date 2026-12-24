@@ -91,16 +91,20 @@ describe('native gradient Card (FUT-8028)', () => {
       const { to: _to, ...typed } = { ...rest, ...declared };
       const moved = (['main', 'light'] as const).filter((shade) => inside[key]?.[shade] !== (typed as { main?: string; light?: string })[shade]);
       const faint = ['disabled', 'hover', 'selected', 'focus', 'disabledBackground'] as const;
-      const untouched = Object.fromEntries(Object.entries(typed).filter(([slot]) => !faint.some((name) => name === slot)));
+      const stopMoved = (theme?.grounds ?? []).some((ground, at) => ground !== (theme?.typedOn?.[at] ?? ground));
+      // Only a stop that moved may move an action: on the typed stops every one of them is exactly the page's.
+      const untouched = Object.fromEntries(Object.entries(typed).filter(([slot]) => !stopMoved || ![...faint, 'active'].some((name) => name === slot)));
       if (moved.length === 0 && !['grey', 'text'].includes(key)) expect(inside[key], key).toMatchObject(key === 'action' ? untouched : typed);
       // The actions' disabled ink and their washes follow a stop that moved, at rest or hovered: they show there as well as the typed ones did on the typed stop.
       if (key === 'action') for (const [at, ground] of (theme?.grounds ?? []).entries()) {
         const then = theme?.typedOn?.[at] ?? ground;
         for (const slot of faint) expect(shown(theme?.palette.action[slot] ?? '', ground), `action.${slot} on ${ground}`).toBeGreaterThanOrEqual(shown(page.palette.action[slot], then) - 0.02);
       }
+      if (key === 'action' && theme?.palette.action.active !== page.palette.action.active) for (const ground of theme?.grounds ?? []) expect(exactSeen(theme?.palette.action.active ?? '', ground), `action.active on ${ground}`).toBeGreaterThanOrEqual(page.contrast.text - near);
       // The page's two inks are calculated on the stops as soon as one of them moved.
       if (key === 'text') for (const shade of ['primary', 'secondary'] as const) {
         const ink = String(theme?.palette.text[shade]);
+        if (!stopMoved) expect(ink, `text.${shade}`).toBe(page.palette.text[shade]);
         if (ink !== page.palette.text[shade]) for (const ground of theme?.grounds ?? []) expect(exactSeen(ink, ground), `text.${shade}`).toBeGreaterThanOrEqual(page.contrast.text - near);
       }
       // `hover` is found again under the ink as typed, `light` is a paper as well and is held away from the page's text only, the middle grey as a mark: `surface-theme.native.test.ts` measures it.
