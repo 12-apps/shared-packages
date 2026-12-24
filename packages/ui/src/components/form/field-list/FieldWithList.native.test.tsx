@@ -88,6 +88,7 @@ function Subject({ name = '', onDismiss, ...props }: Partial<FieldWithListProps>
       listId={`${name}list`}
       rows={[row(0), row(1)]}
       activeIndex={-1}
+      query=""
       spoken="2 opções"
       paperTestID={`${name}paper`}
       {...props}
@@ -220,6 +221,35 @@ describe('rows', () => {
     expect(active).toBeGreaterThan(alphaOf('row-2'));
     rerender(at(0));
     expect(alphaOf('row-0')).toBeGreaterThan(chosen);
+  });
+
+  it('are out of the Tab order in a browser, with the list that scrolls them: Tab leaves the field for the next one', () => {
+    draw(<Subject listTestID="listbox" />);
+    expect(screen.getByTestId('row-0')).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByTestId('listbox')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it.each(['ios', 'android'] as const)('stay in reach of a keyboard attached to a device, on %s', (os) => {
+    Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: vi.fn() });
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    draw(<Subject />, false);
+    expect(screen.getByTestId('row-0')).toHaveAttribute('tabindex', '0');
+    expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ tabIndex: undefined }));
+  });
+
+  it.each([-1, 0])('go back to the first one when the text they answer changes, and not when they change alone, with the cursor on %i', (activeIndex) => {
+    const at = (query: string, count: number) => (
+      <UiProvider>
+        <Subject listTestID="listbox" query={query} activeIndex={activeIndex} rows={[0, 1, 2].slice(0, count).map((index) => row(index))} />
+      </UiProvider>
+    );
+    const { rerender } = render(at('a', 2));
+    const list = screen.getByTestId('listbox');
+    fireEvent.scroll(list, { target: { scrollTop: 120 } });
+    rerender(at('a', 3));
+    expect(list).toHaveProperty('scrollTop', 120);
+    rerender(at('ab', 2));
+    expect(list).toHaveProperty('scrollTop', 0);
   });
 
   it('says a disabled option is one and never picks it', () => {

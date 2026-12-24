@@ -15,8 +15,8 @@ import { FRAMED_FRAME, groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSi
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
+import { controlHandle } from '../../../platform/control-handle.native';
 import type { PressOperated } from '../../../platform/control-press';
-import { focusOn } from '../../../platform/focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -236,12 +236,10 @@ function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
 /** What `inputRef` hands out, and the ref each option's view is kept by. */
 function useOptionFocus({ inputRef, options, value, disabled }: ToggleGroupProps): (option: string) => (node: View | null) => void {
   const nodes = React.useRef(new Map<string, View | null>());
-  React.useImperativeHandle(inputRef, () => ({
-    focus: () => {
-      const on = options.filter((option) => !disabled && option.disabled !== true);
-      const target = on.find((option) => isChosen(value, option.value)) ?? on[0];
-      if (target) focusOn(nodes.current.get(target.value));
-    },
+  React.useImperativeHandle(inputRef, () => controlHandle(() => {
+    const on = options.filter((option) => !disabled && option.disabled !== true);
+    const target = on.find((option) => isChosen(value, option.value)) ?? on[0];
+    return target && nodes.current.get(target.value);
   }), [options, value, disabled]);
   return (option) => (node) => {
     nodes.current.set(option, node);

@@ -36,6 +36,8 @@ const NO_ANSWER: Answer = { text: null, rows: [] };
 export interface AddressFieldState {
   text: string;
   rows: readonly AddressPrediction[];
+  /** The text `rows` are for: while a newer one is searched for, they are still the older one's. */
+  answeredText: string;
   /** `text` was searched for, so no rows means that there are none. */
   answered: boolean;
   open: boolean;
@@ -226,6 +228,7 @@ export function useAddressField(options: FieldOptions): AddressFieldState {
     ...list,
     text,
     rows: answer.rows,
+    answeredText: answer.text ?? '',
     answered: answer.text === text,
     pending: request.pending,
     failure: request.failure,

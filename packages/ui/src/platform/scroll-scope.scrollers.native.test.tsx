@@ -267,6 +267,72 @@ describe('FieldScrollView', () => {
     expect(fieldTop()).toBe(252);
   });
 
+  /** The library's scrollers a `FieldScrollView` can stand in. */
+  const HOSTS: Record<string, (inside: React.ReactNode) => React.ReactElement> = {
+    FieldScrollView: (inside) => <FieldScrollView>{inside}</FieldScrollView>,
+    Dialog: (inside) => <Dialog open>{inside}</Dialog>,
+    AlertDialog: (inside) => <AlertDialog open title="Excluir?">{inside}</AlertDialog>,
+    Drawer: (inside) => <Drawer open onClose={nothing}>{inside}</Drawer>,
+  };
+  type Laid = Partial<Drawn> & { testID?: string };
+  const layoutOf = (isInner: boolean): Drawn['onLayout'] =>
+    scrollView.mock.calls.map(([props]) => props as Laid).filter((props) => props.onLayout && (props.testID === 'inner') === isInner).at(-1)?.onLayout as Drawn['onLayout'];
+  /** One frame lays both out; what each answers waits for the next, so both have answered at the end. */
+  const bothLaidOut = async (outer: number, inner: number): Promise<void> => {
+    const frames: FrameRequestCallback[] = [];
+    const held = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));
+    await act(async () => {
+      layoutOf(true)({ nativeEvent: { layout: { height: inner } } });
+      layoutOf(false)({ nativeEvent: { layout: { height: outer } } });
+    });
+    await act(async () => frames.forEach((run) => run(0)));
+    held.mockRestore();
+  };
+
+  it.each(Object.entries(HOSTS))('keeps the focused field in view when it loses room together with the %s around it', async (_name, host) => {
+    render(host(<FieldScrollView testID="inner"><TextInput testID="field" /></FieldScrollView>));
+    await bothLaidOut(640, 500);
+    const field = screen.getByTestId('field');
+    await waitFor(() => {
+      act(() => TextInput.State.focusTextInput(field as never));
+      expect(field).toHaveFocus();
+    });
+    const [inner, ...around] = scrollersOf(field) as [Element, ...Element[]];
+    const outer = around.pop() as Element;
+    // The outer one shows 0 to 300 by now, the inner one 100 to 260, and the field stands at 500.
+    const sent = { outer: 0, inner: 0 };
+    const innerTop = (): number => 100 - sent.outer;
+    const fieldTop = (): number => innerTop() + 400 - sent.inner;
+    place(outer, () => 0, 300);
+    place(outer.firstElementChild as Element, () => -sent.outer, 1000);
+    // `AlertDialog` has a second scroller of its own: all of what it holds shows.
+    for (const between of around) for (const node of [between, between.firstElementChild as Element]) place(node, () => -sent.outer, 1000);
+    place(inner, innerTop, 160);
+    place(inner.firstElementChild as Element, () => innerTop() - sent.inner, 900);
+    place(field, fieldTop, 40);
+    Object.assign(outer, { scrollTo: ({ y }: { y: number }) => { sent.outer = y; } });
+    Object.assign(inner, { scrollTo: ({ y }: { y: number }) => { sent.inner = y; } });
+    await bothLaidOut(300, 160);
+    expect(sent).toEqual({ outer: 0, inner: 288 });
+    expect(fieldTop()).toBe(212);
+  });
+
+  it('leaves the page where it is for a field in a layer that stands over it', async () => {
+    render(<FieldScrollView><FixedLayer><FieldScrollView testID="inner"><TextInput testID="field" /></FieldScrollView></FixedLayer></FieldScrollView>);
+    act(() => layoutOf(true)({ nativeEvent: { layout: { height: 640 } } }));
+    const field = screen.getByTestId('field');
+    act(() => TextInput.State.focusTextInput(field as never));
+    const page = scrollView.mock.calls.map(([props]) => props as { ref: (node: unknown) => void; testID?: string }).find(({ testID }) => testID !== 'inner');
+    const sent = vi.fn();
+    const box = { measureInWindow: (say: (...box: number[]) => void) => say(0, 0, 320, 100), scrollTo: sent };
+    const content = { measureInWindow: (say: (...box: number[]) => void) => say(0, 0, 320, 1000) };
+    act(() => page?.ref({ ...box, getInnerViewRef: () => content }));
+    const moved = stand(field, scrollersOf(field)[0] as Element);
+    await act(async () => layoutOf(true)({ nativeEvent: { layout: { height: 300 } } }));
+    await waitFor(() => expect(moved.sentTo).toBe(348));
+    expect(sent).not.toHaveBeenCalled();
+  });
+
   it('still hands the host its ref, its focus and its layout', async () => {
     const ref = React.createRef<ScrollView>();
     const onFocus = vi.fn();

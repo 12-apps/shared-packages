@@ -34,6 +34,7 @@ import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
+import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -332,6 +333,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
+  const waits = useWaits(activity, ref, resolved);
   const look = buttonLook(theme, resolved, activity);
   const form = useSubmitterScope(type === 'submit', look.inactive);
 
@@ -361,16 +363,15 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   return (
     <OptionPressable
       copy={progress ? <ProgressLabel progress={progress} label={look.label} /> : content}
-      ref={ref}
       role="button"
       aria-disabled={look.inactive}
       aria-busy={loading || activity === 'progress'}
       aria-label={progress ? progress.label : loadingName(loading, children)}
-      disabled={look.inactive}
-      onPress={handlePress}
-      style={look.container}
+      onPress={waits.press(handlePress)}
+      style={waits.styleOf(look.container)}
       testID={testId}
       {...pressable}
+      {...waits.over}
     >
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
       {content}

@@ -69,6 +69,7 @@ function BoundField({ props, services, messages }: { props: FieldProps; services
         label={props.label || undefined}
         rows={rowsOf(state, optionId)}
         activeIndex={state.activeIndex}
+        query={state.answeredText}
         onHover={state.setActiveIndex}
         message={message}
         spoken={message?.text ?? spokenOf(state)}

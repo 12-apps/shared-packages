@@ -26,10 +26,25 @@ export function NoScrollScope({ when, children }: { when: boolean; children: Rea
   return <ScrollScopeContext.Provider value={when ? NONE : outer}>{children}</ScrollScopeContext.Provider>;
 }
 
-/** Brings any view, a text field or not, into view in the library's scrollers around the caller. */
-export function useRevealField(): (field: Field) => void {
+/**
+ * Brings any view, a text field or not, into view in the library's scrollers
+ * around the caller; `control`, the part of it that is used, when there is no
+ * room for all of it.
+ */
+export function useRevealField(): (field: Field, control?: Field | null) => void {
   const around = useScrollersAround();
-  return React.useCallback((field) => void revealField(field, around.map(({ current }) => current.node)), [around]);
+  return React.useCallback((field, control) => void revealField(field, around.map(({ current }) => current.node), control), [around]);
+}
+
+/**
+ * An `onLayout` for the scroller `at`: it keeps the focused field in view when
+ * the keyboard takes part of the room. The scrollers inside it and around it
+ * are moved in the same go, since they can lose room in the same frame: one
+ * that counts only itself scrolls past the field.
+ */
+export function useKeepFieldInView(at: React.RefObject<FieldScroller>): (event: LayoutChangeEvent) => void {
+  const outer = useScrollersAround();
+  return useLessRoom(() => void revealFocusedField([...(at.current.inside ?? []), at.current, ...outer.map(({ current }) => current)]));
 }
 
 /**
@@ -40,8 +55,7 @@ export function useRevealField(): (field: Field) => void {
  */
 export function FieldScrollView({ ref, onFocus, onLayout, children, ...others }: ScrollViewProps): React.JSX.Element {
   const { at, props } = useFieldScroller();
-  const outer = useScrollersAround();
-  const onRoom = useLessRoom(() => void revealFocusedField([at, ...outer].map(({ current }) => current)));
+  const onRoom = useKeepFieldInView(at);
   React.useImperativeHandle(ref, () => at.current.node as unknown as ScrollView, [at]);
   return (
     <ScrollScope at={at}>

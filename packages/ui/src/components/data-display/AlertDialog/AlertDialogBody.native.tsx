@@ -2,9 +2,9 @@ import * as React from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
-import { useFieldScroller, useLessRoom } from '../../../platform/field-scroller.native';
-import { revealFocusedField, revealView } from '../../../platform/focused-field.native';
-import { ScrollScope } from '../../../platform/scroll-scope.native';
+import { useFieldScroller } from '../../../platform/field-scroller.native';
+import { revealView } from '../../../platform/focused-field.native';
+import { ScrollScope, useKeepFieldInView } from '../../../platform/scroll-scope.native';
 
 interface Heights {
   header: number;
@@ -80,7 +80,7 @@ export function AlertDialogBody({
     if (opening.current) void revealView(opening.current, outer.at.current);
   }, [shown, measuredAll, opening, outer.at]);
 
-  const onLessRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
+  const onLessRoom = useKeepFieldInView(outer.at);
   const onRoom = (event: LayoutChangeEvent): void => {
     onHeight('room')(event);
     onLessRoom(event);

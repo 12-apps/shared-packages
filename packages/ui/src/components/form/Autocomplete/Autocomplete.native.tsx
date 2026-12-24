@@ -97,8 +97,7 @@ export function Autocomplete<T = AutocompleteOption>(props: AutocompleteProps<T>
   const { state } = rules;
   const message = messageOf(props, rules.showsNoResults);
   // With no text and nothing to suggest there is no list to draw, nor to name.
-  // A disabled field has none either: the rules open it again while it says it is focused.
-  const listed = state.open && props.disabled !== true && (message !== undefined || rules.visibleSuggestions.length > 0);
+  const listed = state.open && (message !== undefined || rules.visibleSuggestions.length > 0);
   return (
     <View testID="autocomplete-container" style={props.style}>
       <SelectedItems props={props} onRemove={rules.removeSelectedItem} />
@@ -109,6 +108,7 @@ export function Autocomplete<T = AutocompleteOption>(props: AutocompleteProps<T>
         label={props.inputAriaLabel}
         rows={rowsOf(props, rules)}
         activeIndex={state.activeIndex}
+        query={state.inputValue}
         onHover={state.setActiveIndex}
         message={message}
         spoken={message?.text ?? spokenOf(props, rules)}

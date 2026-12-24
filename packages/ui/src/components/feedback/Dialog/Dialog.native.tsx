@@ -16,7 +16,6 @@ import {
   DIALOG_PULSE,
   DIALOG_SIDE_PANEL_FROM_PX,
 } from './Dialog.metrics';
-import { DialogScroller } from './Dialog.scroller.native';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -28,6 +27,7 @@ import {
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { HUGGED_BODY, PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -63,7 +63,7 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, { hasTitle, hug }: { 
   // way to reach the rest. `DialogContent` already gets this treatment; raw
   // children were the one path that did not.
   return (
-    <DialogScroller
+    <FieldScrollView
       style={[styles.rawBody, hug ? HUGGED_BODY : null]}
       contentContainerStyle={{
         paddingHorizontal: theme.spacing(DIALOG_BODY_PADDING_UNITS.horizontal),
@@ -72,7 +72,7 @@ function bodyOf(theme: UiTheme, children: React.ReactNode, { hasTitle, hug }: { 
       }}
     >
       {renderTextChildren(children, dialogBodyTextStyle(theme))}
-    </DialogScroller>
+    </FieldScrollView>
   );
 }
 

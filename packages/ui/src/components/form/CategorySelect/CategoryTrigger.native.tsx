@@ -94,7 +94,8 @@ export function CategoryTrigger(props: CategoryTriggerProps): React.JSX.Element 
   const { focused, handlers } = useFocusRing();
   const selected = selectionLabel !== undefined || count > 0;
   const ink = triggerInk(theme, selected);
-  const state: TriggerState = { selected, open, disabled, fullWidth, size, focused, pressed: false };
+  const error = props.error !== undefined;
+  const state: TriggerState = { selected, open, disabled, error, fullWidth, size, focused, pressed: false };
   const clears = selected && onClear !== undefined;
 
   return (
