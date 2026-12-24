@@ -54,8 +54,8 @@ export interface AddressFieldState {
   step: (by: 1 | -1) => void;
 }
 
-/** Too short a text is not searched for. */
-export const needsMoreText = (text: string): boolean => text.length <= MIN_QUERY_LENGTH || text.trim() === '';
+/** Too short a text, its outer spaces not counted, is not searched for. */
+export const needsMoreText = (text: string): boolean => text.trim().length <= MIN_QUERY_LENGTH;
 
 const detailsOf = (place: AddressPlace, fallback: string, coordinates?: AddressCoordinates): AddressDetails =>
   toAddressDetails({

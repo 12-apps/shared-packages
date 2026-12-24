@@ -1,0 +1,614 @@
+/**
+ * The native `AddressAutocomplete`: the web's rules over the port the app
+ * binds. Where the list is drawn and what closes it is in `../field-list`.
+ */
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { AccessibilityInfo, BackHandler, Platform } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AddressServicesProvider } from './address-services.native';
+import { AddressAutocomplete } from './AddressAutocomplete.native';
+import type { AddressAutocompleteProps, AddressPlace, AddressPrediction, AddressServices } from './AddressAutocomplete.types.native';
+import { EN_US_ADDRESS_AUTOCOMPLETE_COPY as EN } from '../../../en-US.form';
+import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY as COPY } from '../../../pt-BR';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { PortalHost } from '../../utility/Portal/PortalHost.native';
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return { ...actual, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+});
+
+const prediction = (id: string, main: string, rest: string): AddressPrediction => ({
+  place_id: id,
+  description: `${main}, ${rest}`,
+  structured_formatting: { main_text: main, secondary_text: rest },
+});
+const PAULISTA = prediction('p1', 'Avenida Paulista, 1000', 'São Paulo - SP, Brasil');
+const AUGUSTA = prediction('p2', 'Rua Augusta, 20', 'São Paulo - SP, Brasil');
+const PLACE: AddressPlace = {
+  formatted: 'Av. Paulista, 1000 - Bela Vista, São Paulo - SP, 01310-100, Brasil',
+  components: [
+    { long_name: '1000', types: ['street_number'] },
+    { long_name: 'Avenida Paulista', types: ['route'] },
+    { long_name: 'São Paulo', types: ['administrative_area_level_2'] },
+    { long_name: 'São Paulo', types: ['administrative_area_level_1'] },
+    { long_name: 'Brasil', types: ['country'] },
+    { long_name: '01310-100', types: ['postal_code'] },
+  ],
+  coordinates: { lat: -23.5649, lng: -46.6518 },
+};
+const DETAILS = {
+  formatted: PLACE.formatted,
+  street: '1000 Avenida Paulista',
+  city: 'São Paulo',
+  state: 'São Paulo',
+  country: 'Brasil',
+  postalCode: '01310-100',
+  coordinates: PLACE.coordinates,
+};
+const HERE = { lat: -23.1, lng: -46.2 };
+
+const services = {
+  getPredictions: vi.fn<AddressServices['getPredictions']>(),
+  getDetails: vi.fn<AddressServices['getDetails']>(),
+  reverseGeocode: vi.fn<AddressServices['reverseGeocode']>(),
+  getCurrentPosition: vi.fn<AddressServices['getCurrentPosition']>(),
+};
+const onSelect = vi.fn();
+
+const page = (props: Partial<AddressAutocompleteProps> = {}, bound: AddressServices | null = services) => {
+  const field = <AddressAutocomplete copy={COPY} onSelect={onSelect} {...props} />;
+  return (
+    <UiProvider>
+      <PortalHost>{bound === null ? field : <AddressServicesProvider services={bound}>{field}</AddressServicesProvider>}</PortalHost>
+    </UiProvider>
+  );
+};
+const draw = (props: Partial<AddressAutocompleteProps> = {}) => render(page(props));
+
+const field = () => screen.getByTestId<HTMLInputElement>('address-input');
+const list = () => screen.queryAllByTestId('address-suggestions-dropdown');
+const row = (index: number) => screen.getByTestId(`address-suggestion-${index}`);
+const chosen = () => screen.queryAllByRole('option').findIndex((each) => each.getAttribute('aria-selected') === 'true');
+const alerts = () => screen.queryAllByTestId('address-alert');
+const empty = () => screen.queryAllByTestId('address-suggestions-empty').map((each) => each.textContent);
+/** Through the prototype: the flakiness lint flags `.focus()` (as `Tabs`' tests do). */
+const focusOn = (element: HTMLElement) => act(() => HTMLElement.prototype.focus.call(element));
+const settle = async (ms = 0) => {
+  await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+};
+const write = (text: string) => fireEvent.change(field(), { target: { value: text } });
+/** Writes a text and waits for its answer. */
+const search = async (text = 'paulista') => {
+  focusOn(field());
+  write(text);
+  await settle(300);
+};
+const press = (key: string, extra: object = {}) => fireEvent.keyDown(field(), { key, ...extra });
+const on = (os: 'android' | 'ios') => vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+const locate = async () => {
+  fireEvent.click(screen.getByTestId('address-current-location-button'));
+  await settle();
+};
+/** `waitFor` needs a real clock: the fake one never ends its wait. */
+const hasFocus = async () => {
+  vi.useRealTimers();
+  await waitFor(() => expect(field()).toHaveFocus());
+};
+/** A promise answered by hand. */
+function held<T>(): { promise: Promise<T>; answer: (value: T) => Promise<void> } {
+  const waiting: ((value: T) => void)[] = [];
+  const promise = new Promise<T>((settled) => void waiting.push(settled));
+  const settleWith = async (value: T) => {
+    await act(async () => {
+      waiting.forEach((settled) => settled(value));
+      await promise;
+    });
+  };
+  return { promise, answer: settleWith };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  onSelect.mockReset();
+  services.getPredictions.mockReset().mockResolvedValue([PAULISTA, AUGUSTA]);
+  services.getDetails.mockReset().mockResolvedValue(PLACE);
+  services.reverseGeocode.mockReset().mockResolvedValue(PLACE);
+  services.getCurrentPosition.mockReset().mockResolvedValue(HERE);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('the search', () => {
+  it('waits for the typing to stop, then asks the port once, with the text trimmed and the field’s restrictions', async () => {
+    draw({ restrictions: { country: ['br', 'pt'], types: ['address'] } });
+    focusOn(field());
+    write('pau');
+    await settle(299);
+    write('paul ');
+    await settle(299);
+    expect(services.getPredictions).not.toHaveBeenCalled();
+    await settle(1);
+    expect(services.getPredictions).toHaveBeenCalledExactlyOnceWith({ input: 'paul', country: ['br', 'pt'], types: ['address'] });
+  });
+
+  it('has no country and no types when the field restricts nothing', async () => {
+    draw();
+    await search();
+    expect(services.getPredictions).toHaveBeenCalledExactlyOnceWith({ input: 'paulista', country: undefined, types: [] });
+  });
+
+  it.each(['', 'ab', 'ab ', '     '])('asks nothing for %j, and says that it needs three letters', async (text) => {
+    draw({ defaultValue: 'x' });
+    await search(text);
+    expect(services.getPredictions).not.toHaveBeenCalled();
+    expect(empty()).toEqual([COPY.typeToSearch]);
+  });
+
+  it('shows the spinner in the field and in the list while it waits, and the suggestions after', async () => {
+    const answer = held<AddressPrediction[]>();
+    services.getPredictions.mockReturnValue(answer.promise);
+    draw();
+    await search();
+    expect(within(screen.getByRole('listbox')).getByText(COPY.loadingSuggestions!)).toBeInTheDocument();
+    expect(screen.getByTestId('address-loading')).toHaveAttribute('aria-label', COPY.loadingSuggestions);
+    expect(field()).not.toBeDisabled();
+    await answer.answer([PAULISTA, AUGUSTA]);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    expect(within(row(0)).getByText('Avenida Paulista, 1000')).toBeInTheDocument();
+    expect(within(row(0)).getByText('São Paulo - SP, Brasil')).toBeInTheDocument();
+    expect(within(row(1)).getByText('Rua Augusta, 20')).toBeInTheDocument();
+  });
+
+  it('says that nothing was found, and only once it was searched for', async () => {
+    services.getPredictions.mockResolvedValue([]);
+    draw({ defaultValue: 'Rua Augusta' });
+    focusOn(field());
+    expect(list()).toHaveLength(0);
+    await search('zzzzz');
+    expect(empty()).toEqual([COPY.noAddressesFound]);
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it('drops an answer that comes after a newer text was asked for', async () => {
+    const older = held<AddressPrediction[]>();
+    services.getPredictions.mockReturnValueOnce(older.promise);
+    draw();
+    await search('paulista');
+    await search('augusta');
+    services.getPredictions.mockClear();
+    expect(row(0)).toHaveTextContent('Avenida Paulista');
+    await older.answer([AUGUSTA]);
+    expect(row(0)).toHaveTextContent('Avenida Paulista');
+  });
+
+  it('drops an answer, and a failure, that comes after a text too short to search', async () => {
+    const older = held<AddressPrediction[]>();
+    services.getPredictions.mockReturnValueOnce(older.promise);
+    draw();
+    await search('paulista');
+    write('pa');
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    await older.answer([PAULISTA]);
+    expect(empty()).toEqual([COPY.typeToSearch]);
+  });
+
+  it('shows two rows for a place given twice', async () => {
+    const errors = vi.spyOn(console, 'error');
+    services.getPredictions.mockResolvedValue([PAULISTA, PAULISTA]);
+    draw();
+    await search();
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['rejects', () => services.getPredictions.mockRejectedValue(new Error('quota'))],
+    ['throws at once', () => services.getPredictions.mockImplementation(() => { throw new Error('no key'); })],
+  ])('says so in the field when the port %s, and forgets it at the next letter', async (_name, arrange) => {
+    arrange();
+    draw({ helperText: 'Com número' });
+    await search();
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.fetchSuggestionsFailed!);
+    expect(screen.queryAllByText('Com número')).toHaveLength(0);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    // The field says what went wrong: "nothing found" would be a lie.
+    expect(list()).toHaveLength(0);
+    services.getPredictions.mockReset().mockResolvedValue([PAULISTA]);
+    write('paulist');
+    expect(alerts()).toHaveLength(0);
+    expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Com número')).toBeInTheDocument();
+  });
+});
+
+describe('a pick', () => {
+  it('fills the field at once, asks for the place, and tells the app its parts', async () => {
+    const place = held<AddressPlace | null>();
+    services.getDetails.mockReturnValue(place.promise);
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    expect(field()).toHaveValue('Avenida Paulista, 1000, São Paulo - SP, Brasil');
+    expect(list()).toHaveLength(0);
+    expect(screen.getByTestId('address-loading')).toBeInTheDocument();
+    expect(services.getDetails).toHaveBeenCalledExactlyOnceWith(PAULISTA);
+    expect(onSelect).not.toHaveBeenCalled();
+    await place.answer(PLACE);
+    expect(field()).toHaveValue(PLACE.formatted);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(DETAILS);
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+    await hasFocus();
+  });
+
+  it('keeps the suggestion’s words and 0, 0 for a place with neither', async () => {
+    services.getDetails.mockResolvedValue({ formatted: '', components: [] });
+    draw();
+    await search();
+    fireEvent.click(row(1));
+    await settle();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ formatted: AUGUSTA.description, coordinates: { lat: 0, lng: 0 } }),
+    );
+  });
+
+  it('drops the place when the person types again before it comes', async () => {
+    const place = held<AddressPlace | null>();
+    services.getDetails.mockReturnValue(place.promise);
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    write('Rua');
+    await place.answer(PLACE);
+    expect(field()).toHaveValue('Rua');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is gone', () => services.getDetails.mockResolvedValue(null), COPY.addressDetailsNotFound],
+    ['rejects', () => services.getDetails.mockRejectedValue(new Error('net')), COPY.addressDetailsFailed],
+    ['throws at once', () => services.getDetails.mockImplementation(() => { throw new Error('net'); }), COPY.addressDetailsFailed],
+  ])('says so when the place %s, and tells the app nothing', async (_name, arrange, words) => {
+    arrange();
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(words!);
+    expect(onSelect).not.toHaveBeenCalled();
+    // The words of the suggestion stay, and the return key can still send them.
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ formatted: PAULISTA.description, street: '' }));
+  });
+});
+
+describe('the current location', () => {
+  it('has a button only when asked for, by its name', () => {
+    const { rerender } = draw();
+    expect(screen.queryAllByTestId('address-current-location-button')).toHaveLength(0);
+    rerender(page({ getCurrentLocation: true }));
+    expect(screen.getByRole('button', { name: COPY.useCurrentLocation })).toBeInTheDocument();
+  });
+
+  it('fills the field with the address there, at the device’s own point', async () => {
+    const position = held<typeof HERE>();
+    services.getCurrentPosition.mockReturnValue(position.promise);
+    draw({ getCurrentLocation: true });
+    await locate();
+    expect(screen.getByTestId('address-loading')).toBeInTheDocument();
+    await position.answer(HERE);
+    await settle();
+    expect(services.reverseGeocode).toHaveBeenCalledExactlyOnceWith(HERE);
+    expect(field()).toHaveValue(PLACE.formatted);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({ ...DETAILS, coordinates: HERE });
+    expect(screen.getByTestId('address-current-location-button')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['is refused', () => services.getCurrentPosition.mockRejectedValue(new Error('denied')), COPY.locationFailed],
+    ['throws at once', () => services.getCurrentPosition.mockImplementation(() => { throw new Error('none'); }), COPY.locationFailed],
+    ['has no address', () => services.reverseGeocode.mockResolvedValue(null), COPY.locationAddressFailed],
+    ['has an address that cannot be read', () => services.reverseGeocode.mockRejectedValue(new Error('net')), COPY.locationAddressFailed],
+  ])('says so when it %s', async (_name, arrange, words) => {
+    arrange();
+    draw({ getCurrentLocation: true });
+    await locate();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(words!);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByTestId('address-current-location-button')).toBeInTheDocument();
+  });
+
+  it('gives up after ten seconds, and an answer after that changes nothing', async () => {
+    const position = held<typeof HERE>();
+    services.getCurrentPosition.mockReturnValue(position.promise);
+    draw({ getCurrentLocation: true });
+    await locate();
+    await settle(10_000);
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.locationFailed!);
+    await position.answer(HERE);
+    await settle();
+    expect(services.reverseGeocode).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('stands off with the field', () => {
+    draw({ getCurrentLocation: true, disabled: true });
+    const button = screen.getByTestId('address-current-location-button');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button);
+    expect(services.getCurrentPosition).not.toHaveBeenCalled();
+  });
+});
+
+describe('what is typed and sent as it is', () => {
+  it('is told once, as an address with no parts', () => {
+    draw();
+    focusOn(field());
+    press('Enter');
+    expect(onSelect).not.toHaveBeenCalled();
+    write('Sítio do Vô, km 12');
+    press('Enter');
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({
+      formatted: 'Sítio do Vô, km 12', street: '', city: '', state: '', country: '', postalCode: '', coordinates: { lat: 0, lng: 0 },
+    });
+    expect(list()).toHaveLength(0);
+  });
+
+  it('stops the search that was on its way', async () => {
+    draw();
+    focusOn(field());
+    write('Sítio do Vô');
+    press('Enter');
+    await settle(300);
+    expect(services.getPredictions).not.toHaveBeenCalled();
+    expect(screen.queryAllByTestId('address-loading')).toHaveLength(0);
+  });
+
+  it('is not told again for an address that was picked', async () => {
+    draw();
+    await search();
+    fireEvent.click(row(0));
+    await settle();
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+});
+
+describe('keys', () => {
+  it('walk the rows, round both ends, and Enter picks the one they are on', async () => {
+    draw();
+    await search();
+    expect(chosen()).toBe(-1);
+    press('ArrowUp');
+    expect(chosen()).toBe(1);
+    press('ArrowDown');
+    expect(chosen()).toBe(0);
+    press('ArrowUp');
+    expect(chosen()).toBe(1);
+    expect(press('ArrowUp')).toBe(false);
+    press('Enter');
+    await settle();
+    expect(services.getDetails).toHaveBeenCalledExactlyOnceWith(PAULISTA);
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it('close the list with one Escape, keep the text, and open it again with an arrow', async () => {
+    draw();
+    await search();
+    press('ArrowDown');
+    expect(press('Escape')).toBe(false);
+    expect(list()).toHaveLength(0);
+    expect(field()).toHaveValue('paulista');
+    // With no list, Escape is for whatever is around the field.
+    expect(press('Escape')).toBe(true);
+    press('ArrowDown');
+    expect(list()).toHaveLength(1);
+    expect(chosen()).toBe(-1);
+  });
+
+  it('are left to an input method still composing', async () => {
+    draw();
+    await search();
+    press('ArrowDown', { isComposing: true });
+    expect(chosen()).toBe(-1);
+  });
+
+  it('send the text, and pick no row, once the list was left', async () => {
+    draw();
+    await search();
+    press('ArrowDown');
+    act(() => HTMLElement.prototype.blur.call(field()));
+    expect(list()).toHaveLength(0);
+    focusOn(field());
+    expect(chosen()).toBe(-1);
+    press('Enter');
+    expect(services.getDetails).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ formatted: 'paulista' }));
+  });
+});
+
+describe('the list', () => {
+  it('names the field, the list and the row under the mouse', async () => {
+    draw({ label: 'Entrega' });
+    expect(field()).toHaveAttribute('role', 'combobox');
+    expect(field()).toHaveAttribute('aria-label', 'Entrega');
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+    expect(field()).not.toHaveAttribute('aria-controls');
+    expect(field()).toHaveAttribute('aria-autocomplete', 'list');
+    await search();
+    const named = (attribute: string) => document.getElementById(field().getAttribute(attribute) ?? '');
+    expect(field()).toHaveAttribute('aria-expanded', 'true');
+    expect(named('aria-controls')).toBe(screen.getByRole('listbox', { name: 'Entrega' }));
+    expect(field()).not.toHaveAttribute('aria-activedescendant');
+    fireEvent.pointerEnter(row(1));
+    fireEvent.mouseEnter(row(1));
+    expect(named('aria-activedescendant')).toBe(screen.getByRole('option', { name: /Rua Augusta/ }));
+  });
+
+  it('opens again on a press in the field that still has the focus', async () => {
+    draw();
+    await search();
+    press('Escape');
+    fireEvent.click(field());
+    expect(list()).toHaveLength(1);
+  });
+
+  it('closes on Android’s Back, which then goes to the screen', async () => {
+    on('android');
+    const backs = new Set<() => boolean | null | undefined>();
+    vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_name, handler) => {
+      backs.add(handler);
+      return { remove: () => void backs.delete(handler) };
+    });
+    const back = () => [...backs].reverse().some((handler) => handler() === true);
+    draw();
+    await search();
+    act(() => void expect(back()).toBe(true));
+    expect(list()).toHaveLength(0);
+    expect(back()).toBe(false);
+  });
+
+  it('closes with the field turned off, and typing opens it again once the field is back on', async () => {
+    const { rerender } = draw();
+    await search();
+    rerender(page({ disabled: true }));
+    expect(field()).toBeDisabled();
+    expect(list()).toHaveLength(0);
+    rerender(page());
+    expect(list()).toHaveLength(0);
+    // Its focus never left, so no focus event comes.
+    write('augusta');
+    await settle(300);
+    expect(list()).toHaveLength(1);
+    press('Escape');
+    fireEvent.click(field());
+    expect(list()).toHaveLength(1);
+  });
+
+  it('is of the last text, when the field goes away in the middle of a search and of a pick', async () => {
+    const errors = vi.spyOn(console, 'error');
+    const place = held<AddressPlace | null>();
+    services.getDetails.mockReturnValue(place.promise);
+    const { unmount } = draw();
+    await search();
+    fireEvent.click(row(0));
+    unmount();
+    await place.answer(PLACE);
+    expect(onSelect).not.toHaveBeenCalled();
+    const second = draw();
+    services.getPredictions.mockClear();
+    write('paulista');
+    second.unmount();
+    await settle(300);
+    expect(services.getPredictions).not.toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+  });
+});
+
+describe('the field', () => {
+  it('stands off with its own error, and never makes an address up, where the app bound no services', () => {
+    render(page({ defaultValue: 'Rua Augusta', helperText: 'Com número' }, null));
+    expect(field()).toBeDisabled();
+    expect(field()).toHaveValue('Rua Augusta');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(COPY.mapsApiLoadFailed!)).toBeInTheDocument();
+    expect(screen.getByTestId('address-alert')).toHaveTextContent(COPY.mapsLoadFailed!);
+    expect(screen.queryAllByText('Com número')).toHaveLength(0);
+  });
+
+  it('says its label and placeholder in the copy’s words, then in English, and the caller’s win', () => {
+    const { rerender } = draw();
+    expect(field()).toHaveAttribute('aria-label', COPY.label);
+    expect(field()).toHaveAttribute('placeholder', COPY.placeholder);
+    rerender(page({ copy: undefined as never }));
+    expect(field()).toHaveAttribute('aria-label', EN.label);
+    rerender(page({ label: 'Cobrança', placeholder: 'Rua e número' }));
+    expect(field()).toHaveAttribute('aria-label', 'Cobrança');
+    expect(field()).toHaveAttribute('placeholder', 'Rua e número');
+  });
+
+  it('hides the label of a floating field, and keeps its name', () => {
+    const { rerender } = draw({ label: 'Entrega' });
+    expect(screen.getByText('Entrega')).toBeInTheDocument();
+    rerender(page({ label: 'Entrega', floating: true }));
+    expect(screen.queryAllByText('Entrega')).toHaveLength(0);
+    expect(field()).toHaveAttribute('aria-label', 'Entrega');
+  });
+
+  it('is required, in error and with the platform’s own suggestions off', () => {
+    draw({ required: true, error: true });
+    expect(field()).toHaveAttribute('aria-required', 'true');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(field()).toHaveAttribute('autocomplete', 'off');
+    expect(field()).toHaveAttribute('autocorrect', 'off');
+  });
+
+  it('takes the caller’s icon, a pin without one, and none for null', () => {
+    const glyphs = () => screen.getByTestId('address-autocomplete-container').querySelectorAll('svg').length;
+    const { rerender } = draw();
+    expect(glyphs()).toBe(1);
+    rerender(page({ icon: 'CEP' }));
+    expect(screen.getByText('CEP')).toBeInTheDocument();
+    expect(glyphs()).toBe(0);
+    rerender(page({ icon: null }));
+    expect(screen.queryAllByText('CEP')).toHaveLength(0);
+    expect(glyphs()).toBe(0);
+  });
+});
+
+describe('what a screen reader is told', () => {
+  const refused = async () => {
+    services.getPredictions.mockRejectedValue(new Error('net'));
+    await search();
+  };
+  const levels = () => [...document.querySelectorAll('[aria-live]')]
+    .filter((each) => each.textContent === COPY.fetchSuggestionsFailed)
+    .map((each) => each.getAttribute('aria-live'));
+
+  it('is the line under the field, in a browser', async () => {
+    draw({ helperText: 'Com número' });
+    const described = () => document.getElementById(field().getAttribute('aria-describedby') ?? '');
+    expect(described()).toHaveTextContent('Com número');
+    await refused();
+    expect(described()).toHaveTextContent(COPY.fetchSuggestionsFailed!);
+    // The alert says it: a second region would say it twice.
+    expect(screen.getByRole('alert')).toHaveTextContent(COPY.fetchSuggestionsFailed!);
+    expect(described()?.querySelectorAll('[aria-live]')).toHaveLength(0);
+  });
+
+  it('is the error once on Android, from the line under the field', async () => {
+    on('android');
+    draw();
+    await refused();
+    expect(levels()).toEqual(['polite', 'off']);
+  });
+
+  it('is the error outright on iOS, without cutting what is being said', async () => {
+    const announce = vi.fn();
+    Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: announce });
+    on('ios');
+    draw();
+    await refused();
+    expect(announce).toHaveBeenLastCalledWith(COPY.fetchSuggestionsFailed, { queue: true });
+    expect(announce.mock.calls.filter(([text]) => text === COPY.fetchSuggestionsFailed)).toHaveLength(1);
+  });
+
+  it('is how many suggestions there are, then the one under the cursor, or the message', async () => {
+    on('android');
+    draw();
+    const said = () => [...document.querySelectorAll('[aria-live="polite"]')].map((each) => each.textContent).filter(Boolean);
+    await search();
+    expect(said()).toEqual(['2']);
+    press('ArrowDown');
+    expect(said()).toEqual([`2, ${PAULISTA.description}`]);
+    write('pa');
+    expect(said()).toEqual([COPY.typeToSearch]);
+  });
+});

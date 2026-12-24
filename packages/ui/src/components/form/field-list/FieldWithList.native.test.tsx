@@ -220,8 +220,9 @@ describe('rows', () => {
   });
 
   it('draws a message with no rows', () => {
-    draw(<Subject rows={[]} message={{ text: 'Carregando...', busy: true }} />);
+    draw(<Subject rows={[]} message={{ text: 'Carregando...', busy: true, testID: 'message' }} />);
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByTestId('message')).toHaveTextContent('Carregando...');
     expect(within(screen.getByRole('listbox')).getByText('Carregando...')).toBeInTheDocument();
   });
 });
