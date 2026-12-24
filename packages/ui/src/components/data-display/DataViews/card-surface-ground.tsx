@@ -38,9 +38,11 @@ export function useCardGround(state: SurfaceState): { theme: Theme | undefined; 
   const onSurface = surfaceAround(around) !== undefined;
   const rest = restWash(state, around);
   const hover = hoverWashOf(state, around);
-  // A row on its paper loses it under the pointer: only then does it stand on the surface.
-  const takesPaperOff = onSurface && rest === undefined && hover !== undefined;
-  const washes = rest === undefined ? [takesPaperOff && over ? hover : undefined] : [rest, hover];
+  // A row on its paper, or on a glass pane of it, loses that under the pointer: only then does it stand on the surface.
+  // The pane and the surface may lie on two sides of every ink, so the one is never held for both.
+  const onPaper = rest === undefined || (state.variant === "glass" && !(state.selectable && state.selected));
+  const takesPaperOff = onSurface && onPaper && hover !== undefined;
+  const washes = onPaper ? [takesPaperOff && over ? hover : rest] : [rest, hover];
   const painted = washes.filter((wash) => wash !== undefined).join("|");
   const theme = useMemo(() => {
     if (!onSurface) return undefined;
