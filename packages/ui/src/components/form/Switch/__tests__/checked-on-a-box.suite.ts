@@ -10,8 +10,8 @@ import { worstRatio } from '../../../../tokens/hold-contrast';
 import type { HeldStops } from '../../../../tokens/pair';
 import { createUiTheme, type UiTheme, type UiThemeOptions } from '../../../../tokens/theme';
 
-export const SWITCH_ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const;
-export type SwitchRole = (typeof SWITCH_ROLES)[number];
+const SWITCH_ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const;
+type SwitchRole = (typeof SWITCH_ROLES)[number];
 
 const THEMES: Record<string, UiThemeOptions> = {
   light: {},
