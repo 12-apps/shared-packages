@@ -59,32 +59,37 @@ function OptionChip({
 }): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <Pressable role="checkbox" aria-checked={checked} aria-label={name} testID={testId} onPress={onToggle}>
-      {({ pressed }) => (
-        <Box
-          direction="row"
-          align="center"
-          gap={0.25}
-          pr={1}
-          minHeight={fieldHeightPx(theme.fieldHeight)}
-          radius="field"
-          bordered
-          borderColor={checked ? "primary" : "field"}
-          bg={checked ? "selected" : pressed ? "hover" : "transparent"}
-        >
-          <Box p={1.125}>
-            <Icon
-              name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
-              size={glyphSize("small")}
-              color={checked ? "primary" : "neutral"}
-            />
+    // A label wider than the panel shrinks the chip to the line and wraps, never runs out of the paper.
+    <Box shrink={1} maxWidth="100%">
+      <Pressable role="checkbox" aria-checked={checked} aria-label={name} testID={testId} onPress={onToggle}>
+        {({ pressed }) => (
+          <Box
+            direction="row"
+            align="center"
+            gap={0.25}
+            pr={1}
+            minHeight={fieldHeightPx(theme.fieldHeight)}
+            radius="field"
+            bordered
+            borderColor={checked ? "primary" : "field"}
+            bg={checked ? "selected" : pressed ? "hover" : "transparent"}
+          >
+            <Box p={1.125}>
+              <Icon
+                name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
+                size={glyphSize("small")}
+                color={checked ? "primary" : "neutral"}
+              />
+            </Box>
+            <Box shrink={1}>
+              <Text size={13} color={checked ? "primary" : "secondary"}>
+                {label}
+              </Text>
+            </Box>
           </Box>
-          <Text size={13} color={checked ? "primary" : "secondary"}>
-            {label}
-          </Text>
-        </Box>
-      )}
-    </Pressable>
+        )}
+      </Pressable>
+    </Box>
   );
 }
 

@@ -57,8 +57,42 @@ const rangeFields: RangeFieldConfig<Comanda>[] = [
 ];
 const quickFilters: QuickFilterConfig[] = [{ id: 'balcao', label: 'No balcão', fieldId: 'mesa', value: 'balcao' }];
 
+/** The fields a list filters by: the facets, the ranges and the quick chips. */
+interface FieldSet {
+  fields: FilterFieldConfig<Comanda>[];
+  rangeFields: RangeFieldConfig<Comanda>[];
+  quickFilters: QuickFilterConfig[];
+}
+
+const shortSet: FieldSet = { fields, rangeFields, quickFilters };
+
+/** The longest labels a pt-BR list carries: every one over 40 characters, so it has to wrap at 320. */
+const longSet: FieldSet = {
+  fields: [
+    facet('situacao', 'Situação da comanda no fechamento do caixa', [
+      ['aberta', 'Aberta e aguardando o pagamento na mesa'],
+      ['fechada', 'Fechada com pagamento confirmado pelo caixa'],
+    ]),
+    facet('setor', 'Setor de preparo responsável pelos pedidos', [
+      ['cozinha', 'Cozinha quente do salão principal e varanda'],
+      ['bar', 'Bar de drinks e bebidas da área externa'],
+    ]),
+  ],
+  rangeFields: [{ id: 'total', label: 'Valor total consumido na comanda em reais', unit: 'R$', accessor: (row) => row.total }],
+  quickFilters: [],
+};
+
+/** Every control inside the element ends inside it, and the page never scrolls sideways: a label too long for its line wraps instead. */
+async function expectNothingClipped(element: HTMLElement): Promise<void> {
+  const edge = element.getBoundingClientRect();
+  const controls = [...element.querySelectorAll<HTMLElement>('[data-testid]')];
+  await waitFor(() => expect(controls.filter((control) => control.getBoundingClientRect().right > edge.right + 1).map((control) => control.dataset.testid)).toEqual([]));
+  const view = element.ownerDocument.defaultView;
+  await expect(element.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual((view?.innerWidth ?? 0) + 1);
+}
+
 /** A comandas list's filter state, held as `DataViewState` holds it. */
-function useFilterState(initialRanges: Record<string, RangeValue>) {
+function useFilterState(initialRanges: Record<string, RangeValue>, set: FieldSet = shortSet) {
   const [search, setSearch] = React.useState('');
   const [pills, setPills] = React.useState<Record<string, string[]>>({});
   const [ranges, setRanges] = React.useState<Record<string, RangeValue>>(initialRanges);
@@ -76,8 +110,8 @@ function useFilterState(initialRanges: Record<string, RangeValue>) {
   const props: GridFilterPanelProps<Comanda> = {
     testIdPrefix: 'comandas',
     search,
-    fields,
-    rangeFields,
+    fields: set.fields,
+    rangeFields: set.rangeFields,
     pills,
     ranges,
     clearKey,
@@ -99,9 +133,9 @@ function useFilterState(initialRanges: Record<string, RangeValue>) {
 }
 
 /** The toolbar row: it carries the measurement, and the controls draw the rung it picked. */
-function FilterBar({ initialRanges = {} }: { initialRanges?: Record<string, RangeValue> }): React.JSX.Element {
-  const { props, applied, toggle } = useFilterState(initialRanges);
-  const all = React.useMemo(() => toOverflowFields(fields, rangeFields, quickFilters), []);
+function FilterBar({ initialRanges = {}, set = shortSet }: { initialRanges?: Record<string, RangeValue>; set?: FieldSet }): React.JSX.Element {
+  const { props, applied, toggle } = useFilterState(initialRanges, set);
+  const all = React.useMemo(() => toOverflowFields(set.fields, set.rangeFields, set.quickFilters), [set]);
   const split = useFilterOverflow(all, props.pills, props.ranges, false, false, false);
   return (
     <Box direction="row" align="center" {...split.measureProps}>
@@ -176,9 +210,29 @@ export const Panel: Story = {
   },
 };
 
+/**
+ * Labels over 40 characters, with one of them applied: the bar keeps inline
+ * only what fits whole, and "Mais" draws the rest with every label wrapping
+ * inside its paper, never clipped, at 320 as at 1920.
+ */
+export const LongLabels: Story = {
+  render: () => <FilterBar set={longSet} initialRanges={{ total: { min: 50 } }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectNothingClipped(await canvas.findByTestId('comandas-inline-filters'));
+    const more = canvas.queryByTestId('comandas-more-filters');
+    if (more === null) return;
+    await userEvent.click(more);
+    const body = within(canvasElement.ownerDocument.body);
+    const panel = await body.findByTestId('comandas-more-panel');
+    await expectNothingClipped(panel);
+    await expect(within(panel).getAllByText(/Situação da comanda no fechamento do caixa|Valor total consumido/).length).toBeGreaterThan(0);
+  },
+};
+
 /** The narrow layout's modal: the same controls, and its own clear. */
-function DialogHost(): React.JSX.Element {
-  const { props } = useFilterState({});
+function DialogHost({ set = shortSet }: { set?: FieldSet }): React.JSX.Element {
+  const { props } = useFilterState({}, set);
   const [open, setOpen] = React.useState(true);
   return (
     <TableFilter open={false} onOpenChange={() => undefined} copy={PT_BR_TABLE_FILTER_COPY}>
@@ -206,5 +260,16 @@ export const DialogClosed: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByTestId('comandas-filter-dialog-close-button'));
     await waitFor(() => expect(body.queryByTestId('comandas-filter-dialog')).toBeNull());
+  },
+};
+
+/** The modal with labels and options over 40 characters: each wraps inside the dialog, nothing is clipped. */
+export const LongLabelsDialog: Story = {
+  render: () => <DialogHost set={longSet} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByTestId('comandas-filter-dialog');
+    await expect(within(dialog).getByText('Aberta e aguardando o pagamento na mesa')).toBeInTheDocument();
+    await expectNothingClipped(dialog);
   },
 };
