@@ -1,0 +1,257 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import * as React from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import type { InlineLevel } from "../../../../platform/inline-level";
+import { UiProvider } from "../../../../provider/UiProvider.native";
+import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import { DataViewsCopyProvider } from "../data-views-copy-context";
+import { MoreFilters } from "../data-views-more-filters.native";
+import { MoreGroup, MoreQuick } from "../data-views-more-fields.native";
+import { toOverflowFields } from "../data-views-overflow-fields";
+import type { FilterFieldConfig, QuickFilterConfig, RangeFieldConfig, RangeValue } from "../data-views-types";
+
+/** FUT-7820: "Mais" on the native renderer, its trigger, its popover, its fields and its footer. */
+
+type Row = { status: string; canal: string; total: number; day: string };
+const copy = PT_BR_DATA_VIEWS_COPY;
+
+const canal: FilterFieldConfig<Row> = {
+  id: "canal",
+  label: "Canal",
+  options: [
+    { value: "loja", label: "Loja" },
+    { value: "ifood", label: "iFood" },
+  ],
+};
+const status: FilterFieldConfig<Row> = {
+  id: "status",
+  label: "Status",
+  options: [
+    { value: "aberto", label: "Aberto" },
+    { value: "pago", label: "Pago" },
+    { value: "cancelado", label: "Cancelado" },
+  ],
+};
+const total: RangeFieldConfig<Row> = { id: "total", label: "Valor", accessor: (row) => row.total, unit: "R$" };
+const day: RangeFieldConfig<Row> = { id: "day", kind: "day", label: "Data", accessor: (row) => row.day };
+const urgent: QuickFilterConfig = { id: "urgent", label: "Atrasados", fieldId: "status", value: "aberto" };
+
+interface HostProps {
+  pills?: Record<string, string[]>;
+  ranges?: Record<string, RangeValue>;
+  ranged?: RangeFieldConfig<Row>[];
+  quick?: QuickFilterConfig[];
+  onTogglePill?: (fieldId: string, value: string, checked: boolean) => void;
+  onChangeRange?: (fieldId: string, range: RangeValue) => void;
+  onToggleQuick?: (quick: QuickFilterConfig) => void;
+  onClearAll?: () => void;
+  onOpenChange?: (open: boolean) => void;
+  compact?: boolean;
+}
+
+function Host({
+  pills = {},
+  ranges = {},
+  ranged = [total],
+  quick = [],
+  onTogglePill = vi.fn(),
+  onChangeRange = vi.fn(),
+  onToggleQuick,
+  onClearAll = vi.fn(),
+  onOpenChange,
+  compact,
+}: HostProps): React.JSX.Element {
+  const anyApplied = Object.values(pills).some((values) => values.length > 0) || Object.keys(ranges).length > 0;
+  return (
+    <UiProvider>
+      <DataViewsCopyProvider copy={copy}>
+        <MoreFilters
+          fields={toOverflowFields([canal, status], ranged, quick)}
+          pills={pills}
+          ranges={ranges}
+          onTogglePill={onTogglePill}
+          onChangeRange={onChangeRange}
+          onToggleQuick={onToggleQuick}
+          onClearAll={onClearAll}
+          anyApplied={anyApplied}
+          onOpenChange={onOpenChange}
+          compact={compact}
+          testIdPrefix="pedidos"
+        />
+      </DataViewsCopyProvider>
+    </UiProvider>
+  );
+}
+
+const trigger = (): HTMLElement => screen.getByTestId("pedidos-more-filters");
+const open = (): void => {
+  fireEvent.click(trigger());
+};
+
+describe("MoreFilters (native)", () => {
+  it("renders nothing when every field fitted", async () => {
+    render(
+      <UiProvider>
+        <DataViewsCopyProvider copy={copy}>
+          <MoreFilters
+            fields={[]}
+            pills={{}}
+            ranges={{}}
+            onTogglePill={vi.fn()}
+            onChangeRange={vi.fn()}
+            onClearAll={vi.fn()}
+            anyApplied={false}
+            testIdPrefix="pedidos"
+          />
+        </DataViewsCopyProvider>
+      </UiProvider>,
+    );
+    await waitFor(() => expect(screen.queryByTestId("pedidos-more-filters")).toBeNull());
+  });
+
+  it("counts the shed fields, and counts the applied ones instead when there are any", () => {
+    const { unmount } = render(<Host />);
+    expect(trigger()).toHaveAttribute("aria-label", copy.filters.moreFilters(3));
+    expect(screen.getByTestId("pedidos-more-badge").textContent).toBe("3");
+    expect(within(trigger()).getByText(copy.filters.moreTriggerLabel)).toBeInTheDocument();
+    unmount();
+    render(<Host pills={{ canal: ["loja"] }} ranges={{ total: { min: 10 } }} />);
+    expect(trigger()).toHaveAttribute("aria-label", copy.filters.moreFiltersApplied(3, 2));
+    expect(screen.getByTestId("pedidos-more-badge").textContent).toBe("2");
+  });
+
+  it("drops the word on the compact rung and keeps the count and the name", async () => {
+    render(<Host compact />);
+    await waitFor(() => expect(within(trigger()).queryByText(copy.filters.moreTriggerLabel)).toBeNull());
+    expect(screen.getByTestId("pedidos-more-badge").textContent).toBe("3");
+    expect(trigger()).toHaveAttribute("aria-label", copy.filters.moreFilters(3));
+  });
+
+  it("opens the panel, tells the bar to freeze, and tells it again on the way out", async () => {
+    const onOpenChange = vi.fn();
+    render(<Host onOpenChange={onOpenChange} />);
+    await waitFor(() => expect(screen.queryByTestId("pedidos-more-panel")).toBeNull());
+    open();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(trigger()).toHaveAttribute("aria-expanded", "true");
+    const panel = screen.getByTestId("pedidos-more-panel");
+    expect(within(panel).getByText(copy.filters.overflowNote)).toBeInTheDocument();
+    const backdrop = screen.getByTestId("pedidos-more-popover-backdrop");
+    fireEvent.mouseDown(backdrop);
+    fireEvent.mouseUp(backdrop);
+    fireEvent.click(backdrop);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(screen.queryByTestId("pedidos-more-panel")).toBeNull());
+  });
+
+  it("sizes the panel to the room the popover leaves its paper, so nothing in it is cut", async () => {
+    // react-native-web takes the window from here, and jsdom leaves it at 0.
+    const setWindowWidth = (width: number): void => {
+      Object.defineProperty(document.documentElement, "clientWidth", { configurable: true, value: width });
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+    };
+    setWindowWidth(320);
+    try {
+      render(<Host />);
+      open();
+      // 320 less the popover's 16px edge gap each side; the paper is capped there.
+      await waitFor(() => expect(screen.getByTestId("pedidos-more-panel").style.width).toBe("288px"));
+    } finally {
+      setWindowWidth(0);
+    }
+  });
+
+  it("keeps the footer only while something is applied, and clears everything from it", async () => {
+    const onClearAll = vi.fn();
+    const { unmount } = render(<Host onClearAll={onClearAll} />);
+    open();
+    await waitFor(() => expect(screen.queryByTestId("pedidos-more-footer")).toBeNull());
+    unmount();
+    render(<Host pills={{ status: ["pago"] }} onClearAll={onClearAll} />);
+    open();
+    fireEvent.click(screen.getByTestId("pedidos-more-clear-all"));
+    expect(onClearAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the footer's row with a day range in, unpressable, so the panel does not grow under the finger", async () => {
+    const onClearAll = vi.fn();
+    render(<Host ranged={[day]} onClearAll={onClearAll} />);
+    open();
+    expect(screen.getByTestId("pedidos-more-footer")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("pedidos-more-clear-all")).toBeNull());
+    fireEvent.click(within(screen.getByTestId("pedidos-more-footer")).getByText(copy.filters.clearAll));
+    expect(onClearAll).not.toHaveBeenCalled();
+  });
+});
+
+describe("the panel's fields (native)", () => {
+  it("lays a two-option field out flat, each chip a named checkbox", () => {
+    const onTogglePill = vi.fn();
+    render(<Host pills={{ canal: ["loja"] }} onTogglePill={onTogglePill} />);
+    open();
+    const loja = screen.getByTestId("pedidos-more-canal-loja");
+    expect(loja).toHaveAttribute("aria-label", "Canal: Loja");
+    expect(loja).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(loja);
+    expect(onTogglePill).toHaveBeenLastCalledWith("canal", "loja", false);
+    fireEvent.click(screen.getByTestId("pedidos-more-canal-ifood"));
+    expect(onTogglePill).toHaveBeenLastCalledWith("canal", "ifood", true);
+  });
+
+  it("keeps the bar's own control for a field past two options", async () => {
+    render(<Host />);
+    open();
+    expect(screen.getByTestId("pedidos-more-status")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("pedidos-more-status-aberto")).toBeNull());
+  });
+
+  it("offers a group's Limpar only while it is applied, and clears that field alone", async () => {
+    const onTogglePill = vi.fn();
+    const onChangeRange = vi.fn();
+    render(
+      <Host
+        pills={{ canal: ["loja", "ifood"] }}
+        ranges={{ total: { min: 10 } }}
+        onTogglePill={onTogglePill}
+        onChangeRange={onChangeRange}
+      />,
+    );
+    open();
+    await waitFor(() => expect(screen.queryByTestId("pedidos-more-status-clear")).toBeNull());
+    fireEvent.click(screen.getByTestId("pedidos-more-canal-clear"));
+    expect(onTogglePill.mock.calls).toEqual([
+      ["canal", "loja", false],
+      ["canal", "ifood", false],
+    ]);
+    fireEvent.click(screen.getByTestId("pedidos-more-total-clear"));
+    expect(onChangeRange).toHaveBeenLastCalledWith("total", {});
+    expect(screen.getByText("Valor •")).toBeInTheDocument();
+  });
+
+  it("draws a range as the pill's own bounds", () => {
+    const onChangeRange = vi.fn();
+    render(<Host onChangeRange={onChangeRange} />);
+    open();
+    fireEvent.change(screen.getByTestId("pedidos-more-total-min"), { target: { value: "25" } });
+    expect(onChangeRange).toHaveBeenLastCalledWith("total", { min: 25 });
+  });
+
+  it("toggles a shed quick chip from its row", () => {
+    const onToggleQuick = vi.fn();
+    render(<Host quick={[urgent]} pills={{ status: ["aberto"] }} onToggleQuick={onToggleQuick} />);
+    open();
+    const row = screen.getByTestId("pedidos-more-quick-urgent");
+    expect(row).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(row);
+    expect(onToggleQuick).toHaveBeenCalledWith(urgent);
+  });
+
+  it("marks its parts as blocks and the trigger as inline", () => {
+    expect((MoreFilters as InlineLevel).inlineLevel).toBe(true);
+    expect((MoreGroup as InlineLevel).inlineLevel).toBe(false);
+    expect((MoreQuick as InlineLevel).inlineLevel).toBe(false);
+  });
+});

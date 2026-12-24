@@ -25,9 +25,13 @@ import React, { useLayoutEffect, useRef, useState, type RefObject } from "react"
 
 import { EN_US_DATA_VIEWS_COPY } from "../../../en-US.data-display";
 import { useDataViewsCopy } from "./data-views-copy-context";
+import { presetsFitOneLine } from "./data-views-preset-fit";
 import { isPresetActive, resolvePreset } from "./data-views-range-presets";
 import type { RangePreset, RangeValue } from "./data-views-types";
 import { sxRem } from "../../../tokens/relative";
+
+// Re-exported: the rule moved to its own file, and its importers keep their path.
+export { presetsFitOneLine };
 
 /** One preset, styled as the same pill-shaped chip the filter bar uses. */
 function PresetChip({
@@ -83,16 +87,6 @@ const MEASURE_SX = {
   fontWeight: 600,
   whiteSpace: "nowrap",
 } as const;
-
-/**
- * Whether `count` equal parts, each as wide as the widest label, fit `width`
- * with `gap` between them. Unmeasured (`null`: the server, jsdom) counts as
- * fitting, so the row renders the buttons it always rendered.
- */
-export function presetsFitOneLine(width: number | null, widest: number, count: number, gap: number): boolean {
-  if (width === null) return true;
-  return widest * count + gap * (count - 1) <= width;
-}
 
 /** The element's own width as it changes; `null` until measured, or where nothing can measure. */
 function useElementWidth(ref: RefObject<HTMLElement | null>): number | null {
