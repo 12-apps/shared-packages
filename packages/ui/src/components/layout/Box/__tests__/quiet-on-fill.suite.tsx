@@ -3,7 +3,7 @@
  * native build: a quiet Button, a soft Chip and a Toggle on a Box a role fills hold their label there,
  * at rest, and a Button's line with it. Held for the page they read down to 1.03 on such a fill.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -38,6 +38,7 @@ const reachable = (ground: string, asked: number): number => Math.min(asked, Mat
 
 export function describeQuietOnFill(name: string, { id, Box, Button, Chip, Toggle, Provider }: QuietParts): void {
   const named = { [id]: 'part' };
+  const pairs = GROUNDS.flatMap((bg) => COLOURS.map((color) => ({ bg, color, box: `${color} on ${bg}` })));
   const parts: Record<string, (color: string) => React.ReactElement> = {
     ...Object.fromEntries(['outline', 'ghost', 'text', 'glass'].map((variant) => [`${variant} Button`, (color: string) => <Button variant={variant} color={color} {...named}>a</Button>])),
     'soft Chip': (color) => <Chip variant="soft" color={color} label="a" {...named} />,
@@ -45,11 +46,12 @@ export function describeQuietOnFill(name: string, { id, Box, Button, Chip, Toggl
     'outline Toggle': (color) => <Toggle variant="outline" color={color} value="a" {...named}>a</Toggle>,
   };
   /** The part's label, fill and line on the Box behind it, as they show. */
-  const seen = (): { label: string; ground: string; line: string; fill: string } => {
-    const [part, box] = [screen.getByTestId('part'), screen.getByTestId('box')].map((node) => getComputedStyle(node));
+  const seen = (behind: string): { label: string; ground: string; line: string; fill: string } => {
+    const node = screen.getByTestId(behind);
+    const [part, box] = [within(node).getByTestId('part'), node].map((each) => getComputedStyle(each));
     const ground = inkOn(box?.backgroundColor ?? '', '#ffffff');
     const fill = part?.backgroundColor;
-    return { label: getComputedStyle(screen.getByText('a')).color, ground, line: part?.borderTopColor ?? '', fill: fill ? inkOn(fill, ground) : ground };
+    return { label: getComputedStyle(within(node).getByText('a')).color, ground, line: part?.borderTopColor ?? '', fill: fill ? inkOn(fill, ground) : ground };
   };
 
   describe(`what paints no fill, on a Box a role fills (${name})`, () => {
@@ -60,16 +62,14 @@ export function describeQuietOnFill(name: string, { id, Box, Button, Chip, Toggl
       const theme = createUiTheme(options);
       const { text, nonText } = theme.contrast;
       const low: string[] = [];
-      for (const bg of GROUNDS) {
-        for (const color of COLOURS) {
-          cleanup();
-          render(<Provider theme={theme}><Box bg={bg} {...{ [id]: 'box' }}>{parts[part]?.(color)}</Box></Provider>);
-          const { label, ground, line, fill } = seen();
-          const reads = worstRatio(label, [fill], text);
-          if (reads < reachable(fill, text) - 0.02) low.push(`${color} on ${bg}: label ${reads.toFixed(2)}`);
-          const edge = worstRatio(line, [ground], nonText);
-          if (part === 'outline Button' && edge < nonText - 0.02) low.push(`${color} on ${bg}: line ${edge.toFixed(2)}`);
-        }
+      // Every pair in ONE mount, each on its own Box: a mount per pair held the worker for more than a minute.
+      render(<Provider theme={theme}>{pairs.map(({ bg, color, box }) => <Box key={box} bg={bg} {...{ [id]: box }}>{parts[part]?.(color)}</Box>)}</Provider>);
+      for (const { box } of pairs) {
+        const { label, ground, line, fill } = seen(box);
+        const reads = worstRatio(label, [fill], text);
+        if (reads < reachable(fill, text) - 0.02) low.push(`${box}: label ${reads.toFixed(2)}`);
+        const edge = worstRatio(line, [ground], nonText);
+        if (part === 'outline Button' && edge < nonText - 0.02) low.push(`${box}: line ${edge.toFixed(2)}`);
       }
       expect(low.join('; ')).toBe('');
     });
