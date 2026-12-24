@@ -10,7 +10,7 @@ import {
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { MapChrome } from './MapChrome.native';
-import type { Ground } from './mapGround';
+import { laidGround, type Ground } from './mapGround';
 import { GroundFill } from './GroundFill.native';
 import { CentreMarker, MapMarkers, useBounce } from './MapMarkers.native';
 import { HeatmapOverlay, RouteOverlay } from './MapOverlays.native';
@@ -31,7 +31,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { OnPageTheme, PageModal } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
-import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { ELEVATION_SHADOWS, MAP_SURFACE } from '../../../tokens/ink.core';
 
 type MapParts = ReturnType<typeof useMapPreview>;
 
@@ -64,7 +64,14 @@ function MapFocusRing({ square }: { square: boolean }): React.JSX.Element {
 }
 
 /** The map itself: one image to a reader, and the markers beside it. */
-function MapField({ settings, copy, parts, moving, fullscreen }: MapFieldProps): React.JSX.Element {
+function MapField({
+  settings,
+  copy,
+  parts,
+  moving,
+  fullscreen,
+  ground,
+}: MapFieldProps & { ground: Ground }): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const bounce = useBounce(moving);
@@ -90,7 +97,7 @@ function MapField({ settings, copy, parts, moving, fullscreen }: MapFieldProps):
         {...handlers}
         style={StyleSheet.absoluteFill}
       >
-        <MapSurface zoom={zoom} mapType={mapType} position={position} panOffset={panOffset} />
+        <MapSurface zoom={zoom} mapType={mapType} ground={ground} position={position} panOffset={panOffset} />
         {settings.marker && markers.length === 0 ? <CentreMarker bounce={bounce} /> : null}
       </View>
       {settings.showHeatmap && settings.heatmapData.length > 0 ? (
@@ -118,9 +125,11 @@ function MapBody({ height, fullscreenRef, onToggleFullscreen, insets, ...field }
   const { settings, copy, parts, fullscreen } = field;
   const { view, controls, search } = parts;
   const drawn = useDrawnHeight(height);
+  // Read here: inside `OnPageTheme` the stops of a surface around are no longer known.
+  const ground = laidGround(view.mapType, useUiTheme(), MAP_SURFACE);
   return (
     <OnPageTheme>
-      <MapField {...field} />
+      <MapField {...field} ground={ground} />
       <View testID="map-chrome" {...drawn.box} style={[StyleSheet.absoluteFill, styles.chrome, insets]}>
         <MapChrome
           copy={copy}

@@ -18,7 +18,8 @@ import {
 import { NATIVE_TEXT_ALIGN, TEXT_WEIGHTS } from '../../typography/Text/Text.metrics';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { paperEdge } from '../../../tokens/field-edge.core';
+import { controlEdge } from '../../../tokens/field-edge.core';
+import { onGrounds } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -100,7 +101,8 @@ function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState
   if (variant === 'filled') {
     return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
   }
-  return paperEdge(theme, theme.contrast.nonText);
+  // No paper of its own: in a gradient Card the edge is held on the Card's stops, as on the web.
+  return controlEdge(onGrounds(theme), theme.contrast.nonText);
 }
 
 /** The fill behind the value. `outlined` and `underline` have none. */

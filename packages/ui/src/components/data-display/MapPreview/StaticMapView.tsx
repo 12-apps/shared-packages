@@ -1,10 +1,8 @@
 import Box from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 
 import { getTileCoordinates } from './mapProjection';
-import { surfaceBackground } from './mapSurface';
 import type { LatLng, MapType } from './MapPreview.types';
 import {
   MapCentreMarker,
@@ -18,6 +16,8 @@ export interface StaticMapViewProps {
   height: string;
   zoom: number;
   mapType: MapType;
+  /** The map's ground, chosen by what lies around the map: in here the theme is the paper's. */
+  background: string;
   marker?: boolean;
   markerPosition?: LatLng;
   panOffset?: { x: number; y: number };
@@ -29,12 +29,11 @@ export const StaticMapView: FC<StaticMapViewProps> = ({
   height,
   zoom,
   mapType,
+  background,
   marker,
   markerPosition,
   panOffset = { x: 0, y: 0 },
 }) => {
-  const theme = useTheme();
-
   const tileOrigin = useMemo(
     () =>
       markerPosition ? getTileCoordinates(markerPosition.lat, markerPosition.lng, zoom) : null,
@@ -48,7 +47,7 @@ export const StaticMapView: FC<StaticMapViewProps> = ({
         width: '100%',
         height,
         position: 'relative',
-        background: surfaceBackground(mapType, theme),
+        background,
         overflow: 'hidden',
       }}
     >
