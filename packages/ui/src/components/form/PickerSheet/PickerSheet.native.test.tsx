@@ -143,6 +143,21 @@ describe('PickerSheet on React Native: the surface', () => {
     expect(screen.getByText('Produto')).toBeInTheDocument();
   });
 
+  it.each([false, true])('holds the page still behind it from open to closed, even while it fades (animated: %s)', (animated) => {
+    // Which of the two scrolls the window is `usePageLock`'s own to find.
+    const held = (): boolean => [document.documentElement, document.body].some(({ style }) => style.overflowY === 'hidden');
+    const { rerender, unmount } = show({ open: false, animated });
+    expect(held()).toBe(false);
+    rerender(element({ animated }));
+    expect(held()).toBe(true);
+    rerender(element({ open: false, animated }));
+    expect(held()).toBe(false);
+    rerender(element({ animated }));
+    expect(held()).toBe(true);
+    unmount();
+    expect(held()).toBe(false);
+  });
+
   it('draws nothing while closed', () => {
     show({ open: false });
     expect(screen.queryAllByRole('dialog')).toHaveLength(0);
