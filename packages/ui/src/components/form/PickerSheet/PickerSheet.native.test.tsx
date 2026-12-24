@@ -327,6 +327,31 @@ describe('PickerSheet on React Native: the search', () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 148, animated: false });
   });
 
+  it.each(['web', 'ios'] as const)('brings the first row back to a list moved by hand, whenever the search changes, on %s', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    show({ items: categories(6) });
+    const list = layRows();
+    const searchTo = (query: string): number => {
+      list.move(120);
+      search(query);
+      act(() => void vi.runAllTimers());
+      return list.scrolled();
+    };
+    // The cursor is on the first row before and after the second letters, and on none after the last ones.
+    expect([searchTo('c'), searchTo('ca'), searchTo('')]).toEqual([0, 0, 0]);
+  });
+
+  it('leaves a list moved by hand where it is when the items go from under the cursor', () => {
+    const { rerender } = show({ items: categories(6) });
+    const list = layRows();
+    arrow('ArrowUp');
+    list.move(120);
+    rerender(element({ items: categories(5) }));
+    act(() => void vi.runAllTimers());
+    expect(field()).not.toHaveAttribute('aria-activedescendant');
+    expect(list.scrolled()).toBe(120);
+  });
+
   it('finds the cursor in the new list after a search that matched nothing', () => {
     show({ items: categories(6) });
     const list = layRows();
