@@ -17,7 +17,8 @@ import {
 } from './Breadcrumbs.metrics';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { GLASS_SLATE } from '../../../tokens/ink.core';
+import { framedEdge } from '../../../tokens/framed-edge';
+import { ABSOLUTE_INK, GLASS_SLATE } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -48,6 +49,10 @@ function glassShadow(dark: boolean, elevation: number): string {
 export const barGround = ({ theme, variant }: CrumbLook): string | null =>
   variant === 'glass' ? alpha(theme.palette.mode === 'dark' ? GLASS_SLATE : WHITE, BAR_GLASS.alpha) : null;
 
+/** The border of the glass bar on what is behind it, as the web's. */
+const barEdge = (theme: UiTheme, fill: string): string =>
+  framedEdge(theme, { edge: alpha(theme.palette.mode === 'dark' ? WHITE : BLACK, BAR_GLASS.borderAlpha), fills: [fill] }, theme.contrast.nonText, ABSOLUTE_INK);
+
 function variantStyle(look: CrumbLook, elevation: Elevation): ViewStyle {
   const { theme, variant } = look;
   const dark = theme.palette.mode === 'dark';
@@ -56,7 +61,7 @@ function variantStyle(look: CrumbLook, elevation: Elevation): ViewStyle {
       return {
         backgroundColor: barGround(look) ?? undefined,
         borderWidth: 1,
-        borderColor: alpha(dark ? WHITE : BLACK, BAR_GLASS.borderAlpha),
+        borderColor: barEdge(theme, barGround(look) ?? theme.palette.background.paper),
         boxShadow: glassShadow(dark, elevation),
       };
     case 'elevated':

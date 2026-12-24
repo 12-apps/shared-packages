@@ -8,6 +8,7 @@ import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import React from 'react';
 
 import {
+  barEdge,
   barGround,
   breadcrumbsBarStyles,
   sizeIconMap } from './Breadcrumbs.styles';
@@ -23,9 +24,9 @@ import { sxRem } from '../../../tokens/relative';
 // Animation keyframes
 const StyledBreadcrumbs = styled(MuiBreadcrumbs, {
   shouldForwardProp: (prop) =>
-    prop !== 'size' && prop !== 'color' && prop !== 'visualStyle' && prop !== 'elevation' })<{ size?: string; color?: string; visualStyle?: string; elevation?: number }>(
-  ({ theme, size, color, visualStyle, elevation = 0 }) => ({
-    ...breadcrumbsBarStyles({ theme, size, color, visualStyle, elevation }) }),
+    prop !== 'size' && prop !== 'color' && prop !== 'visualStyle' && prop !== 'elevation' && prop !== 'edge' })<{ size?: string; color?: string; visualStyle?: string; elevation?: number; edge?: string }>(
+  ({ theme, size, color, visualStyle, elevation = 0, edge }) => ({
+    ...breadcrumbsBarStyles({ theme, size, color, visualStyle, elevation, edge }) }),
 );
 
 const AnimatedSeparator = styled(Box)(() => ({
@@ -105,6 +106,7 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
           color={color}
           visualStyle={variant}
           elevation={elevation}
+          edge={barEdge(theme, variant)}
           aria-label={ariaLabel || EN_US_UI_LABELS.breadcrumbs.navigation}
           role="navigation"
           data-testid={dataTestId || 'breadcrumbs'}

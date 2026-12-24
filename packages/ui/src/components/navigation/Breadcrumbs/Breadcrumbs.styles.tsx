@@ -1,8 +1,10 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { themeContrast } from '../../../tokens/contrast';
 import { tintOf } from '../../../tokens/declared-role';
-import { modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
+import { framedEdge } from '../../../tokens/framed-edge';
+import { absoluteInk, modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import {
   ACTIVE_CRUMB,
@@ -54,12 +56,17 @@ export const glassGround = (theme: Theme, opacity: number): string =>
 export const barGround = (theme: Theme, visualStyle: string | undefined): { fills: string[] } | null =>
   visualStyle === 'glass' ? { fills: [glassGround(theme, BAR_GLASS.alpha), glassGround(theme, BAR_GLASS.hoverAlpha)] } : null;
 
+/** The border of the glass bar on what is behind it: `around` is the theme there, not the one the crumbs are drawn in. */
+export const barEdge = (around: Theme, visualStyle: string | undefined): string | undefined => {
+  const ground = barGround(around, visualStyle);
+  return ground ? framedEdge(around, { edge: alpha(modeInk(around), BAR_GLASS.borderAlpha), fills: ground.fills }, themeContrast(around).nonText, absoluteInk(around)) : undefined;
+};
+
 const BAR_VARIANTS: Record<string, (theme: Theme, elevation: number) => CSSObject> = {
   glass: (theme, elevation) => ({
       background: glassGround(theme, BAR_GLASS.alpha),
       backdropFilter: `blur(${rem(theme, 10)})`,
       WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-      border: `1px solid ${alpha(modeInk(theme), BAR_GLASS.borderAlpha)}`,
       boxShadow:
         theme.palette.mode === 'dark'
           ? `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.dark)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.dark)}`
@@ -101,16 +108,19 @@ export const breadcrumbsBarStyles = ({
   size,
   color,
   visualStyle,
-  elevation = 0 }: {
+  elevation = 0,
+  edge }: {
   theme: Theme;
   size?: string;
   color?: string;
   visualStyle?: string;
   elevation?: number;
+  edge?: string;
 }): CSSObject => ({
     padding: theme.spacing(barPaddingY(size), BAR_PADDING_X),
     borderRadius: theme.spacing(visualStyle === 'glass' ? BAR_RADIUS.glass : BAR_RADIUS.default),
   ...barVariantStyles(theme, visualStyle, elevation),
+  ...(edge ? { border: `1px solid ${edge}` } : {}),
     animation: `${slideIn(theme)} 0.3s ease-out`,
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     position: 'relative',

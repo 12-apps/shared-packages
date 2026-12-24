@@ -151,15 +151,26 @@ export const losesOn = (color: string, { grounds, typedOn }: MovedGrounds, min: 
     return now < min && now < worstRatio(color, [typedOn[i] ?? ground], min);
   });
 
-/** `color`, or the first step of it toward `end` that {@link losesOn} nothing: as near as typed as the moved grounds leave it. */
-export const keptOn = (color: string, end: string, moved: MovedGrounds, min: number): string => {
-  if (!losesOn(color, moved, min)) return color;
+/** `color` moved `share` of the way to `end`; a see-through one is laid thicker, as the ink it is. */
+const toward = (color: string, end: string, share: number): string => {
+  const [r = 0, g = 0, b = 0, opacity = 1] = rgbaValues(color);
+  return opacity < 1 ? `rgba(${r}, ${g}, ${b}, ${Math.min(1, opacity + share).toFixed(2)})` : blend(color, end, share);
+};
+
+/** The first step of `color` toward `end` that `reads`, else `end`. */
+export const nearestToward = (color: string, end: string, reads: (next: string) => boolean): string => {
   for (let step = 1; step < MAX_STEPS; step += 1) {
-    const next = blend(color, end, step * STEP);
-    if (!moved.grounds.some((ground, i) => worstRatio(next, [ground], min) < Math.min(min, worstRatio(color, [moved.typedOn[i] ?? ground], min)))) return next;
+    const next = toward(color, end, step * STEP);
+    if (reads(next)) return next;
   }
   return end;
 };
+
+/** `color`, or the first step of it toward `end` that {@link losesOn} nothing: as near as typed as the moved grounds leave it. */
+export const keptOn = (color: string, end: string, moved: MovedGrounds, min: number): string =>
+  losesOn(color, moved, min)
+    ? nearestToward(color, end, (next) => !moved.grounds.some((ground, i) => worstRatio(next, [ground], min) < Math.min(min, worstRatio(color, [moved.typedOn[i] ?? ground], min))))
+    : color;
 
 /** A quiet control's wash: its colour and how much of it is laid. */
 export interface Wash {
