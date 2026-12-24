@@ -7,8 +7,10 @@ import { DataViewsCopyProvider } from './data-views-copy-context';
 import { PanelRangeField, RangePill } from './data-views-range-pill.native';
 import type { FilterFieldConfig, RangeFieldConfig, RangeValue } from './data-views-types';
 import { Box } from '../../layout/Box/Box.native';
+import { TableFilterContext } from '../../layout/TableFilter/index.native';
 import { Text } from '../../typography/Text/Text.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
+import { PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR.layout';
 
 /** The native filter bar's pills: a category tree, a flat multi-select, a value range and a day range. */
 const meta: Meta<typeof RangePill> = {
@@ -64,18 +66,24 @@ const total: RangeFieldConfig<Comanda> = {
 };
 const aberta: RangeFieldConfig<Comanda> = { id: 'aberta', kind: 'day', label: 'Data', accessor: (row) => row.aberta };
 
-/** The slide-in panel's two range fields, each holding its own value. */
+/** The slide-in panel's two range fields, each holding its own value, inside an open panel. */
 function PanelFields(): React.JSX.Element {
   const [value, setValue] = React.useState<RangeValue>({});
   const [day, setDay] = React.useState<RangeValue>({});
+  const filter = React.useMemo(
+    () => ({ open: true, onOpenChange: () => undefined, hasActiveFilters: false, copy: PT_BR_TABLE_FILTER_COPY }),
+    [],
+  );
   return (
-    <Box gap={2} maxWidth={360}>
-      <Text size={12} color="secondary">
-        Filtros das comandas
-      </Text>
-      <PanelRangeField field={total} value={value} onChange={setValue} testId="painel-total" />
-      <PanelRangeField field={aberta} value={day} onChange={setDay} testId="painel-aberta" />
-    </Box>
+    <TableFilterContext.Provider value={filter}>
+      <Box gap={2} maxWidth={360}>
+        <Text size={12} color="secondary">
+          Filtros das comandas
+        </Text>
+        <PanelRangeField field={total} value={value} onChange={setValue} testId="painel-total" />
+        <PanelRangeField field={aberta} value={day} onChange={setDay} testId="painel-aberta" />
+      </Box>
+    </TableFilterContext.Provider>
   );
 }
 
