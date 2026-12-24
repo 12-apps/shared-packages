@@ -58,7 +58,7 @@ const NO_ROWS = {
 type LinkWhere = Parameters<RbacChainDb['membershipRole']['findMany']>[0]['where'];
 
 /** Prisma's P2003 through the pg driver adapter, the shape the save matches. */
-export function userKeyViolation(index: string): Error {
+export function foreignKeyViolation(index: string): Error {
   return Object.assign(new Error(`Foreign key constraint violated on the constraint: \`${index}\``), {
     code: 'P2003',
     meta: { driverAdapterError: { cause: { kind: 'ForeignKeyConstraintViolation', constraint: { index } } } },
@@ -83,7 +83,8 @@ function matches(value: string | null, filter: RoleWhere['clientId'] | RoleWhere
  *
  * `users`, when given, is the `users` table: a membership or a grant a chain
  * transaction inserts for anyone else fails on its user key the way Postgres
- * does through the driver adapter (P2003, FUT-8306).
+ * does through the driver adapter (P2003, FUT-8306), and so does a link on a
+ * membership that is gone (its membership key).
  */
 export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userId: string) => boolean): StateChain {
   const owners = new Map<string, string | null>();
@@ -107,7 +108,7 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userI
     level: levelOf(r),
   });
   const refuseStrangers = (data: readonly { userId: string }[], index: string): void => {
-    if (users && data.some((row) => !users(row.userId))) throw userKeyViolation(index);
+    if (users && data.some((row) => !users(row.userId))) throw foreignKeyViolation(index);
   };
   const checkedMemberships = <M extends { createManyAndReturn: (args: never) => unknown }>(membership: M): M => ({
     ...membership,
@@ -115,6 +116,16 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userI
       refuseStrangers(args.data, 'memberships_user_id_fkey');
       return (membership.createManyAndReturn as (a: typeof args) => unknown)(args);
     }) as M['createManyAndReturn'],
+  });
+  // The link's membership key, enforced with the user keys: a link on a deleted membership fails.
+  const checkedLinks = <L extends { createMany: (args: never) => unknown }>(links: L): L => ({
+    ...links,
+    createMany: ((args: { data: { membershipId: string }[] }) => {
+      if (users && args.data.some((row) => !state.memberships.some((m) => m.id === row.membershipId))) {
+        throw foreignKeyViolation('membership_roles_membership_id_fkey');
+      }
+      return (links.createMany as (a: typeof args) => unknown)(args);
+    }) as L['createMany'],
   });
   const assignmentRow = (a: Key) => ({
     userId: a.userId,
@@ -203,7 +214,14 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userI
       const [memberships, membershipRoles, roleAssignments] = [[...state.memberships], [...state.membershipRoles], [...state.roleAssignments]];
       try {
         if (!rows) return await fn({ ...NO_ROWS, roleAssignment: db.roleAssignment });
-        return await rows.$transaction((tx) => fn({ ...tx, membership: checkedMemberships(tx.membership), roleAssignment: db.roleAssignment }));
+        return await rows.$transaction((tx) =>
+          fn({
+            ...tx,
+            membership: checkedMemberships(tx.membership),
+            membershipRole: checkedLinks(tx.membershipRole),
+            roleAssignment: db.roleAssignment,
+          }),
+        );
       } catch (error) {
         owners.clear();
         for (const [key, owner] of before) owners.set(key, owner);

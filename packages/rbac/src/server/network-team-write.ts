@@ -10,7 +10,7 @@
  */
 import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
 import { RbacApiError, fencedAudit, messagesOf } from './context';
-import { MEMBERSHIP_SELECT, isUserForeignKeyViolation } from './db';
+import { MEMBERSHIP_SELECT, isLinkMembershipViolation, isUserForeignKeyViolation } from './db';
 import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
 import { namesOf, type NetworkChange, type NetworkSavePlan } from './network-team-save';
@@ -79,6 +79,14 @@ async function assertStoreOwnersMayMove(ctx: NetworkTeamCtx, tx: RbacChainTx, pl
  * enrolment creates, answered by its own statement. A pair enrolled by another
  * save since the plan read is skipped there and read here, active only; that
  * read runs only on that race (FUT-8306).
+ *
+ * A membership the plan read active and a store disables before this write
+ * still gets its link. That is the state of the order "this save commits, then
+ * the store disables": disabling keeps a membership's links (`team-links.ts`)
+ * and the link grants nothing while it is off (`chain-grants.ts`), so the race
+ * is serializable and costs no statement. A membership DELETED in that window
+ * fails the link's membership key instead: the save rolls back as 409
+ * `staleTeam` (`writeCheckingPeople`).
  */
 async function membershipIds(tx: RbacChainTx, plan: NetworkSavePlan): Promise<Map<string, string>> {
   const idOf = new Map(plan.members);
@@ -95,7 +103,7 @@ async function membershipIds(tx: RbacChainTx, plan: NetworkSavePlan): Promise<Ma
     where: {
       userId: { in: [...new Set(raced.map((pair) => pair.userId))] },
       clientId: { in: [...new Set(raced.map((pair) => pair.storeId))] },
-      // Never a link on a disabled membership: the plan refused those grants.
+      // A pair the plan never saw: linked only if active, a disabled one is the store's call.
       active: true,
     },
     select: MEMBERSHIP_SELECT,
@@ -206,7 +214,8 @@ class DryRunRollback extends Error {}
 /**
  * The plan's write in one transaction. A newcomer's user key is the check that
  * they exist (FUT-8306): its violation rolls the whole save back, and only then
- * is the directory read, to name who was not found (422).
+ * is the directory read, to name who was not found (422). A link whose
+ * membership was deleted since the plan read rolls it back as 409.
  */
 async function writeCheckingPeople(ctx: NetworkTeamCtx, plan: NetworkSavePlan, dryRun: boolean): Promise<void> {
   const client = await ctx.chain.chainDb();
@@ -217,6 +226,7 @@ async function writeCheckingPeople(ctx: NetworkTeamCtx, plan: NetworkSavePlan, d
     });
   } catch (error) {
     if (error instanceof DryRunRollback) return;
+    if (isLinkMembershipViolation(error)) throw new RbacApiError(409, ctx.words.staleTeam);
     if (!isUserForeignKeyViolation(error) || plan.unverified.length === 0) throw error;
     const names = await namesOf(ctx, [...new Set(plan.unverified.map((person) => person.userId))]);
     const unknown = plan.unverified.filter((person) => !names.has(person.userId));

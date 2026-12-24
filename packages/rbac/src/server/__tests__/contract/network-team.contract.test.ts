@@ -15,7 +15,7 @@ import { memberActor } from '../server-fixtures';
 import * as ptBR from '../../pt-BR';
 import { enrolMember, seedRole } from '../fake-db';
 import { call, dataOf, problemsOf, save, say, world, type World } from './network-team-world';
-import { userKeyViolation } from './state-chain-db';
+import { foreignKeyViolation } from './state-chain-db';
 
 describe('NT1 an access covers its place and below, never above', () => {
   it('a root role given at a group reaches the group and its stores, not the sibling store nor the root', async () => {
@@ -222,7 +222,7 @@ describe('NT4b the write is the check that a newcomer exists (FUT-8306)', () => 
     w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) =>
       open(async (tx) => {
         await fn(tx);
-        throw userKeyViolation(index);
+        throw foreignKeyViolation(index);
       })) as typeof open;
     const outcome = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }]).then(
       (response) => response.status,
@@ -332,6 +332,54 @@ describe('NT8 R-Q7: the network keeps an owner', () => {
     const response = await save(w.h, 'own', [{ userId: 'own', revoke: [{ place: 'R', role: 'DIRECTOR' }] }]);
     expect(response.status).toBe(200);
     await expect(w.holds('own', 'org:R')).resolves.toBe(false);
+  });
+});
+
+describe('NT2b a store disabling or removing a person while a save for them runs (R1 F1)', () => {
+  /** The world with `change` run on sm's S1 membership after the plan read it, just before the write opens. */
+  async function racing(change: (w: World, membershipId: string) => void) {
+    const w = await world();
+    const membershipId = w.h.state.memberships.find((m) => m.userId === 'sm' && m.clientId === 'S1')!.id;
+    const open = w.chain.db.$transaction.bind(w.chain.db);
+    w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) => {
+      change(w, membershipId);
+      return open(fn);
+    }) as typeof open;
+    return { w, membershipId };
+  }
+
+  it('a disable: the link is written as if the save committed first, and grants nothing while disabled', async () => {
+    const { w, membershipId } = await racing((world, id) => {
+      world.h.state.memberships.find((m) => m.id === id)!.active = false;
+    });
+    const response = await save(w.h, 'own', [{ userId: 'sm', grant: [{ place: 'S1', role: 'Sommelier' }] }]);
+    expect(response.status).toBe(200);
+    const sommelier = w.h.state.roles.find((r) => r.clientId === 'R' && r.name === 'Sommelier')!;
+    expect(w.h.state.membershipRoles.filter((link) => link.membershipId === membershipId).map((link) => link.roleId)).toContain(sommelier.id);
+    expect(w.h.state.memberships.find((m) => m.id === membershipId)!.active).toBe(false);
+    await expect(w.holds('sm', 'S1')).resolves.toBe(false);
+  });
+
+  it('a removal: the link has no membership to go on, so the save answers 409 and writes nothing', async () => {
+    const { w } = await racing((world, id) => {
+      world.h.state.membershipRoles = world.h.state.membershipRoles.filter((link) => link.membershipId !== id);
+      world.h.state.memberships = world.h.state.memberships.filter((m) => m.id !== id);
+    });
+    let before: { memberships: number; links: number; assignments: number } | null = null;
+    const open = w.chain.db.$transaction.bind(w.chain.db);
+    w.chain.db.$transaction = ((fn: Parameters<typeof open>[0]) =>
+      open((tx) => {
+        before ??= { memberships: w.h.state.memberships.length, links: w.h.state.membershipRoles.length, assignments: w.h.state.roleAssignments.length };
+        return fn(tx);
+      })) as typeof open;
+    const response = await save(w.h, 'own', [
+      { userId: 'sm', grant: [{ place: 'S1', role: 'Sommelier' }] },
+      { userId: 'ana', grant: [{ place: 'G', role: 'Sommelier' }] },
+    ]);
+    expect(response.status).toBe(409);
+    expect((response.body as { error?: string }).error ?? JSON.stringify(response.body)).toContain(say('staleTeam'));
+    expect({ memberships: w.h.state.memberships.length, links: w.h.state.membershipRoles.length, assignments: w.h.state.roleAssignments.length }).toEqual(before);
+    expect(w.h.audits).toEqual([]);
   });
 });
 
