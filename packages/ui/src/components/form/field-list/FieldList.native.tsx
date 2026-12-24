@@ -46,10 +46,10 @@ function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
   );
 }
 
-function Message({ text, busy }: FieldListMessage): React.JSX.Element {
+function Message({ text, busy, testID }: FieldListMessage): React.JSX.Element {
   const theme = useUiTheme();
   return (
-    <View style={rowStyle(theme, { washed: false, disabled: false })}>
+    <View testID={testID} style={rowStyle(theme, { washed: false, disabled: false })}>
       {busy === true ? (
         <ActivityIndicator
           // iOS has two sizes and no number between them.
@@ -111,7 +111,7 @@ const UNPLACED: ViewStyle = { opacity: 0, left: 0, top: 0, pointerEvents: 'none'
 
 /** Where the window stops showing the page: at the keyboard, or at its own end in a browser, whose document may be longer. */
 function useVisibleEnd(): number | null {
-  const keyboardTop = useKeyboardTop({ alreadyUp: true });
+  const keyboardTop = useKeyboardTop();
   const { height } = useWindowDimensions();
   // No height is a window not measured yet.
   return Platform.OS === 'web' && height > 0 ? height : keyboardTop;

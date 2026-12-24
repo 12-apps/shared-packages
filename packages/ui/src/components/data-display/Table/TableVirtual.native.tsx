@@ -1,6 +1,7 @@
 import React from 'react';
 import { FlatList, View } from 'react-native';
 
+import { rowReactKey } from '../../../utils/row-identity';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 
 import { rowKeyOf } from './Table.model';
@@ -33,7 +34,7 @@ export const VirtualRows: React.FC<{
         style={{ flex: 1 }}
         data={data}
         extraData={props.selectedRows}
-        keyExtractor={(rowData, index) => String(rowKeyOf(rowData, index, rowKeyExtractor))}
+        keyExtractor={(rowData, index) => rowReactKey(rowKeyOf(rowData, index, rowKeyExtractor))}
         renderItem={({ item, index }) => (
           // Each cell holds its row to the pitch `getItemLayout` placed it at, a caller's `renderRow` too.
           <View style={{ height: pitch, overflow: 'hidden' }}>{renderAt(item, index)}</View>

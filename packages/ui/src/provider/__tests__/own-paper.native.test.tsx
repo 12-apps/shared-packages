@@ -24,7 +24,9 @@ import { TimingDiagram } from '../../components/data-display/TimingDiagram/Timin
 import { Dialog } from '../../components/feedback/Dialog/Dialog.native';
 import { Modal } from '../../components/feedback/Modal/Modal.native';
 import { ModalStackProvider, StackedModal } from '../../components/feedback/StackedModal/index.native';
+import { TutorialOverlay } from '../../components/feedback/TutorialOverlay/index.native';
 import { UsableModal } from '../../components/feedback/UsableModal/UsableModal.native';
+import { AddressAutocomplete } from '../../components/form/AddressAutocomplete/index.native';
 import { Button } from '../../components/form/Button/Button.native';
 import { Calendar } from '../../components/form/Calendar/Calendar.native';
 import { CategorySelect } from '../../components/form/CategorySelect/index.native';
@@ -52,10 +54,12 @@ import { DropdownMenu } from '../../components/navigation/DropdownMenu/index.nat
 import { NavigationProvider } from '../../components/navigation/Link/navigation-context';
 import { Code } from '../../components/typography/Code/Code.native';
 import { Text } from '../../components/typography/Text/Text.native';
+import { PortalHost } from '../../components/utility/Portal/PortalHost.native';
 import { PullRefreshIndicator } from '../../components/utility/PullRefresh/PullRefreshIndicator.native';
 import { layOut, type LaidOut } from '../../platform/__tests__/laid-out';
-import { PT_BR_CATEGORY_SELECT_COPY, PT_BR_COMMAND_PALETTE_COPY } from '../../pt-BR';
+import { PT_BR_ADDRESS_AUTOCOMPLETE_COPY, PT_BR_CATEGORY_SELECT_COPY, PT_BR_COMMAND_PALETTE_COPY } from '../../pt-BR';
 import { PT_BR_MAP_PREVIEW_COPY, PT_BR_TIMING_DIAGRAM_COPY } from '../../pt-BR.data-display';
+import { PT_BR_TUTORIAL_COPY } from '../../pt-BR.feedback';
 import { PT_BR_CODE_EDITOR_COPY, PT_BR_PASSWORD_STRENGTH_COPY } from '../../pt-BR.form';
 import { PT_BR_TABLE_FILTER_COPY } from '../../pt-BR.layout';
 import { exactSeen } from '../../tokens/__tests__/measure';
@@ -82,6 +86,10 @@ const settings = {
   children: null,
 };
 
+const tour = (step: number): React.ReactElement => (
+  <TutorialOverlay active copy={PT_BR_TUTORIAL_COPY} initialStep={step} steps={['One', 'Two', 'Three'].map((title) => ({ id: title, title, content: 'Words', target: 'none' }))} />
+);
+
 function Uploading(): null {
   useFormHold('photo', true);
   return null;
@@ -89,6 +97,7 @@ function Uploading(): null {
 
 /** Every part that paints a ground of its own under what it draws. */
 const PARTS: Record<string, React.ReactElement> = {
+  'AddressAutocomplete, unbound': <AddressAutocomplete copy={PT_BR_ADDRESS_AUTOCOMPLETE_COPY} label="Address" onSelect={noop} />,
   'Accordion, glass closed': (
     <Accordion variant="glass">
       <AccordionSummary>Order</AccordionSummary>
@@ -169,6 +178,9 @@ const PARTS: Record<string, React.ReactElement> = {
   Timeline: <Timeline animated={false} items={[{ id: '1', title: 'Placed', description: 'We have it', timestamp: '10:00', metadata: { Order: '1' } }]} />,
   TimingDiagram: <TimingDiagram copy={PT_BR_TIMING_DIAGRAM_COPY} data={{ dns: 30, connect: 80, ssl: 120, request: 20, response: 250, total: 500 }} animated={false} />,
   ToggleGroup: <ToggleGroup look="framed" variant="exclusive" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} value="a" onChange={noop} />,
+  TutorialOverlay: tour(1),
+  'TutorialOverlay, last step': tour(2),
+  'TutorialOverlay, in a PortalHost': <PortalHost>{tour(1)}</PortalHost>,
   UsableModal: <UsableModal backLabel="Back" open onClose={noop} title="Sale" footer="Total">Words</UsableModal>,
   'UsableModal, stacked': <UsableModal backLabel="Back" open layout="modal" onClose={noop} title="Sale" footer="Total">Words</UsableModal>,
 };

@@ -16,6 +16,7 @@ import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { oncePerPress } from '../../../platform/once-per-press';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { ReturnFocus } from '../../../platform/return-focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -84,17 +85,6 @@ function useMenuState(props: DropdownMenuProps): MenuState {
     setTrail([]);
     onClose?.();
   };
-  // Focus returns to the trigger once the menu is gone (the `Modal` has handed its own back by then): a
-  // DOM-backed renderer takes `focus`; a device's screen reader keeps its own cursor.
-  const wasOpen = React.useRef(false);
-  React.useEffect(() => {
-    const returning = wasOpen.current && !open;
-    wasOpen.current = open;
-    if (!returning) return undefined;
-    // After the `Modal`'s own restore, which runs a tick behind its unmount.
-    const timer = setTimeout(() => (triggerRef.current as FocusableNode | null)?.focus?.(), 0);
-    return () => clearTimeout(timer);
-  }, [open]);
   const toggle = (): void => {
     if (controlled) return;
     if (open) return close();
@@ -172,6 +162,8 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
     <>
       {wrapped}
       <PageModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
+        {/* An item that opened an overlay leaves the focus there; that overlay gives it back to this trigger. */}
+        <ReturnFocus to={triggerRef} />
         <NoRefreshScope>
           <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
           <View

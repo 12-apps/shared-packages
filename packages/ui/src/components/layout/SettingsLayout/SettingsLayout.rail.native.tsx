@@ -81,11 +81,13 @@ function RailToggle({
   navOpen,
   onToggleNav,
   testIdPrefix,
-}: Pick<SettingsRailProps, 'title' | 'ariaLabel' | 'activeLabel' | 'navOpen' | 'onToggleNav' | 'testIdPrefix'>): React.JSX.Element {
+  parts,
+}: Pick<SettingsRailProps, 'title' | 'ariaLabel' | 'activeLabel' | 'navOpen' | 'onToggleNav' | 'testIdPrefix' | 'parts'>): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   return (
     <Pressable
+      ref={parts.toggle}
       role="button"
       aria-label={ariaLabel}
       aria-expanded={navOpen}
@@ -214,7 +216,7 @@ export function SettingsRail({
 }: SettingsRailProps): React.JSX.Element {
   const around = useUiTheme();
   const page = usePageTheme();
-  const { shape, testIdPrefix } = body;
+  const { shape, testIdPrefix, parts } = body;
   const { wide, folded } = shape;
   // As a card the rail paints the page's paper, so its edge is the page's too.
   const theme = wide && railVariant === 'card' ? page : around;
@@ -222,6 +224,7 @@ export function SettingsRail({
     <SettingsPane
       fill={fill}
       wide={wide}
+      {...parts.holder}
       role="navigation"
       aria-label={ariaLabel}
       testID={`${testIdPrefix}-rail`}
@@ -230,7 +233,7 @@ export function SettingsRail({
     >
       <OnPageTheme paper={wide && railVariant === 'card'}>
         {title && !folded ? <RailTitle title={title} testID={`${testIdPrefix}-title`} /> : null}
-        {folded ? <RailToggle {...{ title, ariaLabel, activeLabel, navOpen, onToggleNav, testIdPrefix }} /> : null}
+        {folded ? <RailToggle {...{ title, ariaLabel, activeLabel, navOpen, onToggleNav, testIdPrefix, parts }} /> : null}
         {folded && !navOpen ? null : <RailBody {...body} card={railVariant === 'card'} />}
       </OnPageTheme>
     </SettingsPane>

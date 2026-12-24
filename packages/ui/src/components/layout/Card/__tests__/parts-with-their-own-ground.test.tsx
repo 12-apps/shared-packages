@@ -95,11 +95,19 @@ const DRAWN: [string, () => React.ReactElement][] = [
   ['PullRefreshIndicator', () => <PullRefreshIndicator {...({ offsetTop: 0, zIndex: 1, distance: 60, refreshing: false, copy: {} } as unknown as React.ComponentProps<typeof PullRefreshIndicator>)} />],
 ];
 
+const tour = (): React.ReactElement => (
+  <><i id="alvo" /><TutorialOverlay active copy={PT_BR_TUTORIAL_COPY} initialStep={1} steps={['a', 'b', 'c'].map((id) => ({ id, target: '#alvo', title: 't', content: 'c' }))} /></>
+);
+
 /** Marks with no word in them, on a ground that is the page's again: the declaration to read, and where it is painted. */
-const BARE: [string, () => React.ReactElement, string, 'backgroundColor' | 'borderTopColor' | 'background'][] = [
+const BARE: [string, () => React.ReactElement, string, 'backgroundColor' | 'borderTopColor' | 'background' | 'color'][] = [
   ['the dot of an Avatar', () => <Avatar variant="status" status="online" fallback="JS" />, '.MuiBadge-badge', 'backgroundColor'],
   ['the edge of a Textarea in error', () => <Textarea error label="nota" value="x" onChange={nothing} />, 'textarea', 'borderTopColor'],
-  ['the bar of a TutorialOverlay', () => <><i id="alvo" /><TutorialOverlay active copy={PT_BR_TUTORIAL_COPY} steps={[{ id: 'a', target: '#alvo', title: 't', content: 'c' }]} /></>, '.MuiLinearProgress-bar', 'background'],
+  ['the bar of a TutorialOverlay', () => tour(), '.MuiLinearProgress-bar', 'background'],
+  ['the title of a TutorialOverlay', () => tour(), '#tutorial-title-1', 'color'],
+  ['the words of a TutorialOverlay', () => tour(), '#tutorial-content-1', 'color'],
+  ['the edge of a TutorialOverlay', () => tour(), '[data-testid="tutorial-step-1"]', 'borderTopColor'],
+  ['a dot of a TutorialOverlay', () => tour(), '[data-testid="tutorial-indicator-0"]', 'backgroundColor'],
 ];
 
 const hasWord = (node: Element): boolean => Array.from(node.childNodes).some((child) => child.nodeType === 3 && Boolean(child.textContent?.trim()));

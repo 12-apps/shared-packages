@@ -1,7 +1,3 @@
-import ContentCopy from '@mui/icons-material/ContentCopy';
-import Edit from '@mui/icons-material/Edit';
-import Folder from '@mui/icons-material/Folder';
-import Star from '@mui/icons-material/Star';
 import Box from '@mui/material/Box/index.js';
 import Card from '@mui/material/Card/index.js';
 import CardContent from '@mui/material/CardContent/index.js';
@@ -11,6 +7,11 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { ContextMenu } from './ContextMenu';
 import { SIZE_VALUES } from '../../../tokens/scales';
+import { Icon } from '../../../icons/Icon';
+import ContentCopy from '../../../icons/glyphs/ContentCopy';
+import Edit from '../../../icons/glyphs/Edit';
+import Folder from '../../../icons/glyphs/Folder';
+import Star from '../../../icons/glyphs/Star';
 
 const meta: Meta<typeof ContextMenu> = {
   title: 'Navigation/ContextMenu',
@@ -50,7 +51,7 @@ const basicMenuItems = [
   {
     id: 'copy',
     label: 'Copy',
-    icon: <ContentCopy />,
+    icon: <Icon glyph={ContentCopy} />,
     shortcut: 'Ctrl+C',
     action: () => {
       /** do nothing */
@@ -67,7 +68,7 @@ const advancedMenuItems = [
   {
     id: 'edit',
     label: 'Edit',
-    icon: <Edit />,
+    icon: <Icon glyph={Edit} />,
     shortcut: 'F2',
     color: 'primary' as const,
     action: () => {
@@ -80,7 +81,7 @@ const fileMenuItems = [
   {
     id: 'open',
     label: 'Open',
-    icon: <Folder />,
+    icon: <Icon glyph={Folder} />,
     shortcut: 'Enter',
     action: () => {
       /** do nothing */
@@ -297,7 +298,7 @@ export const FileContextMenu: Story = {
                   },
                 }}
               >
-                <Folder sx={{ fontSize: 48, color: 'primary.main' }} />
+                <Icon glyph={Folder} size={48} color="primary" />
                 <Typography variant="caption" textAlign="center">
                   File {item}
                 </Typography>
@@ -316,7 +317,7 @@ export const WithCustomTrigger: Story = {
       {
         id: 'star',
         label: 'Add to favorites',
-        icon: <Star />,
+        icon: <Icon glyph={Star} />,
         color: 'warning' as const,
         onClick: () => {
           /** do nothing */

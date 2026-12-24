@@ -5,7 +5,6 @@ import Divider from "@mui/material/Divider/index.js";
 import {
   ContentToolbar,
   FilterTrigger,
-  type ColumnVisibilityOption,
   type SortFieldDefinition,
 } from "../../layout/ContentToolbar";
 import { Box } from "../../../mui/Box";
@@ -39,7 +38,8 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
   matchedCount: number;
   totalCount: number;
   toolbarRightSlot?: React.ReactNode;
-  columnOptions: ColumnVisibilityOption[];
+  /** What Exportar names: the shown columns in the operator's order (`exportColumns`). */
+  exportColumns: { id: string; label: string }[];
   onToggleColumn: (id: string, visible: boolean) => void;
   filterOpen: boolean;
   setFilterOpen: (open: boolean) => void;
@@ -85,6 +85,7 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
 /** The right-aligned toolbar controls: Sort By, the counter, zoom/layout/columns, filters. */
 function ToolbarRightControls<T extends Record<string, unknown>>(props: GridToolbarProps<T>): React.JSX.Element {
   const { testIdPrefix, matchedCount, totalCount, filterOpen, setFilterOpen } = props;
+  const copy = useDataViewsCopy();
   return (
     <>
       {/* MEASURED, never breakpointed: `RESERVED.counter` prices it into the
@@ -99,7 +100,7 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
               data-testid={`${testIdPrefix}-counter`}
               sx={{ whiteSpace: "nowrap" }}
             >
-              {matchedCount} de {totalCount}
+              {copy.display.counter(matchedCount, totalCount)}
             </Box>
           </Text>
           {/* Divides the READING of the list from the controls that change it —
@@ -127,7 +128,7 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
           query={props.c.currentQuery}
           totalCount={props.totalCount}
           selectedIds={[...props.c.selectedIds]}
-          columns={props.columnOptions.filter((col) => col.visible).map((col) => ({ id: col.id, label: col.label }))}
+          columns={props.exportColumns}
           testIdPrefix={testIdPrefix}
           compact={props.compactControls}
         />

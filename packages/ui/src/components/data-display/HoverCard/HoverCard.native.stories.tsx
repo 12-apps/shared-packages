@@ -204,6 +204,32 @@ export const Looks: Story = {
   play: async ({ canvasElement }) => isInside(await open('Detalhado', canvasElement)),
 };
 
+const LINED_UP = ['bottom-start', 'bottom', 'bottom-end'] as const;
+
+/** The card's edge is in line with the trigger's where it is asked for, and the arrow stays on the trigger. */
+export const LinedUp: Story = {
+  render: () => (
+    <Box p={2} style={{ alignItems: 'center' }}>
+      <Stack gap={2}>
+        {LINED_UP.map((placement) => (
+          <HoverCard
+            key={placement}
+            testID={placement}
+            loadingText={LOADING}
+            placement={placement}
+            showArrow
+            title="Mesa 4"
+            trigger={<Button size="sm">{placement}</Button>}
+          >
+            Dois pedidos em aberto
+          </HoverCard>
+        ))}
+      </Stack>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => isInside(await open('bottom-start', canvasElement)),
+};
+
 /** Long text wraps inside the card, which goes over a trigger at the foot of the window. */
 export const LongText: Story = {
   render: () => (

@@ -141,6 +141,26 @@ describe('Calendar (native): the month', () => {
     expect(screen.getByText('Escolha a data de entrega')).toHaveAttribute('dir', 'auto');
   });
 
+  it("lets a week of the host's days widen the month only as far as its host has room", () => {
+    const { rerender } = render(<Single value={MARCH_14} renderDay={({ date }) => `d${date.getDate()}`} />);
+    const cell = must(screen.getByText('d14').parentElement);
+    // A line that may break asks for no more than one day, and one of columns that ask for nothing never breaks.
+    expect(cell.parentElement).toHaveStyle({ flexWrap: 'wrap' });
+    expect(cell).toHaveStyle({ flexBasis: '0px', minWidth: '0px', flexGrow: 1, alignItems: 'center' });
+    // The stories measure it in a browser: `HostDaysKeepTheMonthInside` and `FullWidthKeepsHostDaysApart`.
+    rerender(<Single value={MARCH_14} />);
+    expect(screen.getByTestId('calendar-date-14').closest('[role="row"]')).not.toHaveStyle({ flexWrap: 'wrap' });
+  });
+
+  it("stands the previous arrow over the host's header, whose box reaches into it", () => {
+    render(<Single value={MARCH_14} renderHeader={() => 'Escolha o mês da entrega'} />);
+    const place = must([...header().children].find((piece) => piece.contains(screen.getByRole('heading', { level: 2 }))));
+    const previous = screen.getByTestId('calendar-prev-month');
+    expect(place).not.toContainElement(previous);
+    const level = (piece: Element): number => Number(getComputedStyle(piece).zIndex);
+    expect(level(previous)).toBeGreaterThan(level(place));
+  });
+
   it("stops a month at seven touch targets, and fills the host's width only when asked", () => {
     const { rerender } = render(<Single value={MARCH_14} />);
     const maxWidth = (): string => getComputedStyle(screen.getByTestId('calendar-month-0')).maxWidth;
@@ -297,6 +317,15 @@ describe('Calendar (native): captionLayout="selectors"', () => {
   };
   const monthButton = (): HTMLElement => screen.getByTestId('calendar-month-select');
   const yearButton = (): HTMLElement => screen.getByTestId('calendar-year-select');
+
+  it('keeps every hidden month name inside the button it sizes, so the focus ring is one shape', () => {
+    renderBirth();
+    const names = Array.from(monthButton().querySelectorAll<HTMLElement>('[aria-hidden="true"]')).filter((piece) => piece.textContent);
+    expect(names).toHaveLength(12);
+    expect(names.map((name) => [name.textContent, getComputedStyle(name).height, getComputedStyle(name).overflowY])).toEqual(
+      names.map((name) => [name.textContent, '0px', 'hidden']),
+    );
+  });
 
   it('picks 14/03/1990 by year, month and day', () => {
     const picked = renderBirth();

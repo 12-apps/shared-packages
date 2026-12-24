@@ -12,7 +12,9 @@ import { scrim, sheen } from '../../../tokens/ink';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { rem, remPx, rems } from '../../../tokens/relative';
 
+import { dimsThePage, resolveTutorialProps, ringsTheTarget } from './TutorialOverlay.base';
 import { useTutorialOverlay } from './TutorialOverlay.hooks';
+import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { TutorialStepBody } from './TutorialStepBody';
 import type { TutorialOverlayProps } from './TutorialOverlay.types';
 import { OnPageTheme } from '../../../provider/PageTheme';
@@ -20,10 +22,10 @@ import { OnPageTheme } from '../../../provider/PageTheme';
 // Animation keyframes — the ring's sheen is the absolute white; its reach follows the type scale.
 const pulseAnimation = (theme: Theme) => keyframes`
   0% {
-    box-shadow: 0 0 0 0 ${alpha(ABSOLUTE_INK.white, 0.7)};
+    box-shadow: 0 0 0 0 ${alpha(ABSOLUTE_INK.white, M.pulse.opacity)};
   }
-  70% {
-    box-shadow: 0 0 0 ${rem(theme, 20)} ${alpha(ABSOLUTE_INK.white, 0)};
+  ${Math.round(M.pulse.fadeAt * 100)}% {
+    box-shadow: 0 0 0 ${rem(theme, M.pulse.spread)} ${alpha(ABSOLUTE_INK.white, 0)};
   }
   100% {
     box-shadow: 0 0 0 0 ${alpha(ABSOLUTE_INK.white, 0)};
@@ -35,7 +37,7 @@ const floatAnimation = (theme: Theme) => keyframes`
     transform: translateY(0);
   }
   50% {
-    transform: translateY(${rem(theme, -10)});
+    transform: translateY(${rem(theme, M.float.lift)});
   }
 `;
 
@@ -47,7 +49,7 @@ const Overlay = styled(Box, {
   left: 0,
   right: 0,
   bottom: 0,
-  zIndex: theme.zIndex.modal + 100,
+  zIndex: theme.zIndex.modal + M.zAbove.overlay,
   pointerEvents: allowClickThrough ? 'none' : 'auto',
   transition: 'opacity 0.3s ease' }));
 
@@ -57,7 +59,7 @@ const Backdrop = styled(Box)(({ theme }) => ({
   left: 0,
   right: 0,
   bottom: 0,
-  background: scrim(theme, 0.7),
+  background: scrim(theme, M.scrim),
   backdropFilter: `blur(${rem(theme, 2)})` }));
 
 const Spotlight = styled(Box, {
@@ -70,17 +72,17 @@ const Spotlight = styled(Box, {
     left: bounds.left - clearance,
     width: bounds.width + clearance * 2,
     height: bounds.height + clearance * 2,
-    borderRadius: rem(theme, 8),
-    border: `${rem(theme, 2)} solid ${sheen(theme, 0.5)}`,
-    animation: `${pulseAnimation(theme)} 2s infinite`,
+    borderRadius: rem(theme, M.ringRadius),
+    border: `${rem(theme, M.ringBorder)} solid ${sheen(theme, M.ringSheen)}`,
+    animation: `${pulseAnimation(theme)} ${M.pulse.durationMs / 1000}s infinite`,
     pointerEvents: 'none',
     '&::before': {
       content: '""',
       position: 'absolute',
-      inset: rem(theme, -2),
-      borderRadius: rem(theme, 8),
+      inset: rem(theme, -M.ringBorder),
+      borderRadius: rem(theme, M.ringRadius),
       background: 'transparent',
-      boxShadow: `${rems(theme, 0, 0, 0, 9999)} ${scrim(theme, 0.7)}` } };
+      boxShadow: `${rems(theme, 0, 0, 0, 9999)} ${scrim(theme, M.scrim)}` } };
 });
 
 const TooltipContainer = styled(Paper, {
@@ -88,46 +90,46 @@ const TooltipContainer = styled(Paper, {
   position: 'absolute',
   // 360 on desktop; on a phone, the viewport less the 16px the placement keeps
   // clear on each side (`calculateTooltipPosition`).
-  maxWidth: `min(${rem(theme, 360)}, calc(100vw - ${rem(theme, 32)}))`,
+  maxWidth: `min(${rem(theme, M.cardMaxWidth)}, calc(100vw - ${rem(theme, M.edge * 2)}))`,
   padding: theme.spacing(3),
   background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
   backdropFilter: `blur(${rem(theme, 20)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 20)})`,
   border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
   boxShadow: theme.shadows[12],
-  animation: `${floatAnimation(theme)} 3s ease-in-out infinite`,
+  animation: `${floatAnimation(theme)} ${M.float.durationMs / 1000}s ease-in-out infinite`,
   pointerEvents: 'auto',
-  zIndex: theme.zIndex.modal + 101,
+  zIndex: theme.zIndex.modal + M.zAbove.card,
   '&::before': {
     content: '""',
     position: 'absolute',
-    width: rem(theme, 12),
-    height: rem(theme, 12),
+    width: rem(theme, M.arrow),
+    height: rem(theme, M.arrow),
     background: 'inherit',
     transform: 'rotate(45deg)',
     border: 'inherit',
     ...(placement === 'top' && {
-      bottom: rem(theme, -7),
+      bottom: rem(theme, -M.arrowOut),
       left: '50%',
-      marginLeft: rem(theme, -6),
+      marginLeft: rem(theme, -M.arrow / 2),
       borderTop: 'none',
       borderLeft: 'none' }),
     ...(placement === 'bottom' && {
-      top: rem(theme, -7),
+      top: rem(theme, -M.arrowOut),
       left: '50%',
-      marginLeft: rem(theme, -6),
+      marginLeft: rem(theme, -M.arrow / 2),
       borderBottom: 'none',
       borderRight: 'none' }),
     ...(placement === 'left' && {
-      right: rem(theme, -7),
+      right: rem(theme, -M.arrowOut),
       top: '50%',
-      marginTop: rem(theme, -6),
+      marginTop: rem(theme, -M.arrow / 2),
       borderLeft: 'none',
       borderBottom: 'none' }),
     ...(placement === 'right' && {
-      left: rem(theme, -7),
+      left: rem(theme, -M.arrowOut),
       top: '50%',
-      marginTop: rem(theme, -6),
+      marginTop: rem(theme, -M.arrow / 2),
       borderRight: 'none',
       borderTop: 'none' }) } }));
 
@@ -136,55 +138,21 @@ const ProgressBar = styled(LinearProgress)(({ theme }) => ({
   top: 0,
   left: 0,
   right: 0,
-  height: rem(theme, 4),
-  zIndex: theme.zIndex.modal + 102,
+  height: rem(theme, M.progressHeight),
+  zIndex: theme.zIndex.modal + M.zAbove.progress,
   '& .MuiLinearProgress-bar': {
     background: `linear-gradient(90deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.light} 100%)` } }));
-
-type TutorialDefaultedKeys =
-  | 'initialStep'
-  | 'active'
-  | 'showProgress'
-  | 'allowKeyboardNavigation'
-  | 'allowClickThrough'
-  | 'variant'
-  | 'allowSkip'
-  | 'animated';
-
-type ResolvedTutorialProps = TutorialOverlayProps &
-  Required<Pick<TutorialOverlayProps, TutorialDefaultedKeys>>;
-
-const TUTORIAL_DEFAULTS: Pick<TutorialOverlayProps, TutorialDefaultedKeys> = {
-  initialStep: 0,
-  active: true,
-  showProgress: true,
-  allowKeyboardNavigation: true,
-  allowClickThrough: false,
-  variant: 'tooltip',
-  allowSkip: false,
-  animated: true };
-
-// Strips explicitly-undefined props before the merge, so `prop={undefined}` still
-// falls back to the default exactly as a destructuring default would. Applied as
-// a merge rather than destructuring defaults, which would otherwise put eight
-// branches into the component's own complexity budget.
-const resolveProps = (props: TutorialOverlayProps): ResolvedTutorialProps =>
-  ({
-    ...TUTORIAL_DEFAULTS,
-    ...(Object.fromEntries(
-      Object.entries(props).filter(([, value]) => value !== undefined),
-    ) as Partial<TutorialOverlayProps>) }) as ResolvedTutorialProps;
 
 // The dimming layer and the cut-out over the highlighted element. Local because
 // Backdrop and Spotlight cannot cross a module boundary (TS2742).
 const TutorialLayers: React.FC<{
-  variant: string;
+  variant: TutorialOverlayProps['variant'];
   targetBounds: globalThis.DOMRect | null;
   isVisible: boolean;
   spotlightPadding?: number;
 }> = ({ variant, targetBounds, isVisible, spotlightPadding }) => {
-  const isSpotlight = variant === 'spotlight' || variant === 'highlight';
-  const dimmed = variant === 'modal' || isSpotlight;
+  const isSpotlight = ringsTheTarget(variant);
+  const dimmed = dimsThePage(variant);
 
   return (
     <>
@@ -192,7 +160,7 @@ const TutorialLayers: React.FC<{
       {targetBounds && isVisible && isSpotlight && (
         <Spotlight
           bounds={targetBounds}
-          padding={spotlightPadding || 8}
+          padding={spotlightPadding || M.spotlightPadding}
           data-testid="tutorial-highlight"
         />
       )}
@@ -221,7 +189,7 @@ const TutorialTooltip: React.FC<{
   requiresActionBeforeNext,
   copy,
 }) => (
-        <Fade in={tutorial.isVisible} timeout={300}>
+        <Fade in={tutorial.isVisible} timeout={M.fadeMs}>
           <TooltipContainer
             ref={tutorial.tooltipRef}
             placement={tutorial.actualPlacement}
@@ -268,7 +236,7 @@ export const TutorialOverlay: FC<TutorialOverlayProps> = (componentProps) => {
     allowClickThrough,
     variant,
     allowSkip,
-    animated } = resolveProps(componentProps);
+    animated } = resolveTutorialProps(componentProps);
 
   const tutorial = useTutorialOverlay({
     steps,

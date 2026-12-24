@@ -293,12 +293,12 @@ describe('CommandPalette on React Native: the list', () => {
     rerender(element({ ...props, open: false }));
     rerender(element(props));
     expect(screen.getByTestId('command-palette-group-recent')).toHaveTextContent(PT_BR_COMMAND_PALETTE_COPY.recent);
-    expect(rows()).toEqual(['home', 'home', 'help']);
+    expect(rows()).toEqual(['home', 'help']);
   });
 
   it('puts the recent commands first, under their own title and over a line', async () => {
     const { rerender } = show({ recentCommands: ['help'] });
-    expect(rows()).toEqual(['help', 'help', 'home', 'orders', 'export']);
+    expect(rows()).toEqual(['help', 'home', 'orders', 'export']);
     expect(within(screen.getByTestId('command-palette-group-recent')).getByTestId('icon-History')).toBeInTheDocument();
     expect(screen.getByRole('separator')).toBe(screen.getByTestId('command-palette-divider'));
     search('ajuda');
@@ -314,6 +314,16 @@ describe('CommandPalette on React Native: the list', () => {
     show({ commands: [command('help', 'Ajuda')], recentCommands: ['help'] });
     expect(screen.getByTestId('command-palette-group-recent')).toBeInTheDocument();
     await isGone(() => screen.queryByRole('separator'));
+  });
+
+  it('draws no heading over no row: neither for unknown recents nor for a group the recents emptied', async () => {
+    const { unmount } = show({ recentCommands: ['gone'] });
+    await isGone(() => screen.queryByTestId('command-palette-group-recent'));
+    unmount();
+    show({ recentCommands: ['help', 'gone', 'lost', 'old'] });
+    await isGone(() => screen.queryByTestId('command-palette-group-geral'));
+    // Unknown ids take nothing from the line between the recents and the rest.
+    expect(screen.getByTestId('command-palette-divider')).toBeInTheDocument();
   });
 
   it('counts what it found, in the words of the host', () => {

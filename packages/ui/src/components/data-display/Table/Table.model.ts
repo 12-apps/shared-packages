@@ -1,3 +1,5 @@
+import { rowIdWithFallback } from '../../../utils/row-identity';
+
 import type { SortConfig, TableRowKeyExtractor, TableSortDirection } from './Table.base';
 
 /**
@@ -7,12 +9,16 @@ import type { SortConfig, TableRowKeyExtractor, TableSortDirection } from './Tab
 
 type RowKey = string | number;
 
-/** A row's identity: the caller's extractor, else its `id`, else its position. */
+/**
+ * A row's selection identity: the caller's extractor, else its `id` when it is
+ * present (`0` and `''` included), else the NUL-prefixed `\u0000row-<index>`,
+ * which no caller id equals (FUT-8608). Its React key is `rowReactKey` of it.
+ */
 export const rowKeyOf = (
   rowData: Record<string, unknown>,
   index: number,
   rowKeyExtractor?: TableRowKeyExtractor,
-): RowKey => (rowKeyExtractor ? rowKeyExtractor(rowData, index) : (rowData.id as RowKey) || index);
+): RowKey => (rowKeyExtractor ? rowKeyExtractor(rowData, index) : rowIdWithFallback<RowKey>(rowData, index));
 
 /** Every row's key, in order: what "select all" selects. */
 export const allRowKeys = (

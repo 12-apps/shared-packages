@@ -112,7 +112,7 @@ export const chipStyle = (theme: UiTheme, scale: Scale): ViewStyle => ({
   maxWidth: '100%',
   justifyContent: 'center',
   paddingHorizontal: M.mui.chip.paddingHorizontal,
-  paddingVertical: M.mui.chip.paddingVertical,
+  paddingVertical: M.chip.paddingVertical,
   borderRadius: M.mui.chip.radius,
   borderWidth: 1,
   borderColor: alpha(theme.palette.primary.main, M.chip.borderAlpha),

@@ -6,7 +6,7 @@ import type { FC } from 'react';
 import React from 'react';
 
 import { glassStyles, resolveMapCopy, resolveMapPreviewProps } from './MapPreview.helpers';
-import { DEFAULT_MAP_HEIGHT, TIGHT_MAP } from './MapPreview.metrics';
+import { DEFAULT_MAP_HEIGHT, SHORT_MAP, TIGHT_MAP } from './MapPreview.metrics';
 import type { MapPreviewProps } from './MapPreview.types';
 import { MapScaleBar } from './MapDecorations';
 import { MapLayers } from './MapLayers';
@@ -58,6 +58,13 @@ const BottomRow = styled(Box, {
   zIndex: 1,
   [`@container map-preview ${tightMap(theme)}`]:
     besideControls ? { right: clearOfControls(theme) } : {},
+  // As close to the edges as the controls are there, or the scale goes under the search field.
+  [`@container map-preview (height < ${rem(theme, SHORT_MAP.height)})`]: {
+    bottom: rem(theme, SHORT_MAP.edge),
+    left: rem(theme, SHORT_MAP.edge),
+    ...(besideControls ? {} : { right: rem(theme, SHORT_MAP.edge) }),
+    gap: rem(theme, SHORT_MAP.gap),
+  },
 }));
 
 const cursorFor = (grabbing: boolean, interactive: boolean): string => {

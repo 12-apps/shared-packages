@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { claimFocus } from '../../../platform/focused-field.native';
+import { PaperHugsContext } from '../../../platform/paper-hug.native';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { PageModal } from '../../../provider/PageTheme.native';
@@ -70,7 +71,9 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
               <View aria-hidden testID={dataTestId ? `${dataTestId}-grip` : undefined} style={dialogSheetGrip(theme)} />
               <DialogTitledContext.Provider value>
                 <DialogHeader title={title} closeLabel={closeLabel} onClose={onClose} dataTestId={dataTestId} />
-                <DialogContent>{children}</DialogContent>
+                <PaperHugsContext.Provider value>
+                  <DialogContent>{children}</DialogContent>
+                </PaperHugsContext.Provider>
               </DialogTitledContext.Provider>
               {hasFooter(footer) ? (
                 <View testID={dataTestId ? `${dataTestId}-footer` : undefined} style={footerStyle(theme)}>

@@ -101,7 +101,8 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
         <StyledBreadcrumbs
           ref={ref}
           separator={finalSeparator}
-          maxItems={shouldCollapse ? undefined : effectiveMaxItems}
+          // What is drawn is collapsed already: MUI, left to its own limit, would do it again.
+          maxItems={shouldCollapse ? displayItems.length : effectiveMaxItems}
           size={size}
           color={color}
           visualStyle={variant}

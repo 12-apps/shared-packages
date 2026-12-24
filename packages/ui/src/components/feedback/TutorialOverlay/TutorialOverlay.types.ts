@@ -1,33 +1,10 @@
-import type { TutorialCopy } from '../../../copy';
+import type { TutorialOverlayBaseProps, TutorialStepBase } from './TutorialOverlay.base';
+
 // Component types
-export interface TutorialStep {
-  id: string;
+export interface TutorialStep extends TutorialStepBase {
   target: string; // CSS selector
-  title: string;
-  content: string;
-  position?: 'top' | 'right' | 'bottom' | 'left' | 'auto';
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
-  spotlightPadding?: number;
-  disableInteraction?: boolean;
-  requiresAction?: boolean;
 }
 
-export interface TutorialOverlayProps {
-  /** The tour's four controls. REQUIRED — all four were English literals. */
-  copy: TutorialCopy;
+export interface TutorialOverlayProps extends TutorialOverlayBaseProps {
   steps: TutorialStep[];
-  onComplete?: () => void;
-  onSkip?: () => void;
-  onStepComplete?: (stepId: string) => void;
-  initialStep?: number;
-  active?: boolean;
-  showProgress?: boolean;
-  allowKeyboardNavigation?: boolean;
-  allowClickThrough?: boolean;
-  variant?: 'tooltip' | 'modal' | 'highlight' | 'spotlight';
-  allowSkip?: boolean;
-  animated?: boolean;
 }

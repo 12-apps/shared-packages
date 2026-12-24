@@ -4,6 +4,7 @@ import { getStoryContext } from '@storybook/test-runner';
 import type { TestRunnerConfig } from '@storybook/test-runner';
 import type { Page } from 'playwright';
 
+import { applyRealWindow } from './real-window';
 import { runTrustedStepHover, runTrustedStepLabel, runTrustedStepPress } from './step-contrast';
 import { waitForSettled } from './wait-for-settled';
 
@@ -247,7 +248,9 @@ const runTrustedKeydownRegression = async (page: Page, mode: string) => {
 // waiting for `.monaco-editor` to mount, rather than pass by accident on a
 // runner that happens to reach the network.
 const config: TestRunnerConfig = {
-  async preVisit(page) {
+  async preVisit(page, context) {
+    await applyRealWindow(page, context);
+
     await page.route('**/cdn.jsdelivr.net/**', (route) => route.abort());
 
     // FUT-2774: LazyImage's `.test.stories.tsx` probes two real-browser sizing

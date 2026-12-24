@@ -9,9 +9,9 @@ import { partTestId } from './SettingCard.part-id';
 import { useSettingCardState } from './SettingCard.state';
 import { SummaryText, useSummaryInfo } from './SettingCard.summary.native';
 import type { SettingCardProps, SettingHeadingLevel } from './SettingCard.types.native';
-import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, type WebAria } from '../../../platform/aria';
+import { GridCellContext, useGridPlace } from '../../../platform/grid-place.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -82,7 +82,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
   const card = useSettingCardState(props);
   const { open, disabled } = card;
   const { bodyRef, titleRef, editRef } = useFocusHandoff(open);
-  const place = useGridPlace(ref, { open });
+  const place = useGridPlace(ref, { style, open });
   const testId = resolveTestId(props);
   const { text, info } = useSummaryInfo({ summary, titleAction, show: !open, label: copy.moreInfo ?? title, testId });
 
@@ -107,7 +107,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
 
   return (
     <OnPageTheme>
-      <SettingCellContext.Provider value={place.inside}>
+      <GridCellContext.Provider value={place.inside}>
         <View
           ref={place.ref}
           role="region"
@@ -115,7 +115,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
           aria-busy={card.saving || undefined}
           {...webData({ state: open ? 'open' : 'closed' })}
           testID={testId}
-          style={[surfaceLook(theme), open ? openLook(theme) : null, place.look, style]}
+          style={[surfaceLook(theme), open ? openLook(theme) : null, place.look]}
         >
           <CardHeader props={props} titleId={titleId} titleRef={titleRef} testId={testId} info={info} edit={edit} />
           {open ? (
@@ -129,7 +129,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
             </>
           )}
         </View>
-      </SettingCellContext.Provider>
+      </GridCellContext.Provider>
     </OnPageTheme>
   );
 });

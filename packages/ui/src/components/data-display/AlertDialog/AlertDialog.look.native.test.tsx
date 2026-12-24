@@ -536,13 +536,139 @@ describe('AlertDialog (native) room', () => {
     expect(column()).toHaveStyle({ minHeight: '470px' });
   });
 
-  describe('with a field in its words', () => {
-    const stand = (node: Element, top: number, height: number): Host =>
-      Object.assign(node as Host, { getBoundingClientRect: () => new DOMRect(0, top, 320, height) });
-    const standScroller = (node: Element, top: number, height: number, length: number): Host => {
-      stand(node.firstElementChild as Element, top, length);
-      return Object.assign(stand(node, top, height), { scrollTo: vi.fn() });
+  const stand = (node: Element, top: number, height: number): Host =>
+    Object.assign(node as Host, { getBoundingClientRect: () => new DOMRect(0, top, 320, height) });
+  const standScroller = (node: Element, top: number, height: number, length: number): Host => {
+    stand(node.firstElementChild as Element, top, length);
+    return Object.assign(stand(node, top, height), { scrollTo: vi.fn() });
+  };
+
+  describe('as it opens in a window too short for its words', () => {
+    /** Runs `change`, then the frames it asked for. */
+    const settle = async (change: () => void | Promise<void>): Promise<void> => {
+      const frames: FrameRequestCallback[] = [];
+      const held = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));
+      await act(async () => change());
+      await act(async () => frames.forEach((run) => run(0)));
+      held.mockRestore();
     };
+    const roomIs = (height: number): Promise<void> =>
+      settle(() => handlers(undefined).onLayout({ nativeEvent: { layout: { height } } }));
+    const wordsAre = (height: number): Promise<void> =>
+      settle(() => handlers('alert-dialog-content').onContentSizeChange(256, height));
+
+    /** A 320 x 300 phone: the column is 234 high, and 542 of it is laid out, with `button` at `top`. */
+    const openShort = (props: Partial<AlertDialogProps>, button: 'cancel' | 'confirm', top: number): Host => {
+      ask(props);
+      return standShort(button, top);
+    };
+    const standShort = (button: 'cancel' | 'confirm', top: number): Host => {
+      stand(part(`${button}-button`), top, 56);
+      return standScroller(outer(), 0, 234, 542);
+    };
+    const measureAll = async (scroller: Host): Promise<void> => {
+      const title = screen.queryByTestId('alert-dialog-title');
+      if (title) await settle(() => lay(title.parentElement as Element, 280));
+      await settle(() => lay(part('actions').parentElement?.parentElement as Element, 142));
+      await roomIs(234);
+      // The words are what pushes the button out: nothing to do before they are measured.
+      expect(scroller.scrollTo).not.toHaveBeenCalled();
+      await wordsAre(900);
+    };
+
+    it.each([
+      ['confirm', undefined, 400, 230],
+      ['cancel', 'cancel', 464, 294],
+    ] as const)('scrolls the column to the %s that has the focus once the words are measured', async (button, initialFocus, top, y) => {
+      const scroller = openShort({ initialFocus }, button, top);
+      await waitFor(() => expect(part(`${button}-button`)).toHaveFocus());
+      await measureAll(scroller);
+      // Its foot, less the 234 in view, plus 8 of air.
+      expect(scroller.scrollTo.mock.calls).toEqual([[{ y, animated: false }]]);
+    });
+
+    it('does so with no title to measure', async () => {
+      const scroller = openShort({ title: undefined }, 'confirm', 400);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      await measureAll(scroller);
+      expect(scroller.scrollTo.mock.calls).toEqual([[{ y: 230, animated: false }]]);
+    });
+
+    it('moves nothing when the button is in view already, or when none could take the focus', async () => {
+      const inView = openShort({}, 'confirm', 100);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      await measureAll(inView);
+      expect(inView.scrollTo).not.toHaveBeenCalled();
+      cleanup();
+      const off = openShort({ confirmDisabled: true }, 'confirm', 400);
+      await waitFor(() => expect(paper()).toHaveFocus());
+      await measureAll(off);
+      expect(off.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('leaves a field that has the focus where it is', async () => {
+      const scroller = openShort({ children: <TextInput aria-label="PIN" /> }, 'confirm', 400);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      act(() => TextInput.State.focusTextInput(screen.getByLabelText('PIN') as never));
+      await measureAll(scroller);
+      expect(scroller.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('is done once open: words or a window that change later keep the place the person scrolled to', async () => {
+      const scroller = openShort({}, 'confirm', 400);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      await measureAll(scroller);
+      scroller.scrollTo.mockClear();
+      await wordsAre(60);
+      await wordsAre(1200);
+      await roomIs(260);
+      await roomIs(200);
+      expect(scroller.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('keeps the place the person scrolled to when a title arrives, and scrolls again only as it reopens', async () => {
+      const { rerender } = ask({ title: undefined });
+      const scroller = standShort('confirm', 400);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      await measureAll(scroller);
+      expect(scroller.scrollTo).toHaveBeenCalledTimes(1);
+      scroller.scrollTo.mockClear();
+      rerender(tree());
+      await settle(() => lay(part('title').parentElement as Element, 280));
+      expect(scroller.scrollTo).not.toHaveBeenCalled();
+
+      rerender(tree({ open: false }));
+      await waitFor(() => expect(screen.queryByTestId('alert-dialog')).not.toBeInTheDocument());
+      rerender(tree());
+      const again = standShort('confirm', 400);
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+      await measureAll(again);
+      expect(again.scrollTo.mock.calls).toEqual([[{ y: 230, animated: false }]]);
+    });
+
+    describe('over a page whose field a device still says has the focus', () => {
+      beforeEach(() => {
+        // A device keeps it as the button takes the focus; a browser does not.
+        vi.spyOn(TextInput.State, 'currentlyFocusedField').mockReturnValue(document.createElement('input') as never);
+      });
+
+      it('scrolls to the button all the same', async () => {
+        const scroller = openShort({}, 'confirm', 400);
+        await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+        await measureAll(scroller);
+        expect(scroller.scrollTo.mock.calls).toEqual([[{ y: 230, animated: false }]]);
+      });
+
+      it('takes the focus itself when the button turns inactive', async () => {
+        const { rerender } = ask();
+        await waitFor(() => expect(part('confirm-button')).toHaveFocus());
+        rerender(tree({ loading: true }));
+        await waitFor(() => expect(paper()).toHaveFocus());
+      });
+    });
+  });
+
+  describe('with a field in its words', () => {
     const roomIs = async (height: number): Promise<void> => {
       const frames: FrameRequestCallback[] = [];
       const held = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));

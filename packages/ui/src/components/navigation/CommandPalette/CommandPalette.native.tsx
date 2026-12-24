@@ -79,8 +79,6 @@ export function CommandPalette(props: CommandPaletteProps): React.JSX.Element {
             {...state}
             testId={testId}
             text={text}
-            commands={commands}
-            showRecent={showRecent}
             onExecute={executeCommand}
           />
           <View style={footerStyle(theme)}>

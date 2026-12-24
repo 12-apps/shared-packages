@@ -4,6 +4,8 @@ import { PanResponder, Platform, View, type AccessibilityActionEvent, type ViewS
 import type { ResizeHandle } from './Resizable.base';
 import { movedAxes, sidesOf, type Bounds, type Size } from './Resizable.geometry';
 import { RESIZABLE, RESIZABLE_TOUCH } from './Resizable.metrics';
+import { useFocusRing } from '../../../platform/focus-ring.native';
+import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
@@ -42,6 +44,14 @@ function webStyle(handle: ResizeHandle): ViewStyle {
   return { cursor, touchAction: 'none', userSelect: 'none' } as unknown as ViewStyle;
 }
 
+/** Inside the area, which a parent may clip at its edge. */
+const ringStyle = (outlineColor: string): ViewStyle => ({
+  outlineStyle: 'solid',
+  outlineWidth: RESIZABLE_TOUCH.focusRing,
+  outlineOffset: -RESIZABLE_TOUCH.focusRing,
+  outlineColor,
+});
+
 /** The size as a slider reads it: the axis the handle moves, and both spelled out for a corner. */
 function valueProps(handle: ResizeHandle, size: Size, bounds: Bounds) {
   const moved = movedAxes(handle);
@@ -68,7 +78,12 @@ export interface ResizeHandleAreaProps {
   onDrag: (handle: ResizeHandle, delta: { x: number; y: number }) => void;
   /** One screen-reader step: `1` makes the box larger, `-1` smaller. */
   onStep: (handle: ResizeHandle, direction: 1 | -1) => void;
+  /** A key on the handle: whether it was an arrow that moves it. */
+  onKey: (handle: ResizeHandle, key: string) => boolean;
 }
+
+/** An arrow alone: with a modifier held it is the browser's own shortcut. */
+const isPlain = ({ altKey, ctrlKey, metaKey, shiftKey }: WebKeyEvent): boolean => !(altKey || ctrlKey || metaKey || shiftKey);
 
 /**
  * One handle: a touch area of 44 dp with the web's hover mark in it.
@@ -78,9 +93,10 @@ export interface ResizeHandleAreaProps {
  * size it had reached.
  */
 export function ResizeHandleArea(props: ResizeHandleAreaProps): React.JSX.Element {
-  const { handle, label, size, bounds, testId, onStep } = props;
+  const { handle, label, size, bounds, testId, onStep, onKey } = props;
   const { palette } = useUiTheme();
   const [active, setActive] = React.useState(false);
+  const ring = useFocusRing();
 
   // Read during the drag, so a render never rebuilds the responder under the finger.
   const latest = React.useRef(props);
@@ -119,7 +135,12 @@ export function ResizeHandleArea(props: ResizeHandleAreaProps): React.JSX.Elemen
       {...valueProps(handle, size, bounds)}
       accessibilityActions={STEP_ACTIONS}
       onAccessibilityAction={step}
-      style={[areaStyle(handle), webStyle(handle)]}
+      tabIndex={0}
+      {...ring.handlers}
+      {...webKeyDown((event) => {
+        if (isPlain(event) && onKey(handle, event.key)) event.preventDefault();
+      })}
+      style={[areaStyle(handle), webStyle(handle), ring.focused && ringStyle(palette.primary.main)]}
     >
       <View
         testID={`${testId}-mark`}

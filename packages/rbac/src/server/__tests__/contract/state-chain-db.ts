@@ -16,7 +16,7 @@ import type { FakeRbacState } from '../fake-db';
 type Level = 'every_store' | 'management' | 'one_store';
 
 interface RoleWhere {
-  id?: string;
+  id?: string | { in: string[] };
   clientId?: string | { in: string[] };
   name?: string | { in: string[] } | { equals: string; mode: 'insensitive' };
   archivedAt: null;
@@ -51,9 +51,19 @@ export interface StateChain {
 const notBound = (): Promise<never> => Promise.reject(new Error('stateChainDb: pass the five-model fake as `rows`'));
 const NO_ROWS = {
   role: { findMany: notBound, updateMany: notBound },
-  membership: { findMany: notBound, createMany: notBound },
+  membership: { findMany: notBound, createManyAndReturn: notBound },
   membershipRole: { findMany: notBound, createMany: notBound, deleteMany: notBound },
 };
+
+type LinkWhere = Parameters<RbacChainDb['membershipRole']['findMany']>[0]['where'];
+
+/** Prisma's P2003 through the pg driver adapter, the shape the save matches. */
+export function foreignKeyViolation(index: string): Error {
+  return Object.assign(new Error(`Foreign key constraint violated on the constraint: \`${index}\``), {
+    code: 'P2003',
+    meta: { driverAdapterError: { cause: { kind: 'ForeignKeyConstraintViolation', constraint: { index } } } },
+  });
+}
 
 const keyOf = (k: Key): string => `${k.userId}|${k.roleName}|${k.scope}`;
 
@@ -70,8 +80,13 @@ function matches(value: string | null, filter: RoleWhere['clientId'] | RoleWhere
  * writes its memberships and links through it (the network save, FUT-8305),
  * the way one Prisma transaction client carries every model. Without it a
  * chain transaction can only move `org:` grants.
+ *
+ * `users`, when given, is the `users` table: a membership or a grant a chain
+ * transaction inserts for anyone else fails on its user key the way Postgres
+ * does through the driver adapter (P2003, FUT-8306), and so does a link on a
+ * membership that is gone (its membership key).
  */
-export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
+export function stateChainDb(state: FakeRbacState, rows?: RbacDb, users?: (userId: string) => boolean): StateChain {
   const owners = new Map<string, string | null>();
   const levelOf = (r: FakeRbacState['roles'][number]): Level => (r.level as Level | undefined) ?? 'every_store';
   const levels: StateChain['levels'] = {
@@ -91,6 +106,26 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
     description: r.description,
     permissions: r.permissions,
     level: levelOf(r),
+  });
+  const refuseStrangers = (data: readonly { userId: string }[], index: string): void => {
+    if (users && data.some((row) => !users(row.userId))) throw foreignKeyViolation(index);
+  };
+  const checkedMemberships = <M extends { createManyAndReturn: (args: never) => unknown }>(membership: M): M => ({
+    ...membership,
+    createManyAndReturn: ((args: { data: { userId: string }[] }) => {
+      refuseStrangers(args.data, 'memberships_user_id_fkey');
+      return (membership.createManyAndReturn as (a: typeof args) => unknown)(args);
+    }) as M['createManyAndReturn'],
+  });
+  // The link's membership key, enforced with the user keys: a link on a deleted membership fails.
+  const checkedLinks = <L extends { createMany: (args: never) => unknown }>(links: L): L => ({
+    ...links,
+    createMany: ((args: { data: { membershipId: string }[] }) => {
+      if (users && args.data.some((row) => !state.memberships.some((m) => m.id === row.membershipId))) {
+        throw foreignKeyViolation('membership_roles_membership_id_fkey');
+      }
+      return (links.createMany as (a: typeof args) => unknown)(args);
+    }) as L['createMany'],
   });
   const assignmentRow = (a: Key) => ({
     userId: a.userId,
@@ -112,7 +147,7 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
           .filter(
             (r) =>
               r.archivedAt === null &&
-              (where.id === undefined || r.id === where.id) &&
+              (where.id === undefined || (typeof where.id === 'string' ? r.id === where.id : where.id.in.includes(r.id))) &&
               matches(r.clientId, where.clientId) &&
               matches(r.name, where.name),
           )
@@ -152,6 +187,7 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
         return { count: hits.length };
       },
       createMany: async ({ data }: { data: (Key & { roleClientId: string | null })[] }) => {
+        refuseStrangers(data, 'role_assignments_user_id_fkey');
         const fresh = data.filter((row) => !state.roleAssignments.some((a) => keyOf(a) === keyOf(row)));
         for (const row of fresh) {
           state.roleAssignments.push({
@@ -172,34 +208,50 @@ export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
         return { count: before - state.roleAssignments.length };
       },
     },
-    // Rolls `role_client_id` back when `fn` throws, as Postgres does.
+    // Rolls the rows it writes back when `fn` throws, as Postgres does.
     $transaction: async (fn) => {
       const before = new Map(owners);
+      const [memberships, membershipRoles, roleAssignments] = [[...state.memberships], [...state.membershipRoles], [...state.roleAssignments]];
       try {
         if (!rows) return await fn({ ...NO_ROWS, roleAssignment: db.roleAssignment });
-        return await rows.$transaction((tx) => fn({ ...tx, roleAssignment: db.roleAssignment }));
+        return await rows.$transaction((tx) =>
+          fn({
+            ...tx,
+            membership: checkedMemberships(tx.membership),
+            membershipRole: checkedLinks(tx.membershipRole),
+            roleAssignment: db.roleAssignment,
+          }),
+        );
       } catch (error) {
         owners.clear();
         for (const [key, owner] of before) owners.set(key, owner);
+        Object.assign(state, { memberships, membershipRoles, roleAssignments });
         throw error;
       }
     },
     membershipRole: {
-      findMany: async ({ where }: { where: { membership: { userId: string } } | { roleId: string } }) =>
-        state.membershipRoles.flatMap((link) => {
+      // Both reads of links: the joined one (the engine, the role writes) and the flat one (the network team).
+      findMany: (async ({ where, select }: { where: LinkWhere; select: object }) =>
+        state.membershipRoles.flatMap((link): object[] => {
           const membership = state.memberships.find((m) => m.id === link.membershipId);
           const role = state.roles.find((r) => r.id === link.roleId);
           if (!membership || !role) return [];
           const wanted =
-            'roleId' in where ? link.roleId === where.roleId : membership.userId === where.membership.userId;
+            'roleId' in where
+              ? link.roleId === where.roleId
+              : 'userId' in where.membership
+                ? membership.userId === where.membership.userId
+                : where.membership.clientId.in.includes(membership.clientId) &&
+                  (!('role' in where) || (role.archivedAt ?? null) === where.role.archivedAt);
           if (!wanted) return [];
+          if ('membershipId' in select) return [{ membershipId: link.membershipId, roleId: link.roleId }];
           return [
             {
               membership: { userId: membership.userId, clientId: membership.clientId, active: membership.active },
               role: { ...roleRow(role), archivedAt: role.archivedAt },
             },
           ];
-        }),
+        })) as never,
     },
   };
   return { db, levels, owners, ownerOf: (key) => owners.get(keyOf(key)) };

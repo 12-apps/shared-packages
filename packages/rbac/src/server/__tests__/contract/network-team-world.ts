@@ -6,7 +6,7 @@
  * People: `own` owns the network (DIRECTOR at org:R); `gm` manages G
  * (HEAD_LIBRARIAN at org:G); `sm` manages S1 (HEAD_LIBRARIAN linked at S1).
  */
-import type { RbacRequest, RbacResponse } from '../../context';
+import type { RbacRequest, RbacResponse, RbacServerConfig } from '../../context';
 import type { RbacNetworkPlace } from '../../network-team-port';
 import * as ptBR from '../../pt-BR';
 import { assignRole, enrolMember, seedRole } from '../fake-db';
@@ -39,15 +39,17 @@ export interface World {
   holds(userId: string, scope: string, permission?: string): Promise<boolean>;
 }
 
-export async function world(): Promise<World> {
+/** The world; `config` adds to the host's config (a bulk audit sink, say). */
+export async function world(config: Partial<RbacServerConfig<never>> = {}): Promise<World> {
   let chain: StateChain | null = null;
   const h = createTestHost({
     scopeParent,
     warmScope: () => Promise.resolve(),
     levels: { db: () => Promise.resolve(chain!.db), messages: COPY.PT_BR_RBAC_LEVEL_MESSAGES },
     network: { places: () => Promise.resolve(TREE), messages: NETWORK },
+    ...config,
   } as never);
-  chain = stateChainDb(h.state, h.db);
+  chain = stateChainDb(h.state, h.db, (userId) => h.directory.has(userId));
   const bound = chain;
   await h.api.seedTenantRoles('R');
   const role = (clientId: string, name: string, level: Level, permissions: string[]): void => {
