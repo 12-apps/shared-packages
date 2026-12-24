@@ -1,10 +1,11 @@
 import * as React from 'react';
 import { ActivityIndicator, Pressable, Text as RNText, View, type ViewStyle } from 'react-native';
 
+import { SettingIcon } from './SettingCard.icon.native';
 import {
   SWITCH_SLOP,
+  bodyTextLook,
   controlLook,
-  descriptionLook,
   errorLook,
   headerLook,
   settingSwitchInternals,
@@ -16,10 +17,10 @@ import {
 import { SETTING_CARD } from './SettingCard.metrics';
 import { partTestId } from './SettingCard.part-id';
 import type { useAsyncSwitch } from './SettingCard.save';
-import type { TapTarget } from './SettingCard.tap.native';
+import { SummaryText, useSummaryInfo } from './SettingCard.summary.native';
+import { OWN_TOUCH, type TapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
-import { inkedIcon } from '../../../icons/inked-icon.native';
-import { webAria, webClick, webRole } from '../../../platform/aria';
+import { webAria, webRole } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -48,12 +49,6 @@ export interface SettingSwitchBlockProps
  * the tree, as the web's `<label>` and description are.
  */
 const SAID_BY_THE_SWITCH = { accessible: false, importantForAccessibility: 'no' } as const;
-
-/** Keeps a touch on `titleAction` its own, even one a disabled control there does not take. */
-const OWN_TOUCH = {
-  onStartShouldSetResponder: () => true,
-  ...webClick((event: { stopPropagation: () => void }) => event.stopPropagation()),
-};
 
 function SettingTitle(props: SettingSwitchBlockProps & { theme: UiTheme }): React.JSX.Element {
   const { title, titleTap, theme, titleId, testId } = props;
@@ -113,19 +108,6 @@ function SettingControl(props: SettingSwitchBlockProps & { theme: UiTheme; descr
   );
 }
 
-/** Text the switch reads out as its hint, or a node that stays readable on its own. */
-function SettingSummary({ id, summary, theme, testId }: {
-  id: string;
-  summary: React.ReactNode;
-  theme: UiTheme;
-  testId: string | undefined;
-}): React.JSX.Element {
-  const words = plainText(summary);
-  const testID = partTestId(testId, 'summary');
-  if (words === null) return <View id={id} testID={testID}>{renderTextChildren(summary, descriptionLook(theme))}</View>;
-  return <RNText {...SAID_BY_THE_SWITCH} id={id} testID={testID} style={descriptionLook(theme)}>{words}</RNText>;
-}
-
 /**
  * The title, the switch, its explanation and the failure line: what a toggle
  * and a group share, minus the surface each draws around it.
@@ -140,25 +122,28 @@ export function SettingSwitchBlock(props: SettingSwitchBlockProps): React.JSX.El
   const base = React.useId();
   const summaryId = `${base}-summary`;
   const errorId = `${base}-error`;
+  const { text, info } = useSummaryInfo({ summary, titleAction, label: copy.moreInfo ?? props.title, testId });
   const describedBy = [summary == null ? null : summaryId, state.error ? errorId : null].filter(Boolean).join(' ');
 
   return (
     <>
       <View style={headerLook}>
-        {icon ? <View aria-hidden>{inkedIcon(icon, theme.palette.text.secondary)}</View> : null}
+        <SettingIcon icon={icon} />
         <View style={titleRowLook(theme)}>
           <SettingTitle {...props} theme={theme} />
-          {titleAction ? <View {...OWN_TOUCH}>{titleAction}</View> : null}
+          {titleAction ? <View {...OWN_TOUCH}>{renderTextChildren(titleAction, bodyTextLook(theme))}</View> : null}
+          {info}
         </View>
         <SettingControl {...props} theme={theme} describedBy={describedBy} />
       </View>
-      {summary == null ? null : <SettingSummary id={summaryId} summary={summary} theme={theme} testId={testId} />}
+      {summary == null ? null : <SummaryText {...text} id={summaryId} spoken={SAID_BY_THE_SWITCH} />}
       {state.error ? (
         <RNText id={errorId} role="alert" accessibilityLiveRegion="assertive" testID={partTestId(testId, 'error')} style={errorLook(theme)}>
           {state.error}
         </RNText>
       ) : null}
-      <View {...webRole('status')} aria-live="polite" style={LIVE_REGION}>
+      {/* Not collapsable: Android draws no view of its own for one that only lays out, and there would be no live region. */}
+      <View {...webRole('status')} aria-live="polite" collapsable={false} style={LIVE_REGION}>
         <VisuallyHidden>{state.saving ? copy.saving : ''}</VisuallyHidden>
       </View>
     </>

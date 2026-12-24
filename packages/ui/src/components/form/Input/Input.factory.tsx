@@ -16,7 +16,9 @@ import {
   outlinedStyles,
   pulseStyles,
   SIZE_MAP,
+  valueTypeStyles,
   warningStyles,
+  type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
 import { splitTestId } from '../../../platform/test-id';
@@ -36,7 +38,7 @@ import type { SizeValue } from '../../../tokens/vocabulary';
 function styledField(TextField: TextFieldSlimComponent) {
   return styled(TextField, {
     shouldForwardProp: (prop) =>
-      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading', 'warning'].includes(prop as string),
+      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading', 'warning', 'valueType'].includes(prop as string),
   })<{
     customVariant?: InputProps['variant'];
     fieldSize: SizeValue;
@@ -45,7 +47,8 @@ function styledField(TextField: TextFieldSlimComponent) {
     pulse?: boolean;
     loading?: boolean;
     warning?: boolean;
-  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading, warning }) => ({
+    valueType: ValueType;
+  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading, warning, valueType }) => ({
     position: 'relative',
     // The theme's field height for this size (outlined family, one line).
     ...fieldControlStyles(theme, fieldSize),
@@ -64,6 +67,7 @@ function styledField(TextField: TextFieldSlimComponent) {
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
     ...(warning ? warningStyles(theme) : {}),
+    ...valueTypeStyles(valueType),
   }));
 }
 
@@ -168,8 +172,8 @@ function inputRenderer(
       error,
       tone,
       helperText,
-      startAdornment,
-      endAdornment,
+      startAdornment, endAdornment,
+      align, weight, tabularNums,
       fullWidth = true,
       floating = false,
       glow = false,
@@ -201,6 +205,7 @@ function inputRenderer(
         label={label}
         error={error}
         warning={isWarning(tone, error)}
+        valueType={{ align, weight, tabularNums }}
         helperText={helperText}
         fullWidth={fullWidth}
         {...interactionProps(loading, onClick, props.disabled)}

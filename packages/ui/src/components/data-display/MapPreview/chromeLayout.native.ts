@@ -1,9 +1,9 @@
 import { StyleSheet, type ViewStyle } from 'react-native';
 
-import { COMPASS } from './MapPreview.metrics';
+import { COMPASS, CONTROL_FACE } from './MapPreview.metrics';
 
 /** A 32 px button inside the 44 px a finger needs, five of them. */
-export const CONTROL = { press: 44, face: 32, glyph: 20, count: 5 } as const;
+export const CONTROL = { press: 44, face: CONTROL_FACE, glyph: 20, count: 5 } as const;
 
 /** How far every piece over the map stands from its edge: the web's `spacing(2)`. */
 export const EDGE = 16;
