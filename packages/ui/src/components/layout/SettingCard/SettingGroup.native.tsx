@@ -8,7 +8,7 @@ import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingGroupProps } from './SettingCard.types.native';
 import { SettingGroupContext } from './SettingGroup.context';
 import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
-import { SettingSwitchBlock } from './SettingSwitch.native';
+import { SettingSwitchBlock, switchIsOwnStop } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -69,7 +69,7 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
 
 (SettingGroup as NoPressRuled<SettingGroupProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
 // No `visibleTextWith`: a save error is state the wrapper cannot see, so the insides stay read.
-(SettingGroup as NoPressRuled<SettingGroupProps>).holdsOwnControlWith = ({ titleAction }) => Boolean(titleAction);
+(SettingGroup as NoPressRuled<SettingGroupProps>).holdsOwnControlWith = switchIsOwnStop;
 (SettingGroup as TooltipPressRuled).takesTooltipPressOff = true;
 (SettingGroup as TooltipHoldRuled).takesTooltipHold = true;
 (SettingGroup as InlineLevel).inlineLevel = false;

@@ -259,8 +259,8 @@ describe('one stop on Android, named by the control’s visible text', () => {
     ['an Input with a unit that is an element', <Input key="11" label="Peso" value="2" disabled endAdornment={<Text>kg</Text>} />],
     ['a NumberField with a unit that is an element', <NumberField key="12" label="Peso" value={2} onChange={noop} suffix={<Text>kg</Text>} disabled />],
     ['a Button with words drawn by a component', <Button key="13" disabled>Mesa <Count /></Button>],
-    ['a SettingToggle, whose save error is its own', setting({ key: '14', disabled: true })],
-    ['a SettingGroup, whose save error is its own', group({ key: '15', disabled: true })],
+    ['a SettingToggle, whose switch is the stop', setting({ key: '14', disabled: true })],
+    ['a SettingGroup, whose switch is the stop', group({ key: '15', disabled: true })],
   ])('stays unnamed with its insides read: %s, beside a named Button', (_name, child) => {
     draw(child);
     expect(wrapper()['aria-label']).toBeUndefined();

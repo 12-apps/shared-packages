@@ -7,7 +7,7 @@ import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
 import { useSettingGroup } from './SettingGroup.context';
 import { useGridPlace } from './SettingGrid.context.native';
-import { SettingSwitchBlock } from './SettingSwitch.native';
+import { SettingSwitchBlock, switchIsOwnStop } from './SettingSwitch.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -52,7 +52,7 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
 
 (SettingToggle as NoPressRuled<SettingToggleProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
 // No `visibleTextWith`: a save error is state the wrapper cannot see, so the insides stay read.
-(SettingToggle as NoPressRuled<SettingToggleProps>).holdsOwnControlWith = ({ titleAction }) => Boolean(titleAction);
+(SettingToggle as NoPressRuled<SettingToggleProps>).holdsOwnControlWith = switchIsOwnStop;
 (SettingToggle as TooltipPressRuled).takesTooltipPressOff = true;
 (SettingToggle as TooltipHoldRuled).takesTooltipHold = true;
 (SettingToggle as InlineLevel).inlineLevel = false;

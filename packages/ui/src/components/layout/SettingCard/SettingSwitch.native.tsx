@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActivityIndicator, Pressable, Text as RNText, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text as RNText, View, type ViewStyle } from 'react-native';
 
 import { SettingIcon } from './SettingCard.icon.native';
 import {
@@ -31,6 +31,14 @@ import { Switch } from '../../form/Switch/Switch.native';
 import { type TooltipHold } from '../../../platform/tooltip-press';
 
 type SettingSwitchState = ReturnType<typeof useAsyncSwitch>;
+
+/**
+ * Whether the switch is the control's own stop under a `Tooltip` while it is off:
+ * always on Android, where the switch is named by the title and reads the rest,
+ * and beside a `titleAction` anywhere, which stays a stop of its own.
+ */
+export const switchIsOwnStop = ({ titleAction }: Pick<SettingToggleProps, 'titleAction'>): boolean =>
+  Platform.OS === 'android' || Boolean(titleAction);
 
 export interface SettingSwitchBlockProps
   extends Pick<SettingToggleProps, 'title' | 'titleAction' | 'icon' | 'summary' | 'copy' | 'color' | 'accessibilityHint'> {
