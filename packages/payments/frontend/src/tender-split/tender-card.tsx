@@ -11,6 +11,24 @@ import type { TenderOption } from './tender-split.base';
 export type { TenderOption };
 
 const CARD_RADIUS = 1.5;
+/** The card's inset, in theme spacing. */
+const CARD_PADDING = 1.5;
+
+/**
+ * The fingertip's worth around a 29px field: from the amount's top, clear of
+ * the remove button, down to the card's bottom edge. It takes over the card's
+ * own bottom padding, so the card is no taller. A `label`, so the browser
+ * itself puts the cursor in the field; the field keeps its own name.
+ */
+const AMOUNT_TARGET_SX = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 1,
+  minWidth: 0,
+  pb: CARD_PADDING,
+  mb: -CARD_PADDING,
+  cursor: 'text',
+} as const;
 
 /** A tender nobody picked yet: one tap picks it. */
 export function TenderChoice<T extends string>({
@@ -39,7 +57,7 @@ export function TenderChoice<T extends string>({
         alignItems: 'flex-start',
         justifyContent: 'flex-start',
         gap: 0.75,
-        p: 1.5,
+        p: CARD_PADDING,
         minHeight: 74,
         container: 'tender-card / inline-size',
         textAlign: 'left',
@@ -96,7 +114,7 @@ export function PickedTender<T extends string>({
         display: 'flex',
         flexDirection: 'column',
         gap: 1,
-        p: 1.5,
+        p: CARD_PADDING,
         minWidth: 0,
         container: 'tender-card / inline-size',
         borderRadius: CARD_RADIUS,
@@ -115,21 +133,23 @@ export function PickedTender<T extends string>({
       >
         <CloseIcon fontSize="small" />
       </IconButton>
-      <AmountField
-        label={copy.amountLabel(tender.label)}
-        value={value}
-        currencySign={currencySign}
-        autoFocus={autoFocus}
-        testId={`${testId}-amount`}
-        onType={onType}
-      />
-      {/* Under the field rather than beside it, where a narrow card had no room
-          for it and the amount both. */}
-      {shared ? (
-        <Typography variant="caption" color="text.secondary" sx={{ mt: -0.5 }}>
-          {copy.sharedHint}
-        </Typography>
-      ) : null}
+      <Box component="label" sx={AMOUNT_TARGET_SX}>
+        <AmountField
+          label={copy.amountLabel(tender.label)}
+          value={value}
+          currencySign={currencySign}
+          autoFocus={autoFocus}
+          testId={`${testId}-amount`}
+          onType={onType}
+        />
+        {/* Under the field rather than beside it, where a narrow card had no room
+            for it and the amount both. */}
+        {shared ? (
+          <Typography variant="caption" color="text.secondary" sx={{ mt: -0.5 }}>
+            {copy.sharedHint}
+          </Typography>
+        ) : null}
+      </Box>
     </Box>
   );
 }

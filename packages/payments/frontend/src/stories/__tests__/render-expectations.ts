@@ -671,6 +671,14 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
     text: ["Falta R$ 444,40", "Escolha a forma"],
   },
+  "TenderSplit/AmountTarget320": {
+    testIds: ["story-panel", "tender-split-option-CASH", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Escolha a forma"],
+  },
+  "TenderSplit/AmountTarget390": {
+    testIds: ["story-panel", "tender-split-option-CASH", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Escolha a forma"],
+  },
   // ------------------------------------------------- PaymentList (FUT-3591)
   // The one list at rest: the saved card comes chosen and Pagar is live; a new
   // buyer has nothing chosen; a hand-off store offers its one row; no door

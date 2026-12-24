@@ -84,3 +84,40 @@ for (const { panel, amounts } of WHOLE) {
     }
   });
 }
+
+/** The design system's touch target, and how far the remove control answers past its edge, in px. */
+const TOUCH_TARGET = 40;
+const REMOVE_REACH = 8;
+
+for (const width of [320, 390]) {
+  test(`on a ${width}px phone the amount takes a fingertip, clear of the remove control`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await page.getByTestId('tender-split-option-CASH').click();
+    const card = page.getByTestId('tender-split-picked-CASH');
+    const amount = page.getByTestId('tender-split-picked-CASH-amount');
+    // Typed, the card has no hint under the amount: the shortest it is.
+    await amount.fill('50');
+    await card.scrollIntoViewIfNeeded();
+    const box = async (locator: Locator) => {
+      const rect = await locator.boundingBox();
+      if (rect === null) throw new Error('not drawn');
+      return { ...rect, bottom: rect.y + rect.height };
+    };
+    const { x, width: wide, y: top } = await box(amount);
+    const { bottom } = await box(card);
+    const remove = await box(page.getByTestId('tender-split-picked-CASH-remove'));
+
+    const target = bottom - top;
+    expect(target, `the amount's target is ${target}px high`).toBeGreaterThanOrEqual(TOUCH_TARGET);
+    expect(top, 'the amount starts under the remove control and its reach').toBeGreaterThanOrEqual(remove.bottom + REMOVE_REACH);
+    for (const y of [top + 1, top + TOUCH_TARGET - 1]) {
+      await amount.blur();
+      await page.mouse.click(x + wide / 2, y);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
+      await expect(amount, `a tap ${y - top}px under the amount's top, of ${target}px`).toBeFocused();
+    }
+    await page.getByTestId('tender-split-picked-CASH-remove').click();
+    await expect(card).toHaveCount(0);
+  });
+}
