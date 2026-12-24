@@ -326,7 +326,7 @@ function viewDialogsWiring<T extends Record<string, unknown>>(
   return {
     saveOpen: ctl.saveOpen,
     onCloseSave: ctl.closeSave,
-    currentState: ctl.editing ? ctl.editing.state : ctl.currentRef.current,
+    currentState: ctl.stateToSave(),
     fields,
     columns,
     editing: ctl.editing,

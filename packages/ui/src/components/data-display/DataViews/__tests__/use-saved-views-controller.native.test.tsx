@@ -79,6 +79,19 @@ describe("useSavedViewsController (native)", () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("previews what each button saves: the live state from Atualizar visão, the stored one from Editar", () => {
+    const { result } = setup();
+    act(() => result.current.applyView(pagos));
+    result.current.currentRef.current = { ...emptyViewState(columnIds), search: "ana" };
+
+    act(() => result.current.openUpdate(pagos));
+    expect(result.current.stateToSave()).toEqual(expect.objectContaining({ search: "ana" }));
+    act(() => result.current.closeSave());
+
+    act(() => result.current.openEdit(pagos));
+    expect(result.current.stateToSave()).toEqual(pagos.state);
+  });
+
   it("keeps a view's stored state when Editar renames it", async () => {
     const { result, store } = setup();
     act(() => result.current.applyView(pagos));
