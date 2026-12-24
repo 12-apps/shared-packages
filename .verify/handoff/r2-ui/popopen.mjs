@@ -1,0 +1,12 @@
+import {launch,open} from './lib.mjs';import {spawnSync} from 'child_process';const b=await launch();
+const S=[['near-each-edge',['Alto esquerda','Alto direita','Baixo esquerda','Baixo direita']],['tall-content',['Abrir a lista']],['notice',['Adicionar']]];
+for(const[s,names]of S)for(const w of[320,390,1280,1920])for(const theme of['light','dark'])for(const n of names){const r={};const f={};
+for(const h of['base','head']){const c=await b.newContext({viewport:{width:w,height:w<500?700:800},hasTouch:true,reducedMotion:'reduce'});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text().slice(0,120)));
+// stop the play from acting: block events until it gave up
+await p.goto(`http://127.0.0.1:${h==='base'?7472:7471}/iframe.html?id=overlays-popover-native--${s}&viewMode=story&globals=theme:${theme}`);await p.getByText(n).first().waitFor();await p.waitForTimeout(2500);
+if(s==='notice'){await p.getByText('Recomeçar').click();await p.waitForTimeout(200)}
+await p.getByText(n).first().click();await p.waitForTimeout(500);
+r[h]=await p.evaluate(()=>[...document.querySelectorAll('[data-testid=popover-content-paper]')].filter(x=>{let e=x;while(e){if(getComputedStyle(e).opacity==='0')return false;e=e.parentElement}return true}).map(x=>{const q=x.getBoundingClientRect();return[q.left,q.top,q.width,q.height].map(v=>+v.toFixed(1)).join(',')}).join('|'));
+r[h]+=errs.length?' ERR '+errs[0]:'';f[h]=`cmp/open-${s}-${n.replace(' ','')}-${w}-${theme}-${h}.png`;await p.screenshot({path:f[h],animations:'disabled'});await c.close()}
+const d=spawnSync('compare',['-metric','AE',f.base,f.head,'null:'],{encoding:'utf8'}).stderr.trim();console.log(r.base===r.head&&r.head?'same':'DIFF',s,n,w,theme,'px',d,r.head,r.base===r.head?'':r.base)}
+await b.close();
