@@ -167,8 +167,8 @@ const byPointer = (event: GestureResponderEvent): boolean =>
  * The bubble for the child, and the wrapper's own press. A button its form turns
  * off under a held mouse has the wrapper over it as the mouse goes up, and the
  * browser clicks the wrapper: that click ends the child's hold, so it leaves
- * the bubble open. The next press has its mouse down on the wrapper, and closes
- * it, as does a click with no press before it.
+ * the bubble open. The next press puts its pointer down on the wrapper, and
+ * closes it, as does a click with no press before it.
  */
 function useWrapperPress(bubble: ReturnType<typeof useBubble>) {
   const held = React.useRef(false);
@@ -177,8 +177,8 @@ function useWrapperPress(bubble: ReturnType<typeof useBubble>) {
     bubble.show();
   };
   const press = {
-    // Not `onPressIn`: a Ctrl+click starts no press. A browser sends a finger's tap a mouse down too, before its click.
-    onMouseDown: (): void => {
+    // Not `onPressIn`: a Ctrl+click starts no press. Not `onMouseDown`: a finger's comes as it lifts, so it is part of the hold.
+    onPointerDown: (): void => {
       held.current = false;
     },
     onPress: (event: GestureResponderEvent) => {
