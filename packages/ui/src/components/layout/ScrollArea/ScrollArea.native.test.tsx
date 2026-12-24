@@ -20,6 +20,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 
 import { ScrollArea, type ScrollAreaProps } from './index.native';
 import { PullRefresh } from '../../utility/PullRefresh/index.native';
+import { LABELS, pullTracker, THRESHOLD } from '../../utility/PullRefresh/PullRefresh.fixtures';
 import { touch } from '../../../platform/__tests__/touch.fixture';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
@@ -439,7 +440,9 @@ describe('ScrollArea (native) states', () => {
   const pulls: Array<[string, (areas: React.JSX.Element) => React.JSX.Element]> = [
     ['alone', (areas) => areas],
     ['inside PullRefresh', (areas) => (
-      <PullRefresh refreshing={false} onRefresh={vi.fn()} labels={{ pulling: 'Puxe', armed: 'Solte', refreshing: 'Atualizando' }}>{areas}</PullRefresh>
+      <PullRefresh refreshing={false} onRefresh={vi.fn()} labels={LABELS} tracker={pullTracker()} thresholdPx={THRESHOLD} canStart={() => true}>
+        {areas}
+      </PullRefresh>
     )],
   ];
 
