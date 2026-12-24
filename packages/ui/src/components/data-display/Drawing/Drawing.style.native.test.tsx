@@ -497,6 +497,30 @@ describe('a style with no attribute beside it', () => {
     });
   });
 
+  // CSS applies these over whatever came before, so no earlier colour may stand in for one.
+  it.each([
+    ['rect', 'fill', 'inherit'],
+    ['rect', 'fill', 'initial'],
+    ['rect', 'fill', 'unset'],
+    ['rect', 'fill', 'revert'],
+    ['rect', 'fill', 'revert-layer'],
+    ['rect', 'fill', 'NONE'],
+    ['rect', 'stroke', 'INHERIT'],
+    ['rect', 'stroke', 'CURRENTCOLOR'],
+    ['stop', 'stop-color', 'currentColor'],
+    ['stop', 'stop-color', 'inherit'],
+  ])('gives a %s %s no earlier colour after: %s', (tag, property, value) => {
+    const style = `style="${property}:red;${property}:${value};${property}:junk"`;
+    expect(handed(tag, style).style).toStrictEqual({ [camel(property)]: 'junk' });
+    const two = `style="${property}:red;${property}:${value}"`;
+    expect(handed(tag, two).style).toStrictEqual({ [camel(property)]: value });
+  });
+
+  // CSS drops `none` as a stop colour, so the earlier one stands.
+  it('gives a stop the colour before a `none`', () => {
+    expect(handed('stop', 'style="stop-color:red;stop-color:none"').style).toStrictEqual({ stopColor: 'red' });
+  });
+
   // Without the mark the device would draw what a browser ignores. `undefined`: its rules drop it, as on `main`.
   it.each([
     ['width', '10px !important', undefined],

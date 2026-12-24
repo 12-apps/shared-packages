@@ -54,35 +54,44 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   written, line breaks included). The CSS `white-space` property is not read on a
   device.
 - A property an element's `style` declares, written as CSS does (`font-size`),
-  wins over its attribute. On a device that holds where it reads the property
-  from a `style` and a browser applies it to that element (fill, stroke,
-  opacities, fill and clip rules, clip, mask, filter, markers, `vector-effect`,
-  `display`, `transform`, a text's font and placement, and a stop's colour), and
-  only for a value that CSS accepts and the device reads. Beside an attribute
-  only the last declaration can win, and the attribute is kept, as on a device
-  before, wherever this reading is in doubt:
+  wins over its attribute only for a plain value: a number or `px`, a colour, a
+  keyword, and in `opacity`, `fill-opacity`, `stroke-opacity` and `stop-opacity`
+  a `%`. It holds where a device reads the property from a `style` and a browser
+  applies it to that element (fill, stroke, opacities, fill and clip rules,
+  `vector-effect`, `display`, `transform`, a text's font and placement, and a
+  stop's colour). Only the last declaration can win. The attribute is kept, as on
+  a device before, when:
+  - the value is a `url()` or a context paint (`context-fill`), a size in `em`,
+    `ex`, `rem`, `%`, `pt`, `pc`, `mm`, `cm`, `in` or `q`, `smaller`, `larger`
+    or a size keyword such as `medium`: a device reads none of them as CSS does;
   - the property is also set through a shorthand such as `font` or `all`, or in
     another letter case, or one of several declarations is `!important`;
   - the `style` holds another property that may change what is drawn, such as
     `transform-origin`, `direction`, `visibility`, `mask-image` or one this
     reader does not know;
+  - the `style` holds `&` (any entity), a comment, an escape, a `;` inside
+    quotes, a `[`, `]`, `{` or `}` outside quotes, or a space CSS does not know
+    (a non-breaking one);
+  - for `transform`, the element has a `transform-origin` or `transform-box`
+    attribute;
   - the document has a `<style>` element; for `display`, it writes `visibility`
-    anywhere; for `text-anchor`, `direction`;
-  - a `url(#id)` names no element of the right kind in the document, or a context
-    paint is outside a `<marker>`;
+    anywhere; for `text-anchor`, `direction`, `writing-mode`, `unicode-bidi` or
+    `dir`; for a text's font and placement, `writing-mode`, `xml:space` or a
+    `font` attribute anywhere;
   - `text-anchor` is on a `<tspan>`.
 
   In `transform` the values read are `none`, `matrix(a,b,c,d,e,f)`, `scale(n)` or
   `scale(n, n)` with commas, and a `translate`, `rotate`, `skewX` or `skewY` of
-  `0`. A `style` with a comment, an escape, a `;` inside quotes or brackets, or a
-  space CSS does not know (a non-breaking one) leaves the attributes too.
+  `0`.
 
 - With no attribute beside it, a declaration is the library's to read: the last
-  one written, with `!important` only stripped, and only from a value this
-  reader takes. A fill, a stroke or a stop
-  colour is the exception: the last value the device can paint is drawn, and
-  with none it paints nothing there (a stop is skipped), also where a browser
-  paints a colour.
+  one written, with `!important` stripped only where this reader takes the value
+  and nothing above puts it in doubt (on a `url()` or a context paint it stays,
+  and a device does not paint it). A fill, a stroke or a stop colour is the
+  exception: the last value the device can paint is drawn, and with none it
+  paints nothing there (a stop is skipped), also where a browser paints a colour.
+  No earlier colour stands in for a later `inherit`, `initial`, `unset`,
+  `revert`, `none` or `currentColor`, which a browser applies.
 - Where an attribute and the `style` both give a size or a position (`width`,
   `height`, `r`, `cx`, `x`, `x1`, `d`, `points`…) or a flood colour, a device
   takes the attribute.

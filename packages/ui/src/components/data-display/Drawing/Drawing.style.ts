@@ -136,13 +136,17 @@ function certain(all: Declaration[], name: string): Declaration | undefined {
 /** Painted with nothing when the library cannot read the value, so an earlier colour it can read loses nothing. */
 const PAINTS = new Set(['fill', 'stroke', 'stopColor']);
 
+/** CSS applies these whatever was declared before, so no earlier value stands in for one. */
+const FINAL = /^(?:inherit|initial|unset|revert|revert-layer|currentcolor)$/i;
+
 /** The last of these both CSS and the device take. */
 function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => unknown): unknown {
   for (let at = values.length - 1; at >= 0; at -= 1) {
     const value = values[at] as string;
-    if (!value || REFUSED.test(value) || !accepts(value)) continue;
-    const next = ruled(value);
+    const next = value && !REFUSED.test(value) && accepts(value) ? ruled(value) : undefined;
     if (next !== undefined) return next;
+    // `none` in any letter case too, on a property that has it.
+    if (FINAL.test(value) || (value.toLowerCase() === 'none' && accepts('none'))) break;
   }
   return undefined;
 }
