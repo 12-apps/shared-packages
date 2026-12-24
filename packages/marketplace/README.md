@@ -741,6 +741,8 @@ Two directions, both forward-only and neither ever refused, reverted or waited o
 **Inbound.** An iFood `DSP`/`CON`, a 99Food `orderFinish` (`CONCLUDED`)
 and an Open Delivery `DISPATCHED`/`CONCLUDED`
 normalize to `NormalizedEvent.lifecycle` (`"DISPATCHED"` or `"CONCLUDED"`).
+The end of an off-platform iFood order (the store's own delivery) goes to the
+`shippingEvent` port instead (ADOPTING §18.2).
 iFood's codes are ESTIMATED (its portal refused our reader, 2026-11-25); Rappi
 maps none (its `event` values are undocumented). With the connection's
 `followStatus` ON (default; `marketplace_integrations.follow_status`) and a host
