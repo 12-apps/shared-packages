@@ -13,7 +13,7 @@ export type Failure = Exclude<OutboundResult, { kind: "accepted" }>;
 /** One authenticated call to the catalogue: the raw answer, or the failure that ends it. */
 export async function call(
   ctx: CategoryCallContext,
-  method: "GET" | "POST" | "PUT" | "PATCH",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
 ): Promise<MarketplaceHttpResponse | Failure> {
