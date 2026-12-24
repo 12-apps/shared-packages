@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { getContrastRatio } from "../../../../tokens/color";
+import { createUiTheme } from "../../../../tokens/theme";
+import { errorTextInk } from "../../../form/Form/Form.ink.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { PT_BR_TABLE_FILTER_COPY } from "../../../../pt-BR.layout";
 import { TableFilterContext } from "../../../layout/TableFilter/index.native";
@@ -86,6 +88,23 @@ function paperBehind(element: HTMLElement): string {
   }
   throw new Error("no painted ancestor");
 }
+
+/** The night theme the dark `UiProvider` builds. */
+const night = createUiTheme({ mode: "dark" });
+
+/** `rgb(...)` as the DOM writes a colour. */
+function drawn(color: string): string {
+  const probe = document.createElement("span");
+  probe.style.color = color;
+  return probe.style.color;
+}
+
+/** The edge of the pill face a label sits on. */
+const edgeOf = (label: HTMLElement): string => getComputedStyle(label.parentElement as HTMLElement).borderTopColor;
+
+/** The fill an icon of the pill is drawn with. */
+const inkOf = (end: HTMLElement, name: string): string =>
+  within(end).getByTestId(`icon-${name}`).getAttribute("fill") ?? "";
 
 /** The window's width, as `useWindowDimensions` reads it. */
 function windowWidth(width: number): void {
@@ -170,10 +189,25 @@ describe("RangePill (native)", () => {
     const fine = screen.getAllByTestId("pedidos-range-total-label")[1] as HTMLElement;
     // The danger hue reads 3.2:1 as a label on the night paper: the label keeps the body ink.
     expect(getComputedStyle(label).color).toBe(getComputedStyle(fine).color);
-    press(screen.getAllByTestId("pedidos-range-total")[0] as HTMLElement);
+    // The state is carried by the edge and the icons, in the danger hue; an applied window's are not (F32).
+    const [invertedPill, finePill] = screen.getAllByTestId("pedidos-range-total") as [HTMLElement, HTMLElement];
+    const [invertedClear, fineClear] = screen.getAllByTestId("pedidos-range-total-clear-inline") as [HTMLElement, HTMLElement];
+    const danger = drawn(night.palette.danger.main);
+    expect(edgeOf(label)).toBe(danger);
+    expect(edgeOf(fine)).not.toBe(danger);
+    for (const [inverted, applied, name] of [
+      [invertedPill, finePill, "KeyboardArrowDown"],
+      [invertedClear, fineClear, "Close"],
+    ] as const) {
+      expect(drawn(inkOf(inverted, name))).toBe(danger);
+      expect(drawn(inkOf(applied, name))).not.toBe(danger);
+    }
+    press(invertedPill);
     const message = screen.getByTestId("pedidos-range-total-inverted");
     expect(message).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.filters.rangeInvalid);
     expect(message.closest('[role="alert"]')).not.toBeNull();
+    // The form's own error ink, lifted for the night paper: never a grey that also passes 4.5:1.
+    expect(getComputedStyle(message).color).toBe(drawn(errorTextInk(night)));
     expect(getContrastRatio(getComputedStyle(message).color, paperBehind(message))).toBeGreaterThanOrEqual(4.5);
   });
 
