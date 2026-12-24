@@ -90,12 +90,29 @@ describe('refreshing a charge nobody has read', () => {
     await w.seed();
     w.getCharge.mockImplementation(async () => {
       await w.charges.upsertByProviderChargeId(TENANT, { ...PAID, status: 'REFUNDED', refundedAmount: brl(7100) });
+      w.statements.length = 0;
       return PAID;
     });
 
     await w.refresh();
 
+    // The one write is made over the row as it was, and matches nothing.
+    expect(w.statements).toEqual(['write', 'read']);
     expect(w.rows[0]).toMatchObject({ status: 'REFUNDED', snapshot: { refundedAmount: brl(7100) } });
+  });
+
+  it('answers the row as it is now, not the one handed over, when it moved and nothing is written', async () => {
+    const w = world();
+    await w.seed();
+    const handedOver = await w.charges.findByProviderChargeId('hosted', 'CH');
+    await w.charges.upsertByProviderChargeId(TENANT, { ...PAID, status: 'REFUNDED', refundedAmount: brl(7100) });
+    const before = structuredClone(w.rows[0]);
+
+    const answered = await w.charges.upsertByProviderChargeId(TENANT, PAID, handedOver ?? undefined);
+
+    expect(handedOver?.snapshot.status).toBe('PAID');
+    expect(answered?.snapshot).toMatchObject({ status: 'REFUNDED', refundedAmount: brl(7100) });
+    expect(w.rows[0]).toEqual(before);
   });
 
   it("writes nothing over another merchant's charge", async () => {
