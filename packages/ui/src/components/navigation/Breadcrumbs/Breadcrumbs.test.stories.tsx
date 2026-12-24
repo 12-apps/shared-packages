@@ -186,8 +186,8 @@ export const CollapsedItemsInteraction: Story = {
       const trigger = canvas.getByRole('button', { name: PT_BR_BREADCRUMB_COPY.showMore });
       await userEvent.tab();
       await userEvent.tab();
-      await expect(trigger).toHaveFocus();
-      await expect(canvas.queryByRole('link', { name: 'Level 2' })).toBeNull();
+      await waitFor(() => expect(trigger).toHaveFocus());
+      await expect(canvas.queryAllByRole('link', { name: 'Level 2' })).toHaveLength(0);
       await userEvent.keyboard('{Enter}');
       await waitFor(() => expect(canvas.getByRole('link', { name: 'Level 2' })).toBeVisible());
     });

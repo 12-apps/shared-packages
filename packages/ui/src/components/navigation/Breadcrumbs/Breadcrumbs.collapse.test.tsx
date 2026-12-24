@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from 'storybook/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -68,9 +68,9 @@ describe('Breadcrumbs on the web', () => {
       render(<form onSubmit={submit}><Breadcrumbs copy={copy} items={crumbs(5)} maxItems={3} /></form>);
       expect(trigger()).toBe(screen.getByTestId('breadcrumbs-collapsed-menu'));
       await userEvent.tab();
-      expect(screen.getByTestId('breadcrumbs-link-0')).toHaveFocus();
+      await waitFor(() => expect(screen.getByTestId('breadcrumbs-link-0')).toHaveFocus());
       await userEvent.tab();
-      expect(trigger()).toHaveFocus();
+      await waitFor(() => expect(trigger()).toHaveFocus());
       expect(items()).toHaveStyle({ display: 'none' });
       await userEvent.keyboard(key);
       expect(items()).toHaveStyle({ display: 'block' });
