@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { heldEdge } from '../../../tokens/held-line';
 import { themeUnder } from '../../../tokens/page-around';
 import { rem } from '../../../tokens/relative';
 import { SR_ONLY_SX } from '../../form/Label/Label.styles';
@@ -99,7 +100,9 @@ function focusRing(theme: Theme): { outline: string; outlineOffset: string } {
 function rowSx(pressed: boolean, outside: boolean, theme: Theme): SxProps<Theme> {
   const ring = focusRing(theme);
   if (!pressed) {
-    return { color: outside ? 'text.secondary' : 'text.primary', '&.Mui-focusVisible': ring };
+    const { grey, mode } = theme.palette;
+    const borderColor = heldEdge(theme, mode === 'light' ? grey[400] : grey[700]);
+    return { borderColor, color: outside ? 'text.secondary' : 'text.primary', '&.Mui-focusVisible': ring };
   }
   const page = themeUnder(theme).palette;
   const inverted = { bgcolor: page.text.primary, color: page.background.paper };

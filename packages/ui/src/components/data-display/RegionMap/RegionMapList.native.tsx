@@ -11,6 +11,7 @@ import { useFocusRing } from '../../../platform/focus-ring.native';
 import { usePageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
+import { heldLine } from '../../../tokens/held-line';
 import type { UiTheme } from '../../../tokens/theme';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 import { CHIP_FONT_SIZE, CHIP_RADIUS, CHIP_SIZES } from '../Chip/Chip.metrics';
@@ -218,7 +219,7 @@ function RowPill({ region }: { region: RegionMapRegion }): React.JSX.Element {
     <View
       style={[
         { flexDirection: 'row', alignItems: 'center', height, maxWidth: '100%', borderRadius: height / 2 },
-        excluded ? { backgroundColor: palette.text.primary } : { borderWidth: 1, borderColor: palette.grey[theme.mode === 'light' ? 400 : 700] },
+        excluded ? { backgroundColor: palette.text.primary } : { borderWidth: 1, borderColor: heldLine(theme, palette.grey[theme.mode === 'light' ? 400 : 700]) },
       ]}
     >
       {excluded ? (

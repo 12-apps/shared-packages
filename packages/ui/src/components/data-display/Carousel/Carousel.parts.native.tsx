@@ -246,6 +246,7 @@ function Arrow({ side, label, testID, disabled, onPress, look, paint, style }: A
         styles.arrow,
         styles.middle,
         look,
+        paint.edge ? { borderWidth: 1, borderColor: paint.edge } : null,
         { backgroundColor: pressed ? paint.pressedGround : paint.ground, opacity: disabled ? ARROW_ALPHA.disabled : 1 },
         style,
       ]}
@@ -260,6 +261,7 @@ export function CarouselArrows(props: CarouselArrowsProps): React.JSX.Element | 
     withDefaults(props, ARROWS_DEFAULTS) as CarouselArrowsProps &
       Required<Pick<CarouselArrowsProps, keyof typeof ARROWS_DEFAULTS>>;
   const theme = usePageTheme();
+  const around = useUiTheme();
   // A phone or a tablet is the touch-only device this is about.
   if (hideOnTouch) return null;
 
@@ -272,7 +274,7 @@ export function CarouselArrows(props: CarouselArrowsProps): React.JSX.Element | 
     borderRadius: diameter / 2,
     transform: [{ translateY: -diameter / 2 }],
   };
-  const shared = { paint: arrowPaint(theme, color, surface), style };
+  const shared = { paint: arrowPaint(theme, color, surface, around), style };
 
   return (
     // No box of its own: the arrows are placed against the frame, as on the web.

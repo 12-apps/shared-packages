@@ -31,6 +31,7 @@ import type {
   CommandProps,
 } from './Command.types';
 import { usePageTheme } from '../../../provider/PageTheme';
+import { heldEdge } from '../../../tokens/held-line';
 import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -327,6 +328,7 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
           sx={{
             height: sxRem(20),
             fontSize: rem(theme, 11.2),
+            borderColor: heldEdge(theme, theme.palette.grey[theme.palette.mode === 'light' ? 400 : 700]),
             ml: 1,
           }}
         />

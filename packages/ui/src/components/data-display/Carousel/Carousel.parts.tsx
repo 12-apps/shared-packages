@@ -14,6 +14,7 @@ import { withDefaults } from '../../../utils/withDefaults';
 
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
 import { OnPageTheme } from '../../../provider/PageTheme';
+import { heldEdge } from '../../../tokens/held-line';
 import { neutralTones } from '../../../tokens/ink';
 import { accentFor, muiSize, rem } from '../../../tokens/scales';
 
@@ -204,7 +205,9 @@ export const CarouselIndicators: React.FC<CarouselIndicatorsProps> = (props) => 
  * All three positions place the arrow the same way; only `overlay` fades it back
  * until hovered, and only `outside` sits it clear of the frame.
  */
-const arrowSx = (theme: Theme, color: Color, isOverlay: boolean, hideOnTouch: boolean): CSSObject => ({
+const arrowSx = (theme: Theme, color: Color, edge: string | undefined, isOverlay: boolean, hideOnTouch: boolean): CSSObject => ({
+  // A shadow and not a border, which would grow the disc.
+  ...(edge && { boxShadow: `0 0 0 ${rem(theme, 1)} ${edge}` }),
   '&:focus-visible': focusRing(theme),
   position: 'absolute',
   top: '50%',
@@ -232,21 +235,22 @@ const arrowGrounds = ({ palette: { background: { paper } } }: Theme, surface: bo
 
 export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
   const resolved = withDefaults(props, ARROWS_DEFAULTS) as ResolvedArrows;
-  const fills = arrowGrounds(useTheme(), resolved.variant === 'surface');
+  const around = useTheme();
+  const fills = arrowGrounds(around, resolved.variant === 'surface');
   return (
     <OnPageTheme paper={false} fill={{ fills }}>
-      <ArrowPair {...resolved} />
+      <ArrowPair {...resolved} edge={heldEdge(around, around.palette.background.paper)} />
     </OnPageTheme>
   );
 };
 
-const ArrowPair: React.FC<ResolvedArrows> = ({
+const ArrowPair: React.FC<ResolvedArrows & { edge?: string }> = ({
   copy, onPrev, onNext, position, disabled, disablePrev, disableNext, hideOnTouch, color, size,
-  className, style, variant,
+  className, style, variant, edge,
 }) => {
   const theme = useTheme();
   const surface = variant === 'surface';
-  const sx = { ...arrowSx(theme, color, position === 'overlay', Boolean(hideOnTouch)), ...(surface && surfaceArrowSx(theme)) };
+  const sx = { ...arrowSx(theme, color, edge, position === 'overlay', Boolean(hideOnTouch)), ...(surface && surfaceArrowSx(theme)) };
   const offset = rem(theme, position === 'outside' ? ARROW_OFFSET.outside : ARROW_OFFSET[surface ? 'surface' : 'default']);
 
   return (
