@@ -409,7 +409,7 @@ describe('the sections', () => {
     expect(getComputedStyle(currentName).color).toBe(getComputedStyle(otherName).color);
     expect(getComputedStyle(currentName).fontWeight).not.toBe(getComputedStyle(otherName).fontWeight);
     expect(within(current).getByTestId('switcher-current-check').getAttribute('data-icon')).toBe('Check');
-    expect(within(other).queryByTestId('switcher-current-check')).toBeNull();
+    expect(within(dialog).getAllByTestId('switcher-current-check')).toHaveLength(1);
   });
 
   it('with three units or fewer opens the whole tree and leaves the recent places out', async () => {
