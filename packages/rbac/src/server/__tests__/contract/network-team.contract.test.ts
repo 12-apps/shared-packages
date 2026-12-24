@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import type { RbacAuditEntry } from '../../context';
 import { memberActor } from '../server-fixtures';
 
 import * as ptBR from '../../pt-BR';
@@ -403,6 +404,72 @@ describe('NT9 audit and validateOnly', () => {
     });
     expect(w.h.state.memberships).toHaveLength(memberships);
     expect(w.h.audits).toEqual([]);
+  });
+});
+
+describe('NT9b the events in the save\'s own transaction (auditBatch, R1)', () => {
+  /** A bulk sink like a host's: every event of the save, one call, inside its transaction. */
+  const batchWorld = async (fail = false) => {
+    const batches: { inTransaction: boolean; entries: readonly RbacAuditEntry[] }[] = [];
+    let open = 0;
+    const w = await world({
+      auditBatch: async (_tx, entries) => {
+        batches.push({ inTransaction: open > 0, entries });
+        if (fail) throw new Error('audit write failed');
+      },
+    });
+    const run = w.chain.db.$transaction.bind(w.chain.db);
+    w.chain.db.$transaction = async (fn) => {
+      open += 1;
+      try {
+        return await run(fn);
+      } finally {
+        open -= 1;
+      }
+    };
+    return { w, batches };
+  };
+
+  it('one call for every access given and taken, inside the transaction, and none through the one-by-one sink', async () => {
+    const { w, batches } = await batchWorld();
+    await save(w.h, 'own', [{ userId: 'sm', grant: [{ place: 'S2', role: 'Sommelier' }] }]);
+    batches.length = 0;
+    const response = await save(w.h, 'own', [
+      { userId: 'ana', grant: [{ place: 'G', role: 'Sommelier' }, { place: 'S3', role: 'Sommelier' }] },
+      { userId: 'sm', revoke: [{ place: 'S2', role: 'Sommelier' }] },
+    ]);
+    expect(response.status).toBe(200);
+    expect(batches).toEqual([
+      {
+        inTransaction: true,
+        entries: [
+          expect.objectContaining({ clientId: 'G', action: 'team.role_grant', resourceId: 'ana', after: { roleName: 'Sommelier', placeId: 'G', scope: 'org:G' } }),
+          expect.objectContaining({ clientId: 'S3', action: 'team.role_grant', resourceId: 'ana', after: { roleName: 'Sommelier', placeId: 'S3', scope: 'S3' } }),
+          expect.objectContaining({ clientId: 'S2', action: 'team.role_revoke', resourceId: 'sm', before: { roleName: 'Sommelier', placeId: 'S2', scope: 'S2' } }),
+        ],
+      },
+    ]);
+    expect(w.h.audits).toEqual([]);
+  });
+
+  it('a failed audit write rolls the save back: the trail never lacks an access the store kept', async () => {
+    const { w } = await batchWorld(true);
+    const before = { memberships: w.h.state.memberships.length, links: w.h.state.membershipRoles.length, assignments: w.h.state.roleAssignments.length };
+    // The error reaches the host as is (a 500 there, and Sentry's).
+    await expect(save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'G', role: 'Sommelier' }, { place: 'S3', role: 'Sommelier' }] }])).rejects.toThrow('audit write failed');
+    expect({ memberships: w.h.state.memberships.length, links: w.h.state.membershipRoles.length, assignments: w.h.state.roleAssignments.length }).toEqual(before);
+    expect(await w.holds('ana', 'S3')).toBe(false);
+  });
+
+  it('a check (validateOnly) and a save that changes nothing write no event', async () => {
+    const { w, batches } = await batchWorld();
+    expect((await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }], true)).status).toBe(200);
+    expect(batches).toEqual([]);
+    const access = [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }];
+    expect((await save(w.h, 'own', access)).status).toBe(200);
+    batches.length = 0;
+    expect((await save(w.h, 'own', access)).status).toBe(200);
+    expect(batches).toEqual([]);
   });
 });
 

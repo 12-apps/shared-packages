@@ -15,7 +15,7 @@ import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type Rba
 import { MEMBERSHIP_SELECT } from '../../db';
 import { memberActor } from '../server-fixtures';
 
-import { enrolMember, seedRole } from '../fake-db';
+import { enrolMember, seedRole, type FakeRbacCall } from '../fake-db';
 
 import { call, dataOf, save, world, type World } from './network-team-world';
 
@@ -77,8 +77,8 @@ async function statementsOf(w: World, ops: Statement[], run: () => Promise<unkno
  * The world with the viewer's permissions behind a cache, as a host keeps them
  * (the host's effective-grant cache), warmed by one read.
  */
-async function warmed(): Promise<{ w: World; ops: Statement[] }> {
-  const w = await world();
+async function warmed(config: Parameters<typeof world>[0] = {}): Promise<{ w: World; ops: Statement[] }> {
+  const w = await world(config);
   const guards = w.h.api.guards;
   const resolve = guards.getActorPermissions.bind(guards);
   const cache = new Map<string, ReturnType<typeof resolve>>();
@@ -134,6 +134,41 @@ describe('NS2 the save', () => {
       save(w.h, 'own', [{ userId: 'sm', grant: [{ place: 'S1', role: 'Sommelier' }] }]),
     );
     expect(statements).toEqual([...HOLDINGS, 'membershipRole.createMany'].sort());
+  });
+});
+
+describe('NS2b the audit of a save (R1)', () => {
+  /** A host's bulk sink: one `createMany` of every event, in the save's transaction. */
+  const bulkAudit = async () => {
+    const sink: { calls?: FakeRbacCall[] } = {};
+    const warm = await warmed({
+      auditBatch: async (_tx, entries) => {
+        sink.calls?.push({ txId: null, op: 'auditLog.createMany', args: { data: entries } });
+      },
+    });
+    sink.calls = warm.w.h.calls;
+    return warm;
+  };
+
+  it.each([
+    [1, [{ place: 'S2', role: 'Sommelier' }]],
+    [
+      5,
+      [
+        { place: 'S1', role: 'Sommelier' },
+        { place: 'S2', role: 'Sommelier' },
+        { place: 'S3', role: 'Sommelier' },
+        { place: 'S1', role: 'Turnos' },
+        { place: 'S2', role: 'Turnos' },
+      ],
+    ],
+  ])('%i access(es) given: the same statements, the events in one write', async (_n, grant) => {
+    const { w, ops } = await bulkAudit();
+    const statements = await statementsOf(w, ops, async () => {
+      expect((await save(w.h, 'own', [{ userId: 'ana', grant }])).status).toBe(200);
+    });
+    expect(statements).toEqual([...HOLDINGS, 'auditLog.createMany', 'membership.createManyAndReturn', 'membershipRole.createMany'].sort());
+    expect(w.h.audits).toEqual([]);
   });
 });
 

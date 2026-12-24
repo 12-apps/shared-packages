@@ -6,10 +6,11 @@
  * the store is enrolled in the same transaction (item 11). An access at a group
  * or the network is an `org:` grant carrying the role's owner. A revoke never
  * removes a membership. The audit is one event per access given or taken, at
- * the place, after the commit.
+ * the place: all of them in one statement inside the transaction when the host
+ * binds `auditBatch`, else one by one after the commit.
  */
 import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
-import { RbacApiError, fencedAudit, messagesOf } from './context';
+import { RbacApiError, fencedAudit, messagesOf, type RbacAuditEntry } from './context';
 import { MEMBERSHIP_SELECT, isLinkMembershipViolation, isUserForeignKeyViolation } from './db';
 import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
@@ -155,9 +156,7 @@ async function writePlan(ctx: NetworkTeamCtx, tx: RbacChainTx, plan: NetworkSave
 }
 
 /** One event per access given or taken, at the place it was given at. */
-async function auditPlan(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<void> {
-  const audit = fencedAudit(ctx.config.audit);
-  if (!audit) return;
+function auditEntriesOf(plan: NetworkSavePlan): RbacAuditEntry[] {
   const entry = (change: NetworkChange) => ({
     clientId: change.place.id,
     resourceType: 'membership' as const,
@@ -168,12 +167,17 @@ async function auditPlan(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<vo
     placeId: change.place.id,
     scope: scopeOfPlace(change.place),
   });
-  for (const change of plan.grants.filter((c) => c.changes)) {
-    await audit({ ...entry(change), action: 'team.role_grant', after: detail(change) });
-  }
-  for (const change of plan.revokes.filter((c) => c.changes)) {
-    await audit({ ...entry(change), action: 'team.role_revoke', before: detail(change) });
-  }
+  return [
+    ...plan.grants.filter((c) => c.changes).map((change) => ({ ...entry(change), action: 'team.role_grant' as const, after: detail(change) })),
+    ...plan.revokes.filter((c) => c.changes).map((change) => ({ ...entry(change), action: 'team.role_revoke' as const, before: detail(change) })),
+  ];
+}
+
+/** With no `auditBatch`: each event through the fenced sink, after the commit. */
+async function auditOneByOne(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<void> {
+  const audit = fencedAudit(ctx.config.audit);
+  if (!audit || ctx.config.auditBatch) return;
+  for (const entry of auditEntriesOf(plan)) await audit(entry);
 }
 
 function resultOf(plan: NetworkSavePlan, validateOnly: boolean, userIds: readonly string[]): NetworkAccessSaveResult {
@@ -199,7 +203,7 @@ export async function applyNetworkSave(
 ): Promise<NetworkAccessSaveResult> {
   if (!input.validateOnly) {
     await writeCheckingPeople(ctx, plan, false);
-    await auditPlan(ctx, plan);
+    await auditOneByOne(ctx, plan);
   } else if (plan.unverified.length > 0) {
     // A dry run checks the newcomers the way the save would: the same write,
     // rolled back, so a check never answers ok for a person who does not exist.
@@ -215,7 +219,8 @@ class DryRunRollback extends Error {}
  * The plan's write in one transaction. A newcomer's user key is the check that
  * they exist (FUT-8306): its violation rolls the whole save back, and only then
  * is the directory read, to name who was not found (422). A link whose
- * membership was deleted since the plan read rolls it back as 409.
+ * membership was deleted since the plan read rolls it back as 409. A bound
+ * `auditBatch` writes the save's events last, in the same transaction.
  */
 async function writeCheckingPeople(ctx: NetworkTeamCtx, plan: NetworkSavePlan, dryRun: boolean): Promise<void> {
   const client = await ctx.chain.chainDb();
@@ -223,6 +228,10 @@ async function writeCheckingPeople(ctx: NetworkTeamCtx, plan: NetworkSavePlan, d
     await client.$transaction(async (tx) => {
       await writePlan(ctx, tx, plan);
       if (dryRun) throw new DryRunRollback();
+      // The events in the save's own statement count: one for any number of changes.
+      const batch = ctx.config.auditBatch;
+      const entries = batch ? auditEntriesOf(plan) : [];
+      if (batch && entries.length > 0) await batch(tx, entries);
     });
   } catch (error) {
     if (error instanceof DryRunRollback) return;
