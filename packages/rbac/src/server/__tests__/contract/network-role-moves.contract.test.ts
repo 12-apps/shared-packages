@@ -134,37 +134,37 @@ function counted(db: RbacChainDb): { db: RbacChainDb; statements: string[] } {
 describe('R-P11 — a store joins a network', () => {
   /** Z, standalone, with the same ready roles as R, some changed, and its own. */
   function joining(options: { rename?: boolean } = {}) {
-    const w = world(options);
-    seedNetwork(w);
-    const director = w.role('Z', 'DIRECTOR', 'every_store', '*', { kind: 'SYSTEM', locked: true });
+    const fresh = world(options);
+    seedNetwork(fresh);
+    const director = fresh.role('Z', 'DIRECTOR', 'every_store', '*', { kind: 'SYSTEM', locked: true });
     // The store changed its CLERK; the network changed its own (both differ).
-    const clerk = w.role('Z', 'CLERK', 'every_store', ['titles:read:all', 'copies:read'], { kind: 'SYSTEM' });
+    const clerk = fresh.role('Z', 'CLERK', 'every_store', ['titles:read:all', 'copies:read'], { kind: 'SYSTEM' });
     // Identical on both sides.
-    const treasurer = w.role('Z', 'TREASURER', 'every_store', ['reports:circulation:read', 'loans:waive', 'budget:manage'], {
+    const treasurer = fresh.role('Z', 'TREASURER', 'every_store', ['reports:circulation:read', 'loans:waive', 'budget:manage'], {
       kind: 'SYSTEM',
     });
     // The store left SELECTOR as the template; the network changed it.
-    const selector = w.role('Z', 'SELECTOR', 'every_store', ['titles:read:all', 'authors:read', 'copies:read', 'acquisitions:write'], {
+    const selector = fresh.role('Z', 'SELECTOR', 'every_store', ['titles:read:all', 'authors:read', 'copies:read', 'acquisitions:write'], {
       kind: 'SYSTEM',
     });
     // A custom role whose name the network already uses, in another case.
-    const sommelier = w.role('Z', 'sommelier', 'every_store', ['titles:read:all']);
-    const caixa = w.role('Z', 'Caixa da casa', 'every_store', ['copies:read']);
+    const sommelier = fresh.role('Z', 'sommelier', 'every_store', ['titles:read:all']);
+    const caixa = fresh.role('Z', 'Caixa da casa', 'every_store', ['copies:read']);
     // R's "Gerente regional" is management: it does not collide with a store role.
-    const gerente = w.role('Z', 'Gerente regional', 'every_store', ['authors:read']);
+    const gerente = fresh.role('Z', 'Gerente regional', 'every_store', ['authors:read']);
     // The ending "(Loja Z)" is taken by an archived role: the next one is used.
-    const turnos = w.role('Z', 'Turnos', 'every_store', ['shift:end:any', 'copies:read']);
-    const archivedTurnos = w.role('Z', 'Turnos (Loja Z)', 'every_store', ['copies:read'], { archivedAt: new Date('2026-12-01') });
-    w.member('ana', 'Z', [director]);
-    w.member('bia', 'Z', [clerk, sommelier]);
-    w.member('caio', 'Z', [treasurer]);
-    w.member('dani', 'Z', [selector, caixa]);
-    w.member('eva', 'Z', [gerente]);
-    w.member('fabi', 'Z', [turnos]);
+    const turnos = fresh.role('Z', 'Turnos', 'every_store', ['shift:end:any', 'copies:read']);
+    const archivedTurnos = fresh.role('Z', 'Turnos (Loja Z)', 'every_store', ['copies:read'], { archivedAt: new Date('2026-12-01') });
+    fresh.member('ana', 'Z', [director]);
+    fresh.member('bia', 'Z', [clerk, sommelier]);
+    fresh.member('caio', 'Z', [treasurer]);
+    fresh.member('dani', 'Z', [selector, caixa]);
+    fresh.member('eva', 'Z', [gerente]);
+    fresh.member('fabi', 'Z', [turnos]);
     const ids = { director, clerk, treasurer, selector, sommelier, caixa, gerente, turnos, archivedTurnos };
-    const join = (db: RbacChainDb = w.chain.db) =>
+    const join = (db: RbacChainDb = fresh.chain.db) =>
       rolesOnStoreJoin(db, { storeId: 'Z', rootId: 'R', storeName: 'Loja Z', ownerRoles: OWNER_ROLES });
-    return { w, ids, join };
+    return { w: fresh, ids, join };
   }
 
   it('each person of the store holds the same permissions at it, before and after', async () => {
@@ -275,25 +275,25 @@ describe('R-P11 — a store joins a network', () => {
 describe('R-P12 — a store leaves its network', () => {
   /** S3 under R, after its join: its own roles are "Só da loja", its people hold R's too. */
   function leaving() {
-    const w = world();
-    seedNetwork(w);
-    const director = w.role('S3', 'DIRECTOR', 'one_store', '*', { kind: 'SYSTEM', locked: true });
-    const caixa = w.role('S3', 'Caixa da casa', 'one_store', ['copies:read']);
-    const clerkOwn = w.role('S3', 'CLERK (Loja 3)', 'one_store', ['titles:read:all', 'copies:read']);
+    const fresh = world();
+    seedNetwork(fresh);
+    const director = fresh.role('S3', 'DIRECTOR', 'one_store', '*', { kind: 'SYSTEM', locked: true });
+    const caixa = fresh.role('S3', 'Caixa da casa', 'one_store', ['copies:read']);
+    const clerkOwn = fresh.role('S3', 'CLERK (Loja 3)', 'one_store', ['titles:read:all', 'copies:read']);
     // An archived row of the name a copy needs: it is moved out of the way.
-    w.role('S3', 'TREASURER', 'one_store', ['budget:manage'], { archivedAt: new Date('2026-11-02') });
-    w.member('ana', 'S3', [w.roleId('R', 'CLERK')]);
-    w.member('bia', 'S3', [w.roleId('R', 'Sommelier'), caixa]);
-    w.member('caio', 'S3', [w.roleId('R', 'TREASURER')]);
-    w.member('dani', 'S3', [director]);
-    w.member('eva', 'S3', [w.roleId('R', 'Gerente regional'), w.roleId('R', 'Turnos')]);
-    w.member('fabi', 'S3', [clerkOwn, w.roleId('R', 'DIRECTOR')]);
+    fresh.role('S3', 'TREASURER', 'one_store', ['budget:manage'], { archivedAt: new Date('2026-11-02') });
+    fresh.member('ana', 'S3', [fresh.roleId('R', 'CLERK')]);
+    fresh.member('bia', 'S3', [fresh.roleId('R', 'Sommelier'), caixa]);
+    fresh.member('caio', 'S3', [fresh.roleId('R', 'TREASURER')]);
+    fresh.member('dani', 'S3', [director]);
+    fresh.member('eva', 'S3', [fresh.roleId('R', 'Gerente regional'), fresh.roleId('R', 'Turnos')]);
+    fresh.member('fabi', 'S3', [clerkOwn, fresh.roleId('R', 'DIRECTOR')]);
     // From above: the network's owner.
-    assignRole(w.fake.state, 'gil', 'DIRECTOR', 'org:R');
-    w.chain.owners.set('gil|DIRECTOR|org:R', 'R');
-    const leave = (db: RbacChainDb = w.chain.db) =>
+    assignRole(fresh.fake.state, 'gil', 'DIRECTOR', 'org:R');
+    fresh.chain.owners.set('gil|DIRECTOR|org:R', 'R');
+    const leave = (db: RbacChainDb = fresh.chain.db) =>
       rolesOnStoreLeave(db, { storeId: 'S3', rootId: 'R', storeName: 'Loja 3', ownerRoles: OWNER_ROLES });
-    return { w, leave, ids: { director, caixa, clerkOwn } };
+    return { w: fresh, leave, ids: { director, caixa, clerkOwn } };
   }
 
   it('each person of the store holds the same permissions at it, before and after', async () => {
@@ -396,14 +396,14 @@ describe('R-P12 — a store leaves its network', () => {
 
 describe('R-P13 — the first network made from a store', () => {
   function founding() {
-    const w = world();
-    const director = w.role('Z', 'DIRECTOR', 'every_store', '*', { kind: 'SYSTEM', locked: true });
-    const clerk = w.role('Z', 'CLERK', 'every_store', ['titles:read:all', 'copies:read'], { kind: 'SYSTEM' });
-    const caixa = w.role('Z', 'Caixa da casa', 'every_store', ['copies:read']);
-    w.member('ana', 'Z', [director]);
-    w.member('bia', 'Z', [clerk, caixa]);
-    const found = (db: RbacChainDb = w.chain.db) => rolesOnNetworkFromStore(db, { storeId: 'Z', rootId: 'N' });
-    return { w, found, ids: { director, clerk, caixa } };
+    const fresh = world();
+    const director = fresh.role('Z', 'DIRECTOR', 'every_store', '*', { kind: 'SYSTEM', locked: true });
+    const clerk = fresh.role('Z', 'CLERK', 'every_store', ['titles:read:all', 'copies:read'], { kind: 'SYSTEM' });
+    const caixa = fresh.role('Z', 'Caixa da casa', 'every_store', ['copies:read']);
+    fresh.member('ana', 'Z', [director]);
+    fresh.member('bia', 'Z', [clerk, caixa]);
+    const found = (db: RbacChainDb = fresh.chain.db) => rolesOnNetworkFromStore(db, { storeId: 'Z', rootId: 'N' });
+    return { w: fresh, found, ids: { director, clerk, caixa } };
   }
 
   it("the store's roles become the network's \"Todas as lojas\" roles, and nobody's permissions at the store change", async () => {

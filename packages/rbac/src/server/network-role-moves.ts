@@ -132,6 +132,57 @@ export async function rolesOnStoreJoin(db: RbacChainDb, input: RoleJoinInput): P
   });
 }
 
+interface LeavePlan {
+  /** The network role id -> the store role its links move to. */
+  target: Map<string, string>;
+  copies: RoleLeaveResult['copies'];
+  renamed: RoleLeaveResult['renamed'];
+}
+
+/**
+ * Which store role stands for each network role once the store leaves: its own
+ * owner role when the permissions match, else a new copy (named aside when the
+ * store's owner role holds the name; a non-owner row holding it is renamed).
+ */
+function planLeave(network: RoleRow[], store: RoleRow[], input: RoleLeaveInput): LeavePlan {
+  const owners = new Set(input.ownerRoles.map(fold));
+  const taken = new Set([...network, ...store].map((role) => fold(role.name)));
+  const byName = new Map(store.map((role) => [fold(role.name), role]));
+  const plan: LeavePlan = { target: new Map(), copies: [], renamed: [] };
+  for (const role of network) {
+    const own = byName.get(fold(role.name));
+    const ownOwner = own !== undefined && (own.locked || owners.has(fold(own.name)));
+    if (ownOwner && samePermissions(own.permissions, role.permissions)) {
+      plan.target.set(role.id, own.id);
+      continue;
+    }
+    if (own && !ownOwner) plan.renamed.push({ id: own.id, from: own.name, to: freeName(own.name, input.storeName, taken) });
+    const copy = { from: role.id, id: randomUUID(), name: ownOwner ? freeName(role.name, input.storeName, taken) : role.name };
+    plan.copies.push(copy);
+    plan.target.set(role.id, copy.id);
+  }
+  return plan;
+}
+
+/** The store's own copy of each network role, as it is that day. */
+function copyRows(network: RoleRow[], copies: RoleLeaveResult['copies'], storeId: string) {
+  const source = new Map(network.map((role) => [role.id, role]));
+  return copies.map((copy) => {
+    const role = source.get(copy.from)!;
+    return {
+      id: copy.id,
+      clientId: storeId,
+      name: copy.name,
+      permissions: role.permissions,
+      description: role.description,
+      isTemplate: false,
+      kind: role.kind,
+      locked: role.locked,
+      level: 'every_store' as const,
+    };
+  });
+}
+
 /**
  * R-P12: the store keeps its own roles and gets its own copy of each of the
  * network's "Todas as lojas" roles, as it is that day; its people's links to
@@ -147,26 +198,7 @@ export async function rolesOnStoreJoin(db: RbacChainDb, input: RoleJoinInput): P
 export async function rolesOnStoreLeave(db: RbacChainDb, input: RoleLeaveInput): Promise<RoleLeaveResult> {
   return db.$transaction(async (tx) => {
     const { network, store } = await readRoles(tx, input);
-    const owners = new Set(input.ownerRoles.map(fold));
-    const taken = new Set([...network, ...store].map((role) => fold(role.name)));
-    const byName = new Map(store.map((role) => [fold(role.name), role]));
-    const target = new Map<string, string>();
-    const copies: RoleLeaveResult['copies'] = [];
-    const renamed: RoleLeaveResult['renamed'] = [];
-    for (const role of network) {
-      const own = byName.get(fold(role.name));
-      const ownOwner = own && (own.locked || owners.has(fold(own.name)));
-      if (own && ownOwner && samePermissions(own.permissions, role.permissions)) {
-        target.set(role.id, own.id);
-        continue;
-      }
-      let name = role.name;
-      if (own && ownOwner) name = freeName(role.name, input.storeName, taken);
-      else if (own) renamed.push({ id: own.id, from: own.name, to: freeName(own.name, input.storeName, taken) });
-      const id = randomUUID();
-      copies.push({ from: role.id, id, name });
-      target.set(role.id, id);
-    }
+    const { target, copies, renamed } = planLeave(network, store, input);
     const memberships = await tx.membership.findMany({ where: { clientId: input.storeId }, select: MEMBERSHIP_SELECT });
     const links = await tx.membershipRole.findMany({
       where: { membership: { clientId: input.storeId } },
@@ -180,24 +212,7 @@ export async function rolesOnStoreLeave(db: RbacChainDb, input: RoleLeaveInput):
     });
     if (renamed.length > 0) await binding(tx)(renamed.map(({ id, to }) => ({ id, name: to })));
     if (copies.length > 0) {
-      const source = new Map(network.map((role) => [role.id, role]));
-      await tx.role.createMany({
-        data: copies.map((copy) => {
-          const role = source.get(copy.from)!;
-          return {
-            id: copy.id,
-            clientId: input.storeId,
-            name: copy.name,
-            permissions: role.permissions,
-            description: role.description,
-            isTemplate: false,
-            kind: role.kind,
-            locked: role.locked,
-            level: 'every_store',
-          };
-        }),
-        skipDuplicates: false,
-      });
+      await tx.role.createMany({ data: copyRows(network, copies, input.storeId), skipDuplicates: false });
     }
     if (moved.length > 0) {
       await tx.membershipRole.createMany({

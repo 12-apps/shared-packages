@@ -68,14 +68,12 @@ function renameRoles(state: FakeRbacState): NonNullable<RbacChainTx['renameRoles
     const after = state.roles.map((role) => ({ clientId: role.clientId, name: next.get(role.id) ?? role.name }));
     const keys = after.map((role) => `${role.clientId}|${role.name}`);
     if (new Set(keys).size !== keys.length) throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
-    let count = 0;
-    for (const role of state.roles) {
+    const renamed = state.roles.map((role) => {
       const name = next.get(role.id);
-      if (name === undefined) continue;
-      role.name = name;
-      count += 1;
-    }
-    return count;
+      return name === undefined ? role : { ...role, name };
+    });
+    state.roles.splice(0, state.roles.length, ...renamed);
+    return renames.filter((r) => state.roles.some((role) => role.id === r.id)).length;
   };
 }
 
