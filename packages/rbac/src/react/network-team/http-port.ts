@@ -32,10 +32,9 @@ const wireAccesses = (accesses: readonly NetworkAccess[]) => accesses.flatMap((a
 export function editedAccesses(current: readonly NetworkAccess[], changes: readonly NetworkAccessChange[]): NetworkAccess[] {
   const byPlace = new Map(current.map((access) => [access.placeId, new Set(access.roles)]));
   for (const change of changes) {
-    const roles = byPlace.get(change.placeId) ?? new Set<string>();
-    for (const role of change.revoke) roles.delete(role);
-    for (const role of change.grant) roles.add(role);
-    byPlace.set(change.placeId, roles);
+    const revoked = new Set(change.revoke);
+    const kept = [...(byPlace.get(change.placeId) ?? [])].filter((role) => !revoked.has(role));
+    byPlace.set(change.placeId, new Set([...kept, ...change.grant]));
   }
   return [...byPlace].filter(([, roles]) => roles.size > 0).map(([placeId, roles]) => ({ placeId, roles: [...roles] }));
 }
