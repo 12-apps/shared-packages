@@ -75,7 +75,15 @@ interface GridShellFilters<T extends Record<string, unknown>> {
 function useGridShellFilters<T extends Record<string, unknown>>(
   args: GridShellFiltersArgs<T>,
 ): GridShellFilters<T> {
-  const { c, inlineFilters, fields, rangeFields, hasExport, quickFilters, showCounter } = args;
+  const {
+    c,
+    inlineFilters,
+    fields,
+    rangeFields,
+    hasExport,
+    quickFilters,
+    showCounter,
+  } = args;
   const { frozen, onControlOpenChange } = useOpenControls();
   const split = useFilterOverflow(
     toOverflowFields(fields, rangeFields, quickFilters),
