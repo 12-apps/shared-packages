@@ -336,6 +336,44 @@ describe('TutorialOverlay (native)', () => {
       expect(document.body).toHaveFocus();
     });
 
+    it('drops the carry when the tour closes: Finish, close and reopen leave the focus on the page', () => {
+      const { rerender } = draw({ initialStep: 2 });
+      settle(2);
+      const finish = screen.getByTestId('tutorial-finish-button');
+      act(() => {
+        // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+        finish.focus();
+      });
+      press('tutorial-finish-button');
+      // Closing unmounts the card, and the focus falls to the page with it.
+      rerender({ active: false });
+      rerender({ active: true });
+      settle(2);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(document.body).toHaveFocus();
+    });
+
+    it('drops the carry when the page’s keys move on: Next into a target nobody holds, then ArrowRight, leave the focus on the page', () => {
+      const target = fakeTarget();
+      const [first, , last] = stepsFor(target);
+      const steps: TutorialStep[] = [first, { id: 'nada', title: 'Em lugar nenhum', content: 'Este passo não tem onde ficar.', target: 'ninguem' }, last];
+      draw({ steps }, target);
+      settle(0);
+      const next = screen.getByTestId('tutorial-next-button');
+      act(() => {
+        // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+        next.focus();
+      });
+      press('tutorial-next-button');
+      drawFrame();
+      drawFrame();
+      act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
+      settle(2);
+      expect(screen.getByTestId('tutorial-step-title').textContent).toBe('Pronto');
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(document.body).toHaveFocus();
+    });
+
     it('restarts from the first step, and cannot restart there', () => {
       draw();
       expect(screen.getByTestId('tutorial-restart-button').getAttribute('aria-disabled')).toBe('true');

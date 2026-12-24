@@ -41,28 +41,44 @@ interface CarriedFocus {
   onNext: () => void;
   onPrev: () => void;
   onRestart: () => void;
+  /** The same moves from the page's keys: they drop a carry still waiting, and carry none. */
+  onKeyNext: () => void;
+  onKeyPrev: () => void;
 }
 
 /**
  * A step moved from its own card's buttons mounts a new card, and the button
  * that had the focus goes with the old one: the new card's main button takes
  * the focus once the card is placed, as the web's does, rather than the page.
+ * A carry that finds no card to land on (the tour closed, or the step's target
+ * never answered) is dropped: nothing moves the focus later by surprise.
  */
-function useCarriedFocus(go: { onNext: () => void; onPrev: () => void; onRestart: () => void }): CarriedFocus {
+function useCarriedFocus(go: { onNext: () => void; onPrev: () => void; onRestart: () => void }, shown: boolean): CarriedFocus {
   const primaryRef = React.useRef<View>(null);
   const carry = React.useRef(false);
   const { onNext, onPrev, onRestart } = go;
+  React.useEffect(() => {
+    if (!shown) carry.current = false;
+  }, [shown]);
   const onPlaced = React.useCallback(() => {
     if (!carry.current) return;
     carry.current = false;
     focusOn(primaryRef.current);
   }, []);
   return React.useMemo(() => {
-    const carried = (move: () => void) => () => {
-      carry.current = true;
+    const moved = (carries: boolean, move: () => void) => () => {
+      carry.current = carries;
       move();
     };
-    return { primaryRef, onPlaced, onNext: carried(onNext), onPrev: carried(onPrev), onRestart: carried(onRestart) };
+    return {
+      primaryRef,
+      onPlaced,
+      onNext: moved(true, onNext),
+      onPrev: moved(true, onPrev),
+      onRestart: moved(true, onRestart),
+      onKeyNext: moved(false, onNext),
+      onKeyPrev: moved(false, onPrev),
+    };
   }, [onPlaced, onNext, onPrev, onRestart]);
 }
 
@@ -87,8 +103,8 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
   });
   const { currentStep, currentStepData: step, isLastStep, handleNext, handlePrev, handleSkip, handleRestart } = tour;
   useDeviceBack(handleSkip, active && step !== undefined);
-  useTourKeys(props.allowKeyboardNavigation && active, handleNext, handlePrev, handleSkip);
-  const focus = useCarriedFocus({ onNext: handleNext, onPrev: handlePrev, onRestart: handleRestart });
+  const focus = useCarriedFocus({ onNext: handleNext, onPrev: handlePrev, onRestart: handleRestart }, active);
+  useTourKeys(props.allowKeyboardNavigation && active, focus.onKeyNext, focus.onKeyPrev, handleSkip);
 
   if (!active || !step || steps.length === 0) return null;
 
