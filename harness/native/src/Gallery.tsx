@@ -43,6 +43,7 @@ import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
+import { SectionNavSection } from './SectionNavSection';
 import { SequenceResolverSection } from './SequenceResolverSection';
 import { SettingsSection } from './SettingsSection';
 import { ShareBarSection } from './ShareBarSection';
@@ -322,6 +323,7 @@ export function Gallery(): React.JSX.Element {
       <SidebarSection />
       <CommandSection />
       <NavigationMenuSection />
+      <SectionNavSection />
       <VirtualListSection />
       <PullRefreshSection />
       <GridAndMenuSections />
