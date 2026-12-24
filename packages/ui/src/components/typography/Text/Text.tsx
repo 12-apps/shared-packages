@@ -30,7 +30,7 @@ import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useHeldRoot } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
-import { inkOnFill, stepAsText } from '../../../tokens/palette-role';
+import { inkOnFill, stepAsText, wordInk } from '../../../tokens/palette-role';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -53,7 +53,7 @@ const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
   const drawn = inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
   if (role && ink === 'onFill') return inkOnFill(theme, drawn);
-  return role && isStep(ink) ? stepAsText(theme, drawn) : drawn;
+  return wordInk(theme, role && isStep(ink) ? stepAsText(theme, drawn) : drawn);
 };
 
 // Derived from the shared metrics, not restated: the native `Text` reads the

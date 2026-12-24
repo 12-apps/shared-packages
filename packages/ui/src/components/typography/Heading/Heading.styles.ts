@@ -8,6 +8,7 @@ import {
   stepOf,
 } from './Heading.metrics';
 import { neutralTones } from '../../../tokens/ink';
+import { wordInk } from '../../../tokens/palette-role';
 import { headingMetrics } from '../../../tokens/typography';
 import type { ColorValue } from '../../../tokens/scales';
 import type { HeadingAlign } from './Heading.base';
@@ -98,7 +99,7 @@ export const headingSx = (theme: Theme, flags: HeadingFlags): CSSObject => {
   };
 
   if (!gradient) {
-    return { ...base, color: getColorFromTheme(theme, customColor) };
+    return { ...base, color: wordInk(theme, getColorFromTheme(theme, customColor)) };
   }
 
   // The gradient paints the glyphs themselves, so the text must draw no fill of

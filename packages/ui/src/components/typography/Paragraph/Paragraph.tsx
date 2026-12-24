@@ -16,14 +16,11 @@ import {
 } from './Paragraph.metrics';
 import type { ParagraphProps } from './Paragraph.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { wordInk } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
 
 const getColorFromTheme = (theme: Theme, color: string) => {
-  if (color === 'neutral') {
-    return theme.palette.text.primary;
-  }
-
   const colorMap: Record<string, string> = {
     primary: theme.palette.primary.main,
     secondary: theme.palette.secondary.main,
@@ -33,7 +30,7 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     danger: theme.palette.error.main,
   };
 
-  return colorMap[color] || theme.palette.text.primary;
+  return wordInk(theme, colorMap[color] || theme.palette.text.primary);
 };
 
 // Derived from the shared metrics, not restated: the native `Paragraph` reads
@@ -62,6 +59,7 @@ const StyledParagraph = styled(Typography, {
   customSize?: string;
 }>(({ theme, customVariant = 'default', customColor = 'neutral', customSize = 'md' }) => {
   const textColor = getColorFromTheme(theme, customColor);
+  const quietInk = wordInk(theme, theme.palette.text.secondary);
 
   const baseStyles: CSSObject = {
     fontFamily: theme.typography.body1.fontFamily,
@@ -87,13 +85,13 @@ const StyledParagraph = styled(Typography, {
     },
     muted: {
       ...baseStyles,
-      color: theme.palette.text.secondary,
+      color: quietInk,
       fontWeight: PARAGRAPH_FONT_WEIGHT,
       opacity: MUTED_OPACITY,
     },
     small: {
       ...baseStyles,
-      color: theme.palette.text.secondary,
+      color: quietInk,
       fontSize: sizeOverride(theme, customSize, SMALL_FONT_SIZE),
       fontWeight: PARAGRAPH_FONT_WEIGHT,
       lineHeight: SMALL_LINE_HEIGHT,

@@ -73,6 +73,19 @@ export const inkOnFill = (theme: SolidTheme, ink: string): string => {
 };
 
 /**
+ * `ink`, the one a word of ours was handed, on the surface around: it stays where it holds the theme's number for
+ * text there, else it walks to the first shade that does. Where no shade does, whichever of the two reads better.
+ */
+export const wordInk = (theme: SolidTheme, ink: string): string => {
+  const { grounds } = surfaceAround(theme) ?? {};
+  const { text } = resolveContrast(theme.contrast);
+  const reads = (each: string): number => worstRatio(each, grounds ?? [], text);
+  if (!grounds || reads(ink) >= text) return ink;
+  const walked = holdContrast(inkOn(ink, theme.palette.background.paper), grounds, text, { ...ABSOLUTE_INK, ...themeEnds(theme) });
+  return reads(walked) > reads(ink) ? walked : ink;
+};
+
+/**
  * A ROLE AS A SOLID FILL: at rest, hovered (or pressed), and the one ink on both (FUT-8028).
  *
  * The theme's roles come out of {@link paletteRole} calculated already, and one that holds the
