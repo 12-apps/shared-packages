@@ -136,13 +136,13 @@ export function CepField({
         aria-busy={loading}
         // A device has no `aria-describedby`: it reads the same words as the field's hint.
         accessibilityHint={fieldHint(error, words, accessibilityHint)}
-        {...webAria({ 'aria-describedby': `${testId}-status` })}
+        {...webAria({ 'aria-describedby': error ? `${testId}-message` : `${testId}-status` })}
         endAdornment={
           loading ? <Spinner color={theme.palette.primary.main} testID={`${testId}-spinner`} label={copy.loading} /> : undefined
         }
       />
       {error ? (
-        <FormMessage error dataTestId={`${testId}-message`}>
+        <FormMessage error id={`${testId}-message`} dataTestId={`${testId}-message`}>
           {error}
         </FormMessage>
       ) : null}
