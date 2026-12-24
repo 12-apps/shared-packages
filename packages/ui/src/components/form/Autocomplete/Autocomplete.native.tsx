@@ -108,6 +108,7 @@ export function Autocomplete<T = AutocompleteOption>(props: AutocompleteProps<T>
         label={props.inputAriaLabel}
         rows={rowsOf(props, rules)}
         activeIndex={state.activeIndex}
+        query={state.inputValue}
         onHover={state.setActiveIndex}
         message={message}
         spoken={message?.text ?? spokenOf(props, rules)}
