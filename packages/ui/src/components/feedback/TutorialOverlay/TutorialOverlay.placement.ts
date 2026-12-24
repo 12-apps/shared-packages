@@ -22,17 +22,38 @@ export interface TutorialPlaced {
   placement: string;
 }
 
+type Side = 'top' | 'bottom' | 'left' | 'right';
+
+const OPPOSITE: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+
+const isSide = (placement: string): placement is Side => placement in OPPOSITE;
+
+/** The free space on each side of the target, inside the viewport. */
+const spacesAround = (target: TutorialBox, viewport: TutorialSize): Record<Side, number> => ({
+  top: target.top,
+  bottom: viewport.height - (target.top + target.height),
+  left: target.left,
+  right: viewport.width - (target.left + target.width),
+});
+
 // With placement 'auto', the side with the most free space around the target
 // wins; on a tie the first of top, bottom, left, right.
-const pickPlacement = (target: TutorialBox, viewport: TutorialSize): string => {
-  const spaces = {
-    top: target.top,
-    bottom: viewport.height - (target.top + target.height),
-    left: target.left,
-    right: viewport.width - (target.left + target.width),
-  };
+const pickPlacement = (target: TutorialBox, viewport: TutorialSize): string =>
+  Object.entries(spacesAround(target, viewport)).reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 
-  return Object.entries(spaces).reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+/** Whether the card fits on `side`: the clearance from the target and from the viewport's edge both kept. */
+const fitsOn = (side: Side, spaces: Record<Side, number>, tooltip: TutorialSize, padding: number): boolean =>
+  spaces[side] >= (side === 'top' || side === 'bottom' ? tooltip.height : tooltip.width) + 2 * padding;
+
+// A side asked for with no room for the card would be clamped over its own
+// target: the opposite side takes it when the card fits there, else the first
+// side the card fits on, else the side with the most room.
+const sideFor = (placement: string, target: TutorialBox, tooltip: TutorialSize, padding: number, viewport: TutorialSize): string => {
+  if (placement === 'auto') return pickPlacement(target, viewport);
+  if (!isSide(placement)) return placement;
+  const spaces = spacesAround(target, viewport);
+  const tried: Side[] = [placement, OPPOSITE[placement], 'top', 'bottom', 'left', 'right'];
+  return tried.find((side) => fitsOn(side, spaces, tooltip, padding)) ?? pickPlacement(target, viewport);
 };
 
 const offsetFor = (
@@ -71,7 +92,8 @@ const clampToViewport = (
 
 /**
  * The card's top-left and the side it took. `padding` is the clearance around
- * the target and from the viewport's edges, in px.
+ * the target and from the viewport's edges, in px. A side asked for that has
+ * no room for the card gives way to the opposite one (`sideFor`).
  */
 export const placeTutorialCard = (
   target: TutorialBox,
@@ -80,7 +102,7 @@ export const placeTutorialCard = (
   padding: number,
   viewport: TutorialSize,
 ): TutorialPlaced => {
-  const finalPlacement = placement === 'auto' ? pickPlacement(target, viewport) : placement;
+  const finalPlacement = sideFor(placement, target, tooltip, padding, viewport);
   const offset = offsetFor(finalPlacement, target, tooltip, padding);
 
   return {
