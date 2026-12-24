@@ -31,6 +31,7 @@ import {
   type IfoodShippingOrderInput,
   type IfoodShippingReasonsResult,
 } from "./shipping-orders";
+import { unstatedOffPlatformEnd } from "./shipping-events";
 import { ifoodShippingOrderDetails, type IfoodShippingOrderDetailsResult } from "./shipping-order-read";
 import type { IfoodShippingFailure, IfoodShippingRequested } from "./shipping-wire";
 
@@ -99,6 +100,8 @@ function validatePickupCode(ctx: AdapterCallContext, orderId: string, code: stri
 
 /** iFood's Shipping module: the adapter's `shipping`, and what a host passes to `engine.shipping`. */
 export const IFOOD_SHIPPING: MarketplaceShippingModule<IfoodShippingCalls> = {
+  // The end of the store's own delivery, when its event names no sales channel (FUT-8992).
+  unstatedOffPlatformEnd,
   bind: (connection) => {
     const ctx = () => connection.context();
     const merchantId = connection.merchantId;

@@ -41,12 +41,6 @@ export interface ShippingConnection {
  */
 export interface MarketplaceShippingModule<Calls extends object = object> {
   bind(connection: ShippingConnection): Calls;
-}
-
-/** The adapter's Shipping half (`MarketplaceAdapter` extends it). */
-export interface ShippingAdapter {
-  /** OPTIONAL (FUT-6430). The marketplace's courier for the store's own deliveries. */
-  readonly shipping?: MarketplaceShippingModule;
   /**
    * OPTIONAL (FUT-8992). For an event that ends a delivery and does not say
    * where its order was placed: the same payload, stating it was placed off
@@ -54,6 +48,12 @@ export interface ShippingAdapter {
    * only when it already knows the order as off-platform.
    */
   unstatedOffPlatformEnd?(payload: unknown): object | null;
+}
+
+/** The adapter's Shipping half (`MarketplaceAdapter` extends it). */
+export interface ShippingAdapter {
+  /** OPTIONAL (FUT-6430). The marketplace's courier for the store's own deliveries. */
+  readonly shipping?: MarketplaceShippingModule;
 }
 
 /** One recorded delivery the adapter marked as a Shipping event, as the host is handed it. */

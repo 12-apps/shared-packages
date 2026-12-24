@@ -46,13 +46,16 @@ const APP = { clientId: "app-id", clientSecret: "app-secret", webhookSecret: nul
 const appCredentials: MarketplaceAppCredentialsPort = (provider) => (provider === "IFOOD" ? APP : null);
 const MERCHANT = "merchant-IFOOD";
 
-/** The harness of a store linked through the app, whose next poll serves what `serve` was given. */
+/** The harness of a store linked through the app, whose next poll serves the event that arrives. */
 async function polledStore(host: ReturnType<typeof storeHost>) {
-  let page: readonly unknown[] = [];
+  const pages: unknown[][] = [];
   const json = (body: unknown) => ({ status: 200, body: JSON.stringify(body) });
   const http = scriptedHttp((request) => {
     if (request.url.includes("/oauth/token")) return json({ accessToken: "app-token", type: "bearer", expiresIn: 21600 });
-    if (request.url.includes("events:polling")) return page.length > 0 ? json(page) : { status: 204, body: "" };
+    if (request.url.includes("events:polling")) {
+      const page = pages.shift();
+      return page ? json(page) : { status: 204, body: "" };
+    }
     if (/\/merchants\?/u.test(request.url)) return json([{ id: MERCHANT, name: "Loja" }]);
     if (request.url.includes("/merchant/v1.0/merchants/")) return json({ id: MERCHANT, address: { street: "Rua A", number: "1" } });
     return { status: 202, body: "" };
@@ -61,7 +64,7 @@ async function polledStore(host: ReturnType<typeof storeHost>) {
   await h.engine.startLink({ clientId: TENANT, provider: "IFOOD" });
   await h.engine.selectLinkedMerchant({ clientId: TENANT, provider: "IFOOD", merchantId: MERCHANT, actorId: null });
   const arrive = async (payload: unknown) => {
-    page = [payload];
+    pages.push([payload]);
     await h.engine.pollEvents();
   };
   return { h, arrive };
@@ -224,9 +227,26 @@ describe("which orders the engine knows as off-platform", () => {
     expect(host.steps).toEqual([]);
 
     inboxRow(h, "evt-REQUEST_DRIVER_SUCCESS")!.clientId = TENANT;
-    h.setNow(new Date(NOW.getTime() + 3 * DAY_MS + 1));
+    const late = new Date(NOW.getTime() + 3 * DAY_MS + 1);
+    // Its arrival counts, not when the sweep settled it.
+    inboxRow(h, "evt-REQUEST_DRIVER_SUCCESS")!.processedAt = late;
+    h.setNow(late);
     await arrive(event("CONCLUDED", { channel: null, id: "evt-late" }));
     expect(host.steps).toEqual([]);
+  });
+
+  it.each([
+    ["an end that states iFood's channel", event("CONCLUDED", { channel: "IFOOD" })],
+    ["an end that states another order type", { ...event("CONCLUDED", { channel: null }), orderType: "DELIVERY" }],
+    ["an event that ends nothing", event("COLLECTED", { channel: null })],
+  ])("completes no payload but an unstated end's: %s stays as it came", async (_what, payload) => {
+    const host = storeHost();
+    const { arrive } = await webhookStore(host);
+    await arrive(event("REQUEST_DRIVER_SUCCESS"));
+
+    await arrive(payload);
+    expect(host.steps).toEqual([]);
+    expect(host.offered.slice(1).map((delivery) => delivery.payload)).toEqual(payload.code === "COLLECTED" ? [payload] : []);
   });
 
   it("not one the engine holds as a marketplace sale, whatever an event said", async () => {

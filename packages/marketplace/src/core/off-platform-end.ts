@@ -44,7 +44,7 @@ async function knownOffPlatform(ctx: EngineContext, clientId: string, event: Nor
 /**
  * The payload to offer the host as a Shipping event, or null when this event
  * is not one. An end that does not say where its order was placed is completed
- * by the adapter once the order is known as off-platform.
+ * by the adapter's Shipping module once the order is known as off-platform.
  */
 export async function shippingPayload(
   ctx: EngineContext,
@@ -52,7 +52,7 @@ export async function shippingPayload(
   event: NormalizedEvent,
   payload: unknown,
 ): Promise<{ payload: unknown } | null> {
-  const end = ctx.registry.get(event.provider)?.unstatedOffPlatformEnd?.(payload) ?? null;
+  const end = ctx.registry.get(event.provider)?.shipping?.unstatedOffPlatformEnd?.(payload) ?? null;
   if (end !== null && (await knownOffPlatform(ctx, clientId, event))) return { payload: end };
   return event.shipping ? { payload } : null;
 }
