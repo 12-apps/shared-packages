@@ -195,16 +195,16 @@ describe('Label (native): the field it names', () => {
     expect(hint()).toBeNull();
   });
 
-  it('keeps what is typed in a field inside it, and its focus, when a press comes and goes', () => {
+  it('keeps what is typed in a field inside it, and its focus, when a press comes and goes', async () => {
     const around = (props: LabelProps): React.JSX.Element => <Label {...props}><TextInput testID="inside" /></Label>;
     const { rerender } = render(around({}));
     const field = screen.getByTestId<HTMLInputElement>('inside');
-    act(() => field.focus());
+    act(() => HTMLElement.prototype.focus.call(field));
     fireEvent.change(field, { target: { value: '01310' } });
     for (const props of [{ onClick: vi.fn() }, {}]) {
       rerender(around(props));
       expect(screen.getByTestId('inside')).toBe(field);
-      expect(field).toHaveFocus();
+      await waitFor(() => expect(field).toHaveFocus());
       expect(field.value).toBe('01310');
     }
   });

@@ -345,12 +345,12 @@ describe('PickerSheet on React Native: the search', () => {
   it.each(['web', 'ios'] as const)('brings the first row back to a list moved by hand, whenever the search changes, on %s', (os) => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
     show({ items: categories(6) });
-    const list = layRows();
+    const rows = layRows();
     const searchTo = (query: string): number => {
-      list.move(120);
+      rows.move(120);
       search(query);
       act(() => void vi.runAllTimers());
-      return list.scrolled();
+      return rows.scrolled();
     };
     // The cursor is on the first row before and after the second letters, and on none after the last ones.
     expect([searchTo('c'), searchTo('ca'), searchTo('')]).toEqual([0, 0, 0]);
