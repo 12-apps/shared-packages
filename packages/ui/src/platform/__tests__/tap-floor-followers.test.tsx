@@ -9,6 +9,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DataViewsCopyProvider } from '../../components/data-display/DataViews/data-views-copy-context';
+import { DayRangeCalendar } from '../../components/data-display/DataViews/data-views-range-calendar';
 import { DAY_RULER_METRICS } from '../../components/data-display/DayRuler/DayRuler.metrics';
 import { SCHEDULE_NAME_METRICS } from '../../components/data-display/ScheduleGrid/ScheduleGrid.metrics';
 import { chipTapSlop } from '../../components/data-display/Chip/Chip.look.native';
@@ -28,6 +30,8 @@ import { MULTI_SELECT } from '../../components/layout/ContentToolbar/MultiSelect
 import { SETTING_CARD } from '../../components/layout/SettingCard/SettingCard.metrics';
 import { TargetCard } from '../../components/layout/TargetCard/TargetCard';
 import { TAB_CLOSE } from '../../components/navigation/Tabs/Tabs.metrics';
+import { COPY_BUTTON_SIZE } from '../../components/typography/Code/Code.metrics';
+import { PT_BR_DATA_VIEWS_COPY } from '../../pt-BR.data-display';
 
 const MOVED_FLOOR = 52;
 
@@ -58,6 +62,7 @@ describe('the shared tap floor', () => {
       dayRulerBlockHitArea: DAY_RULER_METRICS.block.hitArea,
       toggleFitMinWidth: FIT_PART.minWidth,
       toggleFitMinHeight: FIT_PART.minHeight,
+      COPY_BUTTON_SIZE,
     }).toEqual({
       CHIP_TAP_FLOOR_PX: MOVED_FLOOR,
       CHIP_DELETE_TARGET_PX: MOVED_FLOOR,
@@ -73,6 +78,7 @@ describe('the shared tap floor', () => {
       dayRulerBlockHitArea: MOVED_FLOOR,
       toggleFitMinWidth: MOVED_FLOOR,
       toggleFitMinHeight: MOVED_FLOOR,
+      COPY_BUTTON_SIZE: MOVED_FLOOR,
     });
   });
 
@@ -90,6 +96,25 @@ describe('the shared tap floor', () => {
       </TargetCard>,
     );
     expect(screen.getByRole('button')).toHaveStyle({ minHeight: '3.25rem', minWidth: '3.25rem' });
+  });
+
+  it('is the range calendar\'s "Limpar" target and the line that holds it', () => {
+    render(
+      <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
+        <DayRangeCalendar
+          fieldLabel="Data"
+          value={{}}
+          onChange={() => undefined}
+          months={1}
+          viewKey="v"
+          testId="range"
+          summary="Data: 01/10–15/10"
+          onClear={() => undefined}
+        />
+      </DataViewsCopyProvider>,
+    );
+    expect(screen.getByTestId('range-clear')).toHaveStyle({ minHeight: '3.25rem' });
+    expect(screen.getByTestId('range-calendar-line')).toHaveStyle({ minHeight: '3.25rem' });
   });
 
   it("is the narrow RichTextEditor toolbar's button", () => {

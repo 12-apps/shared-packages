@@ -56,11 +56,11 @@ export const HIGHLIGHT_RULE_WIDTH = 4;
 export const COPYABLE_PADDING_RIGHT = 60;
 
 /**
- * The copy button: a 40px touch target holding the same 16px glyph. A copyable
- * block is at least the button plus a spacing unit above and below it tall, so
- * a one-line `xs` or `sm` block does not clip it.
+ * The copy button: the shared tap floor (40px) as its touch target, holding the
+ * same 16px glyph. A copyable block is at least the button plus a spacing unit
+ * above and below it tall, so a one-line `xs` or `sm` block does not clip it.
  */
-export const COPY_BUTTON_SIZE = 40;
+export { TAP_FLOOR_PX as COPY_BUTTON_SIZE } from '../../../platform/tap-reach';
 export const COPY_ICON_SIZE = 16;
 /** How long the button reads "copied" after a copy, in ms. */
 export const COPIED_FLASH_MS = 2000;

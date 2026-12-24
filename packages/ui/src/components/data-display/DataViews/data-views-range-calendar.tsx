@@ -24,6 +24,7 @@ import React from 'react';
 
 import { EN_US_DATA_VIEWS_COPY } from '../../../en-US.data-display';
 import type { Theme } from '@mui/material/styles/index.js';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { rem, sxRem } from '../../../tokens/relative';
 import { Calendar, type DateRange } from '../../form/Calendar';
 import { openingMonth, rangeFromCalendar, rangeOf } from './data-views-range-calendar.core';
@@ -118,7 +119,7 @@ function HintLine({
         justifyContent: 'space-between',
         gap: 2,
         mt: { xs: 0.25, sm: 1 },
-        minHeight: canClear ? sxRem(40) : undefined,
+        minHeight: canClear ? sxRem(TAP_FLOOR_PX) : undefined,
         fontSize: sxRem(12),
         lineHeight: 1.5,
       }}
@@ -143,7 +144,7 @@ function HintLine({
             flexShrink: 0,
             display: 'inline-flex',
             alignItems: 'center',
-            minHeight: sxRem(40),
+            minHeight: sxRem(TAP_FLOOR_PX),
             border: 0,
             bgcolor: 'transparent',
             cursor: 'pointer',
