@@ -190,6 +190,16 @@ describe('SectionNav (native)', () => {
       expect(dest('dim').hasAttribute('data-lit')).toBe(false);
     });
 
+    it('is drawn with a fainter icon, in a slot and in the raised button', () => {
+      const glyph = (id: string) => <Icon glyph={AddGlyph} testID={id} />;
+      show({
+        destinations: [slot('live', { icon: glyph('live') }), slot('dim', { icon: glyph('dim'), dimmed: true })],
+        primary: act({ icon: glyph('act'), dimmed: true }),
+      });
+      const strength = (id: string) => styleOf(screen.getByTestId(id).parentElement as HTMLElement).opacity;
+      expect(['live', 'dim', 'act'].map(strength)).toEqual(['1', '0.6', '0.6']);
+    });
+
     it('loses the primary its fill', () => {
       const { unmount } = show({ primary: act() });
       const live = styleOf(screen.getByTestId('section-nav-primary-disc')).backgroundColor;
@@ -273,6 +283,15 @@ describe('SectionNav (native)', () => {
     expect(styleOf(screen.getByTestId('section-nav-surface')).top).toBe('18px');
   });
 
+  it('leaves the strip beside the raised button to the page: the bar takes no touch, the slots start under it', () => {
+    show({ destinations: [slot('a')], primary: act() });
+    expect(styleOf(nav()).pointerEvents).toBe('none');
+    expect(styleOf(dest('a')).pointerEvents).toBe('auto');
+    expect(styleOf(primary()).pointerEvents).toBe('auto');
+    // The lift, and the hairline above the paper.
+    expect(styleOf(dest('a').parentElement as HTMLElement).marginTop).toBe('19px');
+  });
+
   it('inks an icon in the slot’s colour, unless the icon brings its own', () => {
     show({
       destinations: [
@@ -282,6 +301,15 @@ describe('SectionNav (native)', () => {
     });
     expect(screen.getByTestId('own').getAttribute('fill')).toBe('#123456');
     expect(screen.getByTestId('plain').getAttribute('fill')).toBe(createUiTheme().palette.text.secondary);
+  });
+
+  it('draws the house icon at the bar’s size: 22 in a slot, 26 in the raised button', () => {
+    show({
+      destinations: [slot('a', { icon: <Icon glyph={AddGlyph} size={40} testID="slot-icon" /> })],
+      primary: act({ icon: <Icon glyph={AddGlyph} size={40} testID="act-icon" /> }),
+    });
+    const widths = ['slot-icon', 'act-icon'].map((id) => screen.getByTestId(id).getAttribute('width'));
+    expect(widths).toEqual(['22', '26']);
   });
 
   it('stops growing a caption with the reader’s text size at 1.3 times', () => {
@@ -302,6 +330,12 @@ describe('SectionNav (native)', () => {
     expect([style.whiteSpace, style.textOverflow, style.overflowX]).toEqual(['nowrap', 'ellipsis', 'hidden']);
     // Two cut labels side by side keep room between them.
     expect([style.paddingLeft, style.paddingRight]).toEqual(['4px', '4px']);
+  });
+
+  it('ends a long caption under the raised button in an ellipsis on one line', () => {
+    show({ primary: act({ label: 'Receber todas as comandas' }) });
+    const style = styleOf(screen.getByText('Receber todas as comandas'));
+    expect([style.whiteSpace, style.textOverflow, style.overflowX]).toEqual(['nowrap', 'ellipsis', 'hidden']);
   });
 
   it('draws the ring on the control the keyboard is on: inside a slot, round the raised button', () => {
