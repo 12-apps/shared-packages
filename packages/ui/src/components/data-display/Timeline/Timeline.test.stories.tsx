@@ -1074,6 +1074,13 @@ const hoverRules = (element: Element) =>
     .map((rule) => rule.style.transform)
     .filter(Boolean);
 
+/** Where an element's words are, the ones that are cut included. */
+const wordsBox = (element: Element) => {
+  const words = document.createRange();
+  words.selectNodeContents(element);
+  return words.getBoundingClientRect();
+};
+
 /** Side by side, a card keeps to its own column: the first starts where the row does, and no two overlap. Its metadata is read whole there. */
 export const HorizontalLongText: Story = {
   parameters: { layout: 'padded' },
@@ -1095,8 +1102,9 @@ export const HorizontalLongText: Story = {
         if (i > 0) await expect(card.left).toBeGreaterThanOrEqual(cards[i - 1]!.right);
       }
       for (const chip of chips()) {
-        await expect(chip.scrollWidth).toBeLessThanOrEqual(chip.clientWidth);
-        await expect(chip.scrollHeight).toBeLessThanOrEqual(chip.clientHeight);
+        const [box, words] = [chip.getBoundingClientRect(), wordsBox(chip)];
+        await expect(words.right).toBeLessThanOrEqual(box.right);
+        await expect(words.bottom).toBeLessThanOrEqual(box.bottom);
       }
     });
   },
