@@ -2,10 +2,10 @@ import type { ViewStyle } from 'react-native';
 
 import { BAR_ELEVATION, GLOW, MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types.native';
-import { alpha, blend } from '../../../tokens/color';
-import { holdContrast, pageGrounds } from '../../../tokens/hold-contrast';
+import { alpha } from '../../../tokens/color';
+import { inkOverWash, pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { pageAround } from '../../../tokens/page-around';
+import { onSurface, pageAround } from '../../../tokens/page-around';
 import { onGrounds, solidRole } from '../../../tokens/palette-role';
 import { halo } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -52,10 +52,10 @@ function filledLook(theme: UiTheme, accent: UiPaletteColor, blended = false): Ba
 export const openLook = (bar: ViewStyle, ink: string): BarLook => ({ bar, ink, pressed: alpha(ink, PRESSED_WASH) });
 
 /** The ink of a bar that shows the page through `paper`'s share of the paper, as the web's `seeThroughInk`. */
-function seeThroughInk(theme: UiTheme, paper: number): string {
+function seeThroughInk(around: UiTheme, paper: number): string {
+  const theme = onSurface(around);
   const { background, text } = theme.palette;
-  const grounds = pageGrounds(theme).map((under) => blend(under, background.paper, paper));
-  return holdContrast(text.primary, grounds, theme.contrast.text, ABSOLUTE_INK);
+  return inkOverWash(text.primary, background.paper, pageGrounds(theme), paper, ABSOLUTE_INK, theme.contrast.text);
 }
 
 /** How much of the paper a glass bar lays over what is under it. */

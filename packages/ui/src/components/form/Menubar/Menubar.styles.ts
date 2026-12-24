@@ -5,9 +5,9 @@ import { MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { holdContrast, pageGrounds } from '../../../tokens/hold-contrast';
+import { inkOverWash, pageGrounds } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
-import { themeUnder } from '../../../tokens/page-around';
+import { onSurface, themeUnder } from '../../../tokens/page-around';
 import { onGrounds } from '../../../tokens/palette-role';
 import { accentFor, rem } from '../../../tokens/scales';
 import { filledGround } from '../Button/Button.on-ground';
@@ -35,10 +35,12 @@ const accentOf = (theme: Theme, color: Color) =>
  * `paper` is how much of the paper the bar lays over what is under it: once in
  * its padding, twice under the words, as the bar and its toolbar both wear it.
  */
-const seeThroughInk = (theme: Theme, paper: number): string => {
+const seeThroughInk = (around: Theme, paper: number): string => {
+  // What a filled Box paints is behind the bar as much as a gradient Card's stops are.
+  const theme = onSurface(around);
   const { background, text } = theme.palette;
-  const grounds = [paper, 1 - (1 - paper) ** 2].flatMap((share) => pageGrounds(theme).map((under) => blend(under, background.paper, share)));
-  return holdContrast(text.primary, grounds, themeContrast(theme).text, absoluteInk(theme));
+  const under = paper === 0 ? pageGrounds(theme) : pageGrounds(theme).map((ground) => blend(ground, background.paper, paper));
+  return inkOverWash(text.primary, background.paper, under, paper, absoluteInk(theme), themeContrast(theme).text);
 };
 
 /** A bar filled with a role. A menu is a portal, or its own paper. */
