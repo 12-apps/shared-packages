@@ -62,3 +62,16 @@ describe.each(THEMES)('a raw MUI Alert, %s', (_name, options) => {
     }
   });
 });
+
+describe.each<[string, UiThemeOptions, number]>([
+  ['dark', { mode: 'dark' }, 4.5],
+  ['dark at 7', { mode: 'dark', contrast: { text: 7 } }, 7],
+  ['light at 7', { contrast: { text: 7 } }, 7],
+])('a raw filled MUI Alert on the page, %s', (_name, options, asked) => {
+  it.each(['success', 'info', 'warning', 'error'] as const)('writes %s at the ratio asked on the fill it paints, or in the end that reads best there', (severity) => {
+    render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(createUiTheme(options)))}><MuiAlert severity={severity} variant="filled" data-testid="a">a</MuiAlert></ThemeProvider>);
+    const { color, backgroundColor } = paint('a');
+    const best = Math.max(exactSeen('#fff', backgroundColor!), exactSeen('#000', backgroundColor!));
+    expect(exactSeen(color!, backgroundColor!), `${color} on ${backgroundColor}`).toBeGreaterThanOrEqual(Math.min(asked, best) - 0.001);
+  });
+});
