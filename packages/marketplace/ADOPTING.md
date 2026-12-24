@@ -1255,11 +1255,10 @@ selling on the marketplace), and again on the retry sweep's replay.
   `DELIVERY_CONCLUDED` with `salesChannel` `POS`; answer `ignored` for a run
   already delivered or cancelled. An order placed on iFood is as before: its
   `CONCLUDED` goes only through `order.onLifecycle`.
-- **An end that names no channel.** It is completed (`salesChannel: "POS"` in
-  `delivery.payload`; the inbox row keeps what came) only when the engine
-  recorded in the last 3 days, for that store, that the order is off-platform:
-  by another of its events, or by the order body. Otherwise it is processed as
-  before, and an order the engine ingested is never completed.
+- **An end that states neither field is not read as an off-platform one.** Only
+  `salesChannel` `POS` or `orderType` `OFF_PLATFORM` on the event says it: a
+  `CONCLUDED` or `CON` with neither is a lifecycle event as before, and a
+  `DELIVERY_CONCLUDED` with neither is offered with `salesChannel` null.
 
 ## 19. Catalogue publishing: an item's option groups (FUT-7395)
 
