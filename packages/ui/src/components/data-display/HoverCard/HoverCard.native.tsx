@@ -4,7 +4,7 @@ import { Animated, ScrollView, View, useWindowDimensions } from 'react-native';
 import type { HoverCardVariant } from './HoverCard.base';
 import { HoverCardContent } from './HoverCard.content.native';
 import { arrowStyle, cardStyle, entranceOf, movingStyle, wordsOf } from './HoverCard.look.native';
-import { HOVER_CARD, PULSE, paddingUnits, sideOf } from './HoverCard.metrics';
+import { HOVER_CARD, PULSE, alignOf, paddingUnits, sideOf } from './HoverCard.metrics';
 import type { HoverCardProps } from './HoverCard.types.native';
 import { AnchoredLayer, type LayerPanel } from '../../../platform/anchored-layer.native';
 import { useEntrance } from '../../../platform/entrance.native';
@@ -151,6 +151,7 @@ export const HoverCard = React.forwardRef<View, HoverCardProps>((props, ref) => 
         onDismiss={close}
         trigger={trigger}
         side={sideOf(placement)}
+        align={alignOf(placement)}
         gap={(offset ?? HOVER_CARD.offset) * theme.density.factor}
         edgeGap={EDGE_GAP}
         label={nameOf(props)}

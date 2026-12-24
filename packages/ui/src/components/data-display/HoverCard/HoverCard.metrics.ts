@@ -1,5 +1,5 @@
 import type { HoverCardAnimation, HoverCardPlacement, HoverCardVariant } from './HoverCard.base';
-import type { Side } from '../../../platform/side-placement';
+import type { Align, Side } from '../../../platform/side-placement';
 
 /** The card's numbers, read by both builds. Lengths in design px, spacings in theme units. */
 
@@ -9,6 +9,12 @@ export const sideOf = (placement: HoverCardPlacement): Side => {
   if (placement.startsWith('left')) return 'left';
   if (placement.startsWith('right')) return 'right';
   return 'bottom';
+};
+
+/** The end of the trigger the card lines up with, on native; the web reads the side alone. */
+export const alignOf = (placement: HoverCardPlacement): Align => {
+  if (placement.endsWith('-start')) return 'start';
+  return placement.endsWith('-end') ? 'end' : 'center';
 };
 
 export const HOVER_CARD = {
