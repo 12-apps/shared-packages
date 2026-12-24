@@ -1,3 +1,5 @@
+import { inFormOf } from './color';
+
 interface Pair {
   main: string;
   contrastText: string;
@@ -47,18 +49,22 @@ export const tintStep = <K extends keyof Shades>(role: Carrying<K>, step: K): st
 export const hoverOf = ({ main, hover, declared }: { main: string; hover?: string; declared?: { to?: DeclaredRole['to'] } }): string | undefined =>
   declared?.to && declared.to.main !== main && declared.to.hover === hover ? undefined : hover;
 
-/** `role` in the colours calculated for it, with the ones it was typed in kept as `declared`. */
+/**
+ * `role` in the colours calculated for it, with the ones it was typed in kept as `declared`. Each is written in the
+ * form its own shade was typed in ({@link inFormOf}), a `hover` in the form of `main`.
+ */
 export const calculatedRole = <R extends Pair & Shades & { hover?: string; declared?: DeclaredRole }>(role: R, held: Pair & Shades & { hover?: string }): R => {
   const { light, dark } = role;
-  const to = { main: held.main, contrastText: held.contrastText, hover: held.hover, light: held.light ?? light, dark: held.dark ?? dark };
-  return {
-    ...role,
-    ...held,
-    declared: {
-      ...declaredPair(role),
-      ...(light === undefined ? {} : { light: tintStep({ light, declared: role.declared }, 'light') }),
-      ...(dark === undefined ? {} : { dark: tintStep({ dark, declared: role.declared }, 'dark') }),
-      to,
-    },
+  const typed: Pair & Shades = {
+    ...declaredPair(role),
+    ...(light === undefined ? {} : { light: tintStep({ light, declared: role.declared }, 'light') }),
+    ...(dark === undefined ? {} : { dark: tintStep({ dark, declared: role.declared }, 'dark') }),
   };
+  const written = { ...held };
+  for (const key of ['main', 'contrastText', 'light', 'dark', 'hover'] as const) {
+    const shade = held[key];
+    if (shade !== undefined) written[key] = inFormOf((key === 'hover' ? undefined : typed[key]) ?? typed.main, shade);
+  }
+  const to = { main: written.main, contrastText: written.contrastText, hover: written.hover, light: written.light ?? light, dark: written.dark ?? dark };
+  return { ...role, ...written, declared: { ...typed, to } };
 };

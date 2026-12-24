@@ -10,7 +10,7 @@ import {
   px,
   type UiThemeMode,
 } from '../theme';
-import { getContrastRatio } from '../color';
+import { getContrastRatio, inFormOf } from '../color';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx, fieldHeightRem, resolveFieldHeight } from '../field-height.core';
 import { DEFAULT_FIELD_RADIUS } from '../field-radius.core';
 import { shades } from './measure';
@@ -18,7 +18,8 @@ import { shades } from './measure';
 /**
  * The theme's whole purpose is to hand the native renderer the palette MUI
  * hands the web, so it is asserted against MUI's `createTheme` and not against
- * a table of hex values this file would then be the only owner of.
+ * a table of hex values this file would then be the only owner of. MUI writes a
+ * derived shade as `rgb()`; ours stays in the form of its seed (`inFormOf`).
  */
 const MODES: UiThemeMode[] = ['light', 'dark'];
 
@@ -38,14 +39,14 @@ describe('createUiTheme derives the palette MUI derives', () => {
     it('brand slots, with MUI shades derived from the seed', () => {
       expect(shades(ui.palette.primary)).toEqual({
         main: mui.primary.main,
-        light: mui.primary.light,
-        dark: mui.primary.dark,
+        light: inFormOf(mui.primary.main, mui.primary.light),
+        dark: inFormOf(mui.primary.main, mui.primary.dark),
         contrastText: mui.primary.contrastText,
       });
       expect(shades(ui.palette.secondary)).toEqual({
         main: mui.secondary.main,
-        light: mui.secondary.light,
-        dark: mui.secondary.dark,
+        light: inFormOf(mui.secondary.main, mui.secondary.light),
+        dark: inFormOf(mui.secondary.main, mui.secondary.dark),
         contrastText: mui.secondary.contrastText,
       });
     });
@@ -97,8 +98,8 @@ describe('createUiTheme derives the palette MUI derives', () => {
       const expected = createTheme().palette.augmentColor({ color: { main } });
       expect(augmentColor(main)).toEqual({
         main: expected.main,
-        light: expected.light,
-        dark: expected.dark,
+        light: inFormOf(expected.main, expected.light),
+        dark: inFormOf(expected.main, expected.dark),
         contrastText: expected.contrastText,
       });
     },

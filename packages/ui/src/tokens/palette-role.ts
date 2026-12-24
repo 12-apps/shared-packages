@@ -1,4 +1,4 @@
-import { alpha, blend, darken, lighten } from './color';
+import { alpha, blend, darken, inFormOf, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, tintOf, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, type MovedGrounds, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, losesOn, absoluteOver } from './hold-contrast';
@@ -33,8 +33,8 @@ export function augmentColor(seed: UiPaletteSeed, { large }: Pick<UiContrast, 'l
   const main = mainOf(partial);
   return {
     main,
-    light: partial.light ?? lighten(main, TONAL_OFFSET),
-    dark: partial.dark ?? darken(main, TONAL_OFFSET * 1.5),
+    light: partial.light ?? inFormOf(main, lighten(main, TONAL_OFFSET)),
+    dark: partial.dark ?? inFormOf(main, darken(main, TONAL_OFFSET * 1.5)),
     contrastText: partial.contrastText ?? contrastText(main, large),
     ...(partial.hover ? { hover: partial.hover } : {}),
     ...(partial.declared ? { declared: partial.declared } : {}),
@@ -207,7 +207,7 @@ const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unk
   const { text, nonText } = resolveContrast(theme.contrast);
   const ends: Absolutes = { ...ABSOLUTE_INK, ...themeEnds(theme) };
   const held = (ink: string, on: readonly string[], min: number): string =>
-    worstRatio(ink, on, min) >= min ? ink : holdContrast(inkOn(ink, theme.palette.background.paper), on, min, ends);
+    worstRatio(ink, on, min) >= min ? ink : inFormOf(ink, holdContrast(inkOn(ink, theme.palette.background.paper), on, min, ends));
   const primary = held(inks.primary, grounds, text);
   const seen = inkOn(primary, grounds[0] ?? primary);
   const washOf = (typed: string): string => {

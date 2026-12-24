@@ -123,10 +123,10 @@ describe('paletteRole', () => {
  * read 4.23:1. White stays now and the fill darkens one step, 4.56:1 both ways.
  */
 describe.each([
-  ['light', 'primary', 'rgb(95, 97, 231)', '#fff', 'rgb(69, 71, 168)'],
-  ['light', 'secondary', 'rgb(133, 88, 236)', '#fff', 'rgb(97, 64, 172)'],
-  ['dark', 'primary', '#818CF8', DARK_INK, 'rgb(116, 123, 186)'],
-  ['dark', 'secondary', '#A78BFA', DARK_INK, 'rgb(132, 115, 184)'],
+  ['light', 'primary', '#5f61e7', '#fff', '#4547a8'],
+  ['light', 'secondary', '#8558ec', '#fff', '#6140ac'],
+  ['dark', 'primary', '#818CF8', DARK_INK, '#747bba'],
+  ['dark', 'secondary', '#A78BFA', DARK_INK, '#8473b8'],
 ] as const)('the default %s %s', (mode, color, fill, ink, hover) => {
   const ui = createUiTheme({ mode });
 

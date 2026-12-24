@@ -1,7 +1,7 @@
 import { resolveContrast } from './contrast.core';
 import { calculatedRole, declaredPair, hoverOf, tintStep } from './declared-role';
 import { absoluteAway, absoluteOver, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, rgbaValues, washAway, worstRatio } from './hold-contrast';
-import { alpha } from './color';
+import { alpha, inFormOf } from './color';
 import { handedMark } from './faint-mark';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
@@ -84,7 +84,7 @@ const pagesRole = (role: SolidShades, { seen, text }: Handing): { solid: boolean
 const handedLight = (page: Page, { light }: SolidShades, shown: (shade: string) => string, { seen, text, ends }: Handing): { light?: string } => {
   if (light === undefined || !losesOn(light, seen, text)) return {};
   const away = absoluteAway(inkOn(page.palette.text?.primary ?? ends.black, page.palette.background.paper), ends);
-  return { light: keptOn(shown(light), away, seen, text) };
+  return { light: inFormOf(light, keptOn(shown(light), away, seen, text)) };
 };
 
 const handedRole = (page: Page, given: SolidShades, handing: Handing): SolidShades => {
@@ -110,7 +110,7 @@ const handedRole = (page: Page, given: SolidShades, handing: Handing): SolidShad
 const handedGrey = (grey: Record<string, string>, { seen, stops, text, ends }: Handing): Record<string, string> => {
   const middle = grey[500];
   if (middle === undefined) return grey;
-  return { ...grey, 500: keptOn(middle, absoluteOver(stops.grounds, ends), seen, text) };
+  return { ...grey, 500: inFormOf(middle, keptOn(middle, absoluteOver(stops.grounds, ends), seen, text)) };
 };
 
 /** Whether a stop is not where the host typed it. */
@@ -129,7 +129,7 @@ const heldInk = (page: Page, ink: string, { stops, seen, text, ends }: Handing):
   const bare = holdContrast(from, stops.grounds, text, ends);
   // The bare stops come first; a shade that also reads under their washes is taken where there is one.
   const shades = [holdContrast(from, seen.grounds, text, ends), bare, keptOn(from, absoluteOver(seen.grounds, ends), seen, text), ends.black, ends.white];
-  return shades.find((shade) => holds(shade) && keeps(shade)) ?? shades.find(keeps) ?? bare;
+  return inFormOf(ink, shades.find((shade) => holds(shade) && keeps(shade)) ?? shades.find(keeps) ?? bare);
 };
 
 /**
@@ -139,7 +139,7 @@ const heldInk = (page: Page, ink: string, { stops, seen, text, ends }: Handing):
  */
 const handedInks = (page: Page, inks: Inks, handing: Handing, calculates: boolean): Inks => {
   const { stops, seen, text, ends } = handing;
-  const kept = (ink: string): string => (losesOn(ink, seen, text) ? keptOn(ink, absoluteOver(seen.grounds, ends), seen, text) : ink);
+  const kept = (ink: string): string => (losesOn(ink, seen, text) ? inFormOf(ink, keptOn(ink, absoluteOver(seen.grounds, ends), seen, text)) : ink);
   if (!calculates) return { ...inks, primary: kept(inks.primary), secondary: kept(inks.secondary) };
   if (!moved(stops)) return inks;
   return { ...inks, primary: heldInk(page, inks.primary, handing), secondary: heldInk(page, inks.secondary, handing), ...handedFaint(page, inks, handing) };
