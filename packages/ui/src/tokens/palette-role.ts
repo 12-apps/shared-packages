@@ -4,8 +4,8 @@ import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, tintOf, tintS
 import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, losesOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
-import { pageAround, surfaceAround } from './page-around';
-import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops } from './pair';
+import { pageAround, surfaceAround, wordGrounds } from './page-around';
+import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver } from './pair';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
 /**
@@ -77,7 +77,7 @@ export const inkOnFill = (theme: SolidTheme, ink: string): string => {
  * text there, else it walks to the first shade that does. Where no shade does, whichever of the two reads better.
  */
 export const wordInk = (theme: SolidTheme, ink: string): string => {
-  const { grounds } = surfaceAround(theme) ?? {};
+  const grounds = wordGrounds(theme);
   const { text } = resolveContrast(theme.contrast);
   const reads = (each: string): number => worstRatio(each, grounds ?? [], text);
   if (!grounds || reads(ink) >= text) return ink;
@@ -103,7 +103,7 @@ export const markInk = (theme: SolidTheme, ink: string): string => {
  * nothing behind it matters. An ink reads on what shows through its fill, and the theme knows only
  * its own grounds: on a gradient Card a label at 7.94 read 5.00.
  */
-export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
+function solidOnPage<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
   const { text, nonText } = resolveContrast(theme.contrast);
   const grounds = pageGrounds(theme);
   const { main, contrastText: ink, light, dark } = role;
@@ -118,6 +118,20 @@ export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T 
   };
   const held = heldSolid({ main: shown(typed.main), dark: steps.dark, contrastText: typed.contrastText, hover: shown(hover) }, grounds, { text, nonText }, themeEnds(theme));
   return calculatedRole(role, { ...steps, ...held }) as T & HeldSolid;
+}
+
+/**
+ * {@link solidOnPage}, held once more on a surface that hands the page's roles down (a Box filled with one): a fill or
+ * a hover that sinks into it further than the typed one did takes the nearest pair that does not ({@link solidOver}).
+ */
+export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
+  const onPage = solidOnPage(theme, role);
+  const moved = theme.heldOn ? undefined : surfaceAround(theme);
+  if (!moved) return onPage;
+  const { main, contrastText: ink } = declaredPair(role);
+  const dark = role.dark === undefined ? main : tintStep({ dark: role.dark, declared: role.declared }, 'dark');
+  const held = solidOver({ main, dark, contrastText: ink }, onPage, moved, resolveContrast(theme.contrast), themeEnds(theme));
+  return held === onPage ? onPage : (calculatedRole(role, held) as T & HeldSolid);
 }
 
 /**

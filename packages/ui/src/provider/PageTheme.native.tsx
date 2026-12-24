@@ -3,7 +3,7 @@ import { Modal, type ModalProps } from 'react-native';
 
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
-import { pageAround, unwashed } from '../tokens/page-around';
+import { pageAgain, pageAround, unwashed } from '../tokens/page-around';
 import { type Ground, groundTheme, surfaceTheme, washedTheme } from '../tokens/surface-theme';
 import { onGrounds } from '../tokens/palette-role';
 import type { UiTheme } from '../tokens/theme';
@@ -27,10 +27,10 @@ export function OnPageTheme({ paper = true, fill, wash, children }: { paper?: bo
   // A wash that comes and goes leaves the papers inside it in the same tree, so "none" is written down too.
   const bare = fill === null && !page;
   const inside = React.useMemo(() => {
-    if (paper) return unwashed(page ?? theme);
+    if (paper) return unwashed(pageAgain(theme) ?? theme);
     if (painted === undefined) return wash === undefined && !bare ? theme : washedTheme(theme, wash);
     return groundTheme(theme, JSON.parse(painted) as Ground);
-  }, [paper, painted, wash, bare, page, theme]);
+  }, [paper, painted, wash, bare, theme]);
   return page || fill !== undefined || theme.washedOn ? <UiThemeContext.Provider value={inside}>{children}</UiThemeContext.Provider> : <>{children}</>;
 }
 

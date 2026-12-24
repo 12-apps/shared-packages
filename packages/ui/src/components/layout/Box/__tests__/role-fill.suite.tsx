@@ -23,6 +23,8 @@ export interface RoleFillParts {
   Button: Any;
   Card: Any;
   Portal: Any;
+  /** Whether a word on a paper inside the fill is held at `text` there, where the page would hold it as a mark. */
+  holdsWordsOnPaper?: boolean;
   /** The child an icon is given. */
   glyph: React.ReactNode;
   Provider: React.ComponentType<{ theme: UiTheme; children: React.ReactNode }>;
@@ -49,7 +51,7 @@ const typedInks = (theme: UiTheme): Record<string, string> => ({
   secondary: theme.palette.text.secondary,
 });
 
-export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Button, Card, Portal, glyph, Provider }: RoleFillParts): void {
+export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Button, Card, Portal, glyph, holdsWordsOnPaper = false, Provider }: RoleFillParts): void {
   const named = (value: string): Record<string, string> => ({ [id]: value });
   const show = (theme: UiTheme, children: React.ReactNode): void => {
     cleanup();
@@ -102,19 +104,23 @@ export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Bu
       expect(low).toEqual([]);
     });
 
-    it('leaves a solid Button as the page draws it', () => {
-      for (const options of Object.values(THEMES)) {
+    it('draws a solid Button whose label holds and whose fill stands out no less than the page draws it', () => {
+      const button = <Button variant="solid" color="primary" {...named('solid')}>a</Button>;
+      const low = Object.entries(THEMES).flatMap(([title, options]) => {
         const theme = createUiTheme(options);
-        const look = (): string => {
-          const { color, backgroundColor, borderColor } = getComputedStyle(screen.getByTestId('solid'));
-          return [color, backgroundColor, borderColor].join(' | ');
+        const { text, nonText } = theme.contrast;
+        const under = inkOn(tintOf(theme.palette.primary), theme.palette.background.default);
+        const fillIn = (children: React.ReactNode): string => {
+          show(theme, children);
+          return getComputedStyle(screen.getByTestId('solid')).backgroundColor;
         };
-        const button = <Button variant="solid" color="primary" {...named('solid')}>a</Button>;
-        show(theme, button);
-        const onPage = look();
-        show(theme, <Box bg="primary">{button}</Box>);
-        expect(look()).toBe(onPage);
-      }
+        const onPage = worstRatio(fillIn(button), [under], nonText);
+        const fill = fillIn(<Box bg="primary">{button}</Box>);
+        const onBox = worstRatio(fill, [under], nonText);
+        const label = worstRatio(getComputedStyle(screen.getByText('a')).color, [inkOn(fill, under)], text);
+        return onBox < onPage || label < text ? [`${title}: fill ${onPage.toFixed(2)} -> ${onBox.toFixed(2)}, label ${label.toFixed(2)}`] : [];
+      });
+      expect(low).toEqual([]);
     });
 
     /** A pale brand is calculated for the page, and as typed again on the fill it is typed on. */
@@ -158,7 +164,11 @@ export function describeRoleFill(name: string, { id, Box, Text, AnimatedIcon, Bu
         card: <Card>{brand}</Card>,
         portal: <Portal>{brand}</Portal>,
       };
-      for (const [where, children] of Object.entries(inside)) expect(brandIn(<Box bg="primary">{children}</Box>), where).toBe(onPage);
+      for (const [where, children] of Object.entries(inside)) {
+        const ink = brandIn(<Box bg="primary">{children}</Box>);
+        const held = holdsWordsOnPaper && worstRatio(ink, [theme.palette.background.paper], theme.contrast.text) >= theme.contrast.text;
+        expect(held ? onPage : ink, where).toBe(onPage);
+      }
     });
 
     it('keeps what a child holds while the fill comes and goes', () => {

@@ -56,7 +56,7 @@ function styledField(TextField: TextFieldSlimComponent) {
 
     ...(glow ? glowStyles(theme) : {}),
     ...(pulse ? pulseStyles(theme, fieldSize) : {}),
-    ...(floating ? floatingLabelStyles(theme) : {}),
+    ...(floating ? floatingLabelStyles(theme, warning) : {}),
 
     '& .MuiInputBase-root': {
       transition: 'all 0.3s ease',

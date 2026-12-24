@@ -22,7 +22,7 @@ import { tintOf } from '../../../tokens/declared-role';
 import { edgeOnSurfaces, washAway } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { pageAround } from '../../../tokens/page-around';
-import { solidRole } from '../../../tokens/palette-role';
+import { solidRole, wordInk } from '../../../tokens/palette-role';
 import type { Ground } from '../../../tokens/surface-theme';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -109,11 +109,13 @@ function outlinedPaint(theme: UiTheme, color: ChipColor, dashed: boolean): ChipP
     };
   }
   const accent = theme.palette[color];
+  // Back on the paper of a part inside a painted ground its label is a word there; on any other surface the role is as handed.
+  const ink = theme.backOn ? wordInk(theme, accent.main) : accent.main;
   return {
     container: { ...border, borderColor: dashed ? accent.main : alpha(accent.main, OUTLINED_BORDER_ALPHA) },
     pressed: { backgroundColor: alpha(tintOf(accent), OUTLINED_HOVER_ALPHA) },
-    label: { color: accent.main },
-    deleteColor: alpha(accent.main, OUTLINED_BORDER_ALPHA),
+    label: { color: ink },
+    deleteColor: alpha(ink, OUTLINED_BORDER_ALPHA),
   };
 }
 

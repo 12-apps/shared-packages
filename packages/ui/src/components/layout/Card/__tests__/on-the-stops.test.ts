@@ -13,6 +13,7 @@ import { inkOnPrimaryWash } from '../../../../tokens/wash-ink';
 import { gradientLook } from '../../../data-display/Alert/Alert.gradient';
 import { GRADIENT_MODEL } from '../../../data-display/Alert/Alert.metrics';
 import { errorTextInk } from '../../../form/Form/Form.ink';
+import { floatingLabelStyles } from '../../../form/Input/Input.styles';
 import { barStyles } from '../../../form/Menubar/Menubar.styles';
 import { checkedPaint } from '../../../form/Switch/Switch.styles';
 import { getColorFromTheme, variantStyles } from '../../../form/Toggle/Toggle.styles';
@@ -102,6 +103,24 @@ describe.each(Object.entries(THEMES))('on a web gradient Card, %s', (_name, opti
   it('a bar of paper stays the page\'s', () => {
     const { backgroundColor, color } = barStyles(theme, BAR);
     expect([backgroundColor, color]).toEqual([page.palette.background.paper, page.palette.text.primary]);
+  });
+
+  // Read from the rule, not from a drawn label: jsdom takes the last sheet, whatever its specificity.
+  it('a raised field label, on its own paper, writes in the page\'s inks', () => {
+    const { text: inks, primary, error, warning, background } = page.palette;
+    expect(floatingLabelStyles(theme)).toMatchObject({
+      '& .MuiInputLabel-root': {
+        '&.MuiInputLabel-shrink': {
+          backgroundColor: background.paper,
+          color: inks.secondary,
+          '&.Mui-focused': { color: primary.main },
+          '&.Mui-disabled': { color: inks.disabled },
+          '&.Mui-error': { color: error.main },
+        },
+      },
+    });
+    const tone = { color: warning.main };
+    expect(floatingLabelStyles(theme, true)).toMatchObject({ '& .MuiInputLabel-root': { '&.MuiInputLabel-shrink': { ...tone, '&.Mui-focused': tone } } });
   });
 });
 

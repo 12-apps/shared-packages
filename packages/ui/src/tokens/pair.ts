@@ -1,7 +1,7 @@
 import { alpha, darken, decomposeColor, lighten } from './color';
 import type { UiContrast } from './contrast.core';
 import { linearRgb } from './exact-luminance';
-import { rgbaValues, worstRatio } from './hold-contrast';
+import { type MovedGrounds, rgbaValues, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { LIGHT_TEXT_PRIMARY } from './ink-over';
 
@@ -235,4 +235,37 @@ export const heldSolid = (role: TypedRole, grounds: readonly string[], ratios: P
   remembered(['solid', role.main, role.dark, role.contrastText, role.hover, grounds, ratios.text, ratios.nonText, ends], () => {
     if (!isReadable(role.main)) return { main: role.main, contrastText: role.contrastText, hover: role.hover ?? role.dark };
     return solid(role, { grounds: grounds.filter(isReadable), ratios }, ends);
+  });
+
+/** `typed` as it stood on the grounds a surface painted, and whether a fill sinks under it there: below `nonText`, and lower. */
+const sinksUnder = (typed: string, { grounds, typedOn }: MovedGrounds, nonText: number): ((fill: string) => boolean) => {
+  const was = grounds.map((ground, i) => worstRatio(typed, [typedOn[i] ?? ground], nonText));
+  return (fill) => grounds.some((ground, i) => {
+    const now = worstRatio(fill, [ground], nonText);
+    return now < nonText && now < (was[i] ?? 1);
+  });
+};
+
+/**
+ * `held`, the page's answer for `role`, on grounds a surface painted (a Box filled with a role): as it is unless its
+ * rest or its hover sinks there under the typed one. Then the pair nearest to the typed one, rest and hover judged
+ * together: a page's pair with a dark ink hovers lighter, where a lighter fill can be the Box's own shade. A hover
+ * sinks under the typed rest too: a violet that stands on an inverse Box is not to go down into it when pointed at.
+ */
+export const solidOver = (role: TypedRole, held: HeldSolid, moved: MovedGrounds, ratios: PairContrast, ends?: Ends): HeldSolid =>
+  remembered(['over', role.main, role.dark, role.contrastText, held, moved.grounds, moved.typedOn, ratios.text, ratios.nonText, ends], () => {
+    if (![role.main, role.dark, held.main, held.hover, ...moved.grounds, ...moved.typedOn].every(isReadable)) return held;
+    const [restSinks, darkSinks] = [role.main, role.dark].map((typed) => sinksUnder(typed, moved, ratios.nonText)) as [(fill: string) => boolean, (fill: string) => boolean];
+    const hoverSinks = (fill: string): boolean => restSinks(fill) || darkSinks(fill);
+    if (!restSinks(held.main) && !hoverSinks(held.hover)) return held;
+    const own = shadeOf(held.hover, oklab(held.hover), moved.grounds);
+    const [rests, hovers] = [role.main, role.dark].map((typed) => shadesOf(typed, WALKS[1], moved.grounds)) as [Shade[], Shade[]];
+    const choices = inksFrom(role.contrastText, ends).flatMap((ink) => {
+      const rest = rests.find((shade) => readsAt(ink, shade, ratios.text) && !restSinks(shade.color));
+      const hover = rest && [own, ...hovers].find((shade) => readsAt(ink, shade, ratios.text) && !hoverSinks(shade.color) && shows(rest, shade));
+      return hover ? [{ ink, shades: [rest, hover] }] : [];
+    });
+    const near = nearestOf(choices);
+    const [rest, hover] = near?.shades ?? [];
+    return near && rest && hover ? { main: rest.color, contrastText: near.ink, hover: hover.color } : held;
   });

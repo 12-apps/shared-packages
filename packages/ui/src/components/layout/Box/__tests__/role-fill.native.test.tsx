@@ -18,4 +18,4 @@ const Provider = ({ theme, children }: { theme: UiTheme; children: React.ReactNo
   </UiProvider>
 );
 
-describeRoleFill('native', { id: 'testID', Box, Text, AnimatedIcon, Button, Card, Portal, glyph: <NativeText>★</NativeText>, Provider } as unknown as RoleFillParts);
+describeRoleFill('native', { id: 'testID', Box, Text, AnimatedIcon, Button, Card, Portal, glyph: <NativeText>★</NativeText>, holdsWordsOnPaper: true, Provider } as unknown as RoleFillParts);
