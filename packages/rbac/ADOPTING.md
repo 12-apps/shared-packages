@@ -393,8 +393,14 @@ role resolves by the chain rule (the live role at the place, else the root's).
 
 - **One act.** A save is judged whole before anything is written, then written
   in one transaction with bulk statements: missing store memberships
-  (`membership.createMany`, skipDuplicates), the links, the `org:` grants, and
-  the removals. One audit event per access changed; the enrolment has none.
+  (`membership.createManyAndReturn`, skipDuplicates), the links, the `org:`
+  grants, and the removals. One audit event per access changed; the enrolment
+  has none.
+- **The seam it needs (4.43).** The host db answers
+  `membership.createManyAndReturn` (the enrolment returns its rows, so no
+  read-back), and the chain db's `membershipRole.findMany` takes
+  `CHAIN_LINK_SELECT` with a store filter and a list of role ids. Both are one
+  statement each.
 - **Enrolment.** Giving a store access to a person with no membership at that
   store enrols them there. Taking their last store access off removes the link
   only; the membership stays (removal is `DELETE /team/:userId`). People who
