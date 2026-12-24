@@ -50,17 +50,23 @@ export function Dot({ on, testID, label }: { on: boolean; testID?: string; label
 }
 (Dot as InlineLevel).inlineLevel = true;
 
-/** A tab's small heading over a group of tiles or rows. */
+/** A tab's small heading over a group of tiles or rows; a muted one (a hint) sits lower, never faded (3.7:1). */
 export function TabHeading({ children, muted }: { children: React.ReactNode; muted?: boolean }): React.JSX.Element {
   return (
     <Box px={0.5} pt={muted ? 0.5 : 0}>
-      <Text variant="caption" color="secondary" fade={Boolean(muted)}>
+      <Text variant="caption" color="secondary" fade={false}>
         {children}
       </Text>
     </Box>
   );
 }
 (TabHeading as InlineLevel).inlineLevel = false;
+
+/**
+ * The chosen tile's wash. A primary label on the grey `selected` ground is 2.7:1 at night; on this
+ * wash, drawn `onTint`, it holds 4.5:1 in both modes (FUT-7938 F42 sweep).
+ */
+export const TILE_ACTIVE_TINT = { color: "primary", alpha: 0.12 } as const;
 
 /** A picker tile: a glyph over its label, in the accent when it is the choice. */
 export function Tile({
@@ -93,13 +99,16 @@ export function Tile({
             radius="md"
             bordered
             borderColor={active ? "primary" : "divider"}
-            bg={pressed ? "hover" : active ? "selected" : "transparent"}
+            {...(active && !pressed
+              ? { tint: TILE_ACTIVE_TINT }
+              : { bg: pressed ? ("hover" as const) : ("transparent" as const) })}
           >
             {children}
             <Text
               size={12}
               weight={active ? "semibold" : "normal"}
               color={active ? "primary" : "secondary"}
+              ink={active ? "onTint" : "main"}
               align="center"
             >
               {label}
@@ -144,7 +153,7 @@ function SortFieldRow({
         >
           <Dot on={active} />
           <Box flex={1} minWidth={0}>
-            <Text size={13} weight={active ? "semibold" : "normal"} color={active ? "primary" : "neutral"}>
+            <Text size={13} weight={active ? "semibold" : "normal"} color={active ? "primary" : "neutral"} ink="onTint">
               {label}
             </Text>
           </Box>

@@ -35,8 +35,8 @@ export function ViewFooter({
       py={1}
       bordered="top"
       borderColor="divider"
-      bg="hover"
     >
+      {/* No `hover` band: the quiet labels on it are 3.7:1 at night; on the bare panel 4.7:1. */}
       <Button
         variant="text"
         size="sm"
