@@ -15,7 +15,7 @@ import { TOAST_LAYER } from './toast-host.layer.native';
 import { TOAST_HOST } from './toast-host.metrics';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
-import { NoRefreshScope } from '../../../platform/refresh-scope.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /**
@@ -83,9 +83,9 @@ export function ToastHost({ position, gap = TOAST_HOST.gap, testID, children }: 
   return (
     <View ref={ref} style={styles.layer} onLayout={onLayout}>
       <View testID={testID} style={[styles.stack, stackStyle(position, compact, insets, overlap), { gap }]}>
-        <NoRefreshScope>
+        <OverlayScope>
           <EnterContext.Provider value={enter}>{children}</EnterContext.Provider>
-        </NoRefreshScope>
+        </OverlayScope>
       </View>
     </View>
   );

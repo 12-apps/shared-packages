@@ -35,6 +35,7 @@ import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
+import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -310,9 +311,6 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   };
 }
 
-/** How a button that waits draws itself: in a browser it is pressed and hovered like any other. */
-const AT_REST = { pressed: false, hovered: false };
-
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const resolved = resolveButtonProps(rawProps);
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
@@ -321,7 +319,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     loading: _loading,
     loadingLabel,
     progress,
-    type: _type,
+    type,
     icon,
     iconPosition,
     pulse,
@@ -337,6 +335,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const loading = activity === 'loading';
   const waits = useWaits(activity, ref, resolved);
   const look = buttonLook(theme, resolved, activity);
+  const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
@@ -349,6 +348,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
+    // The browser's own order: the press first, and a handler may stop the submit.
+    if (!event?.isDefaultPrevented?.()) form?.submit();
   };
 
   const content = progress ? (
@@ -362,14 +363,12 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   return (
     <OptionPressable
       copy={progress ? <ProgressLabel progress={progress} label={look.label} /> : content}
-      ref={waits.ref}
       role="button"
       aria-disabled={look.inactive}
       aria-busy={loading || activity === 'progress'}
       aria-label={progress ? progress.label : loadingName(loading, children)}
-      disabled={waits.disabled}
       onPress={waits.press(handlePress)}
-      style={(state) => [waits.under, look.container(waits.under ? { ...state, ...AT_REST } : state)]}
+      style={waits.styleOf(look.container)}
       testID={testId}
       {...pressable}
       {...waits.over}

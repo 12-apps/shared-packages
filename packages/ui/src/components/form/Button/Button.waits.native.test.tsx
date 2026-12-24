@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
 import type { ButtonProps } from './Button.types.native';
+import { FormScopeProvider } from '../../../platform/form-scope.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
@@ -50,7 +51,7 @@ const BY = {
 };
 /** The end of each press with the click a browser gives of it, unless told not to. Only a pointer's counts its clicks. */
 const CLICK = {
-  mouse: () => {
+  Mouse: () => {
     BY.mouse.up();
     fireEvent.click(save(), { detail: 1 });
   },
@@ -157,11 +158,23 @@ describe('Button that waits (native, in a browser)', () => {
     const { rerender } = render(view({ ...wait, ...press }));
     BY.mouse.down();
     rerender(view({ type: wait.type, ...press }));
-    CLICK.mouse();
+    CLICK.Mouse();
     for (const heard of Object.values(press)) expect(heard).not.toHaveBeenCalled();
     BY.mouse.down();
-    CLICK.mouse();
+    CLICK.Mouse();
     for (const heard of Object.values(press)) expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no form by a press begun while its submit waited', () => {
+    const form = { submit: vi.fn() };
+    const { rerender } = render(<FormScopeProvider value={form}>{view({ type: 'submit', loading: true })}</FormScopeProvider>);
+    BY.mouse.down();
+    rerender(<FormScopeProvider value={form}>{view({ type: 'submit' })}</FormScopeProvider>);
+    CLICK.Mouse();
+    expect(form.submit).not.toHaveBeenCalled();
+    BY.mouse.down();
+    CLICK.Mouse();
+    expect(form.submit).toHaveBeenCalledTimes(1);
   });
 
   it('gives no click of a space bar pressed while it waited and released after', () => {

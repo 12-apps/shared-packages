@@ -3,6 +3,7 @@ import { ScrollView, type LayoutChangeEvent } from 'react-native';
 
 import { useFieldScroller, useLessRoom, type ScrollViewProps } from '../../../platform/field-scroller.native';
 import { revealFocusedField, type FieldScroller } from '../../../platform/focused-field.native';
+import { ScrollScope } from '../../../platform/scroll-scope.native';
 
 /** The scrollers the last focus event went through, from the innermost out. */
 interface FocusPath {
@@ -45,7 +46,9 @@ export function DialogScroller({ ref, onFocus, onLayout, children, ...others }: 
         onLayout?.(event);
       }}
     >
-      <FocusPathContext.Provider value={path}>{children}</FocusPathContext.Provider>
+      <FocusPathContext.Provider value={path}>
+        <ScrollScope at={at}>{children}</ScrollScope>
+      </FocusPathContext.Provider>
     </ScrollView>
   );
 }

@@ -42,6 +42,10 @@ describe("@12-apps/ui package wiring (Task 5)", () => {
   it("exposes the ./form/total-form package export, compiled", () => {
     const pkg = readPkg();
     expect(pkg.exports?.["./form/total-form"]).toEqual({
+      "react-native": {
+        types: "./dist/types-native/components/form/total-form/index.native.d.ts",
+        default: "./dist/native/form/total-form.js",
+      },
       types: "./dist/types/components/form/total-form/index.d.ts",
       default: "./dist/form/total-form.js",
     });

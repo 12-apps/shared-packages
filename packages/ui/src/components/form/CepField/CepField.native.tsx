@@ -101,6 +101,9 @@ export function CepField({
   labelPlacement,
   autoComplete = 'postal-code',
   accessibilityHint,
+  inputRef,
+  enterKeyHint,
+  onSubmitEditing,
 }: CepFieldProps): React.JSX.Element {
   const theme = useUiTheme();
   const testId = dataTestId ?? `cep-field-${name}`;
@@ -127,7 +130,10 @@ export function CepField({
       <Input
         id={name}
         testID={testId}
+        inputRef={inputRef}
         inputMode="numeric"
+        enterKeyHint={enterKeyHint}
+        onSubmitEditing={onSubmitEditing}
         autoComplete={autoComplete}
         size={size}
         label={inside}

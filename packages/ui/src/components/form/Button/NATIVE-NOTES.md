@@ -3,7 +3,7 @@
 - `keepFocus` does nothing: a press on a device does not take the focus from a text input, so there is nothing to keep. Under react-native-web a mouse press still focuses the `Pressable`, and the `keepFocus` story is web only (`native-skip`).
 - `underline` is the platform's own text decoration on the label: its thickness and offset are the platform's, since React Native has no `text-underline-offset` or thickness. The native label sets no letter-spacing (the web button's is MUI's `0.02857em`), with or without the line.
 - A label is one line and ends in an ellipsis when it does not fit, where the web's wraps. With `wrapLabel`, or as a stacked option of a `ChoiceRow`, it breaks into lines inside the button's width on native too; the button wraps only where something caps its width (`fullWidth`, a `maxWidth`, a parent's width), as it otherwise grows to its label's.
-- `type="submit"` only lets a busy form hold the button; a press does not submit a form yet (FUT-7809), so pass `onPress` or `onClick`.
+- `type="submit"` sends the `total-form` `FormContainer` around it, after `onClick` and `onPress`. Inside a bare `Form` or a `FormHoldProvider`, or outside any form, it only lets a busy form hold the button: pass `onPress` or `onClick`.
 - A form outside this package holds a native button through `FormHoldProvider`, from `form/FormHold`.
 - A button that is held, `loading` or showing `progress` is `disabled` on a device. Under react-native-web it keeps its focus and its place in the tab order with `aria-disabled` alone, as on the web.
 - `glow` and `pulse` stop while `progress` shows, and start again after it; the web keeps both. The fill grows over the web's 250ms, and jumps under reduced motion.
