@@ -1,6 +1,6 @@
 import { resolveContrast } from './contrast.core';
 import { calculatedRole, declaredPair, hoverOf, tintStep } from './declared-role';
-import { absoluteAway, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, worstRatio } from './hold-contrast';
+import { absoluteAway, absoluteOver, type Absolutes, holdContrast, inkOn, keptOn, losesOn, type MovedGrounds, pageGrounds, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
 import { handedDown, pageAround, surfaceAround, type SurfaceKeys } from './page-around';
@@ -97,13 +97,12 @@ const handedRole = (page: Page, given: SolidShades, handing: Handing): SolidShad
 const handedGrey = (grey: Record<string, string>, { seen, stops, text, ends }: Handing): Record<string, string> => {
   const middle = grey[500];
   if (middle === undefined) return grey;
-  const against = worstRatio(ends.white, stops.grounds, text) > worstRatio(ends.black, stops.grounds, text) ? ends.white : ends.black;
-  return { ...grey, 500: keptOn(middle, against, seen, text) };
+  return { ...grey, 500: keptOn(middle, absoluteOver(stops.grounds, ends), seen, text) };
 };
 
 /** The page's own two inks, for a part that draws them on a ground that moved from the one typed. */
 const handedInks = (inks: { primary: string; secondary: string }, { seen, text, ends }: Handing): object => {
-  const kept = (ink: string): string => (losesOn(ink, seen, text) ? keptOn(ink, absoluteAway(seen.grounds[0] ?? ink, ends), seen, text) : ink);
+  const kept = (ink: string): string => (losesOn(ink, seen, text) ? keptOn(ink, absoluteOver(seen.grounds, ends), seen, text) : ink);
   return { text: { ...inks, primary: kept(inks.primary), secondary: kept(inks.secondary) } };
 };
 

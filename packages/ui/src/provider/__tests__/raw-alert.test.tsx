@@ -18,6 +18,7 @@ const THEMES: [string, UiThemeOptions][] = [
   ['light', {}],
   ['dark', { mode: 'dark' }],
   ['a green brand, dark', { mode: 'dark', palette: { primary: '#0E9F6E', success: '#0E9F6E' } }],
+  ['a blue brand whose two hover stops lie far apart, dark', { mode: 'dark', palette: { primary: '#1976d2' } }],
 ];
 const KINDS = (['success', 'info', 'warning', 'error'] as const).flatMap((severity) => (['standard', 'outlined', 'filled'] as const).map((variant) => ({ severity, variant })));
 

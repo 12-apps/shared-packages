@@ -134,6 +134,10 @@ export function holdContrast(
 export const absoluteAway = (ink: string, { white, black }: Absolutes): string =>
   worstRatio(white, [ink], 1) > worstRatio(black, [ink], 1) ? white : black;
 
+/** The absolute that reads better on the worst of `grounds`: the stops of one fill may lie on both sides of the middle. */
+export const absoluteOver = (grounds: readonly string[], { white, black }: Absolutes): string =>
+  worstRatio(white, grounds, 1) > worstRatio(black, grounds, 1) ? white : black;
+
 /** Grounds a filled surface moved, and the same ones as typed, one for one. */
 export interface MovedGrounds {
   grounds: readonly string[];

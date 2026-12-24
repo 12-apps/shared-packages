@@ -1,7 +1,7 @@
 import { darken, lighten, type Theme } from '@mui/material/styles/index.js';
 
 import { resolveContrast } from '../tokens/contrast.core';
-import { absoluteAway, keptOn, type MovedGrounds } from '../tokens/hold-contrast';
+import { absoluteOver, keptOn, type MovedGrounds } from '../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../tokens/ink.core';
 import { surfaceAround } from '../tokens/page-around';
 
@@ -15,7 +15,7 @@ const WORDS_STEP = 0.6;
 const outlinedOn = (page: Theme, moved: MovedGrounds, { main, light }: Shades): object => {
   const { text, nonText } = resolveContrast(page.contrast);
   const words = (page.palette.mode === 'light' ? darken : lighten)(light, WORDS_STEP);
-  const against = absoluteAway(moved.grounds[0] ?? words, ABSOLUTE_INK);
+  const against = absoluteOver(moved.grounds, ABSOLUTE_INK);
   return {
     color: keptOn(words, against, moved, text),
     borderColor: keptOn(light, against, moved, nonText),
