@@ -1108,11 +1108,19 @@ export const OneLongWord: Story = {
       await expect(cards).toHaveLength(3);
       for (const card of cards) {
         const { left, right } = card.getBoundingClientRect();
-        for (const text of within(card).getAllByText(new RegExp(LONG_WORD))) {
-          const words = document.createRange();
-          words.selectNodeContents(text);
-          await expect(words.getBoundingClientRect().left).toBeGreaterThanOrEqual(left);
-          await expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+        const words = within(card)
+          .getAllByText(new RegExp(LONG_WORD))
+          .map((text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return range.getBoundingClientRect();
+          })
+          // The native build keeps closed details in the page, with no size.
+          .filter(({ width }) => width > 0);
+        await expect(words.length).toBeGreaterThan(0);
+        for (const word of words) {
+          await expect(word.left).toBeGreaterThanOrEqual(left);
+          await expect(word.right).toBeLessThanOrEqual(right);
         }
         for (const toggle of within(card).queryAllByRole('button')) {
           await expect(toggle.getBoundingClientRect().right).toBeLessThanOrEqual(right);
