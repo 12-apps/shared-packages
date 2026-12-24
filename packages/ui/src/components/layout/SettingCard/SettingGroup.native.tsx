@@ -1,15 +1,18 @@
 import * as React from 'react';
 import { Text as RNText, View } from 'react-native';
 
-import { dependentsLook, hintGlyphLook, hintLook, hintTextLook, surfaceLook } from './SettingCard.look.native';
+import { bodyTextLook, dependentsLook, hintGlyphLook, hintLook, hintTextLook, surfaceLook } from './SettingCard.look.native';
 import { partTestId } from './SettingCard.part-id';
 import { useAsyncSwitch } from './SettingCard.save';
 import { useTapTarget } from './SettingCard.tap.native';
 import type { SettingGroupProps } from './SettingCard.types.native';
 import { SettingGroupContext } from './SettingGroup.context';
+import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -31,9 +34,10 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const context = React.useMemo(() => ({ inactive: !active }), [active]);
   const { controlRef, target } = useTapTarget(state, disabled);
   const testId = resolveTestId(props);
+  const place = useGridPlace(ref);
 
   return (
-    <View ref={ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), style]}>
+    <View ref={place.ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), place.look, style]}>
       <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
       {active ? null : (
         <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
@@ -49,11 +53,14 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
         testID={partTestId(testId, 'dependents')}
         style={dependentsLook(theme, active)}
       >
-        <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
+        <SettingGroupContext.Provider value={context}>
+          <SettingCellContext.Provider value={place.inside}>{renderTextChildren(children, bodyTextLook(theme))}</SettingCellContext.Provider>
+        </SettingGroupContext.Provider>
       </Box>
     </View>
   );
 });
 
 (SettingGroup as NoPressRuled<SettingGroupProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
+(SettingGroup as InlineLevel).inlineLevel = false;
 SettingGroup.displayName = 'SettingGroup';

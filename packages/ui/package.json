@@ -597,6 +597,10 @@
       "default": "./dist/form/Calendar.js"
     },
     "./form/CategorySelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CategorySelect/index.native.d.ts",
+        "default": "./dist/native/form/CategorySelect.js"
+      },
       "types": "./dist/types/components/form/CategorySelect/index.d.ts",
       "default": "./dist/form/CategorySelect.js"
     },
@@ -737,6 +741,10 @@
       "default": "./dist/form/NumberField.js"
     },
     "./form/PasswordStrength": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/PasswordStrength/index.native.d.ts",
+        "default": "./dist/native/form/PasswordStrength.js"
+      },
       "types": "./dist/types/components/form/PasswordStrength/index.d.ts",
       "default": "./dist/form/PasswordStrength.js"
     },
@@ -989,6 +997,10 @@
       "default": "./dist/layout/Separator.js"
     },
     "./layout/SettingCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/SettingCard/index.native.d.ts",
+        "default": "./dist/native/layout/SettingCard.js"
+      },
       "types": "./dist/types/components/layout/SettingCard/index.d.ts",
       "default": "./dist/layout/SettingCard.js"
     },

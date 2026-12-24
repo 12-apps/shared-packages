@@ -14,6 +14,7 @@ import ZoomIn from '../../../icons/glyphs/ZoomIn';
 import ZoomOut from '../../../icons/glyphs/ZoomOut';
 import type { IconGlyph } from '../../../icons/Icon.types';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { useKeptFocus } from '../../../platform/kept-focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -45,22 +46,23 @@ const Control = React.forwardRef<View, ControlProps>(function Control(
 ) {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
+  // At a zoom limit the button goes off under the focus, which stays on it.
+  const kept = useKeptFocus(ref, disabled);
   const { active, disabled: inert } = theme.palette.action;
   return (
     <Pressable
-      ref={ref}
+      {...kept}
       {...handlers}
       role="button"
       aria-label={label}
       aria-valuetext={value}
       aria-expanded={expanded}
-      disabled={disabled}
-      onPress={onPress}
+      onPress={disabled ? undefined : onPress}
       testID={testID}
-      style={styles.press}
+      style={[styles.press, disabled ? styles.idle : null]}
     >
       {({ pressed }) => (
-        <View style={[styles.face, faceStyle(theme, pressed, focused), disabled ? styles.disabled : null]}>
+        <View style={[styles.face, faceStyle(theme, pressed && !disabled, focused), disabled ? styles.disabled : null]}>
           <Icon glyph={glyph} size={CONTROL.glyph} color={disabled ? inert : active} />
         </View>
       )}
@@ -132,5 +134,6 @@ const styles = StyleSheet.create({
     outlineStyle: 'solid',
     outlineOffset: 2,
   },
+  idle: { cursor: 'auto' },
   disabled: { opacity: 0.5, backgroundColor: 'transparent' },
 });
