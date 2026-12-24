@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 
-import { OwnPart, usePaperClick } from './Command.click.native';
+import { OwnClickContext } from './Command.click.native';
 import {
   childrenStyle,
   CommandInkContext,
@@ -34,6 +34,33 @@ export {
   CommandSeparator,
 } from './Command.parts.native';
 
+/** How far a finger may slide, in dp, for its touch to count as a click. */
+const CLICK_SLOP = 10;
+
+/**
+ * `onClick` for the whole paper, as a browser's click bubbles; a row and the
+ * clear button stop theirs and call it themselves (`OwnClickContext`). A device
+ * has no click, so a touch that ends where it began is one; a scroll is not.
+ */
+function usePaperClick(onClick: (() => void) | undefined): object {
+  const start = React.useRef<{ x: number; y: number } | null>(null);
+  if (!onClick) return {};
+  if (Platform.OS === 'web') return { onClick: () => onClick() };
+  return {
+    onTouchStart: ({ nativeEvent }: GestureResponderEvent) => {
+      start.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
+    },
+    onTouchEnd: ({ nativeEvent }: GestureResponderEvent) => {
+      const from = start.current;
+      start.current = null;
+      if (from && Math.hypot(nativeEvent.pageX - from.x, nativeEvent.pageY - from.y) <= CLICK_SLOP) onClick();
+    },
+    onTouchCancel: () => {
+      start.current = null;
+    },
+  };
+}
+
 /** The scrolling area's height in dp, of a caller's dp or share of the window. */
 function useMaxHeight(maxHeight: CommandProps['maxHeight'] = COMMAND_MAX_HEIGHT): number {
   const { height } = useWindowDimensions();
@@ -57,6 +84,7 @@ export function Command(props: CommandProps): React.JSX.Element {
   const state = useCommandState(resolved);
   const focus = useFocusOnShow(open, rest.autoFocus);
   const click = usePaperClick(rest.onClick);
+  const ownClick = Platform.OS === 'web' ? rest.onClick : undefined;
   const maxHeight = useMaxHeight(rest.maxHeight);
   const reducedMotion = useReducedMotion();
   const testId = resolveTestId(props);
@@ -100,7 +128,7 @@ export function Command(props: CommandProps): React.JSX.Element {
             />
           ) : null}
           <View style={contentStyle(theme, surface)}>
-            <OwnPart.Provider value>
+            <OwnClickContext.Provider value={ownClick}>
               <CommandField
                 fieldRef={focus.fieldRef}
                 autoFocus={focus.autoFocus}
@@ -113,10 +141,10 @@ export function Command(props: CommandProps): React.JSX.Element {
                 clearLabel={rest.clearLabel}
                 dataTestId={childId('input')}
               />
-            </OwnPart.Provider>
+            </OwnClickContext.Provider>
             <View style={hairlineStyle(inks)} />
             <ScrollView keyboardShouldPersistTaps="handled" style={[styles.scroll, { maxHeight }]}>
-              <OwnPart.Provider value>{list()}</OwnPart.Provider>
+              <OwnClickContext.Provider value={ownClick}>{list()}</OwnClickContext.Provider>
               {renderTextChildren(rest.children, childrenStyle(theme, inks, size))}
             </ScrollView>
           </View>

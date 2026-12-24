@@ -20,6 +20,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `maxHeight` is dp or a share of the window; the web takes any CSS length. The area gets shorter than that while the keyboard is up.
 - `onClick` hears a tap anywhere on the paper, not one on the backdrop, which only closes. The web hears both.
 - In a browser, `onClick` does not hear a press on a button or a command in `children`: such a control keeps its click to itself. The web hears it.
+- In a browser, a click on a row with Alt held runs nothing and does not call `onClick`. The web's row does both.
 - `pulse` stands still for a person who asked the device for less motion.
 - `className` is web-only; every part takes `style`.
 - `searchKeys` changes nothing, as on the web.

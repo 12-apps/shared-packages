@@ -523,6 +523,25 @@ describe('Command on React Native: onClick', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("does not hear a click that a row's icon kept to itself", () => {
+    const onClick = vi.fn();
+    const icon = <div onClick={(event) => event.stopPropagation()}>?</div>;
+    show({ onClick, closeOnSelect: false, items: [{ id: 'home', label: 'Início', icon }, { id: 'orders', label: 'Pedidos', icon: '#' }] });
+    fireEvent.click(screen.getByText('?'));
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('#'));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('hears a mouse on a row after a key that made no click', () => {
+    const onClick = vi.fn();
+    show({ onClick, closeOnSelect: false });
+    fireEvent.keyDown(row('home'), { key: ' ' });
+    // A browser counts a mouse's clicks in `detail`; a key's click has 0.
+    fireEvent.click(row('home'), { detail: 1 });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it('does not hear a button or a command in its children, as NATIVE-NOTES says', () => {
     const onClick = vi.fn();
     const children = (
@@ -566,6 +585,17 @@ describe('Command on React Native: onClick', () => {
     expect(onClick).not.toHaveBeenCalled();
     fireEvent.click(row('home'));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('leaves a device to the touch: the press of a row or the clear button is no second call', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    const onClick = vi.fn();
+    const onSelect = vi.fn();
+    show({ onClick, onSelect, value: 'a', customFilter: () => true, closeOnSelect: false });
+    fireEvent.click(row('home'));
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it('hears a tap on a device, and not a scroll or a cancelled touch', () => {

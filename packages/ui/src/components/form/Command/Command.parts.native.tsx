@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 
-import { useOwnPress } from './Command.click.native';
+import { OwnClickContext, useRowPress } from './Command.click.native';
 import {
   CommandInkContext,
   descriptionStyle,
@@ -65,7 +65,7 @@ export interface CommandFieldProps extends CommandInputProps {
 /** The search row: the icon, the field, and the button that empties it. */
 export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
-  const ownPress = useOwnPress('clear');
+  const onClick = React.useContext(OwnClickContext);
   const { value, disabled = false, onChange } = props;
   const testId = resolveTestId(props);
   return (
@@ -91,18 +91,17 @@ export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.J
         style={fieldStyle(theme, inks, disabled)}
       />
       {value ? (
-        <View {...ownPress}>
-          <CloseButton
-            label={props.clearLabel ?? CLEAR_LABEL}
-            testID={`${testId ?? 'command-input'}-clear`}
-            color={inks.icon}
-            onPress={() => {
-              onChange?.('');
-              // The button goes with the text, and the focus would go with it.
-              fieldRef.current?.focus();
-            }}
-          />
-        </View>
+        <CloseButton
+          label={props.clearLabel ?? CLEAR_LABEL}
+          testID={`${testId ?? 'command-input'}-clear`}
+          color={inks.icon}
+          onPress={() => {
+            onChange?.('');
+            // The button goes with the text, and the focus would go with it.
+            fieldRef.current?.focus();
+            onClick?.();
+          }}
+        />
       ) : null}
     </View>
   );
@@ -154,16 +153,15 @@ function Shortcut({ keys }: { keys: string }): React.JSX.Element {
 function CommandRow(props: CommandItemProps): React.JSX.Element {
   const { theme, inks } = useCommandInks();
   const ring = useFocusRing();
-  const ownPress = useOwnPress('row');
+  const press = useRowPress(props.onSelect);
   const { disabled = false, selected = false } = props;
   return (
     <Pressable
       role="button"
       aria-selected={selected ? true : undefined}
       disabled={disabled}
-      onPress={props.onSelect}
       testID={resolveTestId(props)}
-      {...ownPress}
+      {...press}
       {...webKeepsFocus()}
       {...ring.handlers}
       style={({ pressed }) => [
