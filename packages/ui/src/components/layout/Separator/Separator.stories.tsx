@@ -357,7 +357,7 @@ export const CustomColors: Story = {
 /** Palette paths, drawn the same on the web and on native. */
 export const PaletteColors: Story = {
   render: () => (
-    <SharedStack gap={2}>
+    <SharedStack gap={2} bg="default" p={2}>
       <Text>error.main, solid</Text>
       <Separator color="error.main" data-testid="palette-error-solid" />
       <Text>error.main, dashed</Text>
