@@ -209,3 +209,27 @@ export const DashedComparisonLine: Story = {
     });
   },
 };
+
+/** A radar's grid and axes are only lines: nothing dark lies under its series. */
+export const RadarSeriesOnly: Story = {
+  parameters: { layout: 'padded' },
+  args: {
+    type: 'radar',
+    data: [
+      { skill: 'Design', atual: 80 },
+      { skill: 'Dados', atual: 60 },
+      { skill: 'Vendas', atual: 70 },
+    ],
+    xAxisKey: 'skill',
+    animate: false,
+  },
+  play: async ({ canvasElement }) => {
+    const filled = () =>
+      [...canvasElement.querySelectorAll('svg path, svg polygon')]
+        .filter((shape) => shape.getBoundingClientRect().width > 100 && getComputedStyle(shape).fill !== 'none')
+        .map((shape) => Number(getComputedStyle(shape).fillOpacity));
+    // The series is see-through; a filled grid or axis would be solid.
+    await waitFor(() => expect(filled()).toContain(0.6), { timeout: 5000 });
+    await expect(filled()).toEqual([0.6]);
+  },
+};

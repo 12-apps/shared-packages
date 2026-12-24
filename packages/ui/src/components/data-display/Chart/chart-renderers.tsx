@@ -310,7 +310,8 @@ function renderRadar(ctx: ChartRenderContext): React.ReactElement {
   return (
     <RadarChart {...ctx.commonProps}>
       <PolarGrid stroke={ctx.gridStroke} />
-      <PolarAngleAxis dataKey={ctx.props.xAxisKey ?? 'name'} style={ctx.axisStyle} />
+      {/* The axis's style carries the text's fill, and its outline is a closed shape. */}
+      <PolarAngleAxis dataKey={ctx.props.xAxisKey ?? 'name'} style={ctx.axisStyle} axisLine={{ style: { fill: 'none' } }} />
       <PolarRadiusAxis style={ctx.axisStyle} />
       {chartExtras(ctx)}
       {ctx.chartSeries.map((s, index) => (
