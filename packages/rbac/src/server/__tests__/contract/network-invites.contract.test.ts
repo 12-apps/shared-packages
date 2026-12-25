@@ -8,12 +8,12 @@
  * Tree (./state-chain-db): R ⊃ { G ⊃ {S1, S2}, S3 }; Q ⊃ {T1} another network;
  * Z standalone.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DEMO_CATALOG } from '../../../__tests__/demo-catalog';
 import type { GovernanceCatalog } from '../../../governance';
 import type { RbacAuditEntry } from '../../audit';
-import { acceptNetworkInvite, upsertNetworkInvites, type NetworkInviteRowInput } from '../../network-invite-writes';
+import { acceptNetworkInvite, upsertNetworkInvites, type NetworkInviteDeps, type NetworkInviteRowInput } from '../../network-invite-writes';
 import {
   networkInviteHolders,
   readNetworkInvites,
@@ -23,6 +23,7 @@ import {
   type RbacNetworkInvitesPort,
 } from '../../network-invites';
 import type { ChainGranter } from '../../role-chain';
+import type { RbacRoleGrant, RbacRoleGrantsCheck } from '../../role-grant-check';
 import { createFakeRbacDb, seedRole } from '../fake-db';
 
 import { scopeParent, stateChainDb } from './state-chain-db';
@@ -112,7 +113,7 @@ function memoryInvites() {
   return { port, rows, calls, plans, accepted, legacy };
 }
 
-function world(catalog: GovernanceCatalog = CATALOG) {
+function world(catalog: GovernanceCatalog = CATALOG, extra: Pick<NetworkInviteDeps, 'roleGrantsCheck'> = {}) {
   const fake = createFakeRbacDb();
   const chain = stateChainDb(fake.state);
   const invites = memoryInvites();
@@ -140,6 +141,7 @@ function world(catalog: GovernanceCatalog = CATALOG) {
       audit.push(entry);
     },
     now: () => new Date(NOW_MS),
+    ...extra,
   };
   const role = (clientId: string, name: string, level: Level, permissions: readonly string[] = ['titles:write']) => {
     const id = seedRole(fake.state, { clientId, name, permissions });
@@ -559,5 +561,81 @@ describe('R2-1 — the deploy window: an invite with no access row reads at its 
     w.invites.legacy('old-2', 'S1', null, ['Gerente']);
     await expect(w.upsert([{ op: 'cancel', inviteId: 'old' }], { reach: ['S1'] })).resolves.toMatchObject({ ok: true });
     await expect(w.accept('old-2', ADMIN, ['S1'])).resolves.toMatchObject({ ok: true });
+  });
+});
+
+describe('FUT-8996 accept — the host\'s condition on the grants (roleGrantsCheck)', () => {
+  /** An invite to nina giving a root role at S1 and S3, and a management role at the group. */
+  async function invited(w: ReturnType<typeof world>): Promise<string> {
+    w.role('R', 'Gerente', 'every_store');
+    w.role('R', 'Gerente regional', 'management');
+    const sent = await w.upsert([
+      {
+        op: 'send',
+        email: 'nina@example.com',
+        accesses: [
+          { scope: 'S1', role: 'Gerente' },
+          { scope: 'org:G', role: 'Gerente regional' },
+          { scope: 'S3', role: 'Gerente' },
+        ],
+      },
+    ]);
+    return sent.ok ? (sent.results[0]?.inviteId ?? '') : '';
+  }
+
+  it('asks the hook once with the store grants (the acceptor, no org scope) and hands its answer to the write', async () => {
+    const check: RbacRoleGrantsCheck = { isolationLevel: 'Serializable', beforeWrite: () => Promise.resolve() };
+    const asked: (readonly RbacRoleGrant[])[] = [];
+    const w = world(CATALOG, {
+      roleGrantsCheck: (grants) => {
+        asked.push(grants);
+        return check;
+      },
+    });
+    const id = await invited(w);
+    await expect(w.accept(id)).resolves.toMatchObject({ ok: true });
+    expect(asked).toEqual([
+      [
+        { tenantId: 'S1', userId: 'nina', roleName: 'Gerente' },
+        { tenantId: 'S3', userId: 'nina', roleName: 'Gerente' },
+      ],
+    ]);
+    expect(w.invites.accepted).toHaveLength(1);
+    expect(w.invites.accepted[0]?.check).toBe(check);
+  });
+
+  it('with no hook bound, the write carries no check', async () => {
+    const w = world();
+    const id = await invited(w);
+    await expect(w.accept(id)).resolves.toMatchObject({ ok: true });
+    expect(w.invites.accepted).toHaveLength(1);
+    expect('check' in w.invites.accepted[0]!).toBe(false);
+  });
+
+  it('a hook answering undefined leaves the write as it was', async () => {
+    const w = world(CATALOG, { roleGrantsCheck: () => undefined });
+    const id = await invited(w);
+    await expect(w.accept(id)).resolves.toMatchObject({ ok: true });
+    expect('check' in w.invites.accepted[0]!).toBe(false);
+  });
+
+  it('a hook that throws refuses the acceptance as thrown, and the invite store is never asked to write', async () => {
+    const refusal = new Error('no seat left');
+    const w = world(CATALOG, { roleGrantsCheck: () => Promise.reject(refusal) });
+    const id = await invited(w);
+    await expect(w.accept(id)).rejects.toBe(refusal);
+    expect(w.invites.calls.accept).toBe(0);
+  });
+
+  it('is never asked for an invite that gives only org accesses, nor for one refused by the judge', async () => {
+    const hook = vi.fn(() => undefined);
+    const w = world(CATALOG, { roleGrantsCheck: hook });
+    w.role('R', 'Gerente regional', 'management');
+    const sent = await w.upsert([{ op: 'send', email: 'nina@example.com', accesses: [{ scope: 'org:G', role: 'Gerente regional' }] }]);
+    const id = sent.ok ? (sent.results[0]?.inviteId ?? '') : '';
+    await expect(w.accept(id)).resolves.toMatchObject({ ok: true });
+    const other = await invited(w);
+    await expect(w.accept(other, ADMIN, ['S1'])).resolves.toMatchObject({ ok: false, code: 'PLACE_CEILING' });
+    expect(hook).not.toHaveBeenCalled();
   });
 });

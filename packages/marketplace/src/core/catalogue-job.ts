@@ -1,10 +1,10 @@
 import type { OutboundResult } from "./adapter";
 import type { CategoryRunState } from "./catalogue-category";
 import { sentItemOf, sentItemWithCategory } from "./catalogue-changes";
+import { failureOf, isUnconfirmed, type Failure } from "./catalogue-failure";
 import { landedOf, publishedExtras } from "./catalogue-landed";
 import type {
   CatalogueCallContext,
-  CatalogueFailure,
   CatalogueItem,
   CatalogueItemOut,
   CataloguePartialSend,
@@ -114,7 +114,7 @@ async function callFor(
 ): Promise<Run> {
   if (action === "withdraw") {
     if (catalogue.mode === "pull") return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: null };
-    const ref = { ref: row.id, productId: row.productId, externalId: row.externalId };
+    const ref = { ref: row.id, productId: row.productId, externalId: row.externalId, categoryId: row.sentItem?.categoryId };
     return { result: await catalogue.withdrawItem(call, ref), sentPriceCents: null };
   }
   // Only a pushed item carries its complements; a pull job just says the menu changed.
@@ -178,15 +178,16 @@ async function withdrawLateLanding(ctx: EngineContext, table: CatalogueTable, ro
  * takes a fresh ask and the publish is queued: the store's last tap wins. The
  * same for a publish that landed in a category taken off meanwhile (FUT-7685).
  */
-async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow): Promise<void> {
+async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow): Promise<boolean> {
   const now = ctx.ports.clock.now();
   const moved = await table.updateMany({
     where: { id: row.id, status: { in: ["PUBLISHING", "PUBLISHED"] } },
     data: { status: "PUBLISHING", requestedAt: now },
   });
-  if (moved.count === 0) return;
+  if (moved.count === 0) return false;
   const payload: CatalogueJobPayload = { clientId: row.clientId, publicationId: row.id, action: "publish" };
   await enqueueCatalogue(ctx, payload, catalogueDedupeKey(payload, now));
+  return true;
 }
 
 /**
@@ -235,12 +236,6 @@ async function stampSuccess(
   else await publishLateLanding(ctx, table, row);
 }
 
-/** One failure, as the row keeps it: a code, and the marketplace's own words only for a refusal. */
-interface Failure {
-  code: CatalogueFailureCode;
-  reason: string | null;
-}
-
 async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: CatalogueAction, failure: Failure, now: Date, landed = {}): Promise<void> {
   await table.updateMany({
     where: stillAsked(row, action),
@@ -253,12 +248,6 @@ async function stampFailure(table: CatalogueTable, row: CatalogueRow, action: Ca
       failedAt: now,
     },
   });
-}
-
-/** A final answer as the row keeps it: the marketplace's refusal with its words, or UNAVAILABLE. */
-function failureOf(result: CatalogueFailure): Failure {
-  if (result.kind === "retry") return { code: "UNAVAILABLE", reason: null };
-  return { code: "REFUSED", reason: result.message === "" ? null : result.message };
 }
 
 /** What the call learnt about its category is acted on: a name that may be behind, a removal to wait for or to ask. */
@@ -330,7 +319,19 @@ async function runOnce(
   if (row.status !== WANTED[action]) return { kind: "skipped", reason: `the publication is ${row.status}, not ${WANTED[action]}` };
   const run = await runFor(ctx, row, action);
   if ("code" in run) return fail(ctx, table, row, action, { code: run.code, reason: null }, run.code);
-  return settle(ctx, table, row, action, run, attempt);
+  return (await overtaken(ctx, table, row, run.result)) ?? settle(ctx, table, row, action, run, attempt);
+}
+
+/**
+ * A withdraw still being confirmed, of a product the store put back on sale
+ * meanwhile: the pause landed, so the publish is owed again and there is
+ * nothing left to confirm. Null when the withdraw still stands; only a withdraw
+ * is ever `unconfirmed`.
+ */
+async function overtaken(ctx: EngineContext, table: CatalogueTable, row: CatalogueRow, result: RunResult): Promise<CatalogueOutcome | null> {
+  if (!isUnconfirmed(result) || !(await publishLateLanding(ctx, table, row))) return null;
+  ctx.ports.publishChanged(row.clientId);
+  return { kind: "skipped", reason: `${row.productId} was put back on sale while its withdraw was being confirmed` };
 }
 
 /** Publish again an item that landed in a category taken off meanwhile. After the stamp: a removal that ends from here on reads the row itself. */

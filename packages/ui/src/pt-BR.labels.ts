@@ -46,6 +46,8 @@ export const PT_BR_UI_LABELS: UiLabels = {
     linkPrompt: "Informe a URL:",
     imagePrompt: "Informe a URL da imagem:",
     limitReached: "Limite de caracteres atingido",
+    promptConfirm: "OK",
+    promptCancel: "Cancelar",
   },
   table: {
     sortBy: (header) => `Ordenar por ${header}`,

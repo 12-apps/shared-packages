@@ -18,6 +18,7 @@ import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiTheme } from '../../../tokens/theme';
 import { Input } from '../../form/Input/Input.native';
 import { Box } from '../../layout/Box/Box.native';
+import type { MeasureProps } from './data-views-overflow.native';
 
 /** The web box's floor and ceiling, in design px; see `boxWidth` in `data-views-search.tsx`. */
 const BOX_MIN = 200;
@@ -35,6 +36,8 @@ export interface InlineKeywordProps {
   onEscape?: () => void;
   /** Take whatever width there is, with no minimum. */
   fill?: boolean;
+  /** Measures the resting box (not a `fill` one), for the bar to price what it drew. */
+  measureProps?: MeasureProps;
 }
 
 /**
@@ -51,6 +54,7 @@ export function InlineKeyword({
   autoFocus,
   onEscape,
   fill = false,
+  measureProps,
 }: InlineKeywordProps): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { fontScale } = useWindowDimensions();
@@ -65,7 +69,13 @@ export function InlineKeyword({
   // Takes the free space and gives it up first, as the web's flex does; the
   // floor and ceiling grow with the reader's font size, as the web's rem does.
   return (
-    <Box grow={1} shrink={1} minWidth={fill ? 0 : BOX_MIN * fontScale} maxWidth={fill ? '100%' : BOX_MAX * fontScale}>
+    <Box
+      grow={1}
+      shrink={1}
+      minWidth={fill ? 0 : BOX_MIN * fontScale}
+      maxWidth={fill ? '100%' : BOX_MAX * fontScale}
+      {...(fill ? {} : measureProps)}
+    >
       <Input
         testID={testId}
         size="sm"

@@ -24,6 +24,7 @@ export default defineConfig({
     'react/permissions': 'src/react/permissions.ts',
     'react/labels': 'src/react/labels-entry.ts',
     'react/store-chain': 'src/react/store-chain-entry.ts',
+    'react/network-team': 'src/react/network-team-entry.ts',
     'next/index': 'src/next/index.ts',
     'server/index': 'src/server/index.ts',
     'hono/index': 'src/hono/index.ts',

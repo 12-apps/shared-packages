@@ -105,6 +105,8 @@ describe('SC5 the roles this store may see by name', () => {
       permissions: ['titles:write'],
     });
     expect(chain.roles.find((role) => role.name === 'Sommelier')?.storeId).toBeUndefined();
+    // A seeded template is SYSTEM by the catalogue's one predicate (FUT-9012).
+    expect(chain.roles.find((role) => role.name === 'DIRECTOR')).toMatchObject({ system: true });
   });
 
   it('a role’s holders are only the people who reach this store', async () => {

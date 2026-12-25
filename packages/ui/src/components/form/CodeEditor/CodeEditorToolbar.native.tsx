@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { EditorLanguage } from './CodeEditor.base';
 import { actionInk, badgeStyle, badgeTextStyle, captionStyle, toolbarStyle } from './CodeEditor.look.native';
-import { CODE_EDITOR_ACTION, CODE_EDITOR_BADGE } from './CodeEditor.metrics';
+import { CODE_EDITOR_BADGE } from './CodeEditor.metrics';
 import type { CodeEditorCopy } from '../../../copy/form';
 import { Icon } from '../../../icons/Icon.native';
 import Code from '../../../icons/glyphs/Code';
@@ -12,8 +12,7 @@ import Fullscreen from '../../../icons/glyphs/Fullscreen';
 import FullscreenExit from '../../../icons/glyphs/FullscreenExit';
 import WrapText from '../../../icons/glyphs/WrapText';
 import type { IconGlyph } from '../../../icons/Icon.types';
-import { useFocusRing } from '../../../platform/focus-ring.native';
-import { TAP_FLOOR_PX, tapReach } from '../../../platform/tap-reach';
+import { SMALL_ICON_ACTION_REACH, SmallIconAction } from '../../../platform/small-icon-action.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 interface ActionProps {
@@ -29,44 +28,13 @@ interface ActionProps {
   actionRef?: React.Ref<View>;
 }
 
-/** The web's `IconButton size="small"`: a 30px round. */
-const ROUND = CODE_EDITOR_ACTION.glyph + 2 * CODE_EDITOR_ACTION.padding;
+/** How far each 40dp press box reaches past the drawn round, on each side. */
+export const ACTION_REACH = SMALL_ICON_ACTION_REACH;
 
-/**
- * How far each laid-out 40dp press box reaches past the drawn round, on each
- * side. The box is real layout, not `hitSlop`: react-native-web ignores
- * `hitSlop`, and a device clips it at the parent's bounds.
- */
-export const ACTION_REACH = tapReach(ROUND);
-
-/** A `size="small"` `IconButton`: the glyph in its round, pressed and focused states. */
-function Action({ glyph, label, tone, testID, onPress, pressed, actionRef }: ActionProps): React.JSX.Element {
+/** A `size="small"` `IconButton` in the tone the web gives it. */
+function Action({ tone, ...rest }: ActionProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { focused, handlers } = useFocusRing();
-  return (
-    <Pressable
-      {...handlers}
-      ref={actionRef}
-      role="button"
-      aria-label={label}
-      aria-pressed={pressed}
-      testID={testID}
-      onPress={onPress}
-      style={styles.pressBox}
-    >
-      {({ pressed: down }) => (
-        <View
-          style={[
-            styles.round,
-            down ? { backgroundColor: theme.palette.action.hover } : null,
-            { outlineColor: theme.palette.primary.main, outlineWidth: focused ? 2 : 0 },
-          ]}
-        >
-          <Icon glyph={glyph} size={CODE_EDITOR_ACTION.glyph} color={actionInk(theme, tone)} />
-        </View>
-      )}
-    </Pressable>
-  );
+  return <SmallIconAction {...rest} ink={actionInk(theme, tone)} />;
 }
 
 export interface EditorToolbarProps {
@@ -147,10 +115,6 @@ export function EditorToolbar(props: EditorToolbarProps): React.JSX.Element {
 
 const styles = StyleSheet.create({
   side: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  /** The 40dp press box, laid out: neighbouring boxes touch and never overlap. A solid 0 outline keeps a browser's own focus ring off it: the ring is the round's. */
-  pressBox: { width: TAP_FLOOR_PX, height: TAP_FLOOR_PX, alignItems: 'center', justifyContent: 'center', outlineStyle: 'solid', outlineWidth: 0 },
-  /** The drawn round and its focus ring, as on the web. */
-  round: { padding: CODE_EDITOR_ACTION.padding, borderRadius: 9999, outlineStyle: 'solid', outlineOffset: 0 },
   /** No gap: the boxes' own reach already sets the rounds 10dp apart. The end box reaches into the toolbar's padding, so the last round stays where the web's is. */
   actions: { gap: 0, marginEnd: -ACTION_REACH, flexShrink: 0 },
   /** On a narrow toolbar the badges wrap or truncate; the actions never shrink, so their last box stays inside the editor. */

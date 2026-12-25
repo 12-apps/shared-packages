@@ -220,6 +220,8 @@ export type {
   RbacRoleGrant,
   RbacRoleGrantCheck,
   RbacRoleGrantCheckOption,
+  RbacRoleGrantsCheck,
+  RbacRoleGrantsCheckOption,
 } from './role-grant-check';
 
 export {

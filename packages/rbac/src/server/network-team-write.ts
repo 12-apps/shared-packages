@@ -7,7 +7,9 @@
  * or the network is an `org:` grant carrying the role's owner. A revoke never
  * removes a membership. The audit is one event per access given or taken, at
  * the place: all of them in one statement inside the transaction when the host
- * binds `auditBatch`, else one by one after the commit.
+ * binds `auditBatch`, else one by one after the commit. A host's
+ * `roleGrantsCheck` is asked once for the save's store grants, and its
+ * `beforeWrite` runs in the transaction before any of them (FUT-8996).
  */
 import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
 import { RbacApiError, fencedAudit, messagesOf, type RbacAuditEntry } from './context';
@@ -17,6 +19,7 @@ import { scopeOfPlace } from './network-team-port';
 import { namesOf, type NetworkChange, type NetworkSavePlan } from './network-team-save';
 import { memberKey, type NetworkTeamCtx } from './network-team-tree';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
+import type { RbacRoleGrant, RbacRoleGrantsCheck } from './role-grant-check';
 import { ownerRolesOf } from './roster-policy';
 
 const atStore = (change: NetworkChange): boolean => change.place.kind === 'store';
@@ -126,9 +129,29 @@ async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: 
   });
 }
 
-async function writePlan(ctx: NetworkTeamCtx, tx: RbacChainTx, plan: NetworkSavePlan): Promise<void> {
+/**
+ * The host's condition on the save, asked once before its transaction with
+ * every store role it newly gives (`./role-grant-check`); none for a save
+ * that gives no store role.
+ */
+async function grantsCheckOf(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<RbacRoleGrantsCheck | undefined> {
+  const grants: RbacRoleGrant[] = plan.grants
+    .filter((change) => change.changes && atStore(change))
+    .map((change) => ({ tenantId: change.place.id, userId: change.userId, roleName: change.roleName }));
+  if (grants.length === 0) return undefined;
+  return ctx.config.roleGrantsCheck?.(grants);
+}
+
+async function writePlan(
+  ctx: NetworkTeamCtx,
+  tx: RbacChainTx,
+  plan: NetworkSavePlan,
+  check: RbacRoleGrantsCheck | undefined,
+): Promise<void> {
   await assertRootKeepsAnOwner(ctx, tx, plan);
   await assertStoreOwnersMayMove(ctx, tx, plan);
+  // After the package's own refusals, before anything is enrolled or linked.
+  await check?.beforeWrite(tx);
   const grants = plan.grants.filter((change) => change.changes);
   const revokes = plan.revokes.filter((change) => change.changes);
   await writeStoreGrants(tx, plan, grants.filter(atStore));
@@ -201,13 +224,15 @@ export async function applyNetworkSave(
   plan: NetworkSavePlan,
   input: { validateOnly: boolean; userIds: readonly string[] },
 ): Promise<NetworkAccessSaveResult> {
+  const check = await grantsCheckOf(ctx, plan);
   if (!input.validateOnly) {
-    await writeCheckingPeople(ctx, plan, false);
+    await writeCheckingPeople(ctx, plan, { dryRun: false, check });
     await auditOneByOne(ctx, plan);
-  } else if (plan.unverified.length > 0) {
-    // A dry run checks the newcomers the way the save would: the same write,
-    // rolled back, so a check never answers ok for a person who does not exist.
-    await writeCheckingPeople(ctx, plan, true);
+  } else if (plan.unverified.length > 0 || check) {
+    // A dry run checks the newcomers, and the host's condition, the way the
+    // save would: the same write, rolled back, so a check never answers ok for
+    // a person who does not exist nor for a save the host refuses.
+    await writeCheckingPeople(ctx, plan, { dryRun: true, check });
   }
   return resultOf(plan, input.validateOnly, input.userIds);
 }
@@ -222,17 +247,25 @@ class DryRunRollback extends Error {}
  * membership was deleted since the plan read rolls it back as 409. A bound
  * `auditBatch` writes the save's events last, in the same transaction.
  */
-async function writeCheckingPeople(ctx: NetworkTeamCtx, plan: NetworkSavePlan, dryRun: boolean): Promise<void> {
+async function writeCheckingPeople(
+  ctx: NetworkTeamCtx,
+  plan: NetworkSavePlan,
+  { dryRun, check }: { dryRun: boolean; check: RbacRoleGrantsCheck | undefined },
+): Promise<void> {
   const client = await ctx.chain.chainDb();
+  const write = async (tx: RbacChainTx): Promise<void> => {
+    await writePlan(ctx, tx, plan, check);
+    if (dryRun) throw new DryRunRollback();
+    // The events in the save's own statement count: one for any number of changes.
+    const batch = ctx.config.auditBatch;
+    const entries = batch ? auditEntriesOf(plan) : [];
+    if (batch && entries.length > 0) await batch(tx, entries);
+  };
   try {
-    await client.$transaction(async (tx) => {
-      await writePlan(ctx, tx, plan);
-      if (dryRun) throw new DryRunRollback();
-      // The events in the save's own statement count: one for any number of changes.
-      const batch = ctx.config.auditBatch;
-      const entries = batch ? auditEntriesOf(plan) : [];
-      if (batch && entries.length > 0) await batch(tx, entries);
-    });
+    // At the host check's isolation level when it names one, else as it always opened.
+    await (check?.isolationLevel
+      ? client.$transaction(write, { isolationLevel: check.isolationLevel })
+      : client.$transaction(write));
   } catch (error) {
     if (error instanceof DryRunRollback) return;
     if (isLinkMembershipViolation(error)) throw new RbacApiError(409, ctx.words.staleTeam);

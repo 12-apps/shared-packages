@@ -202,8 +202,11 @@ export interface CatalogueStoredImage {
  */
 export type CatalogueWarningCode = "IMAGE_TOO_LARGE" | "IMAGE_REFUSED";
 
-/** What the adapter is handed to withdraw. */
-export type CatalogueItemRef = Pick<CatalogueItemOut, "ref" | "productId" | "externalId">;
+/**
+ * What the adapter is handed to withdraw. `categoryId`: the marketplace's own
+ * id of the category the item was last sent into, absent when no publish kept one.
+ */
+export type CatalogueItemRef = Pick<CatalogueItemOut, "ref" | "productId" | "externalId"> & { categoryId?: string };
 
 /** An image's bytes, for a marketplace that takes an upload rather than a URL. */
 export interface CatalogueImage {
@@ -313,7 +316,11 @@ export interface PushCatalogue extends CategoryUpdates {
   readonly mode: "push";
   /** Create or replace ONE item in the marketplace's catalogue, available for sale. Idempotent by `item.ref`. */
   publishItem(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<CataloguePublishResult>;
-  /** Take ONE item out of the marketplace's catalogue. An item already absent is `accepted`. */
+  /**
+   * Take ONE item out of the marketplace's catalogue. An item already absent is
+   * `accepted`. A marketplace that can say yes without doing it is read back,
+   * and answers an `unconfirmed` retry until it shows the item off (FUT-8497).
+   */
   withdrawItem(ctx: CatalogueCallContext, item: CatalogueItemRef): Promise<OutboundResult>;
 }
 

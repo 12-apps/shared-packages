@@ -14,11 +14,18 @@ interface FakeItem {
   id: string;
   categoryId: string;
   status: string;
+  externalCode?: string;
 }
 
 const json = (status: number, body: unknown): MarketplaceHttpResponse => ({ status, body: JSON.stringify(body) });
 /** iFood's whole answer for a category's items, as measured. */
-export const listOf = (categoryId: string, items: FakeItem[]) => ({ categoryId, items, products: items.map(({ id }) => ({ id: `product-of-${id}` })), optionGroups: [], options: [] });
+export const listOf = (categoryId: string, items: FakeItem[]) => ({
+  categoryId,
+  items: items.map((item) => ({ ...item, productId: `product-of-${item.id}` })),
+  products: items.map(({ id }) => ({ id: `product-of-${id}`, name: `Name of ${id}` })),
+  optionGroups: [],
+  options: [],
+});
 const LIST = /\/categories\/([^/]+)\/items$/;
 const ONE = /\/categories\/([^/]+)$/;
 /** The only path iFood deletes a category at. */
@@ -44,10 +51,10 @@ const callOf = ({ method, url, body }: MarketplaceHttpRequest): string | null =>
 function itemCall({ method, url, body }: MarketplaceHttpRequest, items: FakeItem[]): MarketplaceHttpResponse | null {
   const sent = JSON.parse(body ?? "{}") as { item?: FakeItem; itemId?: string; status?: string };
   if (method === "PUT" && sent.item) {
-    const { id, categoryId } = sent.item;
+    const { id, categoryId, externalCode } = sent.item;
     const known = items.find((item) => item.id === id);
     if (known) Object.assign(known, { categoryId, status: "AVAILABLE" });
-    else items.push({ id, categoryId, status: "AVAILABLE" });
+    else items.push({ id, categoryId, externalCode, status: "AVAILABLE" });
     return json(200, {});
   }
   if (method === "PATCH" && url.endsWith("/items/status")) {

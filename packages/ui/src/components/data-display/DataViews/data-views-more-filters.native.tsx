@@ -25,7 +25,7 @@ import { Button } from "../../form/Button/index.native";
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
 import { Popover } from "../Popover/index.native";
-import { POPOVER_EDGE_GAP } from "../Popover/Popover.metrics";
+import { POPOVER_BORDER, POPOVER_EDGE_GAP } from "../Popover/Popover.metrics";
 
 /** The panel's width from `sm` up: a day range's 280px month inside 12px of padding (the web's 320). */
 const PANEL_WIDTH = 320;
@@ -37,6 +37,15 @@ const PANEL_WIDTH = 320;
  * the group's "Limpar" were clipped by 16px).
  */
 const roomFor = (screen: number): number => screen - 2 * POPOVER_EDGE_GAP;
+/**
+ * How much of the window's height the panel leaves: the paper's edge gap and
+ * its border, each side. The native paper wraps what it holds in a scroller of
+ * its own, so a panel as tall as its fields scrolled there whole, its "Limpar
+ * filtros" footer with it. Held to the paper's room, the panel never makes the
+ * paper scroll: its fields' scroller shrinks into it and the footer stays put
+ * under it, as the web's column pins it (R1 UI F12).
+ */
+const PANEL_HEIGHT_INSET = 2 * (POPOVER_EDGE_GAP + POPOVER_BORDER.width);
 
 /** The trigger's count: filled in the primary ink once a field in here is applied. */
 function MoreBadge({ value, applied, testIdPrefix }: { value: number; applied: boolean; testIdPrefix: string }): React.JSX.Element {
@@ -216,7 +225,12 @@ export function MoreFilters<T extends Record<string, unknown>>({
         aria-label={copy.filters.moreHeading}
         dataTestId={`${rest.testIdPrefix}-more-popover`}
       >
-        <Box width={width} shrink={1} dataTestId={`${rest.testIdPrefix}-more-panel`}>
+        <Box
+          width={width}
+          shrink={1}
+          maxHeight={{ viewportMinus: PANEL_HEIGHT_INSET }}
+          dataTestId={`${rest.testIdPrefix}-more-panel`}
+        >
           <MoreHeading />
           <Box scroll shrink={1} px={phone ? 1 : 1.5} pb={phone ? 1 : 1.5} pt={MORE_SPACING.aboveFirst}>
             <React.Fragment key={clearKey}>

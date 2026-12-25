@@ -267,7 +267,75 @@ describe('store Equipe in a network', () => {
     expect(empty.textContent).toContain(CHAIN.nobodyFound);
     expect(screen.queryAllByText('nova@example.com')).toHaveLength(0);
     searchFor('NOVA');
-    expect(await screen.findAllByText('nova@example.com', {}, { timeout: 5000 })).not.toHaveLength(0);
+    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
+  });
+
+  it("keeps a second search when the roster's grid would echo the first one back (FUT-8766)", async () => {
+    mountTeam(fakePort(), [{ id: 'i-1', email: 'nova@example.com', role: 'CLERK' }]);
+    await screen.findAllByText('nova@example.com');
+    vi.useFakeTimers();
+    try {
+      searchFor('zzz');
+      // The box writes `q=zzz` at 250 ms, and `NOVA` is typed before React
+      // renders that write, so the box's next write is due right before the
+      // grid's own 250 ms echo of `zzz` would be.
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+        searchFor('NOVA');
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      expect(screen.getByTestId('query').textContent).toBe('?q=NOVA');
+      expect(inputOf('store-chain-search').value).toBe('NOVA');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
+  });
+
+  it('keeps the newer search when a filter is picked right after typing in the box (FUT-8766)', async () => {
+    mountTeam(fakePort(), [{ id: 'i-1', email: 'nova@example.com', role: 'CLERK' }]);
+    await screen.findAllByText('nova@example.com');
+    vi.useFakeTimers();
+    try {
+      searchFor('zzz');
+      for (let step = 0; step < 4; step += 1) {
+        await act(async () => {
+          vi.advanceTimersByTime(250);
+        });
+      }
+      expect(screen.getByTestId('query').textContent).toBe('?q=zzz');
+      // `NOVA` is typed, and the status pill picked 100 ms later: the pill's
+      // query still carries the grid's `zzz` and is held on the search timer,
+      // and the box writes `q=NOVA` before that timer fires.
+      searchFor('NOVA');
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      const pill = screen.getByTestId('team-filter-status');
+      fireEvent.click(pill.querySelector('button') ?? pill);
+      const options = screen.getAllByText(COPY.teamTable.status.active);
+      fireEvent.click(options[options.length - 1]!);
+      // The box's write lands first, and is rendered, before the held timer fires.
+      await act(async () => {
+        vi.advanceTimersByTime(150);
+      });
+      for (let step = 0; step < 4; step += 1) {
+        await act(async () => {
+          vi.advanceTimersByTime(250);
+        });
+      }
+      const url = screen.getByTestId('query').textContent ?? '';
+      expect(url).toContain('q=NOVA');
+      expect(url).toContain('status_in=ENABLED');
+      expect(inputOf('store-chain-search').value).toBe('NOVA');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says the invite holds only in this store (C-Q7)', async () => {
