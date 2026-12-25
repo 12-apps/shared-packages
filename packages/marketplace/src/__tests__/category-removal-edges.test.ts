@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
 import { createIfoodAdapter } from "../ifood";
@@ -361,8 +361,28 @@ describe("iFood says no, or nothing", () => {
 
     store.tick();
     await store.h.connect("IFOOD");
+    expect(await store.afterLink()).toBe(1);
     await store.settle();
     expect(await store.view()).toMatchObject(deleted);
+  });
+
+  it("is asked again by the after-link job, never by the save that connects: with nothing failed and with a failure the save reads no removal", async () => {
+    const store = await storeWith();
+    const reads = vi.spyOn(store.h.memory.db.marketplaceCatalogueCategoryRemoval!, "findMany");
+    await store.h.connect("IFOOD");
+    expect(reads).not.toHaveBeenCalled();
+
+    await store.archive();
+    store.h.memory.tables.marketplaceIntegration.rows[0]!.enabled = false;
+    await store.settle();
+    reads.mockClear();
+    store.tick();
+    await store.h.connect("IFOOD");
+    expect(reads).not.toHaveBeenCalled();
+    expect(await store.view()).toMatchObject({ state: "FAILED", failureCode: "NOT_CONNECTED" });
+
+    await store.afterLink();
+    expect(await store.view()).toMatchObject({ state: "SENDING" });
   });
 });
 
@@ -534,6 +554,9 @@ describe("the host's side", () => {
     store.tick();
     await publish(store.h);
     expect(store.calls).toEqual(["item into cat-1"]);
+
+    await store.h.connect("IFOOD");
+    expect(await store.afterLink()).toBe(0);
   });
 
   it("runs a removal with the job it already has for the categories' names", async () => {

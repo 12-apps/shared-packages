@@ -1,5 +1,6 @@
 import type { OutboundResult } from "./adapter";
 import { askFailedAgain } from "./category-removal-asks";
+import { removalCallsOf, removalHost } from "./category-removal-store";
 import { askIfBehind } from "./category-sync";
 import { renamesInPlace } from "./category-updates";
 import { listMarketplaceIntegrations, readOutboundConnection, saveMarketplaceIntegration, type MarketplaceIntegrationView, type SaveMarketplaceIntegrationInput } from "./integration";
@@ -42,18 +43,22 @@ const afterLinkOf = (ctx: EngineContext, provider: string): AfterLinkAdapter["af
 
 const isOn = (view: MarketplaceIntegrationView): boolean => view.enabled && view.connected && view.archivedAt === null;
 
+/** Whether categories are removed on this marketplace, and this host records it. */
+const removesCategories = async (ctx: EngineContext, provider: string): Promise<boolean> =>
+  removalCallsOf(ctx, provider) !== null && removalHost(ctx, await ctx.ports.db()) !== null;
+
 /**
  * Queue what the marketplace must hear of a connection that is on: the
- * categories renamed or removed while it was not (FUT-7684, FUT-7685), and the
- * adapter's own word.
+ * categories renamed while it was not (FUT-7684), and, in the after-link job,
+ * the ones removed (FUT-7685) and the adapter's own word. The removals are read
+ * in the job: the save must cost the same with none and with many of them.
  * A refused enqueue is logged: connecting or switching the store on again asks
  * again.
  */
 export async function connectionCameOn(ctx: EngineContext, clientId: string, view: MarketplaceIntegrationView): Promise<void> {
   if (!isOn(view)) return;
   await askIfBehind(ctx, { clientId, provider: view.provider });
-  await askFailedAgain(ctx, { clientId, provider: view.provider });
-  if (!afterLinkOf(ctx, view.provider)) return;
+  if (!afterLinkOf(ctx, view.provider) && !(await removesCategories(ctx, view.provider))) return;
   const payload: AfterLinkJobPayload = { clientId, provider: view.provider };
   const dedupeKey = `${MARKETPLACE_AFTER_LINK_JOB}:${view.provider}:${clientId}:${ctx.ports.clock.now().getTime()}`;
   const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_AFTER_LINK_JOB, payload, { dedupeKey });
@@ -106,13 +111,17 @@ function waitOf(retryAfterMs: number | undefined, attempt: number): number | und
 }
 
 /**
- * Tell the marketplace (the job's body). Throws {@link AfterLinkRetryError}
+ * Ask again for the category removals that failed, then tell the marketplace
+ * (the job's body). Throws {@link AfterLinkRetryError}
  * for a retryable answer before the last attempt. A failure is logged and
  * changes nothing of the connection.
  */
 export async function runAfterLink(ctx: EngineContext, payload: AfterLinkJobPayload, attempt: { attempt: number; maxAttempts: number }): Promise<AfterLinkOutcome> {
+  // On every try: what an earlier one asked for is no longer FAILED.
+  await askFailedAgain(ctx, payload);
   const call = afterLinkOf(ctx, payload.provider);
-  const result = call ? await tell(ctx, payload, call) : null;
+  if (!call) return { kind: "done" };
+  const result = await tell(ctx, payload, call);
   if (!result) return { kind: "skipped", reason: "the store is not connected, or switched off" };
   if (result.kind === "accepted") return { kind: "done" };
   const who = `${payload.provider} for ${payload.clientId}`;
