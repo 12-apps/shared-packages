@@ -9,6 +9,7 @@ import { must } from '../../../test-utils/must';
 import { Text } from './Text';
 import { Box as LayoutBox } from '../../layout/Box/Box';
 import { lineBoxes } from '../../../test-utils/line-boxes';
+import { getContrastRatio } from '../../../tokens/color';
 
 const meta: Meta<typeof Text> = {
   title: 'Typography/Text/Tests',
@@ -912,5 +913,37 @@ export const PreserveLinesTest: Story = {
     await expect(lineBoxes(canvas.getByTestId('long')).length).toBeGreaterThan(2);
     await expect(canvas.getByTestId('long').getBoundingClientRect().width).toBeLessThanOrEqual(200);
     await expect(window.getComputedStyle(canvas.getByTestId('kept')).whiteSpace).toBe('pre-wrap');
+  },
+};
+
+/**
+ * The held inks (FUT-9036): a brand label held at 4.5:1 on the page
+ * (`ink="onPage"`) and a count on the role's solid step (`bgStep="solid"` with
+ * `ink="onSolid"`), beside the plain `main` and `onFill` they replace. The
+ * platform's indigo reads 4.47:1 both ways by day; the held pair reads 4.5:1
+ * or more in both modes.
+ */
+export const HeldInks: Story = {
+  render: () => (
+    <LayoutBox bg="paper" p={2} gap={1} dataTestId="held-page">
+      <LayoutBox direction="row" align="center" gap={2}>
+        <Text color="primary" weight="semibold">Abertas · main</Text>
+        <Text color="primary" ink="onPage" weight="semibold" dataTestId="held-label">Abertas · onPage</Text>
+      </LayoutBox>
+      <LayoutBox direction="row" align="center" gap={2}>
+        <LayoutBox bg="primary" radius="full" px={0.75}>
+          <Text size={11} weight="semibold" color="primary" ink="onFill">12</Text>
+        </LayoutBox>
+        <LayoutBox bg="primary" bgStep="solid" radius="full" px={0.75} dataTestId="held-fill">
+          <Text size={11} weight="semibold" color="primary" ink="onSolid" dataTestId="held-count">12</Text>
+        </LayoutBox>
+      </LayoutBox>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const colour = (id: string, key: 'color' | 'backgroundColor'): string => getComputedStyle(canvas.getByTestId(id))[key];
+    await expect(getContrastRatio(colour('held-label', 'color'), colour('held-page', 'backgroundColor'))).toBeGreaterThanOrEqual(4.5);
+    await expect(getContrastRatio(colour('held-count', 'color'), colour('held-fill', 'backgroundColor'))).toBeGreaterThanOrEqual(4.5);
   },
 };

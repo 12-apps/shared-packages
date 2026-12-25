@@ -1,9 +1,10 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { memoryStorage, type UiStorage } from '../../utility/Storage/Storage.base';
 import { StorageProvider } from '../../utility/Storage/Storage.native';
@@ -339,6 +340,28 @@ describe('DataViewsScopeTabs (native)', () => {
       </Host>,
     );
     await waitFor(() => expect(container.querySelector('[role="tablist"]')).toBeNull());
+  });
+
+  // The platform's seeds by day and by night, and a blue whose contrastText (white, 3.68:1) the badge must not take.
+  it.each([
+    ['light', undefined],
+    ['dark', undefined],
+    ['light', '#3B82F6'],
+  ] as const)('draws the active label and its count at 4.5:1 or more on their grounds, %s %s (FUT-9036)', (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(
+      <Host theme={theme}>
+        <DataViewsScopeTabs scopes={scopes} value="open" counts={{ open: 3 }} onChange={() => undefined} testIdPrefix="dv" />
+      </Host>,
+    );
+    const tab = within(screen.getByTestId('dv-scope-open'));
+    const label = getComputedStyle(tab.getByText('Abertas')).color;
+    const badge = screen.getByTestId('dv-scope-count-open');
+    const ink = getComputedStyle(within(badge).getByText('3')).color;
+    // The label sits on the page, whichever of its two grounds the host lays the strip on.
+    expect(getContrastRatio(label, theme.palette.background.default)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(label, theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
+    expect(getContrastRatio(ink, getComputedStyle(badge).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

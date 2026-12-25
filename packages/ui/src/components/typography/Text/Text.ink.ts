@@ -1,4 +1,5 @@
 import type { TextInk } from './Text.base';
+import { holdContrast, INK_ENDS, LABEL_MIN_CONTRAST, solidLook } from '../../form/Button/Button.hover';
 import { mix } from '../../../tokens/color';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -24,6 +25,13 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
  * dark where `inverse` would draw it near-white (FUT-7441). The theme solves
  * `contrastText` against the role's `main`, which is what `bg` fills with.
+ *
+ * `onPage` and `onSolid` are the two that HOLD 4.5:1 (FUT-9036): MUI's
+ * `contrastText` takes white wherever white clears 3:1, and a brand `main` is
+ * not solved against the page at all. `onPage` steps the role's `main` with
+ * `holdContrast` until it reads on both page grounds; `onSolid` is the ink of
+ * `solidLook`, the pair `Box`'s `bgStep="solid"` fills under it. Both are the
+ * shared AA helpers native `Button` and `Tabs` already draw with.
  *
  * This file imports no MUI and no react-native: each renderer hands it the
  * three colours it reads, so the web and native cannot pick different inks.
@@ -59,12 +67,15 @@ export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): strin
   if (color === 'secondary') {
     return ink === 'onTint' ? mix(source.text.secondary, source.text.primary, QUIET_INK_SHARE) : source.text.secondary;
   }
-  return source.role === undefined ? source.text.primary : roleInk(source.role, ink, source.mode);
+  if (source.role === undefined) return source.text.primary;
+  if (ink === 'onPage') return holdContrast(source.role.main, [source.page, source.paper], LABEL_MIN_CONTRAST, INK_ENDS);
+  return roleInk(source.role, ink, source.mode);
 }
 
 /** A role's step: `main`, a fixed `light`/`dark` in both modes, the ink on its fill, or `onTint`'s dark by day and light by night. */
 function roleInk(role: InkRole, ink: TextInk, mode: InkSource['mode']): string {
   if (ink === 'main') return role.main;
+  if (ink === 'onSolid') return solidLook(role).ink;
   if (ink === 'onFill') return role.contrastText;
   if (ink === 'light' || ink === 'dark') return role[ink];
   return mode === 'dark' ? role.light : role.dark;
