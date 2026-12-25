@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ContentToolbar, FilterTrigger } from './index.native';
 import type { ContentToolbarProps } from './ContentToolbar.types';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** jsdom lays nothing out: the window width is given here, under or over `md`. */
@@ -402,5 +403,22 @@ describe('native FilterTrigger', () => {
 
     renderAt(PHONE, <Toggle activeCount={2} />);
     expect(ink()).toBe(primary);
+  });
+
+  // The platform's seeds by day and by night, and a blue whose contrastText (white, 3.68:1) the pill must not take.
+  it.each([
+    ['light', undefined],
+    ['dark', undefined],
+    ['light', '#3B82F6'],
+  ] as const)('draws the count at 4.5:1 or more on its pill, %s %s (FUT-9056)', (mode, primary) => {
+    setWindowWidth(PHONE);
+    render(
+      <UiProvider theme={createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } })}>
+        <Toggle activeCount={3} />
+      </UiProvider>,
+    );
+    const pill = screen.getByTestId('filter-btn-count');
+    const ink = getComputedStyle(within(pill).getByText('3')).color;
+    expect(getContrastRatio(ink, getComputedStyle(pill).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 });
