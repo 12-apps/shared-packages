@@ -1,4 +1,5 @@
 import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../core/adapter";
+import { MARKETPLACE_AFTER_LINK_JOB, type AfterLinkJobPayload } from "../core/after-link";
 import type { CatalogueJobPayload } from "../core/catalogue-job";
 import type { CatalogueItem } from "../core/catalogue-port";
 import type { CategoryRemovalJobPayload } from "../core/category-removal-port";
@@ -125,7 +126,7 @@ export async function storeWith({ products = ["p-1"], answer, options }: StoreIn
 
   const clock = { at: h.clock.at.getTime() };
   const queue: Queued[] = [];
-  const taken = { jobs: h.enqueued.length };
+  const taken = { jobs: h.enqueued.length, links: 0 };
   const tick = (ms = MINUTE) => {
     clock.at = Math.max(clock.at, h.clock.at.getTime()) + ms;
     h.setNow(new Date(clock.at));
@@ -160,10 +161,19 @@ export async function storeWith({ products = ["p-1"], answer, options }: StoreIn
     await settle(until, left - 1);
   };
 
+  /** Run the after-link jobs queued since the last call, and say how many. */
+  const afterLink = async (): Promise<number> => {
+    const jobs = h.queued.filter(({ name }) => name === MARKETPLACE_AFTER_LINK_JOB).slice(taken.links);
+    taken.links += jobs.length;
+    for (const { payload } of jobs) await h.engine.runAfterLink(payload as unknown as AfterLinkJobPayload, { attempt: 1, maxAttempts: 6 });
+    return jobs.length;
+  };
+
   for (const productId of products) await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId });
   await settle();
   tick();
   calls.length = 0;
+  await afterLink();
 
   /** The removal as recorded, and the queue run until its category was found empty. */
   const record = () => h.memory.tables.marketplaceCatalogueCategoryRemoval.rows[0];
@@ -202,6 +212,6 @@ export async function storeWith({ products = ["p-1"], answer, options }: StoreIn
     Object.fromEntries(shop.held.map(({ id, name }) => [name, shop.onIfood.filter(({ categoryId }) => categoryId === id).map(({ status }) => status)]));
   const view = async () => (await h.engine.categoryRemovals(TENANT))[0];
   const rows = h.memory.tables.marketplaceCatalogueCategory.rows;
-  return { h, host, held, onIfood, sold, calls, hook, during, tick, settle, step, archive, leave, restore, another, menu, view, rows, input, record, foundEmpty };
+  return { h, host, held, onIfood, sold, calls, hook, during, tick, settle, step, afterLink, archive, leave, restore, another, menu, view, rows, input, record, foundEmpty };
 }
 export type Store = Awaited<ReturnType<typeof storeWith>>;
