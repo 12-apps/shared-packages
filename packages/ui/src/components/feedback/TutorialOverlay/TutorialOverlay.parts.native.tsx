@@ -2,8 +2,7 @@ import * as React from 'react';
 import { Text, View } from 'react-native';
 
 import { finishInk } from './TutorialOverlay.base';
-import { contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
-import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
+import { bodyBleedStyle, closeOut, contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
 import { TutorialBodyLayout } from './TutorialOverlay.stage.native';
 import type { TutorialStep } from './TutorialOverlay.types.native';
 import type { TutorialCopy } from '../../../copy';
@@ -145,38 +144,41 @@ function StepDots({ currentStep, stepCount }: { currentStep: number; stepCount: 
   );
 }
 
+/** The step's title, and the close button beside it when the tour can be skipped. */
+function StepHeader({ copy, step, currentStep, allowSkip, onSkip }: TutorialStepBodyProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const out = closeOut(theme);
+  return (
+    <View testID="tutorial-step-header" style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+      <Text role="heading" nativeID={`tutorial-title-${currentStep}`} testID="tutorial-step-title" style={titleStyle(theme)}>
+        {step.title}
+      </Text>
+      {allowSkip ? (
+        <View style={{ marginLeft: theme.spacing(1), marginTop: -out, marginRight: -out }}>
+          <CloseButton onPress={onSkip} testID="tutorial-close-button" label={copy.close ?? EN_US_TUTORIAL_COPY.close} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * The card's content: title (and close), text, the count, the step's action, the
- * dots and the controls. The middle scrolls (`tutorial-step-body`), so a card held
- * to a short screen keeps its title and its controls in reach, as the native
- * `Modal` scrolls its body.
+ * dots and the controls. All but the controls scroll (`tutorial-step-body`), the
+ * title with the text, so a card held to a short screen keeps its controls in
+ * reach and its text in a region that has room, however many lines the title
+ * wraps to, as the native `Modal` scrolls its body. Close scrolls with the
+ * title; Skip, in the controls, and Escape or the device's Back stay in reach.
  */
 export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Element {
-  const { copy, step, currentStep, stepCount, allowSkip, showProgress, onSkip } = props;
+  const { copy, step, currentStep, stepCount, showProgress } = props;
   const theme = useUiTheme();
   const onBodyLayout = React.useContext(TutorialBodyLayout);
+  const bleed = bodyBleedStyle(theme);
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <Text
-          role="heading"
-          nativeID={`tutorial-title-${currentStep}`}
-          testID="tutorial-step-title"
-          style={titleStyle(theme)}
-        >
-          {step.title}
-        </Text>
-        {allowSkip ? (
-          <View style={{ marginLeft: theme.spacing(1), marginTop: -theme.spacing(1), marginRight: -theme.spacing(1) }}>
-            <CloseButton
-              onPress={onSkip}
-              testID="tutorial-close-button"
-              label={copy.close ?? EN_US_TUTORIAL_COPY.close}
-            />
-          </View>
-        ) : null}
-      </View>
-      <FieldScrollView testID="tutorial-step-body" onLayout={onBodyLayout} style={BODY_BLEED.box} contentContainerStyle={[BODY_BLEED.content, { gap: theme.spacing(2) }]}>
+      <FieldScrollView testID="tutorial-step-body" onLayout={onBodyLayout} style={bleed.box} contentContainerStyle={[bleed.content, { gap: theme.spacing(2) }]}>
+        <StepHeader {...props} />
         <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
           {step.content}
         </Text>
@@ -202,6 +204,3 @@ export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Elemen
     </>
   );
 }
-
-/** The body's clip pushed out by `bodyBleed` and its content pulled back in: in place, with room for a ring and the scaled dot. */
-const BODY_BLEED = { box: { margin: -M.bodyBleed }, content: { padding: M.bodyBleed } } as const;

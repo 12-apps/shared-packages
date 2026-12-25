@@ -113,6 +113,26 @@ export const contentStyle = (theme: UiTheme): TextStyle => ({
 /** The least of the card's body kept in sight on a short screen: one line of its text (`placeTutorialCard`'s `leastHeight`). */
 export const bodyLeast = (theme: UiTheme): number => muiTypeStyle(theme, 'body2').lineHeight;
 
+/** How far the close button sits out of the title's row, up and to the end, toward the card's corner. */
+export const closeOut = (theme: UiTheme): number => theme.spacing(1);
+
+/**
+ * The scrolling body's clip pushed out by `bodyBleed` and its content pulled
+ * back in, so it sits where it would unclipped: room for a focus ring and the
+ * scaled dot, and, at the top and the end, for the close button that sits
+ * `closeOut` past the title's row, its ring and its pressed circle.
+ */
+export function bodyBleedStyle(theme: UiTheme): { box: ViewStyle; content: ViewStyle } {
+  const atClose = M.bodyBleed + closeOut(theme);
+  return {
+    box: { marginTop: -atClose, marginRight: -atClose, marginBottom: -M.bodyBleed, marginLeft: -M.bodyBleed },
+    content: { paddingTop: atClose, paddingRight: atClose, paddingBottom: M.bodyBleed, paddingLeft: M.bodyBleed },
+  };
+}
+
+/** How much taller the body's own frame is than the room it takes in the card: its bleed above and below. */
+export const bodyBleedHeight = (theme: UiTheme): number => 2 * M.bodyBleed + closeOut(theme);
+
 export const progressTextStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'caption'),
   color: theme.palette.text.secondary,

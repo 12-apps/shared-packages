@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, Platform, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { ringsTheTarget } from './TutorialOverlay.base';
-import { aroundTheRing, arrowInset, arrowStyle, bodyLeast, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
+import { aroundTheRing, arrowInset, arrowStyle, bodyBleedHeight, bodyLeast, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { placeTutorialCard, type TutorialBox, type TutorialSize } from './TutorialOverlay.placement';
 import type { TutorialOverlayProps, TutorialStep } from './TutorialOverlay.types.native';
@@ -111,8 +111,9 @@ interface StagePlace {
 export const TutorialBodyLayout = React.createContext<((event: LayoutChangeEvent) => void) | undefined>(undefined);
 
 /**
- * How tall the card is without its scrolling body, in px: the card's height
- * less the body's, from the layout pass both last reported, on every layout,
+ * How tall the card is without its scrolling body (the title scrolls with it,
+ * so this is the padding and the controls), in px: the card's height less the
+ * body's frame, from the layout pass both last reported, on every layout,
  * so the cap follows a layer that grows or shrinks. A card squeezed by its cap
  * gives it as well, since its body takes the squeeze. A body squeezed to 0
  * gives the cap instead, which is less than the chrome: the least height then
@@ -151,8 +152,9 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
     height: boxes.target.height,
   };
   const layer = boxes && { width: boxes.layer.width, height: boxes.layer.height };
-  // The card keeps what is not its body and a line of the body in reach (`leastHeight`).
-  const leastHeight = chrome === null ? 0 : chrome + bodyLeast(theme);
+  // The card keeps what is not its body (its controls) and a whole line of the body in reach (`leastHeight`):
+  // the body's frame takes its bleed past the room it has in the card, so `chrome` is short by that much.
+  const leastHeight = chrome === null ? 0 : chrome + bodyBleedHeight(theme) + bodyLeast(theme);
   const card = size && unsqueezed(size, leastHeight);
   const placed =
     box && layer && card
