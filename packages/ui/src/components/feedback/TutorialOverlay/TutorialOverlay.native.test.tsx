@@ -632,10 +632,10 @@ describe('TutorialOverlay (native)', () => {
       // A 100px card beside a 40px target at y 300: the card from 270, the target's centre 50 down it, the arrow from 44.
       const card100 = { width: 100, height: 100 };
       const right = fakeTarget({ x: 16, y: 300, width: 40, height: 40 });
-      const { view } = draw({ steps: stepsFor(right, { position: 'right' }) }, right);
+      const onRight = draw({ steps: stepsFor(right, { position: 'right' }) }, right);
       settle(0, card100);
       expect(styleOf(screen.getByTestId('tutorial-arrow')).top).toBe('44px');
-      view.unmount();
+      onRight.view.unmount();
       const left = fakeTarget({ x: 260, y: 300, width: 40, height: 40 });
       draw({ steps: stepsFor(left, { position: 'left' }) }, left);
       settle(0, card100);

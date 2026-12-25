@@ -79,27 +79,30 @@ const sideFor = (placement: string, target: TutorialBox, tooltip: TutorialSize, 
   return tried.find((side) => fitsOn(side, spaces, tooltip, padding)) ?? pickPlacement(target, viewport);
 };
 
+// The card's top on `side`: above or below the target, else centred on it.
+const topOn = (side: Side, target: TutorialBox, tooltip: TutorialSize, padding: number): number => {
+  if (side === 'top') return target.top - tooltip.height - padding;
+  if (side === 'bottom') return target.top + target.height + padding;
+  return target.top + target.height / 2 - tooltip.height / 2;
+};
+
+// The card's left on `side`: beside the target, else centred on it.
+const leftOn = (side: Side, target: TutorialBox, tooltip: TutorialSize, padding: number): number => {
+  if (side === 'left') return target.left - tooltip.width - padding;
+  if (side === 'right') return target.left + target.width + padding;
+  return target.left + target.width / 2 - tooltip.width / 2;
+};
+
 const offsetFor = (
   placement: string,
   target: TutorialBox,
   tooltip: TutorialSize,
   padding: number,
 ): { top: number; left: number } => {
-  const centredLeft = target.left + target.width / 2 - tooltip.width / 2;
-  const centredTop = target.top + target.height / 2 - tooltip.height / 2;
-
-  switch (placement) {
-    case 'top':
-      return { top: target.top - tooltip.height - padding, left: centredLeft };
-    case 'bottom':
-      return { top: target.top + target.height + padding, left: centredLeft };
-    case 'left':
-      return { top: centredTop, left: target.left - tooltip.width - padding };
-    case 'right':
-      return { top: centredTop, left: target.left + target.width + padding };
-    default:
-      return { top: 0, left: 0 };
-  }
+  if (!isSide(placement)) return { top: 0, left: 0 };
+  const top = topOn(placement, target, tooltip, padding);
+  const left = leftOn(placement, target, tooltip, padding);
+  return { top, left };
 };
 
 // Keeps the tooltip fully on screen, whatever the chosen side works out to.
