@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,7 @@ import { createUiTheme } from "../../../../tokens/theme";
 import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
 import { resolveFieldEdge } from "../../../../tokens/field-edge.core";
 import { Box } from "../../../layout/Box/Box.native";
+import { drawnGround } from "../__stories__/drawn-ground";
 import { CollapsedSearch, DataViewsCopyProvider, InlineKeyword, SEARCH_DEBOUNCE_MS } from "../data-views-core.native";
 
 /** FUT-7934: the native keyword box and magnifier, on the web's draft and commit rule. */
@@ -187,9 +188,38 @@ describe("CollapsedSearch (native)", () => {
     const held = square.style.backgroundColor;
     const onPaper = blend(themed.palette.background.paper, held, alphaOf(held));
     const glyph = square.querySelector("[fill]")?.getAttribute("fill") ?? "";
-    expect(glyph).toBe(themed.palette.primary.main);
+    // The brand held on the selected wash (FUT-9069): by night it steps off the raw main, so it is read, not pinned.
+    expect(glyph).not.toBe("");
     expect(getContrastRatio(glyph, onPaper)).toBeGreaterThanOrEqual(3);
     fireEvent.mouseUp(button);
+  });
+
+  it.each(GLYPH_SEEDS)("draws the applied magnifier at 3:1 or more on its selected wash at rest and pressed, %s %s (FUT-9069)", async (mode, primary) => {
+    const themed = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    // The bar's paper, which the magnifier is laid on: the drawn ground is read from here up.
+    render(
+      inTheme(themed)(
+        <Box bg="paper">
+          <CollapsedSearch active onOpen={vi.fn()} testId="busca" />
+        </Box>,
+      ),
+    );
+    const button = screen.getByTestId("busca-collapsed");
+    const rest = magnifierOn(button);
+    expect(rest.ground).toBe(drawnGround(button.firstElementChild));
+    expect(getContrastRatio(rest.fill, rest.ground)).toBeGreaterThanOrEqual(3);
+    // Pressed, the square lays its heavier text tint (0.20 white by night) under the glyph.
+    fireEvent.mouseDown(button, { button: 0, buttons: 1 });
+    await waitFor(() => expect(magnifierOn(button).ground).not.toBe(rest.ground));
+    const pressed = magnifierOn(button);
+    expect(getContrastRatio(pressed.fill, pressed.ground)).toBeGreaterThanOrEqual(3);
+    fireEvent.mouseUp(button);
+  });
+
+  it.each(GLYPH_SEEDS)("leaves the idle magnifier in the muted ink it was, %s %s (FUT-9069)", (mode, primary) => {
+    const themed = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(inTheme(themed)(<CollapsedSearch active={false} onOpen={vi.fn()} testId="busca" />));
+    expect(magnifierOn(screen.getByTestId("busca-collapsed")).fill).toBe(themed.palette.text.secondary);
   });
 
   it("grounds the magnifier in the theme's hover while pressed", async () => {
@@ -202,6 +232,27 @@ describe("CollapsedSearch (native)", () => {
     await waitFor(() => expect(square.style.backgroundColor).toBe(hover));
   });
 });
+
+/**
+ * The platform's seeds by day and by night, a blue, and a light brand that no
+ * fixed shade of itself can hold, by day and by night: a brand glyph is
+ * non-text, so it is held at 3:1 (WCAG 1.4.11) on the ground drawn under it,
+ * bare and pressed (FUT-9069).
+ */
+const GLYPH_SEEDS = [
+  ["light", undefined],
+  ["dark", undefined],
+  ["light", "#3B82F6"],
+  ["light", "#FACC15"],
+  ["dark", "#FACC15"],
+] as const;
+
+/** The fill the magnifier draws, read off its path, and the ground drawn under the glyph. */
+function magnifierOn(scope: HTMLElement): { fill: string; ground: string } {
+  const icon = within(scope).getByTestId("icon-Search");
+  const fill = icon.querySelector("path")?.getAttribute("fill") ?? "";
+  return { fill, ground: drawnGround(icon) };
+}
 
 /** Wraps a node in the given theme, with the DataViews copy. */
 function inTheme(themed: ReturnType<typeof createUiTheme>): (node: ReactNode) => React.JSX.Element {
