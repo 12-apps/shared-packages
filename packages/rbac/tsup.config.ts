@@ -23,6 +23,7 @@ export default defineConfig({
     'react/index': 'src/react/index.ts',
     'react/permissions': 'src/react/permissions.ts',
     'react/labels': 'src/react/labels-entry.ts',
+    'react/store-chain': 'src/react/store-chain-entry.ts',
     'next/index': 'src/next/index.ts',
     'server/index': 'src/server/index.ts',
     'hono/index': 'src/hono/index.ts',
