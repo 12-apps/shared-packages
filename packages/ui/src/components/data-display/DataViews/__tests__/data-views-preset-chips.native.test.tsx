@@ -1,10 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
+import { createUiTheme } from "../../../../tokens/theme";
 import { DataViewsCopyProvider } from "../data-views-copy-context";
 import { RangePresets } from "../data-views-core.native";
 import type { RangePreset } from "../data-views-types";
@@ -33,9 +35,9 @@ const presets: RangePreset[] = [
   { id: "month", label: "Este mês", range: { min: "2026-12-01", max: "2026-12-24" } },
 ];
 
-function withUi(children: React.ReactNode): React.JSX.Element {
+function withUi(children: React.ReactNode, theme?: ReturnType<typeof createUiTheme>): React.JSX.Element {
   return (
-    <UiProvider>
+    <UiProvider theme={theme}>
       <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>{children}</DataViewsCopyProvider>
     </UiProvider>
   );
@@ -52,6 +54,12 @@ function layOut(testId: string, width: number): void {
 function measure(room: number, part: number): void {
   presets.forEach((preset) => layOut(`d-presets-measure-${preset.id}`, part));
   layOut("d-presets-room", room);
+}
+
+/** `colour` as it shows over the opaque `under`: a translucent wash (the selected tint, an ink) flattened, as the eye reads it. */
+function seen(colour: string, under: string): string {
+  const { values } = decomposeColor(colour);
+  return blend(under, colour, values[3] ?? 1);
 }
 
 describe("RangePresets (native)", () => {
@@ -89,5 +97,21 @@ describe("RangePresets (native)", () => {
     expect(select()).toHaveTextContent("Últimos 7 dias");
     pick(PT_BR_DATA_VIEWS_COPY.filters.presetSelect?.none ?? "");
     expect(onChange).toHaveBeenLastCalledWith({});
+  });
+  // The platform's seeds by day and by night, and a blue: the label is read on the chip's own ground.
+  it.each([
+    ["light", undefined],
+    ["dark", undefined],
+    ["light", "#3B82F6"],
+  ] as const)("draws the active part's label at 4.5:1 or more on its pill, %s %s (FUT-9056)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(withUi(<RangePresets presets={presets} value={{ min: "2026-12-24", max: "2026-12-24" }} onChange={vi.fn()} testId="d" />, theme));
+    const chip = screen.getByTestId("d-preset-today");
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    const face = chip.firstElementChild as HTMLElement;
+    // The pill is laid on the panel's paper, so a translucent ground is read over it.
+    const ground = seen(getComputedStyle(face).backgroundColor, theme.palette.background.paper);
+    const ink = seen(getComputedStyle(within(face).getByText("Hoje")).color, ground);
+    expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 });

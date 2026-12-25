@@ -117,7 +117,8 @@ export function QuickRow({ quick, active, onToggle, testIdPrefix }: QuickFilterP
             />
           </Box>
           <Box grow={1} shrink={1}>
-            <Text size={13} color={active ? 'primary' : 'neutral'}>
+            {/* On, the brand's ink stepped until it holds 4.5:1 on the page (FUT-9056). */}
+            <Text size={13} color={active ? 'primary' : 'neutral'} ink="onPage">
               {quick.label}
             </Text>
           </Box>
