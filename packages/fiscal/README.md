@@ -187,7 +187,7 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   | `kind` | what it is | what settles it |
   |---|---|---|
   | `NOTE_IN_FLIGHT` | SEFAZ's answer is not in | the sweep |
-  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, rejected, or not handed in by the register | the transmission pass, `resendContingency`, `recordSigned` |
+  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, rejected, or not handed in by the register | the transmission pass, `resendContingency`, `recordSigned`; for a closed block whose computer is gone, `confirmBlockLost` |
   | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` (one released block at once, with `blockId`) |
   | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | `confirmBlockLost`: a person confirms the computer is gone |
   | `BLOCK_OPEN` | a register still holds the block | `closeBlock`, or `releaseBlock` once the register gave it up |
@@ -203,6 +203,9 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   `issue` and `reserveBlock` throw `ISSUER_CHANGED` when the CNPJ changed
   after they read the profile: nothing was numbered, so the caller asks again
   and gets the new CNPJ.
+  **Known limit:** an offline note SEFAZ rejected, whose correction changes the
+  total or the buyer, has no way out: `resendContingency` cannot change them,
+  and its number is never voided. It also holds the change of CNPJ.
 - **`nextNumbers(ownerId)`** answers every series of the current CNPJ, in both
   environments, with its next number and whether it `started`.
   `setFirstNumbers({ ownerId, issuingPointId, online?, contingency? })` sets
@@ -330,10 +333,16 @@ without them answers `NOT_SUPPORTED` from these methods only.
   done; `sequenceUsed` is the highest number it used (`from - 1`: none).
   `abandonBlocks({ ownerId, holder })`: the install is gone.
 - `confirmBlockLost({ ownerId, blockId, confirmedBy })`: a person of the store
-  confirms that the computer of an ABANDONED block is gone for good (any other
-  block: `TRANSITION_REFUSED`). The block keeps who and when, the first time
-  only, and no longer refuses a change of CNPJ. It voids nothing: the numbers
-  stay in `listUnknownRanges`. Who may confirm is the host's to check. If the
+  confirms that the computer of a block is gone for good: an ABANDONED block,
+  or a CLOSED one with numbers never handed in (an OPEN block, or a CLOSED one
+  with nothing unknown: `TRANSITION_REFUSED`). The block keeps who and when,
+  the first time only, and its unknown numbers no longer refuse a change of
+  CNPJ. It voids nothing: they stay in `listUnknownRanges`, and a later
+  `releaseBlock` cannot lower the block to make them voidable. Its KNOWN gaps
+  still refuse the change (`NUMBER_TO_VOID`) until they are voided, first, with
+  `voidKnownGaps({ before, ownerId })`, `before` being later than the block's
+  `reservedAt`: that call voids the known gaps of every block of the owner
+  reserved before it, not of this one only. Who may confirm is the host's to check. If the
   computer comes back **before** the change, its note is recorded and sent as
   usual, and the change waits for it; **after** the change, `recordSigned`
   refuses it (`CONTINGENCY_XML_REFUSED`: no certificate of that CNPJ is left to

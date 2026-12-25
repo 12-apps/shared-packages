@@ -134,15 +134,20 @@ async function overlap(first, second) {
 
 const change = (store) => store.saveProfile({ ...PROFILE, cnpj: NEW }, { cnpj: OLD });
 
+const documentOn = (seriesKind, number, status, contingency = null) => ({
+  ...request(OLD, seriesKind), id: 'synthetic-note', subjectId: 'order-1', number, keyCode: '12345678', status,
+  sale: { payments: [] }, totals: {}, buyerTaxId: null, accessKey: null, protocol: null, statusCode: null, statusReason: null,
+  lastErrorClass: null, outcomeUnknown: false, issuedAt: AT, authorizedAt: null, contingency, cancelledAt: null,
+  cancelReason: null, cancelProtocol: null, replacedById: null, numberVoid: null, xmlKey: contingency && 'synthetic-xml', eventXmlKey: null, attempts: 0,
+  failures: 0, nextAttemptAt: null, attention: false, deadlineWarnedAt: null, createdAt: AT, updatedAt: AT,
+});
+
 const WRITES = {
-  note: (store) =>
-    store.createDocument(request(OLD, 'ONLINE'), (number) => ({
-      ...request(OLD, 'ONLINE'), id: 'synthetic-note', subjectId: 'order-1', number, keyCode: '12345678', status: 'PENDING',
-      sale: { payments: [] }, totals: {}, buyerTaxId: null, accessKey: null, protocol: null, statusCode: null, statusReason: null,
-      lastErrorClass: null, outcomeUnknown: false, issuedAt: AT, authorizedAt: null, contingency: null, cancelledAt: null,
-      cancelReason: null, cancelProtocol: null, replacedById: null, numberVoid: null, xmlKey: null, eventXmlKey: null, attempts: 0,
-      failures: 0, nextAttemptAt: null, attention: false, deadlineWarnedAt: null, createdAt: AT, updatedAt: AT,
-    })),
+  note: (store) => store.createDocument(request(OLD, 'ONLINE'), (number) => documentOn('ONLINE', number, 'PENDING')),
+  'late offline note': (store) =>
+    store.recordSignedDocument(documentOn('CONTINGENCY', 1, 'CONTINGENCY', { since: AT, reason: 'Sem conexao com a internet' }), {
+      documentId: 'synthetic-note', kind: 'SIGN_OFFLINE', fromStatus: 'PENDING', toStatus: 'CONTINGENCY', at: AT, errorClass: null, code: null, answer: {},
+    }),
   block: (store) => store.reserveContingencyBlock({ request: request(OLD, 'CONTINGENCY'), size: 50, id: 'synthetic-block', holder: 'register-1', at: AT }),
 };
 
@@ -244,7 +249,11 @@ function serviceOver(store, voided = []) {
   });
 }
 
-const releaseAt = (store, sequenceUsed) => serviceOver(store).releaseBlock({ ...RANGE, holder: 'register-1', sequenceUsed });
+const releaseAt = (store, sequenceUsed, nothingToCome = false) =>
+  serviceOver(store).releaseBlock({ ...RANGE, holder: 'register-1', sequenceUsed, nothingToCome });
+const confirmLost = (store) => serviceOver(store).confirmBlockLost({ ...RANGE, confirmedBy: 'person-1' });
+const storedLoss = async () =>
+  (await control.query("SELECT used_up_to, lost_confirmed_by FROM fiscal_contingency_blocks WHERE id = 'synthetic-block'")).rows[0];
 const storedBlock = async () => (await control.query("SELECT fate, used_up_to, released_at IS NOT NULL AS released FROM fiscal_contingency_blocks WHERE id = 'synthetic-block'")).rows[0];
 const storedVoids = async () =>
   (await control.query('SELECT first_number, last_number FROM fiscal_contingency_voids ORDER BY first_number')).rows.map((row) => [row.first_number, row.last_number]);
@@ -318,4 +327,34 @@ test('a void that ends while a release is under way: the release is a conflict, 
   held.release();
   assert.equal((await raising).error?.code, 'CONFLICT', 'a voided number was then counted as used');
   assert.deepEqual(await storedBlock(), { fate: 'CLOSED', used_up_to: 3, released: true });
+});
+
+test('a loss confirmed, not committed yet: a release that says nothing is to come waits, then is a conflict', async () => {
+  await WRITES.block(storeOn('fiscal-setup'));
+  await releaseAt(storeOn('fiscal-setup'), 3);
+  const held = latch();
+  const confirming = settle(uncommitted('fiscal-first', held, confirmLost));
+  await Promise.race([held.reached, confirming]);
+  const releasing = settle(releaseAt(storeOn('fiscal-second'), 3, true));
+  const waited = await Promise.race([waitsForLock('fiscal-second'), releasing.then(() => false)]);
+  held.release();
+  assert.equal((await confirming).error, undefined);
+  assert.equal((await releasing).error?.code, 'CONFLICT', 'numbers a person confirmed as unknown became voidable');
+  assert.ok(waited);
+  assert.deepEqual(await storedLoss(), { used_up_to: 3, lost_confirmed_by: 'person-1' });
+});
+
+test('a release that says nothing is to come, not committed yet: a confirmation waits, then is a conflict', async () => {
+  await WRITES.block(storeOn('fiscal-setup'));
+  await releaseAt(storeOn('fiscal-setup'), 3);
+  const held = latch();
+  const releasing = settle(uncommitted('fiscal-first', held, (store) => releaseAt(store, 3, true)));
+  await Promise.race([held.reached, releasing]);
+  const confirming = settle(confirmLost(storeOn('fiscal-second')));
+  const waited = await Promise.race([waitsForLock('fiscal-second'), confirming.then(() => false)]);
+  held.release();
+  assert.equal((await releasing).error, undefined);
+  assert.equal((await confirming).error?.code, 'CONFLICT');
+  assert.ok(waited);
+  assert.deepEqual(await storedLoss(), { used_up_to: 0, lost_confirmed_by: null });
 });
