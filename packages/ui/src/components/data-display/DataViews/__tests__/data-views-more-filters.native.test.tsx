@@ -205,6 +205,22 @@ describe("MoreFilters (native)", () => {
     fireEvent.click(within(screen.getByTestId("pedidos-more-footer")).getByText(copy.filters.clearAll));
     expect(onClearAll).not.toHaveBeenCalled();
   });
+
+  it("draws the held footer row as nothing and hides it from the screen reader, as on the web (FUT-9055)", () => {
+    render(<Host ranged={[day]} />);
+    open();
+    const footer = screen.getByTestId("pedidos-more-footer");
+    expect(footer).toHaveStyle({ opacity: "0" });
+    expect(footer).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("draws the footer at full strength, in reach, once a filter is on", () => {
+    render(<Host ranged={[day]} pills={{ status: ["pago"] }} />);
+    open();
+    const footer = screen.getByTestId("pedidos-more-footer");
+    expect(footer).toHaveStyle({ opacity: "1" });
+    expect(footer).not.toHaveAttribute("aria-hidden");
+  });
 });
 
 describe("the panel's fields (native)", () => {

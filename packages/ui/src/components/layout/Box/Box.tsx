@@ -138,8 +138,12 @@ const SCROLLS = { overflowY: 'auto' } as const;
 /** `scroll="end"` jumps: a host's smooth `scroll-behavior` would animate it. */
 const KEEPS_END = { scrollBehavior: 'auto' } as const;
 
-/** `inert`'s look: the host theme's disabled opacity, and text that cannot be selected. */
-const inertLook = (theme: Theme) => ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
+/**
+ * `inert`'s look: text that cannot be selected, dimmed to the host theme's
+ * disabled opacity unless the box sets an `opacity` of its own (that one is drawn).
+ */
+const inertLook = (theme: Theme, ownOpacity: boolean) =>
+  (ownOpacity ? { userSelect: 'none' } : { opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
 
 /**
  * The `inert` attribute as this React spells it: React 19 takes the boolean,
@@ -180,7 +184,8 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const theme = useUiTheme();
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
-    const resolved = layoutToSx(resolveBoxLayout(layout, theme), muiTheme) as SxProps<Theme>;
+    const boxLayout = resolveBoxLayout(layout, theme);
+    const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
@@ -191,7 +196,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...surfaceSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(layout.scroll === 'end' ? [KEEPS_END] : []),
-      ...(layout.inert ? [inertLook(muiTheme)] : []),
+      ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined)] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...focusRingSx(layout, muiTheme, theme),

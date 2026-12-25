@@ -93,6 +93,18 @@ describe('BoxButton (native)', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('draws an inert button dimmed, or at the opacity it sets, and hides it from the screen reader (FUT-9055)', () => {
+    render(
+      <>
+        <BoxButton inert testID="dim" />
+        <BoxButton inert opacity={0} testID="reserved" />
+      </>,
+    );
+    expect(screen.getByTestId('dim')).toHaveStyle({ opacity: '0.38' });
+    expect(screen.getByTestId('reserved')).toHaveStyle({ opacity: '0' });
+    for (const id of ['dim', 'reserved']) expect(screen.getByTestId(id)).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('says a toggle as selected, the state react-native reads, unless the caller says its own', () => {
     render(
       <>
