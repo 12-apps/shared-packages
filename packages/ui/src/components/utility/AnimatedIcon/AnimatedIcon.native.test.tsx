@@ -173,6 +173,14 @@ describe('AnimatedIcon (native)', () => {
     expect(inkOf('svg-glyph')).toBe(palette.primary.main);
   });
 
+  it('inks an MUI glyph in the colour the icon is given, as the neon story draws its Bolt', async () => {
+    const probe = render(<div data-testid="probe" style={{ color: '#00ffff' }} />);
+    const cyan = getComputedStyle(probe.getByTestId('probe')).color;
+    cleanup();
+    await draw({ neon: true, color: '#00ffff', children: <MuiLike /> });
+    expect(inkOf('mui-glyph')).toBe(cyan);
+  });
+
   it.each(['light', 'dark'] as const)('draws the glyph in the ink of a gradient or metallic face, %s', async (mode) => {
     const { palette } = createUiTheme({ mode });
     const fillOf = async (flags: Partial<AnimatedIconProps>): Promise<string> => {

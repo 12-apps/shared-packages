@@ -18,6 +18,7 @@ all host-supplied data.
 | `@12-apps/rbac/react` | `RbacProvider`, `useCan`, `usePermission`, `<Can>`, and the packaged admin screens |
 | `@12-apps/rbac/react/permissions` | the permission check alone (`RbacProvider`, `useCan`, `usePermission`, `useRbacPermissions`, `<Can>`), plain React with a `react-native` condition: the entry a screen that runs on every device imports |
 | `@12-apps/rbac/react/labels` | the label composer alone (`createRbacLabels`, `RbacLabels`, `RbacLabelVocabulary`), plain TypeScript with a `react-native` condition: the entry a screen that runs on every device imports to name a role or a permission outside the packaged screens |
+| `@12-apps/rbac/react/store-chain` | a store's network port and its copy alone (`createStoreChainPort`, `PT_BR_STORE_CHAIN_COPY`, `EN_US_STORE_CHAIN_COPY`, their types and `RbacTransport`), plain TypeScript with a `react-native` condition: the entry a host screen that runs on every device imports to bind a store's Equipe to its network |
 | `@12-apps/rbac/react/network-team` | the Equipe da rede screen alone (`NetworkTeamScreen`, its copy packs, `createNetworkTeamPort(apiBase, transport)` over `GET`/`POST {apiBase}/network-team`, `createMemoryNetworkTeamPort`, and `httpRbacTransport` / `RbacHttpError`), with a `react-native` condition: a read the plan refuses rejects with `RbacHttpError` (`status` 402), so the host shows its own upsell |
 | `@12-apps/rbac/next` | `createRbacGuards` (framework-neutral server guards) |
 

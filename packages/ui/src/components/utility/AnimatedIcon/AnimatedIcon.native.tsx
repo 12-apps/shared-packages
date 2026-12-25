@@ -11,6 +11,7 @@ import {
   FIFTHS,
   GLASS,
   GRADIENT,
+  GRADIENT_STOPS,
   HOLOGRAPHIC,
   HOLOGRAPHIC_STOPS,
   METALLIC,
@@ -66,6 +67,8 @@ function glyph(children: React.ReactNode, edge: number, color: string): React.Re
 
 /** The holographic face's stops: the one list the web's gradient draws too. */
 const holographicStops = ({ palette }: UiTheme): string[] => HOLOGRAPHIC_STOPS.map((role) => palette[role].main);
+/** The gradient face's two stops: the one list the glyph's default ink and the web's gradient read too. */
+const gradientStops = ({ palette }: UiTheme): string[] => GRADIENT_STOPS.map((role) => palette[role].main);
 /** Where those stops sit, as the web lays them. */
 const HOLOGRAPHIC_OFFSETS = spreadEvenly(HOLOGRAPHIC_STOPS).map(([, offset]) => offset);
 
@@ -96,7 +99,7 @@ function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[]
       <Surface key="metallic" testID="animated-icon-metallic" colors={metallicGreys(theme)} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
     ),
     flags.gradient && (
-      <Surface key="gradient" testID="animated-icon-gradient" colors={[palette.primary.main, palette.secondary.main]} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
+      <Surface key="gradient" testID="animated-icon-gradient" colors={gradientStops(theme)} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
     ),
     flags.holographic && (
       <Surface

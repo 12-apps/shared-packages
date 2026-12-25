@@ -38,10 +38,20 @@ describe('the portable plan-compare entry', () => {
     expect(portable.openPlanCompare).toBe(full.openPlanCompare);
     expect(portable.raiseUpsell).toBe(full.raiseUpsell);
     expect(portable.subscribeToUpsell).toBe(full.subscribeToUpsell);
+    expect(portable.upsellPromptFromPaymentRequired).toBe(full.upsellPromptFromPaymentRequired);
   });
 
-  it('exports nothing but the opener and the channel', () => {
-    expect(Object.keys(portable).sort()).toEqual(['openPlanCompare', 'raiseUpsell', 'subscribeToUpsell']);
+  it('exports nothing but the opener, the channel and the 402 body parser', () => {
+    expect(Object.keys(portable).sort()).toEqual(['openPlanCompare', 'raiseUpsell', 'subscribeToUpsell', 'upsellPromptFromPaymentRequired']);
+  });
+
+  it('turns a plan denial body into the prompt to raise, and anything else into null (FUT-8315)', () => {
+    const body = { code: 'entitlement_required', feature: 'rbac.network', requiredPlan: 'pro' };
+    const prompt = portable.upsellPromptFromPaymentRequired(402, body);
+    expect(prompt).toEqual(full.upsellPromptFromPaymentRequired(402, body));
+    expect(prompt).toMatchObject({ feature: 'rbac.network', requiredPlan: 'pro' });
+    expect(portable.upsellPromptFromPaymentRequired(409, body)).toBeNull();
+    expect(portable.upsellPromptFromPaymentRequired(402, { code: 'disabled-by-tenant', feature: 'rbac.network' })).toBeNull();
   });
 
   it('a host subscribed through the full entry hears an opener called through this one', () => {

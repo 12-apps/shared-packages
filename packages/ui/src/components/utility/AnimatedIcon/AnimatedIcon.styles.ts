@@ -21,9 +21,10 @@ import {
   translateAnimation,
   wobbleAnimation,
 } from './AnimatedIcon.animations';
-import { HOLOGRAPHIC_STOPS, spreadEvenly, type HolographicRole } from './AnimatedIcon.metrics';
+import { defaultGlyphColor, metallicGreys } from './AnimatedIcon.base';
+import { GRADIENT_STOPS, HOLOGRAPHIC_STOPS, spreadEvenly, type GradientRole, type HolographicRole } from './AnimatedIcon.metrics';
 import type { AnimationVariant } from './AnimatedIcon.types';
-import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
+import { shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 /**
@@ -97,7 +98,7 @@ const MUI_ROLE = {
   secondary: 'secondary',
   danger: 'error',
   warning: 'warning',
-} as const satisfies Record<HolographicRole, keyof Theme['palette']>;
+} as const satisfies Record<HolographicRole | GradientRole, keyof Theme['palette']>;
 
 /**
  * The holographic gradient from the one stop list both renderers draw, at
@@ -107,6 +108,18 @@ const MUI_ROLE = {
 export const holographicGradient = (theme: Theme): string => {
   const stops = spreadEvenly(HOLOGRAPHIC_STOPS).map(([role, offset]) => `${theme.palette[MUI_ROLE[role]].main} ${100 * offset}%`);
   return `linear-gradient(45deg,\n      ${stops.join(',\n      ')})`;
+};
+
+/** The metallic gradient from `metallicGreys()`, the greys native paints too, at the offsets native lays them at; written with the same line breaks, so the CSS stays byte for byte the same. */
+export const metallicGradient = (theme: Theme): string => {
+  const stops = spreadEvenly(metallicGreys(theme)).map(([grey, offset]) => `${grey} ${100 * offset}%`);
+  return `linear-gradient(145deg,\n      ${stops.join(',\n      ')})`;
+};
+
+/** The gradient face from the one gradient stop list both renderers draw; the same line breaks, so the CSS stays byte for byte the same. */
+export const gradientGradient = (theme: Theme): string => {
+  const stops = spreadEvenly(GRADIENT_STOPS).map(([role, offset]) => `${theme.palette[MUI_ROLE[role]].main} ${100 * offset}%`);
+  return `linear-gradient(135deg,\n      ${stops.join(',\n      ')})`;
 };
 
 /**
@@ -130,12 +143,7 @@ const effectStyles = (
       boxShadow: `inset 0 ${rems(theme, 1, 1)} ${sheen(theme, 0.3)}, 0 ${rems(theme, 8, 32)} ${shadowInk(theme, 0.1)}`,
     }),
     ...($metallic && {
-      background: `linear-gradient(145deg,
-      ${neutralTones(theme).track} 0%,
-      ${neutralTones(theme).muted} 25%,
-      ${neutralTones(theme).subtle} 50%,
-      ${neutralTones(theme).emphasis} 75%,
-      ${neutralTones(theme).subtle} 100%)`,
+      background: metallicGradient(theme),
       backgroundSize: '200% 200%',
       animation: `${animation}, ${breatheAnimation} 4s ease-in-out infinite`,
       boxShadow: `inset 0 ${rems(theme, 2, 4)} ${sheen(theme, 0.5)},
@@ -143,9 +151,7 @@ const effectStyles = (
                 0 ${rems(theme, 4, 8)} ${shadowInk(theme, 0.2)}`,
     }),
     ...($gradient && {
-      background: `linear-gradient(135deg,
-      ${theme.palette.primary.main} 0%,
-      ${theme.palette.secondary.main} 100%)`,
+      background: gradientGradient(theme),
       backgroundSize: '200% 200%',
       animation: `${animation}, ${breatheAnimation} 3s ease-in-out infinite`,
     }),
@@ -181,13 +187,24 @@ const effectStyles = (
   };
 };
 
+/** The glyph's own ink: the caller's colour, else what reads on the face under it. */
+const glyphInk = (theme: Theme, flags: IconStyleFlags, color: string): string => {
+  if (flags.$holographic) return color;
+  return flags.$customColor || defaultGlyphColor({ gradient: flags.$gradient, metallic: flags.$metallic }, theme);
+};
+
 export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   const {
     $size, $fontSize, $animationVariant, $duration, $delay, $loop,
     $glow, $glowColor, $customColor, $shadow, $ripple, $neon,
   } = flags;
 
+  // The glow, ripple and neon keep the primary; only the glyph takes the ink
+  // that reads on the face under it (the primary measured 1.01:1 on the gradient).
+  // The holographic face replaces that face with a gradient clipped to text, so
+  // an svg glyph sits on the page itself and keeps the primary.
   const color = $customColor || theme.palette.primary.main;
+  const glyphColor = glyphInk(theme, flags, color);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
 
@@ -205,7 +222,7 @@ export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
     justifyContent: 'center',
     width: rem(theme, $size),
     height: rem(theme, $size),
-    color,
+    color: glyphColor,
     animation,
     position: 'relative' as const,
     cursor: 'default',

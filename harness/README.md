@@ -37,7 +37,8 @@ peers. (`payments-frontend` does bring its web peers, MUI and emotion, into the
 install; `check-bundle.mjs` proves none reaches the bundle.) `harness/backend`'s
 `tests/native-entries.test.ts` walks those entries' published closures the way a
 consumer's multi-device gate does, except the two of `payments-frontend`, whose
-own `narrow-entries.test.ts` pins their native graph. Then, from `harness/native`: `npm test` type-checks against the
+own `narrow-entries.test.ts` pins their native graph. It walks one entry no screen here imports, `rbac/react/store-chain`
+(FUT-8315), a port with no screen of its own. Then, from `harness/native`: `npm test` type-checks against the
 tarball's native declarations, exports the android bundle through Metro and
 reads it (`scripts/check-bundle.mjs`), and runs Playwright against the web
 export (react-native-web in Chromium). `HARNESS_CHROMIUM_PATH=/path/to/chrome`
