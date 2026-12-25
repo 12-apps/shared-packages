@@ -28,6 +28,7 @@ function usePlace(props: PopoverProps): AnchoredPanel {
     edgeGap: POPOVER_EDGE_GAP,
     offsetY: props.paperStyle?.marginTop,
     aboveKeyboard: true,
+    keepMounted: props.nonModal === true && props.keepMounted === true,
   });
 }
 
