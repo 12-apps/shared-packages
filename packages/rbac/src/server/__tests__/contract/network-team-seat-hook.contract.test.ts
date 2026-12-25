@@ -32,9 +32,8 @@ const byGrant = (a: RbacRoleGrant, b: RbacRoleGrant) =>
 
 /** A world whose host binds `roleGrantsCheck` with `answer`, the hook spied. */
 async function hooked(answer: (grants: readonly RbacRoleGrant[]) => RbacRoleGrantsCheck | undefined = () => undefined) {
-  const hook = vi.fn((grants: readonly RbacRoleGrant[]) => Promise.resolve(answer(grants)));
-  const w = await world({ roleGrantsCheck: hook });
-  return { w, hook };
+  const spy = vi.fn((grants: readonly RbacRoleGrant[]) => Promise.resolve(answer(grants)));
+  return { w: await world({ roleGrantsCheck: spy }), hook: spy };
 }
 
 describe('SH1 with no roleGrantsCheck bound, the save is as it was', () => {
