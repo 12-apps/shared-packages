@@ -7,7 +7,8 @@ import React, { forwardRef, useMemo } from 'react';
 
 import type { Theme } from '@mui/material/styles/index.js';
 import { useRichTextEditor } from './RichTextEditor.hooks';
-import { limitWordsOf } from './RichTextEditor.limit';
+import { DEFAULT_TOOLBAR_FORMATS, limitWordsOf } from './RichTextEditor.base';
+import { CODE_BACKGROUND_ALPHA, QUOTE_BACKGROUND_ALPHA, RICH_TEXT_FOCUS_RING, RICH_TEXT_HEIGHT_PX } from './RichTextEditor.metrics';
 import type { RichTextEditorProps, ToolbarConfig } from './RichTextEditor.types';
 import { RichTextEditorToolbar } from './RichTextEditorToolbar';
 
@@ -17,16 +18,7 @@ import { rem } from '../../../tokens/relative';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 
 const DEFAULT_TOOLBAR: Required<Omit<ToolbarConfig, 'customItems'>> & Pick<ToolbarConfig, 'customItems'> = {
-  bold: true,
-  italic: true,
-  underline: true,
-  strikethrough: false,
-  orderedList: true,
-  unorderedList: true,
-  link: true,
-  image: false,
-  codeBlock: false,
-  quote: false,
+  ...DEFAULT_TOOLBAR_FORMATS,
   customItems: [] };
 
 const RICH_TEXT_DEFAULTS: Partial<RichTextEditorProps> = {
@@ -47,7 +39,7 @@ const definedProps = (props: RichTextEditorProps): Partial<RichTextEditorProps> 
 const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, height?: string | number) => ({
   // A number is design px, converted here where it is read (300 when the
   // caller gives none); a string is any CSS length, used as-is.
-  minHeight: typeof height === 'string' ? height : rem(theme, height ?? 300),
+  minHeight: typeof height === 'string' ? height : rem(theme, height ?? RICH_TEXT_HEIGHT_PX),
   p: 2,
   outline: 'none',
   cursor: disabled ? 'not-allowed' : 'text',
@@ -84,9 +76,9 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
     paddingLeft: theme.spacing(2),
     margin: `${theme.spacing(1)} 0`,
     fontStyle: 'italic',
-    backgroundColor: alpha(theme.palette.primary.main, 0.05) },
+    backgroundColor: alpha(theme.palette.primary.main, QUOTE_BACKGROUND_ALPHA) },
   '& pre': {
-    backgroundColor: alpha(theme.palette.text.primary, 0.08),
+    backgroundColor: alpha(theme.palette.text.primary, CODE_BACKGROUND_ALPHA),
     padding: theme.spacing(1),
     borderRadius: 1,
     fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
@@ -110,7 +102,7 @@ const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   transition: 'border-color 0.2s ease-in-out',
   ...(isFocused && {
     borderColor: theme.palette.primary.main,
-    boxShadow: `0 0 0 ${rem(theme, 2)} ${alpha(theme.palette.primary.main, 0.2)}` }),
+    boxShadow: `0 0 0 ${rem(theme, RICH_TEXT_FOCUS_RING.width)} ${alpha(theme.palette.primary.main, RICH_TEXT_FOCUS_RING.alpha)}` }),
   ...(disabled && {
     backgroundColor: theme.palette.action.disabledBackground,
     color: theme.palette.text.disabled }) });

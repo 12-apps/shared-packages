@@ -1,11 +1,16 @@
+/**
+ * WEB ONLY (this folder is outside the native Storybook's globs): the native
+ * `RichTextEditor` draws `react-native-webview`, which has no react-native-web
+ * build. The native mapping is covered by `RichTextEditor.native.test.tsx`.
+ */
 import Box from '@mui/material/Box/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { must } from '../../../test-utils/must';
+import { must } from '../../../../test-utils/must';
 
-import { RichTextEditor } from './RichTextEditor';
+import { RichTextEditor } from '../RichTextEditor';
 
 const meta: Meta<typeof RichTextEditor> = {
   title: 'Form/RichTextEditor/Tests',
