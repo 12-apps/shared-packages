@@ -9,36 +9,20 @@
  * answer never came back throws (the shared `writeResult`), so the screen
  * shows the lost answer and reads again.
  */
-import type { NetworkRoleInput, NetworkRoleWriteResult } from '../network-team/roles-types';
-import { writeResult } from '../network-team/write-result';
-import type { RbacResult, RbacTransport } from '../transport';
+import { LEVEL_OF_PANEL } from '../../panel-level';
+import { roleWriteResult as written } from '../network-team/role-write-result';
+import type { NetworkRoleInput } from '../network-team/roles-types';
+import type { RbacTransport } from '../transport';
 
 import type { StoreChainPort, StoreChainSnapshot } from './types';
-
-const WIRE_LEVEL: Record<NetworkRoleInput['level'], string> = {
-  stores: 'every_store',
-  management: 'management',
-  store: 'one_store',
-};
 
 function roleBody(input: NetworkRoleInput) {
   return {
     name: input.name,
     description: input.description,
     permissions: [...input.permissions],
-    level: WIRE_LEVEL[input.level],
+    level: LEVEL_OF_PANEL[input.level],
   };
-}
-
-function onName(body: unknown): boolean {
-  const problems = (body as { problems?: unknown } | null)?.problems;
-  return Array.isArray(problems) && problems.some((problem) => (problem as { path?: unknown })?.path === 'name');
-}
-
-function written(result: RbacResult<unknown>): NetworkRoleWriteResult {
-  return writeResult(result, (refusal): NetworkRoleWriteResult =>
-    onName(refusal.body) ? { ok: false, message: refusal.error, field: 'name' } : { ok: false, message: refusal.error },
-  );
 }
 
 export function createStoreChainPort(apiBase: string, transport: RbacTransport): StoreChainPort {
