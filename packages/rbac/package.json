@@ -32,6 +32,14 @@
       "types": "./dist/react/labels.d.ts",
       "default": "./dist/react/labels.js"
     },
+    "./react/store-chain": {
+      "react-native": {
+        "types": "./dist/react/store-chain.d.ts",
+        "default": "./dist/react/store-chain.js"
+      },
+      "types": "./dist/react/store-chain.d.ts",
+      "default": "./dist/react/store-chain.js"
+    },
     "./react/network-team": {
       "react-native": {
         "types": "./dist/react/network-team.d.ts",
