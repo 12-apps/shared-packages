@@ -73,6 +73,13 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
 export type BoxBorderColor = 'divider' | 'field' | 'text' | 'transparent' | UiPaletteKey;
 /** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
 export type BoxBorderStep = 'main' | 'light' | 'dark';
+/**
+ * Which fill a palette `bg` paints: `main`, the role's own colour, or `solid`,
+ * that colour stepped until the ink on it holds 4.5:1 (the fill a native solid
+ * `Button` paints at rest), for a badge or a pill whose text takes `Text`'s
+ * `ink="onSolid"`.
+ */
+export type BoxBackgroundStep = 'main' | 'solid';
 /** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
 export type BoxBorderWidth = 1 | 2 | 3 | 4 | 5 | 6 | 8;
 /** A margin: spacing units, or `auto`, which takes the free room on that side (pushes the box to the far end). */
@@ -221,6 +228,12 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * with no alpha, for a layer that floats over other content (a toast).
    */
   bg?: BoxBackground;
+  /**
+   * The step of a palette `bg` to fill with (see {@link BoxBackgroundStep});
+   * `main` by default. Nothing for the surfaces, the ink grounds,
+   * `selected`, `hover` and `transparent`, and nothing under a `tint`.
+   */
+  bgStep?: BoxBackgroundStep;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
   tint?: BoxTint;
   /**
@@ -362,7 +375,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
   'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
