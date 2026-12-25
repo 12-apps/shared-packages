@@ -26,6 +26,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { renderTextChildren } from '../../../platform/text-children';
 
 const makeTestId =
   (dataTestId?: string) =>
@@ -77,6 +78,9 @@ export function retryStyle(theme: UiTheme): ViewStyle {
   };
 }
 
+/** A text icon: the ink the web's icon inherits from the state's own text. */
+const iconText = (theme: UiTheme): TextStyle => ({ color: theme.palette.text.primary });
+
 function ErrorIcon({
   severity,
   icon,
@@ -92,14 +96,14 @@ function ErrorIcon({
   if (iconFrame === 'none' && icon) {
     return (
       <View testID={testId} style={{ alignItems: 'center', justifyContent: 'center' }}>
-        {icon}
+        {renderTextChildren(icon, iconText(theme))}
       </View>
     );
   }
   const glyph = severity === 'error' ? 'ErrorOutline' : 'WarningAmber';
   return (
     <View testID={testId} style={iconBoxStyle(theme, severity)}>
-      {icon || <Icon name={glyph} size={ERROR_ICON_SIZE} color={errorStatePalette(theme, severity).main} />}
+      {icon ? renderTextChildren(icon, iconText(theme)) : <Icon name={glyph} size={ERROR_ICON_SIZE} color={errorStatePalette(theme, severity).main} />}
     </View>
   );
 }

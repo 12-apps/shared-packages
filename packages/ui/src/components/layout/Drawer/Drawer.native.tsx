@@ -20,7 +20,7 @@ import { CloseButton } from '../../../platform/close-button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
-import { renderTextChildren } from '../../../platform/text-children';
+import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -107,6 +107,8 @@ export function DrawerHeader({
   ...others
 }: DrawerHeaderProps): React.JSX.Element {
   const theme = useUiTheme();
+  // A title of text only (a string, a number, `<>{n} itens</>`) is the heading; anything with an element flows as body.
+  const title = plainText(children);
   return (
     <View
       testID={resolveTestId(others, 'drawer-header')}
@@ -120,13 +122,13 @@ export function DrawerHeader({
       ]}
     >
       <View style={styles.title} testID={childTestId(others, 'title', 'drawer')}>
-        {typeof children === 'string' ? (
+        {title !== null ? (
           <RNText
             role="heading"
             aria-level={6}
             style={{ ...muiTypeStyle(theme, 'h6'), color: theme.palette.text.primary }}
           >
-            {children}
+            {title}
           </RNText>
         ) : (
           renderTextChildren(children, bodyText(theme))
