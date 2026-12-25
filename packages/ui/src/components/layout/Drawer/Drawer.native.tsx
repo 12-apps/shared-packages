@@ -108,6 +108,7 @@ export function DrawerHeader({
 }: DrawerHeaderProps): React.JSX.Element {
   const theme = useUiTheme();
   // A title of text only (a string, a number, `<>{n} itens</>`) is the heading; anything with an element flows as body.
+  // A title that renders nothing (`{show && 'Filtros'}` while false, `null`, `[]`) reads as '' and draws no heading.
   const title = plainText(children);
   return (
     <View
@@ -122,7 +123,7 @@ export function DrawerHeader({
       ]}
     >
       <View style={styles.title} testID={childTestId(others, 'title', 'drawer')}>
-        {title !== null ? (
+        {title ? (
           <RNText
             role="heading"
             aria-level={6}

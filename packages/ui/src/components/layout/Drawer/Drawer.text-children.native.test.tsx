@@ -23,4 +23,16 @@ describe('DrawerHeader (native) text title', () => {
     expect(runLook(textRun(container, '42'))).toEqual(plain);
     expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Filtros', '3 itens', '42']);
   });
+
+  it('draws no heading for a title that renders nothing (a false, null or empty child)', () => {
+    const show = false as boolean;
+    render(
+      <>
+        <DrawerHeader>{show && 'Filtros'}</DrawerHeader>
+        <DrawerHeader>{null}</DrawerHeader>
+        <DrawerHeader>{[]}</DrawerHeader>
+      </>,
+    );
+    expect(screen.queryAllByRole('heading')).toEqual([]);
+  });
 });
