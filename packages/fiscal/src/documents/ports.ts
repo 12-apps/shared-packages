@@ -240,6 +240,8 @@ export interface ContingencyGap extends NumberRange {
  *   second live document of the subject is `SUBJECT_HAS_DOCUMENT`, a key or
  *   number recorded already is `CONFLICT`.
  * - `closeContingencyBlock` moves an OPEN block only (`false` otherwise).
+ *   With `replaces` (FUT-5084) it moves, instead, a CLOSED block not settled
+ *   yet whose `usedUpTo` is still that number, and keeps its `closedAt`.
  * - `recordContingencyVoid` records a voided range once (`false` when the
  *   range was recorded before).
  */
@@ -266,6 +268,8 @@ export interface ContingencyBlockStore {
    */
   listContingencyBlocks(input: {
     readonly ownerId?: string;
+    /** That block only (FUT-5084). A store that does not know this filter may answer more: the service looks for the id. */
+    readonly blockId?: string;
     readonly holder?: string;
     readonly fates?: readonly ContingencyBlockFate[];
     readonly reservedBefore?: string;
@@ -279,6 +283,7 @@ export interface ContingencyBlockStore {
     readonly fate: "CLOSED" | "ABANDONED";
     readonly usedUpTo: number | null;
     readonly at: string;
+    readonly replaces?: number;
   }): Promise<boolean>;
   settleContingencyBlock(input: { readonly id: string; readonly at: string }): Promise<void>;
   recordContingencyVoid(input: {
@@ -332,5 +337,28 @@ export interface ContingencyBlockSource {
     readonly series: number;
     readonly from: number;
     readonly sequenceUsed: number;
+  }): Promise<ContingencyBlock>;
+  /**
+   * The holder gave this block up for good and says what it used of it
+   * (FUT-5084): `sequenceUsed` as in `closeBlock`. Call it only once the
+   * holder can no longer sign on the block: `voidKnownGaps({ ownerId,
+   * blockId })` may then void its unused numbers at once.
+   *
+   * `nothingToCome`: the holder has no signed note left to hand in. The block
+   * closes at the highest number recorded; a number it spent above that has no
+   * document and never will.
+   *
+   * Idempotent, by the block's id and whatever CNPJ the owner has now. Refused,
+   * changing nothing: `NOT_FOUND` (not that owner's and holder's block),
+   * `INVALID_INPUT` (a number outside the block), `TRANSITION_REFUSED` (an
+   * ABANDONED block; one closed higher, unless nothing is to come; one with
+   * numbers it says were used already voided).
+   */
+  releaseBlock(input: {
+    readonly ownerId: string;
+    readonly holder: string;
+    readonly blockId: string;
+    readonly sequenceUsed: number;
+    readonly nothingToCome?: boolean;
   }): Promise<ContingencyBlock>;
 }

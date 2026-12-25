@@ -21,6 +21,7 @@ import { settleNumber, settleWithXml, storeNfeProc } from "./settle";
 import { nextNumbers, setFirstNumbers } from "./issuer-numbers";
 import { linkPayment } from "./payment-link";
 import { abandonBlocks, closeBlock, listBlocks, listKnownGaps, listUnknownRanges, recordSigned, reserveBlock, voidKnownGaps } from "./contingency";
+import { releaseBlock } from "./contingency-release";
 import { answerLive, assertOnlineDeadline, signPending, submit, transmit } from "./steps";
 import { takeOffline } from "./take-offline";
 import { type CancelOrReturnInput, type CancelOrReturnResult, type DocumentTotals, type FiscalDocument, type SefazDocumentModel, isLive } from "./types";
@@ -377,6 +378,7 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
     reserveBlock: reserveBlock.bind(null, deps),
     recordSigned: recordSigned.bind(null, deps),
     closeBlock: closeBlock.bind(null, deps),
+    releaseBlock: releaseBlock.bind(null, deps),
     abandonBlocks: abandonBlocks.bind(null, deps),
     listBlocks: listBlocks.bind(null, deps),
     listKnownGaps: listKnownGaps.bind(null, deps),

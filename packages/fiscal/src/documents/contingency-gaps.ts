@@ -36,7 +36,7 @@ function between(from: number, to: number, keep: (n: number) => boolean): number
 }
 
 /** The highest number of the block a document was recorded on (`from - 1`: none). */
-function highestRecorded(block: ContingencyBlockState): number {
+export function highestRecorded(block: ContingencyBlockState): number {
   const inside = block.documented.filter((n) => n >= block.from && n <= block.to);
   return inside.length === 0 ? block.from - 1 : Math.max(...inside);
 }

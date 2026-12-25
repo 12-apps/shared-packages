@@ -325,6 +325,20 @@ describe.each(STORES)("what refuses a change of CNPJ on the %s store", (_name, m
     ]);
   });
 
+  it("a block given up and voided at once frees the change; its repeat never reaches the new CNPJ's block of the same numbers", async () => {
+    const shop = await setup(makeStore);
+    const block = await shop.reserve("station-a");
+    const release = () => shop.service.releaseBlock({ ownerId: OWNER, holder: "station-a", blockId: block.id, sequenceUsed: 0, nothingToCome: true });
+    await release();
+    await refusedFor(shop, [{ kind: "NUMBER_TO_VOID", ...OFFLINE, from: 1, to: 10, blockId: block.id }]);
+    await shop.service.voidKnownGaps({ ownerId: OWNER, blockId: block.id });
+    await shop.change();
+    const next = await shop.reserve("station-a");
+    expect(next).toMatchObject({ issuerCnpj: NEW, from: 1, to: 10 });
+    expect(await release()).toMatchObject({ id: block.id, issuerCnpj: OLD, fate: "CLOSED" });
+    expect((await shop.service.listBlocks({ ownerId: OWNER, fates: ["OPEN"] })).map((b) => b.id)).toEqual([next.id]);
+  });
+
   it("the unknown numbers of a block whose register is gone", async () => {
     const shop = await setup(makeStore);
     const block = await shop.reserve("station-a");

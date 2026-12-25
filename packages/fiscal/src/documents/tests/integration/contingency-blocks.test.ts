@@ -363,6 +363,168 @@ describe.each(STORES)("contingency blocks on the %s store", (_name, makeStore) =
   });
 });
 
+describe.each(STORES)("a block its holder gave up, on the %s store", (_name, makeStore) => {
+  type Setup = Awaited<ReturnType<typeof setup>>;
+  const reserve = ({ service }: Setup, holder: string) =>
+    service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder, size: 10 });
+  const record = ({ service }: Setup, holder: string, ...numbers: number[]) =>
+    Promise.all(numbers.map((n) => service.recordSigned({ ownerId: "owner-1", subjectId: `order-${n}`, signedXml: stationNote(n).xml, holder })));
+  const release = ({ service }: Setup, blockId: string, sequenceUsed: number, nothingToCome?: boolean) =>
+    service.releaseBlock({ ownerId: "owner-1", holder: "station-a", blockId, sequenceUsed, ...(nothingToCome === undefined ? {} : { nothingToCome }) });
+  const stored = async ({ service }: Setup, id: string) => (await service.listBlocks({ ownerId: "owner-1" })).find((block) => block.id === id);
+  const ranges = (gaps: ReadonlyArray<{ from: number; to: number }>) => gaps.map(({ from, to }) => [from, to]);
+
+  it("closes at the number used, answers a repeat with the same block, and takes `from - 1` as none used", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    const first = await release(shop, block.id, 4);
+    expect(first).toMatchObject({ id: block.id, fate: "CLOSED", usedUpTo: 4, closedAt: "2026-11-20T15:30:00.000Z" });
+    shop.later(60_000);
+    expect(await release(shop, block.id, 4)).toMatchObject({ fate: "CLOSED", usedUpTo: 4, closedAt: first.closedAt });
+    const unused = await reserve(shop, "station-a");
+    expect(await release(shop, unused.id, unused.from - 1)).toMatchObject({ fate: "CLOSED", usedUpTo: unused.from - 1 });
+  });
+
+  it("refuses a number outside the block, another holder or owner, and an unknown block, changing nothing", async () => {
+    const shop = await setup(makeStore);
+    await reserve(shop, "station-b");
+    const block = await reserve(shop, "station-a");
+    for (const used of [block.from - 2, block.to + 1, 12.5, Number.NaN]) await refusedAs(release(shop, block.id, used), "INVALID_INPUT");
+    const input = { ownerId: "owner-1", holder: "station-a", blockId: block.id, sequenceUsed: block.from };
+    await refusedAs(shop.service.releaseBlock({ ...input, holder: "station-b" }), "NOT_FOUND");
+    await refusedAs(shop.service.releaseBlock({ ...input, ownerId: "owner-2" }), "NOT_FOUND");
+    await refusedAs(shop.service.releaseBlock({ ...input, blockId: "no-such-block" }), "NOT_FOUND");
+    expect(await stored(shop, block.id)).toMatchObject({ fate: "OPEN", usedUpTo: null });
+  });
+
+  it("keeps what was signed and not handed in as still to come, until the holder says nothing is", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await record(shop, "station-a", 1, 2);
+    await release(shop, block.id, 4);
+    expect(ranges(await shop.service.listUnknownRanges({ ownerId: "owner-1" }))).toEqual([[3, 4]]);
+    // A lower number alone takes nothing back: 4 may still be on paper.
+    await refusedAs(release(shop, block.id, 3), "TRANSITION_REFUSED");
+    expect(await stored(shop, block.id)).toMatchObject({ usedUpTo: 4 });
+    // The last numbers were spent on notes no document will come for: the block closes at the highest recorded.
+    expect(await release(shop, block.id, 4, true)).toMatchObject({ fate: "CLOSED", usedUpTo: 2 });
+    expect(await shop.service.listUnknownRanges({ ownerId: "owner-1" })).toEqual([]);
+    expect(await release(shop, block.id, 4, true)).toMatchObject({ usedUpTo: 2 });
+  });
+
+  it("counts a number recorded above the one the holder says it used", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await record(shop, "station-a", 1, 2, 3);
+    expect(await release(shop, block.id, 1)).toMatchObject({ fate: "CLOSED", usedUpTo: 3 });
+  });
+
+  it("raises an earlier close the holder signed past, and refuses once a number in between was voided", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    const close = (from: number) => shop.service.closeBlock({ ownerId: "owner-1", holder: "station-a", series: 2, from, sequenceUsed: from });
+    await close(block.from);
+    expect(await release(shop, block.id, 3)).toMatchObject({ fate: "CLOSED", usedUpTo: 3 });
+    expect(ranges(await shop.service.listUnknownRanges({ ownerId: "owner-1" }))).toEqual([[1, 3]]);
+    const voided = await reserve(shop, "station-a");
+    await close(voided.from);
+    await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: voided.id });
+    await refusedAs(release(shop, voided.id, voided.from + 2), "TRANSITION_REFUSED");
+    expect(await stored(shop, voided.id)).toMatchObject({ usedUpTo: voided.from });
+  });
+
+  it("refuses to release an abandoned block", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await shop.service.abandonBlocks({ ownerId: "owner-1", holder: "station-a" });
+    await refusedAs(release(shop, block.id, 0, true), "TRANSITION_REFUSED");
+    expect(await stored(shop, block.id)).toMatchObject({ fate: "ABANDONED", usedUpTo: null });
+  });
+
+  it("answers the block when the same release won the write, and CONFLICT when another did", async () => {
+    const shop = await setup(makeStore);
+    const close = shop.store.closeContingencyBlock.bind(shop.store);
+    const racing = (usedUpTo: number) => {
+      (shop.store as { closeContingencyBlock: typeof close }).closeContingencyBlock = async (input) => {
+        await close({ ...input, usedUpTo });
+        return close(input);
+      };
+    };
+    const same = await reserve(shop, "station-a");
+    racing(4);
+    expect(await release(shop, same.id, 4)).toMatchObject({ fate: "CLOSED", usedUpTo: 4 });
+    const other = await reserve(shop, "station-a");
+    racing(other.from + 1);
+    await refusedAs(release(shop, other.id, other.from + 3), "CONFLICT");
+  });
+
+  it("voids the known gaps of that block now, none of the owner's other blocks', and settles it", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    const other = await reserve(shop, "station-b");
+    await record(shop, "station-a", 1, 3);
+    await record(shop, "station-b", other.from + 1);
+    await release(shop, block.id, 3);
+    const report = await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: block.id });
+    expect(report.failures).toEqual([]);
+    expect(ranges(report.voided)).toEqual([[2, 2], [4, 10]]);
+    expect(ranges(shop.inutilized)).toEqual([[2, 2], [4, 10]]);
+    expect((await stored(shop, block.id))?.settledAt).not.toBeNull();
+    expect(await stored(shop, other.id)).toMatchObject({ fate: "OPEN", voided: [], settledAt: null });
+    expect(await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: block.id })).toEqual({ voided: [], failures: [] });
+    expect(shop.inutilized).toHaveLength(2);
+  });
+
+  it("voids nothing still to come, and reports what SEFAZ did not void so that the same call tries it again", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await release(shop, block.id, 2);
+    shop.script.inutilize = "fail";
+    const now = () => shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: block.id });
+    expect(ranges((await now()).failures)).toEqual([[3, 10]]);
+    shop.script.inutilize = "ok";
+    expect(ranges((await now()).voided)).toEqual([[3, 10]]);
+    expect(await stored(shop, block.id)).toMatchObject({ voided: [{ from: 3, to: 10 }], settledAt: null });
+    expect(ranges(await shop.service.listUnknownRanges({ ownerId: "owner-1" }))).toEqual([[1, 2]]);
+  });
+
+  it("voids now only a CLOSED block of that owner, and never every block for want of a filter", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await record(shop, "station-a", 2);
+    const now = (input: unknown) => shop.service.voidKnownGaps(input as { ownerId: string; blockId: string });
+    await refusedAs(now({ ownerId: "owner-1", blockId: block.id }), "TRANSITION_REFUSED");
+    await refusedAs(now({ ownerId: "owner-2", blockId: block.id }), "NOT_FOUND");
+    await refusedAs(now({ ownerId: "owner-1", blockId: undefined }), "INVALID_INPUT");
+    await refusedAs(now({ blockId: block.id }), "INVALID_INPUT");
+    await refusedAs(now({}), "INVALID_INPUT");
+    await shop.service.abandonBlocks({ ownerId: "owner-1", holder: "station-a" });
+    await refusedAs(now({ ownerId: "owner-1", blockId: block.id }), "TRANSITION_REFUSED");
+    expect(shop.inutilized).toEqual([]);
+  });
+
+  it("voids no number the holder turned out to have used after the pass read the block", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await shop.service.closeBlock({ ownerId: "owner-1", holder: "station-a", series: 2, from: 1, sequenceUsed: 1 });
+    const list = shop.store.listContingencyBlocks.bind(shop.store);
+    let raised = false;
+    (shop.store as { listContingencyBlocks: typeof list }).listContingencyBlocks = async (input) => {
+      const page = await list(input);
+      if (!raised) {
+        raised = true;
+        await release(shop, block.id, 3);
+      }
+      return page;
+    };
+    const before = "2026-11-21T00:00:00.000Z";
+    expect(await shop.service.voidKnownGaps({ before })).toEqual({ voided: [], failures: [] });
+    expect(shop.inutilized).toEqual([]);
+    expect(await stored(shop, block.id)).toMatchObject({ usedUpTo: 3, settledAt: null });
+    expect(ranges((await shop.service.voidKnownGaps({ before })).voided)).toEqual([[4, 10]]);
+  });
+});
+
 describe("a store without blocks", () => {
   it("answers NOT_SUPPORTED from the block methods and nothing else changes", async () => {
     const full = createMemoryFiscalStore();

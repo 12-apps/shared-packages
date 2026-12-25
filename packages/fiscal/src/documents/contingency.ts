@@ -33,7 +33,7 @@ export const MAX_CONTINGENCY_BLOCK_SIZE = 10_000;
 
 const OTHER_ISSUER = "the XML's issuer is not the owner's CNPJ.";
 
-function assertHolder(holder: unknown): asserts holder is string {
+export function assertHolder(holder: unknown): asserts holder is string {
   if (typeof holder !== "string" || holder.trim() === "" || holder.length > 200) {
     throw new FiscalDocumentError("INVALID_INPUT", "holder must be a non-empty id of at most 200 characters.");
   }
@@ -259,4 +259,4 @@ export async function listBlocks(
 }
 
 export { listKnownGaps, listUnknownRanges, voidKnownGaps } from "./contingency-pass";
-export type { GapVoidReport } from "./contingency-pass";
+export type { GapVoidInput, GapVoidReport } from "./contingency-pass";

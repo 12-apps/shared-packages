@@ -59,6 +59,17 @@ export async function allBlocks(store: ContingencyBlockStore, filter: BlockFilte
   return blocks;
 }
 
+/** One block of the owner, by its id; `NOT_FOUND` when the owner has none. */
+export async function ownedBlock(store: ContingencyBlockStore, input: { ownerId: string; blockId: string }): Promise<ContingencyBlockState> {
+  const { ownerId, blockId } = input;
+  if (!isId(ownerId) || !isId(blockId)) throw new FiscalDocumentError("INVALID_INPUT", "ownerId and blockId are required.");
+  const block = (await allBlocks(store, { ownerId, blockId })).find((one) => one.id === blockId && one.ownerId === ownerId);
+  if (block === undefined) throw new FiscalDocumentError("NOT_FOUND", `owner ${ownerId} has no block ${blockId}.`);
+  return block;
+}
+
+const isId = (value: unknown): value is string => typeof value === "string" && value !== "";
+
 const ownerFilter = (ownerId: string | undefined) => (ownerId === undefined ? {} : { ownerId });
 
 /** Known unused ranges of blocks reserved before `before` (ISO 8601), across owners unless one is named. */
@@ -80,14 +91,17 @@ export interface GapVoidReport {
 
 const NOTHING: GapVoidReport = { voided: [], failures: [] };
 
-/** Whether the gap is still unused right now: no note recorded and nothing voided inside it since the pass read it. */
+/**
+ * Whether every number of the gap is still KNOWN unused right now: since the
+ * pass read it, no note was recorded on one, none was voided, and the holder
+ * did not turn out to have used one (`releaseBlock` raises an earlier close).
+ */
 async function stillUnused(store: ContingencyBlockStore, gap: ContingencyGap): Promise<boolean> {
   const fresh = await store.findContingencyBlock({
     ownerId: gap.ownerId, issuerCnpj: gap.issuerCnpj, environment: gap.environment, series: gap.series, number: gap.from,
   });
   if (fresh === null || fresh.id !== gap.blockId) return false;
-  const inside = (n: number) => n >= gap.from && n <= gap.to;
-  return !fresh.documented.some(inside) && !fresh.voided.some((range) => range.from <= gap.to && range.to >= gap.from);
+  return accountFor(fresh).known.some((range) => range.from <= gap.from && range.to >= gap.to);
 }
 
 async function voidGap(deps: Deps, store: ContingencyBlockStore, gap: ContingencyGap): Promise<GapVoidReport> {
@@ -132,9 +146,19 @@ async function voidBlock(deps: Deps, store: ContingencyBlockStore, block: Contin
     voided.push(...one.voided);
     failures.push(...one.failures);
   }
-  const done = voided.map(({ from, to }) => ({ from, to }));
-  if (isSettled({ ...block, voided: [...block.voided, ...done] })) await store.settleContingencyBlock({ id: block.id, at: deps.ctx.nowIso() });
+  // As it is now, not as the pass read it: a block that moved meanwhile may have numbers still to come.
+  const fresh = await ownedBlock(store, { ownerId: block.ownerId, blockId: block.id });
+  if (isSettled(fresh)) await store.settleContingencyBlock({ id: block.id, at: deps.ctx.nowIso() });
   return { voided, failures };
+}
+
+/** The blocks reserved before `before`, or one block of an owner. */
+export type GapVoidInput = { readonly before: string; readonly ownerId?: string } | { readonly ownerId: string; readonly blockId: string };
+
+async function voidOneBlock(deps: Deps, store: ContingencyBlockStore, input: { ownerId: string; blockId: string }): Promise<GapVoidReport> {
+  const block = await ownedBlock(store, input);
+  if (block.fate !== "CLOSED") throw new FiscalDocumentError("TRANSITION_REFUSED", `the block from ${block.from} is ${block.fate}.`);
+  return block.settledAt === null ? voidBlock(deps, store, block) : NOTHING;
 }
 
 /**
@@ -143,9 +167,17 @@ async function voidBlock(deps: Deps, store: ContingencyBlockStore, block: Contin
  * reported and tried again on the next pass. A block left with nothing to
  * account for is settled and read no more. Unknown ranges are never voided.
  * Every unsettled block is read, page after page.
+ *
+ * With `blockId` (FUT-5084), that CLOSED block of the owner only, now, whenever
+ * it was reserved; no other block is touched. A failure is retried by the same
+ * call. Only for a block given up through `releaseBlock`: a holder that may
+ * still sign on it could hand a buyer a number voided here, and the package
+ * cannot tell that from the block. OPEN or ABANDONED: `TRANSITION_REFUSED`.
  */
-export async function voidKnownGaps(deps: Deps, input: { before: string; ownerId?: string }): Promise<GapVoidReport> {
+export async function voidKnownGaps(deps: Deps, input: GapVoidInput): Promise<GapVoidReport> {
   const store = blockStore(deps.config.store);
+  if ("blockId" in input) return voidOneBlock(deps, store, input);
+  if (typeof input.before !== "string") throw new FiscalDocumentError("INVALID_INPUT", "before is required.");
   const report = { voided: [] as GapVoidReport["voided"][number][], failures: [] as GapVoidReport["failures"][number][] };
   const pages = blockPages(store, { ...ownerFilter(input.ownerId), reservedBefore: input.before, unsettledOnly: true });
   for await (const block of eachBlock(pages)) {

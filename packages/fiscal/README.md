@@ -188,9 +188,9 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   |---|---|---|
   | `NOTE_IN_FLIGHT` | SEFAZ's answer is not in | the sweep |
   | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, rejected, or not handed in by the register | the transmission pass, `resendContingency`, `recordSigned` |
-  | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` |
+  | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` (one released block at once, with `blockId`) |
   | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | nothing in the package yet |
-  | `BLOCK_OPEN` | a register still holds the block | `closeBlock` |
+  | `BLOCK_OPEN` | a register still holds the block | `closeBlock`, or `releaseBlock` once the register gave it up |
 
   Once allowed, every series of the store's points has a counter under the new
   CNPJ in both environments: from 1, or where it stood if the store had that
@@ -329,9 +329,22 @@ without them answers `NOT_SUPPORTED` from these methods only.
 - `closeBlock({ ownerId, holder, series, from, sequenceUsed })`: the holder is
   done; `sequenceUsed` is the highest number it used (`from - 1`: none).
   `abandonBlocks({ ownerId, holder })`: the install is gone.
+- `releaseBlock({ ownerId, holder, blockId, sequenceUsed, nothingToCome? })`:
+  the holder gave the block up for good, so its unused numbers may be voided
+  at once with `voidKnownGaps({ ownerId, blockId })`. **The holder erases its
+  copy of the block first, and only then says so.** The package cannot see
+  that: voided while the holder can still sign, a number may end up both
+  voided and on a buyer's receipt. A block closed by a plain `closeBlock` is
+  left to the periodic pass. The call names the block by its id, because the
+  same series and numbers exist again under another CNPJ, and a repeat answers
+  the same block. `nothingToCome` says the holder has no signed note left to
+  hand in: the block closes at the highest number recorded. A number outside
+  the block is refused (`INVALID_INPUT`), never adjusted to fit.
 - `listKnownGaps({ before })`, `listUnknownRanges({})` and
   `voidKnownGaps({ before })` (the monthly job: one `inutilize` per range,
-  once; a failure is reported and retried on the next pass). KNOWN: below the
+  once; a failure is reported and retried on the next pass). With `{ ownerId,
+  blockId }` it voids one CLOSED block's gaps, whenever it was reserved, and
+  touches no other block. Each range is read again just before it is voided. KNOWN: below the
   highest number the holder handed in, and above what a closed block's holder
   said it used. UNKNOWN (flagged, never voided): between the highest handed
   in and what it said it used, and everything above the highest handed in of

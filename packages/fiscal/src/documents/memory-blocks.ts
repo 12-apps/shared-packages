@@ -97,6 +97,7 @@ export function memoryBlockMethods(state: MemoryBlockState): {
     async listContingencyBlocks(input) {
       return [...blocks.values()]
         .filter((b) => input.ownerId === undefined || b.ownerId === input.ownerId)
+        .filter((b) => input.blockId === undefined || b.id === input.blockId)
         .filter((b) => input.holder === undefined || b.holder === input.holder)
         .filter((b) => input.fates === undefined || input.fates.includes(b.fate))
         .filter((b) => input.reservedBefore === undefined || b.reservedAt < input.reservedBefore)
@@ -106,9 +107,11 @@ export function memoryBlockMethods(state: MemoryBlockState): {
         .slice(0, input.limit)
         .map(blockState);
     },
-    async closeContingencyBlock({ id, fate, usedUpTo, at }) {
-      if (blocks.get(id)?.fate !== "OPEN") return false;
-      update(id, { fate, usedUpTo, closedAt: at });
+    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces }) {
+      const block = blocks.get(id);
+      const movable = replaces === undefined ? block?.fate === "OPEN" : block?.fate === "CLOSED" && block.usedUpTo === replaces && block.settledAt === null;
+      if (!movable) return false;
+      update(id, { fate, usedUpTo, closedAt: block?.closedAt ?? at });
       return true;
     },
     async settleContingencyBlock({ id, at }) {

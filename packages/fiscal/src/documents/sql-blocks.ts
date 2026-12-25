@@ -143,6 +143,7 @@ async function list(db: FiscalPrismaClient, input: Parameters<ContingencyBlockSt
     where.push(clause(values.length));
   };
   if (input.ownerId !== undefined) add((n) => `"owner_id" = $${n}`, input.ownerId);
+  if (input.blockId !== undefined) add((n) => `"id" = $${n}`, input.blockId);
   if (input.holder !== undefined) add((n) => `"holder" = $${n}`, input.holder);
   if (input.fates !== undefined) add((n) => `"fate" = ANY($${n}::text[])`, [...input.fates]);
   if (input.reservedBefore !== undefined) add((n) => `"reserved_at" < $${n}::timestamp(3)`, input.reservedBefore);
@@ -177,12 +178,13 @@ export function blockMethods(db: FiscalPrismaClient): ContingencyBlockStore {
       return row === undefined ? null : ((await withState(db, [blockOf(row)]))[0] ?? null);
     },
     listContingencyBlocks: (input) => list(db, input),
-    async closeContingencyBlock({ id, fate, usedUpTo, at }) {
+    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces }) {
       const updated = await rows(
         db,
-        `UPDATE "fiscal_contingency_blocks" SET "fate" = $2, "used_up_to" = $3, "closed_at" = $4::timestamp(3)
-         WHERE "id" = $1 AND "fate" = 'OPEN' RETURNING "id"`,
-        id, fate, usedUpTo, at,
+        `UPDATE "fiscal_contingency_blocks" SET "fate" = $2, "used_up_to" = $3, "closed_at" = COALESCE("closed_at", $4::timestamp(3))
+         WHERE "id" = $1 AND CASE WHEN $5::integer IS NULL THEN "fate" = 'OPEN'
+           ELSE "fate" = 'CLOSED' AND "used_up_to" = $5::integer AND "settled_at" IS NULL END RETURNING "id"`,
+        id, fate, usedUpTo, at, replaces ?? null,
       );
       return updated.length > 0;
     },
