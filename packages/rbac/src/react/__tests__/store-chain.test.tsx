@@ -91,6 +91,28 @@ function fakePort(value: StoreChainSnapshot | null = snapshot()) {
   } satisfies StoreChainPort;
 }
 
+/** A port whose read the test answers when it chooses. */
+function deferredPort() {
+  const resolvers: ((value: StoreChainSnapshot | null) => void)[] = [];
+  const port = fakePort();
+  port.load.mockReturnValue(new Promise((resolve) => resolvers.push(resolve)));
+  return {
+    port,
+    answer: async (value: StoreChainSnapshot | null) => {
+      await act(async () => resolvers[0]?.(value));
+    },
+  };
+}
+
+/** A read the test answers when it chooses. */
+function heldAnswer<T>() {
+  const held: { answer: (value: T) => void } = { answer: () => {} };
+  const promise = new Promise<T>((resolve) => {
+    held.answer = resolve;
+  });
+  return { promise, answer: (value: T) => held.answer(value) };
+}
+
 const options = (port: StoreChainPort, notify = vi.fn()): StoreChainOptions => ({
   port,
   copy: CHAIN,
@@ -380,16 +402,6 @@ describe('store Equipe in a network', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   }
 
-  function deferredPort() {
-    const resolvers: ((value: StoreChainSnapshot | null) => void)[] = [];
-    const port = fakePort();
-    port.load.mockReturnValue(new Promise((resolve) => resolvers.push(resolve)));
-    const answer = async (value: StoreChainSnapshot | null) => {
-      await act(async () => resolvers[0]?.(value));
-    };
-    return { port, answer };
-  }
-
   it.each([
     { store: 'no network', value: null },
     { store: 'a network', value: snapshot() },
@@ -431,20 +443,27 @@ describe('store Equipe in a network', () => {
     });
   });
 
-  it('keeps the roster up while it reads again after a failure', async () => {
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, over the roster while Equipe reads again, and drops it when the read answers', async () => {
     const port = fakePort();
+    const second = heldAnswer<StoreChainSnapshot>();
     port.load.mockRejectedValueOnce(new Error('down'));
-    port.load.mockReturnValueOnce(new Promise(() => {}));
+    port.load.mockReturnValueOnce(second.promise);
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
     await screen.findByTestId('team-actions-chef-1');
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
-    expect(await screen.findByTestId('store-chain-loading')).toBeTruthy();
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('team-actions-chef-1')).toBeTruthy();
     await waitFor(() => {
+      expect(screen.queryByTestId('store-chain-loading')).toBeNull();
       expect(screen.queryByTestId('team-loading')).toBeNull();
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
     });
+    second.answer(snapshot());
+    expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
   });
 });
 
@@ -569,13 +588,28 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
   });
 
-  it.each([
-    { then: 'keeps the screen up while it reads', value: undefined },
-    { then: "stays on today's screen when it answers no network", value: null },
-  ])('after a failed read, a retry $then', async ({ value }) => {
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, while its own read runs, and drops it when the read answers', async () => {
+    const port = fakePort();
+    const second = heldAnswer<StoreChainSnapshot>();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    port.load.mockReturnValueOnce(second.promise);
+    mountRoles(port);
+    const failed = await screen.findByTestId('store-chain-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Voluntário')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+    second.answer(snapshot());
+    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
+  });
+
+  it("after a failed read, a retry stays on today's screen when it answers no network", async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
-    port.load.mockReturnValueOnce(value === null ? Promise.resolve(null) : new Promise(() => {}));
+    port.load.mockReturnValueOnce(Promise.resolve(null));
     mountRoles(port);
     const failed = await screen.findByTestId('store-chain-failed');
     await screen.findByText('Voluntário');
@@ -583,7 +617,7 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
     expect(screen.getByText('Voluntário')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryAllByTestId('store-chain-loading')).toHaveLength(value === null ? 0 : 1);
+      expect(screen.queryByTestId('store-chain-loading')).toBeNull();
       expect(screen.queryByTestId('roles-loading')).toBeNull();
     });
   });

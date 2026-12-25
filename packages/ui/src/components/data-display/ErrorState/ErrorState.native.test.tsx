@@ -85,6 +85,13 @@ describe('ErrorState (native)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the button mounted and busy while the retry it started runs', () => {
+    render(<ErrorState message="x" onRetry={vi.fn()} retryLabel="Tentar de novo" retrying />);
+    const button = screen.getByTestId('error-state-retry-button');
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByTestId('error-state-retry-button-loading')).toBeTruthy();
+  });
+
   it('defaults the retry label to Retry and sizes the button to MUI outlined medium', () => {
     render(<ErrorState message="x" onRetry={vi.fn()} />);
     const button = screen.getByTestId('error-state-retry-button');

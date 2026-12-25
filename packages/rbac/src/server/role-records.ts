@@ -39,10 +39,10 @@ export function roleRecordBuilder(ctx: NetworkTeamCtx, tree: NetworkTree): RoleR
   const templates = { roles: catalog.roleTemplates };
   const owners = new Set(ownerRolesOf(ctx.config));
   return <H>(row: ChainRoleRow, holders: H[]): RoleRecordOf<H> | null => {
-    const level = panelLevelOf(row.level);
+    const level = panelRowLevel(tree, row);
     if (level === null || row.clientId === null) return null;
     const system = isCatalogTemplate(templates, row.name);
-    const own = row.clientId !== tree.root.id && row.level === 'one_store';
+    const own = level === 'store' && row.clientId !== tree.root.id;
     return {
       id: row.id,
       name: row.name,
@@ -58,9 +58,30 @@ export function roleRecordBuilder(ctx: NetworkTeamCtx, tree: NetworkTree): RoleR
   };
 }
 
-/** Of the tree's live roles, the panels': the root's, and each store's own `one_store` role. */
+/**
+ * Whether a row is a store's own role kept at `every_store`: a locked row (the
+ * store's owner role) that the join leaves whole, level included, as the host's
+ * trigger demands (FUT-8308). It is still that store's own role.
+ */
+function keptStoreRow(tree: NetworkTree, row: ChainRoleRow): boolean {
+  if (row.level !== 'every_store' || row.clientId === null || row.clientId === tree.root.id) return false;
+  return tree.byId.get(row.clientId)?.kind === 'store';
+}
+
+/**
+ * The panel's level of a live row: a store's own role is `store` whether its
+ * stored level is `one_store` or kept at `every_store` ({@link keptStoreRow}).
+ */
+export function panelRowLevel(tree: NetworkTree, row: ChainRoleRow): PanelLevel | null {
+  return keptStoreRow(tree, row) ? 'store' : panelLevelOf(row.level);
+}
+
+/**
+ * Of the tree's live roles, the panels': the root's, and each store's own role
+ * (its `one_store` roles, and a locked one kept at `every_store`).
+ */
 export function panelRows(tree: NetworkTree, rows: readonly ChainRoleRow[]): ChainRoleRow[] {
-  return rows.filter((row) => row.clientId === tree.root.id || row.level === 'one_store');
+  return rows.filter((row) => row.clientId === tree.root.id || row.level === 'one_store' || keptStoreRow(tree, row));
 }
 
 /** Whether a role named at a place resolves to this row there (R2-2: the place's own, else the root's). */

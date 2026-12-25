@@ -28,9 +28,8 @@ import {
   type NetworkTeamCtx,
   type NetworkTree,
 } from './network-team-tree';
-import { panelLevelOf } from '../panel-level';
 import { createRoleDisplay } from './role-display';
-import { panelRows } from './role-records';
+import { panelRowLevel, panelRows } from './role-records';
 
 type NetworkTeamView = 'person' | 'place';
 
@@ -77,7 +76,7 @@ function panelRoles(ctx: NetworkTeamCtx, tree: NetworkTree, rows: readonly Chain
   const display = createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale);
   const templates = { roles: catalog.roleTemplates };
   return rows.flatMap((row) => {
-    const level = panelLevelOf(row.level);
+    const level = panelRowLevel(tree, row);
     if (level === null) return [];
     const kind = isCatalogTemplate(templates, row.name) ? 'SYSTEM' : 'CUSTOM';
     const label = display({ name: row.name, description: row.description, kind }).displayName;

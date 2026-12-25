@@ -33,6 +33,7 @@ export {
 export type {
   NetworkAccess,
   NetworkAccessChange,
+  NetworkErrorReporter,
   NetworkInvite,
   NetworkPerson,
   NetworkPlace,

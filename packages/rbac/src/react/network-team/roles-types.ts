@@ -1,4 +1,4 @@
-import type { NetworkPlace, NetworkRoleLevel } from './types';
+import type { NetworkErrorReporter, NetworkPlace, NetworkRoleLevel } from './types';
 
 /**
  * The shapes of the Papéis tab (contract T-P1 to C-P5), as the server will
@@ -67,6 +67,8 @@ export type NetworkRoleWriteResult = { ok: true } | { ok: false; message: string
 
 export interface NetworkRolesPort {
   load(): Promise<NetworkRolesSnapshot>;
+  /** The host's error reporter: a failed read's own error, before the screen shows it failed. */
+  onError?: NetworkErrorReporter | undefined;
   createRole(input: NetworkRoleInput): Promise<NetworkRoleWriteResult>;
   saveRole(roleId: string, input: NetworkRoleInput): Promise<NetworkRoleWriteResult>;
   /** Archives a custom role nobody has (C-P5). */

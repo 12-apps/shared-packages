@@ -67,7 +67,10 @@ export interface NetworkTeamCopy {
     lostAnswer: string;
     /** "Enviar convite" again for an address the list already has an invite for. */
     alreadyInvited: string;
+    /** Over a write the server refused: nothing was saved. */
     refusedTitle: string;
+    /** Over a lost answer: the write may have been saved. */
+    lostTitle: string;
   };
   notices: {
     saved: string;
