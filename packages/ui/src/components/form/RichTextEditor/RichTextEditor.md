@@ -128,6 +128,10 @@ Greek) the shortcut is read by the key's place, so the key where B sits is bold.
 
 The toolbar (with the character counter) is sticky inside the editor: on a long body it stays at the top of the visible editor and stops where the editor ends. The editor isolates its own layers (`isolation: isolate`), so the stuck toolbar never draws over a host's overlays, menus or scrims. A host that has its own sticky header inside the same scroll container should know the toolbar sticks at `top: 0` of that container.
 
+## React Native
+
+The same import path renders on React Native. The text is edited by the web page inside `react-native-webview` (an optional peer, 13.3+, which the host installs); the toolbar, the counter and the link and image prompts are native and talk to the page through `RichTextEditor.bridge.native.ts`. `className`, `customItems` and a string `height` are web-only, and a link or image address is asked for in a dialog instead of `window.prompt`. The web view and its page are mounted with the editor, never on first focus, so a form opens with the editor ready. If the device ends the page's process (memory pressure on a low-end Android), a new web view is mounted: the toolbar waits for its page, and the page gets the latest `value` (or, without one, the text the old page last reported). The gaps are listed in `NATIVE-NOTES.md`.
+
 ## Accessibility
 
 The RichTextEditor component follows WAI-ARIA guidelines:

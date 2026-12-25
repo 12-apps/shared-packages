@@ -10,6 +10,7 @@ import type { NetworkHolding, NetworkTeamCtx, NetworkTree } from './network-team
 import { treeRole } from './network-team-tree';
 import { panelLevelOf, type PanelLevel } from '../panel-level';
 import { parseRolePermissions } from './permissions-format';
+import { isCatalogTemplate } from '../governance';
 import { createRoleDisplay } from './role-display';
 import { ownerRolesOf } from './roster-policy';
 
@@ -35,12 +36,12 @@ type RoleRecordBuilder = <H>(row: ChainRoleRow, holders: H[]) => RoleRecordOf<H>
 export function roleRecordBuilder(ctx: NetworkTeamCtx, tree: NetworkTree): RoleRecordBuilder {
   const catalog = ctx.config.catalog;
   const display = createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale);
-  const templates = new Set(catalog.roleTemplates.map((role) => role.name));
+  const templates = { roles: catalog.roleTemplates };
   const owners = new Set(ownerRolesOf(ctx.config));
   return <H>(row: ChainRoleRow, holders: H[]): RoleRecordOf<H> | null => {
     const level = panelLevelOf(row.level);
     if (level === null || row.clientId === null) return null;
-    const system = templates.has(row.name);
+    const system = isCatalogTemplate(templates, row.name);
     const own = row.clientId !== tree.root.id && row.level === 'one_store';
     return {
       id: row.id,

@@ -14,6 +14,7 @@ import type { GovernanceCatalog } from '../governance';
 
 import { fencedAudit, type RbacAuditEntry, type RbacAuditSink } from './audit';
 import { isEmailAddress } from './email';
+import { isTenantScope } from './engine';
 import {
   inviteAccesses,
   inviteExpired,
@@ -33,9 +34,13 @@ import {
   type ChainGranter,
   type ChainRoleRequest,
 } from './role-chain';
+import type { RbacRoleGrantsCheck, RbacRoleGrantsCheckOption } from './role-grant-check';
 
-/** What the invite writes need: the chain seam, the host's invite store, the rules. */
-export interface NetworkInviteDeps extends ChainDeps {
+/**
+ * What the invite writes need: the chain seam, the host's invite store, the
+ * rules, and the host's own condition on the grants an acceptance gives.
+ */
+export interface NetworkInviteDeps extends ChainDeps, RbacRoleGrantsCheckOption {
   invites: RbacNetworkInvitesPort;
   catalog: GovernanceCatalog;
   audit?: RbacAuditSink;
@@ -354,6 +359,24 @@ export async function acceptNetworkInvite(
   const [problem] = judged.problems;
   if (problem) return { ok: false, code: problem.code, reason: problem.reason };
   const grants = judged.grants.get(0) ?? [];
-  await deps.invites.accept({ inviteId: record.id, userId: input.userId, grants });
+  const check = await acceptCheckOf(deps, input.userId, grants);
+  await deps.invites.accept({ inviteId: record.id, userId: input.userId, grants, ...(check ? { check } : {}) });
   return { ok: true, grants };
+}
+
+/**
+ * The host's condition on an acceptance (FUT-8996), asked once before the
+ * host's write with the store roles it gives the acceptor; an `org:` grant is
+ * not passed, and an acceptance that gives no store role asks nothing.
+ */
+async function acceptCheckOf(
+  deps: NetworkInviteDeps,
+  userId: string,
+  grants: readonly NetworkInviteAcceptedGrant[],
+): Promise<RbacRoleGrantsCheck | undefined> {
+  const atStores = grants
+    .filter((grant) => isTenantScope(grant.scope))
+    .map((grant) => ({ tenantId: grant.scope, userId, roleName: grant.roleName }));
+  if (atStores.length === 0) return undefined;
+  return deps.roleGrantsCheck?.(atStores);
 }

@@ -21,6 +21,14 @@ import { call, dataOf, problemsOf, save, say, world, type World } from './networ
 import { foreignKeyViolation } from './state-chain-db';
 
 describe('NT1 an access covers its place and below, never above', () => {
+  it('a seeded template on the panel is SYSTEM, with its catalog label; a tenant role keeps its name (FUT-9012)', async () => {
+    const w = await world();
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
+    const roles = dataOf<{ roles: { name: string; label: string }[] }>(read).roles;
+    expect(roles.find((role) => role.name === 'HEAD_LIBRARIAN')?.label).toBe('Bibliotecário-chefe');
+    expect(roles.find((role) => role.name === 'Sommelier')?.label).toBe('Sommelier');
+  });
+
   it('a root role given at a group reaches the group and its stores, not the sibling store nor the root', async () => {
     const w = await world();
     const response = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'G', role: 'Sommelier' }] }]);

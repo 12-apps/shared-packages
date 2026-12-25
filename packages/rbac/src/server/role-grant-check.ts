@@ -1,3 +1,4 @@
+import type { RbacChainTx } from './chain-db';
 import type { MembershipRow, RbacDbClient, RbacTransactionOptions } from './db';
 
 /**
@@ -63,4 +64,40 @@ export interface RbacRoleGrantCheckOption {
   roleGrantCheck?: (
     grant: RbacRoleGrant,
   ) => Promise<RbacRoleGrantCheck | undefined> | RbacRoleGrantCheck | undefined;
+}
+
+/**
+ * The same condition on a write that grants MANY roles at once (FUT-8996): the
+ * network save and the network invite's acceptance. The same two steps, asked
+ * once for the whole write rather than once per grant, so a host reads what it
+ * needs for every store in one go.
+ */
+export interface RbacRoleGrantsCheck {
+  /** As {@link RbacRoleGrantCheck.isolationLevel}, for the write's one transaction. */
+  readonly isolationLevel?: RbacTransactionOptions['isolationLevel'];
+  /**
+   * Throw to refuse: nothing is written or audited, and the error reaches the
+   * caller as it was thrown (a host's error class keeps its own status).
+   *
+   * Runs inside the write's transaction, before any grant is written and
+   * before any newcomer is enrolled. `tx` is the client the write uses: read
+   * through it only.
+   */
+  beforeWrite(tx: RbacChainTx): Promise<void>;
+}
+
+/** The config's own field for {@link RbacRoleGrantsCheck}. */
+export interface RbacRoleGrantsCheckOption {
+  /**
+   * OPTIONAL condition on `POST /network-team/accesses` (a check with
+   * `validateOnly` too) and `acceptNetworkInvite`. Called ONCE per write,
+   * before its transaction, with every store role the write would newly give
+   * (`tenantId` is the store; an `org:` grant writes no membership and is not
+   * passed). Never called with an empty list, nor for a write the package
+   * refuses on its own. Answer `undefined` for no condition; unbound, every
+   * write that governance allows is written.
+   */
+  roleGrantsCheck?: (
+    grants: readonly RbacRoleGrant[],
+  ) => Promise<RbacRoleGrantsCheck | undefined> | RbacRoleGrantsCheck | undefined;
 }
