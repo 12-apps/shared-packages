@@ -288,6 +288,14 @@ Components for displaying data, visualizations, and information to users.
 **Location**: `src/components/data-display/StatusMark`
 **Docs**: `src/components/data-display/StatusMark/StatusMark.md`
 
+### CornerSeal
+**Purpose**: A drawing pinned over the corner of what it marks, tilted and softly shadowed, that pops in when it arrives live and fades or hops off when it goes
+**Use Cases**: A table card's "called" or "ready" seal, a kitchen ticket's seal, any mark hung over a card's corner
+**Features**: `top`/`left` offsets in design px, `narrow` (a closer `left` under a container width), `origin` of the tilt, `phase` (`shown`/`leaving`/`exiting`), `entrance` with optional `popIn`, `leaveMs`, `decorative`, `kind`; emits `data-seal`, `data-seal-phase`, `data-seal-motion`; honours reduced motion; takes no clicks and no room
+**Native**: yes
+**Location**: `src/components/data-display/CornerSeal`
+**Docs**: `src/components/data-display/CornerSeal/CornerSeal.md`
+
 ### Stepper
 **Purpose**: Display progress through multi-step processes
 **Use Cases**: Wizards, checkout flows, onboarding processes

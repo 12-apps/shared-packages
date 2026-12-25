@@ -220,6 +220,14 @@
       "types": "./dist/types/components/data-display/Chip/index.d.ts",
       "default": "./dist/data-display/Chip.js"
     },
+    "./data-display/CornerSeal": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/CornerSeal/index.native.d.ts",
+        "default": "./dist/native/data-display/CornerSeal.js"
+      },
+      "types": "./dist/types/components/data-display/CornerSeal/index.d.ts",
+      "default": "./dist/data-display/CornerSeal.js"
+    },
     "./data-display/DataGrid": {
       "react-native": {
         "types": "./dist/types-native/components/data-display/DataGrid/index.native.d.ts",

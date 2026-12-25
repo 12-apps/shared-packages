@@ -1,5 +1,5 @@
 import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import { alpha, keyframes, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
@@ -10,6 +10,7 @@ import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
+import { BOX_DONE_RING } from './Box.metrics';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
@@ -115,6 +116,27 @@ export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnTy
   return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme), theme) }];
 }
 
+/** Motion only for a reader who has not asked for less: with less, `doneRing` draws nothing. */
+const MOTION = '@media (prefers-reduced-motion: no-preference)';
+
+/**
+ * `doneRing`: a box-shadow spread in the theme's `success` that grows to its
+ * width and alpha at the peak and shrinks to nothing as it fades. Both ends
+ * draw no ring (`both`), so the prop left `true` is harmless; the browser plays
+ * it again each time the animation is written anew (`false` to `true`).
+ */
+export function doneRingSx(doneRing: boolean | undefined, theme: Theme): SxProps<Theme>[] {
+  if (!doneRing) return [];
+  const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
+  const ink = theme.palette.success.main;
+  const ring = keyframes`
+    0% { box-shadow: none; }
+    ${peakAt * 100}% { box-shadow: 0 0 0 ${rem(theme, width)} ${alpha(ink, peakAlpha)}; }
+    100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}; }
+  `;
+  return [{ [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } }];
+}
+
 /** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
 export function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme): SxProps<Theme>[] {
   return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
@@ -200,6 +222,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...focusRingSx(layout, muiTheme, theme),
+      ...doneRingSx(layout.doneRing, muiTheme),
       ...belowSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
