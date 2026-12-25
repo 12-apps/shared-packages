@@ -13,6 +13,7 @@ import { splitToFit } from "../../utility/Overflow/overflow.base";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import {
   estimateWidth,
+  furnitureCost,
   isRangeSet,
   pillText,
   pricesFor,
@@ -175,13 +176,11 @@ function computeSplit<T extends Record<string, unknown>>(
   // the web's flex row does (rung 3), so its floor is what it drew.
   const estimated = pricesFor(scale, showCounter);
   const price = { ...estimated, search: drawn?.search ?? estimated.search };
-  const rest = (state: RestState): number => restCost(price, state, hasExport, drawn?.rest ?? {});
-  const furniture = (flags: typeof UNCOLLAPSED): number =>
-    (flags.searchCollapsed ? price.searchIcon : price.search) + rest(flags);
+  const ctx: RestContext = { price, hasExport, drawn: drawn?.rest };
   // Pass 1 prices the furniture at its widest — no rung has been taken yet.
-  let budget = furniture(UNCOLLAPSED);
+  let budget = furniture(UNCOLLAPSED, ctx);
   let split = splitFilters(all, pills, ranges, width, budget, false, scale);
-  let flags = ladderFlags(split, width, price, rest);
+  let flags = ladderFlags(split, width, ctx);
   // RE-SPEND WHAT THE LATER RUNGS FREED.
   //
   // Rungs 2/4/5 turn 200 + 96 + 216 of furniture into 44 + 0 + 140, and until
@@ -195,11 +194,11 @@ function computeSplit<T extends Record<string, unknown>>(
   // cheaper again — so the budget decreases monotonically and the loop exits
   // the moment it stops moving. The bound is a backstop, not the exit.
   for (let pass = 0; pass < 3; pass += 1) {
-    const freed = furniture(flags);
+    const freed = furniture(flags, ctx);
     if (freed >= budget) break;
     budget = freed;
     split = splitFilters(all, pills, ranges, width, budget, flags.compactControls, scale);
-    flags = ladderFlags(split, width, price, rest);
+    flags = ladderFlags(split, width, ctx);
   }
   return { inline: split.inline, overflow: split.overflow, ...flags };
 }
@@ -231,49 +230,76 @@ export function restKey(state: RestState): string {
   return `${state.compactControls ? "compact" : "labelled"}|${state.counterHidden ? "no-counter" : "counter"}`;
 }
 
+/** How the ladder prices what sits outside the leading strip. */
+interface RestContext {
+  price: Prices;
+  hasExport: boolean;
+  /** What the bar drew — see {@link DrawnRest}. Absent on the web, which prices its estimate. */
+  drawn?: DrawnRest;
+}
+
 /**
- * What everything outside the leading strip costs at a rung: the counter, the
- * right cluster and the row's chrome — DRAWN when that state has been drawn,
- * the estimate (`data-views-overflow-costs`) until then. The estimate is
- * generous by design, but generous is still a guess: on the native bar it
- * over-reserved a phone's row by 46 px (the quick chip shed into "Mais" with
- * room to spare) and under-reserved a wide one by 7 (the kept "Mais" cut by its
- * strip). Keyed by state, so a drawn width is only ever read back for the very
- * rung it was drawn at, and the ladder cannot argue itself between two rungs.
+ * `start`, less `after` and everything outside the leading strip at a rung:
+ * the counter, the right cluster and the row's chrome — DRAWN when that state
+ * has been drawn, the estimate (`data-views-overflow-costs`) until then. The
+ * estimate is generous by design, but generous is still a guess: on the native
+ * bar it over-reserved a phone's row by 46 px (the quick chip shed into "Mais"
+ * with room to spare) and under-reserved a wide one by 7 (the kept "Mais" cut
+ * by its strip). Keyed by state, so a drawn width is only ever read back for
+ * the very rung it was drawn at, and the ladder cannot argue itself between
+ * two rungs.
+ *
+ * The estimate is subtracted term by term in this order — chrome, `after`,
+ * counter, cluster — because that is the order the ladder has always used: at
+ * a fractional scale a reordered sum lands on the other side of a tie, and the
+ * web bar would decide differently at the same width.
  */
-function restCost(price: Prices, state: RestState, hasExport: boolean, drawn: DrawnRest): number {
-  const seen = drawn[restKey(state)];
-  if (seen !== undefined) return seen;
+function lessRest(start: number, after: number, state: RestState, ctx: RestContext): number {
+  const seen = ctx.drawn?.[restKey(state)];
+  if (seen !== undefined) return start - after - seen;
+  const { price, hasExport } = ctx;
   return (
-    (state.counterHidden ? 0 : price.counter) + rightClusterCost(price, hasExport, state.compactControls) + price.chrome
+    start -
+    price.chrome -
+    after -
+    (state.counterHidden ? 0 : price.counter) -
+    rightClusterCost(price, hasExport, state.compactControls)
   );
+}
+
+/** The furniture at a rung — drawn when that state has been drawn, else `furnitureCost`'s estimate. */
+function furniture(flags: typeof UNCOLLAPSED, ctx: RestContext): number {
+  const seen = ctx.drawn?.[restKey(flags)];
+  if (seen === undefined) return furnitureCost(ctx.price, flags, ctx.hasExport);
+  return (flags.searchCollapsed ? ctx.price.searchIcon : ctx.price.search) + seen;
 }
 
 /** Rungs 2 and 4-6, priced against what the filters actually took. */
 function ladderFlags<T extends Record<string, unknown>>(
   split: Split<T>,
   width: number,
-  price: Prices,
-  /** What sits outside the leading strip at a rung — see `restCost`. */
-  rest: (state: RestState) => number,
+  /** What sits outside the leading strip, and how it is priced — see `lessRest`. */
+  ctx: RestContext,
 ): Omit<OverflowLayout<T>, "inline" | "overflow"> {
-  const { overflow, used, usedLabelled } = split;
-  const base = width - used;
+  const { overflow, used } = split;
+  const { price } = ctx;
 
-  // Would the search still make its minimum with the labels on? "Mais"'s
-  // included: a re-split at rung 2 priced it unlabelled, and reading that
-  // price here un-took the rung while the bar kept the filters it had paid
-  // for — a labelled "Mais" then drew 56px past what was priced, which only a
-  // search that can still shrink (the web's) absorbs.
-  const compactControls = width - usedLabelled - rest({ compactControls: false, counterHidden: false }) < price.search;
-  const withCounter = rest({ compactControls, counterHidden: false });
+  // Would the search still make its minimum with the labels on? On a DRAWN bar
+  // "Mais" is asked about labelled: a re-split at rung 2 priced it unlabelled,
+  // and reading that price here un-took the rung while the bar kept the filters
+  // it had paid for — a labelled "Mais" then drew 56px past what was priced,
+  // which only a search that can still shrink (the web's) absorbs. The web
+  // keeps the price it split at.
+  const rung2Used = ctx.drawn === undefined ? used : split.usedLabelled;
+  const compactControls = lessRest(width - rung2Used, 0, UNCOLLAPSED, ctx) < price.search;
+  const left = lessRest(width - used, 0, { compactControls, counterHidden: false }, ctx);
   // …and with them off?
-  const searchCollapsed = base - withCounter < price.search;
+  const searchCollapsed = left < price.search;
   // Everything has collapsed and the row STILL overflows. The controls cannot
   // shrink further — they are `flexShrink: 0` precisely so an over-packed row
   // sheds rather than squeezes — so without this last rung they simply paint
   // outside the toolbar, which is what a narrow phone was doing.
-  const counterHidden = searchCollapsed && base - withCounter < price.searchIcon;
+  const counterHidden = searchCollapsed && left < price.searchIcon;
   // Step 6 — below even that, "Limpar" leaves the bar. It is the ONLY control
   // here with a second home: the overflow panel's footer carries "Limpar todos
   // os filtros", so nothing is lost, which is exactly why it goes before the
@@ -296,8 +322,7 @@ function ladderFlags<T extends Record<string, unknown>>(
   const overflowButton = compactControls
     ? price.overflowButtonCompact
     : price.overflowButton;
-  const shedRoom = width - (overflow.length > 0 ? overflowButton : 0);
-  const searchBoxRoom = shedRoom - rest({ compactControls, counterHidden });
+  const searchBoxRoom = lessRest(width, overflow.length > 0 ? overflowButton : 0, { compactControls, counterHidden }, ctx);
   // Below this a box is too narrow to read what you typed into it, and shrinking
   // further buys nothing; that is the only point at which taking the whole
   // cluster is worth losing the filters.
