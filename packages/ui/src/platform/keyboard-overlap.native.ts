@@ -66,29 +66,37 @@ const metricsTop = (): number | null => (Keyboard as Partial<typeof Keyboard>).m
  * so a late `keyboardDidHide` never drops a keyboard already announced again.
  *
  * With `listen` false it hears nothing and answers `null`, for a caller that
- * reads the keyboard only while it needs to (a panel while it is open). When
- * `listen` turns on, the keyboard already up is read from `Keyboard.metrics()`.
+ * reads the keyboard only while it needs to (a panel while it is open). The
+ * render where `listen` turns on reads `Keyboard.metrics()` there and then, so
+ * that first render already has the keyboard as it is now: one that rose or fell
+ * while it was not listening is never a frame late (FUT-8660).
  */
 export function useKeyboardTop(listen = true): number | null {
-  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(metricsTop);
+  // The keyboard top for the `listen` it was read under: read once as listening begins, then only events.
+  const [read, setRead] = React.useState(() => ({ listen, top: listen ? metricsTop() : null }));
+  let now = read;
+  if (read.listen !== listen) {
+    now = { listen, top: listen ? metricsTop() : null };
+    setRead(now);
+  }
 
   React.useEffect(() => {
     if (!listen) return undefined;
-    setKeyboardTop(metricsTop());
     let heard = false;
+    const hear = (top: number | null): void => setRead((was) => ({ ...was, top }));
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {
       heard = true;
-      setKeyboardTop(event.endCoordinates.screenY);
+      hear(event.endCoordinates.screenY);
     });
     const hidden = Keyboard.addListener(KEYBOARD_EVENTS.hide, () => {
       heard = true;
-      setKeyboardTop(null);
+      hear(null);
     });
     const gone =
       KEYBOARD_EVENTS.hide === 'keyboardDidHide'
         ? null
         : Keyboard.addListener('keyboardDidHide', () => {
-            if (!heard) setKeyboardTop(null);
+            if (!heard) hear(null);
           });
     return () => {
       shown.remove();
@@ -97,7 +105,7 @@ export function useKeyboardTop(listen = true): number | null {
     };
   }, [listen]);
 
-  return listen ? keyboardTop : null;
+  return listen ? now.top : null;
 }
 
 /** The keyboard's overlap with the view `onLayout` is put on, the root of its window. */
