@@ -1,7 +1,6 @@
 import {
   BOX_BASE_KEYS,
   type BoxAlign,
-  type BoxBackgroundStep,
   type BoxBaseProps,
   type BoxBorderColor,
   type BoxBorderSide,
@@ -119,7 +118,7 @@ const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
 
-function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBackgroundStep = 'main'): string {
+function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
@@ -128,7 +127,6 @@ function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: B
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
-  // `solid`: the fill `Text`'s `ink="onSolid"` holds 4.5:1 on, from the same helper.
   return step === 'solid' ? solidLook(theme.palette[bg]).ground : theme.palette[bg].main;
 }
 
