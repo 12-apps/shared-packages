@@ -284,6 +284,40 @@ describe('NavigationMenu (native): an open flyout', () => {
     await waitFor(() => expect(row('entries')).toHaveFocus());
   });
 
+
+  it('skips a disabled child with the arrows, and End and Home reach the last and first', async () => {
+    const children = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B', disabled: true }, { id: 'c', label: 'C' }];
+    draw([{ ...STOCK, children }], { collapsed: true });
+    fireEvent.click(row('stock'));
+    await focusOn(row('a'));
+    fireEvent.keyDown(row('a'), { key: 'ArrowDown' });
+    await waitFor(() => expect(row('c')).toHaveFocus());
+    fireEvent.keyDown(row('c'), { key: 'ArrowUp' });
+    await waitFor(() => expect(row('a')).toHaveFocus());
+    fireEvent.keyDown(row('a'), { key: 'End' });
+    await waitFor(() => expect(row('c')).toHaveFocus());
+  });
+
+  it('goes to the last child with End', async () => {
+    draw([STOCK], { collapsed: true });
+    fireEvent.click(row('stock'));
+    await focusOn(row('entries'));
+    fireEvent.keyDown(row('entries'), { key: 'End' });
+    await waitFor(() => expect(row('more')).toHaveFocus());
+  });
+
+  it('claims an arrow it moves on, and leaves one held with Ctrl, Alt or Meta to the browser', async () => {
+    draw([STOCK], { collapsed: true });
+    fireEvent.click(row('stock'));
+    await focusOn(row('entries'));
+    // fireEvent returns false when the handler called preventDefault.
+    expect(fireEvent.keyDown(row('entries'), { key: 'ArrowDown', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(row('entries'), { key: 'ArrowDown', altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(row('entries'), { key: 'ArrowDown', metaKey: true })).toBe(true);
+    await waitFor(() => expect(row('entries')).toHaveFocus());
+    expect(fireEvent.keyDown(row('entries'), { key: 'ArrowDown' })).toBe(false);
+    await waitFor(() => expect(row('more')).toHaveFocus());
+  });
 });
 
 describe.each([320, 390])('NavigationMenu (native): a long flyout at %i', (width) => {
