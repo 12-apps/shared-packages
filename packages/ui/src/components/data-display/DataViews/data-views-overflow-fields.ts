@@ -73,6 +73,18 @@ export function anyApplied<T extends Record<string, unknown>>(
   });
 }
 
+/** Is this control carrying a value the operator set? */
+export function isActiveField<T extends Record<string, unknown>>(
+  field: OverflowField<T>,
+  pills: Record<string, string[]>,
+  ranges: Record<string, RangeValue>,
+): boolean {
+  if (field.group === "quick" && field.quick) return isQuickActive(field.quick, pills);
+  return field.group === "pill"
+    ? (pills[field.id]?.length ?? 0) > 0
+    : isRangeSet(ranges[field.id]);
+}
+
 /**
  * Quick chips stay a PREFIX of their declared order on the bar.
  *

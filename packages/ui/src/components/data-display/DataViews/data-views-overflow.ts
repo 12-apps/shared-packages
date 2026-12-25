@@ -75,6 +75,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   /** Whether "Exportar" is on the bar — see `rightClusterCost`. */
   hasExport = true,
   showCounter = true, // whether the "N de N" counter is on the bar — see `computeSplit`
+  /** A search keyword is committed, so "Limpar" is on the bar — see `splitFilters`. */
+  searchApplied = false,
 ): OverflowSplit<T> {
   // The measurement is `useMeasuredWidth` (`utility/Overflow`): the same
   // ResizeObserver every collapsing cluster in the design system reads, so
@@ -90,6 +92,7 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     frozen,
     hasExport,
     showCounter,
+    searchApplied,
   });
   return { ...layout, barRef };
 }

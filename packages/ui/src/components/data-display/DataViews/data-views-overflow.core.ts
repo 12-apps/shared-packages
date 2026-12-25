@@ -14,26 +14,13 @@ import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import {
   fieldWidth,
   furnitureCost,
-  isRangeSet,
   pricesFor,
   rightClusterCost,
   type Prices,
 } from "./data-views-overflow-costs";
-import { anyApplied, isQuickActive, keepChipsInOrder } from "./data-views-overflow-fields";
+import { anyApplied, isActiveField, keepChipsInOrder } from "./data-views-overflow-fields";
 import { chipsToHold, holdChips, withChipsReleased } from "./data-views-overflow-hold";
 import type { RangeValue } from "./data-views-types";
-
-/** Is this control carrying a value the operator set? */
-function isActiveField<T extends Record<string, unknown>>(
-  field: OverflowField<T>,
-  pills: Record<string, string[]>,
-  ranges: Record<string, RangeValue>,
-): boolean {
-  if (field.group === "quick" && field.quick) return isQuickActive(field.quick, pills);
-  return field.group === "pill"
-    ? (pills[field.id]?.length ?? 0) > 0
-    : isRangeSet(ranges[field.id]);
-}
 
 /** Chips held on the bar through a press, and the furniture at the bar's floor. */
 type Hold<T extends Record<string, unknown>> = { chips: OverflowField<T>[]; floor: number };
@@ -62,6 +49,8 @@ function splitFilters<T extends Record<string, unknown>>(
   scale: number,
   /** Chips a press must not shed, and the furniture with every rung taken — see `holdChips`. */
   hold: Hold<T>,
+  /** A search keyword is committed: the bar draws "Limpar" for it too. */
+  searchApplied: boolean,
 ): Split<T> {
   // `inMore` fields never compete for the bar: they are behind "Mais" from the
   // start, so "Mais" is on the bar whatever else fits.
@@ -79,8 +68,10 @@ function splitFilters<T extends Record<string, unknown>>(
   // ANYTHING, a pinned field and a chip's field included, since the bar draws
   // it on the active count, not on what it can see. Pressing a chip can
   // therefore cost the bar room, and the chip pressed is the one that must not
-  // pay it: `hold` keeps it, and the ladder pays instead (FUT-9086).
-  const clearCost = anyApplied(all, pills, ranges) ? price.clearAll + gap : 0;
+  // pay it: `hold` keeps it, and the ladder pays instead (FUT-9086). A
+  // committed keyword counts too: unpriced, a search alone drew "Limpar" past
+  // the strip, under the toolbar's controls (FUT-9118).
+  const clearCost = searchApplied || anyApplied(all, pills, ranges) ? price.clearAll + gap : 0;
   // APPLIED FIRST, BUT NOT EXEMPT.
   //
   // Applied controls take the visible slots ahead of idle ones — that part was
@@ -147,7 +138,7 @@ function computeSplit<T extends Record<string, unknown>>(
   /** The ids on the bar as it stands: a chip in "Mais" before the press is never held (FUT-9078). */
   onScreen: ReadonlySet<string> = new Set(),
 ): OverflowLayout<T> {
-  const { measured: width, hasExport, scale, showCounter, drawn } = measure;
+  const { measured: width, hasExport, scale, showCounter, drawn, searchApplied = false } = measure;
   // Unmeasured (SSR, or jsdom without a ResizeObserver) ⇒ degrade nothing.
   if (width === 0) {
     return {
@@ -165,7 +156,7 @@ function computeSplit<T extends Record<string, unknown>>(
   // the web's flex row does (rung 3), so its floor is what it drew.
   const estimated = pricesFor(scale, showCounter);
   const price = { ...estimated, search: drawn?.search ?? estimated.search };
-  const ctx: RestContext = { price, hasExport, drawn: drawn?.rest };
+  const ctx: RestContext = { price, hasExport, drawn: drawn?.rest, searchApplied };
   // A press is not a resize: the chips on the bar before it stay (FUT-9086), and only those.
   const released = withChipsReleased(all, pills);
   const floor = furniture(FLOOR, ctx);
@@ -188,7 +179,7 @@ function settle<T extends Record<string, unknown>>(
 ): { split: Split<T>; flags: ReturnType<typeof ladderFlags> } {
   // Pass 1 prices the furniture at its widest — no rung has been taken yet.
   let budget = furniture(UNCOLLAPSED, ctx);
-  let split = splitFilters(all, pills, ranges, width, budget, false, scale, hold);
+  let split = splitFilters(all, pills, ranges, width, budget, false, scale, hold, ctx.searchApplied);
   let flags = ladderFlags(split, width, ctx);
   // RE-SPEND WHAT THE LATER RUNGS FREED.
   // Rungs 2/4/5 turn 200 + 96 + 216 of furniture into 44 + 0 + 140, and until
@@ -204,7 +195,7 @@ function settle<T extends Record<string, unknown>>(
     const freed = furniture(flags, ctx);
     if (freed >= budget) break;
     budget = freed;
-    split = splitFilters(all, pills, ranges, width, budget, flags.compactControls, scale, hold);
+    split = splitFilters(all, pills, ranges, width, budget, flags.compactControls, scale, hold, ctx.searchApplied);
     flags = ladderFlags(split, width, ctx);
   }
   return { split, flags };
@@ -245,6 +236,8 @@ interface RestContext {
   hasExport: boolean;
   /** What the bar drew — see {@link DrawnRest}. Absent on the web, which prices its estimate. */
   drawn?: DrawnRest;
+  /** A search keyword is committed, so "Limpar" is on the bar — see `splitFilters`. */
+  searchApplied: boolean;
 }
 
 /**
@@ -354,6 +347,8 @@ export interface OverflowMeasure {
   showCounter: boolean;
   /** What the bar drew, priced instead of the estimate — see `DrawnFurniture`. Absent on the web. */
   drawn?: DrawnFurniture;
+  /** A search keyword is committed: "Limpar" is drawn for it, so it is priced. Defaults to `false`. */
+  searchApplied?: boolean;
 }
 
 /**
@@ -368,7 +363,7 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
   ranges: Record<string, RangeValue>,
   measure: OverflowMeasure,
 ): OverflowLayout<T> {
-  const { measured, scale, frozen, hasExport, showCounter, drawn } = measure;
+  const { measured, scale, frozen, hasExport, showCounter, drawn, searchApplied = false } = measure;
   const signature = JSON.stringify({
     // A chip's count and `inMore` move its price or place, not its id: both key.
     ids: all.map((field) => [field.id, field.quick?.count ?? null, field.pinned === true]),
@@ -379,6 +374,7 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
     showCounter,
     scale,
     drawn,
+    searchApplied,
   });
   const cache = useRef<{ signature: string; split: OverflowLayout<T> } | null>(null);
   if (cache.current === null || (!frozen && cache.current.signature !== signature)) {

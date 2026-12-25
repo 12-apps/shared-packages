@@ -173,6 +173,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   hasExport = true,
   /** Whether the "N de N" counter is on the bar — see `computeSplit`. */
   showCounter = true,
+  /** A search keyword is committed, so "Limpar" is on the bar — see `splitFilters`. */
+  searchApplied = false,
 ): OverflowSplit<T> {
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
@@ -189,6 +191,7 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     frozen,
     hasExport,
     showCounter,
+    searchApplied,
     drawn: { rest: drawnRest, search: searchBox.width === 0 ? undefined : searchBox.width },
   });
   // The rung the bar is drawn at, so its strip's next width is filed under it.
