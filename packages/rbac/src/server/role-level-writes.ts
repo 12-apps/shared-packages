@@ -30,7 +30,7 @@ import {
   type RoleWriter,
 } from '../role-levels';
 
-import { CHAIN_ASSIGNMENT_SELECT, CHAIN_MEMBERSHIP_ROLE_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
+import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_MEMBER_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
 import {
   chainPlace,
   chainRoleKey,
@@ -50,6 +50,8 @@ export interface LevelWriteCtx {
   messages: RbacLevelMessages;
   duplicateRoleName: string;
   directory: RbacServerConfig['directory'];
+  /** The live row this call's caller already read, so the judge does not read it again. */
+  known?: ChainRoleRow;
 }
 
 /** The level-write context of a config, or null when the port is unbound. */
@@ -170,6 +172,7 @@ export async function judgeRoleCreate(
 }
 
 async function liveRole(ctx: LevelWriteCtx, id: string): Promise<ChainRoleRow | null> {
+  if (ctx.known?.id === id) return ctx.known;
   const client = await ctx.deps.chainDb();
   const [row] = await client.role.findMany({ where: { id, archivedAt: null }, select: CHAIN_ROLE_SELECT });
   return row ?? null;
@@ -216,7 +219,7 @@ async function inviteHolders(ctx: LevelWriteCtx, role: ChainRoleRow): Promise<Ro
 async function roleHolders(ctx: LevelWriteCtx, role: ChainRoleRow): Promise<RoleHolder[]> {
   const client = await ctx.deps.chainDb();
   const [links, grants] = await Promise.all([
-    client.membershipRole.findMany({ where: { roleId: role.id }, select: CHAIN_MEMBERSHIP_ROLE_SELECT }),
+    client.membershipRole.findMany({ where: { roleId: role.id }, select: CHAIN_LINK_MEMBER_SELECT }),
     client.roleAssignment.findMany({
       where: { roleName: { in: [role.name] }, roleClientId: role.clientId ?? '', scope: { startsWith: 'org:' } },
       select: CHAIN_ASSIGNMENT_SELECT,

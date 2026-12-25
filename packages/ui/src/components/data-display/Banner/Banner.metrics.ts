@@ -5,8 +5,8 @@
 /** Below this width the banner stacks: the sentence, then the actions, then the X (MUI's `sm`). */
 export const BANNER_STACK_BELOW = 600;
 
-/** Every control (an action, the X) is at least this tall and the X this wide: the 40px tap minimum. */
-export const BANNER_CONTROL_MIN = 40;
+/** Every control (an action, the X) is at least this tall and the X this wide: the shared tap floor (40px). */
+export { TAP_FLOOR_PX as BANNER_CONTROL_MIN } from '../../../platform/tap-reach';
 
 /** Padding, gap and radius, in spacing units: MUI's `spacing(1.5, 2)`, `spacing(1.5)` and `spacing(1)`. */
 export const BANNER_PADDING_Y_UNITS = 1.5;

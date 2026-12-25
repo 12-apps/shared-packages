@@ -78,7 +78,7 @@ export const engine = createMarketplaceEngine({
 | `adapter(provider)`, `reasons(provider)`, `appLink(provider, ref)` | The marketplace's capabilities, reasons and link, without naming it. |
 | `catalogueMode(provider)` | `"push"`, `"pull"` or null: whether the product page can offer this marketplace's switch at all (null: say it cannot be published to). Null also while the host binds no `catalogue` port. |
 | `publish({ clientId, provider, productId, priceCents? })` | The switch turned ON, a new marketplace price, or "try again" after FAILED. `priceCents` absent keeps the stored price, `null` goes back to the store's, a positive integer sets this marketplace's (never the store's own). Answers `queued` with the row (PUBLISHING), or `refused` with `UNSUPPORTED`, `NOT_CONNECTED` (no live connection with credentials and a merchant id), `UNKNOWN_PRODUCT` or `INVALID_PRICE`. Gate it with `marketplace:manage`. |
-| `withdraw({ clientId, provider, productId })` | The switch turned OFF (and the undo of an ON). `queued` (WITHDRAWING), or `unchanged` when the product was never switched on, or is WITHDRAWN at once because its connection was archived or removed since. |
+| `withdraw({ clientId, provider, productId })` | The switch turned OFF (and the undo of an ON). `queued` (WITHDRAWING), or `unchanged` when the product was never switched on, or is WITHDRAWN at once because its connection was archived or removed since. On iFood the row turns WITHDRAWN only once iFood's own menu shows the product's item off (what is read, and its two limits: README, "Withdraw, read back"), so WITHDRAWING can last through the job's three attempts; still on sale, or not readable, after them is FAILED with `failedAction` WITHDRAW and `TIMEOUT`: the product may still be on sale there, so say so and offer `withdraw` again. An adapter of your own asks for the same with a `retry` marked `unconfirmed: true`. |
 | `catalogueState({ clientId, productIds, providers? })` | The product page's read: one row per marketplace the product was ever switched on for, in one query. Draw PUBLISHED as "in the catalogue" (with your sentence for a `warningCode`, IMAGE_TOO_LARGE or IMAGE_REFUSED: it went out without its photo), PUBLISHING / WITHDRAWING as "sending…" (switch disabled), FAILED with your own sentence for its `failureCode` (REFUSED, UNAVAILABLE, TIMEOUT, NOT_CONNECTED, CREDENTIALS, PRODUCT_GONE, UNSUPPORTED, INTERNAL), the marketplace's own words from `failureReason` beside a REFUSED, and a retry (`publish` or `withdraw` again, per `failedAction`). The engine writes no sentence a person reads. No row is OFF. |
 | `catalogueDocument({ clientId, provider, options: { menuName, currency } })` | PULL marketplaces only (Keeta): the menu part of the document the marketplace reads. Serve it from the route the marketplace pulls (Open Delivery's `GET /v1/merchant`), merged into the rest of that document, which is the host's (`id`, `status`, `lastUpdate`, `TTL`, `basicInfo`, `services`). The menu's name and the currency are the host's words. |
 | `informStatus({ clientId, orderId, step, at, delayMs? })` | An order reached `READY`, `DISPATCHED` or `HANDED_OVER` (FUT-4653). One enqueue, no statement, never throws: call it after the move's commit, from the one place every writer of that step passes, gated on the order being a marketplace's. `at` is the move's own timestamp (it makes the job's dedupe key, so a re-dispatch after an undo is a new job); `delayMs` is the board's undo window for a dispatch. Your `enqueue` port must pass `options.delayMs` on. The job decides everything else (see the README). |
@@ -1624,8 +1624,9 @@ below keeps that behaviour.
   are in `failureDetail`), `UNANSWERED`, `NOT_CONNECTED` or `CREDENTIALS`. Each change
   publishes the realtime hint. No route is added.
 - **A refusal creates nothing.** The category keeps its old name on the marketplace, and
-  the next ask tries again. iFood's body for the rename is not on an official page
-  (README, "iFood"), so show a FAILED state to the store.
+  the next ask tries again. iFood took a rename by a direct call on its test merchant
+  (README, "iFood"), and the sync itself has not run end to end there yet, so show a
+  FAILED state to the store.
 - **What a rename no longer does.** The items of a renamed category are not listed by
   `engine.catalogueChanges` for its name, and a publish does not send them again for it,
   while the sync is `SENDING` and once the marketplace took the name. After a refusal, a
@@ -1717,6 +1718,12 @@ merchant.** Only the DELETE of an empty category was tried there, by a direct ca
   category is left on sale.
 - **A publish on its way** that lands in the category after the ask is published again, to
   the product's category of that moment.
+- **A withdraw still being confirmed** (`engine.withdraw` above) holds the removal: it waits until iFood
+  shows the product off, and the category then stays with the paused product
+  (`ITEMS_LEFT`). If the withdraw fails with the product on sale, the removal is FAILED,
+  `ITEMS_NOT_MOVED`. A product put back on sale meanwhile goes to its new category. A
+  withdraw whose category is gone from iFood is done once the whole menu shows the product
+  nowhere on sale.
 - **A new category of the same name** as one that stayed gets a marketplace category of its
   own while the old one's row is in `marketplace_catalogue_categories`; it adopts the old
   one only once a purge took that row.

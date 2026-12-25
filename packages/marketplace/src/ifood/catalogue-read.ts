@@ -105,6 +105,18 @@ const unexpected = (what: string, body: string): Failure => ({
   message: `unexpected ${what} answer: ${body.slice(0, 200)}`,
 });
 
+/** The items of one category; `gone` for one iFood does not have; null, with a notice, for an answer in another shape; or the failure. */
+export async function itemsIn(
+  ctx: CatalogueReadContext,
+  categoryId: string,
+  notices: CatalogueReadNotice[],
+): Promise<CatalogueSnapshotItem[] | "gone" | null | Failure> {
+  const answered = await get(ctx, `categories/${encodeURIComponent(categoryId)}/items`);
+  if ("kind" in answered) return answered;
+  if (answered.status === 404) return "gone";
+  return ok(answered) ? itemsOf(answered.body, categoryId, notices) : failureOf(answered);
+}
+
 /** One category's items, or the notice that leaves the category out, or the failure that ends the read. */
 async function categoryOf(
   ctx: CatalogueReadContext,
@@ -117,14 +129,12 @@ async function categoryOf(
     notices.push(unreadableCategory(id, raw));
     return null;
   }
-  const answered = await get(ctx, `categories/${encodeURIComponent(id)}/items`);
-  if ("kind" in answered) return answered;
-  if (answered.status === 404) {
+  const items = await itemsIn(ctx, id, notices);
+  if (items === "gone") {
     notices.push(unreadableCategory(id, "its items answered 404"));
     return null;
   }
-  if (!ok(answered)) return failureOf(answered);
-  const items = itemsOf(answered.body, id, notices);
+  if (items && "kind" in items) return items;
   return items && { externalId: id, externalCode: text(raw.externalCode), name, available: availableOf(raw.status), items };
 }
 
@@ -138,7 +148,7 @@ const unreadableCategory = (categoryExternalId: string | null, detail: unknown):
 /**
  * One category's items, each one it cannot read an ITEM_UNREADABLE notice; or
  * null, with a CATEGORY_UNREADABLE notice, when the answer is not the expected
- * `{ items: [...] }` (ESTIMATED: the PUT's four lists, `items` plural). A
+ * `{ items: [...] }` (measured 2026-12-24: the PUT's four lists, `items` plural). A
  * notice rather than refusing the whole read: one category answered in an odd
  * shape keeps the rest of the menu importable, and the host shows which
  * category did not come over; a shape iFood changed everywhere leaves a notice
