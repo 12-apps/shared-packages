@@ -143,7 +143,7 @@ const KEEPS_END = { scrollBehavior: 'auto' } as const;
  * disabled opacity unless the box sets an `opacity` of its own (that one is drawn).
  */
 const inertLook = (theme: Theme, ownOpacity: boolean) =>
-  (ownOpacity ? { userSelect: 'none' } : { opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
+  ownOpacity ? ({ userSelect: 'none' } as const) : ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' } as const);
 
 /**
  * The `inert` attribute as this React spells it: React 19 takes the boolean,
