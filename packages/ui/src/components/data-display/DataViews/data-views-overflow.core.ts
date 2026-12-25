@@ -97,8 +97,7 @@ function splitFilters<T extends Record<string, unknown>>(
   // Quick chips come before all of it, in their DECLARED order whatever is
   // pressed: they are the bar's fixed vocabulary, so their slots never move.
   //
-  // The keep-what-fits loop is `splitToFit` (`utility/Overflow`). With pinned
-  // fields "Mais" is always drawn, so its cost is paid up front.
+  // The keep-what-fits loop is `splitToFit`; pinned fields always draw "Mais".
   const pinnedCost = pinned.length > 0 ? moreCost + gap : 0;
   // Each field's slot is its width plus the gap after it, so the gap rides in
   // `slotOf` and `splitToFit` adds none of its own: the same sums, with the
@@ -112,7 +111,8 @@ function splitFilters<T extends Record<string, unknown>>(
     overflowCost: pinned.length > 0 ? 0 : moreCost,
     priority: [...chips, ...active, ...idle],
   };
-  const floor = width - hold.floor - clearCost - pinnedCost;
+  // The floor has rung 6 too: with "Mais" on the bar, "Limpar" goes behind it.
+  const floor = width - hold.floor - pinnedCost;
   const fit = holdChips(candidates, splitToFit(candidates, request), hold.chips, { ...request, floor });
   const split = keepChipsInOrder(fit, chips, slotOf);
   const overflow = [...split.overflow, ...pinned];

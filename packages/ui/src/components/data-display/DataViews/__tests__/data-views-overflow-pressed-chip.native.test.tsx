@@ -56,19 +56,23 @@ function Bar({ pills, probe }: { pills: Record<string, string[]>; probe: Probe }
 
 /**
  * A drawn bar: `rest` is what it draws beside its strip with the labels on;
- * icons save 100 px of it and hiding the counter 60 more.
+ * icons save `compactSave` px of it (100 unless set) and hiding the counter
+ * `counterSave` more (60 unless set).
  */
 interface Drawn {
   width: number;
   search: number;
   rest: number;
+  compactSave?: number;
+  counterSave?: number;
 }
 
 /** Hands the strip its layout for the rung on screen until the rung stops moving. */
 function settle(probe: Probe, drawn: Drawn): void {
   for (let pass = 0; pass < 6; pass += 1) {
     const { compactControls, counterHidden } = probe.rung;
-    const rest = drawn.rest - (compactControls ? 100 : 0) - (counterHidden ? 60 : 0);
+    const rest =
+      drawn.rest - (compactControls ? (drawn.compactSave ?? 100) : 0) - (counterHidden ? (drawn.counterSave ?? 60) : 0);
     act(() => probe.strip?.onLayout(layoutEvent(drawn.width - rest)));
   }
 }
@@ -107,7 +111,7 @@ describe("a pressed quick chip keeps its slot on the bar (FUT-9086)", () => {
   });
 
   it("when the chip and Data cannot both stay, Data goes to Mais first", () => {
-    const { idle, pressed } = press({ width: 650, search: 200, rest: 160 });
+    const { idle, pressed } = press({ width: 800, search: 200, rest: 160 });
     expect(idle).toEqual(expect.arrayContaining([CHIP, "data"]));
     expect(pressed).toContain(CHIP);
     expect(pressed).not.toContain("data");
@@ -123,5 +127,33 @@ describe("a pressed quick chip keeps its slot on the bar (FUT-9086)", () => {
     const { idle, pressed } = press({ width: 1280, search: 600, rest: 200 });
     expect(idle).toContain(CHIP);
     expect(pressed).toContain(CHIP);
+  });
+
+  /**
+   * The story's own geometry, read off the native storybook: the bar's row is
+   * the viewport less 48 px, the search box 248 px, and the row beside the
+   * strip 335 px labelled, 221 px with icons, 149 px with icons and no counter
+   * (FUT-9078 round 3). From 600 to 640 px the search is already a lupa, so
+   * keeping the chip with "Limpar" needs the counter's rung, which the bar has
+   * never drawn until then.
+   */
+  const story = (viewport: number): Drawn => ({
+    width: viewport - 48,
+    search: 248,
+    rest: 335,
+    compactSave: 114,
+    counterSave: 72,
+  });
+
+  it.each([600, 610, 620, 630, 640, 650, 660])("at %i px in the story the chip pressed stays on the bar", (viewport) => {
+    const { idle, pressed } = press(story(viewport));
+    expect(idle).toContain(CHIP);
+    expect(pressed).toContain(CHIP);
+  });
+
+  it("at 590 px in the story the chip is in Mais and stays there when pressed", () => {
+    const { idle, pressed } = press(story(590));
+    expect(idle).not.toContain(CHIP);
+    expect(pressed).not.toContain(CHIP);
   });
 });
