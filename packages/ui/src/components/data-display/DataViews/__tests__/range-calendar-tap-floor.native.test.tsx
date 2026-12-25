@@ -3,7 +3,7 @@
  * line that holds it are as tall as the shared tap floor, never a 40 of their
  * own. The floor is moved to 52 here, so a copy that went back to 40 fails.
  */
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -46,7 +46,7 @@ describe('DayRangeCalendar (native): "Limpar" follows the shared tap floor', () 
     ['light', undefined],
     ['dark', undefined],
     ['light', '#3B82F6'],
-  ] as const)('draws "Limpar" at 4.5:1 or more on its paper, %s %s (FUT-9056)', (mode, primary) => {
+  ] as const)('draws "Limpar" at 4.5:1 or more on its paper and pressed, %s %s (FUT-9056)', async (mode, primary) => {
     const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
     render(
       <UiProvider theme={theme}>
@@ -68,5 +68,14 @@ describe('DayRangeCalendar (native): "Limpar" follows the shared tap floor', () 
     const { values } = decomposeColor(getComputedStyle(screen.getByText(PT_BR_DATA_VIEWS_COPY.filters.clear)).color);
     const ink = blend(paper, getComputedStyle(screen.getByText(PT_BR_DATA_VIEWS_COPY.filters.clear)).color, values[3] ?? 1);
     expect(getContrastRatio(ink, paper)).toBeGreaterThanOrEqual(4.5);
+    // Pressed, the action lays the translucent hover wash under its label: read flattened over the paper.
+    const action = screen.getByTestId('range-clear');
+    fireEvent.mouseDown(action, { button: 0, buttons: 1 });
+    // The press lands after the Pressable's short press-in delay: the wash is the theme's hover, translucent.
+    const face = action.firstElementChild as HTMLElement;
+    await waitFor(() => expect(getComputedStyle(face).backgroundColor).toBe(theme.palette.action.hover));
+    const wash = getComputedStyle(face).backgroundColor;
+    const pressed = blend(paper, wash, decomposeColor(wash).values[3] ?? 1);
+    expect(getContrastRatio(getComputedStyle(screen.getByText(PT_BR_DATA_VIEWS_COPY.filters.clear)).color, pressed)).toBeGreaterThanOrEqual(4.5);
   });
 });
