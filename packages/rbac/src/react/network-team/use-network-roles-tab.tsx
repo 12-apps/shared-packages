@@ -38,7 +38,7 @@ export interface NetworkRolesTabOptions {
  */
 export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeamRolesTab {
   const { copy, port } = options;
-  const { data, reload } = useNetworkLoad(port);
+  const { data, reload, retrying } = useNetworkLoad(port);
   const { opened, open, close, closeKey } = useOpenedRole();
   const [changes, setChanges] = useState(0);
   const changed = (): void => {
@@ -49,14 +49,15 @@ export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeam
   const scope = data.status === 'ready' ? roleScope(data.tree, data.snapshot.viewer) : null;
 
   let content: JSX.Element;
-  if (data.status === 'loading') {
+  if (data.status === 'loading' && !retrying) {
     content = <LoadingState message={copy.loading} dataTestId="network-roles-loading" />;
-  } else if (data.status === 'failed' || scope === null) {
+  } else if (data.status !== 'ready' || scope === null) {
     content = (
       <ErrorState
         message={copy.loadFailed}
         retryLabel={copy.retry}
         onRetry={() => void reload()}
+        retrying={retrying}
         dataTestId="network-roles-failed"
       />
     );

@@ -97,16 +97,20 @@ function PeopleBody(props: {
   data: NetworkData<NetworkTeamSnapshot>;
   copy: NetworkTeamCopy;
   retry: () => void;
+  retrying: boolean;
   render: (snapshot: NetworkTeamSnapshot, words: RowWords) => ReactNode;
 }): JSX.Element {
   const { data, copy } = props;
-  if (data.status === 'loading') return <LoadingState message={copy.loading} dataTestId="network-team-loading" />;
-  if (data.status === 'failed') {
+  if (data.status === 'loading' && !props.retrying) {
+    return <LoadingState message={copy.loading} dataTestId="network-team-loading" />;
+  }
+  if (data.status !== 'ready') {
     return (
       <ErrorState
         message={copy.loadFailed}
         retryLabel={copy.retry}
         onRetry={props.retry}
+        retrying={props.retrying}
         dataTestId="network-team-failed"
       />
     );
@@ -183,7 +187,7 @@ function useReadAgainOn(rolesTab: NetworkTeamRolesTab | undefined, reload: () =>
 
 export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
   const { copy, rolesTab } = props;
-  const { data, reload } = useNetworkLoad(props.port);
+  const { data, reload, retrying } = useNetworkLoad(props.port);
   const state = useScreenState();
   const tab: TabId = props.showPeople ? state.tab : 'roles';
   useReadAgainOn(rolesTab, reload);
@@ -199,6 +203,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
       data={data}
       copy={copy}
       retry={() => void reload()}
+      retrying={retrying}
       render={(snapshot, words) => {
         const target = state.opened && freshTarget(state.opened.target, snapshot);
         return (

@@ -58,7 +58,7 @@ describe('Equipe da rede screen: the read', () => {
     expect((await screen.findByTestId('network-team-loading')).textContent).toContain(copy.loading);
   });
 
-  it('says a failed first read, and "Tentar de novo" reads again through loading to the rows', async () => {
+  it('U2-R5 says a failed first read, and "Tentar de novo" stays mounted, busy, while it reads again to the rows', async () => {
     const second = heldRead();
     const load = vi
       .fn<() => Promise<NetworkTeamSnapshot>>()
@@ -68,10 +68,13 @@ describe('Equipe da rede screen: the read', () => {
     const failed = await screen.findByTestId('network-team-failed');
     expect(failed.textContent).toContain(copy.loadFailed);
     fireEvent.click(within(failed).getByRole('button', { name: copy.retry }));
-    expect(await screen.findByTestId('network-team-loading')).toBeTruthy();
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('network-team-failed')).getByRole('button', { name: copy.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('network-team-loading')).toBeNull();
     second.answer(networkTeamSeed());
     expect(await screen.findByTestId('network-team-person-u-ana')).toBeTruthy();
-    expect(load).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('network-team-failed')).toBeNull();
   });
 
   it('hands a failed read’s own error to the host’s onError before it shows the failed state', async () => {

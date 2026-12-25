@@ -19,6 +19,12 @@ interface NetworkLoad<Snapshot> {
   data: NetworkData<Snapshot>;
   /** Reads again. A first read that failed shows loading while it runs. */
   reload: () => Promise<void>;
+  /**
+   * A read running after a failed one: the screen keeps the failure and its
+   * "Tentar de novo" up, busy, until it answers (U2-R5), so the tap never
+   * takes away what was tapped.
+   */
+  retrying: boolean;
 }
 
 export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[] } | null>(port: {
@@ -26,6 +32,8 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
   onError?: NetworkErrorReporter | undefined;
 }): NetworkLoad<Snapshot> {
   const [data, setData] = useState<NetworkData<Snapshot>>({ status: 'loading' });
+  const [hasFailed, setHasFailed] = useState(false);
+  if (data.status === 'failed' && !hasFailed) setHasFailed(true);
   const mounted = useRef(true);
 
   const reload = useCallback(async () => {
@@ -49,5 +57,5 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
     };
   }, [reload]);
 
-  return { data, reload };
+  return { data, reload, retrying: hasFailed && data.status === 'loading' };
 }
