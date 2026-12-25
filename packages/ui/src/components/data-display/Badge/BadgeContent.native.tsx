@@ -50,7 +50,7 @@ export function BadgeContent({
     <View style={styles.run}>
       {icon ? (
         <View testID={idFor('icon')} style={{ height: metrics.iconSize, justifyContent: 'center' }}>
-          {icon}
+          {renderTextChildren(icon, { color: text.color, fontSize: metrics.iconSize })}
         </View>
       ) : null}
       {hasContent ? (

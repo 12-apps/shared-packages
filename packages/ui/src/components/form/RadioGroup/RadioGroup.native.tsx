@@ -20,6 +20,7 @@ import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { renderTextChildren } from '../../../platform/text-children';
 
 /**
  * MUI's radio glyph per size: the ring MUI's 24-unit icon draws at 20 units,
@@ -134,7 +135,7 @@ function Option({ option, index, chosen, noted, look, fill, theme, ring, dataTes
       style={look.row(chosen, off)}
     >
       <Glyph chosen={chosen} off={off} fill={fill} theme={theme} ring={ring} testID={testId(dataTestId, `radio-${index}`)} />
-      {option.icon}
+      {renderTextChildren(option.icon, { color: look.label(off).color })}
       <View style={look.inline ? { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing(1) } : { flexShrink: 1 }}>
         <RNText testID={testId(dataTestId, `label-${index}`)} style={look.label(off)}>
           {option.label}

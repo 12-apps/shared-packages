@@ -25,9 +25,9 @@ import {
   type SwitchPaint,
   type SwitchState,
 } from './Switch.look.native';
+import { SwitchIcon } from './Switch.icon.native';
 import {
   LABEL_GAP_UNITS,
-  SWITCH_ICON,
   SWITCH_ICON_SIZES,
   SWITCH_PULSE,
   SWITCH_SPINNER,
@@ -125,48 +125,6 @@ function TrackLabels({
   );
 }
 
-/**
- * One of the two icons overlaid on the track.
- *
- * The web centres a hidden icon on the track and pins a shown one to `left: 4`
- * (or `right: 4`) with a `translate(∓50%)` — which puts half of it outside the
- * track. Same arithmetic here, in px.
- */
-function SwitchIcon({
-  icon,
-  shown,
-  animated,
-  size,
-  side,
-  width,
-}: {
-  icon: React.ReactNode;
-  shown: boolean;
-  animated: boolean;
-  size: number;
-  side: 'on' | 'off';
-  width: number;
-}): React.JSX.Element {
-  const half = size / 2;
-  const offset = shown ? SWITCH_ICON.inset - half : width / 2 - half;
-  return (
-    <View
-      style={[
-        styles.icon,
-        side === 'on' ? { left: offset } : { right: offset },
-        {
-          width: size,
-          height: size,
-          opacity: shown ? 1 : 0,
-          transform: [{ translateY: -half }, { scale: shown && animated ? 1 : SWITCH_ICON.hiddenScale }],
-        },
-      ]}
-    >
-      {icon}
-    </View>
-  );
-}
-
 interface ControlProps extends TakesControlPress {
   props: ResolvedSwitchProps<SwitchProps>;
   theme: UiTheme;
@@ -232,10 +190,10 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress
         />
       ) : null}
       {onIcon == null ? null : (
-        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} />
+        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} ink={checkedInk(paint, palette)} />
       )}
       {offIcon == null ? null : (
-        <SwitchIcon icon={offIcon} shown={!checked} animated={animated} size={iconSize} side="off" width={geometry.width} />
+        <SwitchIcon icon={offIcon} shown={!checked} animated={animated} size={iconSize} side="off" width={geometry.width} ink={theme.palette.text.secondary} />
       )}
       <Animated.View
         style={[
@@ -387,14 +345,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    pointerEvents: 'none',
-  },
-  icon: {
-    position: 'absolute',
-    top: '50%',
-    zIndex: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
     pointerEvents: 'none',
   },
 });

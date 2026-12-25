@@ -24,6 +24,7 @@ import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 import type { TooltipHold, TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { renderTextChildren } from '../../../platform/text-children';
 
 /** The web's per-size padding (px) and type size, `ToggleGroup.tsx`'s `sizeMap`. */
 const SIZE: Record<SizeValue, { px: number; fontSize: number }> = {
@@ -300,7 +301,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
           >
             {paint.sidePadding === undefined ? (
               <View style={styles.content}>
-                {option.icon}
+                {renderTextChildren(option.icon, { color: paint.label(chosen, off).color })}
                 <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
               </View>
             ) : (

@@ -84,7 +84,7 @@ function Heading({ testID, icon, children }: { testID: string; icon?: React.Reac
   const theme = useUiTheme();
   return (
     <View testID={testID} style={headingRowStyle(theme)}>
-      {icon}
+      {renderTextChildren(icon, { color: theme.palette.text.secondary })}
       <RNText style={headingStyle(theme)}>{children}</RNText>
     </View>
   );

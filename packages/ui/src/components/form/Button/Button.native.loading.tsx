@@ -117,7 +117,7 @@ export function ButtonContent({
   const idFor = (suffix: string) => (testID === undefined ? undefined : childTestId({ testID }, suffix, 'button'));
   const iconNode = icon ? (
     <View style={[styles.icon, hiddenWhile(loading)]} testID={idFor('icon')}>
-      {icon}
+      {renderTextChildren(icon, { color: label.color })}
     </View>
   ) : null;
   return (

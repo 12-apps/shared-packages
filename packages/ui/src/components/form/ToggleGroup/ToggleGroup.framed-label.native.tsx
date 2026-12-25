@@ -2,6 +2,7 @@ import * as React from 'react';
 import { StyleSheet, Text as RNText, View, type LayoutChangeEvent, type TextStyle } from 'react-native';
 
 import type { ToggleOption } from './ToggleGroup.base';
+import { renderTextChildren } from '../../../platform/text-children';
 
 /** The native `framed` look's labels, and the ruler that holds them at one width. */
 const styles = StyleSheet.create({
@@ -22,7 +23,7 @@ function LabelRow({ icon, words, labelStyle, onLayout }: {
 }): React.JSX.Element {
   return (
     <View style={styles.framedRow} onLayout={onLayout}>
-      {icon}
+      {renderTextChildren(icon, { color: labelStyle.color })}
       <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel]}>
         {words}
       </RNText>
