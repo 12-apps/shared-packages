@@ -53,6 +53,8 @@ const open = (sealed: string): string => {
 
 interface HarnessOptions {
   adapters?: readonly MarketplaceAdapter[];
+  /** The host's clock states no `sleep`: the engine waits on the process's own timer. */
+  processSleep?: boolean;
   /** iFood links through the DISTRIBUTED app's codes (FUT-5613): the centralized half (FUT-5798) is taken off. */
   codeLinking?: boolean;
   http?: ReturnType<typeof scriptedHttp>;
@@ -133,6 +135,12 @@ export function createHarness(options: HarnessOptions = {}) {
   const store = options.selectedColumnsOnly ? selectedColumnsOnly(whole) : whole;
   const http = options.http ?? scriptedHttp([{ status: 500, body: "unscripted" }]);
   const clock = { at: NOW };
+  /** What the engine waited, in ms: the fake sleep moves the clock and returns at once. */
+  const waits: number[] = [];
+  const sleep = async (ms: number) => {
+    waits.push(ms);
+    clock.at = new Date(clock.at.getTime() + ms);
+  };
   const created: { clientId: string; order: NormalizedMarketplaceOrder; orderId: string; lines: readonly ResolvedOrderLine[] }[] = [];
   const accepted: string[] = [];
   const refused: { orderId: string; reason: MarketplaceRefusal }[] = [];
@@ -306,7 +314,7 @@ export function createHarness(options: HarnessOptions = {}) {
         auditDbs.push(db);
       },
     },
-    clock: { now: () => clock.at },
+    clock: { now: () => clock.at, ...(options.processSleep ? {} : { sleep }) },
     logger: {
       info: (message) => logged.push({ level: "info", message }),
       warn: (message) => logged.push({ level: "warn", message }),
@@ -449,6 +457,7 @@ export function createHarness(options: HarnessOptions = {}) {
     interceptStatusTable,
     http,
     clock,
+    waits,
     created,
     accepted,
     refused,

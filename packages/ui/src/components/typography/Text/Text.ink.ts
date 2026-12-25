@@ -87,6 +87,14 @@ export function washGrounds(source: InkSource): string[] {
   return [...surfaces, ...surfaces.flatMap((ground) => washes.map((wash) => washOver(ground, wash)))];
 }
 
+/**
+ * The wash ink: `main` held at `min` on every one of {@link washGrounds}.
+ * Text holds a label at {@link LABEL_MIN_CONTRAST}; `Icon ink="onWash"` holds
+ * a glyph at the 3:1 non-text floor (WCAG 1.4.11) through this same solver.
+ */
+export const holdOnWash = (main: string, source: InkSource, min: number = LABEL_MIN_CONTRAST): string =>
+  holdContrast(main, washGrounds(source), min, INK_ENDS);
+
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
   // On an ink ground every colour reads as the surface it is cut from.
   if (ink === 'inverse') return source.paper;
@@ -97,7 +105,7 @@ export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): strin
   }
   if (source.role === undefined) return source.text.primary;
   if (ink === 'onPage') return holdContrast(source.role.main, [source.page, source.paper], LABEL_MIN_CONTRAST, INK_ENDS);
-  if (ink === 'onWash') return holdContrast(source.role.main, washGrounds(source), LABEL_MIN_CONTRAST, INK_ENDS);
+  if (ink === 'onWash') return holdOnWash(source.role.main, source);
   return roleInk(source.role, ink, source.mode);
 }
 

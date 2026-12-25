@@ -79,6 +79,7 @@ function OptionChip({
                 name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
                 size={glyphSize("small")}
                 color={checked ? "primary" : "neutral"}
+                ink={checked ? "onWash" : undefined}
               />
             </Box>
             <Box shrink={1}>

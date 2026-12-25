@@ -1665,6 +1665,45 @@ below keeps that behaviour.
   then on a publish and `engine.catalogueChanges` read both, and fail without them.
   Without the port neither is read.
 
+### The menu's order (FUT-7686)
+
+Optional, on top of the above. `ports.categories.order(clientId)` answers the order the
+marketplaces should show the categories in, as one flat list; a menu with levels flattens
+it itself. An entry is a category's host id, or `{ uncategorised: name }` for the items with
+no category, `name` being the `categoryName` they are published under. A category left out
+keeps the place it has.
+
+- **The send.** Call `engine.syncCategories` after every reorder, and after a category is
+  restored. A publish that finds or creates a category with a host id asks by itself; one
+  under `{ uncategorised }` does not. The order is read when the job runs, so the last one
+  saved wins.
+- **A store already connected.** Binding `order` sends nothing by itself: its menu is
+  ordered at its next ask (a reorder, a restore, a connection coming on, or such a
+  publish). Call `engine.syncCategories` once per connected store to order it at once.
+- **The read back.** iFood's category list can be behind a write (measured on the test
+  merchant, 2026-12-25: 6 of 15 creates and moves showed on the next read about 1.1 to 1.4 s
+  later, not on the first; 3 of 3 deletes showed at once). So a pass waits 3 s and reads
+  again before it is `SENT`, even when the first read owed nothing. It sends what still
+  differs, up to 3 times, and then leaves the send to the job's retry. A category that no
+  whole list shows after 3 waits is taken as deleted on the marketplace: its stored id is
+  forgotten, and its next publish finds or creates it. The wait is
+  `ports.clock.sleep?(ms)`, else a timer; it holds the job's worker for 3 to 9 s.
+- **The state.** It is the same ask: a refused move is `FAILED REFUSED` with the
+  marketplace's words, the other moves having gone out; the same call asks again. A run
+  that did the order answers `moved` next to `renamed`.
+- **What is not ordered.** A category under removal, one the marketplace does not have, and
+  one stored by name alone (items an older release sent, until they are published again).
+- **What is written.** Only the store's own categories, and only those whose position
+  differs from the marketplace's list. No migration.
+- **An interrupted send** can leave two categories on one position until the retry, which
+  may then move one of the store's past a category made on the portal.
+- **Not measured.** iFood's list follows the order; whether its app shows customers that
+  order has not been checked.
+- **An adapter of your own** offers `catalogue.categoryPositions(ctx)`, every category of
+  the store with its position (`null` when it states none), and
+  `catalogue.moveCategory(ctx, externalId, position)`. With either missing, nothing is read
+  or moved there.
+
 **An adapter of your own.** `catalogue.updateCategory(ctx, externalId, { name })` changes
 one category by its id and answers `accepted`, `retry`, `refused`, or `gone` when the
 marketplace no longer has it. Leave it out when the marketplace cannot. One that calls

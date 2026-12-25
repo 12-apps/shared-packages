@@ -13,7 +13,7 @@ import type { DisplayPanelView } from "./data-views-display-panel.types";
 import { DataViewsExportMenu } from "./data-views-export.native";
 import type { DataViewExport } from "./data-views-export.core";
 import { BulkActions } from "./data-views-grid-helpers.native";
-import type { OverflowSplit } from "./data-views-overflow.native";
+import type { MeasureProps, OverflowSplit } from "./data-views-overflow.native";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state.core";
 import type { InlineLevel } from "../../../platform/inline-level";
@@ -75,24 +75,48 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
   measureProps?: OverflowSplit<T>["measureProps"];
   /** The leading strip's measure, spread by `ContentToolbar` on that strip — see `OverflowSplit.stripMeasureProps`. */
   stripMeasureProps?: OverflowSplit<T>["stripMeasureProps"];
+  /** The counter text's measure, when the ladder may hide it — see `OverflowSplit.counterMeasureProps`. */
+  counterMeasureProps?: OverflowSplit<T>["counterMeasureProps"];
 }
 
-/** The result counter (`copy.display.counter`), then the rule dividing the reading of the list from the controls. */
+/**
+ * The result counter (`copy.display.counter`), then the rule dividing the
+ * reading of the list from the controls. Hidden by rung 5, it is still measured
+ * when the ladder asks (`measureProps`): drawn unseen, out of the row's flow,
+ * so the ladder knows what bringing it back would cost (FUT-9078).
+ */
 function Counter({
   matched,
   total,
   testIdPrefix,
+  hidden,
+  measureProps,
 }: {
   matched: number;
   total: number;
   testIdPrefix: string;
-}): React.JSX.Element {
+  hidden: boolean;
+  measureProps?: MeasureProps;
+}): React.JSX.Element | null {
   const copy = useDataViewsCopy();
+  const reading = copy.display.counter(matched, total);
+  if (hidden) {
+    if (measureProps === undefined) return null;
+    return (
+      <Box {...measureProps} position="absolute" opacity={0} inert>
+        <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter-measure`}>
+          {reading}
+        </Text>
+      </Box>
+    );
+  }
   return (
     <>
-      <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter`}>
-        {copy.display.counter(matched, total)}
-      </Text>
+      <Box {...measureProps}>
+        <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter`}>
+          {reading}
+        </Text>
+      </Box>
       <Box mx={0.5} height={20} bordered="left" borderColor="divider" />
     </>
   );
@@ -103,9 +127,13 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
   const { testIdPrefix, filterOpen, setFilterOpen } = props;
   return (
     <>
-      {props.counterHidden ? null : (
-        <Counter matched={props.matchedCount} total={props.totalCount} testIdPrefix={testIdPrefix} />
-      )}
+      <Counter
+        matched={props.matchedCount}
+        total={props.totalCount}
+        testIdPrefix={testIdPrefix}
+        hidden={props.counterHidden === true}
+        measureProps={props.counterMeasureProps}
+      />
       {props.toolbarRightSlot}
       <DataViewsDisplayPanel
         c={props.c}
