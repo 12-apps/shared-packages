@@ -297,6 +297,22 @@ describe('native ContentToolbar', () => {
     expect(screen.getByTestId('t-clear-all')).toHaveAttribute('role', 'button');
   });
 
+  it("wraps Clear All through the Button's wrapLabel, not as a ChoiceRow option (FUT-8467)", () => {
+    renderAt(
+      PHONE,
+      <Toolbar hasSelection selectedCount={1} leadingControls={<span data-testid="categoria">Categoria</span>} />,
+    );
+    const button = screen.getByTestId('t-clear-all');
+    const label = within(button).getByText('Limpar seleção');
+    // `wrapLabel`'s rule: the label gives way to the button's width and breaks into lines.
+    expect(oneLine(label)).toBe(false);
+    expect(canShrink('content-toolbar-clear-all')[0]).toBe('1');
+    expect([getComputedStyle(label).flexShrink, getComputedStyle(label).minWidth]).toEqual(['1', '0px']);
+    // A plain button keeps its label's width; an option slot would stretch and grow it.
+    expect(getComputedStyle(button).alignSelf).toBe('flex-start');
+    expect(getComputedStyle(button).flexGrow).not.toBe('1');
+  });
+
   it('never squeezes Clear All or the count below their longest word beside four leadingControls on a 320 phone', async () => {
     const four = ['Categoria', 'Status', 'Estoque', 'Fornecedor'].map((name) => <span key={name}>{name}</span>);
     renderAt(PHONE, <Toolbar hasSelection selectedCount={1} leadingControls={<>{four}</>} />);
