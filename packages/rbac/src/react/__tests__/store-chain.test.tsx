@@ -431,20 +431,25 @@ describe('store Equipe in a network', () => {
     });
   });
 
-  it('keeps the roster up while it reads again after a failure', async () => {
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, over the roster while Equipe reads again, and drops it when the read answers', async () => {
     const port = fakePort();
+    let answer: (value: StoreChainSnapshot) => void = () => {};
     port.load.mockRejectedValueOnce(new Error('down'));
-    port.load.mockReturnValueOnce(new Promise(() => {}));
+    port.load.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
     await screen.findByTestId('team-actions-chef-1');
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
-    expect(await screen.findByTestId('store-chain-loading')).toBeTruthy();
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('store-chain-loading')).toBeNull();
     expect(screen.getByTestId('team-actions-chef-1')).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.queryByTestId('team-loading')).toBeNull();
-      expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
-    });
+    expect(screen.queryByTestId('team-loading')).toBeNull();
+    expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    answer(snapshot());
+    expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+    expect(screen.queryByTestId('store-chain-failed')).toBeNull();
   });
 });
 

@@ -109,5 +109,8 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
   }
   // Which layout this store has is only known once the read answers.
   if (data.status === 'loading' && !hasFailed) return { ...TODAY, pending: true };
-  return { ...TODAY, after: unread(data.status === 'failed', options.copy, reload) };
+  return {
+    ...TODAY,
+    after: unread(data.status === 'failed', options.copy, reload, hasFailed && data.status === 'loading'),
+  };
 }
