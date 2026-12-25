@@ -114,6 +114,20 @@ const SEEDS = [
   ["light", "#FACC15"],
 ] as const;
 
+/**
+ * The glyphs' seeds: every label seed, and the light brand by night too. A brand
+ * glyph is non-text, so it is held at 3:1 (WCAG 1.4.11) on the ground drawn
+ * under it, bare and pressed (FUT-9069).
+ */
+const GLYPH_SEEDS = [...SEEDS, ["dark", "#FACC15"]] as const;
+
+/** The fill a native `Icon` draws, read off its path, and the ground drawn under the glyph. */
+function glyphOn(scope: HTMLElement, name: string): { fill: string; ground: string } {
+  const icon = within(scope).getByTestId(`icon-${name}`);
+  const fill = icon.querySelector("path")?.getAttribute("fill") ?? "";
+  return { fill, ground: drawnGround(icon) };
+}
+
 const trigger = (): HTMLElement => screen.getByTestId("pedidos-more-filters");
 const open = (): void => {
   fireEvent.click(trigger());
@@ -338,6 +352,55 @@ describe("the panel's fields (native)", () => {
     await waitFor(() => expect(getComputedStyle(row.firstElementChild as HTMLElement).backgroundColor).toBe(theme.palette.action.hover));
     const pressed = drawnGround(label);
     expect(getContrastRatio(seen(getComputedStyle(label).color, pressed), pressed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(GLYPH_SEEDS)("draws a checked chip's box at 3:1 or more on its selected wash, %s %s (FUT-9069)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    open();
+    const { fill, ground } = glyphOn(screen.getByTestId("pedidos-more-canal-loja"), "CheckBox");
+    expect(ground).toBe(drawnGround(screen.getByTestId("pedidos-more-canal-loja").firstElementChild));
+    expect(getContrastRatio(fill, ground)).toBeGreaterThanOrEqual(3);
+    // Off, the box stays the muted ink it was.
+    expect(glyphOn(screen.getByTestId("pedidos-more-canal-ifood"), "CheckBoxOutlineBlank").fill).toBe(theme.palette.text.secondary);
+  });
+
+  it.each(GLYPH_SEEDS)("draws the applied trigger's funnel at 3:1 or more at rest and pressed, %s %s (FUT-9069)", async (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    const rest = glyphOn(trigger(), "FilterAltRounded");
+    expect(getContrastRatio(rest.fill, rest.ground)).toBeGreaterThanOrEqual(3);
+    fireEvent.mouseDown(trigger(), { button: 0, buttons: 1 });
+    await waitFor(() => expect(glyphOn(trigger(), "FilterAltRounded").ground).not.toBe(rest.ground));
+    const pressed = glyphOn(trigger(), "FilterAltRounded");
+    expect(getContrastRatio(pressed.fill, pressed.ground)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(GLYPH_SEEDS)("leaves the unapplied trigger's funnel in the body ink it inherits, %s %s (FUT-9069)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host theme={theme} />);
+    expect(glyphOn(trigger(), "FilterAltRounded").fill).toBe(theme.palette.text.primary);
+  });
+
+  it.each(GLYPH_SEEDS)("draws an on quick row's box at 3:1 or more on the panel and pressed, %s %s (FUT-9069)", async (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host quick={[urgent]} pills={{ status: ["aberto"] }} onToggleQuick={vi.fn()} theme={theme} />);
+    open();
+    const row = screen.getByTestId("pedidos-more-quick-urgent");
+    const rest = glyphOn(row, "CheckBox");
+    expect(rest.ground).toBe(getComputedStyle(screen.getByTestId("pedidos-more-popover-paper")).backgroundColor);
+    expect(getContrastRatio(rest.fill, rest.ground)).toBeGreaterThanOrEqual(3);
+    fireEvent.mouseDown(row, { button: 0, buttons: 1 });
+    await waitFor(() => expect(glyphOn(row, "CheckBox").ground).not.toBe(rest.ground));
+    const pressed = glyphOn(row, "CheckBox");
+    expect(getContrastRatio(pressed.fill, pressed.ground)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(GLYPH_SEEDS)("leaves an off quick row's box in the muted ink, %s %s (FUT-9069)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host quick={[urgent]} onToggleQuick={vi.fn()} theme={theme} />);
+    open();
+    expect(glyphOn(screen.getByTestId("pedidos-more-quick-urgent"), "CheckBoxOutlineBlank").fill).toBe(theme.palette.text.secondary);
   });
 
   it("keeps the bar's own control for a field past two options", async () => {

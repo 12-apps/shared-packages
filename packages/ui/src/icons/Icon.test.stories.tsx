@@ -5,7 +5,10 @@ import { expect, within } from 'storybook/test';
 import LockOpenOutlined from './glyphs/LockOpenOutlined';
 import { Icon } from './Icon';
 import { ICON_PATHS } from './paths.generated';
+import { drawnGround } from '../components/data-display/DataViews/__stories__/drawn-ground';
 import { Box } from '../components/layout/Box/Box';
+import { ThemeScope } from '../provider/ThemeScope';
+import { getContrastRatio } from '../tokens/color';
 
 const meta: Meta<typeof Icon> = {
   title: 'Utility/Icon/Tests',
@@ -84,6 +87,37 @@ export const PaletteFill: Story = {
     };
     await expect(fill('danger')).toMatch(/#d32f2f|rgb\(211, 47, 47\)/);
     await expect(fill('literal')).toMatch(/#123456|rgb\(18, 52, 86\)/);
+  },
+};
+
+/**
+ * `ink="onWash"` (FUT-9069): the yellow brand that drew 1.28:1 on a selected
+ * row by day, held at the 3:1 non-text floor on the ground drawn under it;
+ * the glyph beside it, with no ink, keeps the brand as it is.
+ */
+export const HeldOnTheSelectedWash: Story = {
+  name: '🖍️ Held On The Selected Wash',
+  render: () => (
+    <ThemeScope theme={{ mode: 'light', palette: { primary: '#FACC15' } }}>
+      <Box bg="paper" p={1}>
+        <Box direction="row" gap={1} bg="selected" p={1}>
+          <Icon name="CheckBox" color="primary" ink="onWash" dataTestId="held" />
+          <Icon name="CheckBox" color="primary" dataTestId="raw" />
+        </Box>
+      </Box>
+    </ThemeScope>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const fill = (id: string) => {
+      const svg = canvas.getByTestId(id);
+      const shape = svg.querySelector('path') as SVGPathElement;
+      const own = svg.getAttribute('fill') ?? shape.getAttribute('fill');
+      return own && own !== 'currentColor' ? own : window.getComputedStyle(svg).color;
+    };
+    const held = canvas.getByTestId('held');
+    await expect(getContrastRatio(fill('held'), drawnGround(held))).toBeGreaterThanOrEqual(3);
+    await expect(fill('raw')).toMatch(/#FACC15|rgb\(250, 204, 21\)/i);
   },
 };
 
