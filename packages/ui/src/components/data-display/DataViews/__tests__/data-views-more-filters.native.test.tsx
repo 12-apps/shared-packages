@@ -221,7 +221,30 @@ describe("MoreFilters (native)", () => {
     expect(footer).toHaveStyle({ opacity: "1" });
     expect(footer).not.toHaveAttribute("aria-hidden");
   });
+  it("takes the held footer's button out of the Tab order, and gives it back once a filter is on (FUT-9055)", () => {
+    const onClearAll = vi.fn();
+    const { unmount } = render(<Host ranged={[day]} onClearAll={onClearAll} />);
+    open();
+    const held = footerButton();
+    expect(held).toBeDisabled();
+    expect(held).toHaveAttribute("tabindex", "-1");
+    unmount();
+    render(<Host ranged={[day]} pills={{ status: ["pago"] }} onClearAll={onClearAll} />);
+    open();
+    const live = footerButton();
+    expect(live).toBeEnabled();
+    expect(live).toHaveAttribute("tabindex", "0");
+    fireEvent.click(live);
+    expect(onClearAll).toHaveBeenCalledTimes(1);
+  });
 });
+
+/** The one button the open panel's footer holds. */
+function footerButton(): HTMLButtonElement {
+  const button = screen.getByTestId("pedidos-more-footer").querySelector("button");
+  if (button === null) throw new Error("the footer holds no button");
+  return button;
+}
 
 describe("the panel's fields (native)", () => {
   it("lays a two-option field out flat, each chip a named checkbox", () => {

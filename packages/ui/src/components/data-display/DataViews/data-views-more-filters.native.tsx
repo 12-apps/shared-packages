@@ -155,6 +155,7 @@ function MoreFooter({
           variant="text"
           size="sm"
           color="primary"
+          disabled={reserved}
           onClick={reserved ? undefined : onClearAll}
           dataTestId={reserved ? undefined : `${testIdPrefix}-more-clear-all`}
         >
