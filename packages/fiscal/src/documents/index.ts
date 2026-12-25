@@ -11,6 +11,9 @@ export { DOCUMENT_TRANSITIONS, FINAL_STATUSES, MAX_FAILURES, canTransition, scru
 export type { DocumentInput, Transition } from "./machine";
 export { FiscalDocumentError } from "./errors";
 export type { FiscalDocumentErrorCode } from "./errors";
+export { ISSUER_PENDING_KINDS } from "./errors";
+export type { IssuerPendingKind, IssuerPendingNumbers } from "./errors";
+export type { FirstNumbersInput } from "./issuer-numbers";
 export type {
   Cipher,
   ContingencyBlock,
@@ -21,6 +24,8 @@ export type {
   ContingencyGap,
   DocumentStorage,
   FiscalStore,
+  IssuerCounter,
+  IssuerCounterStore,
   NumberRange,
   NumberRequest,
   SaleDraft,
@@ -28,7 +33,7 @@ export type {
 } from "./ports";
 export { CONTINGENCY_BLOCK_FATES } from "./ports";
 export { DEFAULT_CONTINGENCY_BLOCK_SIZE, MAX_CONTINGENCY_BLOCK_SIZE } from "./contingency";
-export type { GapVoidReport } from "./contingency";
+export type { GapVoidInput, GapVoidReport, KnownGapFilter } from "./contingency";
 export { accountFor as accountForContingencyBlock } from "./contingency-gaps";
 export type { BlockAccount } from "./contingency-gaps";
 export { parseSignedContingencyNote } from "./contingency-xml";
