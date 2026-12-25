@@ -24,12 +24,12 @@ import type { MarketplaceProvider } from "./types";
  * 2026-12-25: its category list showed a create or a move up to about 1.4 s
  * after the write's answer, and a delete at once.
  */
-export const CATEGORY_ORDER_SETTLE_MS = 3_000;
+const CATEGORY_ORDER_SETTLE_MS = 3_000;
 
 /** The reads one pass takes at most, so it writes at most one time fewer. */
 const MOST_READS = 4;
 
-export interface CategoryMove {
+interface CategoryMove {
   externalId: string;
   position: number;
 }
@@ -40,7 +40,7 @@ export interface CategoryMove {
  * those are too few (equal or missing ones), the next free numbers make up the
  * rest. An id the list does not have is left alone.
  */
-export function movesOwed(own: readonly string[], listed: readonly ListedCategory[]): CategoryMove[] {
+function movesOwed(own: readonly string[], listed: readonly ListedCategory[]): CategoryMove[] {
   const there = own.flatMap((id) => listed.find((category) => category.id === id) ?? []);
   const others = new Set(listed.filter(({ id }) => !own.includes(id)).flatMap(({ position }) => position ?? []));
   const slots = [...new Set(there.flatMap(({ position }) => position ?? []))].filter((position) => !others.has(position)).sort((a, b) => a - b);
@@ -59,14 +59,14 @@ function ownRows(places: readonly HostCategoryPlace[], stored: readonly StoredCa
   return new Map(listed.flatMap((row) => (row.externalId === null || leaving.includes(row.externalId) ? [] : [[row.externalId, row] as const])));
 }
 
-export type CategoryOrderOutcome =
+type CategoryOrderOutcome =
   /** `refusal`: the marketplace's words for the first call it refused; the other moves went out all the same. */
   | { kind: "ordered"; moved: number; refusal: string | null }
   | { kind: "retry"; reason: string; retryAfterMs?: number }
   /** The run no longer holds its ask. */
   | { kind: "unheld" };
 
-export interface CategoryOrderRun {
+interface CategoryOrderRun {
   order: CategoryOrder;
   rows: CategoryRowsTable;
   payload: { clientId: string; provider: MarketplaceProvider };

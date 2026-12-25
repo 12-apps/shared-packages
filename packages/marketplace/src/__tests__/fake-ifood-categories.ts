@@ -16,7 +16,7 @@ const CATALOGS = [{ catalogId: "cg-default", context: ["DEFAULT"], status: "AVAI
 const bodyOf = (request: MarketplaceHttpRequest) => JSON.parse(request.body ?? "{}") as { name?: string; index?: number };
 
 /** How long a write takes to show in the category list, as iFood's does (measured: up to about 1.4 s). */
-export interface ListLag {
+interface ListLag {
   ms: number;
   now: () => number;
 }
