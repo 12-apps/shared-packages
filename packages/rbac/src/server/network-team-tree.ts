@@ -6,7 +6,7 @@
  */
 import { resolveRbacCopy } from '../core/copy';
 
-import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow, type RbacChainTx } from './chain-db';
+import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow, type RbacChainReads, type RbacChainTx } from './chain-db';
 import { RbacApiError, gatesOf, messagesOf, type RbacActor, type RbacServerConfig } from './context';
 import { MEMBERSHIP_SELECT, type MembershipRow } from './db';
 import type { RbacGuards } from './guards';
@@ -153,6 +153,21 @@ export interface NetworkHoldings {
   memberships: MembershipRow[];
 }
 
+/**
+ * The chain's reads through `tx` (`RbacChainTx.chainReads`, FUT-9038). A host
+ * that set `roleGrantsCheckIsolation` without binding them is refused here,
+ * before the save reads or writes anything: reading on the root client would
+ * leave who holds what outside the transaction the level is asked for.
+ */
+export function chainReadsOf(tx: RbacChainTx): RbacChainReads {
+  if (!tx.chainReads) {
+    throw new Error(
+      'rbac network save: roleGrantsCheckIsolation is set, but the chain transaction does not bind chainReads (RbacChainTx.chainReads)',
+    );
+  }
+  return tx.chainReads;
+}
+
 export const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
 
 /**
@@ -167,7 +182,7 @@ export const memberKey = (userId: string, storeId: string): string => `${userId}
 export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree, tx?: RbacChainTx): Promise<NetworkHoldings> {
   const storeIds = tree.places.filter((place) => place.kind === 'store').map((place) => place.id);
   const orgPlaces = tree.places.filter((place) => place.kind !== 'store');
-  const [db, chain] = tx ? [tx, tx] : await Promise.all([ctx.config.db(), ctx.chain.chainDb()]);
+  const [db, chain] = tx ? [tx, chainReadsOf(tx)] : await Promise.all([ctx.config.db(), ctx.chain.chainDb()]);
   const [memberships, links, grants, roles] = await Promise.all([
     storeIds.length === 0
       ? Promise.resolve([])

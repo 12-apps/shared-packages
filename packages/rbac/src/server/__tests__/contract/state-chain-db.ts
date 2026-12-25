@@ -9,7 +9,7 @@
  * ignored and the NEW cases failed by assertion); typed against the chain seam
  * now that it lives beside it.
  */
-import type { RbacChainDb, RbacChainTx } from '../../chain-db';
+import type { RbacChainDb, RbacChainReads, RbacChainTx } from '../../chain-db';
 import type { RbacDb } from '../../db';
 import type { FakeRbacState } from '../fake-db';
 
@@ -46,6 +46,11 @@ export interface StateChain {
   /** `role_assignments.role_client_id` by `userId|roleName|scope`. */
   owners: Map<string, string | null>;
   ownerOf: (key: Key) => string | null | undefined;
+  /**
+   * Every read through a transaction's `chainReads` (FUT-9038), in order: a
+   * read the root client answers is not here, so a test tells the two apart.
+   */
+  txReads: { op: string; args: unknown }[];
 }
 
 const notBound = (): Promise<never> => Promise.reject(new Error('stateChainDb: pass the five-model fake as `rows`'));
@@ -139,11 +144,6 @@ export function stateChainDb(
   const refuseStrangers = (data: readonly { userId: string }[], index: string): void => {
     if (users && data.some((row) => !users(row.userId))) throw foreignKeyViolation(index);
   };
-  /** A tx read sent to the chain's own delegate when its select carries `marker`, else to the tx's. */
-  const chainRead =
-    (own: (args: never) => Promise<unknown>, chain: (args: never) => Promise<unknown>, marker: string) =>
-    (args: { select?: object }) =>
-      (args.select && marker in args.select ? chain : own)(args as never) as never;
   const checkedMemberships = <M extends { createManyAndReturn: (args: never) => unknown }>(membership: M): M => ({
     ...membership,
     createManyAndReturn: ((args: { data: { userId: string }[] }) => {
@@ -255,13 +255,9 @@ export function stateChainDb(
           fn({
             ...tx,
             membership: checkedMemberships(tx.membership),
-            // The chain's own reads (the network save's holdings, FUT-9038) read the same rows as outside.
-            role: { ...tx.role, findMany: chainRead(tx.role.findMany, (args) => db.role.findMany(args), 'level') },
-            membershipRole: {
-              ...checkedLinks(tx.membershipRole),
-              findMany: chainRead(tx.membershipRole.findMany, (args) => db.membershipRole.findMany(args), 'membershipId'),
-            } as RbacChainTx['membershipRole'],
+            membershipRole: checkedLinks(tx.membershipRole),
             roleAssignment: db.roleAssignment,
+            chainReads,
             ...(options.rename ? { renameRoles: renameRoles(state) } : {}),
           }),
         );
@@ -297,7 +293,26 @@ export function stateChainDb(
         })) as never,
     },
   };
-  return { db, levels, owners, ownerOf: (key) => owners.get(keyOf(key)) };
+  // The chain's reads through a transaction: the same rows, through the root
+  // delegates as built (a test's spy on `db` sees only the root's own reads),
+  // each recorded in `txReads`.
+  const txReads: StateChain['txReads'] = [];
+  const throughTx = <M extends 'role' | 'roleAssignment' | 'membershipRole'>(model: M): RbacChainDb[M] => {
+    const findMany = db[model].findMany.bind(db[model]) as (args: unknown) => Promise<unknown>;
+    return {
+      ...db[model],
+      findMany: ((args: unknown) => {
+        txReads.push({ op: `${model}.findMany`, args });
+        return findMany(args);
+      }) as never,
+    };
+  };
+  const chainReads: RbacChainReads = {
+    role: throughTx('role'),
+    roleAssignment: throughTx('roleAssignment'),
+    membershipRole: throughTx('membershipRole'),
+  };
+  return { db, levels, owners, ownerOf: (key) => owners.get(keyOf(key)), txReads };
 }
 
 /**

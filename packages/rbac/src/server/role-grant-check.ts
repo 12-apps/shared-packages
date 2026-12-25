@@ -129,8 +129,10 @@ export interface RbacRoleGrantsCheckOption {
    * `'Serializable'`: two saves can then never both count before either wrote;
    * the loser fails with 40001 (Prisma's P2034), and the package does not retry
    * it. The check's own `isolationLevel` is ignored on the save while this is
-   * set (the invite's acceptance still uses it). Unset, the save reads, asks
-   * and then opens its transaction as before.
+   * set (the invite's acceptance still uses it). The chain transaction must
+   * bind `RbacChainTx.chainReads`, or the save is refused before it reads or
+   * writes anything. Unset, the save reads, asks and then opens its
+   * transaction as before.
    */
   roleGrantsCheckIsolation?: RbacTransactionOptions['isolationLevel'];
 }

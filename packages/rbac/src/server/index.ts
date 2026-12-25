@@ -92,6 +92,7 @@ export {
   type ChainRoleWhere,
   type RbacChainDb,
   type RbacChainDbProvider,
+  type RbacChainReads,
   type RbacChainTx,
   type RbacRoleRename,
 } from './chain-db';

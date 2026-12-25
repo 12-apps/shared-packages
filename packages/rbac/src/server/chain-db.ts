@@ -181,11 +181,19 @@ export interface RbacChainDb {
  */
 export interface RbacChainTx {
   roleAssignment: Pick<ChainAssignmentDelegate, 'findMany' | 'updateMany' | 'createMany' | 'deleteMany'>;
-  /** With the chain's own role read: the network save reads its tree's roles in the transaction (FUT-9038). */
-  role: Pick<RoleDelegate, 'findMany' | 'createMany' | 'updateMany'> & ChainRoleDelegate;
+  role: Pick<RoleDelegate, 'findMany' | 'createMany' | 'updateMany'>;
   membership: Pick<MembershipDelegate, 'findMany' | 'createManyAndReturn'>;
-  /** With the chain's own link read, for the same reason. */
-  membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'> & ChainMembershipRoleDelegate;
+  membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'>;
+  /**
+   * The chain's own reads (`RbacChainDb`'s `role`, `roleAssignment` and
+   * `membershipRole`) through THIS transaction (FUT-9038): the network save
+   * reads who holds what in its one transaction with them. A Prisma
+   * transaction client binds it as `{ role: tx.role, roleAssignment:
+   * tx.roleAssignment, membershipRole: tx.membershipRole }`. Optional:
+   * required only when `roleGrantsCheckIsolation` is set; a save without it
+   * is refused before it reads or writes anything.
+   */
+  chainReads?: RbacChainReads;
   /**
    * Renames roles by id in ONE set-based statement (FUT-8308): a host binds it
    * to `UPDATE roles SET name = v.name FROM (VALUES (id, name), …) v WHERE
@@ -196,6 +204,9 @@ export interface RbacChainTx {
    */
   renameRoles?: (renames: readonly RbacRoleRename[]) => Promise<number>;
 }
+
+/** The chain delegates a transaction reads through, `RbacChainTx.chainReads`. */
+export type RbacChainReads = Pick<RbacChainDb, 'role' | 'roleAssignment' | 'membershipRole'>;
 
 /** One role's new name, for `RbacChainTx.renameRoles`. */
 export interface RbacRoleRename {

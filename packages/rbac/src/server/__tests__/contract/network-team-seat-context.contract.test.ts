@@ -146,10 +146,11 @@ describe('SC2 with roleGrantsCheckIsolation, the reads, the check and the write 
       return c.op === 'membership.findMany' && sameSelect(args.select, MEMBERSHIP_SELECT) && args.where?.clientId !== undefined;
     });
     expect(memberships.map((c) => c.txId)).toEqual([...txIds]);
-    // The links, the org grants and the roles, each once, all inside the transaction.
-    const holdings = chain.filter(isHoldingsRead);
-    expect(holdings.map((read) => read.op).sort()).toEqual(Object.keys(HOLDINGS).sort());
-    expect(holdings.every((read) => read.inside)).toBe(true);
+    // The links, the org grants and the roles, each once, through the transaction's own
+    // delegates (`chainReads`), never through the root client, even while it is open.
+    const throughTx = w.chain.txReads.filter((read) => isHoldingsRead(read as Pick<Read, 'op' | 'args'>));
+    expect(throughTx.map((read) => read.op).sort()).toEqual(Object.keys(HOLDINGS).sort());
+    expect(chain.filter(isHoldingsRead)).toEqual([]);
     await expect(w.holds('ana', 'S3')).resolves.toBe(true);
   });
 });
@@ -218,6 +219,25 @@ describe('SC4 under roleGrantsCheckIsolation a refusal rolls everything back', (
     const response = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'NOWHERE', role: 'Sommelier' }] }]);
     expect(response.status).toBe(422);
     expect(hook).not.toHaveBeenCalled();
+    expect(written(w)).toEqual(before);
+  });
+});
+
+describe('SC5 roleGrantsCheckIsolation needs the transaction to bind chainReads', () => {
+  it('a chain transaction without chainReads is refused before anything is read or written', async () => {
+    const beforeWrite = vi.fn(() => Promise.resolve());
+    const { w, hook } = await hooked(() => ({ beforeWrite }), 'Serializable');
+    const original = w.chain.db.$transaction.bind(w.chain.db);
+    vi.spyOn(w.chain.db, '$transaction').mockImplementation(((fn: (tx: RbacChainTx) => Promise<unknown>, options?: RbacTransactionOptions) =>
+      original((tx) => fn({ ...tx, chainReads: undefined }), options)) as never);
+    const before = written(w);
+    const reads = w.chain.txReads.length;
+    await expect(save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }])).rejects.toThrow(
+      /roleGrantsCheckIsolation is set, but the chain transaction does not bind chainReads/,
+    );
+    expect(hook).not.toHaveBeenCalled();
+    expect(beforeWrite).not.toHaveBeenCalled();
+    expect(w.chain.txReads.length).toBe(reads);
     expect(written(w)).toEqual(before);
   });
 });

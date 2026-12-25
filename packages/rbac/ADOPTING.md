@@ -196,8 +196,14 @@ reusable across repositories, exposing standardized surfaces. A host repo only
       your network check COUNTS from that context. The save's reads of who
       holds what (memberships, links, `org:` grants, roles), its judging, the
       `roleGrantsCheck` call and the write then run in ONE transaction at that
-      level, so the count and the write cannot be split by another save. What
-      it costs:
+      level, so the count and the write cannot be split by another save. It
+      needs your chain transaction to bind `chainReads` (the chain's `role`,
+      `roleAssignment` and `membershipRole` through `tx`, e.g. `{ role:
+      tx.role, roleAssignment: tx.roleAssignment, membershipRole:
+      tx.membershipRole }` on a Prisma transaction client): without it the
+      save is refused with an error before it reads or writes anything. A
+      binding that does not set the field needs no `chainReads`. What it
+      costs:
       - every network save runs at that level while `roleGrantsCheck` is
         bound, not only the ones that grant;
       - under `Serializable` the loser of a race fails with 40001 (P2034) and
@@ -206,10 +212,13 @@ reusable across repositories, exposing standardized surfaces. A host repo only
         handler answers the conflict;
       - `roleGrantsCheck` then runs INSIDE the transaction: read only the
         context, or through `tx` in `beforeWrite`. The tree and the viewer's
-        permissions are read before it opens, but a refused save names its
-        people through `directory.getUsers` while it is open: on a
-        single-connection database (PGlite, a pool of one) bind a directory
-        that does not share that connection;
+        permissions are read before it opens, but the judging calls
+        `directory.getUsers` while it is open whenever a person new to the
+        tree comes with only a revoke, on a save that is accepted as well as
+        on one it refuses: on a single-connection database (PGlite, a pool of
+        one) bind a directory that does not share that connection. The 422
+        for a person whose user key does not exist names them after the
+        rollback, outside the transaction;
       - the check's own `isolationLevel` is ignored on the save while the
         field is set (the invite's acceptance still uses it).
 

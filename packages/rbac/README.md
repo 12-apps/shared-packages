@@ -334,9 +334,10 @@ network save and the network invite's acceptance). The network save hands the
 check what it already read, `{ places, memberships }`, so the host counts from
 it rather than reading it again. A check that counts sets
 `roleGrantsCheckIsolation: 'Serializable'`: the save's reads, the check and
-the write are then ONE transaction, every network save pays that level, and
-the loser of a race fails with 40001 (Prisma's P2034), not retried by the
-package. The contract, and what each costs, is ADOPTING.md rule 11.
+the write are then ONE transaction (the chain transaction binds
+`RbacChainTx.chainReads` for it, or the save is refused), every network save
+pays that level, and the loser of a race fails with 40001 (Prisma's P2034),
+not retried by the package. The contract, and what each costs, is ADOPTING.md rule 11.
 
 ## React: `useCan` / `<Can>`
 

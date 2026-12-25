@@ -27,7 +27,7 @@ import {
   type NetworkChange,
   type NetworkSavePlan,
 } from './network-team-save';
-import { memberKey, type NetworkTeamCtx } from './network-team-tree';
+import { chainReadsOf, memberKey, type NetworkTeamCtx } from './network-team-tree';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
 import type { RbacRoleGrant, RbacRoleGrantsCheck } from './role-grant-check';
 import { ownerRolesOf } from './roster-policy';
@@ -230,7 +230,7 @@ function resultOf(plan: NetworkSavePlan, validateOnly: boolean, userIds: readonl
 }
 
 /** Write a judged plan, or, with `validateOnly`, only say what it would change. */
-export async function applyNetworkSave(
+async function applyNetworkSave(
   ctx: NetworkTeamCtx,
   plan: NetworkSavePlan,
   input: { validateOnly: boolean; userIds: readonly string[] },
@@ -285,6 +285,7 @@ async function planCheckAndWrite(
   const client = await ctx.chain.chainDb();
   const planned: { plan?: NetworkSavePlan } = {};
   const write = async (tx: RbacChainTx): Promise<NetworkSavePlan> => {
+    chainReadsOf(tx);
     const plan = await planNetworkSaveIn(ctx, actor, input, { view, tx });
     planned.plan = plan;
     const check = await grantsCheckOf(ctx, plan);

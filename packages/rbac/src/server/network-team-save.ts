@@ -58,7 +58,7 @@ export interface NetworkSavePlan {
 }
 
 /** What the save judges against besides who holds what: the tree and the viewer's permissions. */
-export interface NetworkSaveView {
+interface NetworkSaveView {
   tree: NetworkTree;
   permissions: Awaited<ReturnType<typeof viewerPermissions>>;
 }
