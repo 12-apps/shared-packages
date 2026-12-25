@@ -300,6 +300,12 @@ export interface ContingencyBlockStore {
     readonly replaces?: number;
     readonly released?: boolean;
   }): Promise<boolean>;
+  /**
+   * Record who confirmed that an ABANDONED block's holder is gone, once
+   * (`false`: not ABANDONED, or confirmed before). Optional: without it
+   * `confirmBlockLost` is `NOT_SUPPORTED`.
+   */
+  confirmContingencyBlockLost?(input: { readonly id: string; readonly by: string; readonly at: string }): Promise<boolean>;
   settleContingencyBlock(input: { readonly id: string; readonly at: string }): Promise<void>;
   recordContingencyVoid(input: {
     readonly id: string;

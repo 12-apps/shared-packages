@@ -18,7 +18,7 @@ import { type FiscalDocument, OWED_VOIDS } from "./types";
  *   that has not handed it in.
  * - `NUMBER_TO_VOID`: a skipped number still to be voided at SEFAZ.
  * - `UNKNOWN_NUMBERS`: numbers of a register that is gone: they may be on paper
- *   a buyer holds, and nothing on the server can tell.
+ *   a buyer holds, nothing on the server can tell, and nobody confirmed the loss.
  * - `BLOCK_OPEN`: numbers a register still holds and may sign on.
  */
 export const ISSUER_PENDING_KINDS = ["NOTE_IN_FLIGHT", "OFFLINE_NOTE_NOT_SENT", "NUMBER_TO_VOID", "UNKNOWN_NUMBERS", "BLOCK_OPEN"] as const;
@@ -75,9 +75,11 @@ function inBlock(block: ContingencyBlockState, kind: IssuerPendingKind, range: N
 
 /**
  * THE rule for a register that is gone (its block is ABANDONED): the numbers
- * nobody can account for refuse the change. Everything that decides it is here.
+ * nobody can account for refuse the change until a person confirms that it is
+ * gone for good (`confirmBlockLost`). Everything that decides it is here.
  */
 function abandonedNumbers(block: ContingencyBlockState, unknown: readonly NumberRange[]): IssuerPendingNumbers[] {
+  if (block.lostConfirmedAt != null) return [];
   return unknown.map((range) => inBlock(block, "UNKNOWN_NUMBERS", range));
 }
 

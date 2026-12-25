@@ -193,6 +193,15 @@ export function blockMethods(db: FiscalPrismaClient): ContingencyBlockStore {
       );
       return updated.length > 0;
     },
+    async confirmContingencyBlockLost({ id, by, at }) {
+      const updated = await rows(
+        db,
+        `UPDATE "fiscal_contingency_blocks" SET "lost_confirmed_by" = $2, "lost_confirmed_at" = $3::timestamp(3)
+         WHERE "id" = $1 AND "fate" = 'ABANDONED' AND "lost_confirmed_at" IS NULL RETURNING "id"`,
+        id, by, at,
+      );
+      return updated.length > 0;
+    },
     async settleContingencyBlock({ id, at }) {
       await db.$executeRawUnsafe(`UPDATE "fiscal_contingency_blocks" SET "settled_at" = $2::timestamp(3) WHERE "id" = $1`, id, at);
     },

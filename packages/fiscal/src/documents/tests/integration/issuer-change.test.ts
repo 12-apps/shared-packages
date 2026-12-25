@@ -347,6 +347,25 @@ describe.each(STORES)("what refuses a change of CNPJ on the %s store", (_name, m
     await refusedFor(shop, [{ kind: "UNKNOWN_NUMBERS", ...OFFLINE, blockId: block.id, holder: "station-a", from: 1, to: 10 }]);
   });
 
+  it("a computer that is gone, until a person confirms it: then only what is known unused is still waited for", async () => {
+    const shop = await setup(makeStore);
+    const block = await shop.reserve("station-a");
+    const record = (n: number) => shop.service.recordSigned({ ownerId: OWNER, subjectId: `order-${n}`, signedXml: oldStationNote(n), holder: "station-a" });
+    await record(2);
+    await shop.service.abandonBlocks({ ownerId: OWNER, holder: "station-a" });
+    const sent = { kind: "OFFLINE_NOTE_NOT_SENT", ...OFFLINE, from: 2, to: 2 };
+    const gap = (from: number, to: number) => ({ kind: "NUMBER_TO_VOID", ...OFFLINE, blockId: block.id, from, to });
+    await refusedFor(shop, [sent, { kind: "UNKNOWN_NUMBERS", ...OFFLINE, blockId: block.id, from: 3, to: 10 }, gap(1, 1)]);
+    await shop.service.confirmBlockLost({ ownerId: OWNER, blockId: block.id, confirmedBy: "person-1" });
+    await refusedFor(shop, [sent, gap(1, 1)]);
+    // The computer comes back before the change: its note is taken, and the change waits for it again.
+    await record(5);
+    await refusedFor(shop, [sent, { ...sent, from: 5, to: 5 }, gap(1, 1), gap(3, 4)]);
+    await shop.service.transmitContingency(10);
+    await shop.voidGaps();
+    await changes(shop);
+  });
+
   it("everything at once, each by its kind; another owner's notes never count", async () => {
     const shop = await setup(makeStore);
     shop.script.issue = "silent";
@@ -395,6 +414,22 @@ describe.each(STORES)("the old CNPJ after a change on the %s store", (_name, mak
     const late = shop.service.recordSigned({ ownerId: OWNER, subjectId: "order-late", signedXml: oldStationNote(3), holder: "station-a" });
     expect((await refusal(late, "CONTINGENCY_XML_REFUSED")).message).toContain("issuer is not the owner's CNPJ");
     expect(await written()).toEqual(before);
+  });
+
+  it("a lost computer that comes back after the change: its note is refused, writes nothing, and the sale is issued under the new CNPJ", async () => {
+    const shop = await setup(makeStore);
+    const block = await shop.reserve("station-a");
+    await shop.service.abandonBlocks({ ownerId: OWNER, holder: "station-a" });
+    await shop.service.confirmBlockLost({ ownerId: OWNER, blockId: block.id, confirmedBy: "person-1" });
+    await shop.change();
+    const late = () => shop.service.recordSigned({ ownerId: OWNER, subjectId: "order-late", signedXml: oldStationNote(3), holder: "station-a" });
+    expect((await refusal(late(), "CONTINGENCY_XML_REFUSED")).message).toContain("issuer is not the owner's CNPJ");
+    expect(await shop.service.listBySubject(OWNER, "order-late", "NFCE")).toEqual([]);
+    expect(await shop.issue("order-late")).toMatchObject({ status: "AUTHORIZED", issuerCnpj: NEW, number: 1 });
+    // Handed in again, it is refused again, and the sale keeps its one note.
+    await refusal(late(), "CONTINGENCY_XML_REFUSED");
+    expect(await shop.service.listBySubject(OWNER, "order-late", "NFCE")).toHaveLength(1);
+    expect(await shop.service.listUnknownRanges({ ownerId: OWNER })).toMatchObject([{ blockId: block.id, issuerCnpj: OLD, from: 1, to: 10 }]);
   });
 
   it("refuses, in the store itself, a number, a block, a signed note or a point made for the old CNPJ", async () => {

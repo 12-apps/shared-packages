@@ -189,7 +189,7 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   | `NOTE_IN_FLIGHT` | SEFAZ's answer is not in | the sweep |
   | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, rejected, or not handed in by the register | the transmission pass, `resendContingency`, `recordSigned` |
   | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` (one released block at once, with `blockId`) |
-  | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | nothing in the package yet |
+  | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | `confirmBlockLost`: a person confirms the computer is gone |
   | `BLOCK_OPEN` | a register still holds the block | `closeBlock`, or `releaseBlock` once the register gave it up |
 
   Once allowed, every series of the store's points has a counter under the new
@@ -329,23 +329,36 @@ without them answers `NOT_SUPPORTED` from these methods only.
 - `closeBlock({ ownerId, holder, series, from, sequenceUsed })`: the holder is
   done; `sequenceUsed` is the highest number it used (`from - 1`: none).
   `abandonBlocks({ ownerId, holder })`: the install is gone.
+- `confirmBlockLost({ ownerId, blockId, confirmedBy })`: a person of the store
+  confirms that the computer of an ABANDONED block is gone for good (any other
+  block: `TRANSITION_REFUSED`). The block keeps who and when, the first time
+  only, and no longer refuses a change of CNPJ. It voids nothing: the numbers
+  stay in `listUnknownRanges`. Who may confirm is the host's to check. If the
+  computer comes back **before** the change, its note is recorded and sent as
+  usual, and the change waits for it; **after** the change, `recordSigned`
+  refuses it (`CONTINGENCY_XML_REFUSED`: no certificate of that CNPJ is left to
+  send it with) and writes nothing. The host then keeps the sale and issues its
+  note with `issue`, under the new CNPJ; the receipt the buyer holds will never
+  exist at SEFAZ.
 - `releaseBlock({ ownerId, holder, blockId, sequenceUsed, nothingToCome? })`:
   the holder gave the block up for good, so its unused numbers may be voided
   at once with `voidKnownGaps({ ownerId, blockId })`. **The holder erases its
   copy of the block first, and only then says so.** The package cannot see
   that: voided while the holder can still sign, a number may end up both
-  voided and on a buyer's receipt. A block closed by a plain `closeBlock` is
-  left to the periodic pass. The call names the block by its id, because the
-  same series and numbers exist again under another CNPJ, and a repeat answers
-  the same block. `nothingToCome` says the holder has no signed note left to
+  voided and on a buyer's receipt. A block closed by a plain `closeBlock` has
+  no `releasedAt`: `voidKnownGaps({ ownerId, blockId })` refuses it
+  (`TRANSITION_REFUSED`), and it is left to the periodic pass. The call names
+  the block by its id, because the same series and numbers exist again under
+  another CNPJ, and a repeat answers the same block. `nothingToCome` says the holder has no signed note left to
   hand in: the block closes at the highest number recorded. A number outside
   the block is refused (`INVALID_INPUT`), never adjusted to fit.
 - `listKnownGaps({ before })`, `listUnknownRanges({})` and
   `voidKnownGaps({ before })` (the monthly job: one `inutilize` per range,
   once; a failure is reported and retried on the next pass). With `{ ownerId,
-  blockId }` it voids one CLOSED block's gaps, whenever it was reserved, and
-  touches no other block. Each range is read again just before it is voided. KNOWN: below the
-  highest number the holder handed in, and above what a closed block's holder
+  blockId }` it voids one released block's gaps, whenever it was reserved, and
+  touches no other block; `listKnownGaps({ released: true })` names what such
+  a call is still owed, for the host's daily retry. Each range is read again
+  just before it is voided. KNOWN: below the highest number the holder handed in, and above what a closed block's holder
   said it used. UNKNOWN (flagged, never voided): between the highest handed
   in and what it said it used, and everything above the highest handed in of
   an abandoned block. A block with nothing left to account for is settled.

@@ -121,6 +121,12 @@ export function memoryBlockMethods(state: MemoryBlockState): {
       update(id, { fate, usedUpTo, closedAt: block.closedAt ?? at, releasedAt });
       return true;
     },
+    async confirmContingencyBlockLost({ id, by, at }) {
+      const block = blocks.get(id);
+      if (block?.fate !== "ABANDONED" || block.lostConfirmedAt != null) return false;
+      update(id, { lostConfirmedBy: by, lostConfirmedAt: at });
+      return true;
+    },
     async settleContingencyBlock({ id, at }) {
       update(id, { settledAt: at });
     },

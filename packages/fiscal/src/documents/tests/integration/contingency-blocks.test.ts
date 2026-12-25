@@ -589,6 +589,78 @@ describe.each(STORES)("a block its holder gave up, on the %s store", (_name, mak
   });
 });
 
+describe.each(STORES)("a block whose computer is gone, on the %s store", (_name, makeStore) => {
+  const PERSON = "person-1";
+  async function abandoned() {
+    const shop = await setup(makeStore);
+    const block = await shop.service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a", size: 10 });
+    const record = (n: number) => shop.service.recordSigned({ ownerId: "owner-1", subjectId: `order-${n}`, signedXml: stationNote(n).xml, holder: "station-a" });
+    await record(2);
+    const confirm = (confirmedBy: unknown = PERSON, blockId = block.id, ownerId = "owner-1") =>
+      shop.service.confirmBlockLost({ ownerId, blockId, confirmedBy: confirmedBy as string });
+    const stored = async () => (await shop.service.listBlocks({ ownerId: "owner-1" }))[0];
+    const unknown = async () => (await shop.service.listUnknownRanges({ ownerId: "owner-1" })).map(({ from, to }) => [from, to]);
+    return { ...shop, block, record, confirm, stored, unknown };
+  }
+  const abandon = ({ service }: Awaited<ReturnType<typeof abandoned>>) => service.abandonBlocks({ ownerId: "owner-1", holder: "station-a" });
+
+  it("records who confirmed it and when, once, voids nothing and keeps the unknown numbers flagged", async () => {
+    const shop = await abandoned();
+    await abandon(shop);
+    shop.later(60_000);
+    const first = { fate: "ABANDONED", lostConfirmedBy: PERSON, lostConfirmedAt: "2026-11-20T15:31:00.000Z", usedUpTo: null, settledAt: null };
+    expect(await shop.confirm()).toMatchObject({ id: shop.block.id, ...first });
+    expect(await shop.stored()).toMatchObject(first);
+    shop.later(60_000);
+    expect(await shop.confirm("person-2")).toMatchObject(first);
+    expect(await shop.stored()).toMatchObject(first);
+    expect(shop.inutilized).toEqual([]);
+    expect(await shop.unknown()).toEqual([[3, 10]]);
+    // The monthly pass still voids only what is known unused, never what may be on paper.
+    await shop.service.voidKnownGaps({ before: "2026-11-21T00:00:00.000Z" });
+    expect(shop.inutilized.map(({ from, to }) => [from, to])).toEqual([[1, 1]]);
+    expect(await shop.unknown()).toEqual([[3, 10]]);
+  });
+
+  it("is refused with no person, for a block of another owner, and for one not abandoned, changing nothing", async () => {
+    const shop = await abandoned();
+    await refusedAs(shop.confirm(), "TRANSITION_REFUSED");
+    await shop.service.releaseBlock({ ownerId: "owner-1", holder: "station-a", blockId: shop.block.id, sequenceUsed: 2 });
+    await refusedAs(shop.confirm(), "TRANSITION_REFUSED");
+    const next = await shop.service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a", size: 10 });
+    await abandon(shop);
+    for (const nobody of [undefined, null, "", "  ", 7, "p".repeat(201)]) await refusedAs(shop.confirm(nobody ?? null, next.id), "INVALID_INPUT");
+    await refusedAs(shop.confirm(PERSON, next.id, "owner-2"), "NOT_FOUND");
+    await refusedAs(shop.confirm(PERSON, "no-such-block"), "NOT_FOUND");
+    for (const block of await shop.service.listBlocks({ ownerId: "owner-1" })) expect(block).toMatchObject({ lostConfirmedBy: null, lostConfirmedAt: null });
+  });
+
+  it("keeps the first person when two confirm at once", async () => {
+    const shop = await abandoned();
+    await abandon(shop);
+    const [one, two] = await Promise.all([shop.confirm("person-1"), shop.confirm("person-2")]);
+    expect(one).toEqual(two);
+    expect(await shop.stored()).toMatchObject({ lostConfirmedBy: one.lostConfirmedBy });
+  });
+
+  it("still takes a note when the computer comes back, and sends it", async () => {
+    const shop = await abandoned();
+    await abandon(shop);
+    await shop.confirm();
+    expect(await shop.record(5)).toMatchObject({ status: "CONTINGENCY", number: 5 });
+    await shop.service.transmitContingency(10);
+    expect(await shop.service.listBySubject("owner-1", "order-5", "NFCE")).toMatchObject([{ status: "AUTHORIZED", number: 5 }]);
+    expect(await shop.unknown()).toEqual([[6, 10]]);
+  });
+
+  it("answers NOT_SUPPORTED over a store that cannot record it", async () => {
+    const shop = await abandoned();
+    await abandon(shop);
+    delete (shop.store as { confirmContingencyBlockLost?: unknown }).confirmContingencyBlockLost;
+    await refusedAs(shop.confirm(), "NOT_SUPPORTED");
+  });
+});
+
 describe("a store without blocks", () => {
   it("answers NOT_SUPPORTED from the block methods and nothing else changes", async () => {
     const full = createMemoryFiscalStore();
