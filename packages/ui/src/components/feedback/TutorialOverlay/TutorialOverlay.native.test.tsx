@@ -52,18 +52,18 @@ function drawFrame(): void {
 }
 
 /** The card's own size, as a device's layout pass gives it. */
-function layOutCard(step = 0): void {
+function layOutCard(step = 0, size = CARD): void {
   const card = screen.getByTestId(`tutorial-step-${step}`);
-  Object.defineProperty(card, 'offsetWidth', { configurable: true, value: CARD.width });
-  Object.defineProperty(card, 'offsetHeight', { configurable: true, value: CARD.height });
+  Object.defineProperty(card, 'offsetWidth', { configurable: true, value: size.width });
+  Object.defineProperty(card, 'offsetHeight', { configurable: true, value: size.height });
   act(() => layout.notify?.([{ target: card } as unknown as ResizeObserverEntry], {} as ResizeObserver));
   act(() => void vi.advanceTimersByTime(1));
 }
 
 /** Frames until the card is placed (or a few, for a card that never is). */
-function settle(step = 0): void {
+function settle(step = 0, size = CARD): void {
   drawFrame();
-  layOutCard(step);
+  layOutCard(step, size);
   drawFrame();
   drawFrame();
 }
@@ -479,7 +479,7 @@ describe('TutorialOverlay (native)', () => {
   describe('the page blocked: the focus held in the card', () => {
     /** Tab (or Shift+Tab) where the focus is, heard by the page as a browser sends it. */
     /** Whether the browser may go on: false once the tour took the key (`preventDefault`). */
-    const tab = (shiftKey = false, more: { ctrlKey?: boolean } = {}): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey, ...more });
+    const tab = (shiftKey = false, more: { ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean } = {}): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey, ...more });
     const focusOn = (testID: string): void => {
       const control = screen.getByTestId(testID);
       act(() => {
@@ -516,6 +516,8 @@ describe('TutorialOverlay (native)', () => {
       expect(tab(true)).toBe(true);
       focusOn('tutorial-next-button');
       expect(tab(false, { ctrlKey: true })).toBe(true);
+      expect(tab(false, { altKey: true })).toBe(true);
+      expect(tab(false, { metaKey: true })).toBe(true);
       // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
       expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
     });
@@ -545,6 +547,23 @@ describe('TutorialOverlay (native)', () => {
       expect(screen.getByTestId('tutorial-close-button')).toHaveFocus();
     });
 
+    it('lets Tab go again once the same tour stops blocking: presses let through, or a step that waits on the page', () => {
+      const target = fakeTarget();
+      const { rerender } = draw({ allowSkip: true }, target);
+      settle(0);
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(false);
+      rerender({ allowClickThrough: true });
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(true);
+      rerender({ allowClickThrough: false });
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(false);
+      rerender({ steps: stepsFor(target, { requiresAction: true }) });
+      focusOn('tutorial-close-button');
+      expect(tab(true)).toBe(true);
+    });
+
     it('gives the focus back to what opened the tour once it closes', () => {
       const app = (active: boolean) => (
         <>
@@ -567,14 +586,60 @@ describe('TutorialOverlay (native)', () => {
   });
 
   describe('a short screen and the arrow', () => {
-    it('is never taller than the layer less its clearance, and scrolls its body there', () => {
+    it('is never taller than the room below its target, and scrolls its body there', () => {
       draw();
       settle(0);
-      // The 640px layer less 16 above and below.
-      expect(styleOf(card()).maxHeight).toBe('608px');
+      // The 560px under the target (its bottom at 80 on a 640px layer) less 16 on each side.
+      expect(styleOf(card()).maxHeight).toBe('528px');
       expect(card().contains(screen.getByTestId('tutorial-step-body'))).toBe(true);
       expect(card().contains(screen.getByTestId('tutorial-step-content'))).toBe(true);
       expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
+    });
+
+    it('keeps room inside the body’s clip for a focus ring and the current dot’s scale, with its content where it was', () => {
+      const target = fakeTarget();
+      draw({ steps: stepsFor(target, { action: { label: 'Conferir agora', onClick: vi.fn() } }) }, target);
+      settle(0);
+      const body = screen.getByTestId('tutorial-step-body');
+      const content = body.firstElementChild as HTMLElement;
+      expect(content.contains(screen.getByTestId('tutorial-action-button'))).toBe(true);
+      // 4px: the ring's 2px offset and 2px width; the 8px dot at 1.5 overflows its box by 2.
+      for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+        expect(styleOf(body)[`margin${side}`]).toBe('-4px');
+        expect(styleOf(content)[`padding${side}`]).toBe('4px');
+      }
+    });
+
+    it('keeps a card too tall for either side of its target beside it, at the room there, and aims the arrow at it', () => {
+      // A 260px target from y 180: 180px above it and 200px below, and the card is 200px tall.
+      draw({}, fakeTarget({ x: 16, y: 180, width: 120, height: 260 }));
+      settle(0);
+      // Below, where the room is: 168px tall, from 16 under the target's bottom (440) to 16 short of the layer's.
+      expect(styleOf(card()).maxHeight).toBe('168px');
+      expect(styleOf(card()).top).toBe('456px');
+      // The arrow on the card's top edge, under the target's centre (x 76, the card's left 16).
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).left).toBe('54px');
+    });
+
+    it('keeps the arrow the theme’s corner rounding and one arrow inside the card when the target is past its corner', () => {
+      // An 8px target at the layer's left edge: its centre (4) is left of the card (16); the arrow stops 4 + 12 in.
+      draw({}, fakeTarget({ x: 0, y: 40, width: 8, height: 40 }));
+      settle(0);
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).left).toBe('10px');
+    });
+
+    it('runs the arrow down the card’s side at the target’s centre on the left and on the right', () => {
+      // A 100px card beside a 40px target at y 300: the card from 270, the target's centre 50 down it, the arrow from 44.
+      const card100 = { width: 100, height: 100 };
+      const right = fakeTarget({ x: 16, y: 300, width: 40, height: 40 });
+      const { view } = draw({ steps: stepsFor(right, { position: 'right' }) }, right);
+      settle(0, card100);
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).top).toBe('44px');
+      view.unmount();
+      const left = fakeTarget({ x: 260, y: 300, width: 40, height: 40 });
+      draw({ steps: stepsFor(left, { position: 'left' }) }, left);
+      settle(0, card100);
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).top).toBe('44px');
     });
 
     it('points the arrow at the target’s centre, not the card’s', () => {

@@ -122,7 +122,7 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
     height: boxes.target.height,
   };
   const layer = { width: boxes.layer.width, height: boxes.layer.height };
-  const placed = size ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer, arrowInset(theme)) : null;
+  const placed = size ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer, { arrowInset: arrowInset(theme), fitsToRoom: true }) : null;
   return { box, layer, placed, onLayout };
 }
 
@@ -157,7 +157,7 @@ export function TutorialStage({ step, currentStep, layerRef, variant, animated, 
         onLayout={onLayout}
         pointerEvents={placed ? 'auto' : 'none'}
         style={[
-          cardStyle(theme, layer ?? UNMEASURED_LAYER),
+          cardStyle(theme, layer ?? UNMEASURED_LAYER, placed?.maxHeight),
           placed ? placed.position : HIDDEN,
           { opacity: motion.opacity, transform: [{ translateY: motion.lift }] },
         ]}
@@ -170,5 +170,5 @@ export function TutorialStage({ step, currentStep, layerRef, variant, animated, 
 }
 
 const HIDDEN = { top: 0, left: 0 } as const;
-/** Before the layer has answered, the card is laid out at its widest, and as tall as its content. */
-const UNMEASURED_LAYER = { width: M.cardMaxWidth + M.edge * 2, height: Number.POSITIVE_INFINITY } as const;
+/** Before the layer has answered, the card is laid out at its widest. */
+const UNMEASURED_LAYER = { width: M.cardMaxWidth + M.edge * 2 } as const;

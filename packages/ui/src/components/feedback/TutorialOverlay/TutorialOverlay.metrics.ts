@@ -28,6 +28,12 @@ export const TUTORIAL_METRICS = {
   progressHeight: 4,
   dot: 8,
   activeDotScale: 1.5,
+  /**
+   * The room kept round the scrolling body's content, inside its clip and
+   * given back outside it: a control's focus ring (2px out, 2px wide) and the
+   * current dot's scale both overflow their own box, and the clip would cut them.
+   */
+  bodyBleed: 4,
   /** The zIndex the overlay, its card and its progress bar sit at, above the theme's modal. */
   zAbove: { overlay: 100, card: 101, progress: 102 },
 } as const;

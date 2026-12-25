@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { finishInk } from './TutorialOverlay.base';
 import { contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
+import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import type { TutorialStep } from './TutorialOverlay.types.native';
 import type { TutorialCopy } from '../../../copy';
 import { EN_US_TUTORIAL_COPY } from '../../../en-US.feedback';
@@ -173,7 +174,7 @@ export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Elemen
           </View>
         ) : null}
       </View>
-      <FieldScrollView testID="tutorial-step-body" contentContainerStyle={{ gap: theme.spacing(2) }}>
+      <FieldScrollView testID="tutorial-step-body" style={BODY_BLEED.box} contentContainerStyle={[BODY_BLEED.content, { gap: theme.spacing(2) }]}>
         <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
           {step.content}
         </Text>
@@ -199,3 +200,6 @@ export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Elemen
     </>
   );
 }
+
+/** The body's clip pushed out by `bodyBleed` and its content pulled back in: in place, with room for a ring and the scaled dot. */
+const BODY_BLEED = { box: { margin: -M.bodyBleed }, content: { padding: M.bodyBleed } } as const;

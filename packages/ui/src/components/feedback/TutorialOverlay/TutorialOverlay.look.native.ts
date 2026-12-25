@@ -46,14 +46,17 @@ export function aroundTheRing(ring: TutorialBox, layer: { width: number; height:
 
 /**
  * The card's paper: the theme's paper at 98%, a faint divider edge, elevation 12.
- * It is never wider or taller than the layer less its clearance on each side, so
- * on a short screen its body scrolls and its buttons stay in reach.
+ * It is never wider than the layer less its clearance on each side, and never
+ * taller than `maxHeight`, the room on the side it took (`placeTutorialCard`):
+ * on a short screen its body scrolls, its buttons stay in reach and its target
+ * stays in sight. No cap until the card is placed, so its first layout gives
+ * its whole height.
  */
-export function cardStyle(theme: UiTheme, layer: { width: number; height: number }): ViewStyle {
+export function cardStyle(theme: UiTheme, layer: { width: number }, maxHeight?: number): ViewStyle {
   return {
     position: 'absolute',
     maxWidth: Math.min(M.cardMaxWidth, layer.width - M.edge * 2),
-    maxHeight: layer.height - M.edge * 2,
+    maxHeight,
     padding: theme.spacing(3),
     gap: theme.spacing(2),
     backgroundColor: alpha(theme.palette.background.paper, 0.98),

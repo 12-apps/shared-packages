@@ -26,6 +26,23 @@ export interface TutorialPlaced {
    * and right): the target's centre, kept inside the card. `null` on no side.
    */
   arrow: number | null;
+  /**
+   * The tallest the card may be where it went, in px: on top or bottom the
+   * room between the target and the viewport's edge, else the viewport less
+   * both clearances. A card capped to it never covers its own target.
+   */
+  maxHeight: number;
+}
+
+export interface TutorialPlaceOptions {
+  /** How far the arrow's centre stays from the card's corners, in px. */
+  arrowInset?: number;
+  /**
+   * The caller caps the card at `maxHeight` (its body scrolls), so the card is
+   * placed at that height rather than clamped over its target. Off, a card too
+   * tall for every side keeps its height and is clamped inside the viewport.
+   */
+  fitsToRoom?: boolean;
 }
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -96,7 +113,6 @@ const clampToViewport = (
   left: Math.max(padding, Math.min(position.left, viewport.width - tooltip.width - padding)),
 });
 
-
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(value, high));
 
 // A card clamped sideways no longer has the target at its centre: the arrow
@@ -117,11 +133,17 @@ const arrowFor = (
   return clamp(centre, edge, length - edge);
 };
 
+/** The room for the card's height on `placement`, both clearances kept (never below 0). */
+const roomFor = (placement: string, target: TutorialBox, viewport: TutorialSize, padding: number): number => {
+  const tall = placement === 'top' || placement === 'bottom' ? spacesAround(target, viewport)[placement] : viewport.height;
+  return Math.max(0, tall - 2 * padding);
+};
+
 /**
- * The card's top-left, the side it took and where its arrow points. `padding` is the clearance around
- * the target and from the viewport's edges, in px. A side asked for that has
- * no room for the card gives way to the opposite one (`sideFor`). `arrowInset`
- * is how far the arrow's centre stays from the card's corners, in px.
+ * The card's top-left, the side it took, where its arrow points and how tall
+ * it may be there. `padding` is the clearance around the target and from the
+ * viewport's edges, in px. A side asked for that has no room for the card
+ * gives way to the opposite one (`sideFor`).
  */
 export const placeTutorialCard = (
   target: TutorialBox,
@@ -129,14 +151,17 @@ export const placeTutorialCard = (
   placement: string,
   padding: number,
   viewport: TutorialSize,
-  arrowInset = 0,
+  { arrowInset = 0, fitsToRoom = false }: TutorialPlaceOptions = {},
 ): TutorialPlaced => {
   const finalPlacement = sideFor(placement, target, tooltip, padding, viewport);
-  const position = clampToViewport(offsetFor(finalPlacement, target, tooltip, padding), tooltip, viewport, padding);
+  const maxHeight = roomFor(finalPlacement, target, viewport, padding);
+  const card = fitsToRoom ? { width: tooltip.width, height: Math.min(tooltip.height, maxHeight) } : tooltip;
+  const position = clampToViewport(offsetFor(finalPlacement, target, card, padding), card, viewport, padding);
 
   return {
     position,
     placement: finalPlacement,
-    arrow: arrowFor(finalPlacement, target, tooltip, position, arrowInset),
+    arrow: arrowFor(finalPlacement, target, card, position, arrowInset),
+    maxHeight,
   };
 };

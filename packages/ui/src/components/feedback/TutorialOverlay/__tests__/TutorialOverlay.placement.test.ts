@@ -26,11 +26,14 @@ describe('placeTutorialCard', () => {
       position: { top: 46, left: 16 },
       placement: 'bottom',
       arrow: 0,
+      // 610px below the target less both clearances.
+      maxHeight: 578,
     });
     expect(placeTutorialCard({ top: 620, left: 300, width: 20, height: 20 }, CARD, 'bottom', 16, PHONE)).toEqual({
       position: { top: 504, left: 104 },
       placement: 'top',
       arrow: 200,
+      maxHeight: 588,
     });
     expect(placeTutorialCard({ top: 300, left: 20, width: 40, height: 40 }, { width: 50, height: 100 }, 'left', 16, PHONE).placement).toBe('right');
     expect(placeTutorialCard({ top: 300, left: 260, width: 40, height: 40 }, { width: 50, height: 100 }, 'right', 16, PHONE).placement).toBe('left');
@@ -66,43 +69,95 @@ describe('placeTutorialCard', () => {
       position: { top: 16, left: 16 },
       placement: 'center',
       arrow: null,
+      maxHeight: 608,
     });
   });
 
   describe('the arrow', () => {
     it('sits at the card’s centre while the card is centred on the target', () => {
       const target = { top: 300, left: 110, width: 100, height: 40 };
-      expect(placeTutorialCard(target, CARD, 'bottom', 16, PHONE, 12).arrow).toBe(100);
-      expect(placeTutorialCard(target, { width: 50, height: 100 }, 'right', 16, PHONE, 12).arrow).toBe(50);
+      expect(placeTutorialCard(target, CARD, 'bottom', 16, PHONE, { arrowInset: 12 }).arrow).toBe(100);
+      expect(placeTutorialCard(target, { width: 50, height: 100 }, 'right', 16, PHONE, { arrowInset: 12 }).arrow).toBe(50);
     });
 
     it('follows the target’s centre once the card is clamped sideways, as the ticket’s target near the left edge', () => {
       // The card is held 16px from the left edge; the target's centre is 40px in: 24px along the card.
-      expect(placeTutorialCard({ top: 40, left: 20, width: 40, height: 40 }, CARD, 'bottom', 16, PHONE, 12)).toEqual({
+      expect(placeTutorialCard({ top: 40, left: 20, width: 40, height: 40 }, CARD, 'bottom', 16, PHONE, { arrowInset: 12 })).toEqual({
         position: { top: 96, left: 16 },
         placement: 'bottom',
         arrow: 24,
+        maxHeight: 528,
       });
       // Near the right edge, above: the target's centre is 290px in, and the card starts at 104.
-      expect(placeTutorialCard({ top: 300, left: 270, width: 40, height: 40 }, CARD, 'top', 16, PHONE, 12).arrow).toBe(186);
+      expect(placeTutorialCard({ top: 300, left: 270, width: 40, height: 40 }, CARD, 'top', 16, PHONE, { arrowInset: 12 }).arrow).toBe(186);
     });
 
     it('follows the target’s centre down the card’s side once the card is clamped up or down', () => {
       // A card to the right of a target near the top: held 16px down, the target's centre is at 30.
-      const placed = placeTutorialCard({ top: 10, left: 20, width: 40, height: 40 }, { width: 50, height: 100 }, 'right', 16, PHONE, 12);
+      const placed = placeTutorialCard({ top: 10, left: 20, width: 40, height: 40 }, { width: 50, height: 100 }, 'right', 16, PHONE, { arrowInset: 12 });
       expect(placed.position.top).toBe(16);
       expect(placed.arrow).toBe(14);
     });
 
     it('stays the inset inside the card’s corners when the target’s centre is past them', () => {
-      expect(placeTutorialCard({ top: 40, left: 0, width: 8, height: 40 }, CARD, 'bottom', 16, PHONE, 12).arrow).toBe(12);
-      expect(placeTutorialCard({ top: 300, left: 312, width: 8, height: 40 }, CARD, 'top', 16, PHONE, 12).arrow).toBe(188);
+      expect(placeTutorialCard({ top: 40, left: 0, width: 8, height: 40 }, CARD, 'bottom', 16, PHONE, { arrowInset: 12 }).arrow).toBe(12);
+      expect(placeTutorialCard({ top: 300, left: 312, width: 8, height: 40 }, CARD, 'top', 16, PHONE, { arrowInset: 12 }).arrow).toBe(188);
     });
 
     it('keeps to the card’s middle when the card is shorter than both insets', () => {
-      expect(placeTutorialCard({ top: 0, left: 20, width: 40, height: 40 }, { width: 50, height: 20 }, 'right', 16, PHONE, 12).arrow).toBe(10);
+      expect(placeTutorialCard({ top: 0, left: 20, width: 40, height: 40 }, { width: 50, height: 20 }, 'right', 16, PHONE, { arrowInset: 12 }).arrow).toBe(10);
       const low = { top: PHONE.height - 40, left: 20, width: 40, height: 40 };
-      expect(placeTutorialCard(low, { width: 50, height: 20 }, 'right', 16, PHONE, 12).arrow).toBe(10);
+      expect(placeTutorialCard(low, { width: 50, height: 20 }, 'right', 16, PHONE, { arrowInset: 12 }).arrow).toBe(10);
+    });
+  });
+
+  describe('the room on its side', () => {
+    // A 320×480 phone with the ticket's tall target: 200px above it, 180px below, too little for a 200px card on either.
+    const SHORT = { width: 320, height: 480 };
+    const tall = { top: 200, left: 16, width: 120, height: 100 };
+    const card = { width: 288, height: 200 };
+
+    it('caps the card on top or bottom at the room between the target and the edge, and on a side or none at the viewport', () => {
+      const short = { width: 288, height: 100 };
+      expect(placeTutorialCard(tall, short, 'top', 16, SHORT).maxHeight).toBe(168);
+      expect(placeTutorialCard(tall, short, 'bottom', 16, SHORT).maxHeight).toBe(148);
+      expect(placeTutorialCard({ top: 300, left: 20, width: 40, height: 40 }, { width: 50, height: 100 }, 'right', 16, PHONE).maxHeight).toBe(608);
+      expect(placeTutorialCard(tall, card, 'center', 16, SHORT).maxHeight).toBe(448);
+      // A target that fills the screen leaves no room, never a negative one.
+      expect(placeTutorialCard({ top: 0, left: 0, width: 320, height: 480 }, card, 'top', 16, SHORT).maxHeight).toBe(0);
+    });
+
+    it('sets a card that fits to its room at that height, beside its target rather than over it', () => {
+      // The most room is above: the card, 168px there, ends 16px above the target's top.
+      expect(placeTutorialCard(tall, card, 'auto', 16, SHORT, { fitsToRoom: true })).toEqual({
+        position: { top: 16, left: 16 },
+        placement: 'top',
+        arrow: 60,
+        maxHeight: 168,
+      });
+      // Asked for below, with no room for its whole height on any side: the side with the most room, above, takes it.
+      const below = placeTutorialCard(tall, card, 'bottom', 16, SHORT, { fitsToRoom: true });
+      expect(below.placement).toBe('top');
+      expect(below.position.top + below.maxHeight).toBe(tall.top - 16);
+      // More room below: the card, 168px there, starts 16 under the target rather than being pushed up over it.
+      const lower = { top: 180, left: 16, width: 120, height: 100 };
+      expect(placeTutorialCard(lower, card, 'auto', 16, SHORT, { fitsToRoom: true }).position.top).toBe(296);
+      expect(placeTutorialCard(lower, card, 'auto', 16, SHORT).position.top).toBe(264);
+      // Beside a target near the bottom, a card taller than the screen is capped at 608: the arrow stays inside that height.
+      const beside = placeTutorialCard({ top: 620, left: 20, width: 40, height: 20 }, { width: 50, height: 700 }, 'right', 16, PHONE, { arrowInset: 12, fitsToRoom: true });
+      expect(beside.maxHeight).toBe(608);
+      expect(beside.arrow).toBe(596);
+      // Once capped, the card measures at its room, fits there, and stays put.
+      expect(placeTutorialCard(tall, { width: 288, height: 168 }, 'bottom', 16, SHORT, { fitsToRoom: true })).toEqual(below);
+    });
+
+    it('keeps a card that fits where it was, and leaves a caller that does not cap it as before', () => {
+      const target = { top: 300, left: 110, width: 100, height: 40 };
+      expect(placeTutorialCard(target, CARD, 'top', 16, PHONE, { fitsToRoom: true }).position).toEqual({ top: 184, left: 60 });
+      expect(placeTutorialCard(target, CARD, 'bottom', 16, PHONE, { fitsToRoom: true }).position).toEqual({ top: 356, left: 60 });
+      // The web keeps its whole height: clamped inside the screen, as it always was.
+      expect(placeTutorialCard(tall, card, 'top', 16, SHORT).position).toEqual({ top: 16, left: 16 });
+      expect(placeTutorialCard(tall, card, 'bottom', 16, SHORT).position).toEqual({ top: 16, left: 16 });
     });
   });
 });
