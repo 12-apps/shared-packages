@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { PixelRatio, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
+import { keyboardOverlap, useKeyboardTop } from './keyboard-overlap.native';
 import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize, type Hold } from './anchor-placement';
 import { placeOnSide, type Align, type Side, type SidePlace } from './side-placement';
 
@@ -85,6 +86,12 @@ export interface AnchoredPanelOptions {
    * whose first place is its last one unless it flips or meets an edge.
    */
   eager?: boolean | undefined;
+  /**
+   * Place the panel in the window the soft keyboard leaves, and answer that
+   * room in `covered`, for a panel that holds fields in the shared field
+   * scroller. Off for one that lifts itself over the keyboard.
+   */
+  aboveKeyboard?: boolean | undefined;
 }
 
 export interface AnchoredPanel {
@@ -93,6 +100,13 @@ export interface AnchoredPanel {
   /** For the panel, whose parent must fill the window from its corner. */
   style: ViewStyle;
   onLayout: (event: LayoutChangeEvent) => void;
+  /**
+   * How much of the window's foot the soft keyboard covers, `0` while it is
+   * down or without `aboveKeyboard`: the panel is placed in the window above it, and caps its height to
+   * that room so the shared field scroller has less room and brings the
+   * focused field into it.
+   */
+  covered: number;
 }
 
 /** Past any window: a panel waits here, laid out but not seen, until its place is known. */
@@ -145,8 +159,11 @@ function movedTo(at: { x: Hold; y: Hold }): ViewStyle {
  * hidden while the panel is open leaves the panel where it is.
  */
 export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
-  const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager } = options;
+  const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager, aboveKeyboard } = options;
   const { width, height } = useWindowDimensions();
+  // The modal the panel is drawn in fills the window, which the keyboard does not resize (`keyboard-overlap.native.ts`).
+  // Only a panel that asks listens: one that lifts itself reads the keyboard on its own.
+  const covered = keyboardOverlap(height, useKeyboardTop(aboveKeyboard === true));
   const rect = useMeasuredRect(open, anchor, isNoBox);
   const { panel, onLayout } = usePanelSize();
   const size = panel ?? (eager === true ? NO_SIZE : null);
@@ -156,7 +173,7 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
       : placeByAnchor({
           anchor: rect,
           panel: size,
-          window: { width, height },
+          window: { width, height: height - covered },
           anchorOrigin,
           transformOrigin,
           edgeGap,
@@ -167,6 +184,7 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
     measured: rect !== null,
     style: movedTo(at),
     onLayout,
+    covered,
   };
 }
 

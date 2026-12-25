@@ -61,14 +61,18 @@ export interface KeyboardOverlap {
  * leaving, and has missed the one event that says so: until it hears an event of
  * its own, `keyboardDidHide` clears it. After that the will events alone decide,
  * so a late `keyboardDidHide` never drops a keyboard already announced again.
+ *
+ * With `listen` false it hears nothing and answers `null`, for a caller that
+ * reads the keyboard only when asked to. A caller keeps the one it starts with.
  */
-export function useKeyboardTop(): number | null {
+export function useKeyboardTop(listen = true): number | null {
   const [keyboardTop, setKeyboardTop] = React.useState<number | null>(
     // react-native-web's `Keyboard` has no `metrics`.
     () => (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY ?? null,
   );
 
   React.useEffect(() => {
+    if (!listen) return undefined;
     let heard = false;
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {
       heard = true;
@@ -89,9 +93,9 @@ export function useKeyboardTop(): number | null {
       hidden.remove();
       gone?.remove();
     };
-  }, []);
+  }, [listen]);
 
-  return keyboardTop;
+  return listen ? keyboardTop : null;
 }
 
 /** The keyboard's overlap with the view `onLayout` is put on, the root of its window. */
