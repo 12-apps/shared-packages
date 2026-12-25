@@ -208,7 +208,7 @@ function MotionRows(): React.JSX.Element {
   const [arrivals, setArrivals] = React.useState(0);
   return (
     <Box gap={1}>
-      <Button variant="outlined" onClick={() => setArrivals((n) => n + 1)} testID="arrive">
+      <Button variant="outline" onClick={() => setArrivals((n) => n + 1)} testID="arrive">
         Chega uma comanda
       </Button>
       <ListCardGroup metaColumns={2} testID="motion">
