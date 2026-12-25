@@ -7,6 +7,8 @@ import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
 import { createUiTheme } from "../../../../tokens/theme";
+import { Box } from "../../../layout/Box/Box.native";
+import { drawnGround } from "../__stories__/drawn-ground";
 import { DataViewsCopyProvider } from "../data-views-copy-context";
 import { MoreFilters } from "../data-views-more-filters.native";
 import { MoreGroup, MoreQuick } from "../data-views-more-fields.native";
@@ -72,6 +74,8 @@ function Host({
   return (
     <UiProvider theme={theme}>
       <DataViewsCopyProvider copy={copy}>
+        {/* The bar's paper, which the trigger is laid on: a test reads its drawn ground from here up (FUT-9056). */}
+        <Box bg="paper">
         <MoreFilters
           fields={toOverflowFields([canal, status], ranged, quick)}
           pills={pills}
@@ -86,6 +90,7 @@ function Host({
           clearKey={clearKey}
           testIdPrefix="pedidos"
         />
+        </Box>
       </DataViewsCopyProvider>
     </UiProvider>
   );
@@ -97,11 +102,16 @@ function seen(colour: string, under: string): string {
   return blend(under, colour, values[3] ?? 1);
 }
 
-/** The platform's seeds by day and by night, and a blue: each label is read on its own drawn ground (FUT-9056). */
+/**
+ * The platform's seeds by day and by night, a blue, and a light brand that no
+ * fixed shade of itself can hold: each label is read on the ground drawn under
+ * it, the bar's paper or the popover's raised paper (FUT-9056).
+ */
 const SEEDS = [
   ["light", undefined],
   ["dark", undefined],
   ["light", "#3B82F6"],
+  ["light", "#FACC15"],
 ] as const;
 
 const trigger = (): HTMLElement => screen.getByTestId("pedidos-more-filters");
@@ -145,8 +155,8 @@ describe("MoreFilters (native)", () => {
     const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
     render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
     const badge = screen.getByTestId("pedidos-more-badge");
-    // The trigger sits on the bar's paper, so a translucent ground is read over it.
-    const ground = seen(getComputedStyle(badge).backgroundColor, theme.palette.background.paper);
+    // The trigger sits on the bar's paper: the ground is read as drawn, a translucent one flattened over it.
+    const ground = drawnGround(badge);
     const ink = seen(getComputedStyle(within(badge).getByText("1")).color, ground);
     expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
@@ -253,10 +263,42 @@ describe("the panel's fields (native)", () => {
     render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
     open();
     const face = screen.getByTestId("pedidos-more-canal-loja").firstElementChild as HTMLElement;
-    // The chip is laid on the panel's paper; the selected wash is translucent, so it is read over it.
-    const ground = seen(getComputedStyle(face).backgroundColor, theme.palette.background.paper);
+    // The chip is laid on the popover's raised paper (lifted by night): its selected wash is read flattened over it.
+    const ground = drawnGround(face);
+    expect(ground).toBe(seen(getComputedStyle(face).backgroundColor, getComputedStyle(screen.getByTestId("pedidos-more-popover-paper")).backgroundColor));
     const ink = seen(getComputedStyle(within(face).getByText("Loja")).color, ground);
     expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(SEEDS)("draws the applied trigger's label at 4.5:1 or more at rest and pressed, %s %s (FUT-9056)", async (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    const label = within(trigger()).getByText(copy.filters.moreTriggerLabel);
+    const rest = drawnGround(label);
+    expect(decomposeColor(rest).values).toEqual(decomposeColor(theme.palette.background.paper).values);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, rest), rest)).toBeGreaterThanOrEqual(4.5);
+    // Pressed, the outline button lays its wash under the label, after the Pressable's short press-in delay.
+    fireEvent.mouseDown(trigger(), { button: 0, buttons: 1 });
+    await waitFor(() => expect(drawnGround(label)).not.toBe(rest));
+    const pressed = drawnGround(label);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, pressed), pressed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(SEEDS)("draws an on quick row's label at 4.5:1 or more on the panel and pressed, %s %s (FUT-9056)", async (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host quick={[urgent]} pills={{ status: ["aberto"] }} onToggleQuick={vi.fn()} theme={theme} />);
+    open();
+    const row = screen.getByTestId("pedidos-more-quick-urgent");
+    expect(row).toHaveAttribute("aria-checked", "true");
+    const label = within(row).getByText(urgent.label);
+    // The row is laid on the popover's raised paper (lifted by night), not on the page.
+    const rest = drawnGround(label);
+    expect(rest).toBe(getComputedStyle(screen.getByTestId("pedidos-more-popover-paper")).backgroundColor);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, rest), rest)).toBeGreaterThanOrEqual(4.5);
+    fireEvent.mouseDown(row, { button: 0, buttons: 1 });
+    await waitFor(() => expect(getComputedStyle(row.firstElementChild as HTMLElement).backgroundColor).toBe(theme.palette.action.hover));
+    const pressed = drawnGround(label);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, pressed), pressed)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps the bar's own control for a field past two options", async () => {

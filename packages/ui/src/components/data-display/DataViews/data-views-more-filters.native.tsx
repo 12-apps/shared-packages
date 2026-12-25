@@ -103,7 +103,8 @@ function MoreTrigger({
       <Box direction="row" align="center" gap={0.5}>
         <Icon glyph={FilterAltRounded} size="sm" color={applied ? "primary" : "inherit"} />
         {compact ? null : (
-          <Text size={13} weight="semibold" color={applied ? "primary" : "neutral"}>
+          // Applied, the label is the brand's wash ink: solved on the bar's grounds and the pressed wash (FUT-9056).
+          <Text size={13} weight="semibold" color={applied ? "primary" : "neutral"} ink={applied ? "onWash" : undefined}>
             {copy.filters.moreTriggerLabel}
           </Text>
         )}

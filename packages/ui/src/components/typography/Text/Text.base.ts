@@ -49,13 +49,18 @@ export type TextSize = SizeValue | number;
  *   (`background.default` and `background.paper`), stepped toward the body
  *   ink only when it falls short (an indigo at 4.47:1 on white): an active
  *   label or a link in a brand colour that must read as text.
+ * - `onWash`: `onPage` that also holds on the surfaces a pressable row is
+ *   drawn on: the raised paper of a popover or panel, and the theme's hover
+ *   and selected washes and a neutral button's pressed wash laid over each
+ *   ground. Use it for a brand label on a row that is selected or pressed (a
+ *   checked chip, a pressed action).
  * - `onSolid`: the ink on a `Box` with `bgStep="solid"`, the pair a native
  *   solid `Button` draws at rest, which holds 4.5:1 where `onFill` on the
  *   role's own `main` may not.
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onSolid';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for

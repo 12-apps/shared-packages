@@ -1,6 +1,9 @@
 import type { TextInk } from './Text.base';
 import { holdContrast, INK_ENDS, LABEL_MIN_CONTRAST, solidLook } from '../../form/Button/Button.hover';
-import { mix } from '../../../tokens/color';
+import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
+import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
+import { alpha, blend, decomposeColor, mix } from '../../../tokens/color';
+import { WHITE } from '../../../tokens/shadow';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
@@ -33,6 +36,14 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * `solidLook`, the pair `Box`'s `bgStep="solid"` fills under it. Both are the
  * shared AA helpers native `Button` and `Tabs` already draw with.
  *
+ * `onWash` is `onPage` solved on more grounds (FUT-9056): the raised paper a
+ * popover draws (`background.paper` lifted by {@link POPOVER_DARK_LIFT} of
+ * white by night), and the theme's hover and selected washes and a neutral
+ * outline button's pressed wash, each flattened over the page, the paper and
+ * that raised paper. A checked chip in the "Mais"
+ * panel sits on the selected wash over the raised paper, which by night is
+ * rgb(79,79,79), not the paper's rgb(56,56,56) the wash makes alone.
+ *
  * This file imports no MUI and no react-native: each renderer hands it the
  * three colours it reads, so the web and native cannot pick different inks.
  */
@@ -57,6 +68,23 @@ export interface InkSource {
   page: string;
   /** The role behind `color`; unused for `neutral` and `secondary`, which are text inks. */
   role?: InkRole;
+  /** The translucent washes a row lays under its text (`action.hover`, `action.selected`), which `onWash` holds on. */
+  washes?: readonly string[];
+}
+
+/** A translucent `wash` as the eye sees it over the opaque `ground`. */
+const washOver = (ground: string, wash: string): string => blend(ground, wash, decomposeColor(wash).values[3] ?? 1);
+
+/**
+ * Every ground `onWash` holds on: page, paper and raised paper, bare and under
+ * each wash: the source's row washes and the body-ink wash a neutral outline
+ * `Button` paints while pressed.
+ */
+export function washGrounds(source: InkSource): string[] {
+  const raised = source.mode === 'dark' ? blend(source.paper, WHITE, POPOVER_DARK_LIFT) : source.paper;
+  const surfaces = [source.page, source.paper, raised];
+  const washes = [...(source.washes ?? []), alpha(source.text.primary, BUTTON_WASH_ALPHA)];
+  return [...surfaces, ...surfaces.flatMap((ground) => washes.map((wash) => washOver(ground, wash)))];
 }
 
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
@@ -69,6 +97,7 @@ export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): strin
   }
   if (source.role === undefined) return source.text.primary;
   if (ink === 'onPage') return holdContrast(source.role.main, [source.page, source.paper], LABEL_MIN_CONTRAST, INK_ENDS);
+  if (ink === 'onWash') return holdContrast(source.role.main, washGrounds(source), LABEL_MIN_CONTRAST, INK_ENDS);
   return roleInk(source.role, ink, source.mode);
 }
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { Text } from './Text';
 import { Box } from '../../layout/Box/Box';
-import { getContrastRatio } from '../../../tokens/color';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 
 /**
  * The web half of the two held inks (FUT-9036): `ink="onPage"` holds a role at
@@ -70,5 +70,30 @@ describe('Text (web): the held inks (FUT-9036)', () => {
     expect(screen.getByTestId('muted')).toHaveStyle({ color: theme.palette.text.secondary });
     // A step names a palette colour's fill: a surface has none.
     expect(screen.getByTestId('surface')).toHaveStyle({ backgroundColor: theme.palette.background.paper });
+  });
+
+  // onWash (FUT-9056): the page, the paper and a popover's raised paper (lifted by night), each bare and under the
+  // hover, the selected and the pressed-button washes; the indigo seeds and a yellow no fixed shade of itself holds.
+  it.each([
+    ['light', SEEDS.light],
+    ['dark', SEEDS.dark],
+    ['light', '#FACC15'],
+  ] as const)('draws onWash at 4.5:1 or more on every ground a pressable row lays, %s %s', (mode, main) => {
+    const theme = createTheme({ palette: { mode, primary: { main } } });
+    render(
+      <ThemeProvider theme={theme}>
+        <Text color="primary" ink="onWash" dataTestId="wash">Limpar</Text>
+      </ThemeProvider>,
+    );
+    const ink = getComputedStyle(screen.getByTestId('wash')).color;
+    const { default: page, paper } = theme.palette.background;
+    const raised = mode === 'dark' ? blend(paper, '#fff', 0.118) : paper;
+    const washes = [theme.palette.action.hover, theme.palette.action.selected, alpha(theme.palette.text.primary, 0.1)];
+    for (const ground of [page, paper, raised]) {
+      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
+      for (const wash of washes) {
+        expect(getContrastRatio(ink, blend(ground, wash, decomposeColor(wash).values[3] ?? 1))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

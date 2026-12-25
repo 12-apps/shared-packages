@@ -117,8 +117,8 @@ export function QuickRow({ quick, active, onToggle, testIdPrefix }: QuickFilterP
             />
           </Box>
           <Box grow={1} shrink={1}>
-            {/* On, the brand's tint ink: 4.5:1 on the page and on the pressed wash, by day and by night (FUT-9056). */}
-            <Text size={13} color={active ? 'primary' : 'neutral'} ink="onTint">
+            {/* On, the brand's wash ink: solved on the panel's grounds and on the pressed wash over them (FUT-9056). */}
+            <Text size={13} color={active ? 'primary' : 'neutral'} ink="onWash">
               {quick.label}
             </Text>
           </Box>

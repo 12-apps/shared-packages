@@ -71,8 +71,8 @@ function HintLine({
         <Pressable role="button" testID={`${testId}-clear`} onPress={onClear}>
           {({ pressed }) => (
             <Box minHeight={LINE_TARGET} justify="center" px={1} radius="sm" bg={pressed ? 'hover' : 'transparent'}>
-              {/* The tint ink holds 4.5:1 on the paper and on the pressed wash, by day and by night (FUT-9056). */}
-              <Text size={12} weight="semibold" color="primary" ink="onTint">
+              {/* The wash ink is solved on the paper and on the pressed wash over it (FUT-9056). */}
+              <Text size={12} weight="semibold" color="primary" ink="onWash">
                 {clear}
               </Text>
             </Box>

@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import type { InlineLevel } from "../../../../platform/inline-level";
-import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
 import { createUiTheme } from "../../../../tokens/theme";
 import { resolveFieldEdge } from "../../../../tokens/field-edge.core";
 import { Box } from "../../../layout/Box/Box.native";
@@ -73,41 +72,13 @@ describe("QuickRow (native)", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
     rerender(withUi(<QuickRow quick={late} active onToggle={onToggle} testIdPrefix="p" />));
     expect(screen.getByTestId("p-more-quick-late")).toHaveAttribute("aria-checked", "true");
-    // Test change: the on label is the brand's ink held on the page (FUT-9056), no longer `primary.main` itself.
+    // Test change: the on label is the brand's wash ink (FUT-9056), no longer `primary.main` itself.
     expect(screen.getByText("Atrasados")).not.toHaveStyle({ color: written(theme.palette.text.primary) });
     expect((QuickRow as InlineLevel).inlineLevel).toBe(false);
   });
 
-  // The platform's seeds by day and by night, and a blue: the "Mais" row sits on the page, either of its grounds.
-  it.each([
-    ["light", undefined],
-    ["dark", undefined],
-    ["light", "#3B82F6"],
-  ] as const)("draws the on label at 4.5:1 or more on both page grounds, %s %s (FUT-9056)", (mode, primary) => {
-    const held = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
-    render(<UiProvider theme={held}><QuickRow quick={late} active onToggle={vi.fn()} testIdPrefix="p" /></UiProvider>);
-    const ink = getComputedStyle(screen.getByText("Atrasados")).color;
-    expect(getContrastRatio(ink, held.palette.background.default)).toBeGreaterThanOrEqual(4.5);
-    expect(getContrastRatio(ink, held.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  // Pressed, the row lays the translucent hover wash under the label: it is read flattened over the panel's paper.
-  it.each([
-    ["light", undefined],
-    ["dark", undefined],
-    ["light", "#3B82F6"],
-  ] as const)("draws the on label at 4.5:1 or more on its pressed wash, %s %s (FUT-9056)", async (mode, primary) => {
-    const held = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
-    render(<UiProvider theme={held}><QuickRow quick={late} active onToggle={vi.fn()} testIdPrefix="p" /></UiProvider>);
-    const row = screen.getByTestId("p-more-quick-late");
-    fireEvent.mouseDown(row, { button: 0, buttons: 1 });
-    // The press lands after the Pressable's short press-in delay: the wash is the theme's hover, translucent.
-    const face = row.firstElementChild as HTMLElement;
-    await waitFor(() => expect(getComputedStyle(face).backgroundColor).toBe(held.palette.action.hover));
-    const wash = getComputedStyle(face).backgroundColor;
-    const ground = blend(held.palette.background.paper, wash, decomposeColor(wash).values[3] ?? 1);
-    expect(getContrastRatio(getComputedStyle(screen.getByText("Atrasados")).color, ground)).toBeGreaterThanOrEqual(4.5);
-  });
+  // The on label's ratio is read where the row is laid, on the "Mais" popover's raised paper, bare and
+  // pressed: data-views-more-filters.native.test.tsx (FUT-9056).
 });
 
 describe("quickToneColor", () => {
