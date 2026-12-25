@@ -7,6 +7,7 @@
  *
  * A store in no network reads `null`, and both screens stay as they are.
  */
+import { isCatalogTemplate } from '../governance';
 import type { ChainRoleRow } from './chain-db';
 import { RbacApiError, messagesOf, type RbacActor, type RbacUserIdentity } from './context';
 import type { RbacNetworkAccess, RbacNetworkPlace } from './network-team-port';
@@ -116,13 +117,13 @@ function chainRoles(
 ): StoreChainRole[] {
   const catalog = ctx.config.catalog;
   const display = createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale);
-  const templates = new Set(catalog.roleTemplates.map((role) => role.name));
+  const templates = { roles: catalog.roleTemplates };
   const owners = new Set(ownerRolesOf(ctx.config));
   return live.flatMap((row) => {
     const level = CHAIN_LEVEL[row.level];
     const own = row.clientId === storeId && row.level === 'one_store';
     if (level === undefined || (row.clientId !== tree.root.id && !own)) return [];
-    const system = templates.has(row.name);
+    const system = isCatalogTemplate(templates, row.name);
     const holders = here
       .filter((holding) => holding.role === row.name && heldRoleIs(tree, live, holding, row))
       .map((holding) => ({ key: holding.userId, label: nameOf(holding.userId), placeId: holding.placeId, invite: false as const }));
