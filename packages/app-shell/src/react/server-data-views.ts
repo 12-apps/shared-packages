@@ -16,7 +16,7 @@
  * cleared is removed, so a dropped filter does not linger in the URL.
  */
 import { useEffect, useRef } from 'react';
-import { useHref, useNavigate } from 'react-router-dom';
+import { useHref, useLocation, useNavigate } from 'react-router-dom';
 
 import type { DataViewQuery, DataViewServer } from '@12-apps/ui/data-display/DataViews';
 
@@ -42,6 +42,23 @@ interface ServerDataViewsInput {
   debounceMs?: number;
 }
 
+/**
+ * The router's search as of the latest render, read when a held query fires.
+ *
+ * The grid does not echo a URL change back (a search box of the host's own,
+ * back/forward), so `lastSearch` only knows what the GRID last emitted. A
+ * filter picked right after the host's box wrote `q=` therefore looks like a
+ * search change and is held on the timer, carrying the grid's older search.
+ * This ref is how the timer learns that the URL moved on since it was armed,
+ * under a memory router too, where `window.location` never moves.
+ */
+function useRouterSearch(): { readonly current: string } {
+  const { search } = useLocation();
+  const ref = useRef(search);
+  ref.current = search;
+  return ref;
+}
+
 export function useServerDataViews(input: ServerDataViewsInput): DataViewServer {
   const navigate = useNavigate();
   /**
@@ -57,6 +74,7 @@ export function useServerDataViews(input: ServerDataViewsInput): DataViewServer 
   const basename = stripTrailingSlashes(useHref('/'));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSearch = useRef<string | null>(null);
+  const routerSearch = useRouterSearch();
 
   // Cancel a pending debounce on unmount, so a late timer cannot replace the
   // params of a page that is no longer on screen.
@@ -68,6 +86,8 @@ export function useServerDataViews(input: ServerDataViewsInput): DataViewServer 
   );
 
   const onQueryChange = (query: DataViewQuery): void => {
+    // The URL as it was when this query was emitted (see `rebase`).
+    const armedAt = { live: window.location.search, router: routerSearch.current };
     const apply = (): void => {
       // Merge against the LIVE URL rather than the router's functional
       // `previous`. A debounced search commits from a `setTimeout` scheduled
@@ -77,17 +97,7 @@ export function useServerDataViews(input: ServerDataViewsInput): DataViewServer 
       // is what actually preserves a param somebody else just set. Without it,
       // clicking a row during the search debounce loses the `?view=` a moment
       // later, when the search commits its `?q=`.
-      const params = new URLSearchParams(window.location.search);
-      for (const [key, value] of Object.entries(input.toParams(query))) {
-        if (value === undefined || value === '' || value.length === 0) {
-          params.delete(key);
-        } else if (Array.isArray(value)) {
-          params.delete(key);
-          value.forEach((entry) => params.append(key, entry));
-        } else {
-          params.set(key, value);
-        }
-      }
+      const params = mergeOwned(input.toParams(query), armedAt, routerSearch.current);
       // The live PATH too, for the same reason as the live search — and it is
       // `setSearchParams` that made this necessary: it rebuilds the URL on the
       // router's pathname, which can still be the one the app just left. That
@@ -120,6 +130,61 @@ export function useServerDataViews(input: ServerDataViewsInput): DataViewServer 
     pageSize: input.pageSize,
     onQueryChange,
   };
+}
+
+type ParamValue = string | string[] | undefined;
+
+/** An owned param's values, normalised the way `apply` writes them. */
+function written(value: ParamValue): string[] {
+  if (value === undefined || value === '') return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function sameValues(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((entry, index) => entry === right[index]);
+}
+
+/**
+ * The value to write for one owned param: the query's, unless the query left it
+ * as the URL had it when the query was emitted AND another writer has changed
+ * it since. Then the newer URL value is kept: a held query never writes an
+ * older search over a newer one, and still adds what the grid itself changed.
+ */
+function rebase(key: string, wanted: ParamValue, armedAt: URLSearchParams, now: URLSearchParams): ParamValue {
+  const before = armedAt.getAll(key);
+  const after = now.getAll(key);
+  if (sameValues(written(wanted), before) && !sameValues(before, after)) return after;
+  return wanted;
+}
+
+/**
+ * The live URL's params with the owned ones written.
+ *
+ * `window.location` is live in a browser; a memory router leaves it untouched,
+ * so there the router's search as of the latest render is the best reading of
+ * what another writer changed since the query was emitted.
+ */
+function mergeOwned(
+  owned: Record<string, ParamValue>,
+  armedAt: { live: string; router: string },
+  routerSearch: string,
+): URLSearchParams {
+  const liveMoved = window.location.search !== armedAt.live;
+  const before = new URLSearchParams(liveMoved ? armedAt.live : armedAt.router);
+  const now = new URLSearchParams(liveMoved ? window.location.search : routerSearch);
+  const params = new URLSearchParams(window.location.search);
+  for (const [key, wanted] of Object.entries(owned)) {
+    const value = rebase(key, wanted, before, now);
+    if (value === undefined || value === '' || value.length === 0) {
+      params.delete(key);
+    } else if (Array.isArray(value)) {
+      params.delete(key);
+      value.forEach((entry) => params.append(key, entry));
+    } else {
+      params.set(key, value);
+    }
+  }
+  return params;
 }
 
 /** The live path as the ROUTER spells it — i.e. with the basename removed. */
