@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { GRADIENT_STOPS } from './AnimatedIcon.metrics';
 import { blend } from '../../../tokens/color';
 import { DARK_TEXT_PRIMARY, inkOver } from '../../../tokens/ink-over';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
@@ -167,8 +168,8 @@ export interface Wash {
  * Only the glyph: the glow and the ripple keep the primary.
  */
 export function defaultGlyphColor(flags: Pick<AnimatedIconBaseProps, 'gradient' | 'metallic'>, theme: GlyphTheme, wash?: Wash): string {
-  const { primary, secondary, background } = theme.palette;
-  const under = flags.gradient ? [primary.main, secondary.main] : flags.metallic ? metallicGreys(theme) : [background.paper];
+  const { primary, background } = theme.palette;
+  const under = flags.gradient ? GRADIENT_STOPS.map((role) => theme.palette[role].main) : flags.metallic ? metallicGreys(theme) : [background.paper];
   const ink = flags.gradient
     ? inkOver(under, primary.contrastText)
     : flags.metallic

@@ -158,6 +158,16 @@ export const HOLOGRAPHIC_STOPS = ['primary', 'secondary', 'danger', 'warning', '
 /** A role the holographic face draws. */
 export type HolographicRole = (typeof HOLOGRAPHIC_STOPS)[number];
 
+/**
+ * The gradient face's two stops, by `UiPalette` role, from its start to its
+ * end: the ONE list the native surface, the native glyph's default ink and the
+ * web's gradient rule all read, each mapping a role to its `.main`.
+ */
+export const GRADIENT_STOPS = ['primary', 'secondary'] as const satisfies readonly (keyof UiPalette)[];
+
+/** A role the gradient face draws. */
+export type GradientRole = (typeof GRADIENT_STOPS)[number];
+
 /** Each gradient stop with its offset, the stops spread evenly from 0 to 1 (five land on `FIFTHS`). */
 export const spreadEvenly = <T>(stops: readonly T[]): Array<[stop: T, offset: number]> =>
   stops.map((stop, index) => [stop, index / (stops.length - 1)]);
