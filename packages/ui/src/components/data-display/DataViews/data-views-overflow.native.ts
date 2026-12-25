@@ -1,6 +1,6 @@
 import type { LayoutChangeEvent, View } from "react-native";
 import { useWindowDimensions } from "react-native";
-import { useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasuredWidth } from "../../utility/Overflow/overflow.native";
@@ -42,19 +42,52 @@ export interface MeasureProps {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
+/** The strip's width as it last laid out, and the rung (`restKey`) committed when it did. */
+export interface StripDrawn {
+  width: number;
+  key: string;
+}
+
 /**
- * What the bar drew outside its strip, per rung (`restKey`), recorded as it
- * draws. A width read just after a rung changed, before the strip laid out
- * again, is the old rung's; the strip's next layout event overwrites it, and
- * if the strip does not move the two rungs drew the same width anyway.
+ * The strip's measure, each width tagged with the rung the bar had COMMITTED
+ * when the strip laid out (FUT-9075). A layout event follows the commit that
+ * drew it, so `committed` (set in a layout effect) names the rung that strip
+ * width belongs to. Filing it under a rung tracked by a later effect instead
+ * filed one rung's width under the other, both ways: the ladder then flipped
+ * between rungs on every new layout, the quick chip leaving and rejoining the
+ * bar, and settled on whichever rung the last mis-filing favoured.
  */
-function useDrawnRest(row: number, strip: number, key: string): DrawnRest {
+export function useStripDrawn(committed: RefObject<string>): {
+  drawn: StripDrawn;
+  measureProps: MeasureProps;
+} {
+  const ref = useRef<View | null>(null);
+  const [drawn, setDrawn] = useState<StripDrawn>({ width: 0, key: committed.current });
+  const onLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const width = event.nativeEvent.layout.width;
+      const key = committed.current;
+      setDrawn((now) => (now.width === width && now.key === key ? now : { width, key }));
+    },
+    [committed],
+  );
+  const measureProps = useMemo(() => ({ ref, onLayout }), [onLayout]);
+  return { drawn, measureProps };
+}
+
+/**
+ * What the bar drew outside its strip, per rung (`restKey`): the row less the
+ * strip, filed under the rung the strip was drawn at (`useStripDrawn`). A rung
+ * whose strip never laid out again keeps the estimate, so the ladder, a pure
+ * function of this map, cannot flip on a width it did not draw.
+ */
+export function useDrawnRest(row: number, strip: StripDrawn): DrawnRest {
   const [drawn, setDrawn] = useState<DrawnRest>({});
   useEffect(() => {
-    if (row === 0 || strip === 0) return;
-    const rest = row - strip;
-    setDrawn((now) => (now[key] === rest ? now : { ...now, [key]: rest }));
-  }, [row, strip, key]);
+    if (row === 0 || strip.width === 0) return;
+    const rest = row - strip.width;
+    setDrawn((now) => (now[strip.key] === rest ? now : { ...now, [strip.key]: rest }));
+  }, [row, strip]);
   return drawn;
 }
 
@@ -84,10 +117,10 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const { width, measureProps } = useMeasuredWidth<View>();
-  const strip = useMeasuredWidth<View>();
+  const committed = useRef(restKey({ compactControls: false, counterHidden: false }));
+  const strip = useStripDrawn(committed);
   const searchBox = useMeasuredWidth<View>();
-  const [key, setKey] = useState(restKey({ compactControls: false, counterHidden: false }));
-  const drawnRest = useDrawnRest(width, strip.width, key);
+  const drawnRest = useDrawnRest(width, strip.drawn);
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: fontScale * theme.density.factor,
@@ -96,9 +129,11 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     showCounter,
     drawn: { rest: drawnRest, search: searchBox.width === 0 ? undefined : searchBox.width },
   });
-  // The rung the bar is drawn at, so its strip's next width is filed under it.
+  // The rung this commit draws, so the strip's next layout is filed under it.
   const drawnKey = restKey(layout);
-  useEffect(() => setKey(drawnKey), [drawnKey]);
+  useLayoutEffect(() => {
+    committed.current = drawnKey;
+  }, [drawnKey]);
   return {
     ...layout,
     measureProps,

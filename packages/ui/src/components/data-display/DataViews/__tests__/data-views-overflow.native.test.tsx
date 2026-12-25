@@ -1,11 +1,11 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Text, View, type LayoutChangeEvent } from "react-native";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { estimateWidth, pricesFor, RESERVED } from "../data-views-overflow-costs";
-import { toOverflowFields, useFilterOverflow } from "../data-views-overflow.native";
+import { toOverflowFields, useDrawnRest, useFilterOverflow, useStripDrawn } from "../data-views-overflow.native";
 import type { FilterFieldConfig } from "../data-views-types";
 
 /**
@@ -275,5 +275,55 @@ describe("useFilterOverflow (native): priced as drawn", () => {
     // "Mais", and reading that price back un-took the rung — the bar drew a
     // labelled 136px "Mais" where 80 was priced.
     expect(await keptAt(716, 388, 300, true)).toBeLessThanOrEqual(388);
+  });
+});
+
+/**
+ * FUT-9075: a strip width is filed only under the rung the bar had committed
+ * when the strip laid out. Filing it under a rung tracked one effect late put
+ * the width drawn at one rung under the other, both ways: on the harness the
+ * "Fechadas" quick chip left and rejoined the bar after every press, and the
+ * bar settled on whichever rung the last mis-filing favoured.
+ */
+function RestProbe({ rung, row }: { rung: string; row: number }): React.JSX.Element {
+  const committed = useRef(rung);
+  const strip = useStripDrawn(committed);
+  const drawn = useDrawnRest(row, strip.drawn);
+  // As `useFilterOverflow` does: the rung this commit draws.
+  useLayoutEffect(() => {
+    committed.current = rung;
+  }, [rung]);
+  return (
+    <View>
+      <View testID="strip" {...strip.measureProps} />
+      <Text testID="drawn">{JSON.stringify(drawn)}</Text>
+    </View>
+  );
+}
+
+describe("useFilterOverflow (native): each drawn width under its own rung", () => {
+  beforeAll(() => vi.stubGlobal("ResizeObserver", LayoutObserver));
+  afterAll(() => vi.unstubAllGlobals());
+  afterEach(cleanup);
+
+  const drawn = (): unknown => JSON.parse(screen.getByTestId("drawn").textContent ?? "{}");
+
+  it("files nothing for a rung whose strip has not laid out, and keeps each rung's own width", async () => {
+    const { rerender } = render(<RestProbe rung="labelled|counter" row={700} />);
+    layOut(screen.getByTestId("strip"), 500);
+    await waitFor(() => expect(drawn()).toEqual({ "labelled|counter": 200 }));
+
+    // The bar takes the compact rung: the strip has not laid out at it yet.
+    rerender(<RestProbe rung="compact|counter" row={700} />);
+    await act(async () => undefined);
+    expect(drawn()).toEqual({ "labelled|counter": 200 });
+
+    layOut(screen.getByTestId("strip"), 560);
+    await waitFor(() => expect(drawn()).toEqual({ "labelled|counter": 200, "compact|counter": 140 }));
+
+    // Back at the labelled rung: the compact strip's width is not refiled under it.
+    rerender(<RestProbe rung="labelled|counter" row={700} />);
+    await act(async () => undefined);
+    expect(drawn()).toEqual({ "labelled|counter": 200, "compact|counter": 140 });
   });
 });
