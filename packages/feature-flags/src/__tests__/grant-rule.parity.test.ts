@@ -1,20 +1,16 @@
-import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import {
-  createFlagReader,
-  type FeatureFlagsDb,
-  type FlagDefinition,
-  grantRule,
-  type UserFeatureGrantRow,
-  userFlagGrantedSql,
-} from "../index";
+import { createFlagReader, type FlagDefinition, grantRule, userFlagGrantedSql } from "../index";
+import { fakeDb } from "./fake-db";
 
 /**
- * The reader and the SQL fragment render ONE rule ({@link grantRule}); this
- * runs both against the same rows in a real Postgres and requires the same
- * answer for every case the veil decides: enabled, disabled, a key outside
- * the catalog, a retired key, no row, a blank user and an empty catalog.
+ * The reader and the SQL fragment render ONE rule ({@link grantRule}). Here the
+ * reader runs against `fakeDb`, which honours exactly the `where` it sends, and
+ * the fragment is pinned to its text and to values that ARE the rule's, for
+ * every case the veil decides: enabled, disabled, a key outside the catalog, a
+ * retired key, no row, a blank user and an empty catalog. That the rendered SQL
+ * answers the same on Postgres is proven by the host, where real-database
+ * tests live (future-pay, the network plan's integration test).
  */
 
 interface Query {
@@ -28,6 +24,9 @@ const sql = (strings: TemplateStringsArray, ...values: unknown[]): Query => ({
   values,
 });
 
+const FRAGMENT =
+  'EXISTS (SELECT 1 FROM "user_feature_grants" g WHERE g."user_id" = $1 AND g."enabled" = $2 AND g."flag_key" = ANY($3::text[]))';
+
 const CATALOG: readonly FlagDefinition[] = [
   { key: "delivery-beta", label: "Delivery (beta)" },
   { key: "novo-dashboard", label: "Novo dashboard" },
@@ -40,101 +39,55 @@ const ROWS = [
   { userId: "u1", flagKey: "retired-flag", enabled: true },
   { userId: "u2", flagKey: "novo-dashboard", enabled: true },
   { userId: "", flagKey: "delivery-beta", enabled: true },
-] as const;
-
-let pg: PGlite;
-
-/**
- * The structural delegate over the same table, translating exactly the
- * `where` the reader sends, so the reader's query runs in Postgres too.
- */
-function pgDb(): FeatureFlagsDb {
-  const findMany: FeatureFlagsDb["userFeatureGrant"]["findMany"] = async (args) => {
-    const where = args.where ?? {};
-    const keys = typeof where.flagKey === "object" ? where.flagKey.in : null;
-    const { rows } = await pg.query<{ flag_key: string }>(
-      `SELECT flag_key FROM user_feature_grants
-        WHERE user_id = $1 AND ($2::boolean IS NULL OR enabled = $2) AND ($3::text[] IS NULL OR flag_key = ANY($3))`,
-      [where.userId ?? null, where.enabled ?? null, keys],
-    );
-    return rows.map((row) => ({ flagKey: row.flag_key }) as UserFeatureGrantRow);
-  };
-  const refuse = (): never => {
-    throw new Error("the reader only reads with findMany");
-  };
-  return {
-    userFeatureGrant: { findMany, findUnique: refuse, upsert: refuse, delete: refuse, count: refuse },
-  };
-}
-
-async function fragmentSays(catalog: readonly FlagDefinition[], userId: string, key: string): Promise<boolean> {
-  const fragment = userFlagGrantedSql(sql, catalog, userId, key);
-  const { rows } = await pg.query<{ granted: boolean }>(`SELECT ${fragment.text} AS granted`, fragment.values);
-  return rows[0]?.granted ?? false;
-}
+];
 
 async function readerSays(catalog: readonly FlagDefinition[], userId: string, key: string): Promise<boolean> {
-  const reader = createFlagReader({ db: () => Promise.resolve(pgDb()), catalog });
-  return reader.isEnabled(userId, key);
+  const { db } = fakeDb(ROWS);
+  return createFlagReader({ db: () => Promise.resolve(db), catalog }).isEnabled(userId, key);
 }
 
-beforeAll(async () => {
-  pg = new PGlite();
-  await pg.exec(`CREATE TABLE user_feature_grants (
-    id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
-    user_id text NOT NULL,
-    flag_key text NOT NULL,
-    enabled boolean NOT NULL DEFAULT true,
-    UNIQUE (user_id, flag_key)
-  )`);
-  for (const row of ROWS) {
-    await pg.query("INSERT INTO user_feature_grants (user_id, flag_key, enabled) VALUES ($1, $2, $3)", [
-      row.userId,
-      row.flagKey,
-      row.enabled,
-    ]);
-  }
-});
+/** The fragment for the case, checked to be the rule's: the same text always, the rule's own values bound. */
+function fragmentOf(catalog: readonly FlagDefinition[], userId: string, key: string): Query {
+  const fragment = userFlagGrantedSql(sql, catalog, userId, key);
+  const rule = grantRule(catalog, userId, key);
+  expect(fragment.text).toBe(FRAGMENT);
+  expect(fragment.values).toEqual([rule.userId, rule.enabled, rule.flagKey.in]);
+  return fragment;
+}
 
-afterAll(async () => {
-  await pg.close();
-});
-
-describe("grantRule — the reader and the SQL fragment agree", () => {
-  const cases: ReadonlyArray<readonly [string, string, string, boolean]> = [
-    ["an enabled catalog grant", "u1", "delivery-beta", true],
-    ["a disabled row (the explicit opt-out)", "u1", "novo-dashboard", false],
-    ["a retired key that still has a row", "u1", "retired-flag", false],
-    ["a key that was never in the catalog", "u1", "never-granted", false],
-    ["no row for this user", "u3", "delivery-beta", false],
-    ["another user's enabled grant", "u2", "novo-dashboard", true],
-    ["a blank user, even with a blank-id row", "", "delivery-beta", false],
-    ["a whitespace user", "   ", "delivery-beta", false],
+describe("grantRule — the reader and the SQL fragment render one rule", () => {
+  const cases: ReadonlyArray<readonly [string, string, string, boolean, readonly string[]]> = [
+    ["an enabled catalog grant", "u1", "delivery-beta", true, ["delivery-beta"]],
+    ["a disabled row (the explicit opt-out)", "u1", "novo-dashboard", false, ["novo-dashboard"]],
+    ["a retired key that still has a row", "u1", "retired-flag", false, []],
+    ["a key that was never in the catalog", "u1", "never-granted", false, []],
+    ["no row for this user", "u3", "delivery-beta", false, ["delivery-beta"]],
+    ["another user's enabled grant", "u2", "novo-dashboard", true, ["novo-dashboard"]],
+    ["a blank user, even with a blank-id row", "", "delivery-beta", false, []],
+    ["a whitespace user", "   ", "delivery-beta", false, []],
   ];
 
-  it.each(cases)("%s", async (_name, userId, key, expected) => {
-    expect(await fragmentSays(CATALOG, userId, key)).toBe(expected);
+  it.each(cases)("%s", async (_name, userId, key, expected, keys) => {
     expect(await readerSays(CATALOG, userId, key)).toBe(expected);
+    // Only enabled rows of the asked catalog keys can match; an empty key list is FALSE in SQL.
+    expect(fragmentOf(CATALOG, userId, key).values).toEqual([userId, true, keys]);
   });
 
   it("an empty catalog lights nothing in either rendering", async () => {
-    expect(await fragmentSays([], "u1", "delivery-beta")).toBe(false);
     expect(await readerSays([], "u1", "delivery-beta")).toBe(false);
+    expect(fragmentOf([], "u1", "delivery-beta").values).toEqual(["u1", true, []]);
+  });
+
+  it("asks only enabled rows: the rule says so, and the fragment binds it", () => {
+    expect(grantRule(CATALOG, "u1").enabled).toBe(true);
+    expect(fragmentOf(CATALOG, "u1", "delivery-beta").values[1]).toBe(true);
   });
 
   it("binds the user and the keys as parameters, never as SQL text", () => {
-    const fragment = userFlagGrantedSql(sql, CATALOG, "u1'; DROP TABLE x; --", "delivery-beta");
+    const hostile = "u1' OR '1'='1";
+    const fragment = fragmentOf(CATALOG, hostile, "delivery-beta");
     expect(fragment.text).not.toContain("u1");
     expect(fragment.text).not.toContain("delivery-beta");
-    expect(fragment.values).toEqual(["u1'; DROP TABLE x; --", true, ["delivery-beta"]]);
-  });
-
-  it("is one rule: the fragment's values are the rule object's", () => {
-    const rule = grantRule(CATALOG, "u1", "delivery-beta");
-    expect(userFlagGrantedSql(sql, CATALOG, "u1", "delivery-beta").values).toEqual([
-      rule.userId,
-      rule.enabled,
-      rule.flagKey.in,
-    ]);
+    expect(fragment.values).toEqual([hostile, true, ["delivery-beta"]]);
   });
 });
