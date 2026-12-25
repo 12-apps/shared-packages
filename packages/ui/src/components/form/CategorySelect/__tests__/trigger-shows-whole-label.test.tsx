@@ -52,11 +52,13 @@ describe("CategorySelect trigger: a cut label is still had whole", () => {
     vi.restoreAllMocks();
   });
 
-  it("gives a label that fits no title, full width or compact", () => {
+  it("gives a label that fits no title, full width or compact", async () => {
     measure(120, 300);
-    expect(draw(true, "sav").querySelector("[title]")).toBeNull();
+    const full = draw(true, "sav");
+    await waitFor(() => expect(full.querySelector("[title]")).toBeNull());
     cleanup();
-    expect(draw(false, null).querySelector("[title]")).toBeNull();
+    const compact = draw(false, null);
+    await waitFor(() => expect(compact.querySelector("[title]")).toBeNull());
   });
 
   it("titles the chosen path with every level", () => {

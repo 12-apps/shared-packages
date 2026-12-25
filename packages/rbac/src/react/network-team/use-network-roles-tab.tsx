@@ -12,9 +12,10 @@ import type { RbacLabels } from '../labels';
 import { RolePanel } from './role-panel';
 import type { NetworkRolesCopy } from './roles-copy';
 import { RolesList } from './roles-list';
-import { canCreateRole, roleScope } from './roles-rules';
-import type { NetworkRolesPort } from './roles-types';
+import { canCreateRole, roleScope, type RoleScope } from './roles-rules';
+import type { NetworkRolesPort, NetworkRolesSnapshot } from './roles-types';
 import type { NetworkTeamRolesTab } from './screen';
+import type { PlaceTree } from './tree';
 import { useNetworkLoad } from './use-network-load';
 import { useOpenedRole } from './use-opened-role';
 
@@ -29,6 +30,47 @@ export interface NetworkRolesTabOptions {
   defaultPermissions: readonly string[];
   /** The host's short floating message after an act. */
   notify: (message: string) => void;
+}
+
+/** The read roles: the list, and the panel on the role it was opened on. */
+function RolesReady(props: {
+  options: NetworkRolesTabOptions;
+  snapshot: NetworkRolesSnapshot;
+  tree: PlaceTree;
+  scope: RoleScope;
+  opened: ReturnType<typeof useOpenedRole>['opened'];
+  onOpen: (roleId: string | null) => void;
+  onClose: () => void;
+  onDone: (key: number) => void;
+  onLost: () => void;
+}): JSX.Element {
+  const { options, snapshot, tree, scope, opened } = props;
+  const role = snapshot.roles.find((candidate) => candidate.id === opened?.roleId);
+  return (
+    <>
+      <RolesList
+        roles={snapshot.roles}
+        tree={tree}
+        scope={scope}
+        copy={options.copy}
+        catalogSize={options.permissions.list.length}
+        onOpen={props.onOpen}
+      />
+      {opened && (opened.roleId === null || role) && (
+        <RolePanel
+          {...options}
+          key={opened.key}
+          role={role}
+          tree={tree}
+          scope={scope}
+          viewer={snapshot.viewer}
+          onClose={props.onClose}
+          onDone={() => props.onDone(opened.key)}
+          onLost={props.onLost}
+        />
+      )}
+    </>
+  );
 }
 
 /**
@@ -62,34 +104,21 @@ export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeam
       />
     );
   } else {
-    const role = data.snapshot.roles.find((candidate) => candidate.id === opened?.roleId);
     content = (
-      <>
-        <RolesList
-          roles={data.snapshot.roles}
-          tree={data.tree}
-          scope={scope}
-          copy={copy}
-          catalogSize={options.permissions.list.length}
-          onOpen={open}
-        />
-        {opened && (opened.roleId === null || role) && (
-          <RolePanel
-            {...options}
-            key={opened.key}
-            role={role}
-            tree={data.tree}
-            scope={scope}
-            viewer={data.snapshot.viewer}
-            onClose={close}
-            onDone={() => {
-              closeKey(opened.key);
-              changed();
-            }}
-            onLost={changed}
-          />
-        )}
-      </>
+      <RolesReady
+        options={options}
+        snapshot={data.snapshot}
+        tree={data.tree}
+        scope={scope}
+        opened={opened}
+        onOpen={open}
+        onClose={close}
+        onDone={(key) => {
+          closeKey(key);
+          changed();
+        }}
+        onLost={changed}
+      />
     );
   }
 

@@ -30,17 +30,27 @@ function mount(
   const saveAccesses = vi.spyOn(base, 'saveAccesses');
   const invite = vi.spyOn(base, 'invite');
   const screenPort = options.port ? options.port(base) : base;
-  render(<NetworkTeamScreen port={screenPort} copy={copy} notify={notify} showPeople defaultRole="waiter" />);
-  return { port: base, notify, saveAccesses, invite };
+  const { unmount } = render(
+    <NetworkTeamScreen port={screenPort} copy={copy} notify={notify} showPeople defaultRole="waiter" />,
+  );
+  return { port: base, notify, saveAccesses, invite, unmount };
 }
 
-/** A read the test answers when it chooses. */
+/** A read the test answers, or fails, when it chooses. */
 function heldRead() {
-  const held: { answer: (snapshot: NetworkTeamSnapshot) => void } = { answer: () => {} };
-  const promise = new Promise<NetworkTeamSnapshot>((resolve) => {
+  const held: { answer: (snapshot: NetworkTeamSnapshot) => void; fail: (error: unknown) => void } = {
+    answer: () => {},
+    fail: () => {},
+  };
+  const promise = new Promise<NetworkTeamSnapshot>((resolve, reject) => {
     held.answer = resolve;
+    held.fail = reject;
   });
-  return { promise, answer: (snapshot: NetworkTeamSnapshot) => held.answer(snapshot) };
+  return {
+    promise,
+    answer: (snapshot: NetworkTeamSnapshot) => held.answer(snapshot),
+    fail: (error: unknown) => held.fail(error),
+  };
 }
 
 async function openPerson(userId: string) {
@@ -71,10 +81,10 @@ describe('Equipe da rede screen: the read', () => {
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
     const retry = within(screen.getByTestId('network-team-failed')).getByRole('button', { name: copy.retry });
     expect((retry as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByTestId('network-team-loading')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-team-loading')).toBeNull());
     second.answer(networkTeamSeed());
     expect(await screen.findByTestId('network-team-person-u-ana')).toBeTruthy();
-    expect(screen.queryByTestId('network-team-failed')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-team-failed')).toBeNull());
   });
 
   it('hands a failed read’s own error to the host’s onError before it shows the failed state', async () => {
@@ -84,6 +94,40 @@ describe('Equipe da rede screen: the read', () => {
     expect(await screen.findByTestId('network-team-failed')).toBeTruthy();
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(error, 'network-load');
+  });
+
+  it('still shows the failed state, and a retry that ends idle, when the host’s onError throws', async () => {
+    const onError = vi.fn<(error: unknown, context: string) => void>(() => {
+      throw new Error('reporter bug');
+    });
+    const load = vi.fn<() => Promise<NetworkTeamSnapshot>>().mockRejectedValue(new Error('network'));
+    mount({ port: (base) => ({ ...base, load, onError }) });
+    const failed = await screen.findByTestId('network-team-failed');
+    await waitFor(() => expect(screen.queryByTestId('network-team-loading')).toBeNull());
+    fireEvent.click(within(failed).getByRole('button', { name: copy.retry }));
+    await waitFor(() => expect(onError).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      const retry = within(screen.getByTestId('network-team-failed')).getByRole('button', { name: copy.retry });
+      expect((retry as HTMLButtonElement).disabled).toBe(false);
+    });
+  });
+
+  it('does not call the host’s onError when the read succeeds', async () => {
+    const onError = vi.fn<(error: unknown, context: string) => void>();
+    mount({ port: (base) => ({ ...base, onError }) });
+    expect(await screen.findByTestId('network-team-person-u-ana')).toBeTruthy();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('does not call the host’s onError when the read fails after the screen unmounted', async () => {
+    const read = heldRead();
+    const onError = vi.fn<(error: unknown, context: string) => void>();
+    const { unmount } = mount({ port: (base) => ({ ...base, load: () => read.promise, onError }) });
+    expect(await screen.findByTestId('network-team-loading')).toBeTruthy();
+    unmount();
+    read.fail(new Error('navigation cut the read'));
+    await read.promise.catch(() => undefined);
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it('keeps the list on screen when the read after a save fails', async () => {

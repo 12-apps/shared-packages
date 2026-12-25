@@ -57,6 +57,12 @@ export interface NetworkTeamScreenProps {
 
 type TabId = 'people' | 'roles';
 
+interface TabItem {
+  id: TabId;
+  label: string;
+  content: ReactNode;
+}
+
 interface Opened {
   target: NetworkTeamPanelTarget;
   /** A new key per opening, so the panel starts from the row it opened on. */
@@ -170,8 +176,8 @@ function tabItems(
   copy: NetworkTeamCopy,
   people: ReactNode | null,
   rolesTab: NetworkTeamRolesTab | undefined,
-): { id: TabId; label: string; content: ReactNode }[] {
-  const items: { id: TabId; label: string; content: ReactNode }[] = [];
+): TabItem[] {
+  const items: TabItem[] = [];
   if (people !== null) items.push({ id: 'people', label: copy.tabs.people, content: people });
   if (rolesTab) items.push({ id: 'roles', label: copy.tabs.roles, content: rolesTab.content });
   return items;
@@ -183,6 +189,28 @@ function useReadAgainOn(rolesTab: NetworkTeamRolesTab | undefined, reload: () =>
   useEffect(() => {
     if (changes) void reload();
   }, [changes, reload]);
+}
+
+/** The tab row when there are two tabs; the one tab's body alone otherwise. */
+function ScreenTabs(props: {
+  copy: NetworkTeamCopy;
+  items: TabItem[];
+  tab: TabId;
+  onTab: (tab: TabId) => void;
+}): JSX.Element {
+  const { copy, items, onTab } = props;
+  if (items.length < 2) return <>{items[0]?.content}</>;
+  return (
+    <Tabs
+      items={items}
+      value={props.tab}
+      onChange={(_event, id) => onTab(id === 'roles' ? 'roles' : 'people')}
+      variant="underline"
+      closeTabLabel={copy.closeTabLabel}
+      aria-label={copy.tabs.ariaLabel}
+      dataTestId="network-team-tabs"
+    />
+  );
 }
 
 export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
@@ -253,19 +281,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
         roleAction: tab === 'roles' ? rolesTab?.action : undefined,
       })}
       <Dashboard.Body>
-        {items.length > 1 ? (
-          <Tabs
-            items={items}
-            value={tab}
-            onChange={(_event, id) => state.setTab(id === 'roles' ? 'roles' : 'people')}
-            variant="underline"
-            closeTabLabel={copy.closeTabLabel}
-            aria-label={copy.tabs.ariaLabel}
-            dataTestId="network-team-tabs"
-          />
-        ) : (
-          items[0]?.content
-        )}
+        <ScreenTabs copy={copy} items={items} tab={tab} onTab={state.setTab} />
       </Dashboard.Body>
     </Dashboard>
   );
