@@ -7,16 +7,10 @@
  * got no answer (a dropped connection: no status) rejects too, so the screen
  * re-reads instead of showing a refusal: a network failure is not a refusal.
  */
-import type { RbacResult, RbacTransport } from '../transport';
+import type { RbacTransport } from '../transport';
 
 import { roleWriteResult } from './role-write-result';
-import type { NetworkRoleInput, NetworkRoleWriteResult, NetworkRolesPort, NetworkRolesSnapshot } from './roles-types';
-
-/** A server's refusal as the panels take it; no answer at all rejects. */
-function answered(result: RbacResult<unknown>): NetworkRoleWriteResult {
-  if (!result.ok && result.status === undefined) throw new Error(result.error);
-  return roleWriteResult(result);
-}
+import type { NetworkRoleInput, NetworkRolesPort, NetworkRolesSnapshot } from './roles-types';
 
 /** The wire body of a write: a store's own role names its store, and only it does. */
 function roleBody(input: NetworkRoleInput) {
@@ -34,8 +28,8 @@ export function createNetworkRolesPort(apiBase: string, transport: RbacTransport
   const role = (id: string) => `${base}/${encodeURIComponent(id)}`;
   return {
     load: async () => (await transport.get<{ data: NetworkRolesSnapshot }>(base)).data,
-    createRole: async (input) => answered(await transport.send(base, 'POST', roleBody(input))),
-    saveRole: async (roleId, input) => answered(await transport.send(role(roleId), 'PATCH', roleBody(input))),
-    deleteRole: async (roleId) => answered(await transport.send(role(roleId), 'DELETE')),
+    createRole: async (input) => roleWriteResult(await transport.send(base, 'POST', roleBody(input))),
+    saveRole: async (roleId, input) => roleWriteResult(await transport.send(role(roleId), 'PATCH', roleBody(input))),
+    deleteRole: async (roleId) => roleWriteResult(await transport.send(role(roleId), 'DELETE')),
   };
 }
