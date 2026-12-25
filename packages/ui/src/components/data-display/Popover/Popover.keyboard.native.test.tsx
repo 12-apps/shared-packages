@@ -44,13 +44,13 @@ async function layOutPaper(device: Phone, paper: HTMLElement, body: Body | null,
   return height;
 }
 
-/** A popover of nine fields under a View, opened once the View is there. */
-function Anchored(): React.JSX.Element {
+/** A popover of nine fields under a View, open once the View is there and `open` holds. */
+function Anchored({ open = true }: { open?: boolean }): React.JSX.Element {
   const [anchor, setAnchor] = React.useState<View | null>(null);
   return (
     <>
       <View ref={setAnchor} testID="anchor" />
-      <Popover open={anchor !== null} anchorEl={anchor} onClose={() => undefined} aria-label="Cadastro">
+      <Popover open={open && anchor !== null} anchorEl={anchor} onClose={() => undefined} aria-label="Cadastro">
         <NineFields />
       </Popover>
     </>
@@ -92,5 +92,22 @@ describe('Popover (native): the focused field under the keyboard', () => {
     const lifted = await layOutPaper(device, paper, null, 300);
 
     await waitFor(() => expect(translatedBottom(paper, lifted)).toBeLessThanOrEqual(KEYBOARD_TOP - POPOVER_EDGE_GAP));
+  });
+
+  it('opened low with the keyboard already up, ends above it, and stops listening once closed', async () => {
+    const device = phoneForTest();
+    const { rerender } = render(<Anchored open={false} />);
+    Object.assign(screen.getByTestId('anchor'), { getBoundingClientRect: () => new DOMRect(16, 400, 100, 24) });
+    device.keyboardAlreadyUp();
+    expect(device.listening()).toBe(0);
+
+    rerender(<Anchored />);
+    const paper = await screen.findByTestId(`${POPOVER_TEST_ID}-paper`);
+    const height = await layOutPaper(device, paper, null, 300);
+
+    await waitFor(() => expect(translatedBottom(paper, height)).toBeLessThanOrEqual(KEYBOARD_TOP - POPOVER_EDGE_GAP));
+    expect(device.listening()).toBeGreaterThan(0);
+    rerender(<Anchored open={false} />);
+    await waitFor(() => expect(device.listening()).toBe(0));
   });
 });

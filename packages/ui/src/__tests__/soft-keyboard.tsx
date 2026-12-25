@@ -62,6 +62,10 @@ export interface Phone {
   showKeyboard: (screenY?: number) => void;
   /** `node` is laid out at this size, and react-native-web is told. */
   layOut: (node: Element, size: { width?: number; height: number }) => Promise<void>;
+  /** The keyboard is already up, top edge at `screenY`, before anyone listens: what `Keyboard.metrics()` answers. */
+  keyboardAlreadyUp: (screenY?: number) => void;
+  /** How many keyboard listeners are subscribed now, each subscription counted until its own `remove`. */
+  listening: () => number;
   undo: () => void;
 }
 
@@ -76,7 +80,13 @@ export function phone(): Phone {
     return { remove: () => set.delete(listener as Listener) } as unknown as EmitterSubscription;
   });
   vi.stubGlobal('ResizeObserver', Observer);
+  const metrics = Object.getOwnPropertyDescriptor(Keyboard, 'metrics');
   return {
+    keyboardAlreadyUp: (screenY = KEYBOARD_TOP) => {
+      const endCoordinates = { screenX: 0, screenY, width: PHONE.width, height: PHONE.height - screenY };
+      Object.defineProperty(Keyboard, 'metrics', { configurable: true, writable: true, value: () => endCoordinates });
+    },
+    listening: () => [...listeners.values()].reduce((count, set) => count + set.size, 0),
     showKeyboard: (screenY = KEYBOARD_TOP) => {
       const endCoordinates = { screenX: 0, screenY, width: PHONE.width, height: PHONE.height - screenY };
       act(() => listeners.get('keyboardDidShow')?.forEach((listener) => listener({ endCoordinates } as KeyboardEvent)));
@@ -90,6 +100,8 @@ export function phone(): Phone {
     undo: () => {
       dimensions.mockRestore();
       added.mockRestore();
+      if (metrics) Object.defineProperty(Keyboard, 'metrics', metrics);
+      else delete (Keyboard as { metrics?: unknown }).metrics;
       vi.unstubAllGlobals();
     },
   };

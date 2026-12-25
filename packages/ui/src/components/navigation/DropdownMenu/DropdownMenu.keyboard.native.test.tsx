@@ -90,4 +90,24 @@ describe('DropdownMenu (native): the focused field under the keyboard', () => {
 
     await waitFor(() => expect(translatedBottom(paper, lifted)).toBeLessThanOrEqual(KEYBOARD_TOP - MENU_EDGE_GAP));
   });
+
+  it('opened low with the keyboard already up, ends above it, and stops listening once closed', async () => {
+    const device = phoneForTest();
+    render(<DropdownMenu items={FIELDS} maxHeight={760} trigger={<Button aria-label="Mais">⋮</Button>} />);
+    const trigger = screen.getByRole('button', { name: 'Mais' });
+    Object.assign(trigger, { getBoundingClientRect: () => new DOMRect(16, 376, 44, 24) });
+    device.keyboardAlreadyUp();
+    expect(device.listening()).toBe(0);
+
+    fireEvent.click(trigger);
+    const paper = await screen.findByRole('menu');
+    const height = await layOutPaper(device, paper, null, 300);
+
+    await waitFor(() => expect(translatedBottom(paper, height)).toBeLessThanOrEqual(KEYBOARD_TOP - MENU_EDGE_GAP));
+    expect(device.listening()).toBeGreaterThan(0);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.keyUp(document.body, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(device.listening()).toBe(0);
+  });
 });
