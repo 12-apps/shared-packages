@@ -9,15 +9,25 @@
  * the place: all of them in one statement inside the transaction when the host
  * binds `auditBatch`, else one by one after the commit. A host's
  * `roleGrantsCheck` is asked once for the save's store grants, and its
- * `beforeWrite` runs in the transaction before any of them (FUT-8996).
+ * `beforeWrite` runs in the transaction before any of them (FUT-8996). It is
+ * handed what the plan read (`RbacRoleGrantsContext`), and with
+ * `roleGrantsCheckIsolation` set the plan's reads, the check and the write are
+ * ONE transaction at that level (FUT-9038).
  */
 import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
-import { RbacApiError, fencedAudit, messagesOf, type RbacAuditEntry } from './context';
+import { RbacApiError, fencedAudit, messagesOf, type RbacActor, type RbacAuditEntry } from './context';
 import { MEMBERSHIP_SELECT, isLinkMembershipViolation, isUserForeignKeyViolation } from './db';
-import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
+import type { NetworkAccessSaveInput, NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
-import { namesOf, type NetworkChange, type NetworkSavePlan } from './network-team-save';
-import { memberKey, type NetworkTeamCtx } from './network-team-tree';
+import {
+  namesOf,
+  planNetworkSave,
+  planNetworkSaveIn,
+  viewNetworkSave,
+  type NetworkChange,
+  type NetworkSavePlan,
+} from './network-team-save';
+import { chainReadsOf, memberKey, type NetworkTeamCtx } from './network-team-tree';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership, takesOwnership } from './owner-guard';
 import type { RbacRoleGrant, RbacRoleGrantsCheck } from './role-grant-check';
 import { ownerRolesOf } from './roster-policy';
@@ -130,16 +140,17 @@ async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: 
 }
 
 /**
- * The host's condition on the save, asked once before its transaction with
- * every store role it newly gives (`./role-grant-check`); none for a save
- * that gives no store role.
+ * The host's condition on the save, asked once with every store role it newly
+ * gives and what the plan read (`./role-grant-check`); none for a save that
+ * gives no store role. Before the transaction, or inside the one transaction
+ * when `roleGrantsCheckIsolation` is set.
  */
 async function grantsCheckOf(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<RbacRoleGrantsCheck | undefined> {
   const grants: RbacRoleGrant[] = plan.grants
     .filter((change) => change.changes && atStore(change))
     .map((change) => ({ tenantId: change.place.id, userId: change.userId, roleName: change.roleName }));
   if (grants.length === 0) return undefined;
-  return ctx.config.roleGrantsCheck?.(grants);
+  return ctx.config.roleGrantsCheck?.(grants, { places: plan.tree.places, memberships: plan.memberships });
 }
 
 async function writePlan(
@@ -219,7 +230,7 @@ function resultOf(plan: NetworkSavePlan, validateOnly: boolean, userIds: readonl
 }
 
 /** Write a judged plan, or, with `validateOnly`, only say what it would change. */
-export async function applyNetworkSave(
+async function applyNetworkSave(
   ctx: NetworkTeamCtx,
   plan: NetworkSavePlan,
   input: { validateOnly: boolean; userIds: readonly string[] },
@@ -237,8 +248,96 @@ export async function applyNetworkSave(
   return resultOf(plan, input.validateOnly, input.userIds);
 }
 
+/**
+ * The network save (`POST /network-team/accesses`), judged and written. With
+ * `roleGrantsCheck` and `roleGrantsCheckIsolation` both bound, the reads of
+ * who holds what, the judging, the check and the write run in ONE transaction
+ * at that level (FUT-9038); else the plan is read, the check asked, and then
+ * the write opens its own transaction.
+ */
+export async function saveNetworkAccesses(
+  ctx: NetworkTeamCtx,
+  actor: RbacActor,
+  input: NetworkAccessSaveInput,
+): Promise<NetworkAccessSaveResult> {
+  const userIds = [...new Set(input.people.map((person) => person.userId))];
+  const validateOnly = input.validateOnly === true;
+  const isolationLevel = ctx.config.roleGrantsCheck ? ctx.config.roleGrantsCheckIsolation : undefined;
+  if (!isolationLevel) return applyNetworkSave(ctx, await planNetworkSave(ctx, actor, input), { validateOnly, userIds });
+  const plan = await planCheckAndWrite(ctx, actor, input, { validateOnly, isolationLevel });
+  if (!validateOnly) await auditOneByOne(ctx, plan);
+  return resultOf(plan, validateOnly, userIds);
+}
+
+/**
+ * The plan, the check and the write in one transaction at the configured
+ * level. The tree and the viewer's permissions are read before it opens: the
+ * host's own reads, never the counted state. The check's own `isolationLevel`
+ * is not read: the level is the config's.
+ */
+async function planCheckAndWrite(
+  ctx: NetworkTeamCtx,
+  actor: RbacActor,
+  input: NetworkAccessSaveInput,
+  { validateOnly, isolationLevel }: { validateOnly: boolean; isolationLevel: NonNullable<RbacRoleGrantsCheck['isolationLevel']> },
+): Promise<NetworkSavePlan> {
+  const view = await viewNetworkSave(ctx, actor);
+  const client = await ctx.chain.chainDb();
+  const planned: { plan?: NetworkSavePlan } = {};
+  const write = async (tx: RbacChainTx): Promise<NetworkSavePlan> => {
+    chainReadsOf(tx);
+    const plan = await planNetworkSaveIn(ctx, actor, input, { view, tx });
+    planned.plan = plan;
+    const check = await grantsCheckOf(ctx, plan);
+    // A dry run with no newcomer and no condition writes nothing, as without the field.
+    if (!validateOnly || plan.unverified.length > 0 || check) await writeInTransaction(ctx, tx, plan, { dryRun: validateOnly, check });
+    return plan;
+  };
+  try {
+    return await client.$transaction(write, { isolationLevel });
+  } catch (error) {
+    if (!planned.plan) throw error;
+    await foldWriteError(ctx, planned.plan, error);
+    return planned.plan;
+  }
+}
+
 /** Thrown inside a dry run's transaction to roll its write back. */
 class DryRunRollback extends Error {}
+
+/** The plan's write inside its transaction; a dry run rolls it back. */
+async function writeInTransaction(
+  ctx: NetworkTeamCtx,
+  tx: RbacChainTx,
+  plan: NetworkSavePlan,
+  { dryRun, check }: { dryRun: boolean; check: RbacRoleGrantsCheck | undefined },
+): Promise<void> {
+  await writePlan(ctx, tx, plan, check);
+  if (dryRun) throw new DryRunRollback();
+  // The events in the save's own statement count: one for any number of changes.
+  const batch = ctx.config.auditBatch;
+  const entries = batch ? auditEntriesOf(plan) : [];
+  if (batch && entries.length > 0) await batch(tx, entries);
+}
+
+/**
+ * What a write that threw answers: nothing for a dry run's own rollback, 409
+ * for a link whose membership was deleted since the plan read, 422 naming the
+ * newcomers not found; else the error as thrown.
+ */
+async function foldWriteError(ctx: NetworkTeamCtx, plan: NetworkSavePlan, error: unknown): Promise<void> {
+  if (error instanceof DryRunRollback) return;
+  if (isLinkMembershipViolation(error)) throw new RbacApiError(409, ctx.words.staleTeam);
+  if (!isUserForeignKeyViolation(error) || plan.unverified.length === 0) throw error;
+  const names = await namesOf(ctx, [...new Set(plan.unverified.map((person) => person.userId))]);
+  const unknown = plan.unverified.filter((person) => !names.has(person.userId));
+  if (unknown.length === 0) throw error;
+  throw new RbacApiError(
+    422,
+    ctx.words.saveRefused,
+    unknown.map((person) => ({ path: person.path, message: ctx.words.unknownPerson })),
+  );
+}
 
 /**
  * The plan's write in one transaction. A newcomer's user key is the check that
@@ -253,30 +352,13 @@ async function writeCheckingPeople(
   { dryRun, check }: { dryRun: boolean; check: RbacRoleGrantsCheck | undefined },
 ): Promise<void> {
   const client = await ctx.chain.chainDb();
-  const write = async (tx: RbacChainTx): Promise<void> => {
-    await writePlan(ctx, tx, plan, check);
-    if (dryRun) throw new DryRunRollback();
-    // The events in the save's own statement count: one for any number of changes.
-    const batch = ctx.config.auditBatch;
-    const entries = batch ? auditEntriesOf(plan) : [];
-    if (batch && entries.length > 0) await batch(tx, entries);
-  };
+  const write = (tx: RbacChainTx): Promise<void> => writeInTransaction(ctx, tx, plan, { dryRun, check });
   try {
     // At the host check's isolation level when it names one, else as it always opened.
     await (check?.isolationLevel
       ? client.$transaction(write, { isolationLevel: check.isolationLevel })
       : client.$transaction(write));
   } catch (error) {
-    if (error instanceof DryRunRollback) return;
-    if (isLinkMembershipViolation(error)) throw new RbacApiError(409, ctx.words.staleTeam);
-    if (!isUserForeignKeyViolation(error) || plan.unverified.length === 0) throw error;
-    const names = await namesOf(ctx, [...new Set(plan.unverified.map((person) => person.userId))]);
-    const unknown = plan.unverified.filter((person) => !names.has(person.userId));
-    if (unknown.length === 0) throw error;
-    throw new RbacApiError(
-      422,
-      ctx.words.saveRefused,
-      unknown.map((person) => ({ path: person.path, message: ctx.words.unknownPerson })),
-    );
+    await foldWriteError(ctx, plan, error);
   }
 }

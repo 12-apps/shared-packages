@@ -13,10 +13,9 @@ import type { GrantGovernance } from './grant-governance';
 import type { RbacGuards } from './guards';
 import { createNetworkRole, deleteNetworkRole, readNetworkRoles, updateNetworkRole } from './network-roles';
 import { readNetworkTeam } from './network-team-read';
-import { planNetworkSave } from './network-team-save';
 import { readStoreChain } from './store-chain-read';
 import { networkTeamCtx, type NetworkTeamCtx } from './network-team-tree';
-import { applyNetworkSave } from './network-team-write';
+import { saveNetworkAccesses } from './network-team-write';
 import type { RolesStore } from './roles-store';
 import { parseBody, requireParam } from './wire';
 
@@ -112,9 +111,7 @@ function teamRoutes<P extends string>(deps: NetworkTeamRouteDeps<P>, ctxOf: CtxO
         try {
           const ctx = ctxOf(locale);
           const input = parseBody(saveBody, body, messagesOf(deps.config, locale));
-          const plan = await planNetworkSave(ctx, actor, input);
-          const userIds = [...new Set(input.people.map((person) => person.userId))];
-          return ok(await applyNetworkSave(ctx, plan, { validateOnly: input.validateOnly === true, userIds }));
+          return ok(await saveNetworkAccesses(ctx, actor, input));
         } catch (error) {
           return foldApiError(error);
         }
