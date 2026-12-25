@@ -10,6 +10,7 @@ import { Popover } from '../../data-display/Popover/Popover.native';
 
 const NO_ITEMS: readonly Item[] = [];
 const BELOW = { vertical: 'bottom', horizontal: 'left' } as const;
+const BESIDE = { vertical: 'top', horizontal: 'right' } as const;
 const ABOVE = { vertical: 'top', horizontal: 'left' } as const;
 const FLYOUT_MIN_WIDTH = 200;
 
@@ -34,16 +35,25 @@ function ItemList({ items, ...nested }: ItemListProps): React.JSX.Element {
   );
 }
 
-function Flyout({ item, look, anchor, onClose }: { item: Item; look: RowLook; anchor: View | null; onClose: () => void }): React.JSX.Element {
+interface FlyoutProps {
+  item: Item;
+  look: RowLook;
+  anchor: View | null;
+  onClose: () => void;
+}
+
+/** A submenu over the page: under its row in a bar, beside it on a collapsed rail. */
+function Flyout({ item, look, anchor, onClose }: FlyoutProps): React.JSX.Element {
   const theme = useUiTheme();
+  const bar = look.variant === 'horizontal';
   return (
     <Popover
       open
       onClose={onClose}
       anchorEl={anchor}
-      anchorOrigin={BELOW}
+      anchorOrigin={bar ? BELOW : BESIDE}
       transformOrigin={ABOVE}
-      paperStyle={{ borderRadius: theme.spacing(2), marginTop: theme.spacing(0.5) }}
+      paperStyle={{ borderRadius: theme.spacing(2), ...(bar ? { marginTop: theme.spacing(0.5) } : {}) }}
       aria-label={item.label}
       dataTestId={`navigation-menu-flyout-${item.id}`}
     >
@@ -65,12 +75,17 @@ interface SubmenuProps extends NestedProps {
   onClose: () => void;
 }
 
-/** An open submenu: a flyout from a bar, in place from a column, not drawn beside a collapsed rail. */
-function Submenu({ item, look, level, anchor, onClose, onLeafPress }: SubmenuProps): React.JSX.Element | null {
-  if (look.variant === 'horizontal') return <Flyout item={item} look={look} anchor={anchor} onClose={onClose} />;
-  if (look.collapsed) return null;
+/** An open submenu: a flyout from a bar or beside a collapsed rail, in place from a column. */
+function Submenu({ item, look, level, anchor, onClose, onLeafPress }: SubmenuProps): React.JSX.Element {
+  if (opensOver(look)) return <Flyout item={item} look={look} anchor={anchor} onClose={onClose} />;
   return <ItemList items={item.children ?? NO_ITEMS} look={look} level={level + 1} onLeafPress={onLeafPress} />;
 }
+
+/** A bar's submenu, and a collapsed rail's, open over the page; a column's opens in place. */
+const opensOver = (look: RowLook): boolean => look.variant === 'horizontal' || look.collapsed;
+
+/** Where a submenu is open: its state is kept per place, so a rail that collapses opens nothing by itself. */
+type OpenAt = 'over' | 'place' | null;
 
 /** The item's box and the box of its row. */
 function itemStyles(theme: UiTheme, bar: boolean, level: number, maxWidth?: number): Record<'item' | 'row', ViewStyle> {
@@ -89,7 +104,7 @@ export interface NavigationMenuItemProps extends NestedProps {
   maxWidth?: number;
 }
 
-/** One item with its submenu: in place under it, or in a flyout over the page for a bar's. */
+/** One item with its submenu: in place under it, or in a flyout over the page for a bar's and a collapsed rail's. */
 export function NavigationMenuItem({
   item,
   look,
@@ -99,12 +114,16 @@ export function NavigationMenuItem({
   maxWidth,
 }: NavigationMenuItemProps): React.JSX.Element {
   const theme = useUiTheme();
-  const [open, setOpen] = React.useState(false);
+  const [openAt, setOpenAt] = React.useState<OpenAt>(null);
   const [anchor, setAnchor] = React.useState<View | null>(null);
   const parent = Boolean(item.children?.length);
   const bar = look.variant === 'horizontal';
+  const over = opensOver(look);
+  const here: OpenAt = over ? 'over' : 'place';
+  const open = openAt === here;
   // A submenu that lost its items and gets new ones later starts closed.
-  if (open && !parent) setOpen(false);
+  if (openAt !== null && !parent) setOpenAt(null);
+  const close = (): void => setOpenAt(null);
   const styles = itemStyles(theme, bar, level, maxWidth);
 
   return (
@@ -114,9 +133,9 @@ export function NavigationMenuItem({
         <NavigationMenuRow
           item={item}
           look={look}
-          rowRef={bar ? setAnchor : undefined}
-          submenu={parent ? { open, flyout: bar } : undefined}
-          onPress={parent ? () => setOpen(!open) : onLeafPress}
+          rowRef={over ? setAnchor : undefined}
+          submenu={parent ? { open, flyout: over } : undefined}
+          onPress={parent ? () => setOpenAt(open ? null : here) : onLeafPress}
         />
       </View>
       {open ? (
@@ -125,7 +144,7 @@ export function NavigationMenuItem({
           look={look}
           level={level}
           anchor={anchor}
-          onClose={() => setOpen(false)}
+          onClose={close}
           onLeafPress={onLeafPress}
         />
       ) : null}

@@ -41,10 +41,11 @@ function Slot({ children }: React.PropsWithChildren): React.JSX.Element {
   return <>{renderTextChildren(children, { color: palette.text.primary })}</>;
 }
 
-function LogoBar({ logo, collapsed }: { logo: React.ReactNode; collapsed: boolean }): React.JSX.Element {
+function LogoBar({ logo, look }: { logo: React.ReactNode; look: RowLook }): React.JSX.Element {
   const theme = useUiTheme();
+  const { collapsed } = look;
   return (
-    <View style={logoBarStyle(theme, collapsed)}>
+    <View style={logoBarStyle(theme, collapsed, look.color)}>
       {collapsed ? <Icon name="Menu" size={24} color={theme.palette.text.primary} /> : <Slot>{logo}</Slot>}
     </View>
   );
@@ -65,7 +66,7 @@ function CollapseControl({
 }: CollapseControlProps): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
-  const { collapsed } = look;
+  const { collapsed, color } = look;
   const plain: RowLook = { ...look, size: CONTROL_SIZE };
   return (
     <Pressable
@@ -76,7 +77,7 @@ function CollapseControl({
       aria-expanded={!collapsed}
       testID="navigation-menu-collapse"
       onPress={onToggle}
-      style={({ pressed }) => collapseControlStyle(theme, { collapsed, pressed, focused })}
+      style={({ pressed }) => collapseControlStyle(theme, { collapsed, pressed, focused, color })}
     >
       <View aria-hidden style={iconSlotStyle(plain)}>
         <Icon name="Menu" size={24} color={iconInk(theme, false)} />
@@ -126,64 +127,77 @@ type BodyProps = ResolvedNavigationProps<NavigationMenuProps> & { look: RowLook;
 
 /** The column and the bar. The logo and the collapse control belong to the column alone. */
 function ListBody({ look, onToggle, ...props }: BodyProps): React.JSX.Element {
-  const theme = useUiTheme();
   const { logo, collapsible, collapseLabel, expandLabel, endContent } = props;
   const column = look.variant === 'vertical';
   return (
     <>
-      {logo && column ? <LogoBar logo={logo} collapsed={look.collapsed} /> : null}
+      {logo && column ? <LogoBar logo={logo} look={look} /> : null}
       {collapsible && column ? (
         <CollapseControl look={look} label={collapseLabel} expandLabel={expandLabel} onToggle={onToggle} />
       ) : null}
       {/* A menu that turns from a column into a bar, or back, starts with its submenus closed. */}
       <MenuList key={look.variant} items={props.items} look={look} showDividers={props.showDividers} />
-      {endContent ? (
-        <View style={endPanelStyle(theme)}>
-          <Slot>{endContent}</Slot>
-        </View>
-      ) : null}
+      <EndPanel endContent={endContent} />
     </>
   );
 }
 
+/** What the caller puts after the items, on a panel of its own. */
+function EndPanel({ endContent }: { endContent: React.ReactNode }): React.JSX.Element | null {
+  const theme = useUiTheme();
+  if (!endContent) return null;
+  return (
+    <View style={endPanelStyle(theme)}>
+      <Slot>{endContent}</Slot>
+    </View>
+  );
+}
+
+interface MegaSectionProps {
+  section: Item;
+  look: RowLook;
+  showDividers: boolean;
+}
+
 /** One titled group of the `mega` menu. Of the section itself only its label and children are read. */
-function MegaSection({ section, look }: { section: Item; look: RowLook }): React.JSX.Element {
+function MegaSection({ section, look, showDividers }: MegaSectionProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID={`navigation-menu-section-${section.id}`} style={megaSectionStyle(theme)}>
-      <View aria-hidden style={megaStripStyle(theme)} />
-      <Text role="heading" {...webAria({ 'aria-level': 6 })} style={megaTitleStyle(theme)}>
+      <View aria-hidden style={megaStripStyle(theme, look.color)} />
+      <Text role="heading" {...webAria({ 'aria-level': 6 })} style={megaTitleStyle(theme, look.color)}>
         {section.label}
       </Text>
-      <View aria-hidden style={megaRuleStyle(theme)} />
+      <View aria-hidden style={megaRuleStyle(theme, look.color)} />
       <View role="list">
-        {section.children?.map((item) => (
-          <NavigationMenuItem key={item.id} item={item} look={look} level={0} />
+        {section.children?.map((item, index) => (
+          <NavigationMenuItem key={item.id} item={item} look={look} level={0} divided={showDividers && index > 0} />
         ))}
       </View>
     </View>
   );
 }
 
-/** The sections in as many columns as fit the width the grid was given, never the window's. */
-function MegaBody({ items, logo, look }: BodyProps): React.JSX.Element {
+/** The sections in as many columns as fit the width the grid was given, never the window's, then the end panel. */
+function MegaBody({ items, logo, look, showDividers, endContent }: BodyProps): React.JSX.Element {
   const theme = useUiTheme();
   const { width, onLayout } = useMeasure();
   const columns = megaColumns(width, items.length, megaGap(theme));
   return (
     <>
-      {logo ? <LogoBar logo={logo} collapsed={false} /> : null}
+      {logo ? <LogoBar logo={logo} look={look} /> : null}
       <View style={{ padding: megaGap(theme) }}>
         <View onLayout={onLayout}>
           <View style={megaGridStyle(theme)}>
             {items.map((section) => (
               <View key={section.id} style={megaCellStyle(theme, columns)}>
-                <MegaSection section={section} look={look} />
+                <MegaSection section={section} look={look} showDividers={showDividers} />
               </View>
             ))}
           </View>
         </View>
       </View>
+      <EndPanel endContent={endContent} />
     </>
   );
 }
@@ -213,7 +227,7 @@ function viewProps(props: ResolvedNavigationProps<NavigationMenuProps>): object 
 
 export const NavigationMenu = React.forwardRef<View, NavigationMenuProps>((given, ref) => {
   const props = resolveNavigationProps(given);
-  const { variant, size, minimal, onCollapseChange, maxWidth, style } = props;
+  const { variant, size, minimal, color, onCollapseChange, maxWidth, style } = props;
   const theme = useUiTheme();
   const [ownCollapsed, setOwnCollapsed] = React.useState(false);
 
@@ -221,7 +235,7 @@ export const NavigationMenu = React.forwardRef<View, NavigationMenuProps>((given
   const controlled = props.collapsed !== undefined;
   const mega = variant === 'mega';
   const collapsed = !mega && (props.collapsed ?? ownCollapsed);
-  const look: RowLook = { variant, size, minimal, collapsed };
+  const look: RowLook = { variant, size, minimal, collapsed, color: color ?? 'primary' };
   const Body = mega ? MegaBody : ListBody;
 
   const toggle = (): void => {

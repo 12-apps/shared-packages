@@ -13,6 +13,7 @@ import { openInk } from '../../layout/SettingsLayout/SettingsLayout.look.native'
 
 type Variant = NonNullable<NavigationMenuBaseProps['variant']>;
 type Size = NonNullable<NavigationMenuBaseProps['size']>;
+export type Accent = NonNullable<NavigationMenuBaseProps['color']>;
 
 /** How the rows of one list are drawn. */
 export interface RowLook {
@@ -21,6 +22,8 @@ export interface RowLook {
   /** The row is its icon alone. */
   readonly collapsed: boolean;
   readonly minimal: boolean;
+  /** The colour of the accents: the washes, the open ink and the strips. */
+  readonly color: Accent;
 }
 
 /** What one row is drawn for. */
@@ -54,6 +57,28 @@ const TOUCH_TARGET = 44;
 const COLLAPSED_ROW_HEIGHT = 56;
 const BADGE_SIZE = 20;
 export const BADGE_RADIUS = BADGE_SIZE / 2;
+
+/** The accent's three uses: the washes and strips, the ink of what is open, and the thin lines. */
+interface AccentInk {
+  readonly main: string;
+  readonly ink: string;
+  readonly line: string;
+}
+
+/**
+ * `primary` is the look the menu always had. `secondary` draws it in the theme's
+ * secondary, its ink the shade that reads on the paper of the mode; `neutral` in
+ * the text and divider colours.
+ */
+export function accentOf(theme: UiTheme, color: Accent): AccentInk {
+  const { palette } = theme;
+  if (color === 'neutral') return { main: palette.text.primary, ink: palette.text.primary, line: palette.divider };
+  if (color === 'secondary') {
+    const { secondary, mode } = palette;
+    return { main: secondary.main, ink: secondary[mode === 'dark' ? 'light' : 'dark'], line: secondary.main };
+  }
+  return { main: palette.primary.main, ink: openInk(theme), line: palette.primary.main };
+}
 
 /** The web's gradients as one flat tint each: their middle. */
 const WASH = { active: 0.125, pressed: 0.115, activePressed: 0.2, bar: 0.06 } as const;
@@ -98,11 +123,12 @@ export function sheetStyle(theme: UiTheme, { variant, minimal }: RowLook): ViewS
   };
 }
 
-function rowGround({ palette }: UiTheme, look: RowLook, { active, pressed }: RowState): ViewStyle {
-  const wash = (opacity: number): ViewStyle => ({ backgroundColor: alpha(palette.primary.main, opacity) });
+function rowGround(theme: UiTheme, look: RowLook, { active, pressed }: RowState): ViewStyle {
+  const { main } = accentOf(theme, look.color);
+  const wash = (opacity: number): ViewStyle => ({ backgroundColor: alpha(main, opacity) });
   if (active) return wash(pressed && !look.minimal ? WASH.activePressed : WASH.active);
   if (pressed && !look.minimal) return wash(WASH.pressed);
-  return look.variant === 'horizontal' ? { backgroundColor: alpha(palette.background.paper, 0.6) } : {};
+  return look.variant === 'horizontal' ? { backgroundColor: alpha(theme.palette.background.paper, 0.6) } : {};
 }
 
 function pressedStyle({ minimal }: RowLook, { disabled, pressed }: RowState): ViewStyle {
@@ -129,11 +155,11 @@ export function rowStyle(theme: UiTheme, look: RowLook, state: RowState): ViewSt
   };
 }
 
-export const rowInk = (theme: UiTheme, active: boolean): string =>
-  active ? openInk(theme) : theme.palette.text.primary;
+export const rowInk = (theme: UiTheme, active: boolean, color: Accent = 'primary'): string =>
+  active ? accentOf(theme, color).ink : theme.palette.text.primary;
 
-export const iconInk = (theme: UiTheme, active: boolean): string =>
-  active ? openInk(theme) : theme.palette.action.active;
+export const iconInk = (theme: UiTheme, active: boolean, color: Accent = 'primary'): string =>
+  active ? accentOf(theme, color).ink : theme.palette.action.active;
 
 export const iconSlotStyle = ({ size, collapsed }: RowLook): ViewStyle => ({
   minWidth: collapsed ? 0 : ICON_SLOT,
@@ -156,10 +182,21 @@ export const wordsStyle = ({ variant }: RowLook, described: boolean): ViewStyle 
   marginVertical: described ? 6 : 4,
 });
 
-export const labelStyle = (theme: UiTheme, { size }: RowLook, active: boolean): TextStyle => ({
+export const labelStyle = (theme: UiTheme, { size, color }: RowLook, active: boolean): TextStyle => ({
   ...muiTypeStyle(theme, sizeStep(size).type),
   fontWeight: active ? '600' : '400',
-  color: rowInk(theme, active),
+  color: rowInk(theme, active, color),
+});
+
+/** What a collapsed row with no icon shows: the first letter of its label, upper case. */
+export const initialOf = (label: string): string => (Array.from(label.trim())[0] ?? '').toLocaleUpperCase();
+
+/** The letter in the icon's place, as wide as an icon and in the row's ink. */
+export const initialStyle = (theme: UiTheme, look: RowLook, active: boolean): TextStyle => ({
+  ...labelStyle(theme, look, active),
+  fontWeight: '600',
+  minWidth: 24,
+  textAlign: 'center',
 });
 
 export const descriptionStyle = (theme: UiTheme): TextStyle => ({
@@ -197,13 +234,13 @@ export function dividerStyle(theme: UiTheme, variant: Variant): ViewStyle {
     : { ...line, height: 1, marginVertical: theme.spacing(1) };
 }
 
-const barGround = ({ palette }: UiTheme): ViewStyle => ({
-  backgroundColor: alpha(palette.primary.main, WASH.bar),
-  borderColor: alpha(palette.primary.main, 0.2),
-});
+const barGround = (theme: UiTheme, color: Accent): ViewStyle => {
+  const { main } = accentOf(theme, color);
+  return { backgroundColor: alpha(main, WASH.bar), borderColor: alpha(main, 0.2) };
+};
 
-export const logoBarStyle = (theme: UiTheme, centred: boolean): ViewStyle => ({
-  ...barGround(theme),
+export const logoBarStyle = (theme: UiTheme, centred: boolean, color: Accent = 'primary'): ViewStyle => ({
+  ...barGround(theme, color),
   padding: theme.spacing(2.5),
   marginBottom: theme.spacing(2),
   borderBottomWidth: 2,
@@ -212,9 +249,9 @@ export const logoBarStyle = (theme: UiTheme, centred: boolean): ViewStyle => ({
 
 export const collapseControlStyle = (
   theme: UiTheme,
-  { collapsed, pressed, focused }: { collapsed: boolean; pressed: boolean; focused: boolean },
+  { collapsed, pressed, focused, color }: { collapsed: boolean; pressed: boolean; focused: boolean; color: Accent },
 ): ViewStyle => ({
-  ...barGround(theme),
+  ...barGround(theme, color),
   flexDirection: 'row',
   alignItems: 'center',
   justifyContent: collapsed ? 'center' : 'flex-start',
@@ -225,7 +262,7 @@ export const collapseControlStyle = (
   borderWidth: 1,
   borderRadius: theme.spacing(1.5),
   ...(pressed
-    ? { backgroundColor: alpha(theme.palette.primary.main, WASH.pressed), transform: [{ scale: 0.98 }] }
+    ? { backgroundColor: alpha(accentOf(theme, color).main, WASH.pressed), transform: [{ scale: 0.98 }] }
     : {}),
   ...(focused ? focusRing(theme) : {}),
 });
@@ -266,27 +303,27 @@ export const megaSectionStyle = (theme: UiTheme): ViewStyle => ({
 });
 
 /** The accent along the top of a section. */
-export const megaStripStyle = ({ palette }: UiTheme): ViewStyle => ({
+export const megaStripStyle = (theme: UiTheme, color: Accent): ViewStyle => ({
   position: 'absolute',
   top: 0,
   left: 0,
   right: 0,
   height: 3,
-  backgroundColor: palette.primary.main,
+  backgroundColor: accentOf(theme, color).line,
 });
 
-export const megaTitleStyle = (theme: UiTheme): TextStyle => ({
+export const megaTitleStyle = (theme: UiTheme, color: Accent): TextStyle => ({
   ...muiTypeStyle(theme, 'h6'),
   fontWeight: '600',
-  color: openInk(theme),
+  color: accentOf(theme, color).ink,
 });
 
 /** The short rule under a section's title. */
-export const megaRuleStyle = (theme: UiTheme): ViewStyle => ({
+export const megaRuleStyle = (theme: UiTheme, color: Accent): ViewStyle => ({
   width: 40,
   height: 3,
   borderRadius: 2,
   marginTop: theme.spacing(1) - 3,
   marginBottom: theme.spacing(2.5),
-  backgroundColor: theme.palette.primary.main,
+  backgroundColor: accentOf(theme, color).line,
 });
