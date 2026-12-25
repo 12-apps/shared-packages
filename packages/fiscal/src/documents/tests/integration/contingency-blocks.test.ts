@@ -666,6 +666,101 @@ describe.each(STORES)("a block whose computer is gone, on the %s store", (_name,
     expect(await shop.unknown()).toEqual([[6, 10]]);
   });
 
+  /** Closed by itself with numbers 3 to 5 signed and not handed in, then the computer is gone. */
+  async function closedAndLost() {
+    const shop = await abandoned();
+    await shop.service.closeBlock({ ownerId: "owner-1", holder: "station-a", series: 2, from: shop.block.from, sequenceUsed: 5 });
+    const release = (sequenceUsed: number, nothingToCome = false) =>
+      shop.service.releaseBlock({ ownerId: "owner-1", holder: "station-a", blockId: shop.block.id, sequenceUsed, nothingToCome });
+    return { ...shop, release };
+  }
+  const BY = { lostConfirmedBy: PERSON, lostConfirmedAt: "2026-11-20T15:30:00.000Z" };
+
+  it("a CLOSED block: records the person, voids only what is known unused and keeps the rest flagged", async () => {
+    const shop = await closedAndLost();
+    expect(await abandon(shop)).toEqual([]);
+    expect(await shop.confirm()).toMatchObject({ fate: "CLOSED", usedUpTo: 5, releasedAt: null, ...BY });
+    shop.later(60_000);
+    expect(await shop.confirm("person-2")).toMatchObject(BY);
+    await shop.service.voidKnownGaps({ before: "2026-11-21T00:00:00.000Z" });
+    expect(shop.inutilized.map(({ from, to }) => [from, to])).toEqual([[1, 1], [6, 10]]);
+    expect(await shop.unknown()).toEqual([[3, 5]]);
+    expect(await shop.stored()).toMatchObject({ settledAt: null, ...BY });
+  });
+
+  it("a CLOSED block with nothing unknown is refused, but a confirmed one whose notes all came still answers", async () => {
+    const shop = await closedAndLost();
+    await shop.confirm();
+    for (const n of [3, 4, 5]) expect(await shop.record(n)).toMatchObject({ status: "CONTINGENCY", number: n });
+    expect(await shop.unknown()).toEqual([]);
+    expect(await shop.confirm("person-2")).toMatchObject(BY);
+    const done = await closedAndLost();
+    for (const n of [3, 4, 5]) await done.record(n);
+    await refusedAs(done.confirm(), "TRANSITION_REFUSED");
+    expect(await done.stored()).toMatchObject({ lostConfirmedBy: null, lostConfirmedAt: null });
+  });
+
+  it("a confirmation after a release: accepted while notes are still to come, refused when none is", async () => {
+    const shop = await closedAndLost();
+    await shop.release(5);
+    expect(await shop.confirm()).toMatchObject({ releasedAt: "2026-11-20T15:30:00.000Z", ...BY });
+    // The same release, repeated, is still answered.
+    expect(await shop.release(5)).toMatchObject({ usedUpTo: 5, ...BY });
+    const done = await closedAndLost();
+    await done.release(5, true);
+    await refusedAs(done.confirm(), "TRANSITION_REFUSED");
+    expect(await done.stored()).toMatchObject({ usedUpTo: 2, lostConfirmedBy: null });
+  });
+
+  it("a release after a confirmation never makes an unknown number voidable", async () => {
+    const shop = await closedAndLost();
+    await shop.confirm();
+    await refusedAs(shop.release(5, true), "TRANSITION_REFUSED");
+    await refusedAs(shop.release(4), "TRANSITION_REFUSED");
+    expect(await shop.stored()).toMatchObject({ usedUpTo: 5, releasedAt: null });
+    // The holder may still say it used more: those numbers must not be voided either.
+    expect(await shop.release(7)).toMatchObject({ usedUpTo: 7, ...BY });
+    await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: shop.block.id });
+    expect(shop.inutilized.map(({ from, to }) => [from, to])).toEqual([[1, 1], [8, 10]]);
+    expect(await shop.unknown()).toEqual([[3, 7]]);
+  });
+
+  it("nothingToCome after a confirmation is taken once every note came", async () => {
+    const shop = await closedAndLost();
+    await shop.confirm();
+    for (const n of [3, 4, 5]) await shop.record(n);
+    expect(await shop.release(5, true)).toMatchObject({ usedUpTo: 5, releasedAt: "2026-11-20T15:30:00.000Z", ...BY });
+  });
+
+  it("a confirmation and a release that lowers the block, one overtaking the other: CONFLICT, and only the first stands", async () => {
+    const shop = await closedAndLost();
+    const close = shop.store.closeContingencyBlock.bind(shop.store);
+    (shop.store as { closeContingencyBlock: typeof close }).closeContingencyBlock = async (input) => {
+      await shop.confirm();
+      return close(input);
+    };
+    await refusedAs(shop.release(5, true), "CONFLICT");
+    expect(await shop.stored()).toMatchObject({ usedUpTo: 5, releasedAt: null, ...BY });
+    const other = await closedAndLost();
+    const write = other.store.confirmContingencyBlockLost?.bind(other.store);
+    (other.store as { confirmContingencyBlockLost: typeof write }).confirmContingencyBlockLost = async (input) => {
+      await other.release(5, true);
+      return write?.(input) ?? false;
+    };
+    await refusedAs(other.confirm(), "CONFLICT");
+    expect(await other.stored()).toMatchObject({ usedUpTo: 2, lostConfirmedBy: null });
+  });
+
+  it("the store never moves a settled block to another number, only marks it released", async () => {
+    const shop = await closedAndLost();
+    const at = "2026-11-20T15:30:00.000Z";
+    await shop.store.settleContingencyBlock({ id: shop.block.id, at });
+    const move = (usedUpTo: number) =>
+      shop.store.closeContingencyBlock({ id: shop.block.id, fate: "CLOSED", usedUpTo, at, replaces: 5, released: true });
+    expect([await move(6), await move(4), await move(5)]).toEqual([false, false, true]);
+    expect(await shop.stored()).toMatchObject({ usedUpTo: 5, releasedAt: at });
+  });
+
   it("answers NOT_SUPPORTED over a store that cannot record it", async () => {
     const shop = await abandoned();
     await abandon(shop);

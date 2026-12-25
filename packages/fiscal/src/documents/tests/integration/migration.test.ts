@@ -101,7 +101,7 @@ describe("the fiscal migration", () => {
     await db.exec(profile("NULL"));
   });
 
-  it("keeps a confirmed loss whole, who and when together, and only on an abandoned block", async () => {
+  it("keeps a confirmed loss whole, who and when together, and never on an open block", async () => {
     const block = (id: string, first: number, fate: string, columns = "", values = "") => `INSERT INTO "fiscal_contingency_blocks"
       ("id", "owner_id", "issuing_point_id", "issuer_cnpj", "environment", "model", "series", "first_number", "last_number", "holder",
        "fate", "reserved_at", "closed_at"${columns})
@@ -116,7 +116,7 @@ describe("the fiscal migration", () => {
     await expect(db.exec(block("who", 11, "ABANDONED", BOTH, ", 'person-1', NULL"))).rejects.toThrow(refused);
     await expect(db.exec(block("when", 11, "ABANDONED", BOTH, ", NULL, now()"))).rejects.toThrow(refused);
     await expect(db.exec(block("open", 11, "OPEN", BOTH, ", 'person-1', now()"))).rejects.toThrow(refused);
-    await expect(db.exec(block("closed", 11, "CLOSED", BOTH, ", 'person-1', now()"))).rejects.toThrow(refused);
+    await db.exec(block("closed", 21, "CLOSED", BOTH, ", 'person-1', now()"));
     await db.exec(block("lost", 11, "ABANDONED", BOTH, ", 'person-1', now()"));
   });
 });

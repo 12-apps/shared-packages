@@ -208,7 +208,7 @@ export interface ContingencyBlock extends NumberRange {
    * (`releaseBlock`, FUT-5084); absent or `null`: it never said so.
    */
   readonly releasedAt?: string | null;
-  /** Who confirmed that the holder of an ABANDONED block is gone for good (`confirmBlockLost`), the host's opaque id; `null`: nobody. */
+  /** Who confirmed that the holder of an ABANDONED or CLOSED block is gone for good (`confirmBlockLost`), the host's opaque id; `null`: nobody. */
   readonly lostConfirmedBy?: string | null;
   readonly lostConfirmedAt?: string | null;
 }
@@ -251,7 +251,8 @@ export interface ContingencyGap extends NumberRange {
  *   With `replaces` (FUT-5084) it moves, instead, a CLOSED block not settled
  *   yet whose `usedUpTo` is still that number, and keeps its `closedAt`; a
  *   settled one too when `usedUpTo` stays the same. It never moves up over a
- *   number that was voided (`false`), checked in that write. With `released` the same
+ *   number that was voided, nor down once `lostConfirmedAt` is set (`false`),
+ *   both checked in that write. With `released` the same
  *   write sets `releasedAt` to `at`, once: a block released before keeps its
  *   first moment. A store that does not know `released` keeps none, and
  *   `voidKnownGaps({ ownerId, blockId })` then refuses its blocks.
@@ -302,11 +303,17 @@ export interface ContingencyBlockStore {
     readonly released?: boolean;
   }): Promise<boolean>;
   /**
-   * Record who confirmed that an ABANDONED block's holder is gone, once
-   * (`false`: not ABANDONED, or confirmed before). Optional: without it
-   * `confirmBlockLost` is `NOT_SUPPORTED`.
+   * Record who confirmed that the holder of an ABANDONED or CLOSED block is
+   * gone, once. `usedUpTo` is the block's as the caller read it, compared in
+   * that write (`false`: OPEN, closed at another number since, or confirmed
+   * before). Optional: without it `confirmBlockLost` is `NOT_SUPPORTED`.
    */
-  confirmContingencyBlockLost?(input: { readonly id: string; readonly by: string; readonly at: string }): Promise<boolean>;
+  confirmContingencyBlockLost?(input: {
+    readonly id: string;
+    readonly by: string;
+    readonly at: string;
+    readonly usedUpTo: number | null;
+  }): Promise<boolean>;
   settleContingencyBlock(input: { readonly id: string; readonly at: string }): Promise<void>;
   recordContingencyVoid(input: {
     readonly id: string;
@@ -377,8 +384,9 @@ export interface ContingencyBlockSource {
    * Idempotent, by the block's id and whatever CNPJ the owner has now. Refused,
    * changing nothing: `NOT_FOUND` (not that owner's and holder's block),
    * `INVALID_INPUT` (a number outside the block), `TRANSITION_REFUSED` (an
-   * ABANDONED block; one closed higher, unless nothing is to come; one with
-   * numbers it says were used already voided).
+   * ABANDONED block; one closed higher, unless nothing is to come and nobody
+   * confirmed its holder gone (`confirmBlockLost`); one with numbers it says
+   * were used already voided).
    */
   releaseBlock(input: {
     readonly ownerId: string;

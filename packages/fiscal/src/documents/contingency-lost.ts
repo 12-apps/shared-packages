@@ -8,6 +8,7 @@
  */
 
 import { FiscalDocumentError } from "./errors";
+import { accountFor } from "./contingency-gaps";
 import { blockStore, ownedBlock } from "./contingency-pass";
 import type { Deps } from "./service-profile";
 import type { ContingencyBlock } from "./ports";
@@ -19,10 +20,12 @@ function assertPerson(confirmedBy: unknown): asserts confirmedBy is string {
 }
 
 /**
- * Record that the holder of an ABANDONED block is gone for good. `confirmedBy`
- * is the host's opaque id of the person; whether they may do it is the host's
- * to check. Idempotent: the first person and moment stay. `TRANSITION_REFUSED`
- * for a block not ABANDONED (`abandonBlocks` first).
+ * Record that the holder of a block is gone for good: an ABANDONED block, or a
+ * CLOSED one with numbers nobody handed in. `confirmedBy` is the host's opaque
+ * id of the person; whether they may do it is the host's to check. Idempotent:
+ * the first person and moment stay. `TRANSITION_REFUSED` for an OPEN block
+ * (`abandonBlocks` first) and for a CLOSED one with nothing unknown, where
+ * there is no loss to confirm. `CONFLICT` when a release moved the block meanwhile.
  */
 export async function confirmBlockLost(
   deps: Deps,
@@ -34,9 +37,14 @@ export async function confirmBlockLost(
     throw new FiscalDocumentError("NOT_SUPPORTED", "this FiscalStore does not record that a block's holder is gone.");
   }
   const block = await ownedBlock(store, input);
-  if (block.fate !== "ABANDONED") throw new FiscalDocumentError("TRANSITION_REFUSED", `the block from ${block.from} is ${block.fate}.`);
+  if (block.fate === "OPEN") throw new FiscalDocumentError("TRANSITION_REFUSED", `the block from ${block.from} is OPEN.`);
   if (block.lostConfirmedAt != null) return block;
-  await store.confirmContingencyBlockLost({ id: block.id, by: input.confirmedBy, at: deps.ctx.nowIso() });
+  if (block.fate === "CLOSED" && accountFor(block).unknown.length === 0) {
+    throw new FiscalDocumentError("TRANSITION_REFUSED", `every number of the block from ${block.from} is known.`);
+  }
+  await store.confirmContingencyBlockLost({ id: block.id, by: input.confirmedBy, at: deps.ctx.nowIso(), usedUpTo: block.usedUpTo });
   // As stored: another person may have confirmed it first.
-  return ownedBlock(store, input);
+  const stored = await ownedBlock(store, input);
+  if (stored.lostConfirmedAt != null) return stored;
+  throw new FiscalDocumentError("CONFLICT", `the block from ${block.from} moved while its loss was confirmed.`);
 }

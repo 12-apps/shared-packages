@@ -49,6 +49,7 @@ function after(block: Pick<ContingencyBlock, "reservedAt" | "id">, cursor: Pick<
 function isMovable(block: ContingencyBlock, usedUpTo: number | null, replaces: number | undefined, voids: readonly Void[]): boolean {
   if (replaces === undefined) return block.fate === "OPEN";
   if (usedUpTo !== null && voids.some((v) => v.blockId === block.id && v.from <= usedUpTo && v.to > replaces)) return false;
+  if (block.lostConfirmedAt != null && (usedUpTo ?? 0) < replaces) return false;
   return block.fate === "CLOSED" && block.usedUpTo === replaces && (block.settledAt === null || usedUpTo === replaces);
 }
 
@@ -122,9 +123,9 @@ export function memoryBlockMethods(state: MemoryBlockState): {
       update(id, { fate, usedUpTo, closedAt: block.closedAt ?? at, releasedAt });
       return true;
     },
-    async confirmContingencyBlockLost({ id, by, at }) {
+    async confirmContingencyBlockLost({ id, by, at, usedUpTo }) {
       const block = blocks.get(id);
-      if (block?.fate !== "ABANDONED" || block.lostConfirmedAt != null) return false;
+      if (block === undefined || block.fate === "OPEN" || block.usedUpTo !== usedUpTo || block.lostConfirmedAt != null) return false;
       update(id, { lostConfirmedBy: by, lostConfirmedAt: at });
       return true;
     },

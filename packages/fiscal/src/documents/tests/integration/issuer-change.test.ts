@@ -366,6 +366,25 @@ describe.each(STORES)("what refuses a change of CNPJ on the %s store", (_name, m
     await changes(shop);
   });
 
+  it("a computer gone after its block closed: a person's confirmation frees the change, and a note before it is waited for", async () => {
+    const shop = await setup(makeStore);
+    const block = await shop.reserve("station-a");
+    await shop.close("station-a", 1, 3);
+    expect(await shop.service.abandonBlocks({ ownerId: OWNER, holder: "station-a" })).toEqual([]);
+    await shop.voidGaps();
+    await refusedFor(shop, [{ kind: "OFFLINE_NOTE_NOT_SENT", ...OFFLINE, blockId: block.id, from: 1, to: 3 }]);
+    await shop.service.confirmBlockLost({ ownerId: OWNER, blockId: block.id, confirmedBy: "person-1" });
+    const record = (n: number) => shop.service.recordSigned({ ownerId: OWNER, subjectId: `order-${n}`, signedXml: oldStationNote(n), holder: "station-a" });
+    await record(1);
+    await refusedFor(shop, [{ kind: "OFFLINE_NOTE_NOT_SENT", ...OFFLINE, blockId: null, from: 1, to: 1 }]);
+    await shop.service.transmitContingency(10);
+    await changes(shop);
+    // After the change: refused, nothing written, and the numbers stay flagged.
+    await refusal(record(2), "CONTINGENCY_XML_REFUSED");
+    expect(await shop.service.listBySubject(OWNER, "order-2", "NFCE")).toEqual([]);
+    expect(await shop.service.listUnknownRanges({ ownerId: OWNER })).toMatchObject([{ blockId: block.id, issuerCnpj: OLD, from: 2, to: 3 }]);
+  });
+
   it("everything at once, each by its kind; another owner's notes never count", async () => {
     const shop = await setup(makeStore);
     shop.script.issue = "silent";
@@ -502,6 +521,17 @@ describe.each(STORES)("the first number of a CNPJ on the %s store", (_name, make
     expect(await shop.issueOffline("order-2")).toMatchObject({ issuerCnpj: NEW, number: 30 });
     await refusal(setFirst(shop, { online: 1 }), "TRANSITION_REFUSED");
     expect(await current(shop)).toEqual([{ series: 1, nextNumber: 501, started: true }, { series: 2, nextNumber: 31, started: true }]);
+  });
+
+  it("refuses, in the store itself, a first number for a CNPJ the store has left, and moves no counter", async () => {
+    const shop = await setup(makeStore);
+    await shop.change();
+    const late = { ownerId: OWNER, issuerCnpj: OLD, issuingPointId: POINT, environment: "homologacao", numbers: [{ series: 2, first: 700 }] } as const;
+    await refusal(shop.store.setFirstNumbers(late), "ISSUER_CHANGED");
+    expect((await current(shop)).map(({ nextNumber }) => nextNumber)).toEqual([1, 1]);
+    // Back under the old CNPJ, its series stand where they stood.
+    await shop.service.saveProfile(OWNER, PROFILE);
+    expect((await current(shop)).map(({ nextNumber }) => nextNumber)).toEqual([1201, 1]);
   });
 
   it("changes neither series when one of them has started, a block counting as a start", async () => {

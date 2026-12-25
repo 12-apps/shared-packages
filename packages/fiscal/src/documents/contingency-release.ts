@@ -31,10 +31,15 @@ function closeAt(block: ContingencyBlockState, input: ReleaseInput): number {
 /** The highest number a CLOSED block counts as used. */
 const usedOf = (block: ContingencyBlockState) => Math.max(highestRecorded(block), block.usedUpTo ?? block.from - 1);
 
-/** A block closed before at another number moves up while nothing in between was voided, and down only when nothing is to come. */
+/**
+ * A block closed before at another number moves up while nothing in between was
+ * voided, and down only when nothing is to come. Never down once a person
+ * confirmed the holder gone: that would void numbers they left as unknown.
+ */
 function assertMovable(block: ContingencyBlockState, target: number, nothingToCome: boolean): void {
   const used = usedOf(block);
   if (target < used && !nothingToCome) throw refused(`the block from ${block.from} is closed at ${used}.`);
+  if (target < used && block.lostConfirmedAt != null) throw refused(`the holder of the block from ${block.from} was confirmed gone.`);
   if (block.voided.some((range) => range.from <= target && range.to > used)) {
     throw refused(`numbers of the block from ${block.from} up to ${target} were voided at SEFAZ.`);
   }

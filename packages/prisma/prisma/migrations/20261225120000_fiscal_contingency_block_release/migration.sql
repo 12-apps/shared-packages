@@ -11,7 +11,7 @@ ALTER TABLE "fiscal_contingency_blocks"
     ADD COLUMN "released_at"       TIMESTAMP(3),
     ADD COLUMN "lost_confirmed_by" TEXT,
     ADD COLUMN "lost_confirmed_at" TIMESTAMP(3),
-    -- Who and when, or neither; and only for a block whose holder is gone.
+    -- Who and when, or neither; and never for a block its holder may still sign on.
     ADD CONSTRAINT "fiscal_contingency_blocks_lost_confirmed_check"
       CHECK (("lost_confirmed_by" IS NULL) = ("lost_confirmed_at" IS NULL)
-         AND ("lost_confirmed_at" IS NULL OR "fate" = 'ABANDONED'));
+         AND ("lost_confirmed_at" IS NULL OR "fate" <> 'OPEN'));

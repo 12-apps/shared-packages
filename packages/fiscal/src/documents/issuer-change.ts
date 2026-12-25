@@ -15,9 +15,9 @@ import { type FiscalDocument, OWED_VOIDS } from "./types";
  * - `NOTE_IN_FLIGHT`: numbered, SEFAZ's answer not in yet.
  * - `OFFLINE_NOTE_NOT_SENT`: signed offline, not authorised yet — waiting to be
  *   transmitted, rejected and owed a corrected resend, or signed by a register
- *   that has not handed it in.
+ *   that has not handed it in and that nobody confirmed as lost.
  * - `NUMBER_TO_VOID`: a skipped number still to be voided at SEFAZ.
- * - `UNKNOWN_NUMBERS`: numbers of a register that is gone: they may be on paper
+ * - `UNKNOWN_NUMBERS`: numbers of an ABANDONED block: they may be on paper
  *   a buyer holds, nothing on the server can tell, and nobody confirmed the loss.
  * - `BLOCK_OPEN`: numbers a register still holds and may sign on.
  */
@@ -74,21 +74,23 @@ function inBlock(block: ContingencyBlockState, kind: IssuerPendingKind, range: N
 }
 
 /**
- * THE rule for a register that is gone (its block is ABANDONED): the numbers
- * nobody can account for refuse the change until a person confirms that it is
- * gone for good (`confirmBlockLost`). Everything that decides it is here.
+ * THE rule for the numbers of a block nobody can account for, whether it was
+ * ABANDONED or CLOSED by its register: they refuse the change until a person
+ * confirms that the register is gone for good (`confirmBlockLost`). Everything
+ * that decides it is here. The block's known gaps are not in it: they are
+ * voided first, confirmed or not.
  */
-function abandonedNumbers(block: ContingencyBlockState, unknown: readonly NumberRange[]): IssuerPendingNumbers[] {
+function unknownNumbers(block: ContingencyBlockState, unknown: readonly NumberRange[]): IssuerPendingNumbers[] {
   if (block.lostConfirmedAt != null) return [];
-  return unknown.map((range) => inBlock(block, "UNKNOWN_NUMBERS", range));
+  const kind = block.fate === "ABANDONED" ? "UNKNOWN_NUMBERS" : "OFFLINE_NOTE_NOT_SENT";
+  return unknown.map((range) => inBlock(block, kind, range));
 }
 
 function pendingBlock(block: ContingencyBlockState): IssuerPendingNumbers[] {
   const { known, unknown } = accountFor(block);
   const toVoid = known.map((range) => inBlock(block, "NUMBER_TO_VOID", range));
   if (block.fate === "OPEN") return [inBlock(block, "BLOCK_OPEN", block), ...toVoid];
-  if (block.fate === "ABANDONED") return [...abandonedNumbers(block, unknown), ...toVoid];
-  return [...unknown.map((range) => inBlock(block, "OFFLINE_NOTE_NOT_SENT", range)), ...toVoid];
+  return [...unknownNumbers(block, unknown), ...toVoid];
 }
 
 /** Everything the old CNPJ still owes: its documents by kind and series, then its blocks. Empty: the change may go through. */

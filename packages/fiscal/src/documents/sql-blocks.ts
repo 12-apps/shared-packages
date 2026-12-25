@@ -189,18 +189,19 @@ export function blockMethods(db: FiscalPrismaClient): ContingencyBlockStore {
            "released_at" = CASE WHEN $6::boolean THEN COALESCE("released_at", $4::timestamp(3)) ELSE "released_at" END
          WHERE "id" = $1 AND CASE WHEN $5::integer IS NULL THEN "fate" = 'OPEN'
            ELSE "fate" = 'CLOSED' AND "used_up_to" = $5::integer AND ("settled_at" IS NULL OR "used_up_to" = $3::integer)
+             AND ("lost_confirmed_at" IS NULL OR $3::integer >= $5::integer)
              AND NOT EXISTS (SELECT 1 FROM "fiscal_contingency_voids" v
                WHERE v."block_id" = "fiscal_contingency_blocks"."id" AND v."first_number" <= $3::integer AND v."last_number" > $5::integer) END RETURNING "id"`,
         id, fate, usedUpTo, at, replaces ?? null, released === true,
       );
       return updated.length > 0;
     },
-    async confirmContingencyBlockLost({ id, by, at }) {
+    async confirmContingencyBlockLost({ id, by, at, usedUpTo }) {
       const updated = await rows(
         db,
         `UPDATE "fiscal_contingency_blocks" SET "lost_confirmed_by" = $2, "lost_confirmed_at" = $3::timestamp(3)
-         WHERE "id" = $1 AND "fate" = 'ABANDONED' AND "lost_confirmed_at" IS NULL RETURNING "id"`,
-        id, by, at,
+         WHERE "id" = $1 AND "fate" <> 'OPEN' AND "used_up_to" IS NOT DISTINCT FROM $4::integer AND "lost_confirmed_at" IS NULL RETURNING "id"`,
+        id, by, at, usedUpTo,
       );
       return updated.length > 0;
     },
