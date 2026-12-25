@@ -555,7 +555,8 @@ describe('store Papéis in a network', () => {
       role('sommelier', 'Sommelier', 'store', { storeId: 'savassi' }),
       role('caixa', 'Caixa da loja', 'stores', { storeId: 'savassi' }),
     ];
-    mountRoles(fakePort(snapshot({ roles })));
+    const port = fakePort(snapshot({ roles }));
+    mountRoles(port);
     const own = await screen.findByTestId('network-roles-store');
     const chain = screen.getByTestId('network-roles-stores');
     expect(within(own).getByText('Caixa da loja')).toBeTruthy();
@@ -567,7 +568,10 @@ describe('store Papéis in a network', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar Caixa da loja' }));
     const panel = await screen.findByTestId('network-role-panel');
     expect(panel.textContent).toContain('Este papel só existe na Savassi.');
-    expect(within(panel).getByTestId('role-submit')).toBeTruthy();
+    // The store saves it at the one level a store writes, so the server takes it (R3-code F1).
+    fireEvent.click(within(panel).getByTestId('role-submit'));
+    await waitFor(() => expect(port.saveRole).toHaveBeenCalledTimes(1));
+    expect(port.saveRole).toHaveBeenCalledWith('caixa', expect.objectContaining({ level: 'store', storeId: 'savassi' }));
   });
 
   it("draws today's roles at once and loads only \"Da rede\" while the chain read is out (F3)", async () => {
