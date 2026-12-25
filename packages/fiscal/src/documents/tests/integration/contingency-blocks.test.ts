@@ -428,7 +428,7 @@ describe.each(STORES)("a block its holder gave up, on the %s store", (_name, mak
     expect(ranges(await shop.service.listUnknownRanges({ ownerId: "owner-1" }))).toEqual([[1, 3]]);
     const voided = await reserve(shop, "station-a");
     await close(voided.from);
-    await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: voided.id });
+    await shop.service.voidKnownGaps({ before: "2026-11-21T00:00:00.000Z" });
     await refusedAs(release(shop, voided.id, voided.from + 2), "TRANSITION_REFUSED");
     expect(await stored(shop, voided.id)).toMatchObject({ usedUpTo: voided.from });
   });
@@ -501,6 +501,70 @@ describe.each(STORES)("a block its holder gave up, on the %s store", (_name, mak
     await shop.service.abandonBlocks({ ownerId: "owner-1", holder: "station-a" });
     await refusedAs(now({ ownerId: "owner-1", blockId: block.id }), "TRANSITION_REFUSED");
     expect(shop.inutilized).toEqual([]);
+  });
+
+  it("stamps when the holder gave the block up, once, on a block closed before as well, even settled", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    expect(await stored(shop, block.id)).toMatchObject({ releasedAt: null, lostConfirmedBy: null, lostConfirmedAt: null });
+    const close = (from: number, sequenceUsed: number) => shop.service.closeBlock({ ownerId: "owner-1", holder: "station-a", series: 2, from, sequenceUsed });
+    await close(1, 1);
+    expect(await stored(shop, block.id)).toMatchObject({ fate: "CLOSED", releasedAt: null });
+    shop.later(60_000);
+    const releasedAt = "2026-11-20T15:31:00.000Z";
+    const kept = { usedUpTo: 1, closedAt: "2026-11-20T15:30:00.000Z", releasedAt };
+    expect(await release(shop, block.id, 1)).toMatchObject(kept);
+    expect(await stored(shop, block.id)).toMatchObject(kept);
+    shop.later(60_000);
+    // A repeat, and a correction of the number, keep the first moment.
+    expect(await release(shop, block.id, 1)).toMatchObject(kept);
+    expect(await release(shop, block.id, 3)).toMatchObject({ usedUpTo: 3, releasedAt });
+    expect(await stored(shop, block.id)).toMatchObject({ usedUpTo: 3, releasedAt });
+
+    const settled = await reserve(shop, "station-a");
+    await close(settled.from, settled.from - 1);
+    await shop.service.voidKnownGaps({ before: "2026-11-21T00:00:00.000Z" });
+    const before = await stored(shop, settled.id);
+    expect(before?.settledAt).not.toBeNull();
+    await release(shop, settled.id, settled.from - 1);
+    expect(await stored(shop, settled.id)).toEqual({ ...before, releasedAt: "2026-11-20T15:32:00.000Z" });
+  });
+
+  it("releases a block closed below the highest number recorded since, without moving the number its holder said", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await shop.service.closeBlock({ ownerId: "owner-1", holder: "station-a", series: 2, from: 1, sequenceUsed: 1 });
+    await record(shop, "station-a", 1, 2);
+    expect(await release(shop, block.id, 2)).toMatchObject({ fate: "CLOSED", releasedAt: "2026-11-20T15:30:00.000Z" });
+    expect(ranges((await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: block.id })).voided)).toEqual([[3, 10]]);
+  });
+
+  it("does not void at once a block only closed: its holder may still sign on it", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await shop.service.closeBlock({ ownerId: "owner-1", holder: "station-a", series: 2, from: 1, sequenceUsed: 1 });
+    const now = () => shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: block.id });
+    await refusedAs(now(), "TRANSITION_REFUSED");
+    expect(shop.inutilized).toEqual([]);
+    await release(shop, block.id, 1);
+    expect(ranges((await now()).voided)).toEqual([[2, 10]]);
+  });
+
+  it("lists the released blocks with numbers still to void, whenever reserved, until they are voided", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    const closed = await reserve(shop, "station-b");
+    await shop.service.closeBlock({ ownerId: "owner-1", holder: "station-b", series: 2, from: closed.from, sequenceUsed: closed.from });
+    const owed = (ownerId?: string) => shop.service.listKnownGaps({ released: true, ...(ownerId === undefined ? {} : { ownerId }) });
+    expect(await owed()).toEqual([]);
+    await release(shop, block.id, 2);
+    expect(await owed()).toMatchObject([{ blockId: block.id, ownerId: "owner-1", from: 3, to: 10 }]);
+    expect(await owed("owner-1")).toHaveLength(1);
+    expect(await owed("owner-2")).toEqual([]);
+    // The monthly question is answered as before: every unsettled block, released or not.
+    expect((await shop.service.listKnownGaps({ before: "2026-11-21T00:00:00.000Z" })).map((gap) => gap.blockId)).toEqual([block.id, closed.id]);
+    await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: block.id });
+    expect(await owed()).toEqual([]);
   });
 
   it("voids no number the holder turned out to have used after the pass read the block", async () => {

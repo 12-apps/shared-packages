@@ -72,9 +72,19 @@ const isId = (value: unknown): value is string => typeof value === "string" && v
 
 const ownerFilter = (ownerId: string | undefined) => (ownerId === undefined ? {} : { ownerId });
 
-/** Known unused ranges of blocks reserved before `before` (ISO 8601), across owners unless one is named. */
-export async function listKnownGaps(deps: Deps, input: { before: string; ownerId?: string }): Promise<ContingencyGap[]> {
-  const blocks = await allBlocks(blockStore(deps.config.store), { ...ownerFilter(input.ownerId), reservedBefore: input.before, unsettledOnly: true });
+/** The blocks reserved before `before` (ISO 8601), or the released ones, whenever they were reserved. */
+export type KnownGapFilter = ({ readonly before: string } | { readonly released: true }) & { readonly ownerId?: string };
+
+/**
+ * Known unused ranges of the blocks a filter selects, across owners unless one
+ * is named. `released` (FUT-5084): what a `voidKnownGaps({ ownerId, blockId })`
+ * is still owed, for the host to call it again.
+ */
+export async function listKnownGaps(deps: Deps, input: KnownGapFilter): Promise<ContingencyGap[]> {
+  const released = "released" in input;
+  const which = released ? { releasedOnly: true } : { reservedBefore: input.before };
+  const read = await allBlocks(blockStore(deps.config.store), { ...ownerFilter(input.ownerId), ...which, unsettledOnly: true });
+  const blocks = released ? read.filter((block) => block.releasedAt != null) : read;
   return blocks.flatMap((block) => accountFor(block).known.map((range) => gapOf(block, range)));
 }
 
@@ -158,6 +168,9 @@ export type GapVoidInput = { readonly before: string; readonly ownerId?: string 
 async function voidOneBlock(deps: Deps, store: ContingencyBlockStore, input: { ownerId: string; blockId: string }): Promise<GapVoidReport> {
   const block = await ownedBlock(store, input);
   if (block.fate !== "CLOSED") throw new FiscalDocumentError("TRANSITION_REFUSED", `the block from ${block.from} is ${block.fate}.`);
+  if (block.releasedAt == null) {
+    throw new FiscalDocumentError("TRANSITION_REFUSED", `the block from ${block.from} was not released: its holder may still sign on it.`);
+  }
   return block.settledAt === null ? voidBlock(deps, store, block) : NOTHING;
 }
 
@@ -170,9 +183,9 @@ async function voidOneBlock(deps: Deps, store: ContingencyBlockStore, input: { o
  *
  * With `blockId` (FUT-5084), that CLOSED block of the owner only, now, whenever
  * it was reserved; no other block is touched. A failure is retried by the same
- * call. Only for a block given up through `releaseBlock`: a holder that may
- * still sign on it could hand a buyer a number voided here, and the package
- * cannot tell that from the block. OPEN or ABANDONED: `TRANSITION_REFUSED`.
+ * call. Only a block given up through `releaseBlock` (its `releasedAt`): a
+ * holder that may still sign on it could hand a buyer a number voided here.
+ * Any other: `TRANSITION_REFUSED`.
  */
 export async function voidKnownGaps(deps: Deps, input: GapVoidInput): Promise<GapVoidReport> {
   const store = blockStore(deps.config.store);

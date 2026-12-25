@@ -45,6 +45,9 @@ function blockOf(row: Row): ContingencyBlock {
     reservedAt: iso(row["reserved_at"]) ?? "",
     closedAt: iso(row["closed_at"]),
     settledAt: iso(row["settled_at"]),
+    releasedAt: iso(row["released_at"]),
+    lostConfirmedBy: row["lost_confirmed_by"] === null ? null : String(row["lost_confirmed_by"]),
+    lostConfirmedAt: iso(row["lost_confirmed_at"]),
   };
 }
 
@@ -148,6 +151,7 @@ async function list(db: FiscalPrismaClient, input: Parameters<ContingencyBlockSt
   if (input.fates !== undefined) add((n) => `"fate" = ANY($${n}::text[])`, [...input.fates]);
   if (input.reservedBefore !== undefined) add((n) => `"reserved_at" < $${n}::timestamp(3)`, input.reservedBefore);
   if (input.unsettledOnly === true) where.push(`"settled_at" IS NULL`);
+  if (input.releasedOnly === true) where.push(`"released_at" IS NOT NULL`);
   if (input.after !== undefined) {
     values.push(input.after.reservedAt, input.after.id);
     where.push(`("reserved_at", "id") > ($${values.length - 1}::timestamp(3), $${values.length})`);
@@ -178,13 +182,14 @@ export function blockMethods(db: FiscalPrismaClient): ContingencyBlockStore {
       return row === undefined ? null : ((await withState(db, [blockOf(row)]))[0] ?? null);
     },
     listContingencyBlocks: (input) => list(db, input),
-    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces }) {
+    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces, released }) {
       const updated = await rows(
         db,
-        `UPDATE "fiscal_contingency_blocks" SET "fate" = $2, "used_up_to" = $3, "closed_at" = COALESCE("closed_at", $4::timestamp(3))
+        `UPDATE "fiscal_contingency_blocks" SET "fate" = $2, "used_up_to" = $3, "closed_at" = COALESCE("closed_at", $4::timestamp(3)),
+           "released_at" = CASE WHEN $6::boolean THEN COALESCE("released_at", $4::timestamp(3)) ELSE "released_at" END
          WHERE "id" = $1 AND CASE WHEN $5::integer IS NULL THEN "fate" = 'OPEN'
-           ELSE "fate" = 'CLOSED' AND "used_up_to" = $5::integer AND "settled_at" IS NULL END RETURNING "id"`,
-        id, fate, usedUpTo, at, replaces ?? null,
+           ELSE "fate" = 'CLOSED' AND "used_up_to" = $5::integer AND ("settled_at" IS NULL OR "used_up_to" = $3::integer) END RETURNING "id"`,
+        id, fate, usedUpTo, at, replaces ?? null, released === true,
       );
       return updated.length > 0;
     },

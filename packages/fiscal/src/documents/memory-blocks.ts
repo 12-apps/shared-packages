@@ -45,6 +45,12 @@ function after(block: Pick<ContingencyBlock, "reservedAt" | "id">, cursor: Pick<
   return block.reservedAt > cursor.reservedAt || (block.reservedAt === cursor.reservedAt && block.id > cursor.id);
 }
 
+/** An OPEN block closes; a CLOSED one moves from the number it `replaces`, and once settled it keeps that number. */
+function isMovable(block: ContingencyBlock, usedUpTo: number | null, replaces: number | undefined): boolean {
+  if (replaces === undefined) return block.fate === "OPEN";
+  return block.fate === "CLOSED" && block.usedUpTo === replaces && (block.settledAt === null || usedUpTo === replaces);
+}
+
 function insertSigned(state: MemoryBlockState, document: FiscalDocument, event: FiscalDocumentEvent): FiscalDocument {
   assertIssuer(state.profiles, document.ownerId, document.issuerCnpj);
   const all = [...state.documents.values()];
@@ -83,7 +89,7 @@ export function memoryBlockMethods(state: MemoryBlockState): {
       const block: ContingencyBlock = {
         id, ownerId: request.ownerId, issuingPointId: request.issuingPointId, issuerCnpj: request.issuerCnpj,
         environment: request.environment, model: "NFCE", series: request.series, from: first, to: first + size - 1, holder,
-        fate: "OPEN", usedUpTo: null, reservedAt: at, closedAt: null, settledAt: null,
+        fate: "OPEN", usedUpTo: null, reservedAt: at, closedAt: null, settledAt: null, releasedAt: null, lostConfirmedBy: null, lostConfirmedAt: null,
       };
       blocks.set(id, block);
       return block;
@@ -102,16 +108,17 @@ export function memoryBlockMethods(state: MemoryBlockState): {
         .filter((b) => input.fates === undefined || input.fates.includes(b.fate))
         .filter((b) => input.reservedBefore === undefined || b.reservedAt < input.reservedBefore)
         .filter((b) => !input.unsettledOnly || b.settledAt === null)
+        .filter((b) => !input.releasedOnly || b.releasedAt != null)
         .filter((b) => input.after === undefined || after(b, input.after))
         .sort((a, b) => (after(a, b) ? 1 : after(b, a) ? -1 : 0))
         .slice(0, input.limit)
         .map(blockState);
     },
-    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces }) {
+    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces, released }) {
       const block = blocks.get(id);
-      const movable = replaces === undefined ? block?.fate === "OPEN" : block?.fate === "CLOSED" && block.usedUpTo === replaces && block.settledAt === null;
-      if (!movable) return false;
-      update(id, { fate, usedUpTo, closedAt: block?.closedAt ?? at });
+      if (block === undefined || !isMovable(block, usedUpTo, replaces)) return false;
+      const releasedAt = block.releasedAt ?? (released === true ? at : null);
+      update(id, { fate, usedUpTo, closedAt: block.closedAt ?? at, releasedAt });
       return true;
     },
     async settleContingencyBlock({ id, at }) {

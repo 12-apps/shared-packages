@@ -203,6 +203,14 @@ export interface ContingencyBlock extends NumberRange {
   readonly closedAt: string | null;
   /** When every number of the block was accounted for (a document, or voided); `null` while one is not. */
   readonly settledAt: string | null;
+  /**
+   * When the holder gave the block up and could no longer sign on it
+   * (`releaseBlock`, FUT-5084); absent or `null`: it never said so.
+   */
+  readonly releasedAt?: string | null;
+  /** Who confirmed that the holder of an ABANDONED block is gone for good (`confirmBlockLost`), the host's opaque id; `null`: nobody. */
+  readonly lostConfirmedBy?: string | null;
+  readonly lostConfirmedAt?: string | null;
 }
 
 /** A block, with the numbers recorded on it and the ranges voided at SEFAZ. */
@@ -241,7 +249,11 @@ export interface ContingencyGap extends NumberRange {
  *   number recorded already is `CONFLICT`.
  * - `closeContingencyBlock` moves an OPEN block only (`false` otherwise).
  *   With `replaces` (FUT-5084) it moves, instead, a CLOSED block not settled
- *   yet whose `usedUpTo` is still that number, and keeps its `closedAt`.
+ *   yet whose `usedUpTo` is still that number, and keeps its `closedAt`; a
+ *   settled one too when `usedUpTo` stays the same. With `released` the same
+ *   write sets `releasedAt` to `at`, once: a block released before keeps its
+ *   first moment. A store that does not know `released` keeps none, and
+ *   `voidKnownGaps({ ownerId, blockId })` then refuses its blocks.
  * - `recordContingencyVoid` records a voided range once (`false` when the
  *   range was recorded before).
  */
@@ -275,6 +287,8 @@ export interface ContingencyBlockStore {
     readonly reservedBefore?: string;
     /** Leave out the blocks whose every number is accounted for. */
     readonly unsettledOnly?: boolean;
+    /** Only the blocks with a `releasedAt` (FUT-5084). A store that does not know this filter may answer more: the service looks again. */
+    readonly releasedOnly?: boolean;
     readonly after?: { readonly reservedAt: string; readonly id: string };
     readonly limit: number;
   }): Promise<ContingencyBlockState[]>;
@@ -284,6 +298,7 @@ export interface ContingencyBlockStore {
     readonly usedUpTo: number | null;
     readonly at: string;
     readonly replaces?: number;
+    readonly released?: boolean;
   }): Promise<boolean>;
   settleContingencyBlock(input: { readonly id: string; readonly at: string }): Promise<void>;
   recordContingencyVoid(input: {
@@ -346,7 +361,11 @@ export interface ContingencyBlockSource {
    *
    * `nothingToCome`: the holder has no signed note left to hand in. The block
    * closes at the highest number recorded; a number it spent above that has no
-   * document and never will.
+   * document and never will. The package cannot check it, and it says nothing
+   * of the sales: a sale whose note was refused is owed one issued online.
+   *
+   * The block's `releasedAt` is set in the write that closes it; a block closed
+   * before by `closeBlock` is released the same way.
    *
    * Idempotent, by the block's id and whatever CNPJ the owner has now. Refused,
    * changing nothing: `NOT_FOUND` (not that owner's and holder's block),

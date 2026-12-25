@@ -259,4 +259,4 @@ export async function listBlocks(
 }
 
 export { listKnownGaps, listUnknownRanges, voidKnownGaps } from "./contingency-pass";
-export type { GapVoidInput, GapVoidReport } from "./contingency-pass";
+export type { GapVoidInput, GapVoidReport, KnownGapFilter } from "./contingency-pass";

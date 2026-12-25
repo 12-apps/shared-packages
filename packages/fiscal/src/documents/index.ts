@@ -33,7 +33,7 @@ export type {
 } from "./ports";
 export { CONTINGENCY_BLOCK_FATES } from "./ports";
 export { DEFAULT_CONTINGENCY_BLOCK_SIZE, MAX_CONTINGENCY_BLOCK_SIZE } from "./contingency";
-export type { GapVoidInput, GapVoidReport } from "./contingency";
+export type { GapVoidInput, GapVoidReport, KnownGapFilter } from "./contingency";
 export { accountFor as accountForContingencyBlock } from "./contingency-gaps";
 export type { BlockAccount } from "./contingency-gaps";
 export { parseSignedContingencyNote } from "./contingency-xml";

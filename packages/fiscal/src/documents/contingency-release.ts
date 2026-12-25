@@ -50,14 +50,16 @@ export async function releaseBlock(deps: Deps, input: ReleaseInput): Promise<Con
   };
   const block = await read();
   const target = closeAt(block, input);
-  const isDone = (state: ContingencyBlockState) => state.fate === "CLOSED" && usedOf(state) === target;
+  const isDone = (state: ContingencyBlockState) => state.fate === "CLOSED" && usedOf(state) === target && state.releasedAt != null;
   if (isDone(block)) return block;
   if (block.fate === "ABANDONED") throw refused(`the block from ${block.from} is ABANDONED.`);
   if (block.fate === "CLOSED") assertMovable(block, target, input.nothingToCome === true);
   const at = deps.ctx.nowIso();
+  // A block closed before at this very number is only marked released.
+  const usedUpTo = block.fate === "CLOSED" && usedOf(block) === target ? block.usedUpTo : target;
   const replaces = block.fate === "CLOSED" ? { replaces: block.usedUpTo ?? block.from - 1 } : {};
-  if (await store.closeContingencyBlock({ id: block.id, fate: "CLOSED", usedUpTo: target, at, ...replaces })) {
-    return { ...block, fate: "CLOSED", usedUpTo: target, closedAt: block.closedAt ?? at };
+  if (await store.closeContingencyBlock({ id: block.id, fate: "CLOSED", usedUpTo, at, ...replaces, released: true })) {
+    return { ...block, fate: "CLOSED", usedUpTo, closedAt: block.closedAt ?? at, releasedAt: block.releasedAt ?? at };
   }
   // Another call moved the block first: the same release, repeated, is answered.
   const moved = await read();
