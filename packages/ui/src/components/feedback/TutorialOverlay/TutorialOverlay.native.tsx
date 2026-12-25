@@ -7,7 +7,7 @@ import { scrimStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { TutorialStepBody } from './TutorialOverlay.parts.native';
 import { TutorialStage } from './TutorialOverlay.stage.native';
-import type { TutorialOverlayProps } from './TutorialOverlay.types.native';
+import type { TutorialOverlayProps, TutorialStep } from './TutorialOverlay.types.native';
 import { useTutorialSteps } from './useTutorialSteps';
 import { focusOn } from '../../../platform/focus.native';
 import { ReturnFocus } from '../../../platform/return-focus.native';
@@ -105,6 +105,10 @@ function useCarriedFocus(go: { onNext: () => void; onPrev: () => void; onRestart
   }, [onPlaced, onNext, onPrev, onRestart]);
 }
 
+/** The tour blocks the page while it is shown, presses do not go through, and the step waits on nothing there. */
+const blocksThePage = (active: boolean, allowClickThrough: boolean, step: TutorialStep | undefined): boolean =>
+  active && step !== undefined && !allowClickThrough && !step.requiresAction;
+
 /**
  * THE GUIDED TOUR, ON REACT NATIVE: a layer over the whole app (through the
  * `PortalHost`) that rings each step's target and sets its card beside it.
@@ -130,8 +134,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
   useDeviceBack(handleSkip, active && step !== undefined);
   const focus = useCarriedFocus({ onNext: handleNext, onPrev: handlePrev, onRestart: handleRestart }, active);
   useTourKeys(props.allowKeyboardNavigation && active, layerRef, { onKeyNext: focus.onKeyNext, onKeyPrev: focus.onKeyPrev, onSkip: handleSkip });
-  // The page is blocked while presses do not go through and the step waits on nothing there.
-  useHeldFocus(layerRef, active && step !== undefined && !allowClickThrough && !step.requiresAction);
+  useHeldFocus(layerRef, blocksThePage(active, allowClickThrough, step));
 
   if (!active || !step || steps.length === 0) return null;
 

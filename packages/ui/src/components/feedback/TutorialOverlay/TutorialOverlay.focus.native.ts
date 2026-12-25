@@ -12,6 +12,18 @@ function shownCard(layer: PageElement): PageElement | undefined {
 /** Tab alone or with Shift: another modifier is the browser's or the system's. */
 const isTab = (event: WebKeyEvent): boolean => event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey;
 
+/** Where Tab goes from here in the shown card, or `undefined` to leave it to the browser. */
+function wrappedStop(layer: PageElement, shift: boolean): PageElement | undefined {
+  const card = shownCard(layer);
+  const stops = card ? tabStopsIn(card) : [];
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (!card || !first || !last) return undefined;
+  const leaving = shift ? first : last;
+  if (holdsFocus(card) && card.ownerDocument.activeElement !== leaving) return undefined;
+  return shift ? last : first;
+}
+
 /**
  * In a browser (react-native-web), while the tour blocks the page, Tab and
  * Shift+Tab go round the card's controls and never out to the page: past the
@@ -26,17 +38,12 @@ export function useHeldFocus(layerRef: React.RefObject<View | null>, holds: bool
   React.useEffect(() => {
     if (!holds) return undefined;
     return hearPageKeys((event) => {
-      if (!isTab(event)) return;
       const layer = layerRef.current as unknown as PageElement | null;
-      const card = layer?.querySelectorAll ? shownCard(layer) : undefined;
-      const stops = card ? tabStopsIn(card) : [];
-      const first = stops[0];
-      const last = stops[stops.length - 1];
-      if (!card || !first || !last) return;
-      const leaving = event.shiftKey ? first : last;
-      if (holdsFocus(card) && card.ownerDocument.activeElement !== leaving) return;
+      if (!isTab(event) || !layer?.querySelectorAll) return;
+      const to = wrappedStop(layer, event.shiftKey === true);
+      if (!to) return;
       event.preventDefault();
-      focusControl(event.shiftKey ? last : first);
+      focusControl(to);
     });
   }, [holds, layerRef]);
 }
