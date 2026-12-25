@@ -67,6 +67,14 @@ export {
   type StoreChainRole,
   type StoreChainRoleHolder,
 } from './store-chain-read';
+export {
+  type NetworkRolesHolder,
+  type NetworkRolesRead,
+  type NetworkRolesRecord,
+  type NetworkRoleWrite,
+  type NetworkRoleWritten,
+} from './network-roles';
+export { LEVEL_OF_PANEL, PANEL_LEVEL, panelLevelOf, type PanelLevel } from '../panel-level';
 export { PT_BR_RBAC_NETWORK_MESSAGES } from './pt-BR';
 export { EN_US_RBAC_NETWORK_MESSAGES } from './en-US';
 export {
