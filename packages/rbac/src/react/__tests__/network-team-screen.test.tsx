@@ -108,6 +108,18 @@ describe('Equipe da rede screen: the list', () => {
     await waitFor(() => expect(screen.queryByTestId('network-team-loading')).toBeNull());
   });
 
+  it('reads the people once team:read arrives on a mounted screen (FUT-8315 M4)', async () => {
+    const memory = createMemoryNetworkTeamPort(networkTeamSeed());
+    const load = vi.spyOn(memory, 'load');
+    const props = { port: memory, copy, notify: vi.fn(), defaultRole: 'waiter' } as const;
+    const { rerender } = render(<NetworkTeamScreen {...props} showPeople={false} rolesTab={{ content: 'papéis' }} />);
+    expect(await screen.findByText('papéis')).toBeTruthy();
+    expect(load).not.toHaveBeenCalled();
+    // The permissions answered late: the same screen now may read the team.
+    rerender(<NetworkTeamScreen {...props} showPeople rolesTab={{ content: 'papéis' }} />);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+  });
+
   it('has no tab row with one tab', async () => {
     mount();
     await screen.findByTestId('network-team-person-u-ana');

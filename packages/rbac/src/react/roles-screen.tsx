@@ -272,10 +272,13 @@ export function RolesHeader({
   copy,
   canManage,
   onCreate,
+  pending = false,
 }: {
   copy: RbacWebCopy;
   canManage: boolean;
   onCreate: () => void;
+  /** True while what the press would open is not known yet: the button waits, disabled, so no press is lost. */
+  pending?: boolean;
 }): JSX.Element {
   return (
     <Dashboard.Header title={copy.rolesList.title}>
@@ -291,6 +294,7 @@ export function RolesHeader({
             text={copy.rolesList.newRoleAction}
             icon={<AddIcon fontSize="small" />}
             onClick={onCreate}
+            disabled={pending}
             dataTestId="add-role-button"
           />
         </Dashboard.Action>

@@ -120,7 +120,15 @@ function ChainFrame(props: Props & { reload: () => Promise<void>; ready?: Ready 
   return (
     <Dashboard testIdPrefix="roles-dashboard">
       {props.breadcrumb && <Dashboard.Breadcrumb items={[...props.breadcrumb]} />}
-      <RolesHeader copy={props.copy} canManage={canManage} onCreate={() => opened.open(null)} />
+      {/* While the read is out the answer may swap this frame for today's screen,
+          and a dialog opened here would go with it: "Novo papel" waits until the
+          read answers (FUT-8315 F1-R4). */}
+      <RolesHeader
+        copy={props.copy}
+        canManage={canManage}
+        onCreate={() => opened.open(null)}
+        pending={!props.ready}
+      />
       <Dashboard.Body>
         {props.ready ? (
           <StoreRoles {...props} {...props.ready} canManage={canManage} opened={opened} />

@@ -177,6 +177,22 @@ function rolesApi(): RbacApiClient {
   };
 }
 
+/** A port whose first read waits for the test: `answer` gives it a snapshot (or null), `refuse` fails it. */
+function deferredPort() {
+  const reads: { resolve: (value: StoreChainSnapshot | null) => void; reject: (error: Error) => void }[] = [];
+  const port = fakePort();
+  port.load.mockReturnValue(new Promise((resolve, reject) => reads.push({ resolve, reject })));
+  return {
+    port,
+    answer: async (value: StoreChainSnapshot | null) => {
+      await act(async () => reads[0]?.resolve(value));
+    },
+    refuse: async (error: Error) => {
+      await act(async () => reads[0]?.reject(error));
+    },
+  };
+}
+
 function mountRoles(
   port: StoreChainPort,
   permissions = ['roles:manage'],
@@ -385,18 +401,6 @@ describe('store Equipe in a network', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   }
 
-  function deferredPort() {
-    const resolvers: ((value: StoreChainSnapshot | null) => void)[] = [];
-    const port = fakePort();
-    port.load.mockReturnValue(new Promise((resolve) => resolvers.push(resolve)));
-    return {
-      port,
-      answer: async (value: StoreChainSnapshot | null) => {
-        await act(async () => resolvers[0]?.(value));
-      },
-    };
-  }
-
   it('draws the search, "Da loja" and the roster at once, and only "Da rede" loads, below them (F3, F6)', async () => {
     const { port, answer } = deferredPort();
     await settle(mountTeam(port));
@@ -472,6 +476,90 @@ describe('store Equipe in a network', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('store-chain-failed')).toBeNull();
     });
+  });
+
+  /** The roster's own search box, the one today's screen draws in the grid's bar. */
+  function rosterSearch(): HTMLInputElement | null {
+    const box = within(screen.getByTestId('team-grid-container')).queryByTestId('team-search-all');
+    if (!box) return null;
+    return (box.tagName === 'INPUT' ? box : box.querySelector('input')) as HTMLInputElement | null;
+  }
+
+  it('moves focus and what was typed to the roster\'s search when the read answers no network (F1-R4)', async () => {
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    await screen.findByTestId('team-actions-chef-1');
+    const box = inputOf('store-chain-search');
+    await userEvent.click(box);
+    searchFor('Bru');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    await answer(null);
+    await waitFor(() => expect(screen.queryByTestId('store-chain-search')).toBeNull());
+    await waitFor(() => {
+      const today = rosterSearch();
+      expect(today).not.toBeNull();
+      expect(today!.value).toBe('Bru');
+      expect(document.activeElement).toBe(today);
+      expect(today!.selectionStart).toBe(3);
+      expect(today!.selectionEnd).toBe(3);
+    });
+  });
+
+  it('leaves focus where it was when the search did not have it and the read answers no network', async () => {
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    await screen.findByTestId('team-actions-chef-1');
+    await answer(null);
+    await waitFor(() => {
+      expect(rosterSearch()).not.toBeNull();
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  it('keeps the focused search, and what was typed, when the read fails (F1-R4)', async () => {
+    const { port, refuse } = deferredPort();
+    await settle(mountTeam(port));
+    await screen.findByTestId('team-actions-chef-1');
+    const box = inputOf('store-chain-search');
+    await userEvent.click(box);
+    searchFor('Bru');
+    await refuse(new Error('down'));
+    await screen.findByTestId('store-chain-failed');
+    expect(inputOf('store-chain-search')).toBe(box);
+    expect(box.value).toBe('Bru');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it('keeps the search and "Da loja" when the plan lacks "Da rede" (M5)', async () => {
+    const { port, refuse } = deferredPort();
+    render(
+      <MemoryRouter>
+        <RbacProvider permissions={['team:manage']}>
+          <TeamScreen
+            api={fakeApi()}
+            labels={LABELS}
+            systemRoles={['CONSERVATOR', 'CLERK']}
+            ownerRoles={DEMO_CATALOG.governance.ownerRoles}
+            managePermission="team:manage"
+            defaultInviteRole="CLERK"
+            copy={COPY}
+            storeChain={{
+              ...options(port),
+              planLock: { promptOf: () => ({ feature: 'team.scoped_assignments' }), requestUpsell: vi.fn() },
+            }}
+          />
+        </RbacProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('team-actions-chef-1');
+    const search = screen.getByTestId('store-chain-search');
+    const own = screen.getByText(CHAIN.ownSection);
+    await refuse(new Error('402'));
+    const locked = await screen.findByTestId('store-chain-locked');
+    expect(screen.getByTestId('store-chain-search')).toBe(search);
+    expect(screen.getByText(CHAIN.ownSection)).toBe(own);
+    expect(follows(screen.getByTestId('team-grid-container'), locked)).toBe(true);
+    expect(gridSearches()).toHaveLength(0);
   });
 
   it('keeps the roster up while it reads again after a failure', async () => {
@@ -634,6 +722,25 @@ describe('store Papéis in a network', () => {
     expect(follows(create, screen.getByTestId('network-roles-store'))).toBe(true);
     expect(follows(create, stores)).toBe(true);
     await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+  });
+
+  it.each([
+    { answer: 'no network', failed: false },
+    { answer: 'a failed read', failed: true },
+  ])('holds "Novo papel" until the read answers, then creates on today\'s screen after $answer (F1-R4)', async ({
+    failed,
+  }) => {
+    const { port, answer, refuse } = deferredPort();
+    mountRoles(port);
+    const pending = await screen.findByTestId('add-role-button');
+    expect((pending as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(pending);
+    await (failed ? refuse(new Error('down')) : answer(null));
+    await screen.findByTestId('roles-grid');
+    const create = screen.getByTestId('add-role-button') as HTMLButtonElement;
+    expect(create.disabled).toBe(false);
+    fireEvent.click(create);
+    expect(await screen.findByTestId('role-dialog')).toBeTruthy();
   });
 
   it('reads nothing for who may not see roles', () => {
