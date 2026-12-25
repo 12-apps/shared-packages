@@ -63,7 +63,7 @@ interface HarnessOptions {
   /** The host's half of an accept / refusal throws. */
   failHostHalf?: boolean;
   /** The queue refuses every job. */
-  queueDown?: boolean;
+  queueDown?: boolean | (() => boolean);
   /** The queue keeps every job id it took, as a queue that keeps finished jobs does: a reused dedupe key is refused. */
   dedupeQueue?: boolean;
   /** The host's audit write throws. */
@@ -289,7 +289,7 @@ export function createHarness(options: HarnessOptions = {}) {
         const entry = { name, payload: payload as OutboundJobPayload, dedupeKey: opts?.dedupeKey, delayMs: opts?.delayMs };
         if (CONFORMITY_JOBS.has(name)) conformityJobs.push(entry);
         else enqueued.push(entry);
-        if (options.queueDown) return { enqueued: false, reason: "queue down" };
+        if (typeof options.queueDown === "function" ? options.queueDown() : options.queueDown) return { enqueued: false, reason: "queue down" };
         const key = opts?.dedupeKey;
         if (options.dedupeQueue && key !== undefined) {
           if (queueKeys.has(key)) return { enqueued: false, reason: "duplicate job id" };
