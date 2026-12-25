@@ -47,8 +47,15 @@ function boxWidth(theme: Theme, fill: boolean): { flex: number; minWidth: number
  * `Escape` clears; the X clears without leaving the box. Both exist because
  * clearing by selecting-and-deleting is three gestures for the most common
  * thing anyone does to a search box.
+ *
+ * `collapsed` draws it as the magnifier instead (step 4 of the ladder) WITHOUT
+ * unmounting it: the draft and its debounce live here, so a term typed just
+ * before the bar collapsed is still committed and is still in the box when it
+ * opens again (FUT-9118).
  */
 export function InlineKeyword({
+  collapsed = false,
+  onOpen,
   value,
   onChange,
   testId,
@@ -56,6 +63,10 @@ export function InlineKeyword({
   onEscape,
   fill = false,
 }: {
+  /** Draw the magnifier, keeping the draft: see above. */
+  collapsed?: boolean;
+  /** The magnifier was pressed: the bar opens the box. */
+  onOpen?: () => void;
   value: string;
   onChange: (value: string) => void;
   testId?: string;
@@ -67,6 +78,7 @@ export function InlineKeyword({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { draft, setDraft, commitNow } = useKeywordDraft(value, onChange);
+  if (collapsed) return <CollapsedSearch active={value !== ""} onOpen={() => onOpen?.()} testId={testId} />;
 
   return (
     <TextField

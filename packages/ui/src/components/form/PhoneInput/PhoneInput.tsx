@@ -284,7 +284,7 @@ export const PhoneInput: FC<PhoneInputProps> = (props) => {
     handleCountryClose,
     handleCountrySelect,
     handleChange,
-    handleBlur } = usePhoneInput({ defaultValue, initialCountryCode, onChange });
+    handleBlur } = usePhoneInput({ defaultValue, initialCountryCode, onChange, formatAsYouType: props.formatAsYouType });
 
   const validation = resolveValidation({
     error,

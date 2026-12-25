@@ -23,7 +23,7 @@ import type { OverflowField, OverflowSplit } from "./data-views-overflow.native"
 import { isQuickActive } from "./data-views-overflow.native";
 import { QuickChip } from "./data-views-quick-chip.native";
 import { RangePill } from "./data-views-range-pill.native";
-import { CollapsedSearch, InlineKeyword } from "./data-views-search.native";
+import { InlineKeyword } from "./data-views-search.native";
 import type { QuickFilterConfig, RangeValue } from "./data-views-types";
 import type { InlineLevel } from "../../../platform/inline-level";
 import { Box } from "../../layout/Box/Box.native";
@@ -59,11 +59,10 @@ function SearchSlot({
   testIdPrefix: string;
 }): React.JSX.Element | null {
   if (hidden) return null;
-  if (collapsed) {
-    return <CollapsedSearch active={search !== ""} onOpen={onOpen} testId={`${testIdPrefix}-search-all`} />;
-  }
   return (
     <InlineKeyword
+      collapsed={collapsed}
+      onOpen={onOpen}
       value={search}
       onChange={onSearchChange}
       testId={`${testIdPrefix}-search-all`}

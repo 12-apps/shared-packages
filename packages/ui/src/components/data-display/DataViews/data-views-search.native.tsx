@@ -28,6 +28,10 @@ const CLEAR_REACH = 15;
 
 /** Props of {@link InlineKeyword}: the web box's. */
 export interface InlineKeywordProps {
+  /** Draw the magnifier, keeping the draft: see {@link InlineKeyword}. */
+  collapsed?: boolean;
+  /** The magnifier was pressed: the bar opens the box. */
+  onOpen?: () => void;
   value: string;
   onChange: (value: string) => void;
   testId?: string;
@@ -46,8 +50,15 @@ export interface InlineKeywordProps {
  * Debounced as the web's is; the keyboard's search key commits at once, as
  * Enter does there. Escape reaches a native field only from a hardware
  * keyboard, so the X is the way a phone clears it.
+ *
+ * `collapsed` draws it as the magnifier instead (step 4 of the ladder) WITHOUT
+ * unmounting it: the draft and its debounce live here, so a term typed just
+ * before the bar collapsed is still committed and is still in the box when it
+ * opens again (FUT-9118).
  */
 export function InlineKeyword({
+  collapsed = false,
+  onOpen,
   value,
   onChange,
   testId,
@@ -59,6 +70,7 @@ export function InlineKeyword({
   const copy = useDataViewsCopy();
   const { fontScale } = useWindowDimensions();
   const { draft, setDraft, commitNow } = useKeywordDraft(value, onChange);
+  if (collapsed) return <CollapsedSearch active={value !== ''} onOpen={() => onOpen?.()} testId={testId} />;
 
   const onKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>): void => {
     if (event.nativeEvent.key !== 'Escape') return;

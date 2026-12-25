@@ -5,7 +5,7 @@
  * Native: each renderer's `data-views-grid-parts` imports these and keeps only
  * its own `useFilterOverflow` call, which measures with that renderer's layout.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { togglePillValues } from "./data-views-grid-helpers.core";
 import { toggleQuick } from "./data-views-overflow-fields";
@@ -34,13 +34,23 @@ import type { DataViewsController } from "./use-data-views-state.core";
  * applying a saved view: `appliedState` REPLACES the state, so a view saved
  * before layouts were captured clears `state.layout`, and the mirror puts the
  * current one back rather than leaving the next save with nothing to store.
+ *
+ * What it must NOT do is answer a stored layout that changed while the live
+ * one did not: that is a saved view being applied, written into the state a
+ * render before the provider shows it. Writing the live layout back there
+ * undid the view, and the provider and the mirror took turns from then on
+ * (FUT-9118). So it writes only when the live layout moved, or when the state
+ * holds none.
  */
 export function useLayoutStateSync<T extends Record<string, unknown>>(
   c: DataViewsController<T>,
   layout: DataViewsLayout,
 ): void {
   const stored = c.state.layout;
+  const mirrored = useRef(layout);
   useEffect(() => {
+    if (mirrored.current === layout && stored !== undefined) return;
+    mirrored.current = layout;
     if (stored !== layout) c.patch({ layout });
     // `c` is intentionally out of the deps — see the guard above.
   }, [layout, stored]);

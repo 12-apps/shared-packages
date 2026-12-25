@@ -80,10 +80,13 @@ const countryOf = (code: CountryCode | undefined): CountryData | undefined => co
 export const usePhoneNumber = ({
   defaultValue,
   initialCountryCode,
+  formatAsYouType = false,
   onChange,
 }: {
   defaultValue: string;
   initialCountryCode: CountryCode;
+  /** The field masks while typing, so leaving it writes nothing out again. */
+  formatAsYouType?: boolean;
   onChange?: PhoneInputBaseProps['onChange'];
 }) => {
   const [value, setValue] = useState(defaultValue);
@@ -131,10 +134,10 @@ export const usePhoneNumber = ({
       const detected = countryOf(detectCountryFromNumber(text));
       if (detected && detected.code !== selectedCountry?.code) setSelectedCountry(detected);
     },
-    /** The person left the field: the number is written out in full. */
+    /** The person left the field: the number is written out in full, unless it was masked as typed. */
     leaveField: (): void => {
       setIsFocused(false);
-      reformat(selectedCountry);
+      if (!formatAsYouType) reformat(selectedCountry);
     },
   };
 };

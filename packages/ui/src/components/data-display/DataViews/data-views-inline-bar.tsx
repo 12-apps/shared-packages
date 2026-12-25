@@ -23,7 +23,7 @@ import { ClearAllControl, CloseSearchControl, useBarFrozen } from "./data-views-
 import type { InlineFilterControlsBaseProps } from "./data-views-filter-panel.types";
 import { MoreFilters } from "./data-views-more-filters";
 import type { OverflowField, OverflowSplit } from "./data-views-overflow";
-import { CollapsedSearch, InlineKeyword } from "./data-views-search";
+import { InlineKeyword } from "./data-views-search";
 import { PillControl } from "./data-views-category-pill";
 import { isQuickActive } from "./data-views-overflow";
 import { QuickChip } from "./data-views-quick-chip";
@@ -59,13 +59,10 @@ function SearchSlot({
   testIdPrefix: string;
 }): React.JSX.Element | null {
   if (hidden) return null;
-  if (collapsed) {
-    return (
-      <CollapsedSearch active={search !== ""} onOpen={onOpen} testId={`${testIdPrefix}-search-all`} />
-    );
-  }
   return (
     <InlineKeyword
+      collapsed={collapsed}
+      onOpen={onOpen}
       value={search}
       onChange={onSearchChange}
       testId={`${testIdPrefix}-search-all`}
