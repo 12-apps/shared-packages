@@ -43,7 +43,11 @@ export interface DataViewsScopeTabsProps {
 /** The tab's least height in design px: the strip is the first thing a thumb reaches. */
 const SCOPE_TAB_MIN_HEIGHT = 44;
 
-/** The count badge; its number is already in the tab's label, so it is not read twice. */
+/**
+ * The count badge; its number is already in the tab's label, so it is not read
+ * twice. The active one sits on the brand's solid step, whose ink holds 4.5:1
+ * (white on the platform's indigo read 4.47:1, FUT-9036).
+ */
 function ScopeCount({ count, active, testID }: { count: number; active: boolean; testID: string }): React.JSX.Element {
   return (
     <Box
@@ -55,8 +59,9 @@ function ScopeCount({ count, active, testID }: { count: number; active: boolean;
       px={0.75}
       radius="full"
       bg={active ? 'primary' : 'selected'}
+      bgStep="solid"
     >
-      <Text size={11} weight="semibold" color={active ? 'primary' : 'secondary'} ink={active ? 'onFill' : 'main'}>
+      <Text size={11} weight="semibold" color={active ? 'primary' : 'secondary'} ink={active ? 'onSolid' : 'main'}>
         {count}
       </Text>
     </Box>
@@ -180,7 +185,7 @@ export function DataViewsScopeTabs({
                   borderWidth={2}
                   borderColor={active ? 'primary' : 'transparent'}
                 >
-                  <Text size={13} weight={active ? 'semibold' : 'normal'} color={active ? 'primary' : 'secondary'} noWrap>
+                  <Text size={13} weight={active ? 'semibold' : 'normal'} color={active ? 'primary' : 'secondary'} ink="onPage" noWrap>
                     {scope.label}
                   </Text>
                   {count === undefined ? null : (
