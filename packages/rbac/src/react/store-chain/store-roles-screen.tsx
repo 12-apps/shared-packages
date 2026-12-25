@@ -1,6 +1,6 @@
 'use client';
 
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 
@@ -40,12 +40,18 @@ function listCopy(copy: StoreChainCopy, store: string): NetworkRolesCopy {
   };
 }
 
+interface Ready {
+  snapshot: StoreChainSnapshot;
+  tree: PlaceTree;
+}
+
+/** The two blocks and the open role, under {@link ChainFrame}'s header. */
 function StoreRoles(
-  props: Props & { snapshot: StoreChainSnapshot; tree: PlaceTree; reload: () => Promise<void> },
+  props: Props &
+    Ready & { reload: () => Promise<void>; canManage: boolean; opened: ReturnType<typeof useOpenedRole> },
 ): JSX.Element {
-  const { snapshot, tree, chain, reload } = props;
-  const { canManage } = useRolesGates(props);
-  const { opened, open, close, closeKey } = useOpenedRole();
+  const { snapshot, tree, chain, reload, canManage } = props;
+  const { opened, open, close, closeKey } = props.opened;
   const store = storeName(snapshot);
   const copy = listCopy(chain.copy, store);
   const here = tree.byId.get(snapshot.storeId);
@@ -61,46 +67,65 @@ function StoreRoles(
   // edit nothing, and it is still not the network's (R-P8, R-P9).
   const fromStore = role === undefined || ownsIt(role);
   return (
-    <Dashboard testIdPrefix="roles-dashboard">
-      {props.breadcrumb && <Dashboard.Breadcrumb items={[...props.breadcrumb]} />}
-      <RolesHeader copy={props.copy} canManage={canManage} onCreate={() => open(null)} />
-      <Dashboard.Body>
-        <RolesList
-          roles={roles}
-          levels={['store', 'stores']}
-          blockOf={(candidate) => (ownsIt(candidate) ? 'store' : candidate.level)}
+    <>
+      <RolesList
+        roles={roles}
+        levels={['store', 'stores']}
+        blockOf={(candidate) => (ownsIt(candidate) ? 'store' : candidate.level)}
+        tree={tree}
+        scope={scope}
+        copy={copy}
+        catalogSize={props.permissions.list.length}
+        onOpen={open}
+      />
+      {opened && (opened.roleId === null || role) && (
+        <RolePanel
+          key={opened.key}
+          role={role}
           tree={tree}
           scope={scope}
+          viewer={{ managePlaceIds: [snapshot.storeId], ...snapshot.viewer }}
+          port={chain.port}
           copy={copy}
-          catalogSize={props.permissions.list.length}
-          onOpen={open}
+          permissions={props.permissions}
+          governance={props.governance}
+          labels={props.labels}
+          defaultPermissions={chain.defaultPermissions}
+          notify={chain.notify}
+          note={
+            fromStore
+              ? chain.copy.roles.onlyInStore(store)
+              : chain.copy.roles.askContact(snapshot.rolesContact, store)
+          }
+          onClose={close}
+          onDone={() => {
+            closeKey(opened.key);
+            void reload();
+          }}
+          onLost={() => void reload()}
         />
-        {opened && (opened.roleId === null || role) && (
-          <RolePanel
-            key={opened.key}
-            role={role}
-            tree={tree}
-            scope={scope}
-            viewer={{ managePlaceIds: [snapshot.storeId], ...snapshot.viewer }}
-            port={chain.port}
-            copy={copy}
-            permissions={props.permissions}
-            governance={props.governance}
-            labels={props.labels}
-            defaultPermissions={chain.defaultPermissions}
-            notify={chain.notify}
-            note={
-              fromStore
-                ? chain.copy.roles.onlyInStore(store)
-                : chain.copy.roles.askContact(snapshot.rolesContact, store)
-            }
-            onClose={close}
-            onDone={() => {
-              closeKey(opened.key);
-              void reload();
-            }}
-            onLost={() => void reload()}
-          />
+      )}
+    </>
+  );
+}
+
+/**
+ * A store's Papéis while the chain read is out and once it is in (FUT-8315 F6):
+ * the breadcrumb, the header and "Novo papel" are the same nodes throughout, and
+ * only the body goes from one skeleton to the two blocks.
+ */
+function ChainFrame(props: Props & { reload: () => Promise<void>; ready?: Ready }): JSX.Element {
+  const { canManage } = useRolesGates(props);
+  const opened = useOpenedRole();
+  return (
+    <Dashboard testIdPrefix="roles-dashboard">
+      {props.breadcrumb && <Dashboard.Breadcrumb items={[...props.breadcrumb]} />}
+      <RolesHeader copy={props.copy} canManage={canManage} onCreate={() => opened.open(null)} />
+      <Dashboard.Body>
+        {props.ready ? (
+          <StoreRoles {...props} {...props.ready} canManage={canManage} opened={opened} />
+        ) : (
+          unread(false, props.chain.copy, props.reload)
         )}
       </Dashboard.Body>
     </Dashboard>
@@ -110,11 +135,16 @@ function StoreRoles(
 function ChainRoles(props: Props): JSX.Element {
   const { chain } = props;
   const { data, reload } = useChainRead(chain);
+  // Once a read failed, today's screen is up: its retry keeps it there rather than
+  // trade it for the frame, which would draw the page again (FUT-8315 F3).
+  const [fellBack, setFellBack] = useState(false);
+  if (data.status === 'failed' && !fellBack) setFellBack(true);
   if (data.status === 'ready' && data.snapshot) {
-    return <StoreRoles {...props} snapshot={data.snapshot} tree={data.tree} reload={reload} />;
+    return <ChainFrame {...props} reload={reload} ready={{ snapshot: data.snapshot, tree: data.tree }} />;
   }
-  // Today's screen never waits for the chain (FUT-8315 F3): while it reads, with no
-  // network, a failed read, the retry after one and a plan that lacks it.
+  if (data.status === 'loading' && !fellBack) return <ChainFrame {...props} reload={reload} />;
+  // Today's screen, with "Da rede"'s state under it: no network, a failed read, the
+  // retry after one and a plan that lacks it.
   return (
     <>
       <RolesScreen {...props} />

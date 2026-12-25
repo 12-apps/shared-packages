@@ -214,6 +214,10 @@ const searchFor = (value: string) => fireEvent.change(inputOf('store-chain-searc
 /** The search boxes the roster's grid draws itself. */
 const gridSearches = () => within(screen.getByTestId('team-grid-container')).queryAllByRole('textbox');
 
+/** Where `later` sits after `earlier` in the page. */
+const follows = (earlier: Node, later: Node) =>
+  Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+
 async function openEdit(userId: string) {
   fireEvent.click(await screen.findByTestId(`team-actions-${userId}`));
   fireEvent.click(await screen.findByText(COPY.teamRowMenu.editRoles));
@@ -393,45 +397,78 @@ describe('store Equipe in a network', () => {
     };
   }
 
-  it.each([
-    { store: 'no network', value: null },
-    { store: 'a network', value: snapshot() },
-  ])('draws the roster at once and loads only "Da rede" until the chain read answers, in $store (F3)', async ({
-    value,
-  }) => {
+  it('draws the search, "Da loja" and the roster at once, and only "Da rede" loads, below them (F3, F6)', async () => {
     const { port, answer } = deferredPort();
     await settle(mountTeam(port));
-    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
-    expect(screen.getByTestId('store-chain-loading')).toBeTruthy();
+    const row = await screen.findByTestId('team-actions-chef-1');
+    const search = screen.getByTestId('store-chain-search');
+    const own = screen.getByText(CHAIN.ownSection);
+    const roster = screen.getByTestId('team-grid-container');
+    const loading = screen.getByTestId('store-chain-loading');
+    expect(follows(search, own) && follows(own, roster) && follows(roster, loading)).toBe(true);
     await waitFor(() => {
       expect(screen.queryByTestId('team-loading')).toBeNull();
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
-      expect(gridSearches()).toHaveLength(1);
+      expect(gridSearches()).toHaveLength(0);
     });
-    await answer(value);
-    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    await answer(snapshot());
+    const accesses = await screen.findByTestId('store-chain-accesses');
+    // Nothing above "Da rede" is drawn again: the same nodes, in the same places.
+    expect(screen.getByTestId('store-chain-search')).toBe(search);
+    expect(screen.getByText(CHAIN.ownSection)).toBe(own);
+    expect(screen.getByTestId('team-grid-container')).toBe(roster);
+    expect(screen.getByTestId('team-actions-chef-1')).toBe(row);
+    expect(follows(roster, accesses)).toBe(true);
+    await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+  });
+
+  it('keeps what was typed in the search before the chain read answered (F6)', async () => {
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    await screen.findByTestId('team-actions-chef-1');
+    searchFor('Bruno');
+    await answer(snapshot());
+    await screen.findByTestId('store-chain-accesses');
+    expect(inputOf('store-chain-search').value).toBe('Bruno');
+    await waitFor(() => expect(screen.getByTestId('query').textContent).toContain('q=Bruno'));
+  });
+
+  it('keeps the roster node and its order when the chain read answers no network (F6)', async () => {
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    await screen.findByTestId('team-actions-chef-1');
+    const roster = screen.getByTestId('team-grid-container');
+    const rows = () => within(roster).queryAllByTestId(/^team-actions-/).map((node) => node.dataset.testid);
+    const before = rows();
+    expect(before.length).toBeGreaterThan(0);
+    await answer(null);
+    await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+    expect(screen.getByTestId('team-grid-container')).toBe(roster);
+    expect(rows()).toEqual(before);
+    // A store in no network ends on today's screen: the roster's own search, no "Da loja".
     await waitFor(() => {
-      expect(screen.queryByTestId('store-chain-loading')).toBeNull();
-      expect(screen.queryAllByTestId('store-chain-search')).toHaveLength(value ? 1 : 0);
-      expect(screen.queryAllByTestId('store-chain-accesses')).toHaveLength(value ? 1 : 0);
-      expect(gridSearches()).toHaveLength(value ? 0 : 1);
+      expect(screen.queryByTestId('store-chain-search')).toBeNull();
+      expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
+      expect(gridSearches()).toHaveLength(1);
     });
   });
 
-  it("keeps today's screen when the chain read fails, with a retry and no \"Da rede\"", async () => {
+  it('keeps the search and "Da loja" when the chain read fails, with a retry in "Da rede"\'s place', async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
-    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    const roster = await screen.findByTestId('team-grid-container');
+    const search = screen.getByTestId('store-chain-search');
+    expect(follows(roster, failed)).toBe(true);
     await waitFor(() => {
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
-      expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
-      expect(screen.queryByTestId('store-chain-search')).toBeNull();
-      expect(gridSearches()).toHaveLength(1);
+      expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
+      expect(gridSearches()).toHaveLength(0);
     });
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+    expect(screen.getByTestId('store-chain-search')).toBe(search);
     await waitFor(() => {
       expect(screen.queryByTestId('store-chain-failed')).toBeNull();
     });
@@ -574,20 +611,28 @@ describe('store Papéis in a network', () => {
     expect(port.saveRole).toHaveBeenCalledWith('caixa', expect.objectContaining({ level: 'store', storeId: 'savassi' }));
   });
 
-  it("draws today's roles at once and loads only \"Da rede\" while the chain read is out (F3)", async () => {
+  it('draws the header and "Novo papel" at once, with one skeleton where both blocks go (F3, F6)', async () => {
     const port = fakePort();
     const answers: ((value: StoreChainSnapshot | null) => void)[] = [];
     port.load.mockReturnValue(new Promise((resolve) => answers.push(resolve)));
     mountRoles(port);
-    expect(await screen.findByText('Voluntário')).toBeTruthy();
-    expect(screen.getByTestId('roles-grid')).toBeTruthy();
-    expect(screen.getByTestId('store-chain-loading')).toBeTruthy();
+    const title = await screen.findByText(COPY.rolesList.title);
+    const create = screen.getByTestId('add-role-button');
+    const loading = screen.getByTestId('store-chain-loading');
+    expect(screen.getAllByTestId('store-chain-loading')).toHaveLength(1);
+    expect(follows(create, loading)).toBe(true);
     await waitFor(() => {
       expect(screen.queryByTestId('roles-loading')).toBeNull();
+      expect(screen.queryByTestId('roles-grid')).toBeNull();
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
     });
     await act(async () => answers[0]?.(snapshot()));
-    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    const stores = await screen.findByTestId('network-roles-stores');
+    // The header is not drawn again: the same nodes before and after the answer.
+    expect(screen.getByText(COPY.rolesList.title)).toBe(title);
+    expect(screen.getByTestId('add-role-button')).toBe(create);
+    expect(follows(create, screen.getByTestId('network-roles-store'))).toBe(true);
+    expect(follows(create, stores)).toBe(true);
     await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
   });
 

@@ -52,13 +52,17 @@ function lines(...sentences: readonly (string | false)[]): JSX.Element {
   );
 }
 
-/** The layout of a store in a network: one search over "Da loja" and "Da rede". */
-function inNetwork(
+/**
+ * The frame of a store that may be in a network: one search over "Da loja", and
+ * `after` in "Da rede"'s place under the roster. It needs no snapshot, so it is
+ * drawn while the chain read is out and stays the same nodes when it answers
+ * (FUT-8315 F6): only "Da rede" changes.
+ */
+function chainFrame(
   copy: StoreChainOptions['copy'],
-  snapshot: StoreChainSnapshot,
   [search, setSearch]: ReturnType<typeof useUrlSearch>,
+  after: ReactNode,
 ): StoreTeam {
-  const store = storeName(snapshot);
   return {
     ...TODAY,
     ownsSearch: true,
@@ -84,7 +88,19 @@ function inNetwork(
             grid: { ...words.grid, emptyFilteredTitle: copy.nobodyFound, emptyFilteredHint: '' },
           }
         : words,
-    after: <ChainPeople copy={copy} snapshot={snapshot} search={search} />,
+    after,
+  };
+}
+
+/** The layout of a store in a network: the frame, "Da rede" filled, and the notes that name the store. */
+function inNetwork(
+  copy: StoreChainOptions['copy'],
+  snapshot: StoreChainSnapshot,
+  url: ReturnType<typeof useUrlSearch>,
+): StoreTeam {
+  const store = storeName(snapshot);
+  return {
+    ...chainFrame(copy, url, <ChainPeople copy={copy} snapshot={snapshot} search={url[0]} />),
     inviteNote: lines(copy.onlyHere(store)),
     editNote: (userId) =>
       userId === undefined
@@ -100,7 +116,9 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
   if (data.status === 'ready') {
     return data.snapshot ? inNetwork(options.copy, data.snapshot, url) : TODAY;
   }
-  if (data.status === 'locked') return { ...TODAY, after: chainLocked(options.copy, data.upsell) };
-  // Today's roster never waits for the chain (FUT-8315 F3): only "Da rede" loads.
-  return { ...TODAY, after: unread(data.status === 'failed', options.copy, reload) };
+  // Until the read says the store is in no network, the frame is drawn whole and
+  // only "Da rede" waits (FUT-8315 F3, F6): loading, a failed read, the retry after
+  // it and a plan that lacks it all sit under the roster, so nothing above it moves.
+  if (data.status === 'locked') return chainFrame(options.copy, url, chainLocked(options.copy, data.upsell));
+  return chainFrame(options.copy, url, unread(data.status === 'failed', options.copy, reload));
 }
