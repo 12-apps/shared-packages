@@ -1,11 +1,11 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Text, View, type LayoutChangeEvent } from "react-native";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { estimateWidth, pricesFor, RESERVED } from "../data-views-overflow-costs";
-import { toOverflowFields, useDrawnRest, useFilterOverflow, useStripDrawn } from "../data-views-overflow.native";
+import { toOverflowFields, useFilterOverflow } from "../data-views-overflow.native";
 import type { FilterFieldConfig } from "../data-views-types";
 
 /**
@@ -279,51 +279,70 @@ describe("useFilterOverflow (native): priced as drawn", () => {
 });
 
 /**
- * FUT-9075: a strip width is filed only under the rung the bar had committed
- * when the strip laid out. Filing it under a rung tracked one effect late put
- * the width drawn at one rung under the other, both ways: on the harness the
- * "Fechadas" quick chip left and rejoined the bar after every press, and the
- * bar settled on whichever rung the last mis-filing favoured.
+ * FUT-9055: a width is filed under the rung that DREW it. The bar below lays
+ * out as the real one does: its strip takes the row less what the rung draws
+ * beside it (Exibir labelled or not, the counter or not), and only after the
+ * render that took the rung. Filing the old rung's width under the new one, at
+ * 390 px, priced "no counter" with the counter still on screen: the pressed
+ * quick chip shed into "Mais", came back and shed again (CI job 160046207888).
  */
-function RestProbe({ rung, row }: { rung: string; row: number }): React.JSX.Element {
-  const committed = useRef(rung);
-  const strip = useStripDrawn(committed);
-  const drawn = useDrawnRest(row, strip.drawn);
-  // As `useFilterOverflow` does: the rung this commit draws.
-  useLayoutEffect(() => {
-    committed.current = rung;
-  }, [rung]);
+const QUICK = [{ id: "fechadas", label: "Fechadas", fieldId: "status", value: "a" }];
+const CHIP_ONLY = toOverflowFields<Row>([], [], QUICK);
+
+function ChipBar({ pressed }: { pressed: boolean }): React.JSX.Element {
+  const split = useFilterOverflow(CHIP_ONLY, pressed ? { status: ["a"] } : {}, {}, false, false, true);
+  const state = { inline: split.inline.length, compact: split.compactControls, counterHidden: split.counterHidden };
   return (
-    <View>
-      <View testID="strip" {...strip.measureProps} />
-      <Text testID="drawn">{JSON.stringify(drawn)}</Text>
+    <View testID="bar" {...split.measureProps}>
+      <View testID="strip" {...split.stripMeasureProps} />
+      <View testID="search" {...split.searchMeasureProps} />
+      <Text testID="state">{JSON.stringify(state)}</Text>
     </View>
   );
 }
 
-describe("useFilterOverflow (native): each drawn width under its own rung", () => {
+/** What the bar draws beside its strip at a rung, as the 390 px harness drew it. */
+function restAt(state: { compact: boolean; counterHidden: boolean }): number {
+  if (!state.compact) return 158;
+  return state.counterHidden ? 80 : 146;
+}
+
+describe("useFilterOverflow (native): a drawn width is the rung's that drew it", () => {
   beforeAll(() => vi.stubGlobal("ResizeObserver", LayoutObserver));
   afterAll(() => vi.unstubAllGlobals());
   afterEach(cleanup);
 
-  const drawn = (): unknown => JSON.parse(screen.getByTestId("drawn").textContent ?? "{}");
-
-  it("files nothing for a rung whose strip has not laid out, and keeps each rung's own width", async () => {
-    const { rerender } = render(<RestProbe rung="labelled|counter" row={700} />);
-    layOut(screen.getByTestId("strip"), 500);
-    await waitFor(() => expect(drawn()).toEqual({ "labelled|counter": 200 }));
-
-    // The bar takes the compact rung: the strip has not laid out at it yet.
-    rerender(<RestProbe rung="compact|counter" row={700} />);
+  it("keeps a pressed quick chip on the bar while the rungs settle at 390 px", async () => {
+    const ROW = 358;
+    const { rerender } = render(
+      <UiProvider>
+        <ChipBar pressed={false} />
+      </UiProvider>,
+    );
+    const read = (): { inline: number; compact: boolean; counterHidden: boolean } =>
+      JSON.parse(screen.getByTestId("state").textContent ?? "{}");
+    /** The layout pass after a render: the strip takes what the drawn rung leaves it. */
+    const settle = async (): Promise<number[]> => {
+      const seen: number[] = [];
+      for (let pass = 0; pass < 12; pass += 1) {
+        layOut(screen.getByTestId("strip"), ROW - restAt(read()));
+        await act(async () => undefined);
+        seen.push(read().inline);
+      }
+      return seen;
+    };
+    layOut(screen.getByTestId("search"), 300);
+    layOut(screen.getByTestId("bar"), ROW);
+    await settle();
+    expect(read().inline).toBe(1);
+    rerender(
+      <UiProvider>
+        <ChipBar pressed />
+      </UiProvider>,
+    );
     await act(async () => undefined);
-    expect(drawn()).toEqual({ "labelled|counter": 200 });
-
-    layOut(screen.getByTestId("strip"), 560);
-    await waitFor(() => expect(drawn()).toEqual({ "labelled|counter": 200, "compact|counter": 140 }));
-
-    // Back at the labelled rung: the compact strip's width is not refiled under it.
-    rerender(<RestProbe rung="labelled|counter" row={700} />);
-    await act(async () => undefined);
-    expect(drawn()).toEqual({ "labelled|counter": 200, "compact|counter": 140 });
+    const inline = [read().inline, ...(await settle())];
+    // Never shed, not even for one frame: the chip is on the bar at every pass.
+    expect(inline).toEqual(inline.map(() => 1));
   });
 });

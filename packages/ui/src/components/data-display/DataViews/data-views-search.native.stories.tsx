@@ -2,12 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { drawnGround } from './__stories__/drawn-ground';
 import { DataViewsCopyProvider } from './data-views-copy-context';
 import { NumberBoundInput } from './data-views-number-input.native';
 import { QuickChip, QuickRail, QuickRow } from './data-views-quick-chip.native';
 import type { QuickFilterConfig } from './data-views-quick-types';
 import { CollapsedSearch, InlineKeyword } from './data-views-search.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
+import { getContrastRatio } from '../../../tokens/color';
 import { Box } from '../../layout/Box/Box.native';
 
 /** The native toolbar pieces of DataViews: the keyword box, the magnifier, the quick filters and a numeric range. */
@@ -78,6 +80,9 @@ export const Toolbar: Story = {
     await expect(canvas.getByTestId('pedidos-quick-paid')).toHaveAttribute('aria-pressed', 'true');
     await expect(canvas.getByTestId('pedidos-more-quick-paid')).toHaveAttribute('aria-checked', 'true');
     await expect(canvas.getByTestId('lupa-dot')).toBeInTheDocument();
+    // The on "Mais" row's label holds 4.5:1 on the ground it is drawn on (FUT-9056).
+    const label = within(canvas.getByTestId('pedidos-more-quick-late')).getByText('Atrasados');
+    await expect(getContrastRatio(getComputedStyle(label).color, drawnGround(label))).toBeGreaterThanOrEqual(4.5);
   },
 };
 

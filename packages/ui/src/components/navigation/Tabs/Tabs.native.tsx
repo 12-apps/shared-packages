@@ -8,6 +8,7 @@ import { tabsPaint, type TabsPaint, type TabsPaintArgs } from './Tabs.paint.nati
 import type { TabsProps } from './Tabs.types.native';
 import { TabsPanel } from './TabsPanel.native';
 import { useRevealSelected, type RevealSelected } from './use-reveal-selected.native';
+import { COLUMN_KEYS, ROW_KEYS, rovingTarget } from '../../../platform/roving-focus';
 import { resolveTestId } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -24,13 +25,8 @@ const styles = StyleSheet.create({
 
 /** Which tab a key moves the focus to: the next one that is on, round the ends. */
 function focusTarget(items: TabItem[], from: number, key: string, vertical: boolean): number | undefined {
-  const [back, forward] = vertical ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
   const on = items.flatMap((item, index) => (item.disabled ? [] : [index]));
-  if (key === 'Home') return on[0];
-  if (key === 'End') return on[on.length - 1];
-  if (key === forward) return on.find((index) => index > from) ?? on[0];
-  if (key === back) return on.filter((index) => index < from).pop() ?? on[on.length - 1];
-  return undefined;
+  return rovingTarget(on, from, key, vertical ? COLUMN_KEYS : ROW_KEYS);
 }
 
 /** The tab a keyboard lands on: the selected one, else the first that is on. */

@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
+import { createUiTheme } from "../../../../tokens/theme";
+import { Box } from "../../../layout/Box/Box.native";
+import { drawnGround } from "../__stories__/drawn-ground";
 import { DataViewsCopyProvider } from "../data-views-copy-context";
 import { MoreFilters } from "../data-views-more-filters.native";
 import { MoreGroup, MoreQuick } from "../data-views-more-fields.native";
@@ -49,6 +53,7 @@ interface HostProps {
   onOpenChange?: (open: boolean) => void;
   compact?: boolean;
   clearKey?: number;
+  theme?: ReturnType<typeof createUiTheme>;
 }
 
 function Host({
@@ -63,11 +68,14 @@ function Host({
   onOpenChange,
   compact,
   clearKey,
+  theme,
 }: HostProps): React.JSX.Element {
   const anyApplied = Object.values(pills).some((values) => values.length > 0) || Object.keys(ranges).length > 0;
   return (
-    <UiProvider>
+    <UiProvider theme={theme}>
       <DataViewsCopyProvider copy={copy}>
+        {/* The bar's paper, which the trigger is laid on: a test reads its drawn ground from here up (FUT-9056). */}
+        <Box bg="paper">
         <MoreFilters
           fields={toOverflowFields([canal, status], ranged, quick)}
           pills={pills}
@@ -82,10 +90,29 @@ function Host({
           clearKey={clearKey}
           testIdPrefix="pedidos"
         />
+        </Box>
       </DataViewsCopyProvider>
     </UiProvider>
   );
 }
+
+/** `colour` as it shows over the opaque `under`: a translucent wash (the selected tint, an ink) flattened, as the eye reads it. */
+function seen(colour: string, under: string): string {
+  const { values } = decomposeColor(colour);
+  return blend(under, colour, values[3] ?? 1);
+}
+
+/**
+ * The platform's seeds by day and by night, a blue, and a light brand that no
+ * fixed shade of itself can hold: each label is read on the ground drawn under
+ * it, the bar's paper or the popover's raised paper (FUT-9056).
+ */
+const SEEDS = [
+  ["light", undefined],
+  ["dark", undefined],
+  ["light", "#3B82F6"],
+  ["light", "#FACC15"],
+] as const;
 
 const trigger = (): HTMLElement => screen.getByTestId("pedidos-more-filters");
 const open = (): void => {
@@ -122,6 +149,16 @@ describe("MoreFilters (native)", () => {
     render(<Host pills={{ canal: ["loja"] }} ranges={{ total: { min: 10 } }} />);
     expect(trigger()).toHaveAttribute("aria-label", copy.filters.moreFiltersApplied(3, 2));
     expect(screen.getByTestId("pedidos-more-badge").textContent).toBe("2");
+  });
+
+  it.each(SEEDS)("draws the applied count at 4.5:1 or more on its badge, %s %s (FUT-9056)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    const badge = screen.getByTestId("pedidos-more-badge");
+    // The trigger sits on the bar's paper: the ground is read as drawn, a translucent one flattened over it.
+    const ground = drawnGround(badge);
+    const ink = seen(getComputedStyle(within(badge).getByText("1")).color, ground);
+    expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("drops the word on the compact rung and keeps the count and the name", async () => {
@@ -205,7 +242,46 @@ describe("MoreFilters (native)", () => {
     fireEvent.click(within(screen.getByTestId("pedidos-more-footer")).getByText(copy.filters.clearAll));
     expect(onClearAll).not.toHaveBeenCalled();
   });
+
+  it("draws the held footer row as nothing and hides it from the screen reader, as on the web (FUT-9055)", () => {
+    render(<Host ranged={[day]} />);
+    open();
+    const footer = screen.getByTestId("pedidos-more-footer");
+    expect(footer).toHaveStyle({ opacity: "0" });
+    expect(footer).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("draws the footer at full strength, in reach, once a filter is on", () => {
+    render(<Host ranged={[day]} pills={{ status: ["pago"] }} />);
+    open();
+    const footer = screen.getByTestId("pedidos-more-footer");
+    expect(footer).toHaveStyle({ opacity: "1" });
+    expect(footer).not.toHaveAttribute("aria-hidden");
+  });
+  it("takes the held footer's button out of the Tab order, and gives it back once a filter is on (FUT-9055)", () => {
+    const onClearAll = vi.fn();
+    const { unmount } = render(<Host ranged={[day]} onClearAll={onClearAll} />);
+    open();
+    const held = footerButton();
+    expect(held).toBeDisabled();
+    expect(held).toHaveAttribute("tabindex", "-1");
+    unmount();
+    render(<Host ranged={[day]} pills={{ status: ["pago"] }} onClearAll={onClearAll} />);
+    open();
+    const live = footerButton();
+    expect(live).toBeEnabled();
+    expect(live).toHaveAttribute("tabindex", "0");
+    fireEvent.click(live);
+    expect(onClearAll).toHaveBeenCalledTimes(1);
+  });
 });
+
+/** The one button the open panel's footer holds. */
+function footerButton(): HTMLButtonElement {
+  const button = screen.getByTestId("pedidos-more-footer").querySelector("button");
+  if (button === null) throw new Error("the footer holds no button");
+  return button;
+}
 
 describe("the panel's fields (native)", () => {
   it("lays a two-option field out flat, each chip a named checkbox", () => {
@@ -219,6 +295,49 @@ describe("the panel's fields (native)", () => {
     expect(onTogglePill).toHaveBeenLastCalledWith("canal", "loja", false);
     fireEvent.click(screen.getByTestId("pedidos-more-canal-ifood"));
     expect(onTogglePill).toHaveBeenLastCalledWith("canal", "ifood", true);
+  });
+
+  it.each(SEEDS)("draws a checked chip's label at 4.5:1 or more on its selected wash, %s %s (FUT-9056)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    open();
+    const face = screen.getByTestId("pedidos-more-canal-loja").firstElementChild as HTMLElement;
+    // The chip is laid on the popover's raised paper (lifted by night): its selected wash is read flattened over it.
+    const ground = drawnGround(face);
+    expect(ground).toBe(seen(getComputedStyle(face).backgroundColor, getComputedStyle(screen.getByTestId("pedidos-more-popover-paper")).backgroundColor));
+    const ink = seen(getComputedStyle(within(face).getByText("Loja")).color, ground);
+    expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(SEEDS)("draws the applied trigger's label at 4.5:1 or more at rest and pressed, %s %s (FUT-9056)", async (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    const label = within(trigger()).getByText(copy.filters.moreTriggerLabel);
+    const rest = drawnGround(label);
+    expect(decomposeColor(rest).values).toEqual(decomposeColor(theme.palette.background.paper).values);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, rest), rest)).toBeGreaterThanOrEqual(4.5);
+    // Pressed, the outline button lays its wash under the label, after the Pressable's short press-in delay.
+    fireEvent.mouseDown(trigger(), { button: 0, buttons: 1 });
+    await waitFor(() => expect(drawnGround(label)).not.toBe(rest));
+    const pressed = drawnGround(label);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, pressed), pressed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(SEEDS)("draws an on quick row's label at 4.5:1 or more on the panel and pressed, %s %s (FUT-9056)", async (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host quick={[urgent]} pills={{ status: ["aberto"] }} onToggleQuick={vi.fn()} theme={theme} />);
+    open();
+    const row = screen.getByTestId("pedidos-more-quick-urgent");
+    expect(row).toHaveAttribute("aria-checked", "true");
+    const label = within(row).getByText(urgent.label);
+    // The row is laid on the popover's raised paper (lifted by night), not on the page.
+    const rest = drawnGround(label);
+    expect(rest).toBe(getComputedStyle(screen.getByTestId("pedidos-more-popover-paper")).backgroundColor);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, rest), rest)).toBeGreaterThanOrEqual(4.5);
+    fireEvent.mouseDown(row, { button: 0, buttons: 1 });
+    await waitFor(() => expect(getComputedStyle(row.firstElementChild as HTMLElement).backgroundColor).toBe(theme.palette.action.hover));
+    const pressed = drawnGround(label);
+    expect(getContrastRatio(seen(getComputedStyle(label).color, pressed), pressed)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps the bar's own control for a field past two options", async () => {

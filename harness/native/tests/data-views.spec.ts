@@ -24,18 +24,30 @@ for (const width of [320, 390] as const) {
       await chip.click();
       await expect(query).toHaveText('- | fechada | 1');
       await expect(table.getByText('Comanda 2', { exact: true })).toHaveCount(0);
-      if (await chip.isVisible()) {
-        await chip.click();
-      } else {
-        // At 320 the bar has no room left for the pressed chip: it sheds into
-        // "Mais filtros", whose badge counts it, and is taken off from there.
-        await expect(page.getByTestId('comandas-more-badge')).toHaveText('1');
-        await page.getByTestId('comandas-more-filters').click();
-        const more = page.getByTestId('comandas-more-popover-paper');
-        await expect(more).toBeVisible();
-        await page.screenshot({ path: `${shots}-more.png`, fullPage: true });
-        await page.getByTestId('comandas-more-quick-fechadas').click();
-        await expect(query).toHaveText('- | - | 1');
+      // Once a filter is applied, "Limpar filtros" takes room on the bar and the
+      // bar re-measures: at 320, and at 390 too depending on timing, the pressed
+      // chip sheds into "Mais filtros", whose badge counts it. A read of the chip
+      // before that re-measure is stale (the chip it saw is then unmounted), so
+      // the take-off is retried as a whole until the query reads unfiltered:
+      // from the bar while the chip is there, else from "Mais filtros".
+      const more = page.getByTestId('comandas-more-popover-paper');
+      const step = { timeout: 2_000 };
+      await expect(async () => {
+        if ((await query.textContent()) === '- | - | 1') return;
+        if (await more.isVisible()) {
+          await page.getByTestId('comandas-more-quick-fechadas').click(step);
+        } else if (await chip.isVisible()) {
+          await chip.click(step);
+        } else {
+          await expect(page.getByTestId('comandas-more-badge')).toHaveText('1', step);
+          await page.getByTestId('comandas-more-filters').click(step);
+          await expect(more).toBeVisible(step);
+          await page.screenshot({ path: `${shots}-more.png`, fullPage: true });
+          await page.getByTestId('comandas-more-quick-fechadas').click(step);
+        }
+        await expect(query).toHaveText('- | - | 1', step);
+      }).toPass();
+      if (await more.isVisible()) {
         await page.keyboard.press('Escape');
         await expect(more).toHaveCount(0);
       }

@@ -72,9 +72,13 @@ describe("QuickRow (native)", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
     rerender(withUi(<QuickRow quick={late} active onToggle={onToggle} testIdPrefix="p" />));
     expect(screen.getByTestId("p-more-quick-late")).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText("Atrasados")).toHaveStyle({ color: written(theme.palette.primary.main) });
+    // Test change: the on label is the brand's wash ink (FUT-9056), no longer `primary.main` itself.
+    expect(screen.getByText("Atrasados")).not.toHaveStyle({ color: written(theme.palette.text.primary) });
     expect((QuickRow as InlineLevel).inlineLevel).toBe(false);
   });
+
+  // The on label's ratio is read where the row is laid, on the "Mais" popover's raised paper, bare and
+  // pressed: data-views-more-filters.native.test.tsx (FUT-9056).
 });
 
 describe("quickToneColor", () => {

@@ -2,12 +2,14 @@ import * as React from 'react';
 import { Text, View } from 'react-native';
 
 import { finishInk } from './TutorialOverlay.base';
-import { contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
+import { bodyBleedStyle, closeOut, contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
+import { TutorialBodyLayout } from './TutorialOverlay.stage.native';
 import type { TutorialStep } from './TutorialOverlay.types.native';
 import type { TutorialCopy } from '../../../copy';
 import { EN_US_TUTORIAL_COPY } from '../../../en-US.feedback';
 import { Icon } from '../../../icons/Icon.native';
 import { CloseButton } from '../../../platform/close-button.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { CELEBRATION_GRADIENTS } from '../../../tokens/ink.core';
 import { Button, buttonLabelType } from '../../form/Button/Button.native';
@@ -142,45 +144,56 @@ function StepDots({ currentStep, stepCount }: { currentStep: number; stepCount: 
   );
 }
 
-/** The card's content: title (and close), text, the count, the step's action, the dots and the controls. */
-export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Element {
-  const { copy, step, currentStep, stepCount, allowSkip, showProgress, onSkip } = props;
+/** The step's title, and the close button beside it when the tour can be skipped. */
+function StepHeader({ copy, step, currentStep, allowSkip, onSkip }: TutorialStepBodyProps): React.JSX.Element {
   const theme = useUiTheme();
+  const out = closeOut(theme);
+  return (
+    <View testID="tutorial-step-header" style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+      <Text role="heading" nativeID={`tutorial-title-${currentStep}`} testID="tutorial-step-title" style={titleStyle(theme)}>
+        {step.title}
+      </Text>
+      {allowSkip ? (
+        <View style={{ marginLeft: theme.spacing(1), marginTop: -out, marginRight: -out }}>
+          <CloseButton onPress={onSkip} testID="tutorial-close-button" label={copy.close ?? EN_US_TUTORIAL_COPY.close} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The card's content: title (and close), text, the count, the step's action, the
+ * dots and the controls. All but the controls scroll (`tutorial-step-body`), the
+ * title with the text, so a card held to a short screen keeps its controls in
+ * reach and its text in a region that has room, however many lines the title
+ * wraps to, as the native `Modal` scrolls its body. Close scrolls with the
+ * title; Skip, in the controls, and Escape or the device's Back stay in reach.
+ */
+export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Element {
+  const { copy, step, currentStep, stepCount, showProgress } = props;
+  const theme = useUiTheme();
+  const onBodyLayout = React.useContext(TutorialBodyLayout);
+  const bleed = bodyBleedStyle(theme);
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <Text
-          role="heading"
-          nativeID={`tutorial-title-${currentStep}`}
-          testID="tutorial-step-title"
-          style={titleStyle(theme)}
-        >
-          {step.title}
+      <FieldScrollView testID="tutorial-step-body" onLayout={onBodyLayout} style={bleed.box} contentContainerStyle={[bleed.content, { gap: theme.spacing(2) }]}>
+        <StepHeader {...props} />
+        <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
+          {step.content}
         </Text>
-        {allowSkip ? (
-          <View style={{ marginLeft: theme.spacing(1), marginTop: -theme.spacing(1), marginRight: -theme.spacing(1) }}>
-            <CloseButton
-              onPress={onSkip}
-              testID="tutorial-close-button"
-              label={copy.close ?? EN_US_TUTORIAL_COPY.close}
-            />
-          </View>
+        {showProgress ? (
+          <Text style={progressTextStyle(theme)}>
+            {(copy.progress ?? EN_US_TUTORIAL_COPY.progress)(currentStep + 1, stepCount)}
+          </Text>
         ) : null}
-      </View>
-      <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
-        {step.content}
-      </Text>
-      {showProgress ? (
-        <Text style={progressTextStyle(theme)}>
-          {(copy.progress ?? EN_US_TUTORIAL_COPY.progress)(currentStep + 1, stepCount)}
-        </Text>
-      ) : null}
-      {step.action ? (
-        <Button size="sm" onPress={step.action.onClick} style={ACTION_FILL} testID="tutorial-action-button">
-          {step.action.label}
-        </Button>
-      ) : null}
-      <StepDots currentStep={currentStep} stepCount={stepCount} />
+        {step.action ? (
+          <Button size="sm" onPress={step.action.onClick} style={ACTION_FILL} testID="tutorial-action-button">
+            {step.action.label}
+          </Button>
+        ) : null}
+        <StepDots currentStep={currentStep} stepCount={stepCount} />
+      </FieldScrollView>
       <View
         testID="tutorial-navigation"
         style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: theme.spacing(1) }}

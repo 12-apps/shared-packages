@@ -33,8 +33,9 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   // The measured View places nothing: an absolute child stays placed against the content container.
   unpositioned: { position: 'static' },
-  // `inert`: the web's look (MUI's disabled opacity, no text selection), and nothing inside takes a touch.
-  inert: { opacity: BOX_INERT_OPACITY, userSelect: 'none', pointerEvents: 'none' },
+  // `inert`: no text selection and no touch inside; dimmed to MUI's disabled opacity unless the box sets its own.
+  inert: { userSelect: 'none', pointerEvents: 'none' },
+  inertDim: { opacity: BOX_INERT_OPACITY },
 });
 
 /**
@@ -46,6 +47,7 @@ const styles = StyleSheet.create({
 const INERT_A11Y = {
   accessibilityState: { disabled: true },
   'aria-disabled': true,
+  'aria-hidden': true, // react-native-web reads neither prop below
   importantForAccessibility: 'no-hide-descendants',
   accessibilityElementsHidden: true,
 } as const;
@@ -339,11 +341,12 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
-/** The accessibility, focus and look an `inert` or `focusable` box carries, and a box `below` hides. */
-function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean) {
+/** The accessibility, focus and look an `inert` or `focusable` box carries (its own `opacity` wins over the dim), and a box `below` hides. */
+function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean, resolved: NativeBoxLayout) {
+  const dimmed = layout.inert === true && resolved.opacity === undefined;
   return {
     a11y: { ...(layout.inert ? INERT_A11Y : {}), ...(layout.focusable ? FOCUS_TARGET : {}) },
-    extraStyle: [layout.inert ? styles.inert : null, hidden ? HIDDEN : null],
+    extraStyle: [layout.inert ? styles.inert : null, dimmed ? styles.inertDim : null, hidden ? HIDDEN : null],
   };
 }
 
@@ -352,7 +355,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
-  const { a11y, extraStyle } = boxStates(layout, hidden);
+  const { a11y, extraStyle } = boxStates(layout, hidden, resolved);
   const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
   // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.

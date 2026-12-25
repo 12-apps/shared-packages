@@ -2,13 +2,15 @@ import * as React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { dimsThePage, resolveTutorialProps } from './TutorialOverlay.base';
+import { useHeldFocus } from './TutorialOverlay.focus.native';
 import { scrimStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { TutorialStepBody } from './TutorialOverlay.parts.native';
 import { TutorialStage } from './TutorialOverlay.stage.native';
-import type { TutorialOverlayProps } from './TutorialOverlay.types.native';
+import type { TutorialOverlayProps, TutorialStep } from './TutorialOverlay.types.native';
 import { useTutorialSteps } from './useTutorialSteps';
 import { focusOn } from '../../../platform/focus.native';
+import { ReturnFocus } from '../../../platform/return-focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { hearPageKeys, type WebKeyEvent } from '../../../platform/web-keys';
@@ -103,12 +105,18 @@ function useCarriedFocus(go: { onNext: () => void; onPrev: () => void; onRestart
   }, [onPlaced, onNext, onPrev, onRestart]);
 }
 
+/** The tour blocks the page while it is shown, presses do not go through, and the step waits on nothing there. */
+const blocksThePage = (active: boolean, allowClickThrough: boolean, step: TutorialStep | undefined): boolean =>
+  active && step !== undefined && !allowClickThrough && !step.requiresAction;
+
 /**
  * THE GUIDED TOUR, ON REACT NATIVE: a layer over the whole app (through the
  * `PortalHost`) that rings each step's target and sets its card beside it.
  * A step names its target by a `TutorialTarget` key or a ref (the web's names
  * a CSS selector). The device's Back skips the tour while it is shown; in a
- * browser the arrows and Escape do what they do on the web.
+ * browser the arrows and Escape do what they do on the web, Tab stays in the
+ * card while the tour blocks the page (`useHeldFocus`), and the focus goes back
+ * to what had it when the tour closes (`ReturnFocus`).
  */
 export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX.Element | null {
   const props = resolveTutorialProps(componentProps);
@@ -126,6 +134,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
   useDeviceBack(handleSkip, active && step !== undefined);
   const focus = useCarriedFocus({ onNext: handleNext, onPrev: handlePrev, onRestart: handleRestart }, active);
   useTourKeys(props.allowKeyboardNavigation && active, layerRef, { onKeyNext: focus.onKeyNext, onKeyPrev: focus.onKeyPrev, onSkip: handleSkip });
+  useHeldFocus(layerRef, blocksThePage(active, allowClickThrough, step));
 
   if (!active || !step || steps.length === 0) return null;
 
@@ -138,6 +147,8 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
         pointerEvents={allowClickThrough ? 'box-none' : 'auto'}
         style={[StyleSheet.absoluteFill, LAYER_CLIP, { zIndex: theme.zIndex.modal + M.zAbove.overlay }]}
       >
+        {/* What had the focus as the tour opened has it back once the tour closes. */}
+        <ReturnFocus />
         {dimsThePage(variant) ? <View pointerEvents="none" style={[scrimStyle, StyleSheet.absoluteFill]} /> : null}
         <TutorialStage
           key={currentStep}

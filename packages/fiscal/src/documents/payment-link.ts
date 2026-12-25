@@ -138,7 +138,7 @@ export async function linkPayment(deps: Deps, input: LinkPaymentInput): Promise<
   const sequence = Math.max(0, ...byEvents.map((link) => link.sequence)) + 1;
   if (sequence - 1 + pending.length > MAX_PAYMENT_LINKS) refuseOverLimit(document);
   if (pending.length === 0) return { linked: [], alreadyLinked, failure: null, document };
-  const signing = await deps.ctx.material(await deps.ctx.requireProfile(input.ownerId));
+  const signing = await deps.ctx.material(await deps.ctx.requireSigner(document));
   const run: LinkRun = {
     document,
     sequence,
