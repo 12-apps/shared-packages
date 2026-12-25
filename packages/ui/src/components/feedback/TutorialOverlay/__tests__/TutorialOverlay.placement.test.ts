@@ -101,6 +101,8 @@ describe('placeTutorialCard', () => {
 
     it('keeps to the card’s middle when the card is shorter than both insets', () => {
       expect(placeTutorialCard({ top: 0, left: 20, width: 40, height: 40 }, { width: 50, height: 20 }, 'right', 16, PHONE, 12).arrow).toBe(10);
+      const low = { top: PHONE.height - 40, left: 20, width: 40, height: 40 };
+      expect(placeTutorialCard(low, { width: 50, height: 20 }, 'right', 16, PHONE, 12).arrow).toBe(10);
     });
   });
 });

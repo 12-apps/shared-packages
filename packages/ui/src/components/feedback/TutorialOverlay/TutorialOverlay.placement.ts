@@ -112,7 +112,9 @@ const arrowFor = (
   const across = placement === 'top' || placement === 'bottom';
   const centre = across ? target.left + target.width / 2 - position.left : target.top + target.height / 2 - position.top;
   const length = across ? tooltip.width : tooltip.height;
-  return clamp(centre, Math.min(inset, length / 2), Math.max(length - inset, length / 2));
+  // A card shorter than two insets keeps its arrow at its middle.
+  const edge = Math.min(inset, length / 2);
+  return clamp(centre, edge, length - edge);
 };
 
 /**
