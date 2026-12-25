@@ -6,6 +6,7 @@ import { BaseListCard } from './base-list-card.native';
 import { DataViewsCopyProvider } from './data-views-copy-context';
 import type { ListCardCellConfig } from './list-card-cells.core';
 import { ListCardGroup } from './list-card-group.native';
+import { Button } from '../../form/Button/index.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
@@ -186,5 +187,68 @@ export const Standalone: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('s2-menu')).toBeInTheDocument();
     await waitFor(() => expect(pixels(canvas.getByTestId('s1-track-0'))).toBe(0));
+  },
+};
+
+/** The widest the page got over `ms`, read every frame: a motion that draws past the page's edge widens it. */
+const widestPage = (ms: number): Promise<number> =>
+  new Promise((resolve) => {
+    const start = performance.now();
+    let widest = 0;
+    const read = (now: number): void => {
+      widest = Math.max(widest, document.documentElement.scrollWidth);
+      if (now - start < ms) requestAnimationFrame(read);
+      else resolve(widest);
+    };
+    requestAnimationFrame(read);
+  });
+
+/** A row with the attention ring and a row that arrives as `new`, each filling the page's width. */
+function MotionRows(): React.JSX.Element {
+  const [arrivals, setArrivals] = React.useState(0);
+  return (
+    <Box gap={1}>
+      <Button variant="outlined" onClick={() => setArrivals((n) => n + 1)} testID="arrive">
+        Chega uma comanda
+      </Button>
+      <ListCardGroup metaColumns={2} testID="motion">
+        <BaseListCard
+          testId="ring-row"
+          title="Comanda 7"
+          subtitle="Salão"
+          meta={[{ label: 'Mesa', value: '1' }, { label: 'Itens', value: '12' }]}
+          value="R$ 1.240,50"
+          emphasis="attention"
+          color="warning"
+        />
+        <BaseListCard
+          key={arrivals}
+          testId="arrival-row"
+          title="Comanda 52"
+          subtitle="Balcão"
+          meta={[{ label: 'Mesa', value: '—' }, { label: 'Itens', value: '2' }]}
+          value="R$ 9,90"
+          emphasis="new"
+        />
+      </ListCardGroup>
+    </Box>
+  );
+}
+
+/**
+ * The card's motion stays inside the page: the ring beats inside its own clip and the arrival never grows past the
+ * row, so the page is never wider than the window while either runs (on react-native-web at any width).
+ */
+export const MotionInPage: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <MotionRows />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByTestId('ring-row-ring')).toBeInTheDocument();
+    const page = document.documentElement.clientWidth;
+    // A beat is 1.6 s and peaks at 70% of it, so 1.8 s of frames hold one peak wherever the play starts.
+    await expect(await widestPage(1800)).toBeLessThanOrEqual(page);
+    await userEvent.click(canvas.getByTestId('arrive'));
+    await expect(await widestPage(400)).toBeLessThanOrEqual(page);
   },
 };
