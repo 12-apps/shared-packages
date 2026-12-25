@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, Platform, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Platform, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { ringsTheTarget } from './TutorialOverlay.base';
 import { aroundTheRing, arrowInset, arrowStyle, bodyLeast, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
@@ -101,6 +101,8 @@ interface StagePlace {
   box: TutorialBox | null;
   layer: TutorialSize | null;
   placed: ReturnType<typeof placeTutorialCard> | null;
+  /** The arrow's style, `null` for a card on no side or over its target. */
+  arrow: ViewStyle | null;
   onLayout: (event: LayoutChangeEvent) => void;
   onBodyLayout: (event: LayoutChangeEvent) => void;
 }
@@ -172,7 +174,8 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
       : null;
   const maxHeight = placed?.maxHeight;
   React.useEffect(() => cappedAt(maxHeight), [cappedAt, maxHeight]);
-  return { box, layer, placed, onLayout, onBodyLayout: onBody };
+  const arrow = placed ? arrowStyle(theme, placed.placement, placed.arrow) : null;
+  return { box, layer, placed, arrow, onLayout, onBodyLayout: onBody };
 }
 
 /**
@@ -186,10 +189,9 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
  */
 export function TutorialStage({ step, currentStep, layerRef, variant, animated, onPlaced, children }: TutorialStageProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { box, layer, placed, onLayout, onBodyLayout } = useStagePlace(step, layerRef);
+  const { box, layer, placed, arrow, onLayout, onBodyLayout } = useStagePlace(step, layerRef);
   const shown = placed !== null;
   const motion = useCardMotion(shown, animated);
-  const arrow = placed ? arrowStyle(theme, placed.placement, placed.arrow) : null;
   React.useEffect(() => {
     if (shown) onPlaced?.();
   }, [shown, onPlaced]);

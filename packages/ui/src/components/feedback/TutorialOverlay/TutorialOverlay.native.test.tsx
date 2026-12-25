@@ -654,7 +654,7 @@ describe('TutorialOverlay (native)', () => {
       expect(card().contains(screen.getByTestId('tutorial-next-button'))).toBe(true);
       expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
       // Over its target, the card points at nothing.
-      expect(screen.queryByTestId('tutorial-arrow')).toBeNull();
+      expect(screen.queryAllByTestId('tutorial-arrow')).toHaveLength(0);
       // Laid out again at its cap, the body squeezed to 68: it stays where it is.
       layOut({ 'tutorial-step-0': { width: 288, height: 348 }, 'tutorial-step-body': { width: 240, height: 68 } });
       drawFrame();
