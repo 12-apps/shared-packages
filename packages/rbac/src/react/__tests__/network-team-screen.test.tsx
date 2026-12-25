@@ -93,6 +93,21 @@ describe('Equipe da rede screen: the list', () => {
     expect(screen.getByTestId('network-team-view-item-person').getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('never reads the people for a viewer who holds roles:manage and not team:read, and shows Papéis (FUT-8315)', async () => {
+    const memory = createMemoryNetworkTeamPort(networkTeamSeed());
+    // The people route needs team:read: this viewer's read would be refused.
+    const load = vi.spyOn(memory, 'load').mockRejectedValue(new Error('403'));
+    const props = { port: memory, copy, notify: vi.fn(), showPeople: false, defaultRole: 'waiter' } as const;
+    const { rerender } = render(<NetworkTeamScreen {...props} rolesTab={{ content: 'papéis' }} />);
+    expect(await screen.findByText('papéis')).toBeTruthy();
+    // A role write asks the team to be read again; there is no team to read here.
+    rerender(<NetworkTeamScreen {...props} rolesTab={{ content: 'papéis', changes: 1 }} />);
+    await waitFor(() => expect(screen.getByText('papéis')).toBeTruthy());
+    expect(load).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('network-team-failed')).toBeNull();
+    expect(screen.queryByTestId('network-team-loading')).toBeNull();
+  });
+
   it('has no tab row with one tab', async () => {
     mount();
     await screen.findByTestId('network-team-person-u-ana');

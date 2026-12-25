@@ -173,7 +173,8 @@ function useReadAgainOn(rolesTab: NetworkTeamRolesTab | undefined, reload: () =>
 
 export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
   const { copy, rolesTab } = props;
-  const { data, reload } = useNetworkLoad(props.port);
+  // The people are read only for who may see them: the same input that draws Pessoas.
+  const { data, reload } = useNetworkLoad(props.port, props.showPeople);
   const state = useScreenState();
   const tab: TabId = props.showPeople ? state.tab : 'roles';
   useReadAgainOn(rolesTab, reload);
