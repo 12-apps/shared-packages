@@ -18,6 +18,7 @@ export const PT_BR_STORE_CHAIN_COPY: StoreChainCopy = {
   loading: PT_BR_NETWORK_TEAM_COPY.loading,
   loadFailed: 'Não foi possível carregar os acessos da rede.',
   retry: PT_BR_NETWORK_TEAM_COPY.retry,
+  locked: { body: 'O plano da rede não inclui mostrar aqui quem trabalha pela rede.', action: 'Ver planos' },
   roles: {
     ownBlock: (store) => `Só da ${store}`,
     chainHint: 'Iguais em todas as lojas. Só a rede muda.',

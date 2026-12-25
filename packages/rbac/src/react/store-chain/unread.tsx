@@ -1,18 +1,16 @@
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 
+import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 
 import type { StoreChainOptions } from './options';
 
-/** Stays true after a failed read, so reading again never takes today's screen down. */
-export function useHasFailed(failed: boolean): boolean {
-  const [hasFailed, setHasFailed] = useState(false);
-  if (failed && !hasFailed) setHasFailed(true);
-  return hasFailed;
-}
-
-/** What goes under today's screen after a failed read, and during the retry after it. */
+/**
+ * What goes under today's screen while the chain read is out, after it failed,
+ * and during the retry after that. Today's screen never waits for it (FUT-8315
+ * F3): only "Da rede" has its own loading.
+ */
 export function unread(
   failed: boolean,
   copy: StoreChainOptions['copy'],
@@ -25,6 +23,22 @@ export function unread(
       retryLabel={copy.retry}
       onRetry={() => void reload()}
       dataTestId="store-chain-failed"
+    />
+  );
+}
+
+/**
+ * "Da rede" when the network's plan does not include it (FUT-8315 F2): a note
+ * with its one action, in the section's place. Only the tap offers the plan.
+ */
+export function chainLocked(copy: StoreChainOptions['copy'], upsell: () => void): JSX.Element {
+  return (
+    <EmptyState
+      variant="action"
+      title={copy.chainSection}
+      description={copy.locked.body}
+      primaryAction={{ label: copy.locked.action, onClick: upsell }}
+      dataTestId="store-chain-locked"
     />
   );
 }

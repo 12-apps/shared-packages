@@ -21,6 +21,8 @@ export interface StoreChainCopy {
   loading: string;
   loadFailed: string;
   retry: string;
+  /** "Da rede" when the network's plan does not include it (FUT-8315 F2): a note and its one action. */
+  locked: { body: string; action: string };
   roles: {
     /** "Só da <loja>". */
     ownBlock: (store: string) => string;

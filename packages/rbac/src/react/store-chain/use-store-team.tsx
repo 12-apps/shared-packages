@@ -5,18 +5,15 @@ import { Input } from '@12-apps/ui/form/Input';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
-import { useNetworkLoad } from '../network-team/use-network-load';
-
 import { ChainPeople } from './chain-people';
 import { storeName, type StoreChainOptions } from './options';
-import type { StoreChainPort, StoreChainSnapshot } from './types';
-import { unread, useHasFailed } from './unread';
+import type { StoreChainSnapshot } from './types';
+import { chainLocked, unread } from './unread';
+import { useChainRead } from './use-chain-read';
 import { useUrlSearch } from './use-url-search';
 
 /** What the store's Equipe adds around its roster; all empty outside a network. */
 interface StoreTeam {
-  /** The chain read is still out: the screen draws neither layout. */
-  pending: boolean;
   /** The one "Buscar pessoa" is up, so the roster draws none of its own. */
   ownsSearch: boolean;
   /** Above the roster: the search and "Da loja". */
@@ -30,11 +27,8 @@ interface StoreTeam {
   editNote: (userId: string | undefined) => ReactNode;
 }
 
-const NO_CHAIN: Pick<StoreChainPort, 'load'> = { load: () => Promise.resolve(null) };
-
 /** Today's screen: what a store in no network gets. */
 const TODAY: StoreTeam = {
-  pending: false,
   ownsSearch: false,
   before: null,
   after: null,
@@ -100,14 +94,13 @@ function inNetwork(
 }
 
 export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam {
-  const { data, reload } = useNetworkLoad(options?.port ?? NO_CHAIN);
+  const { data, reload } = useChainRead(options);
   const url = useUrlSearch();
-  const hasFailed = useHasFailed(data.status === 'failed');
   if (!options) return TODAY;
   if (data.status === 'ready') {
     return data.snapshot ? inNetwork(options.copy, data.snapshot, url) : TODAY;
   }
-  // Which layout this store has is only known once the read answers.
-  if (data.status === 'loading' && !hasFailed) return { ...TODAY, pending: true };
+  if (data.status === 'locked') return { ...TODAY, after: chainLocked(options.copy, data.upsell) };
+  // Today's roster never waits for the chain (FUT-8315 F3): only "Da rede" loads.
   return { ...TODAY, after: unread(data.status === 'failed', options.copy, reload) };
 }

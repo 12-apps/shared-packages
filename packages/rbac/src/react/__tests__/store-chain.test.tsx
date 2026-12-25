@@ -393,19 +393,22 @@ describe('store Equipe in a network', () => {
   it.each([
     { store: 'no network', value: null },
     { store: 'a network', value: snapshot() },
-  ])('draws one loading state until the chain read answers, in $store', async ({ value }) => {
+  ])('draws the roster at once and loads only "Da rede" until the chain read answers, in $store (F3)', async ({
+    value,
+  }) => {
     const { port, answer } = deferredPort();
     await settle(mountTeam(port));
-    expect(screen.getByTestId('team-loading')).toBeTruthy();
+    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    expect(screen.getByTestId('store-chain-loading')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryByTestId('team-grid-container')).toBeNull();
-      expect(screen.queryByTestId('store-chain-search')).toBeNull();
+      expect(screen.queryByTestId('team-loading')).toBeNull();
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+      expect(gridSearches()).toHaveLength(1);
     });
     await answer(value);
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryByTestId('team-loading')).toBeNull();
+      expect(screen.queryByTestId('store-chain-loading')).toBeNull();
       expect(screen.queryAllByTestId('store-chain-search')).toHaveLength(value ? 1 : 0);
       expect(screen.queryAllByTestId('store-chain-accesses')).toHaveLength(value ? 1 : 0);
       expect(gridSearches()).toHaveLength(value ? 0 : 1);
@@ -543,6 +546,42 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
   });
 
+  it('lists every role the store owns under "Só da <loja>", every_store ones too, editable (F1)', async () => {
+    const roles = [
+      role('waiter', 'Garçom', 'stores'),
+      role('sommelier', 'Sommelier', 'store', { storeId: 'savassi' }),
+      role('caixa', 'Caixa da loja', 'stores', { storeId: 'savassi' }),
+    ];
+    mountRoles(fakePort(snapshot({ roles })));
+    const own = await screen.findByTestId('network-roles-store');
+    const chain = screen.getByTestId('network-roles-stores');
+    expect(within(own).getByText('Caixa da loja')).toBeTruthy();
+    expect(within(own).getByText('Sommelier')).toBeTruthy();
+    expect(within(chain).queryByText('Caixa da loja')).toBeNull();
+    expect(within(chain).getByText('Garçom')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Caixa da loja' }));
+    const panel = await screen.findByTestId('network-role-panel');
+    expect(panel.textContent).toContain('Este papel só existe na Savassi.');
+    expect(within(panel).getByTestId('role-submit')).toBeTruthy();
+  });
+
+  it("draws today's roles at once and loads only \"Da rede\" while the chain read is out (F3)", async () => {
+    const port = fakePort();
+    let answer: (value: StoreChainSnapshot | null) => void = () => {};
+    port.load.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    mountRoles(port);
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    expect(screen.getByTestId('roles-grid')).toBeTruthy();
+    expect(screen.getByTestId('store-chain-loading')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByTestId('roles-loading')).toBeNull();
+      expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    });
+    await act(async () => answer(snapshot()));
+    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+  });
+
   it('reads nothing for who may not see roles', () => {
     const port = fakePort();
     mountRoles(port, []);
@@ -586,6 +625,108 @@ describe('store Papéis in a network', () => {
       expect(screen.queryAllByTestId('store-chain-loading')).toHaveLength(value === null ? 0 : 1);
       expect(screen.queryByTestId('roles-loading')).toBeNull();
     });
+  });
+});
+
+/** A read the network's plan refuses (F2): the host names the offer, the screen asks for it on a tap. */
+describe('"Da rede" under a plan that lacks it', () => {
+  class PlanRefusal extends Error {}
+  const PROMPT = { feature: 'team.scoped_assignments' };
+
+  function lockedOptions(port: StoreChainPort, requestUpsell = vi.fn()): StoreChainOptions {
+    return {
+      ...options(port),
+      planLock: {
+        promptOf: (error) => (error instanceof PlanRefusal ? PROMPT : null),
+        requestUpsell,
+      },
+    };
+  }
+
+  function lockedPort() {
+    const port = fakePort();
+    port.load.mockRejectedValue(new PlanRefusal('402'));
+    return port;
+  }
+
+  function mountLockedTeam(chain: StoreChainOptions) {
+    render(
+      <MemoryRouter>
+        <RbacProvider permissions={['team:manage']}>
+          <TeamScreen
+            api={fakeApi()}
+            labels={LABELS}
+            systemRoles={['CONSERVATOR', 'CLERK']}
+            ownerRoles={DEMO_CATALOG.governance.ownerRoles}
+            managePermission="team:manage"
+            defaultInviteRole="CLERK"
+            copy={COPY}
+            storeChain={chain}
+          />
+        </RbacProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  function mountLockedRoles(chain: StoreChainOptions) {
+    render(
+      <MemoryRouter>
+        <RbacProvider permissions={['roles:manage']}>
+          <StoreRolesScreen
+            api={rolesApi()}
+            tenantSlug="savassi"
+            permissions={DEMO_CATALOG.permissions}
+            governance={DEMO_CATALOG.governance}
+            labels={LABELS}
+            managePermission="roles:manage"
+            copy={COPY}
+            seeds={new Map()}
+            chain={chain}
+          />
+        </RbacProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  it.each([
+    { screenName: 'Equipe', mount: mountLockedTeam, today: 'team-actions-chef-1' },
+    { screenName: 'Papéis', mount: mountLockedRoles, today: 'roles-grid' },
+  ])('$screenName draws a locked "Da rede" with one action, asking for the plan only on a tap', async ({
+    mount,
+    today,
+  }) => {
+    const requestUpsell = vi.fn();
+    mount(lockedOptions(lockedPort(), requestUpsell));
+    const locked = await screen.findByTestId('store-chain-locked');
+    expect(await screen.findByTestId(today)).toBeTruthy();
+    expect(within(locked).getByText(CHAIN.chainSection)).toBeTruthy();
+    expect(within(locked).getByText(CHAIN.locked.body)).toBeTruthy();
+    const actions = within(locked).getAllByRole('button');
+    expect(actions).toHaveLength(1);
+    expect(actions[0]?.textContent).toBe(CHAIN.locked.action);
+    expect(screen.queryByTestId('store-chain-failed')).toBeNull();
+    expect(requestUpsell).not.toHaveBeenCalled();
+    const trigger = actions[0]!;
+    let focusedOnRequest: Element | null = null;
+    requestUpsell.mockImplementation(() => {
+      focusedOnRequest = document.activeElement;
+    });
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(requestUpsell).toHaveBeenCalledTimes(1);
+    expect(requestUpsell).toHaveBeenCalledWith(PROMPT);
+    // The host's dialog opens over the focused trigger, so closing it returns focus there.
+    expect(focusedOnRequest).toBe(trigger);
+  });
+
+  it("keeps a refusal that is not the plan's as a failed read with a retry", async () => {
+    const port = fakePort();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    const requestUpsell = vi.fn();
+    mountLockedTeam(lockedOptions(port, requestUpsell));
+    expect(await screen.findByTestId('store-chain-failed')).toBeTruthy();
+    expect(screen.queryByTestId('store-chain-locked')).toBeNull();
+    expect(requestUpsell).not.toHaveBeenCalled();
   });
 });
 

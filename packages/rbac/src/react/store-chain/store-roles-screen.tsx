@@ -2,22 +2,22 @@
 
 import type { JSX } from 'react';
 
-import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 
 import type { NetworkRolesCopy } from '../network-team/roles-copy';
 import { RolePanel } from '../network-team/role-panel';
 import { RolesList } from '../network-team/roles-list';
 import type { RoleScope } from '../network-team/roles-rules';
+import type { NetworkRoleRecord } from '../network-team/roles-types';
 import type { PlaceTree } from '../network-team/tree';
-import { useNetworkLoad } from '../network-team/use-network-load';
 import { useOpenedRole } from '../network-team/use-opened-role';
 import { RolesHeader, RolesScreen, useRolesGates, type RolesScreenProps } from '../roles-screen';
 
 import type { StoreChainCopy } from './copy';
 import { storeName, type StoreChainOptions } from './options';
 import type { StoreChainSnapshot } from './types';
-import { unread, useHasFailed } from './unread';
+import { chainLocked, unread } from './unread';
+import { useChainRead } from './use-chain-read';
 
 /**
  * Papéis of a store in a network (T-P3, R-P8 to R-P10): the store's own roles,
@@ -50,13 +50,16 @@ function StoreRoles(
   const copy = listCopy(chain.copy, store);
   const here = tree.byId.get(snapshot.storeId);
   const scope: RoleScope = { atRoot: false, stores: canManage && here ? [here] : [] };
+  // Whose a role is reads from its owner, never from its level (FUT-8315 F1): the
+  // store's own roles at any level, and the chain's apart from its one-store ones.
+  const ownsIt = (candidate: NetworkRoleRecord) => candidate.storeId === snapshot.storeId;
   const roles = snapshot.roles.filter(
-    (role) => role.level !== 'store' || role.storeId === snapshot.storeId,
+    (candidate) => ownsIt(candidate) || (candidate.storeId === undefined && candidate.level !== 'store'),
   );
   const role = roles.find((candidate) => candidate.id === opened?.roleId);
   // By where the role comes from, not by edit rights: a reader of the store's own role may
   // edit nothing, and it is still not the network's (R-P8, R-P9).
-  const fromStore = role === undefined || role.level === 'store';
+  const fromStore = role === undefined || ownsIt(role);
   return (
     <Dashboard testIdPrefix="roles-dashboard">
       {props.breadcrumb && <Dashboard.Breadcrumb items={[...props.breadcrumb]} />}
@@ -65,6 +68,7 @@ function StoreRoles(
         <RolesList
           roles={roles}
           levels={['store', 'stores']}
+          blockOf={(candidate) => (ownsIt(candidate) ? 'store' : candidate.level)}
           tree={tree}
           scope={scope}
           copy={copy}
@@ -105,17 +109,18 @@ function StoreRoles(
 
 function ChainRoles(props: Props): JSX.Element {
   const { chain } = props;
-  const { data, reload } = useNetworkLoad(chain.port);
-  const hasFailed = useHasFailed(data.status === 'failed');
-  if (data.status === 'loading' && !hasFailed) return <LoadingState dataTestId="roles-loading" />;
+  const { data, reload } = useChainRead(chain);
   if (data.status === 'ready' && data.snapshot) {
     return <StoreRoles {...props} snapshot={data.snapshot} tree={data.tree} reload={reload} />;
   }
-  // No network, a failed read and the retry after one all keep today's screen mounted.
+  // Today's screen never waits for the chain (FUT-8315 F3): while it reads, with no
+  // network, a failed read, the retry after one and a plan that lacks it.
   return (
     <>
       <RolesScreen {...props} />
-      {data.status !== 'ready' && unread(data.status === 'failed', chain.copy, reload)}
+      {data.status === 'locked'
+        ? chainLocked(chain.copy, data.upsell)
+        : data.status !== 'ready' && unread(data.status === 'failed', chain.copy, reload)}
     </>
   );
 }

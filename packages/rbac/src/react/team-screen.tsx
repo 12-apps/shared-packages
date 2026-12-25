@@ -198,10 +198,8 @@ function useRosterControls(
 function rosterGate(
   data: ReturnType<typeof useTeamData>,
   copy: RbacWebCopy,
-  chainPending: boolean,
 ): JSX.Element | null {
-  const loading = <LoadingState dataTestId="team-loading" />;
-  if (data.loading) return loading;
+  if (data.loading) return <LoadingState dataTestId="team-loading" />;
   if (data.error !== null) {
     return (
       <ErrorState
@@ -212,7 +210,7 @@ function rosterGate(
       />
     );
   }
-  return chainPending ? loading : null;
+  return null;
 }
 
 /**
@@ -277,7 +275,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
   const { syncState, server } = useTeamGridSync(searchParams, data.pagination);
   const chain = useStoreTeam(props.storeChain);
 
-  const blocked = rosterGate(data, copy, chain.pending);
+  const blocked = rosterGate(data, copy);
   if (blocked) return blocked;
 
   return (
