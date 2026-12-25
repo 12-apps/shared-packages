@@ -12,6 +12,7 @@ import type { TableProps } from './Table.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 const windowWidth = vi.hoisted(() => ({ value: 390 }));
 type Layout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
@@ -220,7 +221,7 @@ describe('native Table, column menu', () => {
   it('closes on the backdrop and on Escape', async () => {
     draw();
     await openMenu();
-    fireEvent.click(screen.getByTestId('table-column-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('table-column-menu-backdrop'));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await openMenu();
     fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });

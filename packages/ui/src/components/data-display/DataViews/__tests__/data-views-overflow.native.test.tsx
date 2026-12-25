@@ -4,6 +4,7 @@ import { Text, View, type LayoutChangeEvent } from "react-native";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { UiProvider } from "../../../../provider/UiProvider.native";
+import { estimateWidth, pricesFor, RESERVED } from "../data-views-overflow-costs";
 import { toOverflowFields, useFilterOverflow } from "../data-views-overflow.native";
 import type { FilterFieldConfig } from "../data-views-types";
 
@@ -197,5 +198,82 @@ describe("useFilterOverflow (native)", () => {
       </UiProvider>,
     );
     await waitFor(() => expect(inlineCount()).toBeLessThan(wide));
+  });
+});
+
+/**
+ * FUT-7943 F14/F15: the native strip scrolls, so what the ladder keeps must fit
+ * the strip the bar DREW — the row less what it drew beside the strip, and the
+ * keyword box at the width it drew — or "Mais" ends up past the strip's edge.
+ */
+function DrawnBar({ wide }: { wide: boolean }): React.JSX.Element {
+  const split = useFilterOverflow(ALL, {}, {}, false, wide, wide);
+  const parts: [string, string][] = [
+    ["inline", split.inline.map((field) => field.label).join(" ")],
+    ["overflow", String(split.overflow.length)],
+    ["compact", String(split.compactControls)],
+    ["collapsed", String(split.searchCollapsed)],
+  ];
+  return (
+    <View testID="bar" {...split.measureProps}>
+      <View testID="strip" {...split.stripMeasureProps} />
+      <View testID="search" {...split.searchMeasureProps} />
+      {parts.map(([id, text]) => (
+        <Text key={id} testID={id}>
+          {text}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** What the bar keeps in its strip, priced as the test draws it: the box, each pill and "Mais", 8px apart. */
+function keptWidth(search: number): number {
+  const gap = RESERVED.betweenControls;
+  const price = pricesFor(1);
+  const text = (id: string): string => screen.getByTestId(id).textContent ?? "";
+  const pills = text("inline") === "" ? [] : text("inline").split(" ");
+  const box = text("collapsed") === "true" ? price.searchIcon : search;
+  const more = text("compact") === "true" ? price.overflowButtonCompact : price.overflowButton;
+  const shed = text("overflow") === "0" ? 0 : gap + more;
+  return pills.reduce((sum, label) => sum + gap + estimateWidth(1, label, 0), box) + shed;
+}
+
+/** Draw the bar at `row`, its strip at `strip` and its keyword box at `search`, and answer what the strip must hold. */
+async function keptAt(row: number, strip: number, search: number, wide = false): Promise<number> {
+  render(
+    <UiProvider>
+      <DrawnBar wide={wide} />
+    </UiProvider>,
+  );
+  layOut(screen.getByTestId("search"), search);
+  layOut(screen.getByTestId("strip"), strip);
+  layOut(screen.getByTestId("bar"), row);
+  await waitFor(() => expect(screen.getByTestId("overflow")).not.toHaveTextContent(/^0$/));
+  // Flush the effects that file each drawn width under the rung it was drawn at.
+  await act(async () => undefined);
+  await act(async () => undefined);
+  return keptWidth(search);
+}
+
+describe("useFilterOverflow (native): priced as drawn", () => {
+  beforeAll(() => vi.stubGlobal("ResizeObserver", LayoutObserver));
+  afterAll(() => vi.unstubAllGlobals());
+  afterEach(cleanup);
+
+  it("keeps only what fits the strip when the rest of the row drew wider than its estimate", async () => {
+    // Estimated, Exibir and the chrome leave the strip 536; drawn, they leave it 400.
+    expect(await keptAt(700, 400, 200)).toBeLessThanOrEqual(400);
+  });
+
+  it("prices the keyword box at the width it drew, not at its 200px floor", async () => {
+    expect(await keptAt(700, 536, 330)).toBeLessThanOrEqual(536);
+  });
+
+  it("takes rung 2 with a labelled Mais, so the label it keeps fits the strip", async () => {
+    // With the counter and Exportar, as estimated: rung 2 re-splits with an 80px
+    // "Mais", and reading that price back un-took the rung — the bar drew a
+    // labelled 136px "Mais" where 80 was priced.
+    expect(await keptAt(716, 388, 300, true)).toBeLessThanOrEqual(388);
   });
 });

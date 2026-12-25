@@ -3,7 +3,7 @@ import { Platform, type Text, type View } from 'react-native';
 
 import { focusOn } from '../../../platform/focus.native';
 import { focusedField } from '../../../platform/focused-field.native';
-import { focusBox, holdsFocus, tabStopsIn, type PageElement } from '../../../platform/page-focus.native';
+import { focusBox, holdsFocus, tabStops, type PageElement } from '../../../platform/page-focus.native';
 
 /**
  * In a browser: the first control in `body` that takes the focus, else `body`.
@@ -12,7 +12,7 @@ import { focusBox, holdsFocus, tabStopsIn, type PageElement } from '../../../pla
  */
 function focusInto(body: PageElement): void {
   if (holdsFocus(body)) return;
-  for (const control of tabStopsIn(body)) {
+  for (const control of tabStops(body)) {
     control.focus();
     if (body.ownerDocument.activeElement === control) return;
   }

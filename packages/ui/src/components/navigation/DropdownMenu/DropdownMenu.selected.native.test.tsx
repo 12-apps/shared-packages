@@ -8,6 +8,7 @@ import { middleOffset, useOpensOnSelected } from './DropdownMenu.scroll.native';
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
 import { layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { Button } from '../../form/Button/Button.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 /** What a device is handed, by test id (react-native-web drops `accessibilityState` before the DOM), and the scrolls asked for. */
 const { handed, scrollTo } = vi.hoisted(() => ({ handed: new Map<string, Record<string, unknown>>(), scrollTo: vi.fn() }));
@@ -98,7 +99,7 @@ describe('DropdownMenu (native), the selected item', () => {
   it('is scrolled to again the next time the menu opens', async () => {
     const layout = await open(items('br'));
     await layout.settle();
-    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('dropdown-menu-backdrop'));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());

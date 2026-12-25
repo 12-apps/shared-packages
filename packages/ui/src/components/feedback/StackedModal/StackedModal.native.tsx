@@ -14,6 +14,7 @@ import {
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
@@ -313,12 +314,10 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
             pointerEvents={hidden ? 'none' : 'auto'}
             style={[layout.look.overlay, rtl ? styles.fromLeft : null, hidden ? styles.hidden : null]}
           >
-            <Pressable
-              aria-hidden
-              tabIndex={-1}
+            <Backdrop
               testID={testId(dataTestId, 'backdrop')}
               onPress={() => panel.handleClose({}, 'backdropClick')}
-              style={[StyleSheet.absoluteFill, disableBackdrop ? null : dialogBackdrop(Boolean(glass))]}
+              style={disableBackdrop ? null : dialogBackdrop(Boolean(glass))}
             />
             <View testID={dataTestId} style={[layout.look.paper, { width: layout.widthPx, maxWidth: '100%' }, styles.paper]}>
               <PanelPaper props={props} panel={panel} layout={layout} />

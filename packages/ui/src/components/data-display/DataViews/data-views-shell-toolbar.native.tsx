@@ -7,12 +7,13 @@ import type * as React from "react";
 
 import type { DisplayPanelView } from "./data-views-display-panel.types";
 import { exportColumns, type DataViewExport } from "./data-views-export.core";
+import type { OverflowSplit } from "./data-views-overflow.native";
 import { GridToolbar } from "./data-views-toolbar.native";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state.core";
 import type { InlineLevel } from "../../../platform/inline-level";
 
-/** What the shell hands the toolbar band (the web's, without the DOM-only `barRef`). */
+/** What the shell hands the toolbar band (the web's, with `measureProps` for the DOM-only `barRef`). */
 export interface ShellToolbarProps<T extends Record<string, unknown>> {
   /** The band takes the page's ground; the ScrollView pins it. */
   sticky?: boolean;
@@ -36,6 +37,10 @@ export interface ShellToolbarProps<T extends Record<string, unknown>> {
   compactControls?: boolean;
   /** Step 5, last resort: drop the counter so the row still fits one line. */
   counterHidden?: boolean;
+  /** The overflow ladder's measure, for the band's unpadded controls row (see `GridToolbar`). */
+  measureProps?: OverflowSplit<T>["measureProps"];
+  /** The leading strip's measure — see `OverflowSplit.stripMeasureProps`. */
+  stripMeasureProps?: OverflowSplit<T>["stripMeasureProps"];
 }
 
 /** The toolbar band, fed from the controller. */
@@ -56,6 +61,8 @@ export function ShellToolbar<T extends Record<string, unknown>>({
   exportConfig,
   filterControls,
   sticky = false,
+  measureProps,
+  stripMeasureProps,
 }: ShellToolbarProps<T>): React.JSX.Element {
   return (
     <GridToolbar
@@ -65,6 +72,8 @@ export function ShellToolbar<T extends Record<string, unknown>>({
       exportConfig={exportConfig}
       filterControls={filterControls}
       sticky={sticky}
+      measureProps={measureProps}
+      stripMeasureProps={stripMeasureProps}
       compactControls={compactControls}
       counterHidden={counterHidden}
       testIdPrefix={testIdPrefix}

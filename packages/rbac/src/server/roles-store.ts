@@ -1,3 +1,4 @@
+import { isCatalogTemplate, type GovernanceCatalog } from '../governance';
 import type { RoleLevel } from '../role-levels';
 import type { TenantRoleSeed } from '../tenant-role-seeds';
 
@@ -77,7 +78,7 @@ export interface RolesStoreCtx {
   db: RbacDbProvider;
   audit: RbacAuditSink | undefined;
   messages: RbacMessages;
-  templateNames: ReadonlySet<string>;
+  templates: Pick<GovernanceCatalog, 'roles'>;
   /** Membership tiers that are not templates: reserved, but keepable. */
   tierNames: ReadonlySet<string>;
   tenantRoleSeeds: readonly TenantRoleSeed[];
@@ -113,18 +114,17 @@ function rethrowWriteError(ctx: RolesStoreCtx, error: unknown): never {
   throw error;
 }
 
-/** Template names are reserved — a custom role can't shadow one. */
+/** Template names are reserved (`isCatalogTemplate`) — a custom role can't shadow one. */
 function assertNotTemplateName(ctx: RolesStoreCtx, name: string): void {
-  if (ctx.templateNames.has(name)) {
+  if (isCatalogTemplate(ctx.templates, name)) {
     throw new RbacApiError(409, ctx.messages.reservedRoleName);
   }
 }
 
 /**
  * A tier's name is reserved too: a custom role carrying it reads as the tier.
- * `currentName` is the name the role already has, when it has one. A role
- * created before the name was reserved keeps it, so its permissions and
- * description stay editable.
+ * `currentName` is the role's name, when it has one: a role created before the
+ * name was reserved keeps it, so its permissions and description stay editable.
  */
 function assertNotTierName(ctx: RolesStoreCtx, name: string, currentName?: string): void {
   if (name !== currentName && ctx.tierNames.has(name)) {
@@ -345,7 +345,7 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
   const base = {
     db: config.db,
     audit: fencedAudit(config.audit),
-    templateNames: new Set(config.catalog.roleTemplates.map((role) => role.name)),
+    templates: { roles: config.catalog.roleTemplates },
     tierNames: tierNamesOf(config),
     tenantRoleSeeds: config.catalog.tenantRoleSeeds,
   };

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { View } from 'react-native';
 
-import { focusControl, holdsFocus, tabStopsIn, type PageElement } from '../../../platform/page-focus.native';
+import { focusControl, holdsFocus, tabStops, type PageElement } from '../../../platform/page-focus.native';
 import { hearPageKeys, type WebKeyEvent } from '../../../platform/web-keys';
 
 /** The card on show in the layer: the one that says it is hidden is still being placed, and takes no focus. */
@@ -15,7 +15,7 @@ const isTab = (event: WebKeyEvent): boolean => event.key === 'Tab' && !event.alt
 /** Where Tab goes from here in the shown card, or `undefined` to leave it to the browser. */
 function wrappedStop(layer: PageElement, shift: boolean): PageElement | undefined {
   const card = shownCard(layer);
-  const stops = card ? tabStopsIn(card) : [];
+  const stops = card ? tabStops(card) : [];
   const first = stops[0];
   const last = stops[stops.length - 1];
   if (!card || !first || !last) return undefined;

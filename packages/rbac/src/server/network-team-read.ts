@@ -5,6 +5,7 @@
  * people given an access above it (T-Q2). Invites ride along and count in no
  * number (R-Q12).
  */
+import { isCatalogTemplate } from '../governance';
 import type { ChainRoleRow } from './chain-db';
 import type { RbacActor, RbacUserIdentity } from './context';
 import { judgeAtPlace, managesAt, networkViewer, type NetworkViewer } from './network-team-judge';
@@ -74,11 +75,11 @@ export async function readNetworkTeam(
 function panelRoles(ctx: NetworkTeamCtx, tree: NetworkTree, rows: readonly ChainRoleRow[]): NetworkTeamRole[] {
   const catalog = ctx.config.catalog;
   const display = createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale);
-  const templates = new Set(catalog.roleTemplates.map((role) => role.name));
+  const templates = { roles: catalog.roleTemplates };
   return rows.flatMap((row) => {
     const level = panelLevelOf(row.level);
     if (level === null) return [];
-    const kind = templates.has(row.name) ? 'SYSTEM' : 'CUSTOM';
+    const kind = isCatalogTemplate(templates, row.name) ? 'SYSTEM' : 'CUSTOM';
     const label = display({ name: row.name, description: row.description, kind }).displayName;
     const own = row.clientId !== tree.root.id && row.clientId !== null;
     return [{ name: row.name, label, level, ...(own ? { storeId: row.clientId as string } : {}) }];

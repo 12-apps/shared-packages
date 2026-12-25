@@ -1,4 +1,4 @@
-import { validateGrant, type GovernanceCatalog } from '../governance';
+import { isCatalogTemplate, validateGrant, type GovernanceCatalog } from '../governance';
 import type { RoleDef } from '../core/types';
 
 import {
@@ -194,7 +194,7 @@ async function resolveRoleForGrant<P extends string>(
   tenantId: string,
   roleName: string,
 ): Promise<string | RoleDef> {
-  if (ctx.governance.roles.some((role) => role.name === roleName)) {
+  if (isCatalogTemplate(ctx.governance, roleName)) {
     return roleName;
   }
   if (ctx.chain) {
@@ -266,7 +266,7 @@ export function createGrantGovernance<P extends string>(
     messages: messagesOf(config),
     chain: chainDepsOf(config),
   };
-  const templateNames = new Set(config.catalog.roleTemplates.map((role) => role.name));
+  const templates = { roles: config.catalog.roleTemplates };
   const overridableNames = new Set(
     config.catalog.roleTemplates
       .filter((role) => !config.catalog.governance.ownerRoles.includes(role.name))
@@ -294,6 +294,6 @@ export function createGrantGovernance<P extends string>(
       }
     },
     isOverridableTemplateName: (name) => overridableNames.has(name),
-    isTemplateRoleName: (name) => templateNames.has(name),
+    isTemplateRoleName: (name) => isCatalogTemplate(templates, name),
   };
 }

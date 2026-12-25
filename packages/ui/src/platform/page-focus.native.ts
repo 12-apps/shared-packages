@@ -17,24 +17,6 @@ interface FocusOptions {
   preventScroll?: boolean;
 }
 
-/** What Tab can stop on, as the web's `Dialog.focus` lists it. */
-const FOCUSABLE = [
-  'input:not([type="hidden"])',
-  'select',
-  'textarea',
-  'a[href]',
-  'button',
-  '[tabindex]',
-  'audio[controls]',
-  'video[controls]',
-  '[contenteditable]:not([contenteditable="false"])',
-].join(',');
-
-/** The controls in `box` that Tab stops on, in the page's order: none taken out of the order, none off. */
-export function tabStopsIn(box: PageElement): PageElement[] {
-  return [...box.querySelectorAll(FOCUSABLE)].filter((control) => control.tabIndex >= 0 && !control.matches(':disabled'));
-}
-
 /** Whether the focus is on something inside `box`. */
 export function holdsFocus(box: PageElement): boolean {
   const { activeElement } = box.ownerDocument;
@@ -59,4 +41,41 @@ export function focusBox(box: PageElement, options?: FocusOptions): void {
 export function focusControl(control: PageElement): void {
   control.focus({ preventScroll: true });
   if (control.matches(':focus-visible')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+
+/** What a browser's Tab can stop on, as the web's `Dialog.focus` lists it. */
+const TAB_STOPS = [
+  'input:not([type="hidden"])',
+  'select',
+  'textarea',
+  'a[href]',
+  'button',
+  '[tabindex]',
+  'audio[controls]',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+].join(',');
+
+/**
+ * Tab stops on an editor with no tabindex, though Chrome reports its tabIndex
+ * as -1 (FUT-9017); a tabindex the page set still decides.
+ */
+const EDITOR = '[contenteditable]:not([contenteditable="false"]):not([tabindex])';
+const isTabStop = (stop: PageElement): boolean => stop.tabIndex >= 0 || stop.matches(EDITOR);
+
+/**
+ * The controls in `box` that Tab stops on, in page order: one list for every
+ * native focus walker. `tabIndex` leaves out what is only focused by code.
+ */
+export function tabStops(box: PageElement): PageElement[] {
+  return [...box.querySelectorAll(TAB_STOPS)].filter((stop) => isTabStop(stop) && !stop.matches(':disabled'));
+}
+
+/** Focuses the last thing in `box` Tab stops on, and tells whether one took it: a disabled or hidden one does not. */
+export function focusLastTabStop(box: PageElement): boolean {
+  for (const stop of tabStops(box).reverse()) {
+    focusControl(stop);
+    if (box.ownerDocument.activeElement === stop) return true;
+  }
+  return false;
 }

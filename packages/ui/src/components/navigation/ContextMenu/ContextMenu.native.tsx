@@ -1,12 +1,13 @@
 import * as React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type FocusEvent } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View, useWindowDimensions, type FocusEvent } from 'react-native';
 
 import { contextMenuLook, contextMenuPaper, contextRowInk } from './ContextMenu.look.native';
 import { CONTEXT_MENU_MIN_WIDTH, POINT_OFFSET } from './ContextMenu.metrics';
-import { claimForMenu, ContextTrigger, NO_TAB_STOP, useRest } from './ContextMenu.trigger.native';
+import { claimForMenu, ContextTrigger, useRest } from './ContextMenu.trigger.native';
 import type { ContextMenuItem, ContextMenuOpenEvent, ContextMenuProps } from './ContextMenu.types.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -192,14 +193,10 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
       </ContextTrigger>
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         <View style={StyleSheet.absoluteFill} onTouchStart={claimForMenu} {...{ onContextMenu: claimForMenu }}>
-          <Pressable
-            aria-hidden
-            {...NO_TAB_STOP}
-            testID={`${testID}-backdrop`}
-            onPress={close}
-            style={StyleSheet.absoluteFill}
-            {...closeByRightClick}
-          />
+          {/* The right click and the new press reach this from the backdrop: the shared one takes only a press. */}
+          <View style={StyleSheet.absoluteFill} {...closeByRightClick}>
+            <Backdrop testID={`${testID}-backdrop`} onPress={close} />
+          </View>
           <Paper ref={ref} items={items} variant={variant} size={size} panel={panel} testID={testID} onFocus={onFocus} onPick={pick} onClose={close} />
         </View>
       </Modal>

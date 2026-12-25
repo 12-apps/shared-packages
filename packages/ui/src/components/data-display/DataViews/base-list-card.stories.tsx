@@ -1,12 +1,14 @@
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import type { InputType } from "storybook/internal/types";
 
 import { Button } from "../../form/Button";
 import { DropdownMenu } from "../../navigation/DropdownMenu";
-import { Box } from "../../../mui/Box";
+import { Box } from "../../layout/Box";
+import { Text } from "../../typography/Text";
+import { Icon } from "../../../icons";
+import MoreVertIcon from "../../../icons/glyphs/MoreVert";
+import ReceiptLongOutlinedIcon from "../../../icons/glyphs/ReceiptLongOutlined";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../pt-BR";
 
 import { BaseListCard, type BaseListCardProps } from "./base-list-card";
@@ -62,12 +64,13 @@ const kebab = (
       // MUI builds its small Checkbox (20px glyph, 9px hit padding, 38px box).
       // At `sm` the kebab came out 28px against the checkbox's 38 — centred on
       // the same line, but visibly the lighter of the two.
-      <Button variant="text" size="lg" aria-label="Ações" icon={<MoreVertIcon sx={{ fontSize: 20 }} />} />
+      <Button variant="text" size="lg" aria-label="Ações" icon={<Icon glyph={MoreVertIcon} size="sm" />} />
     }
   />
 );
 
-const marker = <ReceiptLongOutlinedIcon sx={{ fontSize: 22, color: "text.disabled" }} />;
+// Through the ui `Icon`, so the glyph takes the theme's muted ink on both renderers.
+const marker = <Icon glyph={ReceiptLongOutlinedIcon} size={22} color="neutral" />;
 
 /**
  * WHAT A REACTNODE SLOT CAN OFFER A CONTROL.
@@ -90,26 +93,15 @@ function slot(mapping: Record<string, unknown>): InputType {
  * and a square thumbnail.
  */
 const avatar = (
-  <Box
-    sx={{
-      width: 28,
-      height: 28,
-      borderRadius: "50%",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: 12,
-      fontWeight: 700,
-      color: "primary.contrastText",
-      bgcolor: "primary.light",
-    }}
-  >
-    LG
+  <Box width={28} height={28} radius="full" bg="primary" align="center" justify="center">
+    <Text size="xs" weight="bold" color="primary" ink="onFill">
+      LG
+    </Text>
   </Box>
 );
 
 const thumbnail = (
-  <Box sx={{ width: 28, height: 28, borderRadius: 1, bgcolor: "action.selected" }} />
+  <Box width={28} height={28} radius="sm" bg="selected" />
 );
 
 const LEADING = {
@@ -370,7 +362,7 @@ export const Selection: Story = {
         return next;
       });
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 900 }}>
+      <Box direction="column" gap={1} maxWidth={900}>
         {["B75A6858", "1D970689", "0112CF89"].map((id) => (
           <StoryRow
           args={args}
@@ -385,9 +377,9 @@ export const Selection: Story = {
             testId={`pick-${id}`}
           />
         ))}
-        <Box sx={{ fontSize: "0.8125rem", color: "text.secondary" }}>
+        <Text size="sm" color="secondary">
           {picked.size} selecionado(s)
-        </Box>
+        </Text>
       </Box>
     );
   },
@@ -403,7 +395,7 @@ export const Actions: Story = {
     const [log, setLog] = useState<string[]>([]);
     const note = (what: string): void => setLog((prev) => [what, ...prev].slice(0, 4));
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 900 }}>
+      <Box direction="column" gap={1} maxWidth={900}>
         <StoryRow
           args={args}
           leading={marker}
@@ -424,9 +416,9 @@ export const Actions: Story = {
           menu={kebab}
           onToggleSelect={() => {}}
         />
-        <Box sx={{ fontSize: "0.8125rem", color: "text.secondary" }}>
+        <Text size="sm" color="secondary">
           {log.length === 0 ? "nada ainda — experimente a linha e os botões" : log.join(" · ")}
-        </Box>
+        </Text>
       </Box>
     );
   },
@@ -495,7 +487,7 @@ export const DraggableInsideAContainer: Story = {
           }),
         }}
       >
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 900 }}>
+        <Box direction="column" gap={1} maxWidth={900}>
           {order.map((id) => (
             <StoryRow
           args={args}
@@ -539,11 +531,13 @@ export const NotDraggableWithoutAContainer: Story = {
  */
 export const RespondsToItsOwnWidth: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+    <Box direction="column" gap={3}>
       {[900, 480, 320].map((width) => (
         <Box key={width}>
-          <Box sx={{ mb: 0.5, fontSize: "0.75rem", color: "text.secondary" }}>{width}px</Box>
-          <Box sx={{ width }}>
+          <Box mb={0.5}>
+            <Text size="xs" color="secondary">{width}px</Text>
+          </Box>
+          <Box width={width}>
             <StoryRow
           args={args}
               leading={marker}
@@ -557,7 +551,7 @@ export const RespondsToItsOwnWidth: Story = {
               menu={kebab}
               onToggleSelect={() => {}}
             />
-            <Box sx={{ mt: 1 }}>
+            <Box mt={1}>
               <StoryRow
                 args={args}
                 leading={marker}
@@ -579,15 +573,17 @@ export const RespondsToItsOwnWidth: Story = {
 /** Outlined (default) vs `divider`, for a host drawing its own gapless list. */
 export const Divider: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 4, maxWidth: 900 }}>
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-        <Box sx={{ fontSize: "0.75rem", color: "text.secondary" }}>outlined + gap (default)</Box>
+    <Box direction="column" gap={4} maxWidth={900}>
+      <Box direction="column" gap={1}>
+        <Text size="xs" color="secondary">outlined + gap (default)</Text>
         {["B75A6858", "1D970689"].map((id) => (
           <StoryRow args={args} key={id} leading={marker} title={id} value="R$ 13,90" onToggleSelect={() => {}} />
         ))}
       </Box>
       <Box>
-        <Box sx={{ fontSize: "0.75rem", color: "text.secondary", mb: 1 }}>divider, no gap</Box>
+        <Box mb={1}>
+          <Text size="xs" color="secondary">divider, no gap</Text>
+        </Box>
         {["B75A6858", "1D970689"].map((id) => (
           <StoryRow args={args} key={id} divider leading={marker} title={id} value="R$ 13,90" onToggleSelect={() => {}} />
         ))}
@@ -607,11 +603,13 @@ export const Divider: Story = {
  */
 export const Density: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3, maxWidth: 900 }}>
+    <Box direction="column" gap={3} maxWidth={900}>
       {(["compact", "cozy", "comfortable"] as const).map((density) => (
         <Box key={density}>
-          <Box sx={{ mb: 0.5, fontSize: "0.75rem", color: "text.secondary" }}>{density}</Box>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+          <Box mb={0.5}>
+            <Text size="xs" color="secondary">{density}</Text>
+          </Box>
+          <Box direction="column" gap={1}>
             {["B75A6858", "1D970689", "0112CF89"].map((id) => (
               <StoryRow
           args={args}
@@ -668,14 +666,14 @@ const VARIANT_CASES = [
 
 export const Variants: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+    <Box direction="column" gap={3}>
       {(["outline", "ghost", "text", "glass"] as const).map((variant) => (
         <Box key={variant}>
-          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", alignItems: "flex-start" }}>
+          <Box direction="row" gap={2} wrap align="start">
             {VARIANT_CASES.map((testCase) => (
-              <Box key={testCase.suffix} sx={{ width: 200 }}>
-                <Box sx={{ mb: 0.5, fontSize: "0.6875rem", color: "text.disabled" }}>
-                  {`${variant}${testCase.suffix}`}
+              <Box key={testCase.suffix} width={200}>
+                <Box mb={0.5}>
+                  <Text size="xs" color="secondary">{`${variant}${testCase.suffix}`}</Text>
                 </Box>
                 <StoryRow args={args} variant={variant} title={variant} {...testCase.props} />
               </Box>
@@ -695,7 +693,7 @@ export const Variants: Story = {
  */
 export const Selectable: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 900 }}>
+    <Box direction="column" gap={1} maxWidth={900}>
       <StoryRow args={args} title="selectable, selected" selected onToggleSelect={() => {}} value="R$ 13,90" />
       <StoryRow args={args} title="selectable, not selected" onToggleSelect={() => {}} value="R$ 2,98" />
       <StoryRow
@@ -717,7 +715,7 @@ export const Selectable: Story = {
  */
 export const EmphasisAndState: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 3, maxWidth: 900, p: 2 }}>
+    <Box direction="column" gap={3} maxWidth={900} p={2}>
       {(
         [
           ["emphasis: attention", { emphasis: "attention" }],
@@ -727,7 +725,9 @@ export const EmphasisAndState: Story = {
         ] as const
       ).map(([name, effect]) => (
         <Box key={name}>
-          <Box sx={{ mb: 0.5, fontSize: "0.75rem", color: "text.secondary" }}>{name}</Box>
+          <Box mb={0.5}>
+            <Text size="xs" color="secondary">{name}</Text>
+          </Box>
           <StoryRow
           args={args}
             {...effect}
@@ -811,7 +811,7 @@ export const LinkedRow: Story = {
 /** Selected, dimmed, and a row with no controls at all. */
 export const States: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1, maxWidth: 900 }}>
+    <Box direction="column" gap={1} maxWidth={900}>
       <StoryRow args={args} title="Selecionada" value="R$ 13,90" selected onToggleSelect={() => {}} />
       <StoryRow args={args} title="Cancelada" value="R$ 8,90" state="cancelled" onToggleSelect={() => {}} />
       <StoryRow args={args} title="Somente leitura" subtitle="sem checkbox, sem menu" value="R$ 5,90" />
@@ -835,49 +835,45 @@ function OrderDetail(): React.JSX.Element {
     { qty: 2, name: "Pudim de leite", total: "57,10" },
   ];
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 3 }}>
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+    <Box columns={2} gap={3} below={{ width: 600, columns: 1 }}>
+      <Box direction="column" gap={1}>
         {items.map((item) => (
-          <Box key={item.name} sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
-            <Box component="span" sx={{ color: "text.secondary", fontSize: 13, minWidth: 24 }}>
-              {item.qty}×
+          <Box key={item.name} direction="row" gap={1} align="baseline">
+            <Box minWidth={24}>
+              <Text size="sm" color="secondary">
+                {item.qty}×
+              </Text>
             </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Box sx={{ fontSize: 14, fontWeight: 600 }}>{item.name}</Box>
+            <Box flex={1} minWidth={0}>
+              <Text size="sm" weight="semibold">
+                {item.name}
+              </Text>
               {item.note && (
-                <Box sx={{ fontSize: 12, color: "text.secondary" }}>{item.note}</Box>
+                <Text size="xs" color="secondary">
+                  {item.note}
+                </Text>
               )}
             </Box>
-            <Box component="span" sx={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
+            <Text size="sm" tabularNums>
               {item.total}
-            </Box>
+            </Text>
           </Box>
         ))}
       </Box>
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
-        <Box sx={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-          <Box component="span" sx={{ color: "text.secondary" }}>Subtotal</Box>
-          <Box component="span">332,50</Box>
+      <Box direction="column" gap={0.5}>
+        <Box direction="row" justify="between">
+          <Text size="sm" color="secondary">Subtotal</Text>
+          <Text size="sm">332,50</Text>
         </Box>
-        <Box sx={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-          <Box component="span" sx={{ color: "info.main" }}>Cupom</Box>
-          <Box component="span" sx={{ color: "info.main" }}>−20,00</Box>
+        <Box direction="row" justify="between">
+          <Text size="sm" color="info">Cupom</Text>
+          <Text size="sm" color="info">−20,00</Text>
         </Box>
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            fontWeight: 700,
-            borderTop: 1,
-            borderColor: "divider",
-            pt: 0.5,
-            mt: 0.5,
-          }}
-        >
-          <Box component="span">Total</Box>
-          <Box component="span">R$ 312,50</Box>
+        <Box direction="row" justify="between" bordered="top" borderColor="divider" pt={0.5} mt={0.5}>
+          <Text weight="bold">Total</Text>
+          <Text weight="bold">R$ 312,50</Text>
         </Box>
-        <Box sx={{ display: "flex", gap: 1, mt: 1, justifyContent: "flex-end" }}>
+        <Box direction="row" gap={1} mt={1} justify="end">
           <Button size="sm" variant="outline">Recuperar</Button>
           <Button size="sm" variant="outline">Ver cliente</Button>
         </Box>
@@ -899,7 +895,7 @@ export const Expandable: Story = {
   // here and sees nothing happen concludes the COMPONENT is broken rather than
   // the story.
   args: {
-    leading: <ReceiptLongOutlinedIcon />,
+    leading: <Icon glyph={ReceiptLongOutlinedIcon} />,
     title: "Ana Paula",
     subtitle: "Mesa 12 · 8 itens",
     meta: [{ label: "Cupom", value: "BEMVINDO10" }],
@@ -912,7 +908,7 @@ export const Expandable: Story = {
 /** Open on first render, for a list whose detail is the reason you came. */
 export const ExpandedByDefault: Story = {
   args: {
-    leading: <ReceiptLongOutlinedIcon />,
+    leading: <Icon glyph={ReceiptLongOutlinedIcon} />,
     title: "Ana Paula",
     subtitle: "Mesa 12 · 8 itens",
     value: "R$ 312,50",
@@ -931,10 +927,10 @@ export const ExpandedByDefault: Story = {
  */
 export const ChevronOnlyWhenThereIsMore: Story = {
   render: (args) => (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+    <Box direction="column" gap={1}>
       <StoryRow
           args={args}
-        leading={<ReceiptLongOutlinedIcon />}
+        leading={<Icon glyph={ReceiptLongOutlinedIcon} />}
         title="Ana Paula"
         subtitle="Mesa 12 · 8 itens"
         value="R$ 312,50"
@@ -944,7 +940,7 @@ export const ChevronOnlyWhenThereIsMore: Story = {
       </StoryRow>
       <StoryRow
           args={args}
-        leading={<ReceiptLongOutlinedIcon />}
+        leading={<Icon glyph={ReceiptLongOutlinedIcon} />}
         title="Anônimo"
         subtitle="Balcão · 1 item"
         value="R$ 8,90"
@@ -978,7 +974,7 @@ export const ControlledAccordion: Story = {
           <StoryRow
           args={args}
             key={row.id}
-            leading={<ReceiptLongOutlinedIcon />}
+            leading={<Icon glyph={ReceiptLongOutlinedIcon} />}
             title={row.title}
             subtitle={row.subtitle}
             value={row.value}
@@ -1046,12 +1042,12 @@ export const ConfiguredCells: Story = {
           args={args}
           key={String(row.shortId)}
           row={row}
-          leading={<ReceiptLongOutlinedIcon />}
+          leading={<Icon glyph={ReceiptLongOutlinedIcon} />}
           onToggleSelect={() => {}}
           menu={
             <DropdownMenu
               items={[{ id: "open", label: "Abrir" }]}
-              trigger={<MoreVertIcon fontSize="small" />}
+              trigger={<Icon glyph={MoreVertIcon} size="sm" />}
             />
           }
         >

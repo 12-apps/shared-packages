@@ -1,6 +1,3 @@
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { useState } from "react";
@@ -8,7 +5,12 @@ import { useState } from "react";
 import { Chip, type ChipColor } from "../Chip";
 import { Breadcrumbs } from "../../navigation/Breadcrumbs";
 import { Button } from "../../form/Button";
-import { Box } from "../../../mui/Box";
+import { Box } from "../../layout/Box";
+import { Heading } from "../../typography/Heading";
+import { Text } from "../../typography/Text";
+import { Icon } from "../../../icons";
+import FileDownloadOutlinedIcon from "../../../icons/glyphs/FileDownloadOutlined";
+import SettingsOutlinedIcon from "../../../icons/glyphs/SettingsOutlined";
 
 import { BaseCard } from "./base-card";
 import { BaseListCard } from "./base-list-card";
@@ -298,9 +300,9 @@ function renderPedidoCard(row: PedidoRow, selection: DataViewCardSelection): Rea
       subtitle={`${row.cliente} · ${row.total}`}
       selected={selection.selected}
       onToggleSelect={selection.onToggleSelect}
-      imageFallback={<Box sx={{ fontSize: "1.5rem" }}>🧾</Box>}
+      imageFallback={<Text size={24}>🧾</Text>}
     >
-      <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", mt: 0.5 }}>
+      <Box direction="row" gap={0.5} wrap mt={0.5}>
         <Chip label={row.pagamento} size="sm" variant="outlined" color={PAGAMENTO_COLOR[row.pagamento]} />
         <Chip label={row.metodo} size="sm" variant="outlined" />
       </Box>
@@ -315,24 +317,30 @@ function renderPedidoCard(row: PedidoRow, selection: DataViewCardSelection): Rea
 function renderPedidoListRow(row: PedidoRow, selection: DataViewCardSelection): React.JSX.Element {
   return (
     <Box
-      sx={{
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        columnGap: 2,
-        rowGap: 0.5,
-        px: 2,
-        py: 1.25,
-        borderBottom: 1,
-        borderColor: "divider",
-        bgcolor: selection.selected ? "action.selected" : undefined,
-      }}
+      direction="row"
+      wrap
+      align="center"
+      columnGap={2}
+      rowGap={0.5}
+      px={2}
+      py={1.25}
+      bordered="bottom"
+      borderColor="divider"
+      bg={selection.selected ? "selected" : undefined}
     >
-      <Box sx={{ fontWeight: 600, minWidth: 96 }}>{row.pedido}</Box>
-      <Box sx={{ color: "text.secondary", minWidth: 150 }}>{row.data}</Box>
+      <Box minWidth={96}>
+        <Text weight="semibold">{row.pedido}</Text>
+      </Box>
+      <Box minWidth={150}>
+        <Text color="secondary">{row.data}</Text>
+      </Box>
       {/* Wraps onto its own line when the row is narrower than the id, date and its basis together. */}
-      <Box sx={{ flex: "1 1 12rem", minWidth: 0 }}>{row.itens}</Box>
-      <Box sx={{ minWidth: 90, textAlign: "right" }}>{row.total}</Box>
+      <Box grow={1} shrink={1} basis={192} minWidth={0}>
+        <Text>{row.itens}</Text>
+      </Box>
+      <Box minWidth={90}>
+        <Text align="end">{row.total}</Text>
+      </Box>
       <Chip label={row.situacao} size="sm" variant="outlined" color={SITUACAO_COLOR[row.situacao]} />
     </Box>
   );
@@ -360,29 +368,18 @@ const router: DataViewRouter = { syncViewParam: () => {}, refresh: () => {} };
 function PedidosHeader(): React.JSX.Element {
   return (
     <Box>
-      <Box sx={{ px: 3, pt: 2 }}>
+      <Box px={3} pt={2}>
         <Breadcrumbs copy={PT_BR_BREADCRUMB_COPY} items={[{ label: "Início", href: "#" }, { label: "Pedidos" }]} />
       </Box>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 2,
-          px: 3,
-          py: 2,
-          borderBottom: 1,
-          borderColor: "divider",
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-          <Box component="h1" sx={{ m: 0, fontSize: "1.75rem", fontWeight: 700 }}>
+      <Box direction="row" align="center" justify="between" gap={2} px={3} py={2} bordered="bottom" borderColor="divider">
+        <Box direction="row" align="center" gap={1}>
+          <Heading level="h1" size="h2">
             Pedidos
-          </Box>
-          <InfoOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
-          <SettingsOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
+          </Heading>
+          <Icon name="InfoOutlined" size="sm" color="neutral" />
+          <Icon glyph={SettingsOutlinedIcon} size="sm" color="neutral" />
         </Box>
-        <Button variant="outline" size="sm" icon={<FileDownloadOutlinedIcon fontSize="small" />} iconPosition="left">
+        <Button variant="outline" size="sm" icon={<Icon glyph={FileDownloadOutlinedIcon} size="sm" />} iconPosition="left">
           Export
         </Button>
       </Box>
@@ -506,7 +503,7 @@ function PedidosScreen(
   return (
     <Box>
       <PedidosHeader />
-      <Box sx={{ px: 3, pb: 3 }}>
+      <Box px={3} pb={3}>
         <DataViewsTableBase<PedidoRow>
           {...args}
           views={liveViews}
@@ -563,10 +560,14 @@ export const ServerMode: Story = {
  * Scopes are server mode only, because their counts are whole-query counts the
  * browser cannot compute under pagination. Switching format or row height is
  * presentation and emits NO query; switching scope does.
+ *
+ * The tabs own `situacao`, so it is not also a filter pill: a field drives the
+ * tabs or a pill, never both (`assertNoScopePillOverlap`).
  */
 export const ScopesAndBoard: Story = {
   args: {
     ...base,
+    fields: fields.filter((field) => field.id !== "situacao"),
     scopes,
     scopeFieldId: "situacao",
     server: {
@@ -777,8 +778,10 @@ export const Empty: Story = {
     ...base,
     rows: [],
     emptyState: (
-      <Box sx={{ py: 6, textAlign: "center", color: "text.secondary" }}>
-        Nenhum pedido encontrado.
+      <Box py={6}>
+        <Text align="center" color="secondary">
+          Nenhum pedido encontrado.
+        </Text>
       </Box>
     ),
   },
@@ -809,7 +812,7 @@ function atWidth(width: number) {
     args: React.ComponentProps<typeof DataViewsTableBase<PedidoRow>>,
   ): React.JSX.Element {
     return (
-      <Box sx={{ width, maxWidth: "100%", mx: "auto", borderInline: 1, borderColor: "divider" }}>
+      <Box width={width} maxWidth="100%" mx="auto" bordered borderColor="divider">
         <PedidosScreen {...args} />
       </Box>
     );

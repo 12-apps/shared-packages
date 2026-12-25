@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import type { RefObject } from 'react';
 
 import type { ContentToolbarProps } from './ContentToolbar.types';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -19,6 +20,15 @@ const RIGHT_GAP_PX = { selecting: 14, browsing: 5 } as const;
 const DIVIDER_PX = 16;
 
 type Compact = { compact: boolean };
+
+/**
+ * Native only: a measure (`ref` + `onLayout`) spread on the leading strip, so
+ * a host that sheds its leading controls can read the room the strip was
+ * actually drawn at (the DataViews overflow ladder, `useFilterOverflow`).
+ */
+export interface NativeContentToolbarProps extends ContentToolbarProps {
+  leadingMeasureProps?: { ref: RefObject<View | null>; onLayout: (event: LayoutChangeEvent) => void };
+}
 
 /**
  * What lets Clear All's label take a second line, as the web's does when the
@@ -223,7 +233,11 @@ function BrowsingClusters({
   leadingControls,
   rightControls,
   edgeAlign,
-}: Pick<ContentToolbarProps, 'hasSelection' | 'leadingControls' | 'rightControls' | 'edgeAlign'>): React.JSX.Element {
+  leadingMeasureProps,
+}: Pick<
+  NativeContentToolbarProps,
+  'hasSelection' | 'leadingControls' | 'rightControls' | 'edgeAlign' | 'leadingMeasureProps'
+>): React.JSX.Element {
   const theme = useUiTheme();
   const gapPx = hasSelection ? RIGHT_GAP_PX.selecting : RIGHT_GAP_PX.browsing;
   // Without a leading group the controls wrap, and only a box that can shrink to its line ever wraps.
@@ -231,7 +245,7 @@ function BrowsingClusters({
   return (
     <>
       {leadingControls === undefined ? null : (
-        <Box grow={1} shrink={1} minWidth={0} testID="content-toolbar-leading">
+        <Box grow={1} shrink={1} minWidth={0} testID="content-toolbar-leading" {...leadingMeasureProps}>
           <ScrollView
             horizontal
             testID="content-toolbar-leading-scroll"
@@ -272,8 +286,9 @@ export function ContentToolbar({
   exclusiveSelection = false,
   hasSelection,
   edgeAlign = false,
+  leadingMeasureProps,
   ...rest
-}: ContentToolbarProps): React.JSX.Element {
+}: NativeContentToolbarProps): React.JSX.Element {
   const theme = useUiTheme();
   const compact = useCompact(theme.breakpoints.md);
   // Exclusive: nothing ticked shows no Select All; something ticked shows only the selection.
@@ -303,6 +318,7 @@ export function ContentToolbar({
           leadingControls={leadingControls}
           rightControls={rightControls}
           edgeAlign={edgeAlign}
+          leadingMeasureProps={leadingMeasureProps}
         />
       ) : null}
     </Box>
