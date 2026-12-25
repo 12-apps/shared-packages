@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useTheme } from "@mui/material/styles/index.js";
 
 import { remPx } from "../../../tokens/relative";
 import { useMeasuredWidth } from "../../utility/Overflow";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { useOverflowArrangement } from "./data-views-overflow.core";
+import type { SearchOpenState } from "./data-views-search-open";
 import type { RangeValue } from "./data-views-types";
 
 // The shapes live in a base file (ADR 0459), re-exported for their callers.
@@ -41,7 +43,7 @@ export { isQuickActive, toOverflowFields } from "./data-views-overflow-fields";
  */
 
 /** What the caller renders inline, and what goes behind "Mais", with the bar it measures. */
-export interface OverflowSplit<T extends Record<string, unknown>> extends OverflowLayout<T> {
+export interface OverflowSplit<T extends Record<string, unknown>> extends OverflowLayout<T>, SearchOpenState {
   /** Attach to the toolbar row being measured. */
   barRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -86,6 +88,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const { ref: barRef, width } = useMeasuredWidth<HTMLDivElement>();
   // The prices follow the theme's type scale, so the answer does too.
   const theme = useTheme();
+  // Owned here, not by the bar: the ladder prices an open box (`SearchOpenState`).
+  const [searchOpen, setSearchOpen] = useState(false);
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: remPx(theme, 1),
@@ -93,6 +97,7 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     hasExport,
     showCounter,
     searchApplied,
+    searchOpen,
   });
-  return { ...layout, barRef };
+  return { ...layout, barRef, searchOpen, onSearchOpenChange: setSearchOpen };
 }

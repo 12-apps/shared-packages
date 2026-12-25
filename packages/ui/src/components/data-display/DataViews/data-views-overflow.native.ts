@@ -6,6 +6,7 @@ import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasuredWidth } from "../../utility/Overflow/overflow.native";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { restKey, useOverflowArrangement, type DrawnRest } from "./data-views-overflow.core";
+import type { SearchOpenState } from "./data-views-search-open";
 import type { RangeValue } from "./data-views-types";
 
 export type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
@@ -20,7 +21,7 @@ export { isQuickActive, toOverflowFields } from "./data-views-overflow-fields";
  * measured row must have no horizontal padding: `onLayout` reports the border
  * box (see `useMeasuredWidth`, `utility/Overflow`).
  */
-export interface OverflowSplit<T extends Record<string, unknown>> extends OverflowLayout<T> {
+export interface OverflowSplit<T extends Record<string, unknown>> extends OverflowLayout<T>, SearchOpenState {
   measureProps: MeasureProps;
   /**
    * For the row's LEADING STRIP (the scrolling search + filters group): what
@@ -29,9 +30,9 @@ export interface OverflowSplit<T extends Record<string, unknown>> extends Overfl
    */
   stripMeasureProps: MeasureProps;
   /**
-   * For the resting keyword box: the strip scrolls, so the box never shrinks
-   * toward the web's floor and draws at its own width, which the ladder prices
-   * (`DrawnFurniture.search`).
+   * For the keyword box, resting or open: the strip scrolls, so the box never
+   * shrinks toward the web's floor and draws at its own width, which the ladder
+   * prices (`DrawnFurniture.search`).
    */
   searchMeasureProps: MeasureProps;
   /**
@@ -185,6 +186,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   // The rung the last commit drew: a layout event files its width under it.
   const onScreen = useRef(restKey({ compactControls: false, counterHidden: false }));
   const { drawn: drawnRest, note } = useDrawnRest(onScreen);
+  // Owned here, not by the bar: the ladder prices an open box (`SearchOpenState`).
+  const [searchOpen, setSearchOpen] = useState(false);
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: fontScale * theme.density.factor,
@@ -192,6 +195,7 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     hasExport,
     showCounter,
     searchApplied,
+    searchOpen,
     drawn: { rest: drawnRest, search: searchBox.width === 0 ? undefined : searchBox.width },
   });
   // The rung the bar is drawn at, so its strip's next width is filed under it.
@@ -204,6 +208,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const counterProps = useMemo(() => noted(counterText.measureProps, "counter", note), [counterText.measureProps, note]);
   return {
     ...layout,
+    searchOpen,
+    onSearchOpenChange: setSearchOpen,
     measureProps: rowProps,
     stripMeasureProps: stripProps,
     searchMeasureProps: searchBox.measureProps,

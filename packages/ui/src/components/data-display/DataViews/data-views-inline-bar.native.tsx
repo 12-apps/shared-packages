@@ -24,6 +24,7 @@ import { isQuickActive } from "./data-views-overflow.native";
 import { QuickChip } from "./data-views-quick-chip.native";
 import { RangePill } from "./data-views-range-pill.native";
 import { InlineKeyword } from "./data-views-search.native";
+import { useSearchOpen } from "./data-views-search-open";
 import type { QuickFilterConfig, RangeValue } from "./data-views-types";
 import type { InlineLevel } from "../../../platform/inline-level";
 import { Box } from "../../layout/Box/Box.native";
@@ -48,7 +49,7 @@ function SearchSlot({
   measureProps,
 }: {
   hidden?: boolean;
-  measureProps: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
+  measureProps?: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
   search: string;
   onSearchChange: (value: string) => void;
   collapsed: boolean;
@@ -143,7 +144,7 @@ function InlineControl<T extends Record<string, unknown>>({
 function useSearchMode<T extends Record<string, unknown>>(
   split: OverflowSplit<T>,
 ): { showBox: boolean; expanded: boolean; fill: boolean; takesOver: boolean; open: () => void; close: () => void } {
-  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [searchOpen, setSearchOpen] = useSearchOpen(split);
   return {
     showBox: !split.searchCollapsed || searchOpen,
     expanded: searchOpen,
@@ -255,7 +256,8 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         onEscape={close}
         testIdPrefix={testIdPrefix}
         hidden={hideSearch}
-        measureProps={split.searchMeasureProps}
+        // An open box is measured too (`DrawnFurniture.search`), unless it holds the whole cluster.
+        measureProps={takesOver ? undefined : split.searchMeasureProps}
       />
       {takesOver ? (
         <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />

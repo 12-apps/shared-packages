@@ -16,7 +16,6 @@
  * thing they share is the prop shape they are both driven by.
  */
 import Box from "@mui/material/Box/index.js";
-import { useState } from "react";
 
 
 import { ClearAllControl, CloseSearchControl, useBarFrozen } from "./data-views-bar-controls";
@@ -24,6 +23,7 @@ import type { InlineFilterControlsBaseProps } from "./data-views-filter-panel.ty
 import { MoreFilters } from "./data-views-more-filters";
 import type { OverflowField, OverflowSplit } from "./data-views-overflow";
 import { InlineKeyword } from "./data-views-search";
+import { useSearchOpen } from "./data-views-search-open";
 import { PillControl } from "./data-views-category-pill";
 import { isQuickActive } from "./data-views-overflow";
 import { QuickChip } from "./data-views-quick-chip";
@@ -173,7 +173,7 @@ function useSearchMode<T extends Record<string, unknown>>(
   open: () => void;
   close: () => void;
 } {
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useSearchOpen(split);
   return {
     showBox: !split.searchCollapsed || searchOpen,
     expanded: searchOpen,

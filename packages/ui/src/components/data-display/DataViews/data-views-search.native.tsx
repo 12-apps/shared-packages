@@ -40,7 +40,7 @@ export interface InlineKeywordProps {
   onEscape?: () => void;
   /** Take whatever width there is, with no minimum. */
   fill?: boolean;
-  /** Measures the resting box (not a `fill` one), for the bar to price what it drew. */
+  /** Measures the box, resting or `fill`, for the bar to price what it drew. */
   measureProps?: MeasureProps;
 }
 
@@ -86,7 +86,7 @@ export function InlineKeyword({
       shrink={1}
       minWidth={fill ? 0 : BOX_MIN * fontScale}
       maxWidth={fill ? '100%' : BOX_MAX * fontScale}
-      {...(fill ? {} : measureProps)}
+      {...measureProps}
     >
       <Input
         testID={testId}
