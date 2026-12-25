@@ -569,23 +569,36 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
   });
 
-  it.each([
-    { then: 'keeps the screen up while it reads', value: undefined },
-    { then: "stays on today's screen when it answers no network", value: null },
-  ])('after a failed read, a retry $then', async ({ value }) => {
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, while its own read runs, and drops it when the read answers', async () => {
+    const port = fakePort();
+    let answer: (value: StoreChainSnapshot) => void = () => {};
+    port.load.mockRejectedValueOnce(new Error('down'));
+    port.load.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    mountRoles(port);
+    const failed = await screen.findByTestId('store-chain-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('store-chain-loading')).toBeNull();
+    expect(screen.getByText('Voluntário')).toBeTruthy();
+    answer(snapshot());
+    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    expect(screen.queryByTestId('store-chain-failed')).toBeNull();
+  });
+
+  it("after a failed read, a retry stays on today's screen when it answers no network", async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
-    port.load.mockReturnValueOnce(value === null ? Promise.resolve(null) : new Promise(() => {}));
+    port.load.mockReturnValueOnce(Promise.resolve(null));
     mountRoles(port);
     const failed = await screen.findByTestId('store-chain-failed');
     await screen.findByText('Voluntário');
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
     expect(screen.getByText('Voluntário')).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.queryAllByTestId('store-chain-loading')).toHaveLength(value === null ? 0 : 1);
-      expect(screen.queryByTestId('roles-loading')).toBeNull();
-    });
+    expect(screen.queryByTestId('store-chain-loading')).toBeNull();
+    expect(screen.queryByTestId('roles-loading')).toBeNull();
   });
 });
 

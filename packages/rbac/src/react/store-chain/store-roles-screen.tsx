@@ -115,7 +115,7 @@ function ChainRoles(props: Props): JSX.Element {
   return (
     <>
       <RolesScreen {...props} />
-      {data.status !== 'ready' && unread(data.status === 'failed', chain.copy, reload)}
+      {data.status !== 'ready' && unread(data.status === 'failed', chain.copy, reload, hasFailed && data.status === 'loading')}
     </>
   );
 }

@@ -12,18 +12,25 @@ export function useHasFailed(failed: boolean): boolean {
   return hasFailed;
 }
 
-/** What goes under today's screen after a failed read, and during the retry after it. */
+/**
+ * What goes under today's screen after a failed read, and during the retry
+ * after it. With `retrying`, the retry the button started keeps the failure
+ * and its button up, busy, until the read answers (U2-R5), so the tap never
+ * takes away what was tapped.
+ */
 export function unread(
   failed: boolean,
   copy: StoreChainOptions['copy'],
   reload: () => Promise<void>,
+  retrying = false,
 ): JSX.Element {
-  if (!failed) return <LoadingState variant="skeleton" dataTestId="store-chain-loading" />;
+  if (!failed && !retrying) return <LoadingState variant="skeleton" dataTestId="store-chain-loading" />;
   return (
     <ErrorState
       message={copy.loadFailed}
       retryLabel={copy.retry}
       onRetry={() => void reload()}
+      retrying={retrying}
       dataTestId="store-chain-failed"
     />
   );
