@@ -50,12 +50,18 @@ const PANEL_HEIGHT_INSET = 2 * (POPOVER_EDGE_GAP + POPOVER_BORDER.width);
 /** The trigger's count: filled in the primary ink once a field in here is applied. */
 function MoreBadge({ value, applied, testIdPrefix }: { value: number; applied: boolean; testIdPrefix: string }): React.JSX.Element {
   return (
-    <Box px={0.75} radius="full" bg={applied ? "primary" : "selected"} dataTestId={`${testIdPrefix}-more-badge`}>
+    <Box
+      px={0.75}
+      radius="full"
+      bg={applied ? "primary" : "selected"}
+      bgStep={applied ? "solid" : undefined}
+      dataTestId={`${testIdPrefix}-more-badge`}
+    >
       <Text
         size={11}
         weight={applied ? "bold" : undefined}
         color={applied ? "primary" : "neutral"}
-        ink={applied ? "onFill" : undefined}
+        ink={applied ? "onSolid" : undefined}
         tabularNums
       >
         {value}
@@ -97,7 +103,8 @@ function MoreTrigger({
       <Box direction="row" align="center" gap={0.5}>
         <Icon glyph={FilterAltRounded} size="sm" color={applied ? "primary" : "inherit"} />
         {compact ? null : (
-          <Text size={13} weight="semibold" color={applied ? "primary" : "neutral"}>
+          // Applied, the label is the brand's wash ink: solved on the bar's grounds and the pressed wash (FUT-9056).
+          <Text size={13} weight="semibold" color={applied ? "primary" : "neutral"} ink={applied ? "onWash" : undefined}>
             {copy.filters.moreTriggerLabel}
           </Text>
         )}

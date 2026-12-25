@@ -22,7 +22,9 @@ const COUNT_TYPE_PX = 11.2;
  * The native `FilterTrigger`: the labeled "Filtros" toggle, with the funnel
  * and, while filters are on, their count in a pill. Same props as the web's;
  * the panel it opens is the caller's. Every colour goes through a prop
- * (`color`, `bg`), never a style, so Android draws it as iOS does.
+ * (`color`, `bg`), never a style, so Android draws it as iOS does. The pill
+ * sits on the brand's solid step, whose ink holds 4.5:1 (white on the
+ * platform's indigo read 4.47:1, FUT-9056).
  */
 export function FilterTrigger(props: FilterTriggerProps): React.JSX.Element {
   const {
@@ -64,11 +66,12 @@ export function FilterTrigger(props: FilterTriggerProps): React.JSX.Element {
           height={COUNT_PX}
           radius="full"
           bg="primary"
+          bgStep="solid"
           align="center"
           justify="center"
           testID={`${testId}-count`}
         >
-          <Text color="primary" ink="onFill" size={COUNT_TYPE_PX} weight="bold" lineHeight={1}>
+          <Text color="primary" ink="onSolid" size={COUNT_TYPE_PX} weight="bold" lineHeight={1}>
             {activeCount}
           </Text>
         </Box>

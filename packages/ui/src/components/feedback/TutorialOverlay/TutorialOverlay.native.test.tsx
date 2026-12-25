@@ -1,11 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, BackHandler, Platform, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Platform, Pressable, Text, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TutorialOverlay, TutorialTarget } from './index.native';
 import type { TutorialOverlayProps, TutorialStep } from './index.native';
 import { PT_BR_TUTORIAL_COPY } from '../../../pt-BR.feedback';
+import { DEFAULT_UI_THEME } from '../../../tokens/theme';
+import { bodyBleedHeight } from './TutorialOverlay.look.native';
 
 // The system a test runs on: react-native-web says `web`, and a test that is a phone says so through a spy on this getter.
 vi.mock('react-native', async (importOriginal) => {
@@ -52,18 +54,30 @@ function drawFrame(): void {
 }
 
 /** The card's own size, as a device's layout pass gives it. */
-function layOutCard(step = 0): void {
+function layOutCard(step = 0, size = CARD): void {
   const card = screen.getByTestId(`tutorial-step-${step}`);
-  Object.defineProperty(card, 'offsetWidth', { configurable: true, value: CARD.width });
-  Object.defineProperty(card, 'offsetHeight', { configurable: true, value: CARD.height });
+  Object.defineProperty(card, 'offsetWidth', { configurable: true, value: size.width });
+  Object.defineProperty(card, 'offsetHeight', { configurable: true, value: size.height });
   act(() => layout.notify?.([{ target: card } as unknown as ResizeObserverEntry], {} as ResizeObserver));
   act(() => void vi.advanceTimersByTime(1));
 }
 
+/** Several views' sizes in one layout pass, by testID, as a device gives them. */
+function layOut(sizes: Record<string, { width: number; height: number }>): void {
+  const entries = Object.entries(sizes).map(([testID, size]) => {
+    const view = screen.getByTestId(testID);
+    Object.defineProperty(view, 'offsetWidth', { configurable: true, value: size.width });
+    Object.defineProperty(view, 'offsetHeight', { configurable: true, value: size.height });
+    return { target: view } as unknown as ResizeObserverEntry;
+  });
+  act(() => layout.notify?.(entries, {} as ResizeObserver));
+  act(() => void vi.advanceTimersByTime(1));
+}
+
 /** Frames until the card is placed (or a few, for a card that never is). */
-function settle(step = 0): void {
+function settle(step = 0, size = CARD): void {
   drawFrame();
-  layOutCard(step);
+  layOutCard(step, size);
   drawFrame();
   drawFrame();
 }
@@ -473,6 +487,478 @@ describe('TutorialOverlay (native)', () => {
       const { onStepComplete } = draw({ allowKeyboardNavigation: false });
       act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
       expect(onStepComplete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the page blocked: the focus held in the card', () => {
+    /** Tab (or Shift+Tab) where the focus is, heard by the page as a browser sends it. */
+    /** Whether the browser may go on: false once the tour took the key (`preventDefault`). */
+    const tab = (shiftKey = false, more: { ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean } = {}): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Tab', shiftKey, ...more });
+    const focusOn = (testID: string): void => {
+      const control = screen.getByTestId(testID);
+      act(() => {
+        // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+        control.focus();
+      });
+    };
+
+    it('takes Tab past the card’s last control back to its first, and Shift+Tab before its first to its last', () => {
+      draw({ allowSkip: true });
+      settle(0);
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(false);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-close-button')).toHaveFocus();
+      expect(tab(true)).toBe(false);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+    });
+
+    it('wraps Tab round the card with its title and close in the scrolling body: close is still its first stop', () => {
+      draw({ allowSkip: true });
+      settle(0);
+      const body = screen.getByTestId('tutorial-step-body');
+      expect(body.contains(screen.getByTestId('tutorial-step-title'))).toBe(true);
+      expect(body.contains(screen.getByTestId('tutorial-close-button'))).toBe(true);
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(false);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-close-button')).toHaveFocus();
+      // From close, the body's first stop, Tab goes on to Skip in the controls and is left to the browser.
+      expect(tab()).toBe(true);
+      expect(tab(true)).toBe(false);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+    });
+
+    it('brings a focus left on the page back into the card at the first Tab', () => {
+      draw({ allowSkip: true });
+      settle(0);
+      tab();
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-close-button')).toHaveFocus();
+    });
+
+    it('leaves a Tab between two of the card’s controls, and Ctrl+Tab to the browser', () => {
+      draw({ allowSkip: true });
+      settle(0);
+      focusOn('tutorial-skip-button');
+      expect(tab()).toBe(true);
+      expect(tab(true)).toBe(true);
+      focusOn('tutorial-next-button');
+      expect(tab(false, { ctrlKey: true })).toBe(true);
+      expect(tab(false, { altKey: true })).toBe(true);
+      expect(tab(false, { metaKey: true })).toBe(true);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+    });
+
+    it('leaves Tab to the browser while the card is not placed yet', () => {
+      draw();
+      drawFrame();
+      expect(card()).toHaveAttribute('aria-hidden', 'true');
+      expect(tab()).toBe(true);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(document.body).toHaveFocus();
+    });
+
+    it('holds nothing when presses go through to the page, or when the step waits on the page', () => {
+      const { rerender } = draw({ allowSkip: true, allowClickThrough: true });
+      settle(0);
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(true);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-next-button')).toHaveFocus();
+      const target = fakeTarget();
+      rerender({ allowClickThrough: false, steps: stepsFor(target, { requiresAction: true }) });
+      settle(0);
+      focusOn('tutorial-close-button');
+      expect(tab(true)).toBe(true);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tutorial-close-button')).toHaveFocus();
+    });
+
+    it('lets Tab go again once the same tour stops blocking: presses let through, or a step that waits on the page', () => {
+      const target = fakeTarget();
+      const { rerender } = draw({ allowSkip: true }, target);
+      settle(0);
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(false);
+      rerender({ allowClickThrough: true });
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(true);
+      rerender({ allowClickThrough: false });
+      focusOn('tutorial-next-button');
+      expect(tab()).toBe(false);
+      rerender({ steps: stepsFor(target, { requiresAction: true }) });
+      focusOn('tutorial-close-button');
+      expect(tab(true)).toBe(true);
+    });
+
+    it('gives the focus back to what opened the tour once it closes', () => {
+      const app = (active: boolean) => (
+        <>
+          <Pressable testID="tour-opener" role="button">
+            <Text>Ver o tour</Text>
+          </Pressable>
+          <TutorialOverlay copy={PT_BR_TUTORIAL_COPY} steps={stepsFor(fakeTarget())} active={active} allowSkip />
+        </>
+      );
+      const { rerender } = render(app(false));
+      focusOn('tour-opener');
+      rerender(app(true));
+      settle(0);
+      focusOn('tutorial-skip-button');
+      press('tutorial-skip-button');
+      rerender(app(false));
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the clock is stopped and each frame is drawn by hand: the focus moves in the same task, and a wait would hang.
+      expect(screen.getByTestId('tour-opener')).toHaveFocus();
+    });
+  });
+
+  describe('a short screen and the arrow', () => {
+    it('is never taller than the room below its target, and scrolls its body there', () => {
+      draw();
+      settle(0);
+      // The 560px under the target (its bottom at 80 on a 640px layer) less 16 on each side.
+      expect(styleOf(card()).maxHeight).toBe('528px');
+      expect(card().contains(screen.getByTestId('tutorial-step-body'))).toBe(true);
+      expect(card().contains(screen.getByTestId('tutorial-step-content'))).toBe(true);
+      expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
+    });
+
+    it('keeps room inside the body’s clip for a focus ring and the current dot’s scale, with its content where it was', () => {
+      const target = fakeTarget();
+      draw({ allowSkip: true, steps: stepsFor(target, { action: { label: 'Conferir agora', onClick: vi.fn() } }) }, target);
+      settle(0);
+      const body = screen.getByTestId('tutorial-step-body');
+      const content = body.firstElementChild as HTMLElement;
+      expect(content.contains(screen.getByTestId('tutorial-action-button'))).toBe(true);
+      expect(content.contains(screen.getByTestId('tutorial-close-button'))).toBe(true);
+      // 4px: the ring's 2px offset and 2px width; the 8px dot at 1.5 overflows its box by 2.
+      // 12px at the top and the end: the close button sits 8px out of the title's row there, and its ring 4 past that.
+      const bleed = { Top: 12, Right: 12, Bottom: 4, Left: 4 } as const;
+      for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+        expect(styleOf(body)[`margin${side}`]).toBe(`-${bleed[side]}px`);
+        expect(styleOf(content)[`padding${side}`]).toBe(`${bleed[side]}px`);
+      }
+      const close = screen.getByTestId('tutorial-close-button').parentElement as HTMLElement;
+      expect([styleOf(close).marginTop, styleOf(close).marginRight]).toEqual(['-8px', '-8px']);
+    });
+
+    it('keeps a card too tall for either side of its target beside it, at the room there, and aims the arrow at it', () => {
+      // A 260px target from y 180: 180px above it and 200px below, and the card is 200px tall.
+      draw({}, fakeTarget({ x: 16, y: 180, width: 120, height: 260 }));
+      settle(0);
+      // Below, where the room is: 168px tall, from 16 under the target's bottom (440) to 16 short of the layer's.
+      expect(styleOf(card()).maxHeight).toBe('168px');
+      expect(styleOf(card()).top).toBe('456px');
+      // The arrow on the card's top edge, under the target's centre (x 76, the card's left 16).
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).left).toBe('54px');
+    });
+
+    it('keeps Próximo inside a 380px layer when no side of the target has room for the card’s header and footer', () => {
+      // The ShortScreen story at 320×380: "Caixa" across the layer at y 90–148, 200px below it and 58 above.
+      const short: Box = { x: 0, y: 0, width: 320, height: 380 };
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(short.x, short.y, short.width, short.height) : new DOMRect(0, 0, 0, 0);
+      });
+      draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+      drawFrame();
+      // A 360px card whose body is 80 of it: 280px of title and controls, and a line of the body, must stay in reach.
+      layOut({ 'tutorial-step-0': { width: 288, height: 360 }, 'tutorial-step-body': { width: 240, height: 80 } });
+      drawFrame();
+      drawFrame();
+      const top = parseFloat(styleOf(card()).top);
+      const maxHeight = parseFloat(styleOf(card()).maxHeight);
+      // Capped at the layer less both clearances and held 16 from its top: over the target, every control on the screen.
+      expect(maxHeight).toBe(348);
+      expect(top).toBe(16);
+      expect(top + maxHeight).toBeLessThanOrEqual(short.height - 16);
+      expect(card().contains(screen.getByTestId('tutorial-next-button'))).toBe(true);
+      expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
+      // Over its target, the card points at nothing.
+      expect(screen.queryAllByTestId('tutorial-arrow')).toHaveLength(0);
+      // Laid out again at its cap, the body squeezed to 68: it stays where it is.
+      layOut({ 'tutorial-step-0': { width: 288, height: 348 }, 'tutorial-step-body': { width: 240, height: 68 } });
+      drawFrame();
+      expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['16px', '348px']);
+    });
+
+    describe('a layer whose height changes', () => {
+      // The ShortScreen story's card: 280px of title and controls round an 80px body, 360 in all.
+      const CHROME = 280;
+      const NATURAL = { card: 360, body: 80 };
+      const layerOf = (height: number): void => {
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+          return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(0, 0, 320, height) : new DOMRect(0, 0, 0, 0);
+        });
+      };
+      /** The card as a device lays it out at its cap now: no taller than it, its body taking the squeeze down to 0. */
+      const atCap = (): { card: number; body: number } => {
+        const cap = parseFloat(styleOf(card()).maxHeight);
+        if (Number.isNaN(cap) || cap >= NATURAL.card) return NATURAL;
+        return { card: cap, body: Math.max(0, cap - CHROME) };
+      };
+      /** One layout pass at the cap, the card's and the body's reported together, then the frames after it. */
+      const layOutAtCap = (): void => {
+        const now = atCap();
+        layOut({ 'tutorial-step-0': { width: 288, height: now.card }, 'tutorial-step-body': { width: 240, height: now.body } });
+        drawFrame();
+        drawFrame();
+      };
+      const expectEveryControlInReach = (layer: number): void => {
+        const top = parseFloat(styleOf(card()).top);
+        const maxHeight = parseFloat(styleOf(card()).maxHeight);
+        // The card inside the layer, and room in it for a line of the body past the title and the controls.
+        expect(top).toBeGreaterThanOrEqual(16);
+        expect(top + Math.min(maxHeight, NATURAL.card)).toBeLessThanOrEqual(layer - 16);
+        expect(Math.min(maxHeight, NATURAL.card) - CHROME).toBeGreaterThan(0);
+        expect(card().contains(screen.getByTestId('tutorial-next-button'))).toBe(true);
+        expect(card().contains(screen.getByTestId('tutorial-step-indicators'))).toBe(true);
+        expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
+      };
+
+      it('gives the body room again once a 320×300 layer grows to 320×420, with the card’s layout first, alone', () => {
+        layerOf(300);
+        draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+        drawFrame();
+        // A device's first pass reports the card before its body has been laid out.
+        layOut({ 'tutorial-step-0': { width: 288, height: NATURAL.card } });
+        drawFrame();
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        // 300px holds no card of 280px of controls: it takes the layer less both clearances, over the target.
+        expect(styleOf(card()).maxHeight).toBe('268px');
+        layerOf(420);
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        // 240px below "Caixa" is short of 280: the card takes the layer less both clearances, whole at 360px, 16 off the layer's bottom.
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['44px', '388px']);
+        expect(atCap()).toEqual(NATURAL);
+        expectEveryControlInReach(420);
+      });
+
+      it('caps the card for its controls when its layout reports before its body’s, in passes of their own', () => {
+        layerOf(380);
+        draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+        drawFrame();
+        layOut({ 'tutorial-step-0': { width: 288, height: NATURAL.card } });
+        drawFrame();
+        layOut({ 'tutorial-step-body': { width: 240, height: NATURAL.body } });
+        drawFrame();
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['16px', '348px']);
+        expectEveryControlInReach(380);
+      });
+
+      it('settles back below its target once the layer grows to a phone’s height', () => {
+        layerOf(300);
+        draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+        drawFrame();
+        layOut({ 'tutorial-step-0': { width: 288, height: NATURAL.card } });
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        layerOf(640);
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        // 460px below "Caixa" (its bottom at 148) holds the whole card, 16 under it, with its arrow.
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['164px', '460px']);
+        expect(screen.getAllByTestId('tutorial-arrow')).toHaveLength(1);
+        expectEveryControlInReach(640);
+      });
+    });
+
+    describe('a title that wraps to five lines on a 320px-wide layer', () => {
+      // The ShortScreen story's first step at 320 wide, as a device lays it out: the card's 24px padding above and
+      // below, a 160px title (five 32px lines) and the 16px gap under it, 156px of text, action and dots, then the
+      // 16px gap and a 40px row of controls.
+      const SIZES = { padding: 48, gap: 16, title: 160, text: 156, controls: 40 } as const;
+      const LONG_TITLE = 'Toque no Caixa para abrir o dia, lançar sangrias e suprimentos e fechar tudo no fim';
+      const layerOf = (height: number): void => {
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+          return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(0, 0, 320, height) : new DOMRect(0, 0, 0, 0);
+        });
+      };
+      const inBody = (testID: string): boolean => screen.getByTestId('tutorial-step-body').contains(screen.getByTestId(testID));
+      /** The card at its cap as a device lays it out: what is not in the scrolling body keeps its height, the body takes the squeeze. */
+      const laidOut = (): { card: number; body: number; scrolled: number } => {
+        const title = SIZES.title + SIZES.gap;
+        const fixed = SIZES.padding + SIZES.gap + SIZES.controls + (inBody('tutorial-step-title') ? 0 : title);
+        const scrolled = SIZES.text + (inBody('tutorial-step-title') ? title : 0);
+        const cap = parseFloat(styleOf(card()).maxHeight);
+        const height = Number.isNaN(cap) ? fixed + scrolled : Math.min(fixed + scrolled, cap);
+        return { card: height, body: Math.max(0, height - fixed), scrolled };
+      };
+      const layOutAsADevice = (): void => {
+        for (let pass = 0; pass < 3; pass += 1) {
+          const now = laidOut();
+          // A device's body frame includes its negative margins (12 above, 4 below): `bodyBleedHeight`, 16 here, more
+          // than the room it takes in the card.
+          const bodyFrame = now.body + bodyBleedHeight(DEFAULT_UI_THEME);
+          layOut({ 'tutorial-step-0': { width: 288, height: now.card }, 'tutorial-step-body': { width: 240, height: bodyFrame } });
+          drawFrame();
+          drawFrame();
+        }
+      };
+      const drawTheStep = (): void => {
+        const target = fakeTarget({ x: 16, y: 90, width: 288, height: 58 });
+        draw({ allowSkip: true, steps: stepsFor(target, { title: LONG_TITLE, action: { label: 'Abrir o caixa', onClick: vi.fn() } }) }, target);
+        drawFrame();
+      };
+      const expectTheStepInReach = (layer: number): void => {
+        const top = parseFloat(styleOf(card()).top);
+        const now = laidOut();
+        // The card inside the layer, 16 from either edge.
+        expect(top).toBeGreaterThanOrEqual(16);
+        expect(top + now.card).toBeLessThanOrEqual(layer - 16);
+        // A body with room for a line of text at least, which scrolls to the text, the action, the dots and the close.
+        expect(now.body).toBeGreaterThanOrEqual(20);
+        for (const testID of ['tutorial-step-title', 'tutorial-close-button', 'tutorial-step-content', 'tutorial-action-button', 'tutorial-step-indicators']) {
+          expect(inBody(testID)).toBe(true);
+        }
+        // Next and Skip in the row that stays in the card, outside the scroll.
+        for (const testID of ['tutorial-next-button', 'tutorial-skip-button']) {
+          expect(card().contains(screen.getByTestId(testID))).toBe(true);
+          expect(inBody(testID)).toBe(false);
+        }
+      };
+
+      it('scrolls the title with the text in a 320×300 layer, so the body keeps room for the step', () => {
+        layerOf(300);
+        drawTheStep();
+        layOutAsADevice();
+        // No side of "Caixa" holds the controls and a line: the layer less both clearances, over the target.
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['16px', '268px']);
+        // 268 less the padding, the gap and the controls: 164px of the title and the text, scrolling over 332.
+        expect(laidOut()).toEqual({ card: 268, body: 164, scrolled: 332 });
+        expectTheStepInReach(300);
+      });
+
+      it('keeps that room when a 320×420 layer shrinks to 320×300', () => {
+        layerOf(420);
+        drawTheStep();
+        layOutAsADevice();
+        // 240px below "Caixa" now holds the controls and a line: the card goes there, with its arrow.
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['164px', '240px']);
+        expect(screen.getAllByTestId('tutorial-arrow')).toHaveLength(1);
+        expectTheStepInReach(420);
+        layerOf(300);
+        drawFrame();
+        layOutAsADevice();
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['16px', '268px']);
+        expect(laidOut().body).toBe(164);
+        expectTheStepInReach(300);
+      });
+    });
+
+    describe('a card the edge pulls over a small target', () => {
+      // The ShortScreen story with its title in the scrolling body: 104px of padding, gaps and controls round a 332px body.
+      const CHROME = 104;
+      const NATURAL = 436;
+      /** "Caixa" on the right of the story's page, and a target as small on its left. */
+      const CAIXA = (layerWidth: number): Box => ({ x: layerWidth - 75, y: 107, width: 42, height: 24 });
+      const ON_THE_LEFT: Box = { x: 32, y: 107, width: 42, height: 24 };
+      const layerOf = (width: number, height: number): void => {
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+          return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(0, 0, width, height) : new DOMRect(0, 0, 0, 0);
+        });
+      };
+      /** Three layout passes at the card's cap, as a device gives them: the body takes the squeeze. */
+      const layOutAtCap = (width: number): void => {
+        for (let pass = 0; pass < 3; pass += 1) {
+          const cap = parseFloat(styleOf(card()).maxHeight);
+          const height = Number.isNaN(cap) ? NATURAL : Math.min(NATURAL, cap);
+          layOut({ 'tutorial-step-0': { width: width - 32, height }, 'tutorial-step-body': { width: width - 80, height: height - CHROME } });
+          drawFrame();
+          drawFrame();
+        }
+      };
+      const drawOn = (layer: { width: number; height: number }, at: Box): void => {
+        layerOf(layer.width, layer.height);
+        draw({}, fakeTarget(at));
+        drawFrame();
+        layOutAtCap(layer.width);
+      };
+      /** The card's box as drawn: its place and its cap. */
+      const cardBox = (): { top: number; left: number; bottom: number } => {
+        const top = parseFloat(styleOf(card()).top);
+        return { top, left: parseFloat(styleOf(card()).left), bottom: top + Math.min(NATURAL, parseFloat(styleOf(card()).maxHeight)) };
+      };
+      /** Whether the card, as wide as the layer less both clearances, lies over any of the target. */
+      const covers = (at: Box, width: number): boolean => {
+        const box = cardBox();
+        const right = box.left + width - 32;
+        return box.left < at.x + at.width && at.x < right && box.top < at.y + at.height && at.y < box.bottom;
+      };
+
+      it.each([
+        ['320×300, "Caixa" on the right', { width: 320, height: 300 }, CAIXA(320)],
+        ['390×300, "Caixa" on the right', { width: 390, height: 300 }, CAIXA(390)],
+        ['320×340, "Caixa" on the right', { width: 320, height: 340 }, CAIXA(320)],
+        ['320×300, a target on the left', { width: 320, height: 300 }, ON_THE_LEFT],
+      ])('draws no arrow at %s, where the card is clamped over its target', (_, layer, at) => {
+        drawOn(layer, at);
+        expect(covers(at, layer.width)).toBe(true);
+        expect(screen.queryAllByTestId('tutorial-arrow')).toHaveLength(0);
+      });
+
+      it('drops the arrow once a 320×420 layer shrinks to 320×300 and the card goes over its target', () => {
+        drawOn({ width: 320, height: 420 }, CAIXA(320));
+        expect(covers(CAIXA(320), 320)).toBe(false);
+        expect(screen.getAllByTestId('tutorial-arrow')).toHaveLength(1);
+        layerOf(320, 300);
+        drawFrame();
+        layOutAtCap(320);
+        expect(covers(CAIXA(320), 320)).toBe(true);
+        expect(screen.queryAllByTestId('tutorial-arrow')).toHaveLength(0);
+      });
+
+      it.each([
+        ['320×568', { width: 320, height: 568 }],
+        ['390×640', { width: 390, height: 640 }],
+      ])('still draws the arrow at %s, on the card’s top edge under the target’s centre', (_, layer) => {
+        const at = CAIXA(layer.width);
+        drawOn(layer, at);
+        // Below "Caixa" (its bottom at 131), 16 under it, off the target.
+        expect(cardBox().top).toBe(147);
+        expect(covers(at, layer.width)).toBe(false);
+        const arrow = styleOf(screen.getByTestId('tutorial-arrow'));
+        expect(arrow.top).toBe('-7px');
+        // The arrow's 12px square centred on the target's centre, along the card from its left.
+        expect(cardBox().left + parseFloat(arrow.left) + 6).toBe(at.x + at.width / 2);
+      });
+    });
+
+    it('keeps the arrow the theme’s corner rounding and one arrow inside the card when the target is past its corner', () => {
+      // An 8px target at the layer's left edge: its centre (4) is left of the card (16); the arrow stops 4 + 12 in.
+      draw({}, fakeTarget({ x: 0, y: 40, width: 8, height: 40 }));
+      settle(0);
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).left).toBe('10px');
+    });
+
+    it('runs the arrow down the card’s side at the target’s centre on the left and on the right', () => {
+      // A 100px card beside a 40px target at y 300: the card from 270, the target's centre 50 down it, the arrow from 44.
+      const card100 = { width: 100, height: 100 };
+      const right = fakeTarget({ x: 16, y: 300, width: 40, height: 40 });
+      const onRight = draw({ steps: stepsFor(right, { position: 'right' }) }, right);
+      settle(0, card100);
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).top).toBe('44px');
+      onRight.view.unmount();
+      const left = fakeTarget({ x: 260, y: 300, width: 40, height: 40 });
+      draw({ steps: stepsFor(left, { position: 'left' }) }, left);
+      settle(0, card100);
+      expect(styleOf(screen.getByTestId('tutorial-arrow')).top).toBe('44px');
+    });
+
+    it('points the arrow at the target’s centre, not the card’s', () => {
+      draw();
+      settle(0);
+      // The target's centre is at x 76 and the card's left at 16: the arrow's centre 60 along, its 12px square from 54.
+      const arrow = screen.getByTestId('tutorial-arrow');
+      expect(arrow).toBe(card().firstElementChild);
+      expect(styleOf(arrow).left).toBe('54px');
     });
   });
 
