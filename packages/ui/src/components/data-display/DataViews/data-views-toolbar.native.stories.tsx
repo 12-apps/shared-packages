@@ -113,16 +113,24 @@ export const Compact: Story = {
 /**
  * Two rows ticked under an applied filter: the band is the selection row, and its
  * clear button names what it clears, the selection (`copy.selection.clearSelection`),
- * never the filters' "Limpar filtros" (FUT-9037). Pressing it gives the band back
- * to the browsing controls, the filter still counted on the funnel.
+ * never the filters' "Limpar filtros" (FUT-9037).
  */
 export const Selection: Story = {
+  render: () => <ToolbarDemo initiallySelected={ROWS} />,
+  play: async ({ canvasElement }) => {
+    const clear = await within(canvasElement).findByTestId("lista-clear-all");
+    await expect(clear).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.selection.clearSelection);
+    await expect(clear).not.toHaveTextContent(PT_BR_DATA_VIEWS_COPY.filters.clearAll);
+  },
+};
+
+/** Pressing "Limpar seleção" gives the band back to the browsing controls, the filter still counted on the funnel. */
+export const ClearSelection: Story = {
   render: () => <ToolbarDemo initiallySelected={ROWS} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const clear = await canvas.findByTestId("lista-clear-all");
     await expect(clear).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.selection.clearSelection);
-    await expect(clear).not.toHaveTextContent(PT_BR_DATA_VIEWS_COPY.filters.clearAll);
     await userEvent.click(clear);
     await expect(await canvas.findByTestId("lista-counter")).toHaveTextContent("2 de 128");
     await expect(canvas.queryByTestId("lista-clear-all")).not.toBeInTheDocument();
