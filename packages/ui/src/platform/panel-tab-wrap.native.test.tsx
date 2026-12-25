@@ -69,4 +69,19 @@ describe('Modal (native): Shift+Tab from its panel', () => {
     await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
     await waitFor(() => expect(backdrop).not.toHaveFocus());
   });
+  it('reaches a trailing editor too: the wrap reads the one native tab-stop list', async () => {
+    render(
+      <Modal open onClose={() => undefined} dataTestId="m">
+        <Button>Salvar</Button>
+        <div data-testid="editor" contentEditable suppressContentEditableWarning />
+      </Modal>,
+    );
+    const editor = screen.getByTestId('editor');
+    // jsdom reports -1 for an editable box; a browser reports 0.
+    Object.defineProperty(editor, 'tabIndex', { value: 0 });
+    const panel = screen.getByTestId('m');
+    focusOn(panel);
+    expect(press(panel, { key: 'Tab', shiftKey: true })).toBe(false);
+    await waitFor(() => expect(editor).toHaveFocus());
+  });
 });
