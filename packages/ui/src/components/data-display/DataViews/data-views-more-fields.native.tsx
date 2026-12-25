@@ -82,7 +82,8 @@ function OptionChip({
               />
             </Box>
             <Box shrink={1}>
-              <Text size={13} color={checked ? "primary" : "secondary"}>
+              {/* The checked label is read on the selected wash: the tint ink holds 4.5:1 there by day and by night (FUT-9056). */}
+              <Text size={13} color={checked ? "primary" : "secondary"} ink={checked ? "onTint" : undefined}>
                 {label}
               </Text>
             </Box>

@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
+import { createUiTheme } from "../../../../tokens/theme";
 import { DataViewsCopyProvider } from "../data-views-copy-context";
 import { MoreFilters } from "../data-views-more-filters.native";
 import { MoreGroup, MoreQuick } from "../data-views-more-fields.native";
@@ -49,6 +51,7 @@ interface HostProps {
   onOpenChange?: (open: boolean) => void;
   compact?: boolean;
   clearKey?: number;
+  theme?: ReturnType<typeof createUiTheme>;
 }
 
 function Host({
@@ -63,10 +66,11 @@ function Host({
   onOpenChange,
   compact,
   clearKey,
+  theme,
 }: HostProps): React.JSX.Element {
   const anyApplied = Object.values(pills).some((values) => values.length > 0) || Object.keys(ranges).length > 0;
   return (
-    <UiProvider>
+    <UiProvider theme={theme}>
       <DataViewsCopyProvider copy={copy}>
         <MoreFilters
           fields={toOverflowFields([canal, status], ranged, quick)}
@@ -86,6 +90,19 @@ function Host({
     </UiProvider>
   );
 }
+
+/** `colour` as it shows over the opaque `under`: a translucent wash (the selected tint, an ink) flattened, as the eye reads it. */
+function seen(colour: string, under: string): string {
+  const { values } = decomposeColor(colour);
+  return blend(under, colour, values[3] ?? 1);
+}
+
+/** The platform's seeds by day and by night, and a blue: each label is read on its own drawn ground (FUT-9056). */
+const SEEDS = [
+  ["light", undefined],
+  ["dark", undefined],
+  ["light", "#3B82F6"],
+] as const;
 
 const trigger = (): HTMLElement => screen.getByTestId("pedidos-more-filters");
 const open = (): void => {
@@ -122,6 +139,16 @@ describe("MoreFilters (native)", () => {
     render(<Host pills={{ canal: ["loja"] }} ranges={{ total: { min: 10 } }} />);
     expect(trigger()).toHaveAttribute("aria-label", copy.filters.moreFiltersApplied(3, 2));
     expect(screen.getByTestId("pedidos-more-badge").textContent).toBe("2");
+  });
+
+  it.each(SEEDS)("draws the applied count at 4.5:1 or more on its badge, %s %s (FUT-9056)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    const badge = screen.getByTestId("pedidos-more-badge");
+    // The trigger sits on the bar's paper, so a translucent ground is read over it.
+    const ground = seen(getComputedStyle(badge).backgroundColor, theme.palette.background.paper);
+    const ink = seen(getComputedStyle(within(badge).getByText("1")).color, ground);
+    expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("drops the word on the compact rung and keeps the count and the name", async () => {
@@ -219,6 +246,17 @@ describe("the panel's fields (native)", () => {
     expect(onTogglePill).toHaveBeenLastCalledWith("canal", "loja", false);
     fireEvent.click(screen.getByTestId("pedidos-more-canal-ifood"));
     expect(onTogglePill).toHaveBeenLastCalledWith("canal", "ifood", true);
+  });
+
+  it.each(SEEDS)("draws a checked chip's label at 4.5:1 or more on its selected wash, %s %s (FUT-9056)", (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(<Host pills={{ canal: ["loja"] }} theme={theme} />);
+    open();
+    const face = screen.getByTestId("pedidos-more-canal-loja").firstElementChild as HTMLElement;
+    // The chip is laid on the panel's paper; the selected wash is translucent, so it is read over it.
+    const ground = seen(getComputedStyle(face).backgroundColor, theme.palette.background.paper);
+    const ink = seen(getComputedStyle(within(face).getByText("Loja")).color, ground);
+    expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("keeps the bar's own control for a field past two options", async () => {

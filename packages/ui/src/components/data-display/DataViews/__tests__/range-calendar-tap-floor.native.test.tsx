@@ -9,6 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_DATA_VIEWS_COPY } from '../../../../pt-BR.data-display';
 import { UiProvider } from '../../../../provider/UiProvider.native';
+import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
+import { createUiTheme } from '../../../../tokens/theme';
 import { DataViewsCopyProvider } from '../data-views-copy-context';
 import { DayRangeCalendar } from '../data-views-core.native';
 
@@ -37,5 +39,34 @@ describe('DayRangeCalendar (native): "Limpar" follows the shared tap floor', () 
     );
     expect(screen.getByTestId('range-calendar-line')).toHaveStyle({ minHeight: '52px' });
     expect(screen.getByTestId('range-clear').firstElementChild).toHaveStyle({ minHeight: '52px' });
+  });
+
+  // The platform's seeds by day and by night, and a blue: the action is read on the paper it is laid on (FUT-9056).
+  it.each([
+    ['light', undefined],
+    ['dark', undefined],
+    ['light', '#3B82F6'],
+  ] as const)('draws "Limpar" at 4.5:1 or more on its paper, %s %s (FUT-9056)', (mode, primary) => {
+    const theme = createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } });
+    render(
+      <UiProvider theme={theme}>
+        <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
+          <DayRangeCalendar
+            fieldLabel="Data"
+            value={{}}
+            onChange={() => undefined}
+            months={1}
+            viewKey="v"
+            testId="range"
+            summary="Data: 01/10–15/10"
+            onClear={() => undefined}
+          />
+        </DataViewsCopyProvider>
+      </UiProvider>,
+    );
+    const paper = theme.palette.background.paper;
+    const { values } = decomposeColor(getComputedStyle(screen.getByText(PT_BR_DATA_VIEWS_COPY.filters.clear)).color);
+    const ink = blend(paper, getComputedStyle(screen.getByText(PT_BR_DATA_VIEWS_COPY.filters.clear)).color, values[3] ?? 1);
+    expect(getContrastRatio(ink, paper)).toBeGreaterThanOrEqual(4.5);
   });
 });
