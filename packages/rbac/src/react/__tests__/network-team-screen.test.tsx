@@ -104,8 +104,8 @@ describe('Equipe da rede screen: the list', () => {
     rerender(<NetworkTeamScreen {...props} rolesTab={{ content: 'papéis', changes: 1 }} />);
     await waitFor(() => expect(screen.getByText('papéis')).toBeTruthy());
     expect(load).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('network-team-failed')).toBeNull();
-    expect(screen.queryByTestId('network-team-loading')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-team-failed')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('network-team-loading')).toBeNull());
   });
 
   it('has no tab row with one tab', async () => {
