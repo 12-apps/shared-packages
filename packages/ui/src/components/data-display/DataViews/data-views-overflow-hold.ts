@@ -41,23 +41,35 @@ export function withChipsReleased<T extends Record<string, unknown>>(
 }
 
 /**
- * The chips to hold: those the released bar kept inline, up to and including
- * the last pressed one. Chips stay a prefix of their declared order
+ * The chips to hold: those the released bar kept inline AND the bar has on
+ * screen (`onScreen`), up to and including the last pressed one. The released
+ * bar alone is not the bar before the press: it is priced with the pressed
+ * bar's drawn widths (a narrower "13 de 20"), so at 590 px it fit a chip the bar
+ * had kept in "Mais" (FUT-9078). Chips stay a prefix of their declared order
  * (`keepChipsInOrder`), so an unpressed chip before a pressed one is held with
  * it; one after it is not, and sheds with the rest.
+ *
+ * None, when the pressed bar settled with nothing held (`free`) keeps them all:
+ * a hold takes rungs, and a chip that fits as it is must not cost the bar its
+ * "Limpar" and counter (at 668 px both fit beside it, FUT-9078).
  */
 export function chipsToHold<T extends Record<string, unknown>>(
   all: OverflowField<T>[],
   shownBefore: OverflowField<T>[],
   pills: Record<string, string[]>,
+  /** The ids on screen, and the pressed bar's inline controls settled with nothing held. */
+  { onScreen, free }: { onScreen: ReadonlySet<string>; free: { inline: OverflowField<T>[] } },
 ): OverflowField<T>[] {
   const shown = new Set(shownBefore.map((field) => field.id));
-  const chips = all.filter((field) => field.group === "quick" && !field.pinned && shown.has(field.id));
+  const chips = all.filter(
+    (field) => field.group === "quick" && !field.pinned && shown.has(field.id) && onScreen.has(field.id),
+  );
   let last = -1;
   chips.forEach((chip, index) => {
     if (isPressed(chip, pills)) last = index;
   });
-  return chips.slice(0, last + 1);
+  const held = chips.slice(0, last + 1);
+  return held.every((chip) => free.inline.includes(chip)) ? [] : held;
 }
 
 /**

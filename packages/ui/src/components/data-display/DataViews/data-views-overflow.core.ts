@@ -93,10 +93,8 @@ function splitFilters<T extends Record<string, unknown>>(
   // vanished silently: the trigger goes to the applied tone and says how many
   // are in there (see `MoreTrigger`), which is the same signal the pill itself
   // was carrying. A control you scroll off-screen carries no signal at all.
-  //
   // Quick chips come before all of it, in their DECLARED order whatever is
   // pressed: they are the bar's fixed vocabulary, so their slots never move.
-  //
   // The keep-what-fits loop is `splitToFit`; pinned fields always draw "Mais".
   const pinnedCost = pinned.length > 0 ? moreCost + gap : 0;
   // Each field's slot is its width plus the gap after it, so the gap rides in
@@ -146,6 +144,8 @@ function computeSplit<T extends Record<string, unknown>>(
   ranges: Record<string, RangeValue>,
   /** The bar's width and how it prices: `hasExport` halves the cluster when off, `showCounter` zeroes the counter. */
   measure: Omit<OverflowMeasure, "frozen">,
+  /** The ids on the bar as it stands: a chip in "Mais" before the press is never held (FUT-9078). */
+  onScreen: ReadonlySet<string> = new Set(),
 ): OverflowLayout<T> {
   const { measured: width, hasExport, scale, showCounter, drawn } = measure;
   // Unmeasured (SSR, or jsdom without a ResizeObserver) ⇒ degrade nothing.
@@ -166,12 +166,13 @@ function computeSplit<T extends Record<string, unknown>>(
   const estimated = pricesFor(scale, showCounter);
   const price = { ...estimated, search: drawn?.search ?? estimated.search };
   const ctx: RestContext = { price, hasExport, drawn: drawn?.rest };
-  // A press is not a resize: the chips the bar showed before it stay (FUT-9086).
+  // A press is not a resize: the chips on the bar before it stay (FUT-9086), and only those.
   const released = withChipsReleased(all, pills);
   const floor = furniture(FLOOR, ctx);
   const before = released === null ? null : settle(all, released, ranges, width, ctx, scale, { chips: [], floor });
-  const chips = before === null ? [] : chipsToHold(all, before.split.inline, pills);
-  const { split, flags } = settle(all, pills, ranges, width, ctx, scale, { chips, floor });
+  const free = settle(all, pills, ranges, width, ctx, scale, { chips: [], floor });
+  const chips = before === null ? [] : chipsToHold(all, before.split.inline, pills, { onScreen, free: free.split });
+  const { split, flags } = chips.length === 0 ? free : settle(all, pills, ranges, width, ctx, scale, { chips, floor });
   return { inline: split.inline, overflow: split.overflow, ...flags };
 }
 
@@ -190,12 +191,10 @@ function settle<T extends Record<string, unknown>>(
   let split = splitFilters(all, pills, ranges, width, budget, false, scale, hold);
   let flags = ladderFlags(split, width, ctx);
   // RE-SPEND WHAT THE LATER RUNGS FREED.
-  //
   // Rungs 2/4/5 turn 200 + 96 + 216 of furniture into 44 + 0 + 140, and until
   // this loop existed nobody handed those ~330px back to the filters: the
   // split was decided once, against the uncollapsed row, so a phone shed every
   // control and then sat with a band of empty bar beside "Mais 5".
-  //
   // Settles rather than oscillates, and cannot overfill: a cheaper furniture
   // can only give the filters MORE room, more filter width can only push the
   // ladder FURTHER down, and a further rung can only make the furniture
@@ -383,7 +382,8 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
   });
   const cache = useRef<{ signature: string; split: OverflowLayout<T> } | null>(null);
   if (cache.current === null || (!frozen && cache.current.signature !== signature)) {
-    cache.current = { signature, split: computeSplit(all, pills, ranges, measure) };
+    const onScreen = new Set(cache.current?.split.inline.map((field) => field.id));
+    cache.current = { signature, split: computeSplit(all, pills, ranges, measure, onScreen) };
   }
   // The cache holds the ARRANGEMENT — which ids sit on the bar, which in "Mais"
   // — never the fields themselves. The signature keys on ids, so a field whose

@@ -38,10 +38,11 @@ function layoutEvent(width: number): LayoutChangeEvent {
 
 interface Probe {
   inline: string[];
-  rung: { compactControls: boolean; counterHidden: boolean };
+  rung: { compactControls: boolean; counterHidden: boolean; clearAllHidden: boolean };
   bar?: MeasureProps;
   strip?: MeasureProps;
   search?: MeasureProps;
+  counter?: MeasureProps;
 }
 
 function Bar({ pills, probe }: { pills: Record<string, string[]>; probe: Probe }): null {
@@ -51,13 +52,15 @@ function Bar({ pills, probe }: { pills: Record<string, string[]>; probe: Probe }
   probe.bar = split.measureProps;
   probe.strip = split.stripMeasureProps;
   probe.search = split.searchMeasureProps;
+  probe.counter = split.counterMeasureProps;
   return null;
 }
 
 /**
  * A drawn bar: `rest` is what it draws beside its strip with the labels on;
  * icons save `compactSave` px of it (100 unless set) and hiding the counter
- * `counterSave` more (60 unless set).
+ * `counterSave` more (60 unless set). `counter` is the counter text's own
+ * width, reported shown or hidden, when the bar measures it.
  */
 interface Drawn {
   width: number;
@@ -65,6 +68,7 @@ interface Drawn {
   rest: number;
   compactSave?: number;
   counterSave?: number;
+  counter?: number;
 }
 
 /** Hands the strip its layout for the rung on screen until the rung stops moving. */
@@ -74,12 +78,17 @@ function settle(probe: Probe, drawn: Drawn): void {
     const rest =
       drawn.rest - (compactControls ? (drawn.compactSave ?? 100) : 0) - (counterHidden ? (drawn.counterSave ?? 60) : 0);
     act(() => probe.strip?.onLayout(layoutEvent(drawn.width - rest)));
+    const { counter } = drawn;
+    if (counter !== undefined) act(() => probe.counter?.onLayout(layoutEvent(counter)));
   }
 }
 
-/** The bar's inline controls before and after the chip is pressed, each once the layout settled. */
-function press(drawn: Drawn): { idle: string[]; pressed: string[] } {
-  const probe: Probe = { inline: [], rung: { compactControls: false, counterHidden: false } };
+/**
+ * The bar's inline controls before and after the chip is pressed, each once the
+ * layout settled; `after` is how the pressed bar draws, when that differs.
+ */
+function press(drawn: Drawn, after: Drawn = drawn): { idle: string[]; pressed: string[]; rung: Probe["rung"] } {
+  const probe: Probe = { inline: [], rung: { compactControls: false, counterHidden: false, clearAllHidden: false } };
   const view = (pills: Record<string, string[]>) => (
     <UiProvider>
       <View>
@@ -93,8 +102,8 @@ function press(drawn: Drawn): { idle: string[]; pressed: string[] } {
   settle(probe, drawn);
   const idle = probe.inline;
   rerender(view(PRESSED));
-  settle(probe, drawn);
-  return { idle, pressed: probe.inline };
+  settle(probe, after);
+  return { idle, pressed: probe.inline, rung: probe.rung };
 }
 
 afterEach(cleanup);
@@ -131,29 +140,51 @@ describe("a pressed quick chip keeps its slot on the bar (FUT-9086)", () => {
 
   /**
    * The story's own geometry, read off the native storybook: the bar's row is
-   * the viewport less 48 px, the search box 248 px, and the row beside the
-   * strip 335 px labelled, 221 px with icons, 149 px with icons and no counter
-   * (FUT-9078 round 3). From 600 to 640 px the search is already a lupa, so
+   * the viewport less 48 px, the search box 300 px, the counter "20 de 20"
+   * 53 px, and the row beside the strip 335 px labelled, 221 px with icons,
+   * 149 px with icons and no counter (FUT-9078 rounds 3 and 4). From 600 to 640 px the search is already a lupa, so
    * keeping the chip with "Limpar" needs the counter's rung, which the bar has
    * never drawn until then.
    */
   const story = (viewport: number): Drawn => ({
     width: viewport - 48,
-    search: 248,
+    search: 300,
     rest: 335,
     compactSave: 114,
     counterSave: 72,
+    counter: 53,
   });
+  // Pressed, the counter reads "13 de 20", 3 px narrower than "20 de 20".
+  const pressedStory = (viewport: number): Drawn => ({ ...story(viewport), rest: 332, counterSave: 69, counter: 50 });
 
   it.each([600, 610, 620, 630, 640, 650, 660])("at %i px in the story the chip pressed stays on the bar", (viewport) => {
-    const { idle, pressed } = press(story(viewport));
+    const { idle, pressed } = press(story(viewport), pressedStory(viewport));
     expect(idle).toContain(CHIP);
     expect(pressed).toContain(CHIP);
   });
 
-  it("at 590 px in the story the chip is in Mais and stays there when pressed", () => {
-    const { idle, pressed } = press(story(590));
-    expect(idle).not.toContain(CHIP);
-    expect(pressed).not.toContain(CHIP);
-  });
+  /**
+   * FUT-9078 round 4, the whole pressed bar against base, read off the native
+   * storybook in 2 px steps (light and dark draw alike). Up to 590 the chip is
+   * in "Mais" and is pressed from there: it stays there, and the bar is base's
+   * (F4). From 668 the chip, "Limpar" and the counter all fit, and base keeps
+   * them: the hold must take no rung (F5). In between, base sent the chip to
+   * "Mais" (FUT-9086); the chip stays, paid for by rungs 5 and 6.
+   */
+  const steps = (from: number, to: number): number[] =>
+    Array.from({ length: (to - from) / 2 + 1 }, (_, index) => from + index * 2);
+  const rows = [
+    ...steps(580, 590).map((viewport) => ({ viewport, chip: false, data: true, limpar: true, counter: true })),
+    ...steps(592, 666).map((viewport) => ({ viewport, chip: true, data: false, limpar: false, counter: false })),
+    ...steps(668, 680).map((viewport) => ({ viewport, chip: true, data: false, limpar: true, counter: true })),
+  ];
+  it.each(rows)(
+    "at $viewport px in the story the pressed bar is chip=$chip Data=$data Limpar=$limpar counter=$counter",
+    ({ viewport, chip, data, limpar, counter }) => {
+      const { idle, pressed, rung } = press(story(viewport), pressedStory(viewport));
+      expect(idle.includes(CHIP)).toBe(chip);
+      expect({ chip: pressed.includes(CHIP), data: pressed.includes("data") }).toEqual({ chip, data });
+      expect({ limpar: !rung.clearAllHidden, counter: !rung.counterHidden }).toEqual({ limpar, counter });
+    },
+  );
 });

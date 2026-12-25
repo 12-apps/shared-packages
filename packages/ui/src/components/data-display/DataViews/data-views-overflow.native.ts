@@ -34,6 +34,12 @@ export interface OverflowSplit<T extends Record<string, unknown>> extends Overfl
    * (`DrawnFurniture.search`).
    */
   searchMeasureProps: MeasureProps;
+  /**
+   * For the "N de N" counter's text, drawn or (with rung 5 taken) measured
+   * unseen: a press changes what it reads, and a counter rung drawn with the
+   * old reading is priced at the new one (`useDrawnRest`).
+   */
+  counterMeasureProps: MeasureProps;
 }
 
 /** A layout measure to spread on one view. */
@@ -47,6 +53,25 @@ interface Measured {
   row: number;
   strip: number;
   key: string;
+}
+
+/** The counter's text as last measured, and what it measured when each counter rung was drawn. */
+interface CounterWidths {
+  now: number;
+  at: Readonly<Record<string, number>>;
+}
+
+/** The views whose layout events the ladder files. */
+type MeasuredView = "row" | "strip" | "counter";
+
+/** A rung drawn with the counter reads its width at the counter's reading now. */
+function atCounterNow(drawn: DrawnRest, counter: CounterWidths): DrawnRest {
+  const priced = { ...drawn };
+  for (const [key, at] of Object.entries(counter.at)) {
+    const rest = drawn[key];
+    if (rest !== undefined && at > 0 && counter.now > 0) priced[key] = rest + counter.now - at;
+  }
+  return priced;
 }
 
 /**
@@ -66,30 +91,57 @@ interface Measured {
  * default-lane commit's effects in a later task, so the strip's event for a
  * new rung could land in between, and the effect filed the previous event's
  * widths under that newer rung (FUT-9078).
+ *
+ * A rung drawn with the counter is priced at what the counter reads NOW. A
+ * press changes the reading ("20 de 20" to "13 de 20", 3 px narrower) in the
+ * same render that may take rung 5 and hide it, so the counter rung kept the
+ * old reading's width: at 668 px that priced the chip with "Limpar" and the
+ * counter 3 px over a bar they fit, and the press hid both (FUT-9078). Hidden,
+ * the counter is still measured, unseen (`counterMeasureProps`).
  */
 function useDrawnRest(onScreen: RefObject<string>): {
   drawn: DrawnRest;
   /** File the width one view's layout event reported, under the rung on screen as it came. */
-  note: (view: "row" | "strip", width: number) => void;
+  note: (view: MeasuredView, width: number) => void;
 } {
   const [drawn, setDrawn] = useState<DrawnRest>({});
+  const [counter, setCounter] = useState<CounterWidths>({ now: 0, at: {} });
   const last = useRef<Measured>({ row: 0, strip: 0, key: onScreen.current });
+  const reading = useRef({ width: 0, shown: true });
+  const noteCounter = useCallback(
+    (width: number) => {
+      const key = onScreen.current;
+      const shown = !key.endsWith("|no-counter");
+      const before = reading.current;
+      if (before.width === width && before.shown === shown) return;
+      reading.current = { width, shown };
+      // A counter that changed while on screen re-drew its rung with it; one just shown is not drawn yet.
+      setCounter((c) => ({ now: width, at: shown && before.shown ? { ...c.at, [key]: width } : c.at }));
+    },
+    [onScreen],
+  );
   const note = useCallback(
-    (view: "row" | "strip", width: number) => {
+    (view: MeasuredView, width: number) => {
+      if (view === "counter") {
+        noteCounter(width);
+        return;
+      }
       if (last.current[view] === width) return;
       const now = { ...last.current, [view]: width, key: onScreen.current };
       last.current = now;
       if (now.row === 0 || now.strip === 0) return;
       const rest = now.row - now.strip;
       setDrawn((map) => (map[now.key] === rest ? map : { ...map, [now.key]: rest }));
+      if (now.key.endsWith("|no-counter")) return;
+      setCounter((c) => ({ ...c, at: { ...c.at, [now.key]: reading.current.width } }));
     },
-    [onScreen],
+    [onScreen, noteCounter],
   );
-  return { drawn, note };
+  return { drawn: useMemo(() => atCounterNow(drawn, counter), [drawn, counter]), note };
 }
 
 /** `measure`'s props, with its layout event also filed by `note` for `view`. */
-function noted(measure: MeasureProps, view: "row" | "strip", note: (view: "row" | "strip", width: number) => void): MeasureProps {
+function noted(measure: MeasureProps, view: MeasuredView, note: (view: MeasuredView, width: number) => void): MeasureProps {
   return {
     ref: measure.ref,
     onLayout: (event) => {
@@ -127,6 +179,7 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const { width, measureProps } = useMeasuredWidth<View>();
   const strip = useMeasuredWidth<View>();
   const searchBox = useMeasuredWidth<View>();
+  const counterText = useMeasuredWidth<View>();
   // The rung the last commit drew: a layout event files its width under it.
   const onScreen = useRef(restKey({ compactControls: false, counterHidden: false }));
   const { drawn: drawnRest, note } = useDrawnRest(onScreen);
@@ -145,10 +198,12 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   }, [drawnKey]);
   const rowProps = useMemo(() => noted(measureProps, "row", note), [measureProps, note]);
   const stripProps = useMemo(() => noted(strip.measureProps, "strip", note), [strip.measureProps, note]);
+  const counterProps = useMemo(() => noted(counterText.measureProps, "counter", note), [counterText.measureProps, note]);
   return {
     ...layout,
     measureProps: rowProps,
     stripMeasureProps: stripProps,
     searchMeasureProps: searchBox.measureProps,
+    counterMeasureProps: counterProps,
   };
 }
