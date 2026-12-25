@@ -187,10 +187,16 @@ const effectStyles = (
   };
 };
 
+/** The glyph's own ink: the caller's colour, else what reads on the face under it. */
+const glyphInk = (theme: Theme, flags: IconStyleFlags, color: string): string => {
+  if (flags.$holographic) return color;
+  return flags.$customColor || defaultGlyphColor({ gradient: flags.$gradient, metallic: flags.$metallic }, theme);
+};
+
 export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   const {
     $size, $fontSize, $animationVariant, $duration, $delay, $loop,
-    $glow, $glowColor, $customColor, $shadow, $ripple, $neon, $gradient, $metallic, $holographic,
+    $glow, $glowColor, $customColor, $shadow, $ripple, $neon,
   } = flags;
 
   // The glow, ripple and neon keep the primary; only the glyph takes the ink
@@ -198,9 +204,7 @@ export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   // The holographic face replaces that face with a gradient clipped to text, so
   // an svg glyph sits on the page itself and keeps the primary.
   const color = $customColor || theme.palette.primary.main;
-  const glyphColor = $holographic
-    ? color
-    : $customColor || defaultGlyphColor({ gradient: $gradient, metallic: $metallic }, theme);
+  const glyphColor = glyphInk(theme, flags, color);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
 
