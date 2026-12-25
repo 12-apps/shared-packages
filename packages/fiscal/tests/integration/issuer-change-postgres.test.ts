@@ -96,6 +96,7 @@ function latch() {
   const released = Promise.withResolvers();
   const held = {
     reached: reached.promise,
+    arrive: () => reached.resolve(),
     release: () => released.resolve(),
     pause: async () => {
       reached.resolve();
@@ -106,28 +107,38 @@ function latch() {
   return held;
 }
 
-async function waitsForLock(name) {
+const settle = (promise) => promise.then((value) => ({ value }), (error) => ({ error }));
+
+/** Until the call stops at `held`, or ends without reaching it. */
+async function stopped(held, done) {
+  void done.then(held.arrive);
+  await held.reached;
+}
+
+/** Whether the connection `name` waits for a lock: asked again until it does, or until its call, `done`, has ended. */
+async function waitsForLock(name, done) {
+  let ended = false;
+  void done.then(() => { ended = true; });
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
     const { rowCount } = await control.query(
-      "SELECT 1 FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'",
+      `SELECT 1 FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+        WHERE a.application_name = $1 AND NOT l.granted`,
       [name],
     );
     if (rowCount > 0) return true;
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    if (ended) return false;
   }
   throw new Error(`${name} neither waited for a lock nor finished`);
 }
-
-const settle = (promise) => promise.then((value) => ({ value }), (error) => ({ error }));
 
 /** `first` stops just before its commit, `second` starts, and `first` commits once `second` waits or is done. */
 async function overlap(first, second) {
   const held = latch();
   const firstDone = settle(first(storeOn('fiscal-first', held.pause)));
-  await Promise.race([held.reached, firstDone]);
+  await stopped(held, firstDone);
   const secondDone = settle(second(storeOn('fiscal-second')));
-  const waited = await Promise.race([waitsForLock('fiscal-second'), secondDone.then(() => false)]);
+  const waited = await waitsForLock('fiscal-second', secondDone);
   held.release();
   return { first: await firstDone, second: await secondDone, waited };
 }
@@ -287,7 +298,7 @@ test('a release not committed yet: a void beside it is refused, and after it onl
   await WRITES.block(storeOn('fiscal-setup'));
   const held = latch();
   const release = settle(uncommitted('fiscal-first', held, (store) => releaseAt(store, 3)));
-  await Promise.race([held.reached, release]);
+  await stopped(held, release);
   const voided = [];
   const beside = await settle(serviceOver(storeOn('fiscal-second'), voided).voidKnownGaps(RANGE));
   assert.equal(beside.error?.code, 'TRANSITION_REFUSED', 'numbers were voided before the release was stored');
@@ -305,7 +316,7 @@ test('a release that raises the used number while a void is under way: no used n
   const held = latch();
   const voided = [];
   const voiding = settle(serviceOver(pausedAt(storeOn('fiscal-first'), 'findContingencyBlock', held), voided).voidKnownGaps(RANGE));
-  await Promise.race([held.reached, voiding]);
+  await stopped(held, voiding);
   await releaseAt(storeOn('fiscal-second'), 7);
   held.release();
   assert.equal((await voiding).error, undefined);
@@ -320,7 +331,7 @@ test('a void that ends while a release is under way: the release is a conflict, 
   await releaseAt(storeOn('fiscal-setup'), 3);
   const held = latch();
   const raising = settle(releaseAt(pausedAt(storeOn('fiscal-first'), 'closeContingencyBlock', held), 7));
-  await Promise.race([held.reached, raising]);
+  await stopped(held, raising);
   const voided = [];
   await serviceOver(storeOn('fiscal-second'), voided).voidKnownGaps(RANGE);
   assert.deepEqual(voided, [[4, 50]]);
@@ -334,9 +345,9 @@ test('a loss confirmed, not committed yet: a release that says nothing is to com
   await releaseAt(storeOn('fiscal-setup'), 3);
   const held = latch();
   const confirming = settle(uncommitted('fiscal-first', held, confirmLost));
-  await Promise.race([held.reached, confirming]);
+  await stopped(held, confirming);
   const releasing = settle(releaseAt(storeOn('fiscal-second'), 3, true));
-  const waited = await Promise.race([waitsForLock('fiscal-second'), releasing.then(() => false)]);
+  const waited = await waitsForLock('fiscal-second', releasing);
   held.release();
   assert.equal((await confirming).error, undefined);
   assert.equal((await releasing).error?.code, 'CONFLICT', 'numbers a person confirmed as unknown became voidable');
@@ -349,9 +360,9 @@ test('a release that says nothing is to come, not committed yet: a confirmation 
   await releaseAt(storeOn('fiscal-setup'), 3);
   const held = latch();
   const releasing = settle(uncommitted('fiscal-first', held, (store) => releaseAt(store, 3, true)));
-  await Promise.race([held.reached, releasing]);
+  await stopped(held, releasing);
   const confirming = settle(confirmLost(storeOn('fiscal-second')));
-  const waited = await Promise.race([waitsForLock('fiscal-second'), confirming.then(() => false)]);
+  const waited = await waitsForLock('fiscal-second', confirming);
   held.release();
   assert.equal((await releasing).error, undefined);
   assert.equal((await confirming).error?.code, 'CONFLICT');

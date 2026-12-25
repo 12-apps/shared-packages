@@ -10,7 +10,7 @@ import { assertHolder } from "./contingency";
 import { highestRecorded } from "./contingency-gaps";
 import { blockStore, ownedBlock } from "./contingency-pass";
 import type { Deps } from "./service-profile";
-import type { ContingencyBlock, ContingencyBlockSource, ContingencyBlockState } from "./ports";
+import type { ContingencyBlock, ContingencyBlockSource, ContingencyBlockState, ContingencyBlockStore } from "./ports";
 
 type ReleaseInput = Parameters<ContingencyBlockSource["releaseBlock"]>[0];
 
@@ -45,29 +45,37 @@ function assertMovable(block: ContingencyBlockState, target: number, nothingToCo
   }
 }
 
+/** The caller's own block: another holder's reads as none. */
+async function heldBlock(store: ContingencyBlockStore, input: ReleaseInput): Promise<ContingencyBlockState> {
+  const block = await ownedBlock(store, input);
+  if (block.holder !== input.holder) throw new FiscalDocumentError("NOT_FOUND", `${input.holder} holds no block ${input.blockId}.`);
+  return block;
+}
+
+const isReleasedAt = (block: ContingencyBlockState, target: number) =>
+  block.fate === "CLOSED" && usedOf(block) === target && block.releasedAt != null;
+
+/** What the release stores: a block closed before at this very number is only marked released. */
+function closingOf(block: ContingencyBlockState, target: number) {
+  if (block.fate !== "CLOSED") return { usedUpTo: target };
+  return { usedUpTo: usedOf(block) === target ? block.usedUpTo : target, replaces: block.usedUpTo ?? block.from - 1 };
+}
+
 export async function releaseBlock(deps: Deps, input: ReleaseInput): Promise<ContingencyBlock> {
   const store = blockStore(deps.config.store);
   assertHolder(input.holder);
-  const read = async () => {
-    const block = await ownedBlock(store, input);
-    if (block.holder !== input.holder) throw new FiscalDocumentError("NOT_FOUND", `${input.holder} holds no block ${input.blockId}.`);
-    return block;
-  };
-  const block = await read();
+  const block = await heldBlock(store, input);
   const target = closeAt(block, input);
-  const isDone = (state: ContingencyBlockState) => state.fate === "CLOSED" && usedOf(state) === target && state.releasedAt != null;
-  if (isDone(block)) return block;
+  if (isReleasedAt(block, target)) return block;
   if (block.fate === "ABANDONED") throw refused(`the block from ${block.from} is ABANDONED.`);
   if (block.fate === "CLOSED") assertMovable(block, target, input.nothingToCome === true);
   const at = deps.ctx.nowIso();
-  // A block closed before at this very number is only marked released.
-  const usedUpTo = block.fate === "CLOSED" && usedOf(block) === target ? block.usedUpTo : target;
-  const replaces = block.fate === "CLOSED" ? { replaces: block.usedUpTo ?? block.from - 1 } : {};
-  if (await store.closeContingencyBlock({ id: block.id, fate: "CLOSED", usedUpTo, at, ...replaces, released: true })) {
-    return { ...block, fate: "CLOSED", usedUpTo, closedAt: block.closedAt ?? at, releasedAt: block.releasedAt ?? at };
+  const closing = closingOf(block, target);
+  if (await store.closeContingencyBlock({ id: block.id, fate: "CLOSED", at, ...closing, released: true })) {
+    return { ...block, fate: "CLOSED", usedUpTo: closing.usedUpTo, closedAt: block.closedAt ?? at, releasedAt: block.releasedAt ?? at };
   }
   // Another call moved the block first: the same release, repeated, is answered.
-  const moved = await read();
-  if (isDone(moved)) return moved;
+  const moved = await heldBlock(store, input);
+  if (isReleasedAt(moved, target)) return moved;
   throw new FiscalDocumentError("CONFLICT", `the block from ${block.from} moved while it was released.`);
 }

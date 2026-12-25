@@ -72,17 +72,23 @@ async function cscFor(
   return stored.cnpj === input.cnpj ? { cscId, cscCiphertext: stored.cscCiphertext } : { cscId: null, cscCiphertext: null };
 }
 
+type Certificate = Pick<EmitterProfile, "certificateCiphertext" | "certificatePasswordCiphertext" | "certificateExpiresAt">;
+
+/** The certificate a save leaves: the stored one, or none under another CNPJ. */
+function certificateFor(stored: EmitterProfile | null, cnpj: string): Certificate {
+  if (stored?.cnpj !== cnpj) return { certificateCiphertext: null, certificatePasswordCiphertext: null, certificateExpiresAt: null };
+  const { certificateCiphertext, certificatePasswordCiphertext, certificateExpiresAt } = stored;
+  return { certificateCiphertext, certificatePasswordCiphertext, certificateExpiresAt };
+}
+
 /** Save the profile. A new CNPJ starts with no certificate: the old one's signs nothing for it. */
 export async function saveProfile({ ctx, config }: Deps, ownerId: string, input: EmitterProfileInput): Promise<EmitterProfile> {
   const stored = await config.store.getProfile(ownerId);
   const fields = Object.fromEntries(Object.entries(input).filter(([key]) => key !== "cscToken")) as Omit<EmitterProfileInput, "cscToken">;
-  const certified = stored?.cnpj === input.cnpj ? stored : null;
   const profile: EmitterProfile = {
     ...fields,
     ownerId,
-    certificateCiphertext: certified?.certificateCiphertext ?? null,
-    certificatePasswordCiphertext: certified?.certificatePasswordCiphertext ?? null,
-    certificateExpiresAt: certified?.certificateExpiresAt ?? null,
+    ...certificateFor(stored, input.cnpj),
     ...(await cscFor(config, stored, input)),
     updatedAt: ctx.nowIso(),
   };

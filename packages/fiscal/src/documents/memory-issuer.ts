@@ -12,7 +12,7 @@ import type { FiscalDocument } from "./types";
 
 type SeriesKey = Pick<NumberRequest, "issuerCnpj" | "environment" | "model" | "series">;
 
-export interface MemoryIssuerState {
+interface MemoryIssuerState {
   readonly profiles: Map<string, EmitterProfile>;
   readonly points: Map<string, IssuingPoint>;
   readonly counters: Map<string, number>;
@@ -95,9 +95,10 @@ export function memoryIssuerMethods(state: MemoryIssuerState): IssuerCounterStor
         if (current === undefined) throw new FiscalDocumentError("NOT_FOUND", `no counter for series ${series} on issuing point ${issuingPointId}.`);
         if (current.started) throw new FiscalDocumentError("TRANSITION_REFUSED", `series ${series} already has numbers in use.`);
       }
-      for (const { series, first } of numbers) {
-        for (const { key } of counters.filter(({ counter }) => counter.series === series && !counter.started)) state.counters.set(key, first);
-      }
+      const writes = numbers.flatMap(({ series, first }) =>
+        counters.filter(({ counter }) => counter.series === series && !counter.started).map(({ key }) => ({ key, first })),
+      );
+      for (const { key, first } of writes) state.counters.set(key, first);
     },
   };
 }

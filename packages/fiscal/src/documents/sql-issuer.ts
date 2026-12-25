@@ -53,24 +53,28 @@ async function assertSettled(tx: FiscalSqlClient, ownerId: string, cnpj: string)
   assertNothingPending(pendingUnder({ documents: documents.map(issuerDocumentOf), blocks: await unsettledBlocksOf(tx, ownerId, cnpj) }));
 }
 
-/** A counter under the new CNPJ for every series of the owner's points: a new one from 1, one it had before as it stands. */
+type PointSeries = ReturnType<typeof pointSeries>[number];
+
+/** The counter of one series and environment: a new one from 1, one the CNPJ had before as it stands. */
+async function openCounterUnder(tx: FiscalSqlClient, cnpj: string, { point, series, kind }: PointSeries, environment: string): Promise<void> {
+  await tx.$executeRawUnsafe(
+    `INSERT INTO "fiscal_number_counters" ("issuer_cnpj", "environment", "model", "series", "issuing_point_id", "series_kind", "next_number")
+         VALUES ($1, $2, $3, $4, $5, $6, 1) ON CONFLICT DO NOTHING`,
+    cnpj, environment, point.model, series, point.id, kind,
+  );
+  const [counter] = await rows(
+    tx,
+    `SELECT "issuing_point_id" FROM "fiscal_number_counters" WHERE "issuer_cnpj" = $1 AND "environment" = $2 AND "model" = $3 AND "series" = $4`,
+    cnpj, environment, point.model, series,
+  );
+  if (counter?.["issuing_point_id"] !== point.id) throw seriesTaken(series);
+}
+
+/** A counter under the new CNPJ for every series of the owner's points, in both environments. */
 async function openCountersUnder(tx: FiscalSqlClient, ownerId: string, cnpj: string): Promise<void> {
   const points = (await rows(tx, `SELECT * FROM "fiscal_issuing_points" WHERE "owner_id" = $1`, ownerId)).map(pointOf);
-  for (const { point, series, kind } of pointSeries(points)) {
-    for (const environment of ["homologacao", "producao"]) {
-      await tx.$executeRawUnsafe(
-        `INSERT INTO "fiscal_number_counters" ("issuer_cnpj", "environment", "model", "series", "issuing_point_id", "series_kind", "next_number")
-         VALUES ($1, $2, $3, $4, $5, $6, 1) ON CONFLICT DO NOTHING`,
-        cnpj, environment, point.model, series, point.id, kind,
-      );
-      const [counter] = await rows(
-        tx,
-        `SELECT "issuing_point_id" FROM "fiscal_number_counters" WHERE "issuer_cnpj" = $1 AND "environment" = $2 AND "model" = $3 AND "series" = $4`,
-        cnpj, environment, point.model, series,
-      );
-      if (counter?.["issuing_point_id"] !== point.id) throw seriesTaken(series);
-    }
-  }
+  const wanted = pointSeries(points).flatMap((one) => ["homologacao", "producao"].map((environment) => ({ one, environment })));
+  for (const { one, environment } of wanted) await openCounterUnder(tx, cnpj, one, environment);
 }
 
 /** Save the profile; a change of CNPJ is decided and written in this one transaction. */
