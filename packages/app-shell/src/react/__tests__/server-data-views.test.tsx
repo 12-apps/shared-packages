@@ -194,6 +194,31 @@ describe('a held search never overwrites a newer URL', () => {
   });
 });
 
+describe('a real search is written whole', () => {
+  it('S10: a held NEW search lands on page 1, even if another writer moved the URL to page 3', async () => {
+    // A new search resets the page, so its query carries no `page`. With no
+    // `page` in the URL when it was typed, `page` looks unchanged by the query;
+    // a back/forward onto `?page=3` during the hold must not keep that page.
+    vi.useFakeTimers();
+    try {
+      renderAt('/list', {
+        emit: [query({ search: 'a' })],
+        toParams: (value) => ({ q: value.search || undefined, page: value.page > 1 ? String(value.page) : undefined }),
+      });
+      act(() => {
+        window.history.pushState(null, '', '/list?q=old&page=3');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30);
+      });
+      expect(live()).toBe('/list?q=a');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('the basename comes from the ROUTER', () => {
   it('S8: does not repeat a mounted app’s basename into the path it navigates to', async () => {
     renderAt('/admin/list', { emit: [query({ search: 'abc' })] }, '/admin');

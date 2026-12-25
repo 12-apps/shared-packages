@@ -97,7 +97,7 @@ export function useServerDataViews(input: ServerDataViewsInput): DataViewServer 
       // is what actually preserves a param somebody else just set. Without it,
       // clicking a row during the search debounce loses the `?view=` a moment
       // later, when the search commits its `?q=`.
-      const params = mergeOwned(input.toParams(query), armedAt, routerSearch.current);
+      const params = mergeOwned(input.toParams, query, armedAt, routerSearch.current);
       // The live PATH too, for the same reason as the live search — and it is
       // `setSearchParams` that made this necessary: it rebuilds the URL on the
       // router's pathname, which can still be the one the app just left. That
@@ -157,24 +157,52 @@ function rebase(key: string, wanted: ParamValue, armedAt: URLSearchParams, now: 
   return wanted;
 }
 
+/** A search no person types, to tell which params `toParams` derives from the search. */
+const OTHER_SEARCH = '\u2063';
+
 /**
- * The live URL's params with the owned ones written.
+ * Whether the query's SEARCH was already the URL's when the query was emitted.
+ *
+ * Only such a query is rebased: it was held on the search timer although its
+ * search did not change (the grid does not hear the host's own search box), and
+ * its search is the older one. A search that really changed is written whole,
+ * as typed: a new search resets the page, so its `page` must not be kept from
+ * an entry another writer moved to during the hold. The search's params are
+ * found from `toParams` itself, so no host names them.
+ */
+function searchWasInUrl(
+  toParams: (query: DataViewQuery) => Record<string, ParamValue>,
+  query: DataViewQuery,
+  owned: Record<string, ParamValue>,
+  armedAt: URLSearchParams,
+): boolean {
+  const other = toParams({ ...query, search: query.search === '' ? OTHER_SEARCH : '' });
+  return [...new Set([...Object.keys(owned), ...Object.keys(other)])]
+    .filter((key) => !sameValues(written(owned[key]), written(other[key])))
+    .every((key) => sameValues(written(owned[key]), armedAt.getAll(key)));
+}
+
+/**
+ * The live URL's params with the owned ones written (rebased, see `searchWasInUrl`).
  *
  * `window.location` is live in a browser; a memory router leaves it untouched,
  * so there the router's search as of the latest render is the best reading of
  * what another writer changed since the query was emitted.
  */
 function mergeOwned(
-  owned: Record<string, ParamValue>,
+  toParams: (query: DataViewQuery) => Record<string, ParamValue>,
+  query: DataViewQuery,
   armedAt: { live: string; router: string },
   routerSearch: string,
 ): URLSearchParams {
+  const owned = toParams(query);
   const liveMoved = window.location.search !== armedAt.live;
   const before = new URLSearchParams(liveMoved ? armedAt.live : armedAt.router);
   const now = new URLSearchParams(liveMoved ? window.location.search : routerSearch);
+  const rebased = searchWasInUrl(toParams, query, owned, before);
   const params = new URLSearchParams(window.location.search);
   for (const [key, wanted] of Object.entries(owned)) {
-    const value = rebase(key, wanted, before, now);
+    const value = rebased ? rebase(key, wanted, before, now) : wanted;
     if (value === undefined || value === '' || value.length === 0) {
       params.delete(key);
     } else if (Array.isArray(value)) {
