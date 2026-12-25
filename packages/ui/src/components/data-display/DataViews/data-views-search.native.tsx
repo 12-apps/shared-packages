@@ -165,7 +165,7 @@ export function CollapsedSearch({ active, onOpen, testId }: CollapsedSearchProps
           bg={magnifierGround(active, pressed)}
           tint={active && pressed ? pressedSelectedTint(theme) : undefined}
         >
-          <Icon name="Search" size={18} color={active ? 'primary' : 'neutral'} />
+          <Icon name="Search" size={18} color={active ? 'primary' : 'neutral'} ink={active ? 'onWash' : undefined} />
           {active ? (
             <Box
               testID={testId ? `${testId}-dot` : undefined}

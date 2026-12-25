@@ -101,7 +101,7 @@ function MoreTrigger({
       aria-label={applied ? copy.filters.moreFiltersApplied(count, appliedCount) : copy.filters.moreFilters(count)}
     >
       <Box direction="row" align="center" gap={0.5}>
-        <Icon glyph={FilterAltRounded} size="sm" color={applied ? "primary" : "inherit"} />
+        <Icon glyph={FilterAltRounded} size="sm" color={applied ? "primary" : "inherit"} ink={applied ? "onWash" : undefined} />
         {compact ? null : (
           // Applied, the label is the brand's wash ink: solved on the bar's grounds and the pressed wash (FUT-9056).
           <Text size={13} weight="semibold" color={applied ? "primary" : "neutral"} ink={applied ? "onWash" : undefined}>

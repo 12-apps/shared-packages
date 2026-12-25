@@ -44,9 +44,9 @@ interface IconComponent extends Pick<IconStatics, keyof IconStatics> {
  * the native `Icon` draws from the same path data.
  */
 export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>(
-  ({ size, color, label, className, style, ...rest }, ref) => {
+  ({ size, color, ink, label, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
-    const fill = iconFill(theme, color, 'currentColor');
+    const fill = iconFill(theme, color, 'currentColor', ink);
     const { name, paths } = iconGlyph(rest);
     const testId = resolveTestId(rest, `icon-${name}`);
 

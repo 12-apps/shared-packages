@@ -108,12 +108,13 @@ export function QuickRow({ quick, active, onToggle, testIdPrefix }: QuickFilterP
           minHeight={fieldHeightPx(theme.fieldHeight)}
           bg={pressed ? 'hover' : 'transparent'}
         >
-          {/* The native Checkbox's own glyph and inks: primary when on, the muted ink when off. */}
+          {/* The native Checkbox's own glyph: on, the brand held at 3:1 on the panel and its pressed wash (FUT-9069); off, the muted ink. */}
           <Box p={1.125}>
             <Icon
               name={active ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
               size={glyphSize('small')}
               color={active ? 'primary' : 'neutral'}
+              ink={active ? 'onWash' : undefined}
             />
           </Box>
           <Box grow={1} shrink={1}>
