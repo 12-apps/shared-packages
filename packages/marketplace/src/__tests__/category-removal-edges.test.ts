@@ -398,10 +398,10 @@ describe("iFood says no, or nothing", () => {
     queue.down = true;
     await store.h.connect("IFOOD");
     queue.down = false;
-    // The harness lists what the queue refused too: none of it may run.
-    store.h.enqueued.splice(before);
+    // The harness lists what the queue refused too: the one job, never one more for each removal. It may not run.
+    expect(store.h.enqueued.splice(before).map(({ name }) => name)).toEqual(["marketplace.after-link"]);
     expect(await store.afterLink()).toBe(0);
-    expect(await store.view()).toMatchObject({ state: "SENDING" });
+    expect(await store.view()).toMatchObject({ state: "SENDING", failureCode: null, failedAt: null });
 
     // An ask this old goes one pass a sweep: the product out, found empty, deleted.
     for (const minutes of [11, 11, 11]) {
@@ -410,6 +410,23 @@ describe("iFood says no, or nothing", () => {
       await store.settle();
     }
     expect(await store.view()).toMatchObject(deleted);
+  });
+
+  it("left to the sweep, a removal starts over and a return keeps what the removal had read", async () => {
+    const queue = { down: false };
+    const store = await storeWith({ options: { queueDown: () => queue.down } });
+    await store.archive();
+    const read = new Date("2026-01-01T00:00:00Z");
+    const reconnect = async (action: string) => {
+      Object.assign(store.record()!, { action, state: "FAILED", failureCode: "NOT_CONNECTED", emptySince: read });
+      store.tick();
+      queue.down = true;
+      await store.h.connect("IFOOD");
+      queue.down = false;
+      return store.record();
+    };
+    expect(await reconnect("REMOVE")).toMatchObject({ state: "SENDING", emptySince: null, requestedAt: store.h.clock.at });
+    expect(await reconnect("RESTORE")).toMatchObject({ state: "SENDING", emptySince: read, requestedAt: store.h.clock.at });
   });
 });
 
