@@ -40,6 +40,11 @@ function send(name: string, screenY = WINDOW): void {
   });
 }
 
+/** What `Keyboard.metrics()` answers from now on, as when the keyboard moves. */
+function metricsBecome(metrics: typeof device.metrics): void {
+  Object.assign(device, { metrics });
+}
+
 type Hooks = typeof import('./keyboard-overlap.native');
 
 /** Each hook on a view that ends at the window's foot; `overlap()` is what it answers now. */
@@ -125,7 +130,7 @@ describe('useKeyboardTop for a caller that listens only while it needs to (a pan
 
   it('answers a keyboard that rose while it was not listening from its first render on', async () => {
     const turn = await probe(down, false);
-    device.metrics = up;
+    metricsBecome(up);
     send('keyboardDidShow', KEYBOARD_TOP);
     expect(turn(true)).toEqual([KEYBOARD_TOP]);
   });
@@ -134,7 +139,7 @@ describe('useKeyboardTop for a caller that listens only while it needs to (a pan
     const turn = await probe(up, true);
     expect(turn(true)).toEqual([KEYBOARD_TOP]);
     turn(false);
-    device.metrics = down;
+    metricsBecome(down);
     send('keyboardDidHide');
     expect(turn(true)).toEqual([null]);
   });

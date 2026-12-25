@@ -193,9 +193,10 @@ describe('Popover (native): the focused field under the keyboard', () => {
     reopen();
 
     // Frames go by with no layout yet: the paper is out of sight or above the keyboard, never by its old 600.
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    const top = translatedTop(paper);
-    expect(top === OFF_WINDOW || translatedBottom(paper, 600) <= KEYBOARD_TOP - POPOVER_EDGE_GAP, `top ${top}`).toBe(true);
+    await waitFor(() => {
+      const top = translatedTop(paper);
+      expect(top === OFF_WINDOW || translatedBottom(paper, 600) <= KEYBOARD_TOP - POPOVER_EDGE_GAP, `top ${top}`).toBe(true);
+    });
     const capped = await layOutPaper(device, paper, null, 600);
     await waitFor(() => expect(translatedBottom(paper, capped)).toBeLessThanOrEqual(KEYBOARD_TOP - POPOVER_EDGE_GAP));
     expect(translatedTop(paper)).toBeGreaterThan(0);
