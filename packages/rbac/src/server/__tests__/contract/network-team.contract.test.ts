@@ -538,6 +538,15 @@ describe('NT10 the read', () => {
     expect(people.find((p) => p.userId === 'bia')?.accesses).toEqual([{ placeId: 'S2', roles: ['Visitante'] }]);
   });
 
+  it('a root role stored at a level the panels do not know is left out of the roles', async () => {
+    const w = await world();
+    w.role('R', 'Legado', 'regional' as never, ['titles:write']);
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: {} });
+    const names = dataOf<{ roles: { name: string }[] }>(read).roles.map((role) => role.name);
+    expect(names).toContain('Sommelier');
+    expect(names).not.toContain('Legado');
+  });
+
   it('nobody with no team access anywhere reads it (403)', async () => {
     const w = await world();
     const response = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'ana'), query: {} });

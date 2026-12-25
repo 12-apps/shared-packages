@@ -1,3 +1,5 @@
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
+
 /**
  * THE DAY RULER'S NUMBERS — the approved prototype's (FUT-3823, frames d02 at
  * 1280 and the phone rows), in px. The web reads them through `rem`/`sxRem`.
@@ -31,7 +33,7 @@ export const DAY_RULER_METRICS = {
    * a neighbour (FUT-3831). `font` is the floor: a text that does not fit at
    * it is not drawn, never drawn smaller.
    */
-  block: { top: 4, height: 24, compactTop: 3, compactHeight: 20, radius: 6, paddingX: 6, font: 12, hitArea: 40 },
+  block: { top: 4, height: 24, compactTop: 3, compactHeight: 20, radius: 6, paddingX: 6, font: 12, hitArea: TAP_FLOOR_PX },
   /** The end handles' hit area. */
   handle: 10,
   /** The most of its bar one of them takes, in %: the middle of a thin bar is still there to press and to move. */

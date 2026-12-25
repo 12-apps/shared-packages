@@ -52,7 +52,7 @@ export const ALERT_DIALOG_ACTIONS = {
 export const ALERT_DIALOG_CLOSE = { sizePx: 40, insetUnits: 1 } as const;
 
 /** The floor a phone's tap needs, under every button of the row (FUT-3269). */
-export const ALERT_DIALOG_BUTTON_HEIGHT = 40;
+export { TAP_FLOOR_PX as ALERT_DIALOG_BUTTON_HEIGHT } from '../../../platform/tap-reach';
 
 /** MUI's `Dialog` at `maxWidth="sm"`: the widest the paper grows, and the 32px it keeps off every edge. */
 export const ALERT_DIALOG_MAX_WIDTH = 600;

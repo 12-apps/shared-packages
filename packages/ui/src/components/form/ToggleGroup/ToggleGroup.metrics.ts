@@ -1,3 +1,5 @@
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
+
 /**
  * The numbers the `segmented` and `fit` looks are drawn with, read by both
  * renderers: design px for sizes (the web passes them through `rem`), spacing
@@ -33,10 +35,10 @@ export const SEGMENTED_PART: Record<'surface' | 'field', SegmentPart> = {
   field: { minWidth: 0, minHeight: 44, px: 0.5, py: 0, nowrap: true, chosenWeight: 600 },
 };
 
-/** `fit`: parts sized to their labels, never under 40 x 40 (UI review FUT-5010 r1). */
+/** `fit`: parts sized to their labels, never under the tap floor each way (40 x 40, UI review FUT-5010 r1). */
 export const FIT_PART: SegmentPart = {
-  minWidth: 40,
-  minHeight: 40,
+  minWidth: TAP_FLOOR_PX,
+  minHeight: TAP_FLOOR_PX,
   px: 0.875,
   py: 0.5,
   lineHeight: 1.25,
