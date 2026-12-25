@@ -1,5 +1,5 @@
 import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from '../../../tokens/color';
-import { inkOver } from '../../../tokens/ink-over';
+import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import type { InkChoices } from '../../../tokens/ink-over';
 
 /** WCAG 2.1 AA for normal-size text: what a label needs from the fill under it. */
@@ -119,6 +119,26 @@ export function solidAtRest(
   if (worstRatio(incumbent, [fill], LABEL_MIN_CONTRAST) >= LABEL_MIN_CONTRAST) return { ink: incumbent, fill };
   const ink = inkOver([fill], incumbent, inks);
   return { ink, fill: fillUnderInk(fill, ink, absolutes) };
+}
+
+/** The two ends a colour is stepped towards when its text would read under 4.5:1: the theme's two body inks. */
+export const INK_ENDS: Absolutes = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
+
+/** A ground and the ink on it. */
+export interface Look {
+  ground: string;
+  ink: string;
+}
+
+/**
+ * Text on a palette colour's own fill, at 4.5:1: the look a native solid
+ * `Button` has at rest ({@link solidAtRest} with {@link INK_ENDS}). ONE
+ * implementation for every renderer: native tabs, `Box`'s `bgStep="solid"`
+ * and `Text`'s `ink="onSolid"` all read it.
+ */
+export function solidLook({ main, contrastText }: { main: string; contrastText: string }): Look {
+  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS);
+  return { ground: fill, ink };
 }
 
 /** Each gradient stop stepped until `ink` reads on it at AA; a stop that already holds is kept (FUT-4894). */

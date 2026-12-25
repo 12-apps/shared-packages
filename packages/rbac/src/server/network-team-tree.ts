@@ -6,9 +6,9 @@
  */
 import { resolveRbacCopy } from '../core/copy';
 
-import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
+import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow, type RbacChainReads, type RbacChainTx } from './chain-db';
 import { RbacApiError, gatesOf, messagesOf, type RbacActor, type RbacServerConfig } from './context';
-import { MEMBERSHIP_SELECT } from './db';
+import { MEMBERSHIP_SELECT, type MembershipRow } from './db';
 import type { RbacGuards } from './guards';
 import {
   scopeOfPlace,
@@ -139,7 +139,7 @@ export interface NetworkHolding {
 }
 
 /** The memberships at the tree's stores, the save's enrolment check. */
-interface NetworkHoldings {
+export interface NetworkHoldings {
   holdings: NetworkHolding[];
   /** `"<userId> <storeId>"` of every active membership at a store of the tree, to its id. */
   members: ReadonlyMap<string, string>;
@@ -149,6 +149,23 @@ interface NetworkHoldings {
   enrolled: ReadonlySet<string>;
   /** The live roles owned at the tree's places: what the panel lists and a grant resolves to. */
   roles: ChainRoleRow[];
+  /** Every membership at the tree's stores, as read: what a host's `roleGrantsCheck` is handed (FUT-9038). */
+  memberships: MembershipRow[];
+}
+
+/**
+ * The chain's reads through `tx` (`RbacChainTx.chainReads`, FUT-9038). A host
+ * that set `roleGrantsCheckIsolation` without binding them is refused here,
+ * before the save reads or writes anything: reading on the root client would
+ * leave who holds what outside the transaction the level is asked for.
+ */
+export function chainReadsOf(tx: RbacChainTx): RbacChainReads {
+  if (!tx.chainReads) {
+    throw new Error(
+      'rbac network save: roleGrantsCheckIsolation is set, but the chain transaction does not bind chainReads (RbacChainTx.chainReads)',
+    );
+  }
+  return tx.chainReads;
 }
 
 export const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
@@ -159,12 +176,13 @@ export const memberKey = (userId: string, storeId: string): string => `${userId}
  * its groups and root, with the disabled memberships the save refuses to grant
  * on, and the live roles of the tree's places. Four flat statements at once,
  * whatever the tree's size (FUT-8306); a fifth only for a link to a live role
- * owned outside the tree.
+ * owned outside the tree. With `tx`, all of them through it: the network
+ * save's one transaction (`roleGrantsCheckIsolation`, FUT-9038).
  */
-export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Promise<NetworkHoldings> {
+export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree, tx?: RbacChainTx): Promise<NetworkHoldings> {
   const storeIds = tree.places.filter((place) => place.kind === 'store').map((place) => place.id);
   const orgPlaces = tree.places.filter((place) => place.kind !== 'store');
-  const [db, chain] = await Promise.all([ctx.config.db(), ctx.chain.chainDb()]);
+  const [db, chain] = tx ? [tx, chainReadsOf(tx)] : await Promise.all([ctx.config.db(), ctx.chain.chainDb()]);
   const [memberships, links, grants, roles] = await Promise.all([
     storeIds.length === 0
       ? Promise.resolve([])
@@ -213,7 +231,7 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
     memberships.filter((row) => !row.active).map((row) => memberKey(row.userId, row.clientId)),
   );
   const enrolled = new Set(memberships.map((row) => row.userId));
-  return { holdings: [...atStores, ...atOrgs], members, disabled, enrolled, roles };
+  return { holdings: [...atStores, ...atOrgs], members, disabled, enrolled, roles, memberships };
 }
 
 /** The role a name resolves to at a place of the tree: the place's own, else the root's (R2-2). */

@@ -157,7 +157,7 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
           <ContentToolbar
             selectAllLabel={copy.selection.selectAll}
             selectAllText={copy.selection.selectAllOnPage}
-            clearAllText={copy.filters.clearAll}
+            clearAllText={copy.selection.clearSelection}
             hasSelection={selectedRows.length > 0}
             selectedCount={selectedRows.length}
             selectedCountLabel={copy.selection.selectedCount}

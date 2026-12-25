@@ -45,8 +45,17 @@ export type TextSize = SizeValue | number;
  *   colour (`bg="primary"`): the ink the theme solves to read on the role's
  *   `main` whatever the brand colour (dark on a yellow, white on a navy). The
  *   text inks (`neutral`, `secondary`) have no fill and draw as `main`.
+ * - `onPage`: the role's `main` held at 4.5:1 on the page's two grounds
+ *   (`background.default` and `background.paper`), stepped toward the body
+ *   ink only when it falls short (an indigo at 4.47:1 on white): an active
+ *   label or a link in a brand colour that must read as text.
+ * - `onSolid`: the ink on a `Box` with `bgStep="solid"`, the pair a native
+ *   solid `Button` draws at rest, which holds 4.5:1 where `onFill` on the
+ *   role's own `main` may not.
+ *
+ *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onSolid';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for

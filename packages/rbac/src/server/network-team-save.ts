@@ -4,8 +4,9 @@
  * batch: every problem is collected with its path and one refusal writes
  * nothing (ADR 0248). The write is `./network-team-write`.
  */
-import type { ChainRoleRow } from './chain-db';
+import type { ChainRoleRow, RbacChainTx } from './chain-db';
 import { RbacApiError, type RbacActor } from './context';
+import type { MembershipRow } from './db';
 import type { InputProblem } from './problems';
 import { heldFromAbove, judgeAtPlace, networkViewer, type NetworkViewer } from './network-team-judge';
 import {
@@ -19,6 +20,7 @@ import {
   treeRole,
   viewerPermissions,
   type NetworkHolding,
+  type NetworkHoldings,
   type NetworkTeamCtx,
   type NetworkTree,
 } from './network-team-tree';
@@ -51,6 +53,14 @@ export interface NetworkSavePlan {
    * the grant it inserts is their existence check (FUT-8306).
    */
   unverified: { userId: string; path: string }[];
+  /** Every membership at the tree's stores, as the plan read them: handed to a host's `roleGrantsCheck`. */
+  memberships: readonly MembershipRow[];
+}
+
+/** What the save judges against besides who holds what: the tree and the viewer's permissions. */
+interface NetworkSaveView {
+  tree: NetworkTree;
+  permissions: Awaited<ReturnType<typeof viewerPermissions>>;
 }
 
 interface Entry {
@@ -145,10 +155,33 @@ export async function planNetworkSave(
   input: NetworkAccessSaveInput,
 ): Promise<NetworkSavePlan> {
   const tree = await readTree(ctx, actor);
-  const [permissions, { holdings, members, disabled, enrolled, roles }] = await Promise.all([
-    viewerPermissions(ctx, actor, tree),
-    readHoldings(ctx, tree),
-  ]);
+  const [permissions, held] = await Promise.all([viewerPermissions(ctx, actor, tree), readHoldings(ctx, tree)]);
+  return judgeNetworkSave(ctx, actor, input, { view: { tree, permissions }, held });
+}
+
+/** The tree and the viewer's permissions, read before the save's one transaction (FUT-9038). */
+export async function viewNetworkSave(ctx: NetworkTeamCtx, actor: RbacActor): Promise<NetworkSaveView> {
+  const tree = await readTree(ctx, actor);
+  return { tree, permissions: await viewerPermissions(ctx, actor, tree) };
+}
+
+/** {@link planNetworkSave} inside the save's one transaction: who holds what read through `tx`. */
+export async function planNetworkSaveIn(
+  ctx: NetworkTeamCtx,
+  actor: RbacActor,
+  input: NetworkAccessSaveInput,
+  { view, tx }: { view: NetworkSaveView; tx: RbacChainTx },
+): Promise<NetworkSavePlan> {
+  return judgeNetworkSave(ctx, actor, input, { view, held: await readHoldings(ctx, view.tree, tx) });
+}
+
+async function judgeNetworkSave(
+  ctx: NetworkTeamCtx,
+  actor: RbacActor,
+  input: NetworkAccessSaveInput,
+  { view: { tree, permissions }, held }: { view: NetworkSaveView; held: NetworkHoldings },
+): Promise<NetworkSavePlan> {
+  const { holdings, members, disabled, enrolled, roles } = held;
   const viewer = networkViewer(ctx, actor, permissions, holdings);
   const entries = mergeEntries(input);
   const inside = entries.filter((entry) => tree.byId.has(entry.place));
@@ -195,7 +228,7 @@ export async function planNetworkSave(
   const unverified = input.people.flatMap((person, i) =>
     strangers.includes(person.userId) && granted.has(person.userId) ? [{ userId: person.userId, path: `people.${i}.userId` }] : [],
   );
-  return { ...planOf(tree, judged, holdings, members), tier, unverified };
+  return { ...planOf(tree, judged, holdings, members), tier, unverified, memberships: held.memberships };
 }
 
 /** The 422 problems of the people who do not exist, at their input paths. */
@@ -220,7 +253,7 @@ function planOf(
   judged: readonly Judged[],
   holdings: readonly NetworkHolding[],
   members: ReadonlyMap<string, string>,
-): Omit<NetworkSavePlan, 'tier' | 'unverified'> {
+): Omit<NetworkSavePlan, 'tier' | 'unverified' | 'memberships'> {
   const held = new Set(holdings.map((holding) => holdingKey(holding.userId, holding.placeId, holding.role)));
   const change = ({ entry, place, role }: Judged): NetworkChange => {
     const isHeld = held.has(holdingKey(entry.userId, place.id, entry.role));

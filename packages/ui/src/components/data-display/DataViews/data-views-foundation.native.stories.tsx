@@ -8,6 +8,7 @@ import { DataViewsPagination } from './data-views-pagination.native';
 import { PinnedSlot } from './data-views-pinned-slot.native';
 import { DataViewsScopeTabs } from './data-views-scopes.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
+import { getContrastRatio } from '../../../tokens/color';
 import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -39,6 +40,15 @@ const SCOPES = [
   { id: 'closed', label: 'Fechadas' },
 ];
 
+/** The first painted ground at or above `node`: what its text is read against. */
+function groundOf(node: Element): string {
+  for (let at: Element | null = node; at !== null; at = at.parentElement) {
+    const ground = getComputedStyle(at).backgroundColor;
+    if (ground !== 'transparent' && ground !== 'rgba(0, 0, 0, 0)') return ground;
+  }
+  return 'rgb(255, 255, 255)';
+}
+
 /** The scope tabs as a list of comandas draws them: one selected, counts where the screen has them. */
 function ScopesDemo(): React.JSX.Element {
   const [scope, setScope] = React.useState('open');
@@ -54,6 +64,11 @@ export const Scopes: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('comandas-scope-open')).toHaveAttribute('aria-selected', 'true');
+    // The active label on the ground it is drawn on, and the count on its badge, read 4.5:1 or more (FUT-9036).
+    const label = within(canvas.getByTestId('comandas-scope-open')).getByText('Abertas');
+    const badge = canvas.getByTestId('comandas-scope-count-open');
+    await expect(getContrastRatio(getComputedStyle(label).color, groundOf(label))).toBeGreaterThanOrEqual(4.5);
+    await expect(getContrastRatio(getComputedStyle(within(badge).getByText('12')).color, groundOf(badge))).toBeGreaterThanOrEqual(4.5);
     await userEvent.click(canvas.getByTestId('comandas-scope-closed'));
     await expect(canvas.getByTestId('comandas-scope-closed')).toHaveAttribute('aria-selected', 'true');
   },

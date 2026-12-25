@@ -1,5 +1,6 @@
 import type { RbacChainTx } from './chain-db';
 import type { MembershipRow, RbacDbClient, RbacTransactionOptions } from './db';
+import type { RbacNetworkPlace } from './network-team-port';
 
 /**
  * A host's own condition on GRANTING a role, decided inside the grant.
@@ -86,6 +87,22 @@ export interface RbacRoleGrantsCheck {
   beforeWrite(tx: RbacChainTx): Promise<void>;
 }
 
+/**
+ * What the write already read, handed to the check so the host counts from it
+ * rather than reading it again (FUT-9038). The network save hands it; the
+ * invite's acceptance hands none.
+ */
+export interface RbacRoleGrantsContext {
+  /** The places of the network, each the very object the host's `RbacNetworkPort.places` answered. */
+  readonly places: readonly RbacNetworkPlace[];
+  /**
+   * Every membership at the network's stores, active or not, as the save read
+   * it before writing. A newcomer the save enrols is not in it. Read in the
+   * save's one transaction when `roleGrantsCheckIsolation` is set.
+   */
+  readonly memberships: readonly MembershipRow[];
+}
+
 /** The config's own field for {@link RbacRoleGrantsCheck}. */
 export interface RbacRoleGrantsCheckOption {
   /**
@@ -96,8 +113,26 @@ export interface RbacRoleGrantsCheckOption {
    * passed). Never called with an empty list, nor for a write the package
    * refuses on its own. Answer `undefined` for no condition; unbound, every
    * write that governance allows is written.
+   *
+   * `context` is what the network save read ({@link RbacRoleGrantsContext});
+   * undefined on the invite's acceptance.
    */
   roleGrantsCheck?: (
     grants: readonly RbacRoleGrant[],
+    context?: RbacRoleGrantsContext,
   ) => Promise<RbacRoleGrantsCheck | undefined> | RbacRoleGrantsCheck | undefined;
+  /**
+   * OPTIONAL, read only with `roleGrantsCheck` bound: the level of the network
+   * save's ONE transaction, which then also holds the save's reads of who holds
+   * what, its judging and the `roleGrantsCheck` call itself, before the write
+   * (FUT-9038). A check that counts from the handed `context` sets
+   * `'Serializable'`: two saves can then never both count before either wrote;
+   * the loser fails with 40001 (Prisma's P2034), and the package does not retry
+   * it. The check's own `isolationLevel` is ignored on the save while this is
+   * set (the invite's acceptance still uses it). The chain transaction must
+   * bind `RbacChainTx.chainReads`, or the save is refused before it reads or
+   * writes anything. Unset, the save reads, asks and then opens its
+   * transaction as before.
+   */
+  roleGrantsCheckIsolation?: RbacTransactionOptions['isolationLevel'];
 }

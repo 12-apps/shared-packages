@@ -33,6 +33,8 @@ export type Level = 'every_store' | 'management' | 'one_store';
 
 export interface World {
   h: TestHost;
+  /** The places the host's port answers, each the very object it hands the package. */
+  places: readonly RbacNetworkPlace[];
   chain: StateChain;
   orgGrant(userId: string, roleName: string, place: string): void;
   role(clientId: string, name: string, level: Level, permissions: string[]): void;
@@ -113,7 +115,7 @@ export async function world(config: Partial<RbacServerConfig<never>> = {}, optio
   }
   const holds = async (userId: string, scope: string, permission = 'titles:write') =>
     (await h.api.guards.getActorPermissions(memberActor('S1', userId), scope)).has(permission as never);
-  return { h, chain, orgGrant, holds, role };
+  return { h, places: tree, chain, orgGrant, holds, role };
 }
 
 export function call(h: TestHost, method: string, path: string, request: Partial<RbacRequest> & { actor: RbacRequest['actor'] }): Promise<RbacResponse> {

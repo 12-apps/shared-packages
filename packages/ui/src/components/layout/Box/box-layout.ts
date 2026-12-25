@@ -16,6 +16,7 @@ import {
 } from './Box.base';
 import { writePx, type BoxPx, type WithoutPx } from './box-px';
 import { alpha, blend } from '../../../tokens/color';
+import { solidLook } from '../../form/Button/Button.hover';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
@@ -117,7 +118,7 @@ const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
 
-function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
+function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
@@ -126,7 +127,7 @@ function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
-  return theme.palette[bg].main;
+  return step === 'solid' ? solidLook(theme.palette[bg]).ground : theme.palette[bg].main;
 }
 
 /** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
@@ -312,7 +313,7 @@ const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | unde
 
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
-  if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
+  if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg, props.bgStep);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;

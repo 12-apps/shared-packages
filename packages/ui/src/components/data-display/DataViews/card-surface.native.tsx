@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Animated, Easing, Platform } from "react-native";
+import { Animated, Easing, Platform, StyleSheet } from "react-native";
 
 import { Box } from "../../layout/Box/index.native";
 import type { BoxProps } from "../../layout/Box/index.native";
@@ -89,6 +89,11 @@ const nativeDriver = Platform.OS !== "web";
  * fades, six beats and then still. Only the wrapper animates (opacity and
  * scale, on the native driver); the stroke's colour is `Box`'s. Nothing is
  * drawn for a person who asked the device for less motion.
+ *
+ * The scaled layer beats inside a clip of its own, the card's box and corner,
+ * so the ring never draws past the card: a card that fills the page never
+ * widens it (FUT-9035). The card itself stays unclipped, so what it draws
+ * outside its edge on purpose (the list row's drop line) is kept.
  */
 export function AttentionRing({
   color,
@@ -106,19 +111,25 @@ export function AttentionRing({
   const opacity = progress.interpolate({ inputRange: [0, ringFadeAt, 1], outputRange: [ringOpacity, 0, 0] });
   const grow = progress.interpolate({ inputRange: [0, ringFadeAt, 1], outputRange: [1, ringScale, ringScale] });
   return (
-    <Animated.View
+    <Box
       aria-hidden
-      testID={testID}
-      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, pointerEvents: "none", opacity, transform: [{ scale: grow }] }}
+      pointerEvents="none"
+      position="absolute"
+      inset={0}
+      overflow="hidden"
+      radius={radius}
+      testID={testID == null ? undefined : `${testID}-clip`}
     >
-      <Box
-        flex={1}
-        bordered
-        borderColor={surfacePaletteKey(color)}
-        borderWidth={CARD_SURFACE.ringWidth}
-        radius={radius}
-      />
-    </Animated.View>
+      <Animated.View testID={testID} style={{ ...StyleSheet.absoluteFill, opacity, transform: [{ scale: grow }] }}>
+        <Box
+          flex={1}
+          bordered
+          borderColor={surfacePaletteKey(color)}
+          borderWidth={CARD_SURFACE.ringWidth}
+          radius={radius}
+        />
+      </Animated.View>
+    </Box>
   );
 }
 
@@ -141,15 +152,19 @@ function useRingBeats(running: boolean): Animated.Value {
 }
 
 /**
- * THE `new` ARRIVAL: one fade-in with the Badge's overshoot, at the card's
+ * THE `new` ARRIVAL: one fade-in from the Badge's start size, at the card's
  * own duration; at rest (and under reduced motion) opacity 1 and scale 1.
+ *
+ * It grows up to the card's own size and never past it: the Badge's overshoot
+ * would draw a card that fills the page wider than the page (FUT-9035), and
+ * a clip around the card would cut the drop line it draws outside its edge.
  */
 export function useArrival(emphasis: CardEmphasis | undefined): { opacity: Animated.AnimatedInterpolation<number>; transform: { scale: Animated.AnimatedInterpolation<number> }[] } {
   const progress = useEntrance(emphasis === "new", { durationMs: CARD_SURFACE.arrivalMs });
   return {
     opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }),
     transform: [
-      { scale: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [FADE_IN_SCALE.from, FADE_IN_SCALE.overshoot, 1] }) },
+      { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [FADE_IN_SCALE.from, 1], extrapolate: "clamp" }) },
     ],
   };
 }

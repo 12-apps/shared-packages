@@ -92,6 +92,7 @@ export {
   type ChainRoleWhere,
   type RbacChainDb,
   type RbacChainDbProvider,
+  type RbacChainReads,
   type RbacChainTx,
   type RbacRoleRename,
 } from './chain-db';
@@ -222,6 +223,7 @@ export type {
   RbacRoleGrantCheckOption,
   RbacRoleGrantsCheck,
   RbacRoleGrantsCheckOption,
+  RbacRoleGrantsContext,
 } from './role-grant-check';
 
 export {

@@ -284,6 +284,42 @@ describe("DataViewsTableBase (native), end to end", () => {
     );
   });
 
+  it("names the bulk bar's clear button after the selection, and pressing it keeps the filter (FUT-9037)", async () => {
+    renderTable({
+      selectable: true,
+      inlineFilters: true,
+      fields: [SITUACAO],
+      quickFilters: [
+        { id: "abertas", label: "Abertas", fieldId: "situacao", value: "aberta" },
+      ],
+      bulkActions: (selected) => (
+        <Text testID="comandas-bulk">{`${selected.length}`}</Text>
+      ),
+    });
+    fireEvent.click(screen.getByTestId("comandas-quick-abertas"));
+    await waitFor(() =>
+      expect(drawnOrder()).toEqual(["Comanda 1", "Comanda 3"]),
+    );
+    const boxes = within(screen.getByTestId("comandas")).getAllByRole(
+      "checkbox",
+    );
+    // The first box is the header's select-all; the next two are the rows'.
+    fireEvent.click(boxes[1] as HTMLElement);
+    fireEvent.click(boxes[2] as HTMLElement);
+    await waitFor(() =>
+      expect(screen.getByTestId("comandas-bulk")).toHaveTextContent("2"),
+    );
+    const clear = screen.getByTestId("comandas-clear-all");
+    expect(clear).toHaveTextContent(copy.selection.clearSelection);
+    expect(clear).not.toHaveTextContent(copy.filters.clearAll);
+    fireEvent.click(clear);
+    await waitFor(() =>
+      expect(screen.queryByTestId("comandas-bulk")).toBeNull(),
+    );
+    // It cleared the selection, not the filters: the quick filter still holds the list.
+    expect(drawnOrder()).toEqual(["Comanda 1", "Comanda 3"]);
+  });
+
   it("switches to another saved view and tells the router", async () => {
     const { router } = renderTable();
     await openDisplayPanel();
