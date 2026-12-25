@@ -69,18 +69,28 @@ function canInvite(snapshot: NetworkTeamSnapshot): boolean {
 
 /**
  * The opened row as the last read has it: after a lost answer the list is read
- * again, and a retry diffs against what the server now holds.
+ * again, and a retry diffs against what the server now holds. A person or an
+ * invite the read no longer has is gone (a lost "Cancelar convite" that did
+ * cancel), so there is no row to open: null, and the panel closes (FUT-8315).
  */
-function freshTarget(target: NetworkTeamPanelTarget, snapshot: NetworkTeamSnapshot): NetworkTeamPanelTarget {
+function freshTarget(target: NetworkTeamPanelTarget, snapshot: NetworkTeamSnapshot): NetworkTeamPanelTarget | null {
   if (target.kind === 'person') {
     const person = snapshot.people.find((candidate) => candidate.userId === target.person.userId);
-    return person ? { kind: 'person', person } : target;
+    return person ? { kind: 'person', person } : null;
   }
   if (target.kind === 'invite') {
     const invite = snapshot.invites.find((candidate) => candidate.id === target.invite.id);
-    return invite ? { kind: 'invite', invite } : target;
+    return invite ? { kind: 'invite', invite } : null;
   }
   return target;
+}
+
+/** Closes the panel once a read no longer has the row it was opened on. */
+function useCloseOnGone(opened: Opened | null, data: NetworkData<NetworkTeamSnapshot>, close: () => void): void {
+  const gone = opened !== null && data.status === 'ready' && freshTarget(opened.target, data.snapshot) === null;
+  useEffect(() => {
+    if (gone) close();
+  }, [gone, close]);
 }
 
 function PeopleBody(props: {
@@ -177,6 +187,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
   const state = useScreenState();
   const tab: TabId = props.showPeople ? state.tab : 'roles';
   useReadAgainOn(rolesTab, reload);
+  useCloseOnGone(state.opened, data, state.close);
   // A People write changes who holds each role, so both tabs are read again.
   const peopleChanged = (): void => {
     void reload();
@@ -188,38 +199,41 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
       data={data}
       copy={copy}
       retry={() => void reload()}
-      render={(snapshot, words) => (
-        <>
-          <PeopleTab
-            words={words}
-            snapshot={snapshot}
-            filter={state.filter}
-            onFilter={state.setFilter}
-            view={state.view}
-            onView={state.setView}
-            onEditPerson={(person) => state.open({ kind: 'person', person })}
-            onEditInvite={(invite) => state.open({ kind: 'invite', invite })}
-          />
-          {state.opened && (
-            <AccessPanel
-              key={state.opened.key}
-              target={freshTarget(state.opened.target, snapshot)}
+      render={(snapshot, words) => {
+        const target = state.opened && freshTarget(state.opened.target, snapshot);
+        return (
+          <>
+            <PeopleTab
               words={words}
               snapshot={snapshot}
-              port={props.port}
-              defaultRole={props.defaultRole}
-              startPlaceId={state.filter.placeId}
-              notify={props.notify}
-              onClose={state.close}
-              onDone={() => {
-                state.close();
-                peopleChanged();
-              }}
-              onLost={peopleChanged}
+              filter={state.filter}
+              onFilter={state.setFilter}
+              view={state.view}
+              onView={state.setView}
+              onEditPerson={(person) => state.open({ kind: 'person', person })}
+              onEditInvite={(invite) => state.open({ kind: 'invite', invite })}
             />
-          )}
-        </>
-      )}
+            {state.opened && target && (
+              <AccessPanel
+                key={state.opened.key}
+                target={target}
+                words={words}
+                snapshot={snapshot}
+                port={props.port}
+                defaultRole={props.defaultRole}
+                startPlaceId={state.filter.placeId}
+                notify={props.notify}
+                onClose={state.close}
+                onDone={() => {
+                  state.close();
+                  peopleChanged();
+                }}
+                onLost={peopleChanged}
+              />
+            )}
+          </>
+        );
+      }}
     />
   );
 

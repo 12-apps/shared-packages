@@ -182,4 +182,15 @@ describe('Equipe da rede screen: the panel', () => {
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Convite cancelado'));
     expect(port.current().invites.map((invite) => invite.id)).not.toContain('i-2');
   });
+
+  it('closes the panel when a lost "Cancelar convite" answer is read again and the invite is gone', async () => {
+    const { port } = mount();
+    fireEvent.click(await screen.findByTestId('network-team-invite-i-2-edit'));
+    const panel = await screen.findByTestId('network-team-panel');
+    port.loseNextAnswer();
+    fireEvent.click(within(panel).getByTestId('network-team-panel-cancel-invite'));
+    await waitFor(() => expect(screen.queryByTestId('network-team-invite-i-2-edit')).toBeNull());
+    expect(port.current().invites.map((invite) => invite.id)).not.toContain('i-2');
+    await waitFor(() => expect(screen.queryByTestId('network-team-panel')).toBeNull());
+  });
 });
