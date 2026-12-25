@@ -1,4 +1,8 @@
 /**
+ * WEB ONLY (this folder is outside the native Storybook's globs): the native
+ * `RichTextEditor` draws `react-native-webview`, which has no react-native-web
+ * build. The native mapping is covered by `RichTextEditor.native.test.tsx`.
+ *
  * What the browser leaves in the editor that the editor must clean up
  * (FUT-6539), run in a real Chromium by `test-storybook`:
  *
@@ -19,10 +23,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
-import { must } from '../../../test-utils/must';
+import { must } from '../../../../test-utils/must';
 
-import { RichTextEditor } from './RichTextEditor';
-import type { RichTextEditorProps } from './RichTextEditor.types';
+import { RichTextEditor } from '../RichTextEditor';
+import type { RichTextEditorProps } from '../RichTextEditor.types';
 
 const meta: Meta<typeof RichTextEditor> = {
   // Ends in `/Tests`: the ui-stories gate runs only the runner's

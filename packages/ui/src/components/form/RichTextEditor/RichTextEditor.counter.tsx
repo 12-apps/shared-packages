@@ -4,6 +4,8 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
+import { COUNTER_WARNING_RATIO } from './RichTextEditor.base';
+
 // Where the limit words are drawn: on the counter's row, left of it when that
 // row has room there, else right of it (a counter wrapped onto a row of its own
 // starts that row). Where neither side has room they are not drawn at all
@@ -147,7 +149,7 @@ export const LimitCounter: FC<LimitCounterProps> = ({ maxLength, characterCount,
       <Typography
         variant="caption"
         // Turns red in the last fifth of the allowance.
-        color={characterCount > maxLength * 0.8 ? 'error' : 'text.secondary'}
+        color={characterCount > maxLength * COUNTER_WARNING_RATIO ? 'error' : 'text.secondary'}
         data-testid="editor-counter"
       >
         {characterCount}/{maxLength}
