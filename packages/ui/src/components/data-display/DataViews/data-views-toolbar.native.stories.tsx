@@ -51,9 +51,10 @@ const pretendExport = (_request: DataViewExportRequest): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, 800));
 
 /** A list screen's toolbar, its funnel and scope held here so every tap shows its effect. */
-function ToolbarDemo({ compact = false }: { compact?: boolean }): React.JSX.Element {
+function ToolbarDemo({ compact = false, initiallySelected = [] }: { compact?: boolean; initiallySelected?: Row[] }): React.JSX.Element {
   const [filterOpen, setFilterOpen] = React.useState(false);
   const [scope, setScope] = React.useState("todos");
+  const [selectedRows, setSelectedRows] = React.useState<Row[]>(initiallySelected);
   const c = {
     resolvedSortFields: [{ value: "cliente", label: "Cliente" }],
     activeSortField: "cliente",
@@ -64,13 +65,13 @@ function ToolbarDemo({ compact = false }: { compact?: boolean }): React.JSX.Elem
     state: { visibleColumns: ["cliente"] },
     patch: () => undefined,
     toggleColumn: () => undefined,
-    selectedIds: new Set<string>(),
-    selectedRows: [],
-    selectAll: () => undefined,
-    clearSelection: () => undefined,
+    selectedIds: new Set(selectedRows.map((row) => row.id)),
+    selectedRows,
+    selectAll: () => setSelectedRows(ROWS),
+    clearSelection: () => setSelectedRows([]),
     filterOpen,
     setFilterOpen,
-    activeFilterCount: filterOpen ? 1 : 0,
+    activeFilterCount: filterOpen || initiallySelected.length > 0 ? 1 : 0,
     matched: ROWS,
     serverMode: true,
     serverTotalCount: 128,
@@ -107,6 +108,25 @@ export const Toolbar: Story = {
 /** The compact band a narrow screen draws: the triggers keep their icons and drop their words. */
 export const Compact: Story = {
   render: () => <ToolbarDemo compact />,
+};
+
+/**
+ * Two rows ticked under an applied filter: the band is the selection row, and its
+ * clear button names what it clears, the selection (`copy.selection.clearSelection`),
+ * never the filters' "Limpar filtros" (FUT-9037). Pressing it gives the band back
+ * to the browsing controls, the filter still counted on the funnel.
+ */
+export const Selection: Story = {
+  render: () => <ToolbarDemo initiallySelected={ROWS} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const clear = await canvas.findByTestId("lista-clear-all");
+    await expect(clear).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.selection.clearSelection);
+    await expect(clear).not.toHaveTextContent(PT_BR_DATA_VIEWS_COPY.filters.clearAll);
+    await userEvent.click(clear);
+    await expect(await canvas.findByTestId("lista-counter")).toHaveTextContent("2 de 128");
+    await expect(canvas.queryByTestId("lista-clear-all")).not.toBeInTheDocument();
+  },
 };
 
 /** Exportar alone, for a host that places it in its own header. */
