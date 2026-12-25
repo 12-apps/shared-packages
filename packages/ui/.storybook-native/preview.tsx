@@ -3,6 +3,7 @@ import React from 'react';
 
 import { AddressServicesProvider } from '../src/components/form/AddressAutocomplete/address-services.native';
 import { mockAddressServices } from '../src/components/form/AddressAutocomplete/mock-services.native';
+import { Box } from '../src/components/layout/Box';
 import type { NavigationBinding } from '../src/components/navigation/Link/Link.base';
 import { NavigationProvider } from '../src/components/navigation/Link/navigation-context';
 import { UiProvider } from '../src/provider/UiProvider.native';
@@ -40,7 +41,10 @@ const preview: Preview = {
         <NavigationProvider binding={stillRouter}>
           {/* The web field answers its stories from canned places by itself; the native one asks the app. */}
           <AddressServicesProvider services={mockAddressServices}>
-            <Story />
+            {/* The web preview's CssBaseline paints the page; native has none, so a dark story's ink sat on white. */}
+            <Box bg="default">
+              <Story />
+            </Box>
           </AddressServicesProvider>
         </NavigationProvider>
       </UiProvider>
