@@ -55,6 +55,19 @@ describe('createNetworkTeamPort', () => {
     await expect(createNetworkTeamPort('/api/admin/loja', broken).load()).rejects.toBe(failed);
   });
 
+  it("answers null for a host transport's own 404, not only an RbacHttpError's (FUT-8315)", async () => {
+    // A host whose transport rejects with its own error (admin's ApiError) carries the status too.
+    const hostError = Object.assign(new Error('Not found'), { status: 404 });
+    const none = transport({ get: vi.fn(() => Promise.reject(hostError)) as RbacTransport['get'] });
+    await expect(createNetworkTeamPort('/api/admin/loja', none).load()).resolves.toBeNull();
+    const failed = Object.assign(new Error('Server error'), { status: 500 });
+    const broken = transport({ get: vi.fn(() => Promise.reject(failed)) as RbacTransport['get'] });
+    await expect(createNetworkTeamPort('/api/admin/loja', broken).load()).rejects.toBe(failed);
+    const stringly = Object.assign(new Error('Not found'), { status: '404' });
+    const odd = transport({ get: vi.fn(() => Promise.reject(stringly)) as RbacTransport['get'] });
+    await expect(createNetworkTeamPort('/api/admin/loja', odd).load()).rejects.toBe(stringly);
+  });
+
   it('sends one person’s grants and revokes at every place in one act', async () => {
     const t = transport();
     const port = createNetworkTeamPort('/api/admin/loja', t);

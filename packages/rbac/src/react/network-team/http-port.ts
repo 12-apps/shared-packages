@@ -5,13 +5,14 @@
  * one act per call. The host only names its api base and transport, the same
  * two the store-chain port and the store team screen take.
  *
- * A refused read rejects with the transport's {@link RbacHttpError}, so a host
- * tells the root plan's 402 (an upsell) from a failure (the screen's retry);
- * its 404, a place in no network, resolves to null.
+ * A refused read rejects with the transport's error ({@link RbacHttpError}, or
+ * the host transport's own), so a host tells the root plan's 402 (an upsell)
+ * from a failure (the screen's retry); its 404, a place in no network,
+ * resolves to null, read from any error's numeric `status` ({@link httpStatusOf}).
  * A refused write resolves with the server's sentence; a write whose answer
  * never came back throws, so the screen shows the lost answer and reads again.
  */
-import { RbacHttpError, type RbacResult, type RbacTransport } from '../transport';
+import { httpStatusOf, type RbacResult, type RbacTransport } from '../transport';
 
 import { applyAccessChanges } from './accesses';
 import type {
@@ -40,7 +41,7 @@ async function readTeam(transport: RbacTransport, path: string): Promise<Network
   try {
     return (await transport.get<{ data: NetworkTeamSnapshot }>(path)).data;
   } catch (error) {
-    if (error instanceof RbacHttpError && error.status === 404) return null;
+    if (httpStatusOf(error) === 404) return null;
     throw error;
   }
 }
