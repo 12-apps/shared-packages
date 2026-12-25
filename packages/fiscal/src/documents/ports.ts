@@ -250,7 +250,8 @@ export interface ContingencyGap extends NumberRange {
  * - `closeContingencyBlock` moves an OPEN block only (`false` otherwise).
  *   With `replaces` (FUT-5084) it moves, instead, a CLOSED block not settled
  *   yet whose `usedUpTo` is still that number, and keeps its `closedAt`; a
- *   settled one too when `usedUpTo` stays the same. With `released` the same
+ *   settled one too when `usedUpTo` stays the same. It never moves up over a
+ *   number that was voided (`false`), checked in that write. With `released` the same
  *   write sets `releasedAt` to `at`, once: a block released before keeps its
  *   first moment. A store that does not know `released` keeps none, and
  *   `voidKnownGaps({ ownerId, blockId })` then refuses its blocks.

@@ -433,6 +433,19 @@ describe.each(STORES)("a block its holder gave up, on the %s store", (_name, mak
     expect(await stored(shop, voided.id)).toMatchObject({ usedUpTo: voided.from });
   });
 
+  it("CONFLICT when the numbers were voided after the release read the block", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await release(shop, block.id, 1);
+    const close = shop.store.closeContingencyBlock.bind(shop.store);
+    (shop.store as { closeContingencyBlock: typeof close }).closeContingencyBlock = async (input) => {
+      await shop.service.voidKnownGaps({ ownerId: "owner-1", blockId: block.id });
+      return close(input);
+    };
+    await refusedAs(release(shop, block.id, 3), "CONFLICT");
+    expect(await stored(shop, block.id)).toMatchObject({ usedUpTo: 1 });
+  });
+
   it("refuses to release an abandoned block", async () => {
     const shop = await setup(makeStore);
     const block = await reserve(shop, "station-a");

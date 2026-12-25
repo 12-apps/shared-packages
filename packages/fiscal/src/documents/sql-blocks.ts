@@ -188,7 +188,9 @@ export function blockMethods(db: FiscalPrismaClient): ContingencyBlockStore {
         `UPDATE "fiscal_contingency_blocks" SET "fate" = $2, "used_up_to" = $3, "closed_at" = COALESCE("closed_at", $4::timestamp(3)),
            "released_at" = CASE WHEN $6::boolean THEN COALESCE("released_at", $4::timestamp(3)) ELSE "released_at" END
          WHERE "id" = $1 AND CASE WHEN $5::integer IS NULL THEN "fate" = 'OPEN'
-           ELSE "fate" = 'CLOSED' AND "used_up_to" = $5::integer AND ("settled_at" IS NULL OR "used_up_to" = $3::integer) END RETURNING "id"`,
+           ELSE "fate" = 'CLOSED' AND "used_up_to" = $5::integer AND ("settled_at" IS NULL OR "used_up_to" = $3::integer)
+             AND NOT EXISTS (SELECT 1 FROM "fiscal_contingency_voids" v
+               WHERE v."block_id" = "fiscal_contingency_blocks"."id" AND v."first_number" <= $3::integer AND v."last_number" > $5::integer) END RETURNING "id"`,
         id, fate, usedUpTo, at, replaces ?? null, released === true,
       );
       return updated.length > 0;

@@ -12,12 +12,15 @@
  * Each case holds one transaction open just before its commit, starts the
  * other, and lets go only once the second waits for a lock or has finished: a
  * store with no lock therefore fails on what it wrote, not on a timeout.
+ *
+ * The last cases overlap the release of a contingency block with the void of
+ * its unused numbers: a number the holder used must never be voided.
  */
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { after, before, beforeEach, test } from 'node:test';
-import { createPrismaFiscalStore } from '../../dist/documents/index.js';
+import { createFiscalDocuments, createPrismaFiscalStore } from '../../dist/documents/index.js';
 
 const requirePrisma = createRequire(new URL('../../../prisma/package.json', import.meta.url));
 const { Pool } = createRequire(requirePrisma.resolve('@prisma/adapter-pg'))('pg');
@@ -210,4 +213,109 @@ test('two changes at once: the second is a conflict, and the first one stands', 
   assert.equal(second.error?.code, 'CONFLICT');
   assert.equal(await storedCnpj(), NEW);
   assert.ok(waited);
+});
+
+const RANGE = { ownerId: OWNER, blockId: 'synthetic-block' };
+const unused = () => { throw new Error('not part of this case'); };
+
+/** The document service over one store; `voided` collects the ranges sent to the fake SEFAZ. */
+function serviceOver(store, voided = []) {
+  let id = 0;
+  return createFiscalDocuments({
+    store,
+    issuer: {
+      inutilize: async ({ from, to }) => {
+        voided.push([from, to]);
+        return { ok: true, answer: { inutilizationXml: null, protocol: 'synthetic-protocol' } };
+      },
+    },
+    signing: { STORE_CERTIFICATE: { kind: 'STORE_CERTIFICATE', materialFor: async () => ({ certificate: { pfxBase64: 'x', password: 'x' }, csc: null }) } },
+    cipher: { encrypt: unused, decrypt: unused },
+    readCertificate: unused,
+    storage: { put: unused, get: unused },
+    sales: { saleFor: unused },
+    notify: { emit: unused },
+    now: () => new Date(AT),
+    utcOffset: () => '-03:00',
+    reasons: { contingency: 'SEFAZ indisponivel no momento', inutilization: 'Numero nao utilizado na emissao', substitution: 'Substituida por outra em contingencia' },
+    staleAfterMs: 300_000,
+    nfceOnlineToleranceMs: 900_000,
+    newId: () => `synthetic-void-${(id += 1)}`,
+  });
+}
+
+const releaseAt = (store, sequenceUsed) => serviceOver(store).releaseBlock({ ...RANGE, holder: 'register-1', sequenceUsed });
+const storedBlock = async () => (await control.query("SELECT fate, used_up_to, released_at IS NOT NULL AS released FROM fiscal_contingency_blocks WHERE id = 'synthetic-block'")).rows[0];
+const storedVoids = async () =>
+  (await control.query('SELECT first_number, last_number FROM fiscal_contingency_voids ORDER BY first_number')).rows.map((row) => [row.first_number, row.last_number]);
+
+/** A store whose `method` waits for `held` before it runs. */
+const pausedAt = (store, method, held) => ({
+  ...store,
+  [method]: async (...input) => {
+    await held.pause();
+    return store[method](...input);
+  },
+});
+
+/** The service call inside one transaction of its own, held open just before its commit. */
+async function uncommitted(name, held, run) {
+  const pool = new Pool({ connectionString, application_name: name, options: `-c search_path=${SCHEMA}`, max: 1 });
+  pools.push(pool);
+  await pool.query('BEGIN');
+  try {
+    const result = await run(createPrismaFiscalStore({ prisma: { ...sqlOver(pool), $transaction: unused } }));
+    await held.pause();
+    await pool.query('COMMIT');
+    return result;
+  } catch (error) {
+    await pool.query('ROLLBACK');
+    throw error;
+  }
+}
+
+test('a release not committed yet: a void beside it is refused, and after it only the unused numbers go', async () => {
+  await WRITES.block(storeOn('fiscal-setup'));
+  const held = latch();
+  const release = settle(uncommitted('fiscal-first', held, (store) => releaseAt(store, 3)));
+  await Promise.race([held.reached, release]);
+  const voided = [];
+  const beside = await settle(serviceOver(storeOn('fiscal-second'), voided).voidKnownGaps(RANGE));
+  assert.equal(beside.error?.code, 'TRANSITION_REFUSED', 'numbers were voided before the release was stored');
+  assert.deepEqual(voided, []);
+  held.release();
+  assert.equal((await release).error, undefined);
+  await serviceOver(storeOn('fiscal-second'), voided).voidKnownGaps(RANGE);
+  assert.deepEqual(voided, [[4, 50]]);
+  assert.deepEqual(await storedVoids(), [[4, 50]]);
+});
+
+test('a release that raises the used number while a void is under way: no used number is voided', async () => {
+  await WRITES.block(storeOn('fiscal-setup'));
+  await releaseAt(storeOn('fiscal-setup'), 3);
+  const held = latch();
+  const voided = [];
+  const voiding = settle(serviceOver(pausedAt(storeOn('fiscal-first'), 'findContingencyBlock', held), voided).voidKnownGaps(RANGE));
+  await Promise.race([held.reached, voiding]);
+  await releaseAt(storeOn('fiscal-second'), 7);
+  held.release();
+  assert.equal((await voiding).error, undefined);
+  assert.deepEqual(voided, [], 'numbers 4 to 7, used by the holder, were voided');
+  await serviceOver(storeOn('fiscal-first'), voided).voidKnownGaps(RANGE);
+  assert.deepEqual(voided, [[8, 50]]);
+  assert.deepEqual(await storedVoids(), [[8, 50]]);
+});
+
+test('a void that ends while a release is under way: the release is a conflict, and the block stays as voided', async () => {
+  await WRITES.block(storeOn('fiscal-setup'));
+  await releaseAt(storeOn('fiscal-setup'), 3);
+  const held = latch();
+  const raising = settle(releaseAt(pausedAt(storeOn('fiscal-first'), 'closeContingencyBlock', held), 7));
+  await Promise.race([held.reached, raising]);
+  const voided = [];
+  await serviceOver(storeOn('fiscal-second'), voided).voidKnownGaps(RANGE);
+  assert.deepEqual(voided, [[4, 50]]);
+  held.release();
+  assert.equal((await raising).error?.code, 'CONFLICT', 'a voided number was then counted as used');
+  assert.deepEqual(await storedBlock(), { fate: 'CLOSED', used_up_to: 3, released: true });
 });

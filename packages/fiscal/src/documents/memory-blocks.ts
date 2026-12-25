@@ -46,8 +46,9 @@ function after(block: Pick<ContingencyBlock, "reservedAt" | "id">, cursor: Pick<
 }
 
 /** An OPEN block closes; a CLOSED one moves from the number it `replaces`, and once settled it keeps that number. */
-function isMovable(block: ContingencyBlock, usedUpTo: number | null, replaces: number | undefined): boolean {
+function isMovable(block: ContingencyBlock, usedUpTo: number | null, replaces: number | undefined, voids: readonly Void[]): boolean {
   if (replaces === undefined) return block.fate === "OPEN";
+  if (usedUpTo !== null && voids.some((v) => v.blockId === block.id && v.from <= usedUpTo && v.to > replaces)) return false;
   return block.fate === "CLOSED" && block.usedUpTo === replaces && (block.settledAt === null || usedUpTo === replaces);
 }
 
@@ -116,7 +117,7 @@ export function memoryBlockMethods(state: MemoryBlockState): {
     },
     async closeContingencyBlock({ id, fate, usedUpTo, at, replaces, released }) {
       const block = blocks.get(id);
-      if (block === undefined || !isMovable(block, usedUpTo, replaces)) return false;
+      if (block === undefined || !isMovable(block, usedUpTo, replaces, voids)) return false;
       const releasedAt = block.releasedAt ?? (released === true ? at : null);
       update(id, { fate, usedUpTo, closedAt: block.closedAt ?? at, releasedAt });
       return true;
