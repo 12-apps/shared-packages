@@ -53,6 +53,7 @@ function split(overrides: Partial<OverflowSplit<Row>> = {}): OverflowSplit<Row> 
     measureProps: { ref: { current: null }, onLayout: () => undefined },
     stripMeasureProps: { ref: { current: null }, onLayout: () => undefined },
     searchMeasureProps: { ref: { current: null }, onLayout: () => undefined },
+    counterMeasureProps: { ref: { current: null }, onLayout: () => undefined },
     ...overrides,
   };
 }

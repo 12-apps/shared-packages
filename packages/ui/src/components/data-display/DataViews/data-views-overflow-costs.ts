@@ -191,3 +191,17 @@ export function furnitureCost(
     price.chrome
   );
 }
+
+/** Estimated rendered width of one control at its CURRENT value, in px at `scale`. */
+export function fieldWidth<T extends Record<string, unknown>>(
+  scale: number,
+  field: OverflowField<T>,
+  pills: Record<string, string[]>,
+  ranges: Record<string, RangeValue>,
+): number {
+  // A chip is a pill with its count beside the label and no chevron.
+  if (field.group === "quick") return estimateWidth(scale, `${field.label} ${field.quick?.count ?? ""}`, -20);
+  if (field.group === "pill") return estimateWidth(scale, pillText(field, pills[field.id] ?? []), 0);
+  // A bounded range renders two number inputs (100 design px) beside its label.
+  return estimateWidth(scale, field.label, isRangeSet(ranges[field.id]) ? 100 : 0);
+}
