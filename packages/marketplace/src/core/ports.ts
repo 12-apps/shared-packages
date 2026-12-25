@@ -308,6 +308,8 @@ export interface MarketplaceAuditPort {
 /** The clock, so a test or a replay decides what "now" is. */
 export interface MarketplaceClockPort {
   now(): Date;
+  /** Wait `ms`, inside a job that reads back what it wrote; absent, the process's own timer. */
+  sleep?(ms: number): Promise<void>;
 }
 
 /** Where the engine says what it did — the wiring `LoggerPort` shape. */

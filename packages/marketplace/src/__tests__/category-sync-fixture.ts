@@ -1,7 +1,7 @@
 import type { CatalogueJobPayload } from "../core/catalogue-job";
 import type { CatalogueItem } from "../core/catalogue-port";
 import type { CategorySyncJobPayload } from "../core/category-sync";
-import type { HostCategory } from "../core/category-sync-port";
+import type { HostCategory, HostCategoryPlace } from "../core/category-sync-port";
 import { fakeIfood, type FakeCategory } from "./fake-ifood-categories";
 import { TENANT, createHarness, type Harness } from "./harness";
 
@@ -25,18 +25,23 @@ export type Answer = NonNullable<Parameters<typeof fakeIfood>[1]>;
 /** One store connected to iFood; `host` and `items` are read live, so a test renames in place. */
 export async function mount(input: {
   host: HostCategory[];
+  /** The menu's order; absent, the port does not state one. Read live, so a test reorders in place. */
+  order?: HostCategoryPlace[];
   held: FakeCategory[];
   answer?: Answer;
   items?: Record<string, CatalogueItem>;
   options?: Parameters<typeof createHarness>[0];
+  /** How long a write takes to show in iFood's category list; 0 by default. */
+  lagMs?: number;
 }) {
-  const fake = fakeIfood({ [MERCHANT]: input.held }, input.answer);
+  const time: { now: () => number } = { now: () => 0 };
+  const fake = fakeIfood({ [MERCHANT]: input.held }, input.answer, input.lagMs ? { ms: input.lagMs, now: () => time.now() } : undefined);
   const sold = input.items ?? { "p-1": { ...BURGER } };
   /** What happens once, right after the publish job read the item: what a store does while a publish is on its way. */
   const during: { itemsRead: (() => Promise<unknown>) | null } = { itemsRead: null };
   const harness = createHarness({
     http: fake.http,
-    categories: { list: async () => input.host },
+    categories: { list: async () => input.host, ...(input.order ? { order: async () => [...input.order!] } : {}) },
     catalogue: {
       items: async (_clientId, ids, read) => {
         const answered = new Map(ids.flatMap((id) => (sold[id] ? [[id, { ...sold[id] }] as const] : [])));
@@ -50,6 +55,7 @@ export async function mount(input: {
     },
     ...input.options,
   });
+  time.now = () => harness.clock.at.getTime();
   await harness.connect("IFOOD");
   return { h: harness, ifood: fake, items: sold, during };
 }
