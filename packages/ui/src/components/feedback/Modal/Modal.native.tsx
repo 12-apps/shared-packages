@@ -7,6 +7,7 @@ import { MODAL_CONTENT_PADDING_UNITS, MODAL_PULSE } from './Modal.metrics';
 import type { ModalContentProps, ModalProps } from './Modal.types.native';
 import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { panelTabWrap } from '../../../platform/panel-tab-wrap.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
@@ -84,7 +85,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
       <OverlayScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View style={look.overlay} onLayout={keyboard.onLayout}>
-            <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
+            <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]} {...panelTabWrap()}>
               {pulse ? (
                 <PulseRing
                   color={theme.palette.primary.main}

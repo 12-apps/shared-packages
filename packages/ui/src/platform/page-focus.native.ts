@@ -42,3 +42,16 @@ export function focusControl(control: PageElement): void {
   control.focus({ preventScroll: true });
   if (control.matches(':focus-visible')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
+
+/** What a browser's Tab can stop on; `tabIndex` then leaves out what is only focused by code. */
+const TAB_STOPS = 'a[href],button,input,select,textarea,[tabindex]';
+
+/** Focuses the last thing in `box` Tab stops on, and tells whether one took it: a disabled or hidden one does not. */
+export function focusLastTabStop(box: PageElement): boolean {
+  const stops = [...box.querySelectorAll(TAB_STOPS)].filter((stop) => stop.tabIndex >= 0);
+  for (const stop of stops.reverse()) {
+    focusControl(stop);
+    if (box.ownerDocument.activeElement === stop) return true;
+  }
+  return false;
+}
