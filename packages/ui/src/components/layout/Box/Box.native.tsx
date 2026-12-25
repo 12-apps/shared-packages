@@ -33,9 +33,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   // The measured View places nothing: an absolute child stays placed against the content container.
   unpositioned: { position: 'static' },
-  // `inert`: the web's look (no text selection), and nothing inside takes a touch.
+  // `inert`: no text selection and no touch inside; dimmed to MUI's disabled opacity unless the box sets its own.
   inert: { userSelect: 'none', pointerEvents: 'none' },
-  // ...dimmed to MUI's disabled opacity, unless the box sets an `opacity` of its own: that one is drawn.
   inertDim: { opacity: BOX_INERT_OPACITY },
 });
 
@@ -48,8 +47,7 @@ const styles = StyleSheet.create({
 const INERT_A11Y = {
   accessibilityState: { disabled: true },
   'aria-disabled': true,
-  // react-native-web reads neither prop below: `aria-hidden` takes the subtree out there too.
-  'aria-hidden': true,
+  'aria-hidden': true, // react-native-web reads neither prop below
   importantForAccessibility: 'no-hide-descendants',
   accessibilityElementsHidden: true,
 } as const;
@@ -343,11 +341,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
-/**
- * The accessibility, focus and look an `inert` or `focusable` box carries, and
- * a box `below` hides. An inert box with an `opacity` of its own keeps it (a
- * reserved row at 0 draws nothing); only one without is dimmed.
- */
+/** The accessibility, focus and look an `inert` or `focusable` box carries (its own `opacity` wins over the dim), and a box `below` hides. */
 function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean, resolved: NativeBoxLayout) {
   const dimmed = layout.inert === true && resolved.opacity === undefined;
   return {
