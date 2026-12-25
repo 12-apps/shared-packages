@@ -283,7 +283,7 @@ export interface BoxBaseProps extends BoxSpacingProps {
   focusRing?: BoxRing;
   /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
   cursor?: 'pointer' | 'default';
-  /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default). */
+  /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default); it wins over `inert`'s dim. */
   opacity?: number;
   /**
    * Draws the box and everything in it in greys (web `filter: grayscale(1)`):
@@ -344,9 +344,11 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled
    * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
-   * nothing inside pressable or focusable, and announced as disabled. The web's
-   * `inert` attribute plus `aria-disabled`; native `pointerEvents: 'none'` plus
-   * `accessibilityState.disabled`.
+   * nothing inside pressable or focusable, and out of the accessibility tree.
+   * The web's `inert` attribute plus `aria-disabled`; native `pointerEvents:
+   * 'none'`, `accessibilityState.disabled` and `aria-hidden` (react-native-web
+   * reads no other hiding prop). An `opacity` set on the same box wins over the
+   * dim: `opacity={0} inert` holds a row's room and draws nothing (FUT-9055).
    */
   inert?: boolean;
   /**
