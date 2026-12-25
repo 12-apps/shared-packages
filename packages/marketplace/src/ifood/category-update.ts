@@ -38,12 +38,13 @@ export async function refusalOf(ctx: CategoryCallContext, catalogId: string, ext
  * Change ONE category in place (FUT-7684):
  * `PATCH /merchants/{id}/catalogs/{catalogId}/categories/{categoryId}`.
  *
- * DOCUMENTED (iFood's API reference, Catalog v2.0, 2026-12-24), and never sent
- * to iFood yet: the body takes `name` (up to 100), `externalCode`, `status` and
- * `index`, and a field not sent keeps its value, so a rename sends `{ name }`
- * alone; 409 for two categories of one name. `status` is never sent: iFood may
- * apply it to the items in the category. A refusal is the answer, in iFood's
- * own words: this never falls back to creating a category.
+ * MEASURED by a direct call on the test merchant, 2026-12-24: a `{ name }` alone
+ * answers 200 and the category keeps its id. The engine's own rename has not run
+ * end to end there yet. DOCUMENTED (iFood's API reference, Catalog v2.0): the
+ * body takes `name` (up to 100), `externalCode`, `status` and `index`, and a
+ * field not sent keeps its value; 409 for two categories of one name. `status`
+ * is never sent: iFood may apply it to the items in the category. A refusal is
+ * the answer, in iFood's own words: this never falls back to creating a category.
  */
 export async function updateCategory(ctx: CategoryCallContext, externalId: string, change: { name: string }): Promise<CategoryUpdateResult> {
   const catalog = await catalogOf(ctx);
