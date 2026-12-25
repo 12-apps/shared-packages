@@ -179,7 +179,11 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
     emailRef,
     busy,
     failure,
-    complete: draftIsComplete(blocks),
+    complete: draftIsComplete(
+      blocks,
+      locked,
+      target.kind === 'new' || diffAccesses(accessesOf(target), mergeAccesses(blocks)).length > 0,
+    ),
     add: () => setBlocks((current) => [...current, ...freshBlock(options)]),
     move: (index, placeId) => update(index, (block) => moveBlock(block, placeId, snapshot.roles, tree)),
     toggle: (index, role, checked) => update(index, (block) => toggleRole(block, role, checked)),

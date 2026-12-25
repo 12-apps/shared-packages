@@ -132,6 +132,17 @@ describe('Equipe da rede screen: a viewer who manages Belo Horizonte only (R-Q5)
     });
   });
 
+  it('disables "Salvar" on a panel whose every access is locked, which has nothing to save', async () => {
+    const { saveAccesses } = mount({ seed: seed() });
+    const panel = await openPerson('u-ana');
+    expect(within(panel).getByTestId('network-team-access-0-where-locked')).toBeTruthy();
+    const save = within(panel).getByTestId('network-team-panel-save');
+    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.click(save);
+    expect(screen.getByTestId('network-team-panel')).toBeTruthy();
+    expect(saveAccesses).not.toHaveBeenCalled();
+  });
+
   it('locks the access at a sibling group and saves only the change at Belo Horizonte', async () => {
     const { saveAccesses, notify } = mount({ seed: seed() });
     const panel = await openPerson('u-tomas');
