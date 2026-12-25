@@ -347,6 +347,36 @@ const ifoodAdapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
 const catalogue = ifoodAdapter.catalogue as PushCatalogue;
 const marketplace = (provider: string, over: Partial<PushCatalogue>): MarketplaceAdapter => ({ ...ifoodAdapter, provider, catalogue: { ...catalogue, ...over } });
 
+describe("what a marketplace asks, and what iFood lacks", () => {
+  const limited = async () => ({ kind: "retry" as const, reason: "asked again too soon", retryAfterMs: 30_000 });
+
+  it.each([["categoryPositions"], ["moveCategory"]] as const)("waits as long as %s asks", async (call) => {
+    const adapters = [marketplace("IFOOD", { [call]: limited })];
+    const { h } = await store({ order: places("c", "b", "a"), held: THREE(), options: { adapters } });
+    await ask(h);
+
+    await expect(run(h, FIRST)).rejects.toMatchObject({ retryAfterMs: 30_000 });
+  });
+
+  it("is FAILED for a merchant with no delivery catalog", async () => {
+    const { h, ifood } = await store({ order: places("c", "b", "a"), held: THREE(), answer: (request) => (request.url.endsWith("/catalogs") ? { status: 200, body: "[]" } : null) });
+
+    expect(await reorder(h)).toEqual({ kind: "failed", code: "REFUSED" });
+
+    expect(ifood.patches()).toEqual([]);
+  });
+
+  it("does not take a category called Outros for the items in none", async () => {
+    const { h, ifood } = await store({ order: [{ uncategorised: " Outros " }, "hc-a"], held: [category("a", 2), { id: "cat-none", name: "Outros", index: 3 }, portal("cat-named", 4)] });
+    stored(h, { hostCategoryId: "hc-z", name: "Outros", externalId: "cat-named" });
+    stored(h, { hostCategoryId: null, name: "Outros", externalId: "cat-none" });
+
+    await reorder(h);
+
+    expect(positions(ifood.merchants[MERCHANT]!)).toEqual({ "cat-a": 3, "cat-none": 2, "cat-named": 4 });
+  });
+});
+
 describe("another store, and another connection of the same store", () => {
   it("are not read into this one's order", async () => {
     const adapters = [ifoodAdapter, marketplace("OTHER", {})];
