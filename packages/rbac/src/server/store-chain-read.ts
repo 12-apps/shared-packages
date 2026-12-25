@@ -20,16 +20,7 @@ import {
   type NetworkTree,
 } from './network-team-tree';
 import { parseRolePermissions } from './permissions-format';
-import { createRoleDisplay } from './role-display';
-import { ownerRolesOf } from './roster-policy';
-
-type ChainLevel = 'stores' | 'management' | 'store';
-
-const CHAIN_LEVEL: Record<string, ChainLevel> = {
-  every_store: 'stores',
-  management: 'management',
-  one_store: 'store',
-};
+import { peopleHolding, roleRecordBuilder, type RoleRecordOf } from './role-records';
 
 export interface StoreChainRoleHolder {
   key: string;
@@ -38,18 +29,7 @@ export interface StoreChainRoleHolder {
   invite: false;
 }
 
-export interface StoreChainRole {
-  id: string;
-  name: string;
-  label: string;
-  description: string | null;
-  system: boolean;
-  owner: boolean;
-  level: ChainLevel;
-  storeId?: string;
-  permissions: readonly string[] | '*';
-  holders: StoreChainRoleHolder[];
-}
+export type StoreChainRole = RoleRecordOf<StoreChainRoleHolder>;
 
 export interface StoreChainPerson {
   userId: string;
@@ -114,39 +94,13 @@ function chainRoles(
   here: readonly NetworkHolding[],
   nameOf: (userId: string) => string,
 ): StoreChainRole[] {
-  const catalog = ctx.config.catalog;
-  const display = createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale);
-  const templates = new Set(catalog.roleTemplates.map((role) => role.name));
-  const owners = new Set(ownerRolesOf(ctx.config));
+  const record = roleRecordBuilder(ctx, tree);
   return live.flatMap((row) => {
-    const level = CHAIN_LEVEL[row.level];
     const own = row.clientId === storeId && row.level === 'one_store';
-    if (level === undefined || (row.clientId !== tree.root.id && !own)) return [];
-    const system = templates.has(row.name);
-    const holders = here
-      .filter((holding) => holding.role === row.name && heldRoleIs(tree, live, holding, row))
-      .map((holding) => ({ key: holding.userId, label: nameOf(holding.userId), placeId: holding.placeId, invite: false as const }));
-    return [
-      {
-        id: row.id,
-        name: row.name,
-        label: display({ name: row.name, description: row.description, kind: system ? 'SYSTEM' : 'CUSTOM' }).displayName,
-        description: row.description,
-        system,
-        owner: owners.has(row.name),
-        level,
-        ...(own ? { storeId } : {}),
-        permissions: parseRolePermissions(row.permissions),
-        holders,
-      },
-    ];
+    if (row.clientId !== tree.root.id && !own) return [];
+    const built = record(row, peopleHolding(tree, live, here, row, nameOf));
+    return built === null ? [] : [built];
   });
-}
-
-/** A holding is of this row when its name resolves to the row at its place (R2-2: the place's own, else the root's). */
-function heldRoleIs(tree: NetworkTree, live: readonly ChainRoleRow[], holding: NetworkHolding, row: ChainRoleRow): boolean {
-  const place = tree.byId.get(holding.placeId);
-  return place !== undefined && treeRole(tree, live, holding.role, place)?.id === row.id;
 }
 
 /** Who holds the roles-managing permission at the root: whom a store asks about a chain role. */
