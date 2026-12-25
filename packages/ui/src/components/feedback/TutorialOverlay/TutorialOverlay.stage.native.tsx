@@ -112,37 +112,26 @@ export const TutorialBodyLayout = React.createContext<((event: LayoutChangeEvent
 
 /**
  * How tall the card is without its scrolling body, in px: the card's height
- * less the body's, learned only from a layout the cap did not squeeze (the
- * card shorter than its cap, or none yet), where the card is exactly that and
- * its body. `null` until both have answered.
+ * less the body's, from the layout pass both last reported, on every layout,
+ * so the cap follows a layer that grows or shrinks. A card squeezed by its cap
+ * gives it as well, since its body takes the squeeze. A body squeezed to 0
+ * gives the cap instead, which is less than the chrome: the least height then
+ * asks for more than that cap, and the card moves where it has more room and
+ * reports again. `null` until both have answered.
  */
-function useCardChrome(): {
-  chrome: number | null;
-  onCard: (height: number) => void;
-  onBody: (event: LayoutChangeEvent) => void;
-  /** Told the cap the card is drawn at, after each draw. */
-  cappedAt: (cap: number | undefined) => void;
-} {
-  const [chrome, setChrome] = React.useState<number | null>(null);
-  const last = React.useRef<{ card: number | null; body: number | null; cap: number | undefined }>({ card: null, body: null, cap: undefined });
-  const cappedAt = React.useCallback((cap: number | undefined) => {
-    last.current.cap = cap;
-  }, []);
-  const learn = React.useCallback(() => {
-    const { card, body, cap: held } = last.current;
-    if (card === null || body === null || (held !== undefined && card >= held)) return;
-    setChrome(card - body);
-  }, []);
-  const onCard = React.useCallback((height: number) => {
-    last.current.card = height;
-    learn();
-  }, [learn]);
-  const onBody = React.useCallback((event: LayoutChangeEvent) => {
-    last.current.body = event.nativeEvent.layout.height;
-    learn();
-  }, [learn]);
-  return { chrome, onCard, onBody, cappedAt };
+function useCardChrome(card: TutorialSize | null): { chrome: number | null; onBody: (event: LayoutChangeEvent) => void } {
+  const [body, setBody] = React.useState<number | null>(null);
+  const onBody = React.useCallback((event: LayoutChangeEvent) => setBody(event.nativeEvent.layout.height), []);
+  return { chrome: card === null || body === null ? null : Math.max(0, card.height - body), onBody };
 }
+
+/**
+ * The card's size to place it by: a card drawn at its cap is shorter than it
+ * would be, and it is never shorter than its least height, so a cap the card
+ * was squeezed to never passes for room enough (`placeTutorialCard` keeps a
+ * card shorter than `leastHeight` at its own height).
+ */
+const unsqueezed = (size: TutorialSize, leastHeight: number): TutorialSize => ({ width: size.width, height: Math.max(size.height, leastHeight) });
 
 /** The target in the layer's frame, the layer's size, and the card's place once all three have answered. */
 function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableNode | null>): StagePlace {
@@ -150,15 +139,11 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
   const target = useStepTarget(step);
   const boxes = useFollowedBoxes({ layer: layerRef, target });
   const [size, setSize] = React.useState<TutorialSize | null>(null);
-  const { chrome, onCard, onBody, cappedAt } = useCardChrome();
-  const onLayout = React.useCallback(
-    (event: LayoutChangeEvent) => {
-      const { width, height } = event.nativeEvent.layout;
-      setSize((last) => (last?.width === width && last.height === height ? last : { width, height }));
-      onCard(height);
-    },
-    [onCard],
-  );
+  const { chrome, onBody } = useCardChrome(size);
+  const onLayout = React.useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSize((last) => (last?.width === width && last.height === height ? last : { width, height }));
+  }, []);
   const box = boxes && {
     top: boxes.target.y - boxes.layer.y,
     left: boxes.target.x - boxes.layer.x,
@@ -168,12 +153,11 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
   const layer = boxes && { width: boxes.layer.width, height: boxes.layer.height };
   // The card keeps what is not its body and a line of the body in reach (`leastHeight`).
   const leastHeight = chrome === null ? 0 : chrome + bodyLeast(theme);
+  const card = size && unsqueezed(size, leastHeight);
   const placed =
-    box && layer && size
-      ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer, { arrowInset: arrowInset(theme), fitsToRoom: true, leastHeight })
+    box && layer && card
+      ? placeTutorialCard(box, card, step.position || 'auto', M.edge, layer, { arrowInset: arrowInset(theme), fitsToRoom: true, leastHeight })
       : null;
-  const maxHeight = placed?.maxHeight;
-  React.useEffect(() => cappedAt(maxHeight), [cappedAt, maxHeight]);
   const arrow = placed ? arrowStyle(theme, placed.placement, placed.arrow) : null;
   return { box, layer, placed, arrow, onLayout, onBodyLayout: onBody };
 }

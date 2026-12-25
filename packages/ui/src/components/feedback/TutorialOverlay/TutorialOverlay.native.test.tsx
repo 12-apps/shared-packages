@@ -661,6 +661,91 @@ describe('TutorialOverlay (native)', () => {
       expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['16px', '348px']);
     });
 
+    describe('a layer whose height changes', () => {
+      // The ShortScreen story's card: 280px of title and controls round an 80px body, 360 in all.
+      const CHROME = 280;
+      const NATURAL = { card: 360, body: 80 };
+      const layerOf = (height: number): void => {
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+          return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(0, 0, 320, height) : new DOMRect(0, 0, 0, 0);
+        });
+      };
+      /** The card as a device lays it out at its cap now: no taller than it, its body taking the squeeze down to 0. */
+      const atCap = (): { card: number; body: number } => {
+        const cap = parseFloat(styleOf(card()).maxHeight);
+        if (Number.isNaN(cap) || cap >= NATURAL.card) return NATURAL;
+        return { card: cap, body: Math.max(0, cap - CHROME) };
+      };
+      /** One layout pass at the cap, the card's and the body's reported together, then the frames after it. */
+      const layOutAtCap = (): void => {
+        const now = atCap();
+        layOut({ 'tutorial-step-0': { width: 288, height: now.card }, 'tutorial-step-body': { width: 240, height: now.body } });
+        drawFrame();
+        drawFrame();
+      };
+      const expectEveryControlInReach = (layer: number): void => {
+        const top = parseFloat(styleOf(card()).top);
+        const maxHeight = parseFloat(styleOf(card()).maxHeight);
+        // The card inside the layer, and room in it for a line of the body past the title and the controls.
+        expect(top).toBeGreaterThanOrEqual(16);
+        expect(top + Math.min(maxHeight, NATURAL.card)).toBeLessThanOrEqual(layer - 16);
+        expect(Math.min(maxHeight, NATURAL.card) - CHROME).toBeGreaterThan(0);
+        expect(card().contains(screen.getByTestId('tutorial-next-button'))).toBe(true);
+        expect(card().contains(screen.getByTestId('tutorial-step-indicators'))).toBe(true);
+        expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
+      };
+
+      it('gives the body room again once a 320×300 layer grows to 320×420, with the card’s layout first, alone', () => {
+        layerOf(300);
+        draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+        drawFrame();
+        // A device's first pass reports the card before its body has been laid out.
+        layOut({ 'tutorial-step-0': { width: 288, height: NATURAL.card } });
+        drawFrame();
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        // 300px holds no card of 280px of controls: it takes the layer less both clearances, over the target.
+        expect(styleOf(card()).maxHeight).toBe('268px');
+        layerOf(420);
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        // 240px below "Caixa" is short of 280: the card takes the layer less both clearances, whole at 360px, 16 off the layer's bottom.
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['44px', '388px']);
+        expect(atCap()).toEqual(NATURAL);
+        expectEveryControlInReach(420);
+      });
+
+      it('caps the card for its controls when its layout reports before its body’s, in passes of their own', () => {
+        layerOf(380);
+        draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+        drawFrame();
+        layOut({ 'tutorial-step-0': { width: 288, height: NATURAL.card } });
+        drawFrame();
+        layOut({ 'tutorial-step-body': { width: 240, height: NATURAL.body } });
+        drawFrame();
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['16px', '348px']);
+        expectEveryControlInReach(380);
+      });
+
+      it('settles back below its target once the layer grows to a phone’s height', () => {
+        layerOf(300);
+        draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+        drawFrame();
+        layOut({ 'tutorial-step-0': { width: 288, height: NATURAL.card } });
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        layerOf(640);
+        drawFrame();
+        for (let pass = 0; pass < 3; pass += 1) layOutAtCap();
+        // 460px below "Caixa" (its bottom at 148) holds the whole card, 16 under it, with its arrow.
+        expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['164px', '460px']);
+        expect(screen.getAllByTestId('tutorial-arrow')).toHaveLength(1);
+        expectEveryControlInReach(640);
+      });
+    });
+
     it('keeps the arrow the theme’s corner rounding and one arrow inside the card when the target is past its corner', () => {
       // An 8px target at the layer's left edge: its centre (4) is left of the card (16); the arrow stops 4 + 12 in.
       draw({}, fakeTarget({ x: 0, y: 40, width: 8, height: 40 }));
