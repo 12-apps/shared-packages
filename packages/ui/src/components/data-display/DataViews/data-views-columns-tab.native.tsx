@@ -16,6 +16,8 @@ import { Icon } from "../../../icons/Icon.native";
 import ArrowDownwardRounded from "../../../icons/glyphs/ArrowDownwardRounded";
 import ArrowUpwardRounded from "../../../icons/glyphs/ArrowUpwardRounded";
 import type { InlineLevel } from "../../../platform/inline-level";
+import { tapReach } from "../../../platform/tap-reach";
+import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { CHECKBOX_GLYPH, glyphSize } from "../../form/Checkbox/Checkbox.metrics";
 import { Box } from "../../layout/Box/Box.native";
 import { MENU_ITEM_MIN_HEIGHT } from "../../navigation/DropdownMenu/DropdownMenu.metrics";
@@ -58,13 +60,23 @@ function LinkButton({
   );
 }
 
-/** One of the two reorder arrows. */
+/** The reorder arrow's glyph, and the padding (in spacing units) it is drawn in on each side. */
+const MOVE_GLYPH = 16;
+const MOVE_PAD = 0.75;
+
+/**
+ * One of the two reorder arrows. The box it draws (28 px at the default
+ * spacing unit) is under the shared tap floor, so the press reaches out from
+ * that box to the floor; the box is worked out from the same glyph and padding
+ * it is drawn with, so a denser theme's smaller box reaches further.
+ */
 function MoveButton({ label, onPress, up }: { label: string; onPress: () => void; up?: boolean }): React.JSX.Element {
+  const theme = useUiTheme();
   return (
-    <Pressable role="button" aria-label={label} onPress={onPress} hitSlop={6}>
+    <Pressable role="button" aria-label={label} onPress={onPress} hitSlop={tapReach(MOVE_GLYPH + 2 * theme.spacing(MOVE_PAD))}>
       {({ pressed }) => (
-        <Box p={0.75} radius="sm" bg={pressed ? "selected" : "transparent"}>
-          <Icon glyph={up ? ArrowUpwardRounded : ArrowDownwardRounded} size={16} color="secondary" />
+        <Box p={MOVE_PAD} radius="sm" bg={pressed ? "selected" : "transparent"}>
+          <Icon glyph={up ? ArrowUpwardRounded : ArrowDownwardRounded} size={MOVE_GLYPH} color="secondary" />
         </Box>
       )}
     </Pressable>
