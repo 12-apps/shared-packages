@@ -10,7 +10,7 @@ import { fakeDb } from "./fake-db";
  * every case the veil decides: enabled, disabled, a key outside the catalog, a
  * retired key, no row, a blank user and an empty catalog. That the rendered SQL
  * answers the same on Postgres is proven by the host, where real-database
- * tests live (future-pay, the network plan's integration test).
+ * tests live (the origin host, in its integration suite).
  */
 
 interface Query {
