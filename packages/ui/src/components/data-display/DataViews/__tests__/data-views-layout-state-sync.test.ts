@@ -31,7 +31,7 @@ function mount(stored: DataViewsLayout | undefined, layout: DataViewsLayout) {
 describe("useLayoutStateSync", () => {
   it("leaves a saved view's layout alone while the live layout has not moved yet", () => {
     const { patch, rerender } = mount("table", "table");
-    patch.mockClear();
+    expect(patch).not.toHaveBeenCalled();
 
     // The saved view lands: the state says cards, the provider still shows table.
     rerender("cards", "table");
@@ -44,18 +44,20 @@ describe("useLayoutStateSync", () => {
 
   it("puts the live layout into a state that has none", () => {
     const { patch, rerender } = mount(undefined, "list");
-    expect(patch).toHaveBeenCalledWith({ layout: "list" });
-    patch.mockClear();
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(patch).toHaveBeenLastCalledWith({ layout: "list" });
 
     // A view saved before layouts were captured clears the stored one.
     rerender("list", "list");
+    expect(patch).toHaveBeenCalledTimes(1);
     rerender(undefined, "list");
-    expect(patch).toHaveBeenCalledWith({ layout: "list" });
+    expect(patch).toHaveBeenCalledTimes(2);
+    expect(patch).toHaveBeenLastCalledWith({ layout: "list" });
   });
 
   it("mirrors a layout the person changes", () => {
     const { patch, rerender } = mount("table", "table");
-    patch.mockClear();
+    expect(patch).not.toHaveBeenCalled();
     rerender("table", "board");
     expect(patch).toHaveBeenCalledWith({ layout: "board" });
   });
