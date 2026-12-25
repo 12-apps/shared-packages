@@ -21,8 +21,6 @@ import type { SortFieldDefinition } from "../../layout/ContentToolbar/ContentToo
 import { ContentToolbar, FilterTrigger } from "../../layout/ContentToolbar/index.native";
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
-import { useUiTheme } from "../../../provider/use-ui-theme.native";
-import { useCompact } from "../../layout/useCompact/useCompact.native";
 import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 
 /** The web's `GridToolbarProps`, with the native split's `measureProps` for the DOM-only `barRef`. */
@@ -142,10 +140,9 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
 /** The bordered toolbar band on the native renderer. */
 export function GridToolbar<T extends Record<string, unknown>>(props: GridToolbarProps<T>): React.JSX.Element {
   const copy = useDataViewsCopy();
-  const theme = useUiTheme();
   const { testIdPrefix, selectedRows } = props;
-  // The web's band inset, from the same source (`data-views-toolbar-band`).
-  const inset = useCompact(theme.breakpoints.md) ? TOOLBAR_BAND_INSET.compact : TOOLBAR_BAND_INSET.wide;
+  // Compact at every width: a native host pads 16 (Screen p={2}) at any width, so a wider bleed would draw off screen.
+  const inset = TOOLBAR_BAND_INSET.compact;
   return (
     // Top and bottom rules only, as on the web: one side per Box.
     <Box

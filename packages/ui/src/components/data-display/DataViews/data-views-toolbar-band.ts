@@ -3,9 +3,10 @@
  * (`data-views-toolbar.tsx`, `data-views-toolbar.native.tsx`): the band pulls
  * out over the page's own padding by this much and pads its row back in by
  * the same, so its top and bottom rules run to the page's edges while the
- * controls stay on the page's content line. Narrower than `md` the page pads
- * 16 px (the native `Container` below `sm`, a phone `Screen`'s `p={2}`), from
- * `md` 24 px, so the pull never reaches past the page.
+ * controls stay on the page's content line. The web takes `compact` below
+ * `md` and `wide` from it (its page pads 24 px there). The native renderer
+ * takes `compact` at every width: a native host such as a `Screen` with
+ * `p={2}` pads 16 px at any width, so `wide` would draw the band off screen.
  *
  * It is also the row's width: without it the native row was 32 px narrower
  * than the web's on the same page, and at 320 that was the room "Mais" needed
