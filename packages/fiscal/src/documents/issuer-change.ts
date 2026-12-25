@@ -7,35 +7,9 @@
  */
 
 import { accountFor, rangesOf } from "./contingency-gaps";
-import { FiscalDocumentError } from "./errors";
+import { FiscalDocumentError, ISSUER_PENDING_KINDS, type IssuerPendingKind, type IssuerPendingNumbers } from "./errors";
 import type { ContingencyBlockState, NumberRange } from "./ports";
 import { type FiscalDocument, OWED_VOIDS } from "./types";
-
-/**
- * - `NOTE_IN_FLIGHT`: numbered, SEFAZ's answer not in yet.
- * - `OFFLINE_NOTE_NOT_SENT`: signed offline, not authorised yet — waiting to be
- *   transmitted, rejected and owed a corrected resend, or signed by a register
- *   that has not handed it in and that nobody confirmed as lost.
- * - `NUMBER_TO_VOID`: a skipped number still to be voided at SEFAZ.
- * - `UNKNOWN_NUMBERS`: numbers of an ABANDONED block: they may be on paper
- *   a buyer holds, nothing on the server can tell, and nobody confirmed the loss.
- * - `BLOCK_OPEN`: numbers a register still holds and may sign on.
- */
-export const ISSUER_PENDING_KINDS = ["NOTE_IN_FLIGHT", "OFFLINE_NOTE_NOT_SENT", "NUMBER_TO_VOID", "UNKNOWN_NUMBERS", "BLOCK_OPEN"] as const;
-
-export type IssuerPendingKind = (typeof ISSUER_PENDING_KINDS)[number];
-
-/** One run of numbers of the old CNPJ that a change of CNPJ waits for. */
-export interface IssuerPendingNumbers extends NumberRange {
-  readonly kind: IssuerPendingKind;
-  readonly environment: FiscalDocument["environment"];
-  readonly model: FiscalDocument["model"];
-  readonly series: number;
-  readonly issuingPointId: string;
-  /** The block the numbers belong to, and who holds it; `null` for a document's own number. */
-  readonly blockId: string | null;
-  readonly holder: string | null;
-}
 
 /** What the rule reads of a document. */
 export type IssuerDocument = Pick<
