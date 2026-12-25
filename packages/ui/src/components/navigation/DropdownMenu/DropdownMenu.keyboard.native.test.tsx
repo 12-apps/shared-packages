@@ -44,6 +44,10 @@ const FIELDS: DropdownMenuItem[] = Array.from({ length: 9 }, (_, i) => ({
   component: <Input label={fieldLabel(i + 1)} />,
 }));
 
+/** A paper held past the window while its place is not known yet. */
+const isOff = (transform: string): boolean => /translateY\(-\d{4,}px\)/.test(transform);
+const outOfSight = (node: HTMLElement): boolean => isOff(node.style.transform);
+
 /** The paper and its list as they are laid out now: the paper as tall as its cap lets it be. */
 async function layOutPaper(device: Phone, paper: HTMLElement, body: Body | null, content: number): Promise<number> {
   const height = Math.min(content, styleLength(paper, 'maxHeight', Infinity));
@@ -109,5 +113,45 @@ describe('DropdownMenu (native): the focused field under the keyboard', () => {
     fireEvent.keyUp(document.body, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(device.listening()).toBe(0);
+  });
+
+  // The first frame is the one placed before the paper's own size is known (UI review F2 and F3, round 3).
+  it('places its first frame above the keyboard already up, or out of sight, before it is laid out', async () => {
+    const device = phoneForTest();
+    render(<DropdownMenu items={FIELDS} maxHeight={760} trigger={<Button aria-label="Mais">⋮</Button>} />);
+    const trigger = screen.getByRole('button', { name: 'Mais' });
+    Object.assign(trigger, { getBoundingClientRect: () => new DOMRect(16, 376, 44, 24) });
+    device.keyboardAlreadyUp();
+
+    fireEvent.click(trigger);
+    const paper = await screen.findByRole('menu');
+    const tallest = styleLength(paper, 'maxHeight', Infinity);
+    expect(outOfSight(paper) || translatedBottom(paper, tallest) <= KEYBOARD_TOP - MENU_EDGE_GAP, paper.style.transform).toBe(true);
+  });
+
+  it('reopened once the keyboard fell while it was closed, its first frame is where it ends, or out of sight', async () => {
+    const device = phoneForTest();
+    render(<DropdownMenu items={FIELDS} maxHeight={760} trigger={<Button aria-label="Mais">⋮</Button>} />);
+    const trigger = screen.getByRole('button', { name: 'Mais' });
+    Object.assign(trigger, { getBoundingClientRect: () => new DOMRect(16, 100, 44, 24) });
+    const close = async (): Promise<void> => {
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      fireEvent.keyUp(document.body, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    };
+    device.keyboardAlreadyUp();
+    fireEvent.click(trigger);
+    const capped = await screen.findByRole('menu');
+    await layOutPaper(device, capped, null, 800);
+    await close();
+    device.keyboardAlreadyDown();
+
+    fireEvent.click(trigger);
+    const paper = await screen.findByRole('menu');
+    const first = paper.style.transform;
+    await layOutPaper(device, paper, null, 800);
+    await waitFor(() => expect(outOfSight(paper)).toBe(false));
+    const settled = paper.style.transform;
+    expect(isOff(first) ? settled : first).toBe(settled);
   });
 });

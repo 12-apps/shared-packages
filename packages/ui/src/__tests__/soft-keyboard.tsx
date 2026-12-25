@@ -64,6 +64,8 @@ export interface Phone {
   layOut: (node: Element, size: { width?: number; height: number }) => Promise<void>;
   /** The keyboard is already up, top edge at `screenY`, before anyone listens: what `Keyboard.metrics()` answers. */
   keyboardAlreadyUp: (screenY?: number) => void;
+  /** The keyboard went down while no one listened: `Keyboard.metrics()` answers none. */
+  keyboardAlreadyDown: () => void;
   /** How many keyboard listeners are subscribed now, each subscription counted until its own `remove`. */
   listening: () => number;
   undo: () => void;
@@ -85,6 +87,9 @@ export function phone(): Phone {
     keyboardAlreadyUp: (screenY = KEYBOARD_TOP) => {
       const endCoordinates = { screenX: 0, screenY, width: PHONE.width, height: PHONE.height - screenY };
       Object.defineProperty(Keyboard, 'metrics', { configurable: true, writable: true, value: () => endCoordinates });
+    },
+    keyboardAlreadyDown: () => {
+      Object.defineProperty(Keyboard, 'metrics', { configurable: true, writable: true, value: () => undefined });
     },
     listening: () => [...listeners.values()].reduce((count, set) => count + set.size, 0),
     showKeyboard: (screenY = KEYBOARD_TOP) => {

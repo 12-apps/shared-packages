@@ -133,6 +133,38 @@ function usePanelSize(): { panel: BoxSize | null; onLayout: (event: LayoutChange
   return { panel, onLayout };
 }
 
+/**
+ * `usePanelSize` for a panel the keyboard can cap: the size it has is answered
+ * only once it is laid out on this open, or when it was last laid out under the
+ * keyboard cover there is now. A size from an open under another cover was capped
+ * for another room, so a reopen is never placed by it (FUT-8660).
+ */
+function useCoveredPanelSize(
+  open: boolean,
+  covered: number,
+): { panel: BoxSize | null; sized: boolean; onLayout: (event: LayoutChangeEvent) => void } {
+  const { panel, onLayout: laidOut } = usePanelSize();
+  // `fresh` while laid out since this open began; `under` the cover it was last laid out under.
+  const [laid, setLaid] = React.useState<{ fresh: boolean; under: number } | null>(null);
+  const coveredNow = React.useRef(covered);
+  React.useLayoutEffect(() => {
+    coveredNow.current = covered;
+  });
+  React.useEffect(() => {
+    if (!open) setLaid((now) => (now === null || !now.fresh ? now : { ...now, fresh: false }));
+  }, [open]);
+  const onLayout = React.useCallback(
+    (event: LayoutChangeEvent): void => {
+      const under = coveredNow.current;
+      setLaid((now) => (now !== null && now.fresh && now.under === under ? now : { fresh: true, under }));
+      laidOut(event);
+    },
+    [laidOut],
+  );
+  const kept = panel !== null && laid !== null && (laid.fresh || laid.under === covered);
+  return { panel: kept ? panel : null, sized: panel !== null, onLayout };
+}
+
 /** Laid out at the window's corner and moved to its place. */
 function movedTo(at: { x: Hold; y: Hold }): ViewStyle {
   return {
@@ -165,8 +197,11 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   // Only an open panel that asks listens: one that lifts itself reads the keyboard on its own.
   const covered = keyboardOverlap(height, useKeyboardTop(aboveKeyboard === true && open));
   const rect = useMeasuredRect(open, anchor, isNoBox);
-  const { panel, onLayout } = usePanelSize();
-  const size = panel ?? (eager === true ? NO_SIZE : null);
+  const { panel, sized, onLayout } = useCoveredPanelSize(open, covered);
+  // An eager panel is drawn at its anchor before its size is known only on its first open with no keyboard over
+  // the window: a 0-high panel always fits under its anchor, so one that the keyboard would flip or push would be
+  // drawn first under it. Otherwise it waits out of sight for its size, as any other panel does.
+  const size = panel ?? (eager === true && !sized && covered === 0 ? NO_SIZE : null);
   const at =
     rect === null || size === null
       ? OUT_OF_SIGHT
