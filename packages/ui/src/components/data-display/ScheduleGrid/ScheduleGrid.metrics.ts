@@ -1,3 +1,5 @@
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
+
 /**
  * THE WEEK GRID'S NUMBERS — the approved prototype's (FUT-3823, frame d01 at
  * 1280), in px. The web reads them through `rem`/`sxRem` so a density mode
@@ -70,6 +72,6 @@ export const SCHEDULE_GRID_METRICS = {
  * (`ScheduleNameCell`): the name as a button. In px.
  */
 export const SCHEDULE_NAME_METRICS = {
-  button: { minHeight: 24, radius: 4, ringOffset: 2, hitArea: 40 },
+  button: { minHeight: 24, radius: 4, ringOffset: 2, hitArea: TAP_FLOOR_PX },
   ring: 2,
 } as const;

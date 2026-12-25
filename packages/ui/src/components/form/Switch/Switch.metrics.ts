@@ -193,7 +193,7 @@ export const LABEL_GAP_UNITS = { beside: 2, stacked: 1 } as const;
  * and `md` is 26 — so a consumer cannot buy a legal target by passing a bigger
  * `size`. The label is what clears it: see `SwitchLabel` in `Switch.parts.tsx`.
  */
-export const TAP_TARGET_MIN = 40;
+export { TAP_FLOOR_PX as TAP_TARGET_MIN } from '../../../platform/tap-reach';
 
 /**
  * `neutral`'s three greys, and the literals the web falls back to for a theme
