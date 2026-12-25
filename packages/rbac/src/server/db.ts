@@ -40,6 +40,10 @@ export interface RoleWhere {
   kind?: { in: string[] };
   locked?: boolean;
   archivedAt?: null;
+  /** Exact matches: a compare-and-set names the row as its own write left it. */
+  description?: string | null;
+  permissions?: string;
+  level?: string;
   OR?: readonly {
     name?: { contains: string; mode: 'insensitive' };
     description?: { contains: string; mode: 'insensitive' };
@@ -55,13 +59,27 @@ export interface RoleCreateData {
   isTemplate: boolean;
   kind?: string;
   locked?: boolean;
+  /**
+   * `roles.level` (FUT-8301), written in the same statement as the row. The
+   * package sends it only when the host binds the `levels` port, so a host
+   * without the column never receives it.
+   */
+  level?: string;
 }
 
 export interface RoleUpdateData {
+  /** Moves the row to another owner: a network made from a store takes its roles (R-P13, FUT-8308). */
+  clientId?: string;
   name?: string;
   description?: string | null;
   permissions?: string;
   kind?: string;
+  /**
+   * `roles.level` (FUT-8301), written in the same statement as the row. The
+   * package sends it only when the host binds the `levels` port, so a host
+   * without the column never receives it.
+   */
+  level?: string;
   /** Set by the archive write (the soft delete); never cleared here. */
   archivedAt?: Date;
 }
@@ -113,7 +131,7 @@ export interface MembershipRow {
 }
 
 export interface MembershipWhere {
-  clientId?: string;
+  clientId?: string | { in: string[] };
   userId?: string | { in: string[] };
   role?: string | { not: string } | { in: string[] };
   active?: boolean;
@@ -148,6 +166,25 @@ export interface MembershipDelegate {
     data: { active: boolean };
   }): Promise<{ count: number }>;
   deleteMany(args: { where: { userId: string; clientId: string } }): Promise<{ count: number }>;
+  /**
+   * The network save's enrolment (FUT-8305): one statement for every (person,
+   * store) pair a store access needs a membership for. `skipDuplicates`, so a
+   * pair enrolled since the save read is left as it is.
+   */
+  createMany(args: {
+    data: { userId: string; clientId: string; role: string; active: boolean }[];
+    skipDuplicates: boolean;
+  }): Promise<{ count: number }>;
+  /**
+   * The same enrolment answering the rows it created (FUT-8306), so the link
+   * write that follows needs no read of them. A pair skipped as a duplicate is
+   * not in the answer.
+   */
+  createManyAndReturn(args: {
+    data: { userId: string; clientId: string; role: string; active: boolean }[];
+    skipDuplicates: boolean;
+    select: typeof MEMBERSHIP_SELECT;
+  }): Promise<MembershipRow[]>;
 }
 
 /** The joined columns every membership-role read selects. */
@@ -170,8 +207,11 @@ export interface MembershipRoleRow {
 export interface MembershipRoleWhere {
   membershipId?: string;
   roleId?: string;
-  membership?: { userId?: string; clientId?: string };
-  role?: { clientId: string; name: string };
+  membership?: { userId?: string; clientId?: string | { in: string[] } };
+  /** A store's write names one owner; the network save names the store or its root. */
+  role?: { clientId: string | { in: string[] }; name: string };
+  /** The network save's revokes, one statement for all of them (FUT-8305). */
+  OR?: readonly MembershipRoleWhere[];
 }
 
 export interface MembershipRoleDelegate {
@@ -286,6 +326,35 @@ export interface RbacTransactionOptions {
 
 /** Deferred so hosts with an async client bootstrap can pass it directly. */
 export type RbacDbProvider = () => Promise<RbacDb>;
+
+/** The user keys whose violation means "this person does not exist" (FUT-8306). */
+const USER_FOREIGN_KEYS: ReadonlySet<string> = new Set(['memberships_user_id_fkey', 'role_assignments_user_id_fkey']);
+
+/** The constraint a Prisma foreign-key violation (P2003, through the driver adapter) names, else null. */
+function violatedForeignKey(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || (error as { code?: string }).code !== 'P2003') return null;
+  const meta = (error as { meta?: { driverAdapterError?: { cause?: { constraint?: { index?: unknown } } } } }).meta;
+  const index = meta?.driverAdapterError?.cause?.constraint?.index;
+  return typeof index === 'string' ? index : null;
+}
+
+/**
+ * Whether an error is Prisma's foreign-key violation (P2003) on a user key of a
+ * membership or a role assignment: the write's own check that a person exists.
+ * Any other key, or any other error, is not it, and still reaches the caller.
+ */
+export function isUserForeignKeyViolation(error: unknown): boolean {
+  const index = violatedForeignKey(error);
+  return index !== null && USER_FOREIGN_KEYS.has(index);
+}
+
+/**
+ * Whether an error is the link's membership key failing: a membership the
+ * save read was deleted before its link was written (FUT-8306, 409).
+ */
+export function isLinkMembershipViolation(error: unknown): boolean {
+  return violatedForeignKey(error) === 'membership_roles_membership_id_fkey';
+}
 
 /** Whether an error is Prisma's unique violation (P2002) — the 409 signal. */
 export function isUniqueViolation(error: unknown): boolean {

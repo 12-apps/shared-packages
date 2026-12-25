@@ -65,13 +65,14 @@ for (const [subpath, source] of Object.entries(entries)) {
 function storyCounts(file) {
   const source = readFileSync(file, 'utf8');
   const exported = [...source.matchAll(/^export const (\w+): Story\b/gm)].map((m) => m[1]);
-  // A tag list on a story: `tags: [..., 'native-skip', ...]` inside its object.
+  // A tag list on a story: `tags: [..., 'native-skip', ...]` inside its object,
+  // in either quote (a folder formatted with double quotes writes "native-skip").
   // Counted per story by slicing the source between consecutive exports.
   let skipped = 0;
   for (let index = 0; index < exported.length; index += 1) {
     const from = source.indexOf(`export const ${exported[index]}:`);
     const to = index + 1 < exported.length ? source.indexOf(`export const ${exported[index + 1]}:`) : source.length;
-    if (/tags:\s*\[[^\]]*'native-skip'/.test(source.slice(from, to))) skipped += 1;
+    if (/tags:\s*\[[^\]]*(['"])native-skip\1/.test(source.slice(from, to))) skipped += 1;
   }
   return { total: exported.length, skipped };
 }
@@ -87,8 +88,8 @@ const rows = Object.entries(nativeEntries).map(([subpath, source]) => {
   // shipped to Metro. Renderer-free modules (metrics, generated paths, the
   // shared resolver) have no twin and pass.
   const barrel = existsSync(abs) ? readFileSync(abs, 'utf8') : '';
-  for (const m of barrel.matchAll(/^export \{[^}]*\} from '([^']+)';/gm)) {
-    const spec = m[1];
+  for (const m of barrel.matchAll(/^export \{[^}]*\} from (['"])([^'"]+)\1;/gm)) {
+    const spec = m[2];
     if (/\.native$/.test(spec)) continue;
     const twin = ['.ts', '.tsx'].some((ext) => existsSync(join(dir, `${spec}.native${ext}`)));
     if (twin) problems.push(`${subpath}: ${source} re-exports values from "${spec}" although "${spec}.native" exists — that ships the web renderer to Metro`);

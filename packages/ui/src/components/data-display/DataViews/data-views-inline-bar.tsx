@@ -20,7 +20,7 @@ import { useState } from "react";
 
 
 import { ClearAllControl, CloseSearchControl, useBarFrozen } from "./data-views-bar-controls";
-import type { GridFilterPanelProps } from "./data-views-filter-panel";
+import type { InlineFilterControlsBaseProps } from "./data-views-filter-panel.types";
 import { MoreFilters } from "./data-views-more-filters";
 import type { OverflowField, OverflowSplit } from "./data-views-overflow";
 import { CollapsedSearch, InlineKeyword } from "./data-views-search";
@@ -44,7 +44,10 @@ function SearchSlot({
   onOpen,
   onEscape,
   testIdPrefix,
+  hidden,
 }: {
+  /** The host owns the search (`hideSearch`): draw neither form. */
+  hidden?: boolean;
   search: string;
   onSearchChange: (value: string) => void;
   collapsed: boolean;
@@ -54,7 +57,8 @@ function SearchSlot({
   onOpen: () => void;
   onEscape: () => void;
   testIdPrefix: string;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  if (hidden) return null;
   if (collapsed) {
     return (
       <CollapsedSearch active={search !== ""} onOpen={onOpen} testId={`${testIdPrefix}-search-all`} />
@@ -73,20 +77,7 @@ function SearchSlot({
 }
 
 /** Props the inline bar needs (the slide-in panel's, minus its own chrome). */
-type InlineFilterBarProps<T extends Record<string, unknown>> = Pick<
-  GridFilterPanelProps<T>,
-  | "testIdPrefix"
-  | "search"
-  | "fields"
-  | "rangeFields"
-  | "pills"
-  | "ranges"
-  | "onSearchChange"
-  | "onTogglePill"
-  | "onChangeRange"
-  | "onClearField"
-  | "onClearAll"
-> & {
+type InlineFilterBarProps<T extends Record<string, unknown>> = InlineFilterControlsBaseProps<T> & {
   /** The measured degradation state, computed once in `GridShell`. */
   split: OverflowSplit<T>;
 };
@@ -208,7 +199,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   testIdPrefix,
   pills,
   ranges,
-  search,
+  search, hideSearch,
   onSearchChange,
   onTogglePill,
   onChangeRange,
@@ -219,16 +210,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   onControlOpenChange,
   onToggleQuick,
   clearKey,
-}: Omit<InlineFilterBarProps<T>, "fields" | "rangeFields"> & {
-  /** Changes on every clear-all; the "Mais" fields are keyed on it (FUT-4144). */
-  clearKey?: number;
-  /** Presses or releases a quick chip — see `QuickFilterConfig`. */
-  onToggleQuick?: (quick: QuickFilterConfig) => void;
-  /** How many filters are applied — decides whether "Limpar" is on the bar at all. */
-  activeFilterCount: number;
-  /** Reports a control opening/closing so the shell can freeze the measurement. */
-  onControlOpenChange?: (open: boolean) => void;
-}): React.JSX.Element {
+}: InlineFilterBarProps<T>): React.JSX.Element {
   // MEASURED, not breakpointed — and measured ONCE, in the shell, because the
   // toolbar around it needs the same answer to drop its labels. The measured
   // element is the whole toolbar ROW (see `GridToolbar`), not this cluster:
@@ -259,7 +241,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         fill={fill}
         onOpen={open}
         onEscape={close}
-        testIdPrefix={testIdPrefix}
+        testIdPrefix={testIdPrefix} hidden={hideSearch}
       />
       {takesOver && <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />}
       {!takesOver && (

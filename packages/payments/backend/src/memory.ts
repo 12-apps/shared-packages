@@ -22,7 +22,7 @@ import type {
   ProviderName,
   ResolvedCredentials,
 } from './core/types';
-import { applyRefreshedSnapshot, chargeKey, transitionPendingIn } from './memory-charge-refresh';
+import { applyRefreshedSnapshot, chargeKey, recordRefundIn, transitionPendingIn } from './memory-charge-refresh';
 import { merchantKey, scopedKey } from './memory-keys';
 
 /**
@@ -226,6 +226,9 @@ export function createMemoryChargeStore(): MemoryChargeStore {
     },
     async transitionPending(merchant: MerchantRef, snapshot: ChargeSnapshot) {
       return transitionPendingIn(byChargeKey, merchant, snapshot);
+    },
+    async recordRefundPart(merchant, refund, options) {
+      return recordRefundIn(byChargeKey, merchant, refund, options?.told);
     },
     ...payableQueries(rows),
     all() {

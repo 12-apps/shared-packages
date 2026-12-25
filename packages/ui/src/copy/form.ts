@@ -112,6 +112,14 @@ export interface PasswordStrengthCopy {
   /** The checklist rows, and the tip shown for each unmet one. */
   requirements: PasswordRequirementCopy;
   suggestions: PasswordRequirementCopy;
+  /**
+   * What a screen reader hears after a checklist row, where the eye sees a
+   * check or a cross: "Uma letra maiúscula, atendido". Read on a device only.
+   * Optional so a host's own copy keeps compiling, and English when absent;
+   * the shipped packs carry both.
+   */
+  requirementMet?: string;
+  requirementUnmet?: string;
 }
 
 /**

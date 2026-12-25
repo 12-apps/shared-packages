@@ -48,7 +48,7 @@ export const CODE_EDITOR_CHROME = {
     background: '#FFFFFF',
     foreground: '#24292E',
     lineHighlight: '#F6F8FA',
-    lineNumber: '#959DA5',
+    lineNumber: '#6A737D',
     lineNumberActive: '#24292E',
     gutterBorder: '#D1D5DA',
     selection: '#C8E1FF',
@@ -107,7 +107,7 @@ export const PANEL_SHADOW_INK = 'rgb(16, 20, 35)';
 export const EFFECT_GLOW = { muiBlue: 'rgb(25, 118, 210)', brandIndigo: 'rgb(99, 102, 241)' } as const;
 
 /**
- * MUI's own elevation shadows 1 to 6, 8 and 16 — what `theme.shadows[n]` holds at
+ * MUI's own elevation shadows 1 to 6, 8, 12 and 16 — what `theme.shadows[n]` holds at
  * MUI's defaults — for the `*.metrics.ts` tables the native renderer reads.
  */
 export const ELEVATION_SHADOWS = {
@@ -118,6 +118,7 @@ export const ELEVATION_SHADOWS = {
   5: '0px 3px 5px -1px rgba(0,0,0,0.2),0px 5px 8px 0px rgba(0,0,0,0.14),0px 1px 14px 0px rgba(0,0,0,0.12)',
   6: '0px 3px 5px -1px rgba(0,0,0,0.2),0px 6px 10px 0px rgba(0,0,0,0.14),0px 1px 18px 0px rgba(0,0,0,0.12)',
   8: '0px 5px 5px -3px rgba(0,0,0,0.2),0px 8px 10px 1px rgba(0,0,0,0.14),0px 3px 14px 2px rgba(0,0,0,0.12)',
+  12: '0px 7px 8px -4px rgba(0,0,0,0.2),0px 12px 17px 2px rgba(0,0,0,0.14),0px 5px 22px 4px rgba(0,0,0,0.12)',
   16: '0px 8px 10px -5px rgba(0,0,0,0.2),0px 16px 24px 2px rgba(0,0,0,0.14),0px 6px 30px 5px rgba(0,0,0,0.12)',
 } as const;
 

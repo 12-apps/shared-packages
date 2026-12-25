@@ -103,7 +103,18 @@ test.describe('the form components of the native build', () => {
     expect(await px(page.getByTestId('form-cep-label'), 'margin-bottom')).toBe(4);
   });
 
-  // The next seven measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
+  test('a Label names its Input and focuses it, across two entries of the tarball', async ({ page }) => {
+    await openGallery(page);
+    await page.getByTestId('form-table-label').click();
+    const field = page.getByRole('textbox', { name: 'Mesa *' });
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('data-testid', 'form-table-input');
+    await page.keyboard.type('12');
+    await expect(field).toHaveValue('12');
+  });
+
+  // The next ones measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
   test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
     await openAt320(page);
     for (const [row, one, two] of [
@@ -115,6 +126,160 @@ test.describe('the form components of the native build', () => {
       expect(last.width).toBeGreaterThan(100);
       expect(first.x + first.width).toBeLessThanOrEqual(last.x);
       expect(last.x + last.width).toBeLessThanOrEqual(line.x + line.width + 1);
+    }
+  });
+
+  for (const width of [320, 390]) {
+    test(`a long Label gives way to the control beside it at ${width}, and a short one stays whole`, async ({ page }) => {
+      await openAt(page, width);
+      for (const id of ['words', 'email']) {
+        const [row, label, control] = [
+          await boxOf(page, `label-${id}-row`),
+          await boxOf(page, `label-${id}`),
+          await boxOf(page, `label-${id}-control`),
+        ];
+        expect(control.width, id).toBeGreaterThan(20);
+        expect(control.x + control.width, id).toBeLessThanOrEqual(row.x + row.width + 1);
+        expect(label.x + label.width, id).toBeLessThanOrEqual(control.x);
+        for (const part of await page.getByTestId(`label-${id}`).locator('> *').all()) {
+          const drawn = (await part.boundingBox())!;
+          expect(drawn.x + drawn.width, id).toBeLessThanOrEqual(label.x + label.width);
+        }
+      }
+      const [alone, short] = [await boxOf(page, 'label-alone'), await boxOf(page, 'label-short')];
+      expect(short.width).toBeCloseTo(alone.width, 0);
+      const [row, field] = [await boxOf(page, 'label-short-row'), await boxOf(page, 'label-short-field')];
+      expect(field.x + field.width).toBeLessThanOrEqual(row.x + row.width + 1);
+    });
+  }
+
+  test('a Label in capitals stays in the row with its Button at 320, and one with a width keeps to it', async ({ page }) => {
+    await openAt320(page);
+    for (const id of ['shop', 'given']) {
+      const inRow = async (): Promise<number> => {
+        const [row, control] = [await boxOf(page, `label-${id}-row`), await boxOf(page, `label-${id}-control`)];
+        return control.x + control.width - (row.x + row.width);
+      };
+      await expect.poll(inRow, id).toBeLessThanOrEqual(1);
+    }
+    expect((await boxOf(page, 'label-given')).width).toBe(100);
+  });
+
+  for (const [id, words] of [
+    ['wide', 'Acompanhamento do pedido'],
+    ['bold', 'Pagamento comum'],
+    ['loading', 'Rua e número'],
+    ['capitals', 'Nome do estabelecimento'],
+  ] as const) {
+    test(`a Label beside a field that never gives way wraps between its words and breaks none: ${id}`, async ({ page }) => {
+      await openAt320(page);
+      /** The lines each word is drawn on: two when it is broken; and those of them all. */
+      const lines = (): Promise<{ each: number[]; all: number }> =>
+        page.getByTestId(`label-held-${id}`).getByText(words, { exact: true }).evaluate((element) => {
+          const text = element.firstChild!;
+          const tops = [...text.textContent!.matchAll(/\S+/g)].map(({ index, 0: word }) => {
+            const range = document.createRange();
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            return [...new Set(Array.from(range.getClientRects(), ({ top }) => Math.round(top)))];
+          });
+          return { each: tops.map((of) => of.length), all: new Set(tops.flat()).size };
+        });
+      await expect.poll(async () => (await lines()).all).toBeGreaterThan(1);
+      expect((await lines()).each).toEqual(words.split(' ').map(() => 1));
+    });
+  }
+
+  // What each may not break, as Chromium lays it out.
+  for (const [id, whole] of [
+    ['price', ['R$\u00a01.234,56']],
+    ['code', ['CNPJ', '12.345.678/0001-', '90']],
+    ['hyphen', ['Auto-', 'atendimento', 'loja']],
+    ['dash', ['Segunda\u2013', 'sexta', 's\u00e1bado\u2013', 'domingo']],
+    ['japanese', ['\u304a']],
+    ['slash', ['Entrada/Sa\u00edda', 'caixa']],
+    ['amount', ['Saldo', 'atual', '(-1.234,56)']],
+    ['nested', ['Endere\u00e7o', 'restaurante']],
+    ['unread', ['Total', 'R$\u00a01.234,56']],
+    ['margin', ['Nome', 'respons\u00e1vel']],
+    ['text', ['Total', 'pedido', 'R$', '89,90']],
+    ['element', ['Novo', 'local']],
+    ['start', ['Nome', 'respons\u00e1vel']],
+    ['gap', ['Nome', 'local', '*']],
+  ] as const) {
+    test(`a Label keeps its pieces whole and its control in the row at 320: ${id}`, async ({ page }) => {
+      await openAt320(page);
+      const row = await boxOf(page, `label-piece-${id}-row`);
+      await expect
+        .poll(async () => {
+          const control = await boxOf(page, `label-piece-${id}-control`);
+          return control.x + control.width - (row.x + row.width);
+        })
+        .toBeLessThanOrEqual(1);
+      /** On how many lines each piece is drawn, and how far the words reach past the label's box. */
+      const drawn = await page.getByTestId(`label-tight-${id}`).evaluate((label, pieces) => {
+        /** Every character drawn, whichever text holds it: a piece may cross from one into another. */
+        const drawnAt: { letter: string; top: number; right: number }[] = [];
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.parentElement!.closest('[aria-hidden="true"]')) continue;
+          [...node.textContent!].forEach((letter, at) => {
+            const range = document.createRange();
+            range.setStart(node!, at);
+            range.setEnd(node!, at + 1);
+            const rect = Array.from(range.getClientRects()).at(-1);
+            drawnAt.push({ letter, top: Math.round(rect?.top ?? 0), right: rect?.right ?? 0 });
+          });
+        }
+        const words = drawnAt.map(({ letter }) => letter).join('');
+        const lines = Object.fromEntries(
+          pieces.map((piece): [string, number] => {
+            const at = words.indexOf(piece);
+            const letters = at < 0 ? [] : drawnAt.slice(at, at + piece.length);
+            return [piece, new Set(letters.map(({ top }) => top)).size];
+          }),
+        );
+        const past = Math.max(...drawnAt.map(({ right }) => right)) - label.getBoundingClientRect().right;
+        return { lines, past };
+      }, [...whole]);
+      expect(drawn.lines).toEqual(Object.fromEntries(whole.map((piece) => [piece, 1])));
+      expect(drawn.past).toBeLessThanOrEqual(1);
+    });
+  }
+
+  /** At 320 `Complemento` runs over the words beside it, so only its lines are looked at there. */
+  for (const { width, clear } of [{ width: 320, clear: ['Vencimento'] }, { width: 390, clear: ['Complemento', 'Vencimento'] }]) {
+    test(`a Label of one word is whole over a field narrower than it, three in a row, at ${width}`, async ({ page }) => {
+      await openAt(page, width);
+      for (const [long, next] of [['Complemento', 'Número'], ['Vencimento', 'CVV']]) {
+        const heightOf = async (name: string): Promise<number> => (await boxOf(page, `label-field-${name}`)).height;
+        await expect.poll(async () => (await heightOf(long)) - (await heightOf(next)), long).toBe(0);
+        if (!clear.includes(long)) continue;
+        // The words, not the boxes: a label's padding may lie over the gap.
+        const wordsOf = (name: string): Promise<{ left: number; right: number }> =>
+          page
+            .getByTestId(`label-field-${name}`)
+            .getByText(name)
+            .and(page.locator(':not([aria-hidden] *)'))
+            .evaluate((words) => {
+              const range = document.createRange();
+              range.selectNodeContents(words);
+              const { left, right } = range.getBoundingClientRect();
+              return { left, right };
+            });
+        expect((await wordsOf(long)).right, `${long} is clear of ${next}`).toBeLessThan((await wordsOf(next)).left);
+      }
+    });
+  }
+
+  test('a Label given wider insets later is as wide as one that had them from the start', async ({ page }) => {
+    await openAt320(page);
+    const widthOf = async (testId: string): Promise<number> => (await boxOf(page, testId)).width;
+    const before = await widthOf('label-live');
+    for (const wide of [true, false]) {
+      await page.getByTestId('label-live-press').click();
+      await expect.poll(async () => (await widthOf('label-live')) - (await widthOf(`label-fresh-${wide}`))).toBe(0);
+      expect(await widthOf('label-live')).toBe(before + (wide ? 32 : 0));
     }
   });
 
@@ -321,6 +486,15 @@ test.describe('the form components of the native build', () => {
     await page.getByTestId('menu-select-uf-option-rj').click();
     await expect(trigger).toContainText('Rio de Janeiro');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('NativeSelect opens the native list under its own entry, from an empty value', async ({ page }) => {
+    await openGallery(page);
+    const trigger = page.getByRole('combobox', { name: 'Filtrar por estado' });
+    await expect(trigger).toContainText('Todos os estados');
+    await trigger.click();
+    await page.getByTestId('native-select-uf-option-rj').click();
+    await expect(trigger).toContainText('Rio de Janeiro');
   });
 
   test('PickerSheet rises from the bottom, finds with no accent, and reports the pick', async ({ page }) => {

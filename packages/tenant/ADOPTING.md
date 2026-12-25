@@ -1178,6 +1178,89 @@ createWebTenantNetwork({
 `tenant-network-create-unit`, `tenant-network-edit-unit`,
 `tenant-network-panel-address` and `tenant-network-address-free`.
 
+#### The switcher: go to another place (opt-in, `switcher`)
+
+Give `switcher` and the surface also returns `Switcher`, the button for your
+top bar that takes the person to another place: a group, a unit, or a place
+of theirs outside any network. Leave it out and `Switcher` is `undefined`. It
+is optional, so adding it is a minor; the manifest does not change.
+
+```tsx
+const { NetworkScreen, Switcher } = createWebTenantNetwork({
+  …,
+  switcher: { copy: switcherCopy }, // TenantNetworkSwitcherCopy, below
+});
+
+<Switcher
+  current={{ id, name }} // where the person is: the button shows its name, its row is marked
+  recent={recentIds} // the ids opened last, newest first: keep them with rememberPlace(recent, id)
+  outside={[{ id, name }]} // places the person has outside any network (optional)
+  figures={{ [id]: 'R$ 4.210' }} // a short figure at a row's end (optional)
+  onChoose={({ id, name, kind, outside }) => goTo(id)} // where to go, and which section, is yours
+  onAdd={() => openAdd()} // the add action at the end (optional)
+  onOpenChange={(open) => holdPrompts(open)} // told on each open and close (optional)
+  trigger="auto" // 'auto' (default) | 'named' | 'icon': the button's shape (optional)
+  icon="Home" // an @12-apps/ui IconName: the place's mark (optional)
+  nameSuffix=" · copy" // drawn after the name, never cut: only the name gives way (optional)
+  label="Store A · copy" // the whole place, for the tooltip and copy.open(label) (optional)
+/>;
+```
+
+- **Reads** through the same `client.readTree` as the screen, once when it
+  mounts. A 403 means the person has no network. With no network place and
+  one place outside or none, it renders nothing (also while that read is on
+  its way, so nothing flashes); `isEnabled()` false renders nothing too.
+- **A failed read** (an error or no answer) also renders nothing for that
+  person (one place outside or none), so an outage never gives a one-place
+  person a control that only says the read failed. The trade-off: someone in
+  a network whose read failed, with one place outside or none, has no
+  switcher until the page mounts it again (the read runs once, at mount). With
+  two or more places outside the button shows and the failure is said inside
+  it, with `retry`; once open it stays while the retry reads.
+- **The button** shows the current place's name and a chevron, the name
+  cut with an ellipsis past 220 px so a long name never pushes your bar's
+  other controls; `icon`, when given, comes before it. Below 640 px wide
+  (`trigger="auto"`, the default) it is only the icon (yours, or a neutral
+  one) and the chevron. `trigger="named"` keeps the name at every width (a
+  phone's line under your brand); `trigger="icon"` is the icon at every
+  width. In every shape the whole name is the button's tooltip, and its
+  accessible name is `copy.open(name)`. `nameSuffix` is drawn right after
+  the name (its spaces kept) and never cut: past 220 px only the name gives
+  way, so a suffix that tells two places apart stays in view. `label` names
+  the place for the tooltip and `copy.open(label)` when the button shows a
+  shorter name; absent, it is the name followed by the suffix.
+- **`onOpenChange(open)`** is called with `true` when the switcher opens and
+  `false` when it closes (never at mount). It is also called with `false` when the switcher
+  unmounts while open, for example when a choice remounts your bar. Hold your one-time prompts (a
+  trial pop-up) while it is open, so none opens over it.
+- **Opens** under the button as a popover 340 wide and at most the screen's
+  height less 240 px high (only its list scrolls); below 600 px wide, as a sheet from the bottom. Titled
+  `copy.title` with the network copy's `close`. Escape, the veil and "close"
+  close it and change nothing; focus goes back to the button.
+- **Inside**: the search (`copy.search`, focused) finds groups and units at
+  any depth and the places outside, accents and case aside; each hit shows
+  its path under the network joined by " · ", and Enter goes to the first.
+  Nothing found says `copy.nothingFound`. With no search: `copy.recent` (the
+  first three of `recent` the person can still reach), `copy.network` (the
+  tree, the network's rows in sight and every group closed, with the network
+  copy's `unitCount` and `toggle`), and `copy.outside`. With 3 units or fewer
+  the whole tree is open and the recent places are left out.
+- **Choosing** a row closes the switcher and calls `onChoose`; the current
+  place only closes it. A failed read shows the network copy's `readFailed`
+  (or `refusals.lost`, after `onError` with `tenant-network.switcher.read`)
+  with `retry`, inside the switcher.
+- **Config errors.** `network.switcher` and `network.switcher.copy.<key>`.
+
+`TenantNetworkSwitcherCopy` holds `title`, `search`, `nothingFound`,
+`recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
+name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
+`switcher-trigger-name`, `switcher-trigger-mark` (the icon-only shape),
+`switcher-trigger-glyph` (the `icon` before the name),
+`switcher-trigger-suffix` (the `nameSuffix`),
+`switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
+`switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
+`switcher-add` and `switcher-close`.
+
 #### The places: port and rules (`createTenantPlaces`)
 
 The network's places are your tenant rows, read and written through
@@ -1242,6 +1325,77 @@ const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, eac
   any count other than `ids.length` into `moved` and your transaction rolls
   back. The same foreign key makes `createPlace` throw when its parent was
   deleted since the plan.
+
+#### The overview frame (`createWebTenantOverview`, `@12-apps/tenant/network/overview`)
+
+A network's overview: a figures row, the table of the open place (the network
+or a group) and the notices that need attention, grouped by unit. The frame
+READS NOTHING: you pass the data as props and pass it again when it changes
+(an event applied, a refetch); it re-renders with the groups the person opened
+still open and "more" still expanded. What the caller may see is your filter:
+the frame shows what it gets.
+
+```tsx
+const { NetworkOverview } = createWebTenantOverview({
+  isEnabled: () => flags.overview,
+  copy,                     // TenantOverviewCopy: every word
+  figures: [                // the figures row, in order; the first leads
+    { key: 'sales', label: '…', column: '…', format: (total) => money(total) },
+    { key: 'open', label: '…', format: (total, units) => `${total} / ${units}` },
+  ],
+  urgency: ['late', 'closed', 'till', 'sold-out'], // notice kinds, most urgent first
+});
+
+<NetworkOverview
+  read={{ state: 'ready', places, values, notices }} // or { state: 'loading' } / { state: 'failed', onRetry? }
+  placeId={openId}          // a network or group; absent or unknown: the one top, or every top
+  onOpenPlace={(id) => …}   // a group's name, a path step; null: the view of every top
+  onOpenUnit={(id) => …}    // a unit's name
+  onSeeNotice={(notice) => …}
+/>
+```
+
+- **Places** are the network read's own `TenantNetworkTreePlace` rows.
+  **Values** are `{ [unitId]: { [figureKey]: number } }`; a place's figure is
+  the sum over every unit under it, at any depth (a missing or non-finite
+  number counts 0, and a unit with none shows `copy.noFigure`). `format(total,
+  units)` gets the sum and how many units it covers, so "11 of 12" is yours.
+  A figure with a `column` is also a column of the table.
+- **What opens.** `placeId` when it is a network or group in the places;
+  else the one top. A caller with several tops (a grant at two groups) or
+  units only at the top sees every top, as the network screen's tree draws
+  them: each top a row, the figures and notices summed over all of them,
+  `copy.title` and no path. Opening one of several tops reads as a group,
+  and its path starts with a step back to that view: `copy.title`, which
+  calls `onOpenPlace(null)` (drop your `placeId`).
+- **The table.** At the network (or every top) the first column is
+  `copy.placesColumn`, at a group the group's name. The first group among
+  the table's rows starts open; each group has a toggle (`copy.toggle(name)`, `aria-expanded`) and its
+  unit count (`copy.unitCount(n)`, hidden below 720px).
+- **The title.** `copy.title` at the network; at a group its name, and under
+  it the path from the top (`copy.pathLabel`), every step but the last a link
+  to `onOpenPlace`. When the person opens a place from the frame (a group's
+  name or a path step), the frame moves the focus to its title once your new
+  `placeId` arrives; a `placeId` you change on your own leaves the focus alone.
+- **Notices** are `{ id, placeId, kind, title, detail? }`, every word yours.
+  Only the units under the open place are listed, each once, ordered by their
+  most urgent notice (`urgency`; an unlisted kind last, ties in tree order),
+  and inside a unit the same way. Seven or more units: the first five, then
+  `copy.more(n)` shows the rest in place and moves the focus to the first
+  unit it revealed. None: `copy.nothingPending`. Each
+  notice has `copy.see` (accessible name `copy.seeLabel(title, unit)`).
+- **Layout.** From 720px two columns (figures and table, then the notices);
+  below, one column with the notices first.
+- **States.** `loading`, `failed` (a retry only when you pass `onRetry`) and
+  empty (no network or group in the places, or none of its units) use
+  `copy.loading`, `copy.failed`/`copy.retry` and `copy.emptyTitle`/`emptyBody`.
+- **Config errors** name the key: `overview.isEnabled`, `overview.copy.<key>`,
+  `overview.figures[i].<key|label|column|format>`, `overview.urgency`.
+- **Test ids**: `tenant-overview`, `-title`, `-path`, `-path-<id>`,
+  `-figure-<key>`, `-table`, `-places-column`, `-row-<id>`, `-toggle-<id>`,
+  `-open-<id>`, `-count-<id>`, `-cell-<id>-<key>`, `-attention`, `-nothing`,
+  `-notices`, `-notices-<unitId>`, `-notice-<id>`, `-see-<id>`, `-more`,
+  `-loading`, `-error`, `-empty` (each prefixed `tenant-overview`).
 
 ### The schema and the migration
 

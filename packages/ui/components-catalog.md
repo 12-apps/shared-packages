@@ -36,7 +36,7 @@ Components for displaying data, visualizations, and information to users.
 ### AlertDialog
 **Purpose**: Display critical alerts requiring user acknowledgment
 **Use Cases**: Confirmation dialogs, critical warnings, blocking notifications
-**Features**: Modal dialog, customizable actions, accessibility support; a container query (never a media query) lays it out for a dialog given under 480px: the icon above the title, and a pair of buttons growing so stacked it spans the row (a lone button keeps its width), primary on top and Cancel at the bottom (Cancel first in the tab order). `ConfirmAction`'s popup is this dialog
+**Features**: Modal dialog, customizable actions, accessibility support; a container query (never a media query) lays it out for a dialog given under 480px: the icon above the title, and a pair of buttons growing so stacked it spans the row (a lone button keeps its width), primary on top and Cancel at the bottom (Cancel first in the tab order). `ConfirmAction`'s popup is this dialog; ported to React Native
 **Location**: `src/components/data-display/AlertDialog`
 **Docs**: `src/components/data-display/AlertDialog/AlertDialog.md`
 
@@ -95,7 +95,7 @@ Components for displaying data, visualizations, and information to users.
 ### DataGrid
 **Purpose**: Advanced data table with sorting, filtering, pagination, and editing
 **Use Cases**: Complex data tables, admin panels, data management interfaces
-**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout)
+**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout), `hideSearch` (on both too) draws no search box for a screen that owns the search and drives the grid's through `syncState`
 **Types**: `GridSelectionMode`, `GridColumn`, `GridSort`, `GridFilter`
 **Location**: `src/components/data-display/DataGrid`
 **Docs**: `src/components/data-display/DataGrid/DataGrid.md`
@@ -150,6 +150,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Render a configurable page section three ways by lifecycle so first-time users get a friendly hero + CTA instead of a wall of empty fields
 **Use Cases**: Settings/integration sections (payments, AI, location), any "set up once then manage" surface
 **Features**: `unconfigured` hero / `in-progress` steps + form / `configured` compact summary with reveal toggle, composes EmptyState + Stepper, server-derivable status, aria-expanded toggle
+**Native**: yes
 **Location**: `src/components/data-display/SectionOnboarding`
 **Docs**: `src/components/data-display/SectionOnboarding/SectionOnboarding.md`
 
@@ -185,6 +186,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display content on hover
 **Use Cases**: User previews, additional information, contextual help
 **Features**: Positioning options, delay configuration, animations
+**Native**: yes
 **Location**: `src/components/data-display/HoverCard`
 **Docs**: `src/components/data-display/HoverCard/HoverCard.md`
 
@@ -192,6 +194,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display contextual information with click-to-pin functionality
 **Use Cases**: Data visualizations (heatmaps, charts), complex information display, interactive tables, status indicators
 **Features**: Click-to-pin, dual content modes (hover/pinned), outside click detection, multiple variants (default, dark, light, glass), size options, glow/pulse effects, callbacks
+**Native**: yes
 **Location**: `src/components/data-display/InteractiveTooltip`
 **Docs**: `src/components/data-display/InteractiveTooltip/InteractiveTooltip.md`
 
@@ -265,7 +268,8 @@ Components for displaying data, visualizations, and information to users.
 ### Sheet
 **Purpose**: Display content in a slide-out panel
 **Use Cases**: Side panels, filters, details view, forms
-**Features**: Multiple positions (left, right, top, bottom), overlay, animations
+**Features**: Multiple positions (left, right, top, bottom), overlay, animations; native: bottom and right, `md`/`lg`/`xl`, pinned header and footer around one scroller, no gestures
+**Native**: yes
 **Location**: `src/components/data-display/Sheet`
 **Docs**: `src/components/data-display/Sheet/Sheet.md`
 
@@ -296,6 +300,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Every step of a form on screen at once, as a stack of cards: answered steps collapse into one button that reopens them, the current step draws its face, the rest wait dashed
 **Use Cases**: A long form split in steps where the visitor must see how many steps there are and how many are left (a "new X" dialog, a discount or ingredient form), not a wizard that hides the other steps. `Stepper` cannot carry this: it is a progress strip of labels with no per-step face, no answer summary and no reopen control
 **Features**: `<ol>` of cards in four states (`done`, `current`, `todo`, `error` = done with an invalid answer); a done card is one `type="button"` holding caption, bold answer, muted line and the caller's change word; the current item has `aria-current="step"` and its heading takes focus when the step arrives; the arrival scrolls just far enough to read the card whole (`reveal` insets for sticky bars, `prefers-reduced-motion` honoured, from `utils/reveal-block`); no default copy; theme tokens only; container queries
+**Native**: yes
 **Location**: `src/components/data-display/StepCardList`
 **Docs**: `src/components/data-display/StepCardList/StepCardList.md`
 
@@ -388,6 +393,7 @@ Components for providing feedback to users about system state and actions.
 **Use Cases**: A screen's "N problems to solve" (stock limits, purchases, restock, unexplained write-offs), a product's subproducts to restock — any data-sized list of decisions taken in order, where Back must undo the previous answer (not `StackedModal`: no layers; not `Stepper`: the queue is data-sized and shrinks)
 **Features**: Centred `Dialog` from 600px, flush `bottom-sheet` variant below (95% max height, scrolls inside, decorative handle, 44px+ targets); header with Back (awaits the host's `onBack` inverse over a resolved step), the host's step label and close; `Progress` bar; optional intro listing kinds with counts + "all in sequence"; host-rendered step with `primary` / `secondary` (skip by default) / one `tertiary`; end screen from the run's summary, or none (`done: null`: the queue's end calls `onClose(summary)`, for a host that closes straight to its toast); `resolve(promise)` keeps the step busy until the write returns, a rejection shows its message; a live queue that shrinks mid-run never runs past the end; focus to the title on every advance, Esc closes; "Ver todos (N)" inside the run (`overview`: the kinds with counts, a pick that jumps to the kind's first unanswered problem, continue back to the step left), `initialKey`, `api.jumpTo`, per-step `canGoBack`; all copy from the caller
 **Types**: `SequenceResolverProps`, `SequenceItem`, `SequenceStep`, `SequenceStepApi`, `SequenceIntro`, `SequenceOverview`, `SequenceOverviewCategory`, `SequenceDone`, `SequenceSummary`, `SequenceResolverLabels`
+**Native**: yes
 **Location**: `src/components/feedback/SequenceResolver`
 **Docs**: `src/components/feedback/SequenceResolver/SequenceResolver.md`
 
@@ -395,6 +401,7 @@ Components for providing feedback to users about system state and actions.
 **Purpose**: Display toast notifications with Sonner library
 **Use Cases**: Success messages, error notifications, quick feedback
 **Features**: Multiple variants, auto-dismiss, actions, stacking
+**Native**: yes
 **Location**: `src/components/feedback/Sonner`
 **Docs**: `src/components/feedback/Sonner/Sonner.md`
 
@@ -418,6 +425,7 @@ Components for providing feedback to users about system state and actions.
 **Purpose**: Display brief notifications
 **Use Cases**: Action confirmations, alerts, temporary messages
 **Features**: Auto-dismiss, positioning, variants, actions
+**Native**: yes
 **Location**: `src/components/feedback/Toast`
 **Docs**: `src/components/feedback/Toast/Toast.md`
 
@@ -425,6 +433,7 @@ Components for providing feedback to users about system state and actions.
 **Purpose**: Display guided tours and onboarding experiences
 **Use Cases**: Feature introduction, user onboarding, interactive tutorials
 **Features**: Step-by-step guidance, highlighting, skip options
+**Native**: yes. A step names its target by a `TutorialTarget` key or a ref, not a CSS selector; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/TutorialOverlay`
 **Docs**: `src/components/feedback/TutorialOverlay/TutorialOverlay.md`
 
@@ -433,6 +442,7 @@ Components for providing feedback to users about system state and actions.
 **Use Cases**: Any image upload (a product photo, a logo, a variation thumbnail); pair with `@12-apps/storage/react`'s `useUpload().progress`
 **Features**: Three stages in order — `preparing` (step "1 of 3", its time or the total until the bytes are up), `sending` (percentage, time left once measured), `saving` (spinner and the word, no number), and the spinner for any stage with no estimate; a determinate bar (composes `data-display/Progress`); the live region stays mounted, empty, while idle; seconds rounded up and never jumping up by more than one between renders (`useUploadTimeLeft` for a caller's own slot); `compact` size (bar alone, for a 44 px thumbnail); the stage word is the only text in a polite `role="status"`, so stage changes are announced and percents are not; structural `progress` type (no import from storage); required `copy` (no shipped words)
 **Types**: `UploadProgressProps`, `UploadProgressValue`, `UploadProgressCopy`, `UploadProgressStage`
+**Native**: yes. iOS speaks each stage outright, having no live region; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/UploadProgress`
 **Docs**: `src/components/feedback/UploadProgress/UploadProgress.md`
 
@@ -446,6 +456,7 @@ Components for user input and form interactions.
 **Purpose**: Autocomplete for address input with Google Places API
 **Use Cases**: Address forms, location entry, shipping forms
 **Features**: Google Places integration, suggestions, validation
+**Native**: yes — `@12-apps/ui/form/AddressAutocomplete` resolves to `AddressAutocomplete.native.tsx` under Metro: the same field without `googleMapsApiKey`, over the address provider the app binds with `AddressServicesProvider`; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/AddressAutocomplete`
 **Docs**: `src/components/form/AddressAutocomplete/AddressAutocomplete.md`
 
@@ -453,6 +464,7 @@ Components for user input and form interactions.
 **Purpose**: Input with dropdown suggestions
 **Use Cases**: Search inputs, selection from large lists, filtering
 **Features**: Fuzzy search, multiple selection, custom rendering, async options
+**Native**: yes
 **Location**: `src/components/form/Autocomplete`
 **Docs**: `src/components/form/Autocomplete/Autocomplete.md`
 
@@ -479,10 +491,19 @@ Components for user input and form interactions.
 **Location**: `src/components/form/DateRangePicker`
 **Docs**: `src/components/form/DateRangePicker/DateRangePicker.md`
 
+### CategorySelect
+**Purpose**: Field that opens a searchable category tree to pick one or several from
+**Use Cases**: Category filters, filing a product under a category, any long parent/child list
+**Features**: `mode` single (a row commits) or multi (a draft until Apply), search that ignores accents, collapsible branches with a mixed state, removable chips, create from no results, loading/empty/error states; a bottom sheet under 480px and a panel beside the field from it
+**Native**: yes
+**Location**: `src/components/form/CategorySelect`
+**Docs**: `src/components/form/CategorySelect/CategorySelect.md`
+
 ### CepField
 **Purpose**: CEP input that masks, looks the address up and hands it back to fill the form
 **Use Cases**: Delivery/checkout address forms, supplier and store-location forms
 **Features**: `#####-###` mask, debounced race-safe lookup injected via `onLookup`, live-region status, degrades to a plain input, `size` (the `Input` scale) and `labelPlacement` (`above` | `inside`) to sit level with `Input`s
+**Native**: yes
 **Location**: `src/components/form/CepField`
 **Docs**: `src/components/form/CepField/CepField.md`
 
@@ -498,12 +519,14 @@ Components for user input and form interactions.
 **Use Cases**: Code input, configuration editing, JSON editing
 **Features**: Monaco Editor integration, syntax highlighting, themes, auto-completion
 **Location**: `src/components/form/CodeEditor`
+**Native**: yes — a monospace field over a numbered gutter, with the language badge, wrap, copy and fullscreen; no Monaco (no highlighting, minimap, autoFormat or onSave); gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/form/CodeEditor/CodeEditor.md`
 
 ### Command
 **Purpose**: Command menu component for keyboard-driven interfaces
 **Use Cases**: Command palettes, search interfaces, action menus
 **Features**: Keyboard navigation, search, grouping, custom commands
+**Native**: yes
 **Location**: `src/components/form/Command`
 **Docs**: `src/components/form/Command/Command.md`
 
@@ -511,6 +534,7 @@ Components for user input and form interactions.
 **Purpose**: Single-select searchable combobox that can create a new option inline
 **Use Cases**: Pick-or-create pickers (category, tag, brand, supplier), searchable selects with a growing option list
 **Features**: Type-to-filter, create-on-Enter via `onCreate`, controlled value, loading/disabled states, MUI-themed (matches other form fields)
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/CreatableSelect`
 **Docs**: `src/components/form/CreatableSelect/CreatableSelect.md`
 
@@ -526,6 +550,7 @@ Components for user input and form interactions.
 **Purpose**: Hold a form while something it depends on still runs (a photo uploading) — fields and submit wait, navigation stays live
 **Use Cases**: A form with an image field; a settings card whose logo uploads; a drawer portalled out of the form's DOM
 **Features**: `useFormHold(key, held)` registers a hold, `useFormBusy()` reads it, `FormHoldProvider` scopes it; a React context, not `<fieldset disabled>`, so it reaches portals; scopes nest both ways; provided by `total-form`'s `FormContainer` (which also refuses a held submit, `requestSubmit()` included) and an open `SettingCard` (Save `aria-disabled` with no spinner, Cancel live); holds `Fields.*`, `Button type="submit"`, `SubmitButton` and any control that opts in — a plain `Button` is not held
+**Native**: yes
 **Location**: `src/components/form/FormHold`
 **Docs**: `src/components/form/FormHold/FormHold.md`
 
@@ -535,11 +560,20 @@ Components for user input and form interactions.
 **Features**: Declared as a list rather than composed as JSX (so the count is knowable), priority order (index 0 keeps its button), falsy/`visible: false` entries dropped at the call site, test ids that survive an action moving into the overflow menu, required `moreLabel` (no shipped copy)
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
+
+### HeaderButton
+**Purpose**: A page-header action that adapts to width (web AND React Native)
+**Use Cases**: Back, print and similar actions in a page header
+**Features**: Icon alone below the `md` breakpoint, icon and label from it up, `text` as the accessible name in both
+**Location**: `src/components/form/HeaderButton`
+**Docs**: `src/components/form/HeaderButton/HeaderButton.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Input
 **Purpose**: Text input field
 **Use Cases**: Text entry, search, forms
-**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), icons, prefix/suffix, disabled/readonly states
+**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), `align`, `weight` and `tabularNums` on the value and the placeholder (`Text`'s own props, for an amount of money; web and native), icons, prefix/suffix, disabled/readonly states
 **Location**: `src/components/form/Input`
 **Docs**: `src/components/form/Input/Input.md`
 **Native**: yes, both `@12-apps/ui/form/Input` and `@12-apps/ui/form/Input/outlined`: `onChange` answers `event.target.value` as on the web; gaps in `NATIVE-NOTES.md`.
@@ -556,6 +590,7 @@ Components for user input and form interactions.
 **Purpose**: Form field labels
 **Use Cases**: Input labels, form field descriptions
 **Features**: Required indicator, tooltip support, accessibility
+**Native**: yes
 **Location**: `src/components/form/Label`
 **Docs**: `src/components/form/Label/Label.md`
 
@@ -565,6 +600,14 @@ Components for user input and form interactions.
 **Features**: Keyboard navigation, nested menus, shortcuts
 **Location**: `src/components/form/Menubar`
 **Docs**: `src/components/form/Menubar/Menubar.md`
+
+### NativeSelect
+**Purpose**: The browser's own select, for a filter or a short choice (web AND React Native)
+**Use Cases**: A filter bar on a phone, where the system's own picker is the better list, instead of a raw `<select>` in the screen. Not a field of a form with a label, an error or a search box (`Select`)
+**Features**: A real `<select>` on the web; required `aria-label`, `options`, a string `value` and `onChange(value)`; two sizes, never under 40px high; a long value ends in an ellipsis; `fullWidth`. On native it is the native `Select`
+**Native**: yes
+**Location**: `src/components/form/NativeSelect`
+**Docs**: `src/components/form/NativeSelect/NativeSelect.md`
 
 ### NumberField
 **Purpose**: Digits-only numeric input whose value is `number | null` (`null` = empty, never 0 or NaN)
@@ -579,6 +622,7 @@ Components for user input and form interactions.
 **Features**: Strength meter, validation rules, show/hide toggle
 **Location**: `src/components/form/PasswordStrength`
 **Docs**: `src/components/form/PasswordStrength/PasswordStrength.md`
+**Native**: yes — `@12-apps/ui/form/PasswordStrength` resolves to `PasswordStrength.native.tsx` under Metro: the same meter in its three shapes, with each requirement read as met or not; gaps in `NATIVE-NOTES.md`.
 
 ### PhoneInput
 **Purpose**: International phone number input
@@ -586,12 +630,14 @@ Components for user input and form interactions.
 **Features**: Country selection, validation, formatting
 **Location**: `src/components/form/PhoneInput`
 **Docs**: `src/components/form/PhoneInput/PhoneInput.md`
+**Native**: yes — `@12-apps/ui/form/PhoneInput` resolves to `PhoneInput.native.tsx` under Metro: the same props, the phone keypad, and the countries in the native `DropdownMenu`, which opens at the chosen one; gaps in `NATIVE-NOTES.md`.
 
 ### PickerSheet
 **Purpose**: Searchable pick-or-create sheet — one picker pattern for an editor's "choose one, or add it" fields
 **Use Cases**: A product's category, kitchen station, add-on product, recipe component — any field that opens a focused choice of its own (the trigger is the caller's)
 **Features**: Centred 520px dialog on a pointer, bottom sheet under `CategorySelect`'s breakpoint; kicker + title (names the dialog), case-insensitive search over `searchText`, tree indent that flattens while searching (`meta` carries the path), selected row tinted with a check, create row when no label matches exactly, empty text, foot note; ↑↓/Enter/Esc; opens above a `StackedModal` stack (`stackedOverlayZIndex`); all copy from the caller
 **Types**: `PickerSheetItem`, `PickerSheetProps`
+**Native**: yes
 **Location**: `src/components/form/PickerSheet`
 **Docs**: `src/components/form/PickerSheet/PickerSheet.md`
 
@@ -605,7 +651,8 @@ Components for user input and form interactions.
 ### RichTextEditor
 **Purpose**: WYSIWYG text editor
 **Use Cases**: Content creation, blog posts, descriptions
-**Features**: Formatting tools, markdown support, HTML output, media embedding
+**Features**: Formatting tools, markdown support, HTML output, media embedding. Native: the same page inside `react-native-webview` (optional peer), with a native toolbar, counter and link/image dialog
+**Native**: yes
 **Location**: `src/components/form/RichTextEditor`
 **Docs**: `src/components/form/RichTextEditor/RichTextEditor.md`
 
@@ -660,6 +707,13 @@ Components for user input and form interactions.
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
+### TotalForm
+**Purpose**: A whole form with its state, validation, submit and fields bound by name
+**Use Cases**: Create and edit forms, address forms, forms in steps
+**Features**: `FormContainer` (`initialValues`, `schema`, async `onSubmit` with `setFieldErrors`), `TextField`, `SelectField`, `CategoryField`, `Fields.ToggleField`, `Fields.CepField` (fills the address), `SubmitButton` (waits while sending, shows `progress`), `FormErrorSnackbar`; a refused submit focuses the first invalid field; held by `useFormHold` (see FormHold)
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
+**Location**: `src/components/form/total-form`
+
 ### FilePicker
 **Purpose**: The file input with no look, opened from the press of any control
 **Use Cases**: A tile or a menu item that picks a file; `UploadButton` draws over the same input
@@ -672,6 +726,7 @@ Components for user input and form interactions.
 **Purpose**: File upload button
 **Use Cases**: Image uploads, document uploads, file attachments
 **Features**: Multiple files, drag & drop, progress, file type filtering
+**Native**: yes. The host must pass `pickFiles`, as a device has no file dialog, and the callbacks get a `PickedFile`; no drag; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/UploadButton`
 **Docs**: `src/components/form/UploadButton/UploadButton.md`
 
@@ -714,7 +769,7 @@ Components for structuring and organizing page layouts.
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `alignSelf`, `'auto'` margins (`mt="auto"` pushes a box to the end of a flex parent; in a plain web block an auto top or bottom margin is 0), `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `maxHeight` (px, a fraction, a percentage or `{ viewportMinus: 96 }`, the viewport less 96px), `aspectRatio`, `scroll` (`scroll="end"` keeps the end in view), `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` (`position="sticky"` keeps a pane in view on the web, drawn in place on native) and a `zIndex` layer (theme scale or `stackedOverlay`; `androidElevation` where Android needs it), `bg` (the host's `raised`/`sunken` surfaces included, `inverse`, a ground in the body ink for `Text ink="inverse"`, `inverse-opaque`, that ink flattened with no alpha for a floating layer, and `selected`/`hover`, the theme's action grounds), `radius` (a scale step, px, a multiple of the theme radius `'1.5x'`, a percentage, or `'rem(12)'` through the type scale), a typed `component` for non-interactive elements (`h1`-`h6`, `section`, `ul`/`li`, `label`, table parts…; native gives headings their role), `bordered` (all round or one edge) with a `borderColor` role (or `transparent`, a border that holds its width unseen) and a `borderStep` (`light`/`dark` of a palette slot, for a coloured side stripe on a dark page), `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns or rows: a container query on the web, the measured width on native), and a `below` entry `{ phoneOrTouch: true }` that holds under `md` or on a coarse pointer (always on native), for the separator before a `Button` `inline` action, `outline` and `focusRing` rings, `borderWidth` 1-6 and 8 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `grayscale` (web `filter: grayscale(1)`, an offline screen; native unchanged, never faded), `scale` with a `transformOrigin`; `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `alignSelf`, `'auto'` margins (`mt="auto"` pushes a box to the end of a flex parent; in a plain web block an auto top or bottom margin is 0), `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `maxHeight` (px, a fraction, a percentage or `{ viewportMinus: 96 }`, the viewport less 96px), `aspectRatio`, `scroll` (`scroll="end"` keeps the end in view), `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` (`position="sticky"` keeps a pane in view on the web, drawn in place on native) and a `zIndex` layer (theme scale or `stackedOverlay`; `androidElevation` where Android needs it), `bg` (the host's `raised`/`sunken` surfaces included, `inverse`, a ground in the body ink for `Text ink="inverse"`, `inverse-opaque`, that ink flattened with no alpha for a floating layer, and `selected`/`hover`, the theme's action grounds) with a `bgStep` (`solid`: a palette fill stepped until `Text ink="onSolid"` holds 4.5:1 on it), `radius` (a scale step, px, a multiple of the theme radius `'1.5x'`, a percentage, or `'rem(12)'` through the type scale), a typed `component` for non-interactive elements (`h1`-`h6`, `section`, `ul`/`li`, `label`, table parts…; native gives headings their role), `bordered` (all round or one edge) with a `borderColor` role (or `transparent`, a border that holds its width unseen) and a `borderStep` (`light`/`dark` of a palette slot, for a coloured side stripe on a dark page), `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns or rows: a container query on the web, the measured width on native), and a `below` entry `{ phoneOrTouch: true }` that holds under `md` or on a coarse pointer (always on native), for the separator before a `Button` `inline` action, `outline` and `focusRing` rings, `borderWidth` 1-6 and 8 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `grayscale` (web `filter: grayscale(1)`, an offline screen; native unchanged, never faded), `scale` with a `transformOrigin`; `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -748,6 +803,14 @@ Components for structuring and organizing page layouts.
 **Native**: yes
 **Location**: `src/components/layout/BoxInput`
 **Docs**: `src/components/layout/BoxInput/BoxInput.md`
+
+### BoxLink
+**Purpose**: The layout `Box` as an `<a>`, with nothing reset and no look added, on the host's router or to a plain address (web AND React Native)
+**Use Cases**: A card, a row or a chip that is a link, in place of `<Box component={Link}>` or `<Box component="a">`, and the `component` of a `Button` that moves. A link that looks like one is `Link`
+**Features**: Every `Box` prop; `to` (a string or `pathname`/`search`/`hash`) through the bound router with `replace` and `state`, or `href`, never both; `underline` (`none`, `hover`, `always`; left out, the platform's own); an anchor's own typed attributes, events and ref; `sx`, `className` and `style` for existing code only, never a colour; native is a `Pressable` with the link role
+**Native**: yes
+**Location**: `src/components/layout/BoxLink`
+**Docs**: `src/components/layout/BoxLink/BoxLink.md`
 
 ### BoxImage
 **Purpose**: The layout `Box` as an `<img>`, with nothing reset and no look added (web AND React Native)
@@ -894,6 +957,7 @@ Components for structuring and organizing page layouts.
 **Types**: `SettingCardProps`, `SettingCardCopy`, `SettingStatus`, `SettingErrorFormatter`, `SettingSaveResult`
 **Location**: `src/components/layout/SettingCard`
 **Docs**: `src/components/layout/SettingCard/SettingCard.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingCard.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingToggle
 **Purpose**: A setting that is one switch — flipping it saves at once, no edit state
@@ -901,6 +965,7 @@ Components for structuring and organizing page layouts.
 **Features**: Async `onChange` with an optimistic flip, spinner and announced "saving" while pending, revert plus error on rejection; never disabled mid-save (focus stays); title is the switch's label and the whole row is the tap target (controls inside it keep their own, one click reaches ancestors, focus moves to the switch); `color` for the on state (default `primary`); resting track at 3:1 or more against both `background.paper` and `background.default` (a `row` sits on the page) and focus ring at 3:1 or more, in both modes; a double-click flips once, and the next tap on its selected word flips again; `card` or flat `row` variant; required `copy`
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingToggle.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingToggle.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingGroup
 **Purpose**: ONE subject: a main switch plus dependent settings indented below it
@@ -908,6 +973,7 @@ Components for structuring and organizing page layouts.
 **Features**: Dependent rows stay rendered but dimmed, `inert` and `aria-disabled` while off, with an `inactiveHint` explaining why; rows activate only once the main switch's save lands; same async switch contract as `SettingToggle`; `color` and the same switch look as `SettingToggle` (only the title flips the main switch)
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingGroup.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingGroup.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingGrid
 **Purpose**: Responsive 1/2/3-column layout for setting cards, by the width it is GIVEN
@@ -915,6 +981,7 @@ Components for structuring and organizing page layouts.
 **Features**: CSS container queries (not viewport media queries), `minColumnWidth`/`maxColumns`/`gap`, equal-height cards per row through grid row sizing (no JS measurement), an open `SettingCard` spans the whole row
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingGrid.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingGrid.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingsLayout
 **Purpose**: Two-pane settings shell — searchable grouped rail + central panel
@@ -1005,6 +1072,7 @@ Components for site and app navigation.
 **Types**: `AppHeaderProps`, `AppHeaderIdentityProps`, `AppHeaderBrandProps`, `AppHeaderStatusProps`, `AppHeaderDetailsProps`, `AppHeaderDetailRow`
 **Location**: `src/components/navigation/AppHeader`
 **Docs**: `src/components/navigation/AppHeader/AppHeader.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Breadcrumbs
 **Purpose**: Display navigation path
@@ -1019,6 +1087,7 @@ Components for site and app navigation.
 **Use Cases**: Global search, keyboard shortcuts, quick actions
 **Features**: Fuzzy search, recent commands, keyboard navigation, categories
 **Types**: `PaletteCommand`, `CommandPaletteProps`
+**Native**: yes
 **Location**: `src/components/navigation/CommandPalette`
 **Docs**: `src/components/navigation/CommandPalette/CommandPalette.md`
 
@@ -1075,6 +1144,7 @@ Components for site and app navigation.
 **Features**: `bar` (destinations with counts — a `badge` for what waits on the viewer and a neutral `quietBadge` beside it for what only queues — a `more` sheet, a raised `primary` action in the middle opening its own sheet) and `rail` (a way back, destinations, every menu listed); router-agnostic links via `linkComponent`; copy as a required prop; also a bar of VERBS pinned at a screen's foot — action slots (`onSelect`, `disabled`, `dimmed` — looks disabled but still answers a tap, `loading` — focusable and busy, `active` as a pressed toggle), a raised `primary` that acts on tap with its label under it, disabled menu entries, host-owned `dataTestId`s; `compact` — both layouts as icons only, a size down (48px bar, 40px raised button, a rail for a 64px column), every label kept as the control's name, for a host that folds its chrome
 **Also exports**: `RaisedActionButton` — the raised round action alone, for a bar the host already draws
 **Types**: `SectionNavProps`, `SectionNavDestination`, `SectionNavAction`, `SectionNavMenu`, `SectionNavGroup`, `SectionNavEntry`, `SectionNavCopy`
+**Native**: yes (the `bar` layout only, with an action as its `primary`: no rail, no `more` slot, no menus, no `RaisedActionButton`)
 **Location**: `src/components/navigation/SectionNav`
 **Docs**: `src/components/navigation/SectionNav/SectionNav.md`
 
@@ -1122,10 +1192,18 @@ Components for text formatting and display.
 **Docs**: `src/components/typography/Paragraph/Paragraph.md`
 **Native**: yes — `@12-apps/ui/typography/Paragraph` resolves to `Paragraph.native.tsx` under Metro, on the same metrics.
 
+### BreakAfter
+**Purpose**: A text that may break after a mark (web AND React Native)
+**Use Cases**: An id, a path or an operation name in a narrow column (`webhook.charge.refunded`), inside a `Text`
+**Features**: `text` and `after` (`.`, `/`, `::`); draws no element of its own and adds no character, so what is copied is the text itself. Native wraps the text its own way
+**Native**: yes
+**Location**: `src/components/typography/BreakAfter`
+**Docs**: `src/components/typography/BreakAfter/BreakAfter.md`
+
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), `variant="figure"` (a tile's number: 28px, bold, 1.1 line), `family="mono"` (a monospace font on any variant, only the family changes: a pairing code), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it); `preserveLines` (the text's own line breaks and indentation, a payload or an address, long lines still wrapping; native always keeps them)
+**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `ink="onPage"` (a role held at 4.5:1 on the page's grounds, an active label) and `ink="onSolid"` (the ink on a `Box bgStep="solid"`, held at 4.5:1), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), `variant="figure"` (a tile's number: 28px, bold, 1.1 line), `family="mono"` (a monospace font on any variant, only the family changes: a pairing code), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it); `preserveLines` (the text's own line breaks and indentation, a payload or an address, long lines still wrapping; native always keeps them)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 
@@ -1169,6 +1247,7 @@ General-purpose utility components.
 **Purpose**: Icons with animations
 **Use Cases**: Interactive icons, loading indicators, state transitions
 **Features**: Multiple animation types, customizable timing, trigger controls
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/AnimatedIcon`
 **Docs**: `src/components/utility/AnimatedIcon/AnimatedIcon.md`
 
@@ -1194,6 +1273,7 @@ General-purpose utility components.
 **Features**: Captures `beforeinstallprompt`, iOS Add to Home Screen fallback, dismissal memory, headless `usePwaInstall` hook
 **Location**: `src/components/utility/InstallPrompt`
 **Docs**: `src/components/utility/InstallPrompt/InstallPrompt.md`
+**Native**: yes, and it renders nothing by design: a device runs the installed app; `usePwaInstall` and the capture helpers are inert (`NATIVE-NOTES.md`)
 
 ### Portal
 **Purpose**: Render children outside parent DOM hierarchy
@@ -1222,10 +1302,18 @@ General-purpose utility components.
 ### FixedLayer
 **Purpose**: A layer held to an edge of the screen (bottom, or top) while the page scrolls under it, above the content and under every Dialog and toast, taking no room (web AND React Native)
 **Use Cases**: A floating undo receipt or action bar, a notice held to the top, instead of `position: fixed` with a hand-picked z-index plus a spacer
-**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
+**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `layer` (`appBar`; `modal`: level with a Dialog), `disablePortal` (web: drawn in place), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
 **Native**: yes
 **Location**: `src/components/utility/FixedLayer`
 **Docs**: `src/components/utility/FixedLayer/FixedLayer.md`
+
+### PullRefresh
+**Purpose**: Pull the page down to refresh it (web AND React Native)
+**Use Cases**: An installed web app, which has no reload button; a list on a device
+**Features**: `refreshing` (controlled) and `onRefresh`, `enabled`, `labels`; web: a chip under the finger, `tracker`, `thresholdPx` and `canStart` from the host, `offsetTop`, `zIndex`; native: the platform's own refresh control, taken by the outermost `ScrollArea`, `Screen`, `AppFrame.Main` or `InfiniteScroll` inside; `PullRefreshIndicator` is the chip alone
+**Native**: yes
+**Location**: `src/components/utility/PullRefresh`
+**Docs**: `src/components/utility/PullRefresh/PullRefresh.md`
 
 ### TopLayer
 **Purpose**: A full-screen layer above every stacked panel, held sheet and their menus, on the web and on a device
@@ -1239,6 +1327,7 @@ General-purpose utility components.
 **Purpose**: Animated transitions for component state
 **Use Cases**: Show/hide animations, route transitions, state changes
 **Features**: Multiple animation types, timing control, callbacks
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/Transition`
 **Docs**: `src/components/utility/Transition/Transition.md`
 
@@ -1263,6 +1352,7 @@ General-purpose utility components.
 **Features**: Status indicators, connections, custom content
 **Location**: `src/components/utility/WorkflowStep`
 **Docs**: `src/components/utility/WorkflowStep/WorkflowStep.md`
+**Native**: yes (gaps in `NATIVE-NOTES.md`)
 
 ---
 
@@ -1309,6 +1399,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display notifications | Alert, Toast, Sonner | Banner (page-wide) |
 | User input text | Input | Textarea (multi-line) |
 | Select from list | Select, Autocomplete | RadioGroup (few options) |
+| A filter with the phone's own picker | NativeSelect | Select |
 | Display data table | Table | DataGrid (advanced features) |
 | Show progress | Progress | Stepper (multi-step) |
 | Navigation | NavigationMenu, Tabs, SectionNav | Breadcrumbs (hierarchy) |

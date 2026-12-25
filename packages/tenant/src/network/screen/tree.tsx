@@ -34,7 +34,8 @@ import {
 import { EditUnitPanel } from './edit-unit-panel';
 import { NewUnitPanel } from './new-unit-panel';
 import { EditGroupPanel, EditNetworkPanel, NewGroupPanel } from './panels';
-import { refusalText, type TenantNetworkPanelResult } from './panel-parts';
+import type { TenantNetworkPanelResult } from './panel-parts';
+import { readNetworkTree } from './read';
 
 type Read =
   | { readonly state: 'loading' }
@@ -112,24 +113,15 @@ function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): 
 
 /** The tree's read: loading, failed (with or without a retry), or ready. */
 function useNetworkRead(config: TenantNetworkWebConfig): [Read, (next: Read) => void, () => Promise<void>] {
-  const { copy, client } = config;
+  const { copy } = config;
   const [read, setRead] = useState<Read>({ state: 'loading' });
   const load = useCallback(async (): Promise<void> => {
     setRead({ state: 'loading' });
-    try {
-      const answer = await client.readTree();
-      if (answer.ok) {
-        setRead({ state: 'ready', places: answer.data.places, truncated: answer.data.truncated });
-      } else if (answer.status === 403) {
-        setRead({ state: 'failed', message: copy.readForbidden, retry: false });
-      } else {
-        setRead({ state: 'failed', message: answer.status >= 500 ? copy.readFailed : refusalText(copy, answer), retry: true });
-      }
-    } catch (error) {
-      config.onError(error, 'tenant-network.read');
-      setRead({ state: 'failed', message: copy.refusals.lost, retry: true });
-    }
-  }, [config, client, copy]);
+    const outcome = await readNetworkTree(config, 'tenant-network.read');
+    if (outcome.state === 'ready') setRead(outcome);
+    else if (outcome.state === 'forbidden') setRead({ state: 'failed', message: copy.readForbidden, retry: false });
+    else setRead({ state: 'failed', message: outcome.message, retry: true });
+  }, [config, copy]);
   useEffect(() => {
     void load();
   }, [load]);

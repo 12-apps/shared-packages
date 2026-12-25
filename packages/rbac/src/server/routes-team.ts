@@ -12,8 +12,10 @@ import {
 } from './context';
 import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-policy';
 import type { GrantGovernance } from './grant-governance';
+import type { RbacInvitesPort } from './invites';
 import type { RbacGuards } from './guards';
 import type { MemberDetailPayload } from './payloads';
+import { isEmailAddress } from './email';
 import { announceInvite } from './invite-announce';
 import { resolveInviteRoles } from './invite-roles';
 import type { RolesStore } from './roles-store';
@@ -29,8 +31,6 @@ import { parseBody, parseTeamListQuery, requireParam, type RoleWireSchemas } fro
  * captured as a member id. The array `teamRoutes` returns is that order;
  * adapters must mount it verbatim.
  */
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface TeamRouteDeps<P extends string> {
   config: RbacServerConfig<P>;
@@ -101,6 +101,20 @@ function rosterRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
   };
 }
 
+/** What a `team.invite` entry names when the port reports no id of its branch. */
+const INVITE_AUDIT_MARKER = 'invite';
+
+/**
+ * The id a `team.invite` entry names (FUT-8617): the pending invite on the
+ * `invited` branch, the account on the `added` one — never the e-mail, which
+ * `audit_logs` would keep for its whole retention. An id from the other
+ * branch names nothing this write created, so it falls to the marker too.
+ */
+function inviteAuditId(result: Awaited<ReturnType<RbacInvitesPort['invite']>>): string {
+  const id = result.status === 'invited' ? result.inviteId : result.userId;
+  return id || INVITE_AUDIT_MARKER;
+}
+
 function inviteRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
   return {
     method: 'POST',
@@ -116,7 +130,7 @@ function inviteRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
         }
         const input = parseBody(deps.wire.inviteBody, body, messages);
         const email = input.email.trim().toLowerCase();
-        if (!EMAIL_RE.test(email)) {
+        if (!isEmailAddress(email)) {
           throw new RbacApiError(400, messages.invalidEmail);
         }
         // Judged BEFORE the port runs, so a refused role writes nothing.
@@ -129,7 +143,7 @@ function inviteRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
           clientId: actor.tenantId,
           action: 'team.invite',
           resourceType: 'membership',
-          resourceId: email,
+          resourceId: inviteAuditId(result),
           after: {
             status: result.status,
             // The trail says WHAT was granted, not merely that something was.
@@ -169,6 +183,9 @@ function contextRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
           customRolesByMember: [...held.extras.entries()].map(([userId, names]) => ({
             userId,
             roles: names,
+            // From the held rows, not from `assignable`: an archived role is
+            // still held and still the tenant's own, and is not assignable.
+            ...(held.kindsKnown ? { customRoleNames: held.own.get(userId) ?? [] } : {}),
           })),
           assignableRoles: assignable.map((role) => role.name),
           // Stated only when a name missing from the lists above means "not
@@ -245,6 +262,7 @@ function memberDetailRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute 
           image: member.image,
           role: member.role,
           customRoles: member.customRoles,
+          ...(member.customRoleNames ? { customRoleNames: member.customRoleNames } : {}),
           memberSince: member.memberSince.toISOString(),
           lastLoginAt: member.lastLoginAt?.toISOString() ?? null,
         } satisfies MemberDetailPayload);

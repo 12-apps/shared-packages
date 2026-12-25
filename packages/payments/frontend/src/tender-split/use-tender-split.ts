@@ -1,0 +1,90 @@
+import { useEffect, useMemo, useState } from 'react';
+
+import { readTenderSplit, withPicked, withTyped, withoutPicked, type TenderPick, type TenderSplitState } from './math';
+import { moneyFormats, pricedCents, priceLookup, type MoneyFormats, type TenderOption, type TenderSplitProps } from './tender-split.base';
+
+/** One card as it is drawn now: a choice nobody picked, or a picked tender and its amount. */
+type TenderCardState<T extends string> = {
+  readonly tender: TenderOption<T>;
+  /** The card that just changed keeps the focus: the amount picked, or the choice removed. */
+  readonly autoFocus: boolean;
+} & (
+  | { readonly picked: false; readonly price: string | null; readonly onPick: () => void }
+  | {
+      readonly picked: true;
+      readonly value: string;
+      readonly shared: boolean;
+      readonly onType: (typed: string) => void;
+      readonly onRemove: () => void;
+    }
+);
+
+/** The panel's one state, for both builds: what is picked, what it comes to, and what each card shows. */
+export function useTenderSplit<T extends string>({
+  tenders,
+  totalCents,
+  locale,
+  currency,
+  picks: held,
+  onPicks,
+}: Pick<TenderSplitProps<T>, 'tenders' | 'totalCents' | 'locale' | 'currency' | 'picks' | 'onPicks'>): {
+  state: TenderSplitState<T>;
+  money: MoneyFormats;
+  cards: TenderCardState<T>[];
+} {
+  const [own, setOwn] = useState<TenderPick<T>[]>([]);
+  const picks = held ?? own;
+  // The tender just picked or removed HERE: its amount, or its choice, takes
+  // the focus, so a keyboard never falls to the top of the dialog. A card takes
+  // it as it mounts, so the tap is forgotten right after: the same tender put
+  // back or taken out later by the host takes none.
+  const [changed, setChanged] = useState<T | null>(null);
+  useEffect(() => {
+    if (changed !== null) setChanged(null);
+  }, [changed]);
+  const change = (edit: (current: readonly TenderPick<T>[]) => TenderPick<T>[]): void => {
+    if (held === undefined) setOwn(edit);
+    onPicks?.(edit(picks));
+  };
+  const money = useMemo(() => moneyFormats(locale, currency), [locale, currency]);
+  const changing = useMemo(
+    () => new Set(tenders.filter((tender) => tender.givesChange).map((t) => t.id)),
+    [tenders],
+  );
+  const priceOf = useMemo(() => priceLookup(tenders), [tenders]);
+  // A pick the host no longer offers (its list refetched mid-question) is not
+  // on screen, so it is not sent either.
+  const offered = picks.filter((pick) => tenders.some((tender) => tender.id === pick.tender));
+  const state = readTenderSplit(offered, totalCents, (tender) => changing.has(tender), priceOf);
+  const cards = tenders.map((tender): TenderCardState<T> => {
+    const { id } = tender;
+    const pick = offered.find((candidate) => candidate.tender === id);
+    if (pick === undefined) {
+      const price = pricedCents(tender);
+      return {
+        tender,
+        picked: false,
+        autoFocus: id === changed,
+        price: price === null ? null : money.full(price),
+        onPick: () => {
+          setChanged(id);
+          change((current) => withPicked(current, id));
+        },
+      };
+    }
+    const shown = money.amount(state.amounts.get(id) ?? 0);
+    return {
+      tender,
+      picked: true,
+      autoFocus: id === changed,
+      value: pick.typed ?? shown,
+      shared: pick.typed === null,
+      onType: (typed) => change((current) => withTyped(current, id, typed, shown)),
+      onRemove: () => {
+        setChanged(id);
+        change((current) => withoutPicked(current, id));
+      },
+    };
+  });
+  return { state, money, cards };
+}

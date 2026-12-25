@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Animated, Platform, Pressable, Text, useWindowDimensions, View, type TextStyle } from 'react-native';
 
-import { areDetailsOpen, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
+import { areDetailsOpen, entranceDelayMs, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import type { TimelineItem } from './Timeline.base';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import {
@@ -28,7 +28,7 @@ import type { TimelineLabels } from '../../../copy/labels';
 import { Icon, type IconProps } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { webAria } from '../../../platform/aria';
-import { CSS_EASE, useEntrance } from '../../../platform/entrance.native';
+import { CSS_EASE, easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -36,8 +36,6 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** CSS eases each half of the pulse by itself: out to the full size, then back. */
-const easeEachHalf = (lap: number): number => (lap < 0.5 ? CSS_EASE(lap * 2) / 2 : (1 + CSS_EASE(lap * 2 - 1)) / 2);
 const thereAndBack = (from: number, to: number) => ({ inputRange: [0, 0.5, 1], outputRange: [from, to, from] });
 
 export interface TimelineRowProps {
@@ -234,7 +232,7 @@ export function TimelineRow(props: TimelineRowProps): React.JSX.Element {
   const scale: Scale = (px) => px * fontScale;
   const horizontal = orientation === 'horizontal';
   const mirrored = isMirrored(index, alternating && !horizontal);
-  const arrived = useEntrance(animated, { durationMs: M.slide.durationMs, delayMs: index * M.slide.staggerMs });
+  const arrived = useEntrance(animated, { durationMs: M.slide.durationMs, delayMs: entranceDelayMs(index) });
   const slide = {
     opacity: arrived,
     transform: [{ translateX: arrived.interpolate({ inputRange: [0, 1], outputRange: [scale(M.slide.fromX), 0] }) }],

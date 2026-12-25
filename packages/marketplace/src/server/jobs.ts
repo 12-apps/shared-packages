@@ -71,7 +71,6 @@ import { SWEPT_JOBS } from "../core/retry-wait";
  * `marketplace.dispute-answer`, `marketplace.opening-hours`,
  * `marketplace.after-link` and `marketplace.events-poll`.
  */
-
 /** What the host closes over at bind time: the mounted engine. */
 export interface MarketplaceJobDeps {
   engine: Pick<
@@ -93,6 +92,7 @@ export interface MarketplaceJobDeps {
     | "runDisputeAnswer"
     | "runOpeningHours"
     | "runCategorySync"
+    | "runCategoryRemoval"
     | "runAfterLink"
   >;
 }

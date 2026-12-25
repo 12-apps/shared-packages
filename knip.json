@@ -265,6 +265,11 @@
         "src/react/index.ts"
       ]
     },
+    "packages/br-lookup": {
+      "entry": [
+        "src/index.ts"
+      ]
+    },
     "packages/device-copy": {
       "entry": [
         "src/index.ts"
@@ -351,10 +356,19 @@
         "// Stories are reached by .storybook/main.ts’s glob, not by any",
         "// import — same shape as packages/ui’s entry list.",
         "src/**/*.stories.{ts,tsx}",
-        ".storybook/*.{ts,tsx}"
+        ".storybook/*.{ts,tsx}",
+        ".storybook-native/*.{ts,tsx}",
+        "// The `react-native` side of `./tender-split`: an `exports` condition.",
+        "src/tender-split/index.native.ts",
+        "vitest.native.config.ts"
       ],
       "ignoreDependencies": [
-        "@storybook/builder-vite"
+        "@storybook/builder-vite",
+        "// Reached only through resolve.alias in vitest.native.config.ts and",
+        "// .storybook-native/main.ts, which knip does not read as an import.",
+        "react-native-web",
+        "react-native-svg",
+        "react-native-safe-area-context"
       ]
     },
     "packages/prisma": {

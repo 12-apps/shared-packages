@@ -2,13 +2,13 @@ import * as React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { chartAnimationMs, RADAR, resolveSeries, TOOLTIP } from './Chart.metrics';
+import { RADAR, resolveSeries, TOOLTIP } from './Chart.metrics';
 import type { ChartSeries } from './Chart.types.native';
 import { SideText } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { axisFormat, drawnMargin } from './chart-geometry.native';
 import { chartPalette, gridInk, RECHARTS_INK } from './chart-look.native';
-import { Bloom, Still, useDrawIn } from './chart-motion.native';
+import { Bloom, Still, useChartEntrance } from './chart-motion.native';
 import { radarLayout, radarTarget, type RadarLayout } from './chart-polar';
 import { rowWords, seriesName } from './chart-reading.base';
 import { useChartText, type ChartText } from './chart-text.native';
@@ -40,7 +40,7 @@ function RadarTicks({ layout: { ticks, cy }, text: { em, line, style } }: Pick<R
 }
 
 function RadarLayers({ chart, width, height, layout, series, strokeOf, text }: RadarLayersProps): React.JSX.Element {
-  const progress = useDrawIn(chartAnimationMs(chart));
+  const progress = useChartEntrance(chart);
   const { stroke, opacity } = gridInk(text.theme, chart.variant);
   const { cx, cy, outer, rings, spokes, names, shapes } = layout;
   return (

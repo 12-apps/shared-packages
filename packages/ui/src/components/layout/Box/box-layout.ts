@@ -14,7 +14,10 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
+import { writePx, type BoxPx, type WithoutPx } from './box-px';
 import { alpha, blend } from '../../../tokens/color';
+import { solidLook } from '../../form/Button/Button.hover';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -60,7 +63,7 @@ export interface BoxLayout {
   borderColor?: string;
   width?: BoxDimension;
   height?: BoxDimension;
-  minHeight?: BoxDimension;
+  minHeight?: BoxDimension | BoxPx;
   minWidth?: BoxDimension;
   maxWidth?: BoxDimension;
   aspectRatio?: number;
@@ -115,7 +118,7 @@ const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
 
-function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
+function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
@@ -124,7 +127,7 @@ function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
-  return theme.palette[bg].main;
+  return step === 'solid' ? solidLook(theme.palette[bg]).ground : theme.palette[bg].main;
 }
 
 /** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
@@ -138,10 +141,7 @@ type SpacingKey = keyof Pick<
   | 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft'
 >;
 
-/**
- * Each side reads the most specific prop that is set: the side, then its axis,
- * then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`.
- */
+/** Each side reads the most specific prop that is set: the side, then its axis, then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`. */
 const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProps>]> = [
   ['paddingTop', ['pt', 'py', 'p']],
   ['paddingRight', ['pr', 'px', 'p']],
@@ -177,7 +177,13 @@ function gapLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 }
 
 /** A box with `columns` or `rows`: a grid, which `box-grid.ts` lays out per renderer. */
-export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== undefined || props.rows !== undefined;
+export const isBoxGrid = (props: Pick<BoxBaseProps, 'columns' | 'rows'>): boolean =>
+  props.columns !== undefined || props.rows !== undefined;
+
+/** A box with any flex prop, which makes it a flex container. */
+export const isBoxFlex = (props: BoxBaseProps): boolean =>
+  [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
+  props.wrap === true;
 
 /**
  * A flex container whenever any flex prop is set; a plain box otherwise. A
@@ -186,10 +192,7 @@ export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== und
  */
 function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
-  const isFlex =
-    [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
-    props.wrap === true;
-  if (!isFlex) return layout;
+  if (!isBoxFlex(props)) return layout;
 
   if (!isBoxGrid(props)) {
     layout.display = 'flex';
@@ -228,6 +231,7 @@ const BORDER_SIDE_WIDTH = {
 /** A border or ring colour: the divider, the body ink, none (`transparent`), or a palette slot's step (`main` unless named). */
 function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main'): string {
   if (color === 'divider') return theme.palette.divider;
+  if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
   if (color === 'transparent') return 'transparent';
   return color === 'text' ? theme.palette.text.primary : theme.palette[color][step];
 }
@@ -309,7 +313,7 @@ const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | unde
 
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
-  if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
+  if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg, props.bgStep);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
@@ -317,7 +321,7 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {
     const size = props[key];
-    if (size !== undefined) layout[key] = size;
+    if (size !== undefined) Object.assign(layout, { [key]: size });
   }
   if (props.area !== undefined) layout.gridArea = props.area;
   return { ...layout, ...placementLayout(props, theme) };
@@ -328,8 +332,8 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
-/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'> {
+/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'>> {
   cursor?: 'pointer' | 'auto';
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
@@ -347,7 +351,7 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, position, ...rest } = layout;
-  const native: NativeBoxLayout = rest;
+  const native = writePx(rest, (px) => px) as NativeBoxLayout;
   if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];

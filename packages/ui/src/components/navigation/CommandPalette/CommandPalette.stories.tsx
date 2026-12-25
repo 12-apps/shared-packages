@@ -1,6 +1,3 @@
-import Add from '@mui/icons-material/Add';
-import Favorite from '@mui/icons-material/Favorite';
-import Home from '@mui/icons-material/Home';
 import Button from '@mui/material/Button/index.js';
 import Chip from '@mui/material/Chip/index.js';
 import Paper from '@mui/material/Paper/index.js';
@@ -12,6 +9,10 @@ import React from 'react';
 import type { PaletteCommand } from './CommandPalette.types';
 import {CommandPalette } from './CommandPalette';
 import { PT_BR_COMMAND_PALETTE_COPY } from '../../../pt-BR';
+import { Icon } from '../../../icons/Icon';
+import Add from '../../../icons/glyphs/Add';
+import Favorite from '../../../icons/glyphs/Favorite';
+import Home from '../../../icons/glyphs/Home';
 
 const meta: Meta<typeof CommandPalette> = {
   args: { copy: PT_BR_COMMAND_PALETTE_COPY },
@@ -61,7 +62,7 @@ const sampleCommands: PaletteCommand[] = [
     id: 'home',
     label: 'Go to Home',
     description: 'Navigate to the home page',
-    icon: <Home />,
+    icon: <Icon glyph={Home} />,
     shortcut: '⌘H',
     category: 'Navigation',
     action: () => {
@@ -220,7 +221,7 @@ const CustomCategoriesComponent = () => {
       id: 'add-product',
       label: 'Add New Product',
       description: 'Create a new product listing',
-      icon: <Add />,
+      icon: <Icon glyph={Add} />,
       category: '📦 Products',
       action: () => {
         /** do nothing */
@@ -298,7 +299,7 @@ const CustomStylingComponent = () => {
     {
       id: 'favorite-1',
       label: 'Add to Favorites',
-      icon: <Favorite color="error" />,
+      icon: <Icon glyph={Favorite} color="danger" />,
       category: '❤️ Favorites',
       action: () => {
         /** do nothing */

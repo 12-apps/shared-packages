@@ -38,6 +38,8 @@ const draw = (props: Partial<MapPreviewProps> = {}) => {
 const map = (): HTMLElement => screen.getByTestId('map-preview-container');
 const mapName = (): string | null => map().getAttribute('aria-label');
 const button = (name: string): HTMLElement => screen.getByRole('button', { name });
+/** Through the prototype: the flakiness lint flags `.focus()` (as the Autocomplete tests do). */
+const focusOn = (element: HTMLElement) => HTMLElement.prototype.focus.call(element);
 
 type Point = readonly [x: number, y: number];
 
@@ -60,6 +62,16 @@ const search = (address: string): void => {
   const field = screen.getByRole('textbox', { name: 'Buscar endereço' });
   fireEvent.change(field, { target: { value: address } });
   fireEvent.keyDown(field, { key: 'Enter' });
+};
+
+/** Vitest's own: Testing Library's `waitFor` hangs on vitest's fake timers. */
+const wait = vi.waitFor;
+
+// A browser takes the focus from a control that becomes `disabled`; jsdom leaves
+// it there, so the property is asserted beside the focus.
+const expectKept = async (control: HTMLElement): Promise<void> => {
+  await wait(() => expect(control).toHaveFocus());
+  expect(control).toBeEnabled();
 };
 
 const answerAddress = () => act(() => vi.advanceTimersByTimeAsync(300));
@@ -100,6 +112,12 @@ describe('MapPreview (native)', () => {
       expect(screen.getByTestId('coordinates-display')).toHaveTextContent(/^Lat 10.000000 Lng 20.000000$/);
     });
 
+    it('writes the coordinates and the tile numbers in the monospace font', () => {
+      draw({ zoom: 11, center: { lat: 0, lng: 0 } });
+      const lines = [screen.getByText(/^Lat /), screen.getByText('Zoom 11'), screen.getByText('1024,1024')];
+      expect(lines.map((line) => line.style.fontFamily)).toEqual(lines.map(() => expect.stringContaining('monospace')));
+    });
+
     it('speaks a new place on iOS, and not the first one', () => {
       const say = vi.fn();
       const info = ReactNative.AccessibilityInfo as { announceForAccessibilityWithOptions?: unknown };
@@ -125,6 +143,11 @@ describe('MapPreview (native)', () => {
       expect(screen.getByTestId('map-tiles')).toHaveTextContent(/^$/);
       fireEvent.click(button('Aproximar'));
       expect(screen.getByText('1024,1024')).toBeInTheDocument();
+    });
+
+    it('leaves the tile numbers out of a text selection, so a mouse drag only moves the map', () => {
+      draw({ zoom: 11, center: { lat: 0, lng: 0 } });
+      expect(getComputedStyle(screen.getByText('1024,1024')).userSelect).toBe('none');
     });
 
     it.each([
@@ -157,6 +180,36 @@ describe('MapPreview (native)', () => {
       draw({ zoom: 1 });
       expect(button('Afastar')).toHaveAttribute('aria-disabled', 'true');
       expect(button('Aproximar')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it.each([
+      { limit: 20, from: 19, at: 'Aproximar', back: 'Afastar' },
+      { limit: 1, from: 2, at: 'Afastar', back: 'Aproximar' },
+    ])('keeps the focus on $at at zoom $limit, which does nothing more', async ({ limit, from, at, back }) => {
+      draw({ zoom: from });
+      const control = button(at);
+      act(() => focusOn(control));
+      fireEvent.click(control);
+      await expectKept(control);
+      expect(control).toHaveAttribute('aria-disabled', 'true');
+      expect(control.firstElementChild).toHaveStyle({ opacity: '0.5' });
+      fireEvent.click(control);
+      expect(mapName()).toMatch(new RegExp(`zoom ${limit}$`));
+      fireEvent.click(button(back));
+      expect(control).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('keeps a press or a slide on a zoom button from the map, at its limit or not', () => {
+      const onMapClick = vi.fn();
+      const onMarkerDrag = vi.fn();
+      draw({ interactive: true, zoom: 20, onMapClick, onMarkerDrag });
+      for (const name of ['Aproximar', 'Afastar']) {
+        slide(button(name));
+        slide(button(name), [30, 50]);
+        fireEvent.click(button(name));
+      }
+      expect(onMapClick).not.toHaveBeenCalled();
+      expect(onMarkerDrag).not.toHaveBeenCalled();
     });
 
     it('goes round the map types and says which one is on', () => {
@@ -204,9 +257,9 @@ describe('MapPreview (native)', () => {
       slide(map(), [50, 0], [100, 200]);
       expect(onMarkerDrag.mock.calls).toEqual([
         [{ lat: 10, lng: expect.closeTo(20.005, 6) }],
-        [{ lat: expect.closeTo(10.02, 6), lng: expect.closeTo(20.01, 6) }],
+        [{ lat: expect.closeTo(9.98, 6), lng: expect.closeTo(20.01, 6) }],
       ]);
-      expect(mapName()).toContain('10.0200, 20.0100');
+      expect(mapName()).toContain('9.9800, 20.0100');
     });
 
     it('is quiet to readers while the finger drags', () => {
@@ -267,7 +320,7 @@ describe('MapPreview (native)', () => {
 
     it('stops at the pole and comes round the 180 meridian', () => {
       draw({ interactive: true, center: { lat: 89.99, lng: 179.99 } });
-      slide(map(), [300, 300]);
+      slide(map(), [300, -300]);
       expect(mapName()).toBe('Mapa em 90.0000, -179.9800, zoom 15');
     });
   });
@@ -351,10 +404,51 @@ describe('MapPreview (native)', () => {
     it('goes to the address at city zoom, and is deaf while it looks', async () => {
       draw({ showSearch: true });
       search(' Tokyo ');
-      expect(screen.getByRole('textbox')).toBeDisabled();
+      expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
       await answerAddress();
       expect(mapName()).toBe('Mapa em 35.6762, 139.6503, zoom 12');
-      expect(screen.getByRole('textbox')).toBeEnabled();
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
+    });
+
+    it('keeps the focus and its text while it looks, and says it is busy and off', async () => {
+      draw({ showSearch: true });
+      const field = screen.getByRole('textbox');
+      expect(field).not.toHaveAttribute('aria-disabled');
+      act(() => focusOn(field));
+      search('Tokyo');
+      await expectKept(field);
+      expect(field).toHaveAttribute('aria-busy', 'true');
+      expect(field).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.change(field, { target: { value: 'Tokyo, Paris' } });
+      expect(field).toHaveValue('Tokyo');
+      await answerAddress();
+      await expectKept(field);
+      expect(field).not.toHaveAttribute('aria-busy', 'true');
+      expect(field).not.toHaveAttribute('aria-disabled');
+      fireEvent.change(field, { target: { value: 'Paris' } });
+      expect(field).toHaveValue('Paris');
+    });
+
+    it('starts no second search on a second Enter', async () => {
+      draw({ showSearch: true });
+      search('Tokyo');
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      // A second answer would take the zoom back to the city's.
+      fireEvent.click(button('Aproximar'));
+      await answerAddress();
+      expect(mapName()).toContain('zoom 13');
+    });
+
+    it('looks again after an answer', async () => {
+      draw({ showSearch: true });
+      search('Tokyo');
+      await answerAddress();
+      expect(mapName()).toContain('35.6762, 139.6503');
+      search('Paris');
+      await answerAddress();
+      expect(mapName()).toContain('48.8566, 2.3522');
     });
 
     it('stays where it is for an address nobody knows, and for none', async () => {

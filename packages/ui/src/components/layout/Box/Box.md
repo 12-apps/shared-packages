@@ -32,7 +32,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
 | `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
-| `minHeight` | `number` `'auto'` `'50%'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
+| `minHeight` | `number` `'auto'` `'50%'` `'px(56.5)'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
 | `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
@@ -41,8 +41,9 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `component` | an element name | what the box is on the web; see [`component`](#component) |
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
-| `borderColor` | `divider` `text` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
-| `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `text` and `transparent` |
+| `borderColor` | `divider` `field` `text` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
+| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is that colour stepped until its ink holds 4.5:1 (the fill a native solid `Button` paints at rest), for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
+| `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `text` and `transparent` |
 | `borderWidth` | `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`) |
 | `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
 | `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
@@ -64,11 +65,12 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
 | `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
-| `inset` `top` `right` `bottom` `left` | `number` `'50%'` | offsets, px or a percentage; a side set on its own wins over `inset` |
+| `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset` |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
 | `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
 | `focusable` | `boolean` | a place the screen moves the focus to from code (`ref.current.focus()`), such as a refused save's message: never a Tab stop and no focus ring, since it is a place to land, not a control. Web: `tabIndex={-1}` and no outline on `:focus`; native: `tabIndex={-1}`, not `accessible`, so the controls it holds stay their own screen-reader elements |
+| `scrollMarginTop` | `number` | how far below the scroller's top edge a box brought into view from code (`ref.current.scrollIntoView()`) stops, in spacing units like `mt`, such as a refused write's message at the top of a dialog. Web: `scroll-margin-top`; native: nothing, no box is scrolled into view there |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
 
 On the **web** every other prop of MUI's `Box` is accepted too, `sx` included —
@@ -188,6 +190,15 @@ A number is px. Each other corner has its own spelling:
 | `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
 | `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
 | `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
+
+## A measured length: `px(N)`
+
+The offsets and `minHeight` also take `'px(N)'`, negative and fractional numbers
+included: `` top={`px(${headerHeight})`} ``. Use it for a value measured in px (another
+box's height) or handed over in px by the host. The web writes that very px,
+native the same number in dp. A design length stays a plain number: the web
+writes it in rem, so it follows the type scale, and at a 20 px root a measured
+56 written `top={56}` would leave a gap. No other prop takes it.
 
 ## What differs between renderers
 

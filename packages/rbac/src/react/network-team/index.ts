@@ -4,6 +4,7 @@ export {
   type NetworkTeamScreenProps,
 } from './screen';
 export { useNetworkRolesTab, type NetworkRolesTabOptions } from './use-network-roles-tab';
+export { createNetworkRolesPort } from './roles-http-port';
 export type { NetworkRolesCopy } from './roles-copy';
 export { PT_BR_NETWORK_ROLES_COPY } from './roles-pt-BR';
 export { EN_US_NETWORK_ROLES_COPY } from './roles-en-US';

@@ -57,7 +57,7 @@ export const EN_US_CODE_EDITOR_COPY: CodeEditorCopy = {
   exitFullscreen: "Leave full screen",
 };
 
-export const EN_US_PASSWORD_STRENGTH_COPY: PasswordStrengthCopy = {
+export const EN_US_PASSWORD_STRENGTH_COPY: Required<PasswordStrengthCopy> = {
   strengthHeading: "Password strength",
   requirementsHeading: "Requirements:",
   suggestionsHeading: "Suggestions:",
@@ -85,6 +85,8 @@ export const EN_US_PASSWORD_STRENGTH_COPY: PasswordStrengthCopy = {
     numbers: "Include numbers",
     special: "Add special characters",
   },
+  requirementMet: "met",
+  requirementUnmet: "not met",
 };
 
 export const EN_US_RICH_EDITOR_TOOLBAR_COPY: Required<RichEditorToolbarCopy> = {

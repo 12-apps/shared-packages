@@ -18,6 +18,8 @@ all host-supplied data.
 | `@12-apps/rbac/react` | `RbacProvider`, `useCan`, `usePermission`, `<Can>`, and the packaged admin screens |
 | `@12-apps/rbac/react/permissions` | the permission check alone (`RbacProvider`, `useCan`, `usePermission`, `useRbacPermissions`, `<Can>`), plain React with a `react-native` condition: the entry a screen that runs on every device imports |
 | `@12-apps/rbac/react/labels` | the label composer alone (`createRbacLabels`, `RbacLabels`, `RbacLabelVocabulary`), plain TypeScript with a `react-native` condition: the entry a screen that runs on every device imports to name a role or a permission outside the packaged screens |
+| `@12-apps/rbac/react/store-chain` | a store's network port and its copy alone (`createStoreChainPort`, `PT_BR_STORE_CHAIN_COPY`, `EN_US_STORE_CHAIN_COPY`, their types and `RbacTransport`), plain TypeScript with a `react-native` condition: the entry a host screen that runs on every device imports to bind a store's Equipe to its network |
+| `@12-apps/rbac/react/network-team` | the Equipe da rede screen alone (`NetworkTeamScreen`, its copy packs, `createNetworkTeamPort(apiBase, transport)` over `GET`/`POST {apiBase}/network-team`, `createMemoryNetworkTeamPort`, and `httpRbacTransport` / `RbacHttpError`), with a `react-native` condition: a read the plan refuses rejects with `RbacHttpError` (`status` 402), so the host shows its own upsell |
 | `@12-apps/rbac/next` | `createRbacGuards` (framework-neutral server guards) |
 
 The exports map points at `./src` directly — no build step is required at
@@ -274,9 +276,25 @@ counterparts and its label. An id registered without its scope-kind resolves to
 is no shape of the declaration that omits it. The TYPE says that where a catalog
 is written; composition says it again at assembly, because a catalog that is
 generated, read from config or parsed from JSON crosses that boundary exactly
-once. A spec whose `kind` is not `class`/`instance`, whose `ownerMarker` is not
-a boolean, or whose `separateFrom` is not a list of ids throws an
+once. A spec whose `kind` is not `class`/`instance`, whose `ownerMarker` or
+`rootGrantOnly` is not a boolean, or whose `separateFrom` is not a list of ids throws an
 `RbacCatalogError` (`INVALID_PERMISSION_SPEC`) naming the id and its source.
+
+**A root-only permission.** `rootGrantOnly: true` marks an id that only a
+grant at a scope with NO parent confers: a network's root, a standalone tenant,
+or the global scope. Below the root it is left out of every grant, the wildcard
+`'*'` and the root's role row reused at a group included, so a store owner
+inside a network does not hold it while a standalone store's owner still does.
+It is decided at check time (no extra read, and moving a store in the tree
+rewrites nothing) by `scopeIsRoot`, which the host answers true only for a
+scope it KNOWS has no parent: a cold or expired edge makes `scopeParent` answer
+null too, so null is never taken for a root. A host with a `scopeParent` and no
+`scopeIsRoot` gets the id only from the global scope (deny-safe); a host with no
+`scopeParent` (a flat tenant model) treats every scope as a root. Giving a role
+below the root drops the marked ids from it before the escalation check, so a
+group admin can give the root's ADMIN row at its group, and the impersonation
+ceiling's `rootGrantOnly` + `scopeIsRoot` keep them out of a below-root
+preview. `composed.rootGrantOnlyPermissions` lists the marked ids.
 
 **Collisions are loud.** Two sources contributing the same id throw an
 `RbacCatalogError` (`PERMISSION_COLLISION`) naming both, in either order. There
@@ -307,6 +325,20 @@ export async function refundOrder(tenantId: string) {
   // ...perform the refund
 }
 ```
+
+## A host's condition on a grant (seats, plans)
+
+A condition the package knows nothing about, such as a seat ceiling, is
+decided INSIDE the grant's transaction: `roleGrantCheck` for one grant,
+`roleGrantsCheck` for a write that grants many store roles at once (the
+network save and the network invite's acceptance). The network save hands the
+check what it already read, `{ places, memberships }`, so the host counts from
+it rather than reading it again. A check that counts sets
+`roleGrantsCheckIsolation: 'Serializable'`: the save's reads, the check and
+the write are then ONE transaction (the chain transaction binds
+`RbacChainTx.chainReads` for it, or the save is refused), every network save
+pays that level, and the loser of a race fails with 40001 (Prisma's P2034),
+not retried by the package. The contract, and what each costs, is ADOPTING.md rule 11.
 
 ## React: `useCan` / `<Can>`
 

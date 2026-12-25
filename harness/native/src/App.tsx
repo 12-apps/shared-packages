@@ -3,20 +3,40 @@ import { ToastContainer, ToastProvider } from '@12-apps/ui/feedback/Toast';
 import { Screen } from '@12-apps/ui/layout/Screen';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { UiProvider } from '@12-apps/ui/provider';
+import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
+import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { CreatableSelectSections } from './CreatableSelectSections';
+import { DataViewsSection } from './DataViewsSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
+import { TotalFormSections } from './TotalFormSections';
+import { TutorialOverlaySection } from './TutorialOverlaySection';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
   const search = (globalThis as { location?: { search?: string } }).location?.search ?? '';
   return new URLSearchParams(search).get(name);
 }
+
+/** The views whose overlays are drawn at a `PortalHost` mounted at the root. */
+const PORTAL_VIEWS = new Set(['autocomplete', 'creatable-select', 'tutorial']);
+
+/** The views drawn by one section with no query of their own. */
+const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
+  camera: () => <CameraSection />,
+  autocomplete: () => <AutocompleteSections />,
+  'creatable-select': () => <CreatableSelectSections />,
+  'select-list': () => <SelectListSections />,
+  'email-previews': () => <EmailPreviewsSection />,
+  tutorial: () => <TutorialOverlaySection />,
+  'data-views': () => <DataViewsSection />,
+};
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
 function Sections({ view }: { view: string | null }): React.JSX.Element {
@@ -27,16 +47,14 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
           <OverlaySections />
         </Stack>
       );
-    case 'camera':
-      return <CameraSection />;
-    case 'select-list':
-      return <SelectListSections />;
     case 'form-kinds':
       return <FormKinds open={queryParam('open')} />;
-    case 'email-previews':
-      return <EmailPreviewsSection />;
-    default:
-      return <Gallery />;
+    case 'total-form':
+      return <TotalFormSections form={queryParam('form')} />;
+    default: {
+      const Plain = view !== null && Object.hasOwn(PLAIN_VIEWS, view) ? PLAIN_VIEWS[view] : undefined;
+      return Plain ? <Plain /> : <Gallery />;
+    }
   }
 }
 
@@ -50,6 +68,13 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * to escape, and `?view=select-list-document` one on a page whose document
  * scrolls, with no `Screen` around it. `?view=form-kinds` renders the children
  * of an inline form one by one, `&open=dialog` with that overlay open.
+ * `?view=autocomplete` is the Autocomplete's places and states, under a
+ * `PortalHost` mounted at the root, and `?view=tutorial` the tour over its
+ * targets, under one too.
+ * `?view=creatable-select` is the CreatableSelect's, the same way.
+ * `?view=total-form` is a form with every field of `form/total-form`,
+ * `&form=long` one with long texts and `&form=steps` one in steps.
+ * `?view=data-views` is the whole DataViews table alone, in server mode.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
@@ -60,21 +85,24 @@ export function App(): React.JSX.Element {
   const asked = queryParam('mode');
   const mode = asked === 'dark' || asked === 'light' ? asked : system;
   const theme = React.useMemo(() => ({ mode }) as const, [mode]);
+  const Root = PORTAL_VIEWS.has(queryParam('view') ?? '') ? PortalHost : React.Fragment;
   return (
     <UiProvider theme={theme}>
       <ToastProvider>
-        <View style={{ flex: 1 }}>
-          <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
-            {queryParam('view') === 'select-list-document' ? (
-              <SelectListDocument />
-            ) : (
-              <Screen dataTestId="app-root" p={2} gap={3}>
-                <Sections view={queryParam('view')} />
-              </Screen>
-            )}
-          </SonnerProvider>
-          <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
-        </View>
+        <Root>
+          <View style={{ flex: 1 }}>
+            <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
+              {queryParam('view') === 'select-list-document' ? (
+                <SelectListDocument />
+              ) : (
+                <Screen dataTestId="app-root" p={2} gap={3}>
+                  <Sections view={queryParam('view')} />
+                </Screen>
+              )}
+            </SonnerProvider>
+            <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
+          </View>
+        </Root>
       </ToastProvider>
     </UiProvider>
   );

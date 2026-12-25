@@ -745,7 +745,8 @@ describe('team routes', () => {
       'team.invite',
       'team.invite_cancel',
     ]);
-    expect(h.audits[0]).toMatchObject({ resourceId: 'novo@example.com' });
+    // No id from the port: the fixed marker, never the address (FUT-8617).
+    expect(h.audits[0]).toMatchObject({ resourceId: 'invite' });
   });
 
   describe('resending a pending invite (FUT-3165)', () => {
@@ -1063,6 +1064,19 @@ describe('person × role × tenant is N×M×J', () => {
     });
     expect(inside.status).toBe(200);
     expect(asked).toEqual([{ role: 'CLERK', customRoles: [] }]);
+  });
+
+  it('a system role in the custom list is held to assignableBaseRoles too (FUT-9012)', async () => {
+    // The list's template names are found by the catalogue's one predicate
+    // (isCatalogTemplate): BRANCH_LEAD is a seeded template, so it meets the
+    // same base-role gate as the main role, and the port is never asked.
+    const { h, asked } = await invitingHost({ assignableBaseRoles: ['CLERK'] });
+    const response = await call(h, 'POST', '/team', {
+      actor: memberActor(TENANT, 'owner-1'),
+      body: { email: 'lista@example.com', role: 'CLERK', customRoles: ['BRANCH_LEAD'] },
+    });
+    expect(response.status).toBe(400);
+    expect(asked).toEqual([]);
   });
 
   it('the DEFAULT assignable set excludes every governance owner role', async () => {

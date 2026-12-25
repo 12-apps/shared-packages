@@ -69,10 +69,24 @@ export interface RichTextEditorLabels {
    * words are used.
    */
   limitReached?: string;
+  /**
+   * The native link and image prompt's two buttons (the web's is the browser's
+   * own `window.prompt`). Optional so a host's own pack stays valid; left out,
+   * the en-US words are used.
+   */
+  promptConfirm?: string;
+  promptCancel?: string;
 }
 
-/** `Table`'s sort buttons and selection checkboxes, and the native column menu's button. */
-export type TableLabels = Pick<DataGridCopy, 'sortBy' | 'selectRow' | 'selectAllRows'> & {
+/**
+ * `Table`'s sort buttons and selection checkboxes, and the native column menu's button.
+ * The sort-state words a native sort button says after its name are optional, as in
+ * `DataGridCopy`: a word a host leaves out comes from the pack its `sortBy` speaks.
+ */
+export type TableLabels = Pick<
+  DataGridCopy,
+  'sortBy' | 'selectRow' | 'selectAllRows' | 'sortedAscending' | 'sortedDescending' | 'notSorted'
+> & {
   /**
    * The button that opens the column menu (native; the web's has no name of its own yet).
    * Optional: a host's own `UiLabels` pack predates it, and the table says the
@@ -251,6 +265,11 @@ export interface CalendarLabels {
   years: string;
 }
 
+/** `CardGrid`'s scrolling row, as a browser names it (native; the web's row has no name of its own yet). */
+export interface CardGridLabels {
+  scroll: string;
+}
+
 /** Every family above, keyed by the component that renders it. */
 export interface UiLabels {
   common: CommonLabels;
@@ -284,4 +303,6 @@ export interface UiLabels {
   socialLogin: SocialLoginLabels;
   dateRangePicker: DateRangePickerLabels;
   calendar: CalendarLabels;
+  /** Optional: a host's own `UiLabels` pack predates it, and the grid says the English default where it is missing. */
+  cardGrid?: CardGridLabels;
 }

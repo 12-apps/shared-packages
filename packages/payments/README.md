@@ -146,6 +146,31 @@ theme's `background.paper`. In a split under 400px wide they stack full width
 with the confirm on top. The Tab order stays cancel, confirm. It is off by
 default.
 
+The panel keeps what is picked and typed to itself. Pass `picks` and `onPicks`
+when the host needs it: to say which tender passed the bill, to put an amount
+back, or to unmount the panel and bring it back as it was. `readTenderSplit`
+reads the picks as the panel does, given what the panel gives it: only the
+picks whose tender is still in `tenders`, and `priceOf` when a tender has its
+own `priceCents`.
+
+```tsx
+const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);
+
+<TenderSplit {...split} picks={picks} onPicks={setPicks} />
+```
+
+`onPicks` alone only reports. Without either, nothing changes.
+
+The same import draws the panel in a React Native app: the `react-native`
+condition takes a build made of `@12-apps/ui`, with the same props, answers,
+words and cents. Install the peers `@12-apps/ui` and `react-native` there. Two
+things are the host's on a device:
+
+- `icon` is a native node, such as `<Icon name="QrCode" color="primary" />`
+  from `@12-apps/ui/icons`.
+- With `pinActions` the panel scrolls its own cards and keeps the actions under
+  them, so give it a bounded height (a sheet's body) and no scroller around it.
+
 ### A short capture: option C (FUT-612)
 
 When a capture arrives short of the total, `/status` answers the host's token with a `shortfall` beside it (`checkoutStatusBody`, `{ totalCents, paidCents, dueCents, paidMethod, resolution }`). When the whole amount arrived but an item ran out, it answers a `stockGone` instead. `<CheckoutFlow>` reads both from the same poll and shows them on its confirmation step. The package wires the buyer's two acts itself. `payDifference` raises the balance order with `POST { method, taxId? }`, answered `{ data: <order> }`. `requestShortRefund` asks for the capture back with `POST` and is answered like `/status`. On the server, the host returns it through `refundCaptureOnRequest`.

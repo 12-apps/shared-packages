@@ -54,7 +54,7 @@ export const PT_BR_CODE_EDITOR_COPY: CodeEditorCopy = {
   exitFullscreen: "Sair da tela cheia",
 };
 
-export const PT_BR_PASSWORD_STRENGTH_COPY: PasswordStrengthCopy = {
+export const PT_BR_PASSWORD_STRENGTH_COPY: Required<PasswordStrengthCopy> = {
   strengthHeading: "Força da senha",
   requirementsHeading: "Requisitos:",
   suggestionsHeading: "Sugestões:",
@@ -79,6 +79,8 @@ export const PT_BR_PASSWORD_STRENGTH_COPY: PasswordStrengthCopy = {
     numbers: "Inclua números",
     special: "Adicione caracteres especiais",
   },
+  requirementMet: "atendido",
+  requirementUnmet: "não atendido",
 };
 
 export const PT_BR_RICH_EDITOR_TOOLBAR_COPY: Required<RichEditorToolbarCopy> = {

@@ -5,6 +5,7 @@ import React, { createContext, useCallback, useContext, useRef,useState, useMemo
 
 import { rem, sxRem } from '../../../tokens/relative';
 import { TOAST_HOST } from '../toast-host/toast-host.metrics';
+import { outlastsTimer } from '../toast-host/toast-lifetime';
 
 import type { SonnerPromiseOptions } from './Sonner.base';
 import {
@@ -145,7 +146,12 @@ const SonnerToaster: React.FC<{
         )}
         {visible.map((toast) => (
           <Box key={toast.id} sx={{ pointerEvents: 'auto' }}>
-            <SonnerToast {...toast} onDismiss={onDismiss} />
+            {/* With no end to its time it always has a way out (ADR 0128). */}
+            <SonnerToast
+              {...toast}
+              closable={outlastsTimer(toast.duration) || toast.closable}
+              onDismiss={onDismiss}
+            />
           </Box>
         ))}
       </Box>

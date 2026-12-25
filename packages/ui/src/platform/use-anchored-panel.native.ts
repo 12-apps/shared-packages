@@ -2,6 +2,7 @@ import * as React from 'react';
 import { PixelRatio, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize, type Hold } from './anchor-placement';
+import { placeOnSide, type Align, type Side, type SidePlace } from './side-placement';
 
 /** What an anchor answers: a mounted host view measures itself in window coordinates. */
 export interface MeasurableNode {
@@ -103,6 +104,36 @@ const snapped = (length: number): number => PixelRatio.roundToNearestPixel(lengt
 
 const OUT_OF_SIGHT: { x: Hold; y: Hold } = { x: { at: OFF_WINDOW, byEnd: false }, y: { at: OFF_WINDOW, byEnd: false } };
 
+/** The panel's own size, `null` until it is laid out. */
+function usePanelSize(): { panel: BoxSize | null; onLayout: (event: LayoutChangeEvent) => void } {
+  const [panel, setPanel] = React.useState<BoxSize | null>(null);
+
+  const onLayout = React.useCallback((event: LayoutChangeEvent): void => {
+    const next = event.nativeEvent.layout;
+    setPanel((now) =>
+      now !== null && now.width === next.width && now.height === next.height
+        ? now
+        : { width: next.width, height: next.height },
+    );
+  }, []);
+  return { panel, onLayout };
+}
+
+/** Laid out at the window's corner and moved to its place. */
+function movedTo(at: { x: Hold; y: Hold }): ViewStyle {
+  return {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    transform: [
+      { translateX: snapped(at.x.at) },
+      { translateY: snapped(at.y.at) },
+      ...(at.x.byEnd ? [{ translateX: '-100%' as const }] : []),
+      ...(at.y.byEnd ? [{ translateY: '-100%' as const }] : []),
+    ],
+  };
+}
+
 /**
  * A panel beside its anchor. It is laid out at the window's corner and moved by
  * a transform, so the width its content takes never depends on where it lands.
@@ -117,17 +148,7 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager } = options;
   const { width, height } = useWindowDimensions();
   const rect = useMeasuredRect(open, anchor, isNoBox);
-  const [panel, setPanel] = React.useState<BoxSize | null>(null);
-
-  const onLayout = React.useCallback((event: LayoutChangeEvent): void => {
-    const next = event.nativeEvent.layout;
-    setPanel((now) =>
-      now !== null && now.width === next.width && now.height === next.height
-        ? now
-        : { width: next.width, height: next.height },
-    );
-  }, []);
-
+  const { panel, onLayout } = usePanelSize();
   const size = panel ?? (eager === true ? NO_SIZE : null);
   const at =
     rect === null || size === null
@@ -144,17 +165,41 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
         });
   return {
     measured: rect !== null,
-    style: {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      transform: [
-        { translateX: snapped(at.x.at) },
-        { translateY: snapped(at.y.at) },
-        ...(at.x.byEnd ? [{ translateX: '-100%' as const }] : []),
-        ...(at.y.byEnd ? [{ translateY: '-100%' as const }] : []),
-      ],
-    },
+    style: movedTo(at),
     onLayout,
   };
+}
+
+export interface SidePanelOptions {
+  open: boolean;
+  anchor: AnchorSource;
+  side: Side;
+  /** `center` when left out. */
+  align?: Align | undefined;
+  gap: number;
+  edgeGap: number;
+  /** How much of the window's foot is taken, by the keyboard. */
+  covered: number;
+}
+
+export interface SidePanel {
+  /** The anchor's box, `null` until it is measured. */
+  anchorRect: AnchorRect | null;
+  /** Where the panel stands, `null` until both boxes are measured. */
+  place: SidePlace | null;
+  /** For the panel, whose parent must fill the window from its corner. */
+  style: ViewStyle;
+  onLayout: (event: LayoutChangeEvent) => void;
+}
+
+/** `useAnchoredPanel` for a panel on one side of its anchor (`side-placement.ts`). */
+export function useSidePanel({ open, anchor, side, align, gap, edgeGap, covered }: SidePanelOptions): SidePanel {
+  const { width, height } = useWindowDimensions();
+  const anchorRect = useMeasuredRect(open, anchor, isNoBox);
+  const { panel, onLayout } = usePanelSize();
+  const place =
+    anchorRect === null || panel === null
+      ? null
+      : placeOnSide({ anchor: anchorRect, panel, window: { width, height: height - covered }, side, align, gap, edgeGap });
+  return { anchorRect, place, style: movedTo(place ?? OUT_OF_SIGHT), onLayout };
 }

@@ -11,3 +11,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The loading skeleton is static tinted blocks, without MUI's wave.
 - `StackedModalContent` is a padded `View` (24px), not MUI's `DialogContent`: it takes `style`, not `sx`.
 - The back and close glyphs are drawn at the web's 30px, and a press lands across 40px round them (`hitSlop`), the touch floor; the web's buttons take clicks at 30px.
+- The body is a `ScrollView`: the first tap on a button in it does its work while the keyboard is up.

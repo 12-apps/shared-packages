@@ -1,6 +1,3 @@
-import DarkModeIcon from '@mui/icons-material/DarkMode';
-import HomeIcon from '@mui/icons-material/Home';
-import NotificationsIcon from '@mui/icons-material/Notifications';
 import Avatar from '@mui/material/Avatar/index.js';
 import Box from '@mui/material/Box/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
@@ -8,14 +5,20 @@ import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
+import { InkedBar, useBarInk } from './__stories__/InkedBar';
 import { Menubar } from './Menubar';
 import type { MenubarItem } from './Menubar.types';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
+import { Icon } from '../../../icons/Icon';
+import DarkModeIcon from '../../../icons/glyphs/DarkMode';
+import HomeIcon from '../../../icons/glyphs/Home';
+import NotificationsIcon from '../../../icons/glyphs/Notifications';
 
 const meta: Meta<typeof Menubar> = {
   args: { ariaLabel: 'Navegação principal' },
   title: 'Navigation/Menubar',
   component: Menubar,
+  render: (args) => <InkedBar {...args} />,
   parameters: {
     layout: 'fullscreen',
   },
@@ -51,26 +54,33 @@ const sampleMenuItems: MenubarItem[] = [
   },
 ];
 
-const Logo = () => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <HomeIcon />
-    <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-      AppName
-    </Typography>
-  </Box>
-);
+/** A device has no `currentColor`, so the logo and the end content name the ink of the bar they stand on. */
+const Logo = () => {
+  const ink = useBarInk();
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: ink }}>
+      <Icon glyph={HomeIcon} color={ink} />
+      <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+        AppName
+      </Typography>
+    </Box>
+  );
+};
 
-const EndContent = () => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-    <IconButton color="inherit" size="small">
-      <NotificationsIcon />
-    </IconButton>
-    <IconButton color="inherit" size="small">
-      <DarkModeIcon />
-    </IconButton>
-    <Avatar sx={{ width: 32, height: 32 }}>U</Avatar>
-  </Box>
-);
+const EndContent = () => {
+  const ink = useBarInk();
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <IconButton color="inherit" size="small">
+        <Icon glyph={NotificationsIcon} color={ink} />
+      </IconButton>
+      <IconButton color="inherit" size="small">
+        <Icon glyph={DarkModeIcon} color={ink} />
+      </IconButton>
+      <Avatar sx={{ width: 32, height: 32 }}>U</Avatar>
+    </Box>
+  );
+};
 
 export const Default: Story = {
   args: {
@@ -153,7 +163,7 @@ export const Sizes: Story = {
           <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
             Size: {size}
           </Typography>
-          <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} size={size} variant="bordered" logo={<Logo />} />
+          <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} size={size} variant="bordered" logo={<Logo />} />
         </Box>
       ))}
     </Box>
@@ -169,7 +179,7 @@ export const Colors: Story = {
             <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
               Color: {color}
             </Typography>
-            <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} color={color} variant="elevated" logo={<Logo />} />
+            <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} color={color} variant="elevated" logo={<Logo />} />
           </Box>
         ),
       )}
@@ -181,7 +191,7 @@ export const Vertical: Story = {
   render: () => (
     <Box sx={{ display: 'flex', height: '100vh' }}>
       <Box sx={{ width: 250, borderRight: 1, borderColor: 'divider' }}>
-        <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} orientation="vertical" variant="minimal" logo={<Logo />} />
+        <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} orientation="vertical" variant="minimal" logo={<Logo />} />
       </Box>
       <Box sx={{ flex: 1, p: 3 }}>
         <Typography variant="h6">Content Area</Typography>
@@ -196,7 +206,7 @@ export const Vertical: Story = {
 export const Sticky: Story = {
   render: () => (
     <Box>
-      <Menubar ariaLabel="Navegação principal"
+      <InkedBar ariaLabel="Navegação principal"
         items={sampleMenuItems}
         sticky
         variant="glass"
@@ -231,7 +241,7 @@ export const Transparent: Story = {
         minHeight: '100vh',
       }}
     >
-      <Menubar ariaLabel="Navegação principal"
+      <InkedBar ariaLabel="Navegação principal"
         items={sampleMenuItems}
         transparent
         variant="glass"
@@ -285,13 +295,13 @@ export const CustomContent: Story = {
       {
         id: 'dashboard',
         label: 'Dashboard',
-        icon: <HomeIcon fontSize="small" />,
+        icon: <Icon glyph={HomeIcon} size="sm" />,
         action: () => {},
       },
     ];
 
     return (
-      <Menubar ariaLabel="Navegação principal"
+      <InkedBar ariaLabel="Navegação principal"
         items={customItems}
         variant="gradient"
         gradient
@@ -330,7 +340,7 @@ export const AllVariants: Story = {
             <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
               Variant: {variant}
             </Typography>
-            <Menubar ariaLabel="Navegação principal"
+            <InkedBar ariaLabel="Navegação principal"
               items={sampleMenuItems}
               variant={variant}
               logo={<Logo />}
@@ -352,7 +362,7 @@ export const AllSizes: Story = {
           <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
             Size: {size}
           </Typography>
-          <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} size={size} variant="bordered" logo={<Logo />} />
+          <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} size={size} variant="bordered" logo={<Logo />} />
         </Box>
       ))}
     </Box>
@@ -366,25 +376,25 @@ export const AllStates: Story = {
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           State: Default
         </Typography>
-        <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} variant="default" logo={<Logo />} />
+        <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} variant="default" logo={<Logo />} />
       </Box>
       <Box sx={{ mb: 2 }}>
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           State: Loading
         </Typography>
-        <Menubar ariaLabel="Navegação principal" items={[]} loading variant="default" logo={<Logo />} />
+        <InkedBar ariaLabel="Navegação principal" items={[]} loading variant="default" logo={<Logo />} />
       </Box>
       <Box sx={{ mb: 2 }}>
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           State: Disabled
         </Typography>
-        <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} disabled variant="default" logo={<Logo />} />
+        <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} disabled variant="default" logo={<Logo />} />
       </Box>
       <Box sx={{ mb: 2 }}>
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           State: With Effects (glow, pulse)
         </Typography>
-        <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} variant="glass" glow pulse glass logo={<Logo />} />
+        <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} variant="glass" glow pulse glass logo={<Logo />} />
       </Box>
     </Box>
   ),
@@ -397,7 +407,7 @@ export const InteractiveStates: Story = {
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           Interactive: Clickable with callbacks
         </Typography>
-        <Menubar ariaLabel="Navegação principal"
+        <InkedBar ariaLabel="Navegação principal"
           items={[
             {
               id: 'interactive',
@@ -414,7 +424,7 @@ export const InteractiveStates: Story = {
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           Interactive: With focus management
         </Typography>
-        <Menubar ariaLabel="Navegação principal"
+        <InkedBar ariaLabel="Navegação principal"
           items={sampleMenuItems}
           variant="bordered"
           logo={<Logo />}
@@ -426,7 +436,7 @@ export const InteractiveStates: Story = {
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           Interactive: With ripple effects
         </Typography>
-        <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} variant="default" ripple logo={<Logo />} />
+        <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} variant="default" ripple logo={<Logo />} />
       </Box>
     </Box>
   ),
@@ -443,7 +453,7 @@ export const Responsive: Story = {
           Mobile View (full width, minimal)
         </Typography>
         <Box sx={{ maxWidth: '375px', border: 1, borderColor: 'divider' }}>
-          <Menubar ariaLabel="Navegação principal" items={sampleMenuItems} variant="minimal" fullWidth logo={<Logo />} />
+          <InkedBar ariaLabel="Navegação principal" items={sampleMenuItems} variant="minimal" fullWidth logo={<Logo />} />
         </Box>
       </Box>
       <Box sx={{ mb: 2 }}>
@@ -451,7 +461,7 @@ export const Responsive: Story = {
           Tablet View (with end content)
         </Typography>
         <Box sx={{ maxWidth: '768px', border: 1, borderColor: 'divider' }}>
-          <Menubar ariaLabel="Navegação principal"
+          <InkedBar ariaLabel="Navegação principal"
             items={sampleMenuItems}
             variant="elevated"
             logo={<Logo />}
@@ -463,7 +473,7 @@ export const Responsive: Story = {
         <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
           Desktop View (full features)
         </Typography>
-        <Menubar ariaLabel="Navegação principal"
+        <InkedBar ariaLabel="Navegação principal"
           items={sampleMenuItems}
           variant="glass"
           glass

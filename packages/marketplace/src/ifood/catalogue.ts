@@ -12,6 +12,8 @@ import type {
 } from "../core/catalogue-port";
 import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
 import { categoryId, categoryMoved, categoryWentStale } from "./catalogue-category";
+import { confirmWithdrawn } from "./catalogue-confirm";
+import { categoryItems, deleteCategory } from "./category-removal";
 import { updateCategory } from "./category-update";
 import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
 import { afterApplied, atSentState, partly, patchOnly, planOf, sendPatches, sentOptionsNow, type PatchCall } from "./catalogue-patch";
@@ -63,7 +65,9 @@ import { afterApplied, atSentState, partly, patchOnly, planOf, sendPatches, sent
  * A withdraw pauses the item, `PATCH /items/status` with `UNAVAILABLE`: the
  * Endpoints page lists no item delete, and a paused item is not shown in the
  * app (ESTIMATED that this is what "off" should mean; a re-publish puts it
- * back AVAILABLE with the same id).
+ * back AVAILABLE with the same id). iFood answers 200 even for an id it does
+ * not have, so the item is read back before the withdraw is done
+ * (`./catalogue-confirm.ts`, FUT-8497).
  */
 
 /** The item's and its product's ids, stable per publication. */
@@ -289,10 +293,9 @@ async function withdraw(ctx: CatalogueCallContext, item: CatalogueItemRef): Prom
   const itemId = item.externalId ?? ifoodItemId(item.ref);
   const patched = await call(ctx, "PATCH", "items/status", { itemId, status: "UNAVAILABLE" });
   if ("kind" in patched) return patched;
-  // ESTIMATED: a 404 means iFood does not have the item, so it is already out
-  // of its catalogue (the Errors page says 404 is "the resource does not exist").
-  if (patched.status === 404) return { kind: "accepted" };
-  return outboundResultOf(patched);
+  // A 404 speaks of our id only, and a 200 of nothing: the menu itself says whether the product is off.
+  const taken = patched.status === 404 ? { kind: "accepted" as const } : outboundResultOf(patched);
+  return taken.kind === "accepted" ? confirmWithdrawn(ctx, item, itemId) : taken;
 }
 
 /** A call that never got an answer is a retry. */
@@ -310,4 +313,6 @@ export const IFOOD_CATALOGUE: PushCatalogue = {
   publishItem: (ctx, item) => publishedOrRetry(() => publish(ctx, item)),
   withdrawItem: (ctx, item) => answered(() => withdraw(ctx, item)),
   updateCategory,
+  categoryItems,
+  deleteCategory,
 };

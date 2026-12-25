@@ -3,7 +3,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
   useWindowDimensions,
   type TextStyle,
@@ -11,9 +10,14 @@ import {
 
 import type { DropdownMenuItem, DropdownMenuProps } from './DropdownMenu.types.native';
 import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } from './DropdownMenu.metrics';
+import { useOpensOnSelected } from './DropdownMenu.scroll.native';
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { oncePerPress } from '../../../platform/once-per-press';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { ReturnFocus } from '../../../platform/return-focus.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -29,10 +33,6 @@ interface FocusableNode {
 const UNDER: AnchorOrigin = { vertical: 'bottom', horizontal: 'left' };
 const FROM_TOP: AnchorOrigin = { vertical: 'top', horizontal: 'left' };
 const FLIP = { vertical: true };
-
-const styles = StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFillObject },
-});
 
 function lengthOf(value: number | string | undefined, fallback: number, whole: number): number {
   if (typeof value === 'number') return value <= 1 && value !== 0 ? value * whole : value;
@@ -81,17 +81,6 @@ function useMenuState(props: DropdownMenuProps): MenuState {
     setTrail([]);
     onClose?.();
   };
-  // Focus returns to the trigger once the menu is gone (the `Modal` has handed its own back by then): a
-  // DOM-backed renderer takes `focus`; a device's screen reader keeps its own cursor.
-  const wasOpen = React.useRef(false);
-  React.useEffect(() => {
-    const returning = wasOpen.current && !open;
-    wasOpen.current = open;
-    if (!returning) return undefined;
-    // After the `Modal`'s own restore, which runs a tick behind its unmount.
-    const timer = setTimeout(() => (triggerRef.current as FocusableNode | null)?.focus?.(), 0);
-    return () => clearTimeout(timer);
-  }, [open]);
   const toggle = (): void => {
     if (controlled) return;
     if (open) return close();
@@ -117,21 +106,10 @@ function levelOf(items: DropdownMenuItem[], trail: DropdownMenuItem[]): Dropdown
   return [{ id: BACK_ID, label: `\u2039 ${parent.label}` }, ...(parent.children ?? [])];
 }
 
-/**
- * The trigger answers one press with `onClick`, `onPress` or both (the house
- * `Button` calls both, in one turn): whichever handlers it reads are given the
- * same `toggle`, which runs once per turn, so no press opens and closes at once.
- */
-function oncePerPress(toggle: () => void): () => void {
-  let pressing = false;
-  return () => {
-    if (pressing) return;
-    pressing = true;
-    queueMicrotask(() => {
-      pressing = false;
-    });
-    toggle();
-  };
+/** The item the focus goes to: the selected one, as in MUI's menu, or the first that can be pressed. */
+function firstFocus(items: DropdownMenuItem[]): string | undefined {
+  const pressable = items.filter((item) => isLeaf(item) && !item.disabled);
+  return (pressable.find((item) => item.selected) ?? pressable[0])?.id;
 }
 
 function wrapTrigger(
@@ -167,7 +145,9 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const rowSize = menuRowSize(size);
   const look = menuLook(theme);
   const wrapped = wrapTrigger(trigger, toggle, triggerRef, { color: theme.palette.text.primary, fontSize: MENU_ITEM_FONT_SIZE[rowSize] });
-  const firstId = levelOf(items, trail).find((it) => isLeaf(it) && !it.disabled)?.id;
+  const level = levelOf(items, trail);
+  const firstId = firstFocus(level);
+  const { scroll, onRow, onView, onContent } = useOpensOnSelected(open);
   // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here.
   const maxW = win.width - 2 * MENU_EDGE_GAP;
   const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - 2 * MENU_EDGE_GAP);
@@ -176,34 +156,40 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
     <>
       {wrapped}
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
-        <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
-        <View
-          role="menu"
-          testID={testID}
-          onLayout={panel.onLayout}
-          onFocus={claimFocus}
-          style={[
-            menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
-            panel.style,
-            { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
-          ]}
-        >
-          <ScrollView>
-            {levelOf(items, trail).map((item) => (
-              <MenuEntry
-                key={item.id}
-                item={item}
-                size={rowSize}
-                showIconSpace={showIconSpace}
-                theme={theme}
-                look={look}
-                ink={inkOf(theme, item.color)}
-                onPick={() => pick(item)}
-                itemRef={item.id === firstId ? focusFirst : undefined}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        {/* An item that opened an overlay leaves the focus there; that overlay gives it back to this trigger. */}
+        <ReturnFocus to={triggerRef} />
+        <OverlayScope>
+          <Backdrop testID={`${testID}-backdrop`} onPress={close} />
+          <View
+            role="menu"
+            testID={testID}
+            onLayout={panel.onLayout}
+            onFocus={claimFocus}
+            style={[
+              menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
+              panel.style,
+              { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
+            ]}
+          >
+            <ScrollView ref={scroll} onLayout={onView} onContentSizeChange={onContent}>
+              {level.map((item) => (
+                <MenuEntry
+                  key={item.id}
+                  item={item}
+                  size={rowSize}
+                  showIconSpace={showIconSpace}
+                  theme={theme}
+                  look={look}
+                  ink={inkOf(theme, item.color)}
+                  onPick={() => pick(item)}
+                  itemRef={item.id === firstId ? focusFirst : undefined}
+                  // Only the first list: a submenu opens at its top.
+                  onLayout={item.selected && trail.length === 0 ? onRow : undefined}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </OverlayScope>
       </Modal>
     </>
   );

@@ -10,13 +10,21 @@
  * reporter per JavaScript realm.
  *
  * Plain TypeScript with no import, so the native build of `./report` reaches
- * nothing but this file.
+ * nothing but this file. The native build of the root reports through it too.
  */
 
-/** What a caller attaches to a report: scrubbed by the web path, handed as is to a bound reporter. */
+/**
+ * What a caller attaches to a report. The web's Sentry path and the native root
+ * entry scrub it; `./report`, and the web root with a reporter bound, hand it
+ * over as given.
+ */
 export type ReportDetail = Record<string, unknown>;
 
-/** A reporter the host binds: receives every `reportError` call, error and detail as given. */
+/**
+ * A reporter the host binds. It receives every `reportError` call, and on
+ * React Native the root entry's warnings and route crashes too, told apart by
+ * the detail's `level` and `tags` (`index.native.ts`).
+ */
 export type ErrorReporter = (error: unknown, detail?: ReportDetail) => void;
 
 let bound: ErrorReporter | null = null;

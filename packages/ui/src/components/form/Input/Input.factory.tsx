@@ -1,6 +1,7 @@
 import CircularProgress from '@mui/material/CircularProgress/index.js';
 import InputAdornment from '@mui/material/InputAdornment/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
+import useForkRef from '@mui/material/utils/useForkRef.js';
 import React from 'react';
 
 import { INPUT_LOADING } from './Input.metrics';
@@ -16,7 +17,9 @@ import {
   outlinedStyles,
   pulseStyles,
   SIZE_MAP,
+  valueTypeStyles,
   warningStyles,
+  type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
 import { splitTestId } from '../../../platform/test-id';
@@ -36,7 +39,7 @@ import type { SizeValue } from '../../../tokens/vocabulary';
 function styledField(TextField: TextFieldSlimComponent) {
   return styled(TextField, {
     shouldForwardProp: (prop) =>
-      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading', 'warning'].includes(prop as string),
+      !['customVariant', 'fieldSize', 'floating', 'glow', 'pulse', 'loading', 'warning', 'valueType'].includes(prop as string),
   })<{
     customVariant?: InputProps['variant'];
     fieldSize: SizeValue;
@@ -45,7 +48,8 @@ function styledField(TextField: TextFieldSlimComponent) {
     pulse?: boolean;
     loading?: boolean;
     warning?: boolean;
-  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading, warning }) => ({
+    valueType: ValueType;
+  }>(({ theme, customVariant, fieldSize, floating, glow, pulse, loading, warning, valueType }) => ({
     position: 'relative',
     // The theme's field height for this size (outlined family, one line).
     ...fieldControlStyles(theme, fieldSize),
@@ -58,12 +62,13 @@ function styledField(TextField: TextFieldSlimComponent) {
     '& .MuiInputBase-root': {
       transition: 'all 0.3s ease',
       ...inputRadiusStyles(theme, customVariant),
-      ...inputBaseStyles(theme, customVariant),
+      ...inputBaseStyles(theme, customVariant, warning),
     },
 
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
     ...(warning ? warningStyles(theme) : {}),
+    ...valueTypeStyles(valueType),
   }));
 }
 
@@ -130,7 +135,7 @@ function inputAriaOf(a: {
 }
 
 /** The attributes a caller writes on the field that only the `<input>` can act on. */
-type FieldAttributes = Pick<InputProps, 'inputMode' | 'readOnly' | 'maxLength'>;
+type FieldAttributes = Pick<InputProps, 'inputMode' | 'readOnly' | 'maxLength' | 'pattern' | 'autoCapitalize'>;
 
 /**
  * Top-level attributes for the `<input>` (or the `<textarea>` of a multiline
@@ -140,23 +145,55 @@ type FieldAttributes = Pick<InputProps, 'inputMode' | 'readOnly' | 'maxLength'>;
  * - `inputMode` raised no keypad (FUT-1440);
  * - `readOnly` rendered an input anyone could type into;
  * - `maxLength` refused nothing, so a caller that cut the text itself lost the
- *   last letter and the caret (FUT-7302).
+ *   last letter and the caret (FUT-7302);
+ * - `pattern` validated nothing, so `:invalid` and `checkValidity()` passed any
+ *   text (FUT-1440);
+ * - `autoCapitalize` left a phone keyboard capitalising e-mails and codes
+ *   (FUT-1440).
  *
  * One left out is not named at all. A caller's `inputProps` still win.
  */
-function fieldAttributesOf({ inputMode, readOnly, maxLength }: FieldAttributes): FieldAttributes {
-  return {
-    ...(inputMode === undefined ? {} : { inputMode }),
-    ...(readOnly === undefined ? {} : { readOnly }),
-    ...(maxLength === undefined ? {} : { maxLength }),
-  };
+function fieldAttributesOf(attributes: FieldAttributes): FieldAttributes {
+  return Object.fromEntries(
+    Object.entries(attributes).filter(([, value]) => value !== undefined),
+  ) as FieldAttributes;
+}
+
+/**
+ * The forwarded `ref` and the caller's `inputRef`, both on the `<input>`.
+ *
+ * `ref` used to reach the text field's ROOT `<div>`, against its declared
+ * `HTMLInputElement`: a caller that called `focus()` or wrote `.value` on it
+ * did nothing (FUT-1440). `inputProps.ref` is still MUI's own to fork.
+ *
+ * MUI's `useForkRef` merges them, so a React 19 callback ref's returned
+ * cleanup runs on unmount, as it did for `inputRef` before (FUT-1440).
+ */
+function useInputRef(
+  ref: React.ForwardedRef<HTMLInputElement>,
+  inputRef: InputProps['inputRef'],
+): React.RefCallback<HTMLInputElement> | null {
+  return useForkRef(ref, inputRef);
 }
 
 /** The warning tone shows only while `error` is not set: error wins. */
 const isWarning = (tone: InputProps['tone'], error: InputProps['error']): boolean =>
   tone === 'warning' && !error;
 
-/** The render function `createInput` hands `forwardRef`, over a given styled field. */
+/**
+ * The render function `createInput` hands `forwardRef`, over a given styled field.
+ *
+ * `aria-label` has to ride `inputProps` to reach the `<input>` (FUT-755).
+ * Spread with the rest it lands on the FormControl DIV that the text
+ * field renders as its root, which carries no role — so the field kept
+ * no accessible name, and a source grep saying "this input is labelled"
+ * disagreed with the DOM. The reports search box and the block-title
+ * inputs were both named in source and anonymous to a screen reader.
+ * `aria-describedby` and `aria-busy` are the same case: `inputAriaOf`.
+ * So are `inputMode`, `readOnly`, `maxLength`, `pattern` and
+ * `autoCapitalize`: `fieldAttributesOf`; a caller's `inputProps` still
+ * win over those.
+ */
 function inputRenderer(
   StyledTextField: ReturnType<typeof styledField>,
 ): React.ForwardRefRenderFunction<HTMLInputElement, InputProps> {
@@ -168,8 +205,8 @@ function inputRenderer(
       error,
       tone,
       helperText,
-      startAdornment,
-      endAdornment,
+      startAdornment, endAdornment,
+      align, weight, tabularNums,
       fullWidth = true,
       floating = false,
       glow = false,
@@ -181,16 +218,18 @@ function inputRenderer(
       'aria-busy': ariaBusy,
       inputMode,
       inputProps,
+      inputRef,
       ...rest
     },
     ref,
   ) => {
-    const { testId: dataTestId, rest: { readOnly, maxLength, ...props } } = splitTestId(rest);
+    const { testId: dataTestId, rest: { readOnly, maxLength, pattern, autoCapitalize, ...props } } = splitTestId(rest);
     const generatedId = React.useId();
     const id = props.id ?? generatedId;
+    const fieldRef = useInputRef(ref, inputRef);
     return (
       <StyledTextField
-        ref={ref}
+        inputRef={fieldRef}
         variant={muiVariantFor(variant)}
         customVariant={variant}
         fieldSize={size}
@@ -201,25 +240,15 @@ function inputRenderer(
         label={label}
         error={error}
         warning={isWarning(tone, error)}
+        valueType={{ align, weight, tabularNums }}
         helperText={helperText}
         fullWidth={fullWidth}
         {...interactionProps(loading, onClick, props.disabled)}
         onFocus={onFocus}
         onBlur={onBlur}
-        /*
-         * `aria-label` has to ride `inputProps` to reach the `<input>` (FUT-755).
-         * Spread with the rest it lands on the FormControl DIV that the text
-         * field renders as its root, which carries no role — so the field kept
-         * no accessible name, and a source grep saying "this input is labelled"
-         * disagreed with the DOM. The reports search box and the block-title
-         * inputs were both named in source and anonymous to a screen reader.
-         * `aria-describedby` and `aria-busy` are the same case: `inputAriaOf`.
-         * So are `inputMode`, `readOnly` and `maxLength`: `fieldAttributesOf`; a
-         * caller's `inputProps` still win over those.
-         */
         inputProps={{
           'data-testid': dataTestId,
-          ...fieldAttributesOf({ inputMode, readOnly, maxLength }),
+          ...fieldAttributesOf({ inputMode, readOnly, maxLength, pattern, autoCapitalize }),
           ...inputProps,
           ...inputAriaOf({ id, helperText, label: ariaLabel, describedBy: ariaDescribedBy, busy: ariaBusy }),
         }}

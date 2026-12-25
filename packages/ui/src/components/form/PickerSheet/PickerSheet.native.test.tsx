@@ -12,6 +12,7 @@ import { PickerSheet, type PickerSheetProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { measureInWindowLate } from '../../../__tests__/device-host.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 type Props = Record<string, unknown>;
 const recorded: Props[] = [];
@@ -143,6 +144,21 @@ describe('PickerSheet on React Native: the surface', () => {
     expect(screen.getByText('Produto')).toBeInTheDocument();
   });
 
+  it.each([false, true])('holds the page still behind it from open to closed, even while it fades (animated: %s)', (animated) => {
+    // Which of the two scrolls the window is `usePageLock`'s own to find.
+    const held = (): boolean => [document.documentElement, document.body].some(({ style }) => style.overflowY === 'hidden');
+    const { rerender, unmount } = show({ open: false, animated });
+    expect(held()).toBe(false);
+    rerender(element({ animated }));
+    expect(held()).toBe(true);
+    rerender(element({ open: false, animated }));
+    expect(held()).toBe(false);
+    rerender(element({ animated }));
+    expect(held()).toBe(true);
+    unmount();
+    expect(held()).toBe(false);
+  });
+
   it('draws nothing while closed', () => {
     show({ open: false });
     expect(screen.queryAllByRole('dialog')).toHaveLength(0);
@@ -157,7 +173,7 @@ describe('PickerSheet on React Native: the surface', () => {
 
   it.each([
     ['the close button', () => fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))],
-    ['the backdrop', () => fireEvent.click(screen.getByTestId('p-backdrop'))],
+    ['the backdrop', () => pressWithMouse(screen.getByTestId('p-backdrop'))],
     ['the back button', () => (last('kind', 'Modal').onRequestClose as () => void)()],
   ])('closes from %s, handing the caller no event', (_name, press) => {
     const onClose = vi.fn();
@@ -327,6 +343,31 @@ describe('PickerSheet on React Native: the search', () => {
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 148, animated: false });
   });
 
+  it.each(['web', 'ios'] as const)('brings the first row back to a list moved by hand, whenever the search changes, on %s', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    show({ items: categories(6) });
+    const rows = layRows();
+    const searchTo = (query: string): number => {
+      rows.move(120);
+      search(query);
+      act(() => void vi.runAllTimers());
+      return rows.scrolled();
+    };
+    // The cursor is on the first row before and after the second letters, and on none after the last ones.
+    expect([searchTo('c'), searchTo('ca'), searchTo('')]).toEqual([0, 0, 0]);
+  });
+
+  it('leaves a list moved by hand where it is when the items go from under the cursor', () => {
+    const { rerender } = show({ items: categories(6) });
+    const list = layRows();
+    arrow('ArrowUp');
+    list.move(120);
+    rerender(element({ items: categories(5) }));
+    act(() => void vi.runAllTimers());
+    expect(field()).not.toHaveAttribute('aria-activedescendant');
+    expect(list.scrolled()).toBe(120);
+  });
+
   it('finds the cursor in the new list after a search that matched nothing', () => {
     show({ items: categories(6) });
     const list = layRows();
@@ -364,11 +405,13 @@ describe('PickerSheet on React Native: the search', () => {
   });
 
   it('has scrolled to the first row before a key typed at once puts another in its place', () => {
+    measureInWindowLate();
     show({ items: [{ id: 'tall', label: 'Refeições' }, ...categories(5)] });
     const list = layRows();
     list.move(148);
     // No timer runs between the two keys: whatever the first one left waiting is still waiting.
     fireEvent.keyDown(field(), { key: 'ArrowDown' });
+    expect(list.scrolled()).toBe(0);
     search('categoria');
     act(() => void vi.runAllTimers());
     expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-a').id);

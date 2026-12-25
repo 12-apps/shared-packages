@@ -1,7 +1,6 @@
 import * as React from "react";
 import { Platform, ScrollView, View, type ViewStyle } from "react-native";
 
-import type { CardGridBaseProps } from "./CardGrid.base";
 import {
   GRID,
   defaultMaxCardWidth,
@@ -10,7 +9,10 @@ import {
   scrollCardWidth,
   type CardColumns,
 } from "./CardGrid.metrics";
+import type { CardGridProps } from "./CardGrid.types.native";
+import { EN_US_UI_LABELS } from "../../../en-US.labels";
 import { flatChildren, type FlatChild } from "../../../platform/flat-children";
+import { GridCell } from "../../../platform/grid-cell.native";
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasure } from "../WidthQuery/useMeasure.native";
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -36,6 +38,8 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
   const gap = GRID.gapPx * scale;
   const card = cardWidth * scale;
   const columns: CardColumns = width === null ? { cardWidth: card, columnGap: gap, inset: 0 } : columnsFor(width, card, gap);
+  // From the first column's start to the last one's end, which is not all of the row: `fixed` leaves some at each side.
+  const openWidth = width === null ? "100%" : Math.max(columns.cardWidth, width - 2 * columns.inset);
   const row: ViewStyle = {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -48,27 +52,39 @@ function WrappingGrid({ cells, cardWidth, scale, testID, columnsFor }: LayoutPro
     <View testID={testID} onLayout={onLayout} style={{ paddingBottom: GRID.paddingBottomPx * scale }}>
       <View style={row}>
         {cells.map(({ key, child }) => (
-          <View key={key} style={{ width: columns.cardWidth, flexShrink: 0 }}>
+          <GridCell key={key} width={columns.cardWidth} openWidth={openWidth} fills>
             {child}
-          </View>
+          </GridCell>
         ))}
       </View>
     </View>
   );
 }
 
+interface ScrollingRowProps extends LayoutProps {
+  maxCardWidth?: number;
+  label?: string;
+}
+
+/** A browser stops on a row that scrolls when nothing in it takes focus, and says these there. A device never stops on it. */
+const rowA11y = (label: string | undefined) => (Platform.OS === "web" ? { role: "group" as const, "aria-label": label } : null);
+
+/** Under `pagingEnabled` react-native-web puts a box around each child: that box is as tall as the row, and the cell fills it. */
+const railCell = (): ViewStyle | undefined => (Platform.OS === "web" ? { flexGrow: 1 } : undefined);
+
 /**
  * `scroll`: a horizontal rail that settles on a card's start. A device snaps by
  * the interval between two cards; react-native-web has no interval and snaps to
  * each child's start under `pagingEnabled`, the web's own CSS.
  */
-function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth }: LayoutProps & { maxCardWidth?: number }): React.JSX.Element {
+function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth, label }: ScrollingRowProps): React.JSX.Element {
   const { width, onLayout } = useMeasure<View>();
   const maxPx = maxCardWidth ?? defaultMaxCardWidth(cardWidth);
   const gap = GRID.gapPx * scale;
   const track = width === null ? cardWidth * scale : scrollCardWidth(width, cells.length, maxPx, scale);
   return (
     <ScrollView
+      {...rowA11y(label)}
       horizontal
       testID={testID}
       onLayout={onLayout}
@@ -80,9 +96,9 @@ function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth }: LayoutP
       contentContainerStyle={{ columnGap: gap, paddingBottom: GRID.paddingBottomPx * scale }}
     >
       {cells.map(({ key, child }) => (
-        <View key={key} style={{ width: track }}>
+        <GridCell key={key} width={track} style={railCell()} fills stacks>
           {child}
-        </View>
+        </GridCell>
       ))}
     </ScrollView>
   );
@@ -92,10 +108,17 @@ function ScrollingRow({ cells, cardWidth, scale, testID, maxCardWidth }: LayoutP
  * The native `CardGrid`: the web's three variants, laid out from the width the
  * grid itself measured (`onLayout`), since a device has no CSS grid.
  */
-export function CardGrid({ cardWidth, maxCardWidth, variant = "fixed", gridTestId, children }: CardGridBaseProps): React.JSX.Element {
+export function CardGrid({
+  cardWidth,
+  maxCardWidth,
+  variant = "fixed",
+  gridTestId,
+  scrollLabel = EN_US_UI_LABELS.cardGrid?.scroll,
+  children,
+}: CardGridProps): React.JSX.Element {
   const { factor: scale } = useUiTheme().density;
   const shared = { cells: flatChildren(children), cardWidth, scale, testID: gridTestId };
-  if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} />;
+  if (variant === "scroll") return <ScrollingRow {...shared} maxCardWidth={maxCardWidth} label={scrollLabel} />;
   return <WrappingGrid {...shared} columnsFor={variant === "fluid" ? fluidColumns : fixedColumns} />;
 }
 

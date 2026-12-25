@@ -1,6 +1,3 @@
-import HomeIcon from '@mui/icons-material/Home';
-import SearchIcon from '@mui/icons-material/Search';
-import SettingsIcon from '@mui/icons-material/Settings';
 import Button from '@mui/material/Button/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
@@ -9,6 +6,10 @@ import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
 import { PaletteCommand } from './CommandPalette.types';
 import {CommandPalette } from './CommandPalette';
 import { PT_BR_COMMAND_PALETTE_COPY } from '../../../pt-BR';
+import { Icon } from '../../../icons/Icon';
+import HomeIcon from '../../../icons/glyphs/Home';
+import SearchIcon from '../../../icons/glyphs/Search';
+import SettingsIcon from '../../../icons/glyphs/Settings';
 
 const meta: Meta<typeof CommandPalette> = {
   args: { copy: PT_BR_COMMAND_PALETTE_COPY },
@@ -30,7 +31,7 @@ const testCommands: PaletteCommand[] = [
     id: 'home',
     label: 'Go to Home',
     description: 'Navigate to the home page',
-    icon: <HomeIcon />,
+    icon: <Icon glyph={HomeIcon} />,
     shortcut: '⌘H',
     category: 'Navigation',
     action: fn(() => {
@@ -42,7 +43,7 @@ const testCommands: PaletteCommand[] = [
     id: 'settings',
     label: 'Settings',
     description: 'Open application settings',
-    icon: <SettingsIcon />,
+    icon: <Icon glyph={SettingsIcon} />,
     shortcut: '⌘,',
     category: 'Navigation',
     action: fn(() => {
@@ -54,7 +55,7 @@ const testCommands: PaletteCommand[] = [
     id: 'search',
     label: 'Search',
     description: 'Open search functionality',
-    icon: <SearchIcon />,
+    icon: <Icon glyph={SearchIcon} />,
     shortcut: '⌘F',
     category: 'Tools',
     action: fn(() => {
@@ -281,7 +282,7 @@ export const ResponsiveDesign: Story = {
     });
 
     await step('Verify palette adapts to viewport', async () => {
-      const palette = within(document.body).getByRole('dialog');
+      const palette = await within(document.body).findByRole('dialog');
       await expect(palette).toBeVisible();
 
       // Check if palette is responsive
@@ -314,7 +315,7 @@ export const ThemeVariations: Story = {
     });
 
     await step('Verify glass effect styling', async () => {
-      const palette = within(document.body).getByRole('dialog');
+      const palette = await within(document.body).findByRole('dialog');
       await expect(palette).toBeVisible();
     });
   },
@@ -419,7 +420,7 @@ export const EdgeCases: Story = {
       await expect(longLabelCommand).toBeVisible();
 
       // Check that it doesn't break layout
-      const palette = within(document.body).getByRole('dialog');
+      const palette = await within(document.body).findByRole('dialog');
       const computedStyle = window.getComputedStyle(palette);
       expect(computedStyle.overflow).toBeDefined();
     });

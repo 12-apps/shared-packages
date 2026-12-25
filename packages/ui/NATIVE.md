@@ -82,12 +82,21 @@ cannot. With it off, a panel held by its right or bottom edge is placed wrong or
 fails to draw, because only the New Architecture resolves a percentage
 `translate`.
 
+Code must not open two unrelated overlays at once (`feedback/Dialog`,
+`layout/Drawer`, `data-display/Sheet`, `data-display/AlertDialog`): close the first,
+then open the second. Each is a React Native `Modal` of its own, and iOS may
+refuse to present one beside another that is open; React Native marks it as
+presented before it asks and does not try again, so the second would never show
+(`RCTModalHostViewComponentView.mm`). An overlay opened from inside another one
+is not this case when it is rendered inside it. This was read in React Native's
+source and never seen on a phone.
+
 Peer dependencies on native: `react-native` and `react-native-svg` (for
 `@12-apps/ui/icons`). Both are declared optional so a web consumer never
 installs them. `feedback/Dialog` (and `feedback/ConfirmAction`, built on it),
-`feedback/Toast`, `feedback/Sonner`, `layout/Drawer`, `data-display/Lightbox`,
-`data-display/MapPreview`, `utility/FixedLayer` and `layout/Screen` additionally
-need `react-native-safe-area-context` (5+), also optional for web-only consumers.
+`feedback/Toast`, `feedback/Sonner`, `layout/Drawer`, `data-display/Sheet`,
+`data-display/Lightbox`, `data-display/MapPreview`, `navigation/AppHeader`, `navigation/SectionNav`,
+`utility/FixedLayer` and `layout/Screen` additionally need `react-native-safe-area-context` (5+), also optional for web-only consumers.
 `Screen` owns a provider if the navigator does not already supply one; the others
 read the host's `SafeAreaProvider` and take 0 without one. See
 [Screen](./src/components/layout/Screen/Screen.md).
@@ -96,6 +105,8 @@ camera permission (`NSCameraUsageDescription` on iOS through the `expo-camera`
 config plugin, `CAMERA` on Android). See [QrCamera](./src/components/media/QrCamera/QrCamera.md).
 `media/VideoEmbed` needs `react-native-webview` (13.3+), optional too. See
 [VideoEmbed](./src/components/media/VideoEmbed/VideoEmbed.md).
+`form/RichTextEditor` needs `react-native-webview` (13.3+), optional too. See
+[RichTextEditor](./src/components/form/RichTextEditor/RichTextEditor.md).
 
 ## Ledger
 

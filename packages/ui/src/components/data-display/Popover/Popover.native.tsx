@@ -1,14 +1,16 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 
 import type { PopoverCorner } from './Popover.base';
 import { popoverPaper, spillsOver } from './Popover.look.native';
 import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { TopLayer } from '../../utility/TopLayer/TopLayer.native';
 
@@ -45,7 +47,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
       {nonModal || spillsOver(variant, paperStyle) ? (
         content
       ) : (
-        <ScrollView keyboardShouldPersistTaps="handled">{content}</ScrollView>
+        <FieldScrollView>{content}</FieldScrollView>
       )}
     </View>
   );
@@ -109,7 +111,9 @@ function NonModalPopover(props: PartProps): React.JSX.Element | null {
           { width: window.width, height: window.height, left: -(origin?.x ?? 0), top: -(origin?.y ?? 0) },
         ]}
       >
-        <Paper {...props} panel={panel} />
+        <OverlayScope>
+          <Paper {...props} panel={panel} />
+        </OverlayScope>
       </View>
     </View>
   );

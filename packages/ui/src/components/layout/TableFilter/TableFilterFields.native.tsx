@@ -15,9 +15,11 @@ import { useTableFilterContext } from './TableFilterContext';
 import { useBlurOnClose, useDraft } from './TableFilterDraft.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
-import { webAria, webKeyDown } from '../../../platform/aria';
+import { webAria } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
+import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { CHECKBOX_GLYPH, CHECKBOX_PADDING, glyphSize } from '../../form/Checkbox/Checkbox.metrics';
 import { Input } from '../../form/Input/Input.native';
@@ -84,6 +86,7 @@ export const TableFilterKeyword = ({
     </View>
   );
 };
+(TableFilterKeyword as KeepsTouch).keepsItsTouch = true;
 TableFilterKeyword.displayName = 'TableFilter.Keyword';
 (TableFilterKeyword as InlineLevel).inlineLevel = false;
 
@@ -124,7 +127,8 @@ function CheckboxRow({
       testID={testId}
       onPress={toggle}
       {...webKeyDown((event) => {
-        if (event.key === ' ') toggle();
+        // A held Space sends a keydown per repeat; the press is the first one.
+        if (event.key === ' ' && event.repeat !== true) toggle();
       })}
       style={[styles.option, covering ? styles.touchOption : null]}
     >
@@ -251,6 +255,7 @@ export const TableFilterRangeField = ({
     </View>
   );
 };
+(TableFilterRangeField as KeepsTouch).keepsItsTouch = true;
 TableFilterRangeField.displayName = 'TableFilter.RangeField';
 (TableFilterRangeField as InlineLevel).inlineLevel = false;
 

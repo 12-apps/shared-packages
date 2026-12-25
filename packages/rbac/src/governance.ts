@@ -14,6 +14,7 @@ import type {
   RoleDef,
   RolePermissionEntry,
 } from './core/types';
+import { levelFitsPlace, type RoleLevel } from './role-levels';
 
 /** A mutually-exclusive permission pair (separation of duties). */
 export type SodPair = readonly [string, string];
@@ -31,11 +32,29 @@ export interface GovernanceCatalog {
   ownerRoles: readonly string[];
   /** Permission markers that flag a role as owner-level and thus ungrantable. */
   ownerPermissions?: readonly string[];
+  /**
+   * Permissions only a grant at a root confers (`rootGrantOnly`). A grant
+   * below the root never confers them, so a judge of such a grant leaves them
+   * out of the role being given (FUT-8612).
+   */
+  rootGrantOnlyPermissions?: readonly string[];
   /** Role names that may only be assigned at a leaf scope, never org/parent. */
   leafOnlyRoles: readonly string[];
   /** Mutually-exclusive permission pairs; one role may not hold both. */
   sodPairs: readonly SodPair[];
 }
+
+/**
+ * The catalogue's seeded template named `name`, or undefined: the one test of
+ * "a named catalog role". `validateGrant`, the curated-marker check, a store
+ * grant, a chain grant (FUT-9012) and a custom role's reserved name all ask it.
+ */
+function catalogTemplate(catalog: Pick<GovernanceCatalog, 'roles'>, name: string): RoleDef | undefined {
+  return catalog.roles.find((r) => r.name === name);
+}
+
+/** Whether `name` is a seeded template: {@link catalogTemplate} found. */
+export const isCatalogTemplate = (catalog: Pick<GovernanceCatalog, 'roles'>, name: string): boolean => catalogTemplate(catalog, name) !== undefined;
 
 /** Input to {@link validateGrant}. */
 export interface ValidateGrantInput {
@@ -50,7 +69,17 @@ export interface ValidateGrantInput {
   targetScope: {
     /** Is this a leaf scope (one site), or an org/parent scope? */
     isLeaf: boolean;
+    /** The place owns the role (a store's own role at that store). Read with `level`. */
+    ownerIsPlace?: boolean;
   };
+  /**
+   * The role's level (FUT-8301). Given, the scope ceiling is the level's: the
+   * role must exist at the place (see `levelFitsPlace`), and an `instance`
+   * permission is no longer refused above a store, since the engine never
+   * widens one past the place's stores. Leaf-only roles stay refused above a
+   * store. Omitted, the ceiling is exactly what it was.
+   */
+  level?: RoleLevel;
   catalog: GovernanceCatalog;
   /**
    * When true, `roleBeingGranted` is a CURATED catalog template being re-tuned
@@ -151,7 +180,7 @@ function checkCuratedMarkers(
   perms: readonly string[],
   catalog: GovernanceCatalog,
 ): ValidateGrantResult {
-  const seed = catalog.roles.find((r) => r.name === role.name);
+  const seed = catalogTemplate(catalog, role.name);
   const seedResolved = seed
     ? rolePermissions(seed, catalog)
     : { wildcard: false, perms: [] as string[] };
@@ -255,9 +284,11 @@ function checkEscalation(
 function checkScopeCeiling(
   role: RoleDef,
   perms: readonly string[],
-  targetScope: { isLeaf: boolean },
+  targetScope: ValidateGrantInput['targetScope'],
   catalog: GovernanceCatalog,
+  level?: RoleLevel,
 ): ValidateGrantResult {
+  if (level !== undefined) return checkLevelCeiling(role, targetScope, catalog, level);
   if (targetScope.isLeaf) return { ok: true };
   if (catalog.leafOnlyRoles.includes(role.name)) {
     return fail(
@@ -271,6 +302,25 @@ function checkScopeCeiling(
     return fail(
       `SCOPE_CEILING: instance permission "${instancePerm}" cannot be assigned at an org/parent scope`,
     );
+  }
+  return { ok: true };
+}
+
+/** 3b. The scope ceiling of a role with a level: it must exist at the place. */
+function checkLevelCeiling(
+  role: RoleDef,
+  targetScope: ValidateGrantInput['targetScope'],
+  catalog: GovernanceCatalog,
+  level: RoleLevel,
+): ValidateGrantResult {
+  if (!targetScope.isLeaf && catalog.leafOnlyRoles.includes(role.name)) {
+    return fail(
+      `SCOPE_CEILING: role "${role.name}" is leaf-only and cannot be assigned at an org/parent scope`,
+    );
+  }
+  const place = { isLeaf: targetScope.isLeaf, ownerIsPlace: targetScope.ownerIsPlace === true };
+  if (!levelFitsPlace(level, place)) {
+    return fail(`SCOPE_CEILING: a "${level}" role "${role.name}" does not exist at this place`);
   }
   return { ok: true };
 }
@@ -315,7 +365,7 @@ export function validateGrant(
 
   const isNamedCatalogRole = typeof roleBeingGranted === 'string';
   const role: RoleDef | undefined = isNamedCatalogRole
-    ? catalog.roles.find((r) => r.name === roleBeingGranted)
+    ? catalogTemplate(catalog, roleBeingGranted)
     : roleBeingGranted;
 
   if (!role) {
@@ -338,7 +388,7 @@ export function validateGrant(
   const escalation = checkEscalation(granterPermissions, perms);
   if (!escalation.ok) return escalation;
 
-  const scope = checkScopeCeiling(role, perms, targetScope, catalog);
+  const scope = checkScopeCeiling(role, perms, targetScope, catalog, input.level);
   if (!scope.ok) return scope;
 
   // SoD is a role-COMPOSITION guard (like the owner-marker check): it vets INLINE

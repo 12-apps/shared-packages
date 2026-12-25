@@ -19,6 +19,7 @@
     "./inherit": "./src/inherit/index.ts",
     "./network": "./src/network/index.ts",
     "./network/react": "./src/network/react.tsx",
+    "./network/overview": "./src/network/overview/react.tsx",
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
     "./manifest/web": "./src/manifest/web.ts",
@@ -40,7 +41,7 @@
     "clean": "rm -rf node_modules coverage dist"
   },
   "peerDependencies": {
-    "@12-apps/ui": ">=6.119.0",
+    "@12-apps/ui": ">=6.189.0",
     "@12-apps/wiring": ">=1.3.0",
     "@mui/icons-material": ">=6.0.0",
     "hono": ">=4.0.0",

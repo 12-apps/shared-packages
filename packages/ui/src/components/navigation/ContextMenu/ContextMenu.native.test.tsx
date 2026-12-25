@@ -125,7 +125,12 @@ describe('ContextMenu (native), a finger', () => {
     render(draw({ children: <Button onPress={onPress}>Row</Button> }));
     const pressed = row();
     hold(pressed);
-    fireEvent.click(backdrop());
+    // The lift lands outside the row: the page sees it, the row never does.
+    touch(document.body, 'touchend', [40, 100], 1600);
+    // The backdrop takes a press, not a bare click: a new finger.
+    touch(backdrop(), 'touchstart', [10, 10], 2000);
+    touch(backdrop(), 'touchend', [10, 10], 2100);
+    expect(menus()).toHaveLength(0);
     fireEvent.click(pressed);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -284,8 +289,14 @@ describe('ContextMenu (native), a browser', () => {
     rightClick(row());
     await screen.findByRole('menu');
     expect(backdrop().getAttribute('aria-hidden')).toBe('true');
-    // eslint-disable-next-line test-flakiness/no-focus-check -- an attribute written at render, not where the focus is.
-    expect(backdrop().getAttribute('tabindex')).toBe('-1');
+    const trap = screen.getByRole('dialog').parentElement;
+    const rows = screen.getAllByRole('menuitem');
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]));
+    // react-native-web's brackets, where Shift+Tab lands before the first row and Tab past the last.
+    focusOn(trap?.previousElementSibling as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(rows.at(-1)));
+    focusOn(trap?.nextElementSibling as HTMLElement);
+    await waitFor(() => expect(document.activeElement).toBe(rows[0]));
   });
 
   it('keeps the focus of its own fields from what is drawn around its trigger', async () => {
@@ -573,6 +584,23 @@ describe('ContextMenu (native), its rows', () => {
     const { minHeight, marginTop, marginBottom } = getComputedStyle(screen.getByRole('menuitem', { name: /Edit/ }));
     // 2 px between two rows, as on the web, where their margins collapse.
     expect([minHeight, marginTop, marginBottom]).toEqual([`${height}px`, '1px', '1px']);
+  });
+
+  it.each([['sm', '6px'], ['md', '6px'], ['lg', '12px']] as const)('keeps room above and under a label that wraps, at %s', async (size, room) => {
+    await opened({ size });
+    const { paddingTop, paddingBottom } = getComputedStyle(screen.getByRole('menuitem', { name: /Edit/ }));
+    expect([paddingTop, paddingBottom]).toEqual([room, room]);
+  });
+
+  it('gives a shortcut that does not fit a line of its own under the label, at the end of the row, and never cuts it', async () => {
+    await opened();
+    const shortcut = screen.getByText('Ctrl+E');
+    expect(getComputedStyle(shortcut)).toMatchObject({ maxWidth: '100%', marginLeft: 'auto' });
+    const words = shortcut.parentElement as Element;
+    expect(words).toBe(screen.getByText('Edit').parentElement);
+    // No basis of 0: a menu is as wide as its widest row, and that would count the words as nothing.
+    expect(getComputedStyle(words)).toMatchObject({ flexWrap: 'wrap', flexGrow: '1', flexShrink: '1', flexBasis: 'auto', columnGap: '16px' });
+    expect(getComputedStyle(screen.getByText('Edit'))).toMatchObject({ flexGrow: '1', flexShrink: '1', maxWidth: '100%' });
   });
 
   it.each(['light', 'dark'] as const)('draws each variant on its own paper in %s', async (mode) => {

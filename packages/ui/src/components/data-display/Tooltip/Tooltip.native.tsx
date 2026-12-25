@@ -12,51 +12,38 @@ import {
 
 import { closeDelay, tooltipLook } from './Tooltip.look.native';
 import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
+import { asOffControl, namedByShownWords, offName, type ChildProps } from './Tooltip.off-reads.native';
 import type { TooltipProps } from './Tooltip.types.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { useLabelledBy } from '../../../platform/field-focus.native';
 import { describingText, describingTextIsHint, ownHint } from '../../../platform/own-hint';
 import { HolderLayer, useHolderLayer } from '../../../platform/raised-layer.native';
-import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
+import {
+  asNoStop,
+  isPressable,
+  operatesItself,
+  placeOnly,
+  useUnmarkedOnWeb,
+} from '../../../platform/press-holder.native';
+import {
+  coveredWhenOff,
+  coversPointer,
+  heldByForm,
+  holdsOwnControl,
+  offWhileSending,
+  takesNoPress,
+} from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
-import type { TakesTooltipPress } from '../../../platform/tooltip-press';
+import { isOwnControl, takesTooltipHold, takesTooltipPressOff } from '../../../platform/tooltip-press';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useFormScope } from '../../../platform/form-scope.native';
+import { useFormBusy } from '../../form/FormHold/FormHold';
+import { FormContext } from '../../form/total-form/FormContext';
 import { Portal } from '../../utility/Portal/Portal.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 import { Popover } from '../Popover/Popover.native';
-
-type Press = (event: GestureResponderEvent) => void;
-
-/** What the tooltip reads from its child and adds to it. */
-interface ChildProps extends TakesTooltipPress {
-  disabled?: boolean;
-  loading?: boolean;
-  onClick?: unknown;
-  onPress?: unknown;
-  onChange?: unknown;
-  onValueChange?: unknown;
-  onChangeText?: unknown;
-  onComplete?: unknown;
-  checked?: unknown;
-  defaultChecked?: unknown;
-  defaultValue?: unknown;
-  onPressIn?: Press;
-  onLongPress?: Press;
-  accessibilityHint?: string;
-  'aria-describedby'?: string;
-  testID?: string;
-  'data-testid'?: string;
-  role?: PressableProps['role'];
-  accessibilityRole?: PressableProps['accessibilityRole'];
-  'aria-label'?: string;
-  accessibilityLabel?: string;
-  'aria-selected'?: boolean;
-  'aria-pressed'?: PressableProps['aria-checked'];
-  'aria-expanded'?: boolean;
-  accessibilityValue?: PressableProps['accessibilityValue'];
-}
 
 /** One bubble at a time: the open one's way to close, so the next can use it. */
 const openTooltip: { close: (() => void) | null } = { close: null };
@@ -90,63 +77,8 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
   return { open, show, hide, toggle };
 }
 
-/** A child with a tap of its own keeps it; the tooltip takes its long press. */
-const isPressable = (child: React.ReactElement<ChildProps>): boolean => {
-  const { onClick, onPress, onLongPress } = child.props;
-  const reachable = !takesNoPress(child) && !coversPointer(child);
-  return reachable && [onClick, onPress, onLongPress].some((handler) => handler !== undefined);
-};
-
-/**
- * A child operated in its own right, told by its props, so a control added later
- * or a host's own needs no list: a change handler, or a held value. `value` and
- * `selected` are not read: a `StatCard` or a `Chip` shows one and is no control.
- */
-const operatesItself = (child: React.ReactElement<ChildProps>): boolean => {
-  const { onChange, onValueChange, onChangeText, onComplete, checked, defaultChecked, defaultValue } = child.props;
-  const own = [onChange, onValueChange, onChangeText, onComplete, checked, defaultChecked, defaultValue];
-  return !takesNoPress(child) && own.some((prop) => prop !== undefined);
-};
-
-/**
- * Around such a child the wrapper is neither a tab stop nor one accessibility
- * element, which on a device would cover the control inside it. It keeps the
- * tap and the long press.
- */
-function asNoStop(): PressableProps {
-  if (Platform.OS !== 'web') return { accessible: false, focusable: false };
-  return { accessible: false, tabIndex: null as unknown as undefined };
-}
-
-/**
- * The wrapper while it only holds the child's place: no press of its own, no tab
- * stop, nothing read. `disabled` is what keeps it from claiming a touch, so the
- * pressable around it keeps its tap and its long press.
- */
-function placeOnly(): PressableProps {
-  if (Platform.OS !== 'web') return { accessible: false, focusable: false, disabled: true };
-  // `null`, so react-native-web writes no `tabindex` at all.
-  return { accessible: false, disabled: true, tabIndex: null as unknown as undefined, style: { cursor: 'auto' } };
-}
-
-/**
- * react-native-web also marks a disabled wrapper `aria-disabled`, which a screen
- * reader takes to cover the child inside it, and no prop says otherwise: the
- * attribute comes off the element itself.
- */
-function useUnmarkedOnWeb(node: View | null, placing: boolean): void {
-  React.useLayoutEffect(() => {
-    if (placing && Platform.OS === 'web') (node as unknown as { removeAttribute(name: string): void } | null)?.removeAttribute('aria-disabled');
-  });
-}
-
-/** A pressable child as given, plus the long press that opens the bubble. */
-function withLongPress(
-  child: React.ReactElement<ChildProps>,
-  { show, hide }: ReturnType<typeof useBubble>,
-  hint: string | undefined,
-  testID: string | undefined,
-): React.ReactElement<ChildProps> {
+/** The child as given, plus the long press that opens the bubble; its own two handlers still run. */
+function withHold(child: React.ReactElement<ChildProps>, { show, hide }: ReturnType<typeof useBubble>): React.ReactElement<ChildProps> {
   const own = child.props;
   return React.cloneElement(child, {
     onPressIn: (event: GestureResponderEvent) => {
@@ -157,65 +89,37 @@ function withLongPress(
       show();
       own.onLongPress?.(event);
     },
+  });
+}
+
+/**
+ * Whether a child that the wrapper presses for is given the hold all the same: a
+ * control whose press the wrapper cannot see still takes the touch, and one its
+ * form turned off still has the press begun before, which must send nothing.
+ */
+const keepsHold = (child: React.ReactElement<ChildProps>): boolean => takesTooltipHold(child) || (heldByForm(child) && !takesNoPress(child));
+
+/** A pressable child as the trigger: the long press, the hint and the trigger's test id. */
+function withLongPress(
+  child: React.ReactElement<ChildProps>,
+  bubble: ReturnType<typeof useBubble>,
+  hint: string | undefined,
+  testID: string | undefined,
+): React.ReactElement<ChildProps> {
+  return React.cloneElement(withHold(child, bubble), {
     accessibilityHint: hint,
     ...(testID !== undefined && { testID, 'data-testid': testID }),
   });
 }
 
-/** The states and the value the child element itself is given, as a `BoxButton` is. */
-function givenState(props: ChildProps): PressableProps {
-  const { 'aria-selected': selected, 'aria-pressed': pressed, 'aria-expanded': expanded, accessibilityValue } = props;
-  return defined({
-    'aria-selected': selected ?? (typeof pressed === 'boolean' ? pressed : undefined),
-    'aria-expanded': expanded,
-    accessibilityValue,
-  });
-}
-
-/** A state nobody gave is left off the wrapper, not handed to it empty. */
-function defined(state: PressableProps): PressableProps {
-  return Object.fromEntries(Object.entries(state).filter(([, value]) => value !== undefined));
-}
-
-/**
- * The role, state and value: what the child element is given, else what its
- * component rules, else a button.
- */
-function offRole(child: React.ReactElement<ChildProps>): PressableProps {
-  const { role, accessibilityRole } = child.props;
-  const { role: ruledRole, ...ruled } = readsWhenOffAs(child) ?? {};
-  const state = { ...defined(ruled), ...givenState(child.props) };
-  if (accessibilityRole !== undefined) return { ...state, accessibilityRole, role };
-  return { ...state, role: role ?? ruledRole ?? 'button' };
-}
-
-/**
- * What the wrapper of a control that is off is read as. iOS and Android read the
- * wrapper in place of what is inside it, so it carries the control's role (a
- * button unless it declares or rules another) and checked state, its name, that
- * it is disabled and whether it is loading. react-native-web reads the control itself and draws a `button`
- * role as a `<button>`, which would remount the child: there the wrapper is no
- * tab stop.
- */
-function asOffControl(child: React.ReactElement<ChildProps>): PressableProps {
-  if (!takesNoPress(child)) return {};
-  if (Platform.OS === 'web') return { tabIndex: null as unknown as undefined };
-  const { loading, ...named } = child.props;
-  return {
-    ...offRole(child),
-    // `aria-disabled`, not `disabled`: the wrapper still takes the tap that opens the bubble.
-    'aria-disabled': true,
-    ...(loading === true && { 'aria-busy': true }),
-    'aria-label': named['aria-label'] ?? named.accessibilityLabel,
-  };
-}
-
 /**
  * A child with no press of its own, handed the one that opens the bubble: a
  * `Chip` or an `Avatar` takes the touch even so, and the wrapper never hears it.
+ * One that is off lets the wrapper hear it, unless it says it does not.
  */
 function withBubblePress(child: React.ReactElement<ChildProps>, { toggle, show }: ReturnType<typeof useBubble>): React.ReactElement<ChildProps> {
-  return takesNoPress(child) ? child : React.cloneElement(child, { tooltipPress: { onPress: toggle, onLongPress: show } });
+  if (takesNoPress(child) && !takesTooltipPressOff(child)) return child;
+  return React.cloneElement(child, { tooltipPress: { onPress: toggle, onLongPress: show } });
 }
 
 /**
@@ -229,22 +133,67 @@ function shownChild(
   hint: string | undefined,
   testID: string | undefined,
 ): React.ReactElement<ChildProps> {
+  if (!takesPress) return active ? withLongPress(child, bubble, hint, testID) : child;
+  const held = keepsHold(child) ? withHold(child, bubble) : child;
+  if (!noStop) return withBubblePress(held, bubble);
   // A child that is its own stop is told the hint: the wrapper around it is not read.
-  if (noStop) return React.cloneElement(child, { accessibilityHint: hint });
-  if (takesPress) return withBubblePress(child, bubble);
-  return active ? withLongPress(child, bubble, hint, testID) : child;
+  const told = React.cloneElement(held, { accessibilityHint: hint });
+  return takesTooltipPressOff(child) ? withBubblePress(told, bubble) : told;
 }
 
 /**
- * Over a control that is off, so that a press on its label reaches the wrapper:
- * on react-native-web a disabled `<button>` lets nothing inside it be pressed.
+ * Over a control that is off, so that a press on it reaches the wrapper: on
+ * react-native-web a disabled `<button>` lets nothing inside it be pressed, and
+ * on a device a text box keeps the touch.
  */
 function Cover({ testID }: { testID: string | undefined }): React.JSX.Element {
-  return <View testID={testID} style={StyleSheet.absoluteFill} />;
+  // Not collapsable: Android draws no view of its own for one that only lays out, and no touch would land on it.
+  return <View testID={testID} collapsable={Platform.OS === 'web' ? undefined : false} style={StyleSheet.absoluteFill} />;
+}
+
+/** The child as the rules read it: one its form turns off, busy or being sent, is `disabled`, though it was given no such prop. */
+function useJudged(child: React.ReactElement<ChildProps>): React.ReactElement<ChildProps> {
+  const busy = useFormBusy();
+  const sending = React.useContext(FormContext)?.submitting === true;
+  if (sending && offWhileSending(child)) return React.cloneElement(child, { disabled: true, loading: true });
+  return busy && heldByForm(child) ? React.cloneElement(child, { disabled: true }) : child;
+}
+
+/** A click made by a screen reader or a script counts no clicks, and a key let go has no `nativeEvent`: only a pointer's click counts. */
+const byPointer = (event: GestureResponderEvent): boolean =>
+  ((event.nativeEvent as unknown as { detail?: number } | undefined)?.detail ?? 0) > 0;
+
+/**
+ * The bubble for the child, and the wrapper's own press. A button its form turns
+ * off under a held mouse has the wrapper over it as the mouse goes up, and the
+ * browser clicks the wrapper: that click ends the child's hold, so it leaves
+ * the bubble open. The next press puts its pointer down on the wrapper, and
+ * closes it, as does a click with no press before it.
+ */
+function useWrapperPress(bubble: ReturnType<typeof useBubble>) {
+  const held = React.useRef(false);
+  const show = (): void => {
+    held.current = true;
+    bubble.show();
+  };
+  const press = {
+    // Not `onPressIn`: a Ctrl+click starts no press. Not `onMouseDown`: a finger's comes as it lifts, so it is part of the hold.
+    onPointerDown: (): void => {
+      held.current = false;
+    },
+    onPress: (event: GestureResponderEvent) => {
+      const endsHold = held.current && bubble.open && byPointer(event);
+      if (!endsHold) bubble.toggle();
+      held.current = false;
+    },
+    onLongPress: bubble.show,
+  };
+  return { childBubble: { ...bubble, show }, press };
 }
 
 interface TriggerProps {
   child: React.ReactElement<ChildProps>;
+  judged: React.ReactElement<ChildProps>;
   /** `false` with an empty title: the child is only held in its place. */
   active: boolean;
   hint: string | undefined;
@@ -256,21 +205,58 @@ interface TriggerProps {
 }
 
 /**
+ * The child, inside a view on Android that hides its own stops while the wrapper
+ * is read by the words the child shows. The view is there in every state, so
+ * the child is never remounted.
+ */
+function Held({ hides, children }: { hides: boolean; children: React.ReactNode }): React.JSX.Element {
+  if (Platform.OS !== 'android') return <>{children}</>;
+  // Grows and shrinks as the child asks to: with no flex of its own this view would cut a child's `flex`.
+  return (
+    <View style={styles.held} importantForAccessibility={hides ? 'no-hide-descendants' : 'auto'}>
+      {children}
+    </View>
+  );
+}
+
+/** Whether the child is its own stop, so the wrapper round it is none. */
+function isOwnStop(child: React.ReactElement<ChildProps>, off: boolean): boolean {
+  // Off, with a control of its own that stays on: a wrapper that is read would swallow that one.
+  if (off && Platform.OS !== 'web' && holdsOwnControl(child)) return true;
+  // A child that covers itself keeps its keyboard press, so it is the stop, not the wrapper.
+  return operatesItself(child) || coversPointer(child) || isOwnControl(child);
+}
+
+/**
+ * Where the wrapper stands for a child: whether it is the press target, whether
+ * it is no stop, whether it hides what is inside it and lies over it.
+ */
+function standing(child: React.ReactElement<ChildProps>, active: boolean, sends: boolean) {
+  const takesPress = active && !isPressable(child) && !sends;
+  const off = takesPress && takesNoPress(child);
+  const noStop = takesPress && isOwnStop(child, off);
+  const hides = off && !noStop && namedByShownWords(child);
+  // Nothing lies over a control of its own that still works.
+  const covered = off && !holdsOwnControl(child) && (Platform.OS === 'web' || coveredWhenOff(child));
+  return { takesPress, noStop, hides, covered };
+}
+
+/**
  * One `Pressable` around the child in every state, so a title or a `disabled`
  * that changes never remounts it. It is the press target itself only for a child
  * with no press of its own, and a stop only for one that does not operate itself.
  * It is raised while a list is open inside it.
  */
-function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
-  const takesPress = active && !isPressable(child);
-  // A child that covers itself keeps its keyboard press, so it is the stop, not the wrapper.
-  const noStop = takesPress && (operatesItself(child) || coversPointer(child));
+function Trigger({ child, judged, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
+  // A form's submit button acts with no handler of its own: the hold goes to it, so it sends nothing.
+  const sends = useFormScope() !== null && heldByForm(judged) && !takesNoPress(judged);
+  const { takesPress, noStop, hides, covered } = standing(judged, active, sends);
+  const { childBubble, press } = useWrapperPress(bubble);
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {
-        ...(noStop ? asNoStop() : asOffControl(child)),
-        onPress: bubble.toggle,
-        onLongPress: bubble.show,
+        ...(noStop ? asNoStop() : asOffControl(judged)),
+        ...press,
         accessibilityHint: hint,
         testID,
       }
@@ -281,8 +267,10 @@ function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNod
   const style = raised ? [wrapper.style as ViewStyle | undefined, { zIndex: theme.zIndex.modal }] : wrapper.style;
   return (
     <Pressable ref={onNode} {...wrapper} style={style}>
-      <HolderLayer value={raise}>{shownChild(child, { active, takesPress, noStop }, bubble, hint, testID)}</HolderLayer>
-      {takesPress && Platform.OS === 'web' && takesNoPress(child) && <Cover testID={coverTestID} />}
+      <Held hides={hides}>
+        <HolderLayer value={raise}>{shownChild(child, { active, takesPress, noStop }, childBubble, hint, testID)}</HolderLayer>
+      </Held>
+      {covered && <Cover testID={coverTestID} />}
     </Pressable>
   );
 }
@@ -322,12 +310,12 @@ const joinWords = (...words: (string | undefined)[]): string | undefined => word
  * that text is (a `Select`).
  */
 function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode): string | undefined {
-  const { 'aria-describedby': describedBy, 'aria-label': ariaLabel, accessibilityLabel } = child.props;
+  const { describedBy: listed, 'aria-describedby': describedBy = typeof listed === 'string' ? listed : undefined } = child.props;
   const { hint: message } = useLabelledBy({ id: undefined, describedBy, focus: undefined });
   const own = ownHint(child);
   const said = own ?? joinWords(message, plainText(title) ?? undefined);
   const unread = takesNoPress(child)
-    ? (ariaLabel ?? accessibilityLabel) !== undefined
+    ? offName(child) !== undefined && !isOwnStop(child, true)
     : own === undefined && describingTextIsHint(child);
   return unread ? joinWords(describingText(child), said) : said;
 }
@@ -344,7 +332,8 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
   const [anchor, setAnchor] = React.useState<View | null>(null);
   const bubble = useBubble(title);
   const { above, ...corners } = useSide(bubble.open, anchor);
-  const said = useSaid(children as React.ReactElement<ChildProps>, title);
+  const judged = useJudged(children as React.ReactElement<ChildProps>);
+  const said = useSaid(judged, title);
 
   const active = !isEmptyTitle(title);
   const id = resolveTestId(props);
@@ -355,6 +344,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
     <>
       <Trigger
         child={children as React.ReactElement<ChildProps>}
+        judged={judged}
         active={active}
         hint={said}
         testID={part('trigger')}
@@ -386,3 +376,5 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
 
 // The web's adds no element round its child, so it takes the line the child takes.
 (Tooltip as InlineLevel).inlineLevel = byWhatItHolds;
+
+const styles = StyleSheet.create({ held: { flexGrow: 1, flexShrink: 1 } });

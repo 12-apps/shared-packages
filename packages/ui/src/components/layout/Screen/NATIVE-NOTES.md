@@ -1,2 +1,4 @@
 - Keyboard geometry uses React Native KeyboardAvoidingView; react-native-web unit/story lanes verify its wiring, not a real Android/iOS keyboard. Device keyboard/rotation QA remains explicit.
 - Web safe-area values come from CSS environment variables; native values come from the existing navigator or an internal safe-area provider. Browser keyboard resizing remains browser-managed.
+- Inside `PullRefresh` it hands its scroller the platform's refresh control; the web's pull is on the page, not on the scroller. A `refreshControl` in `scrollViewProps` wins.
+- A native `total-form` in it scrolls it to the first invalid field, and the focused field is scrolled back into view when the keyboard takes part of its room.

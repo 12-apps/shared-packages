@@ -1,20 +1,32 @@
 import * as React from 'react';
-import { Modal as RNModal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal as RNModal, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
 import { MODAL_CONTENT_PADDING_UNITS, MODAL_PULSE } from './Modal.metrics';
 import type { ModalContentProps, ModalProps } from './Modal.types.native';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { panelTabWrap } from '../../../platform/panel-tab-wrap.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { withDefaults } from '../../../utils/withDefaults';
+import { PortalRoot, useModalPortals } from '../../utility/Portal/PortalHost.native';
 
 type ResolvedProps = ModalProps & Required<Pick<ModalProps, keyof typeof MODAL_DEFAULTS>>;
+
+/**
+ * `onRequestClose` is not in the props' type, but a caller can still hand
+ * React Native's own to the `Modal`; it is taken out so it is not spread over
+ * the portals' handler.
+ */
+type PassedThrough = Omit<ModalProps, 'style'> & { onRequestClose?: () => void };
 
 const styles = StyleSheet.create({
   /**
@@ -46,13 +58,18 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
   const theme = useUiTheme();
   const { width, height } = useWindowDimensions();
   const testID = resolveTestId(others, 'modal') ?? 'modal';
-  const { style, ...modalProps } = withoutTestIdProps(others);
+  const { style, onRequestClose: callerRequestClose, ...modalProps } = withoutTestIdProps(others) as PassedThrough &
+    Pick<ModalProps, 'style'>;
   const isGlass = isGlassModal(variant, glass);
 
   // A persistent modal refuses the two routes out it did not ask for: the
   // backdrop and Escape / Android's Back (which `Modal` routes through
   // `onRequestClose`).
   const dismiss = persistent ? undefined : onClose;
+  // A host of its own, as every library modal has: the app's host is under
+  // this window, and one in the panel is only as tall as the panel. Back and
+  // Escape close what a portal has open first, then the modal (FUT-8858).
+  const portals = useModalPortals(callerRequestClose ?? dismiss);
 
   // Edge-to-edge leaves the window its full height under the keyboard, so the
   // overlay measures how much of it is covered and the panel gives that up.
@@ -64,32 +81,30 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
   );
 
   return (
-    <RNModal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
-      <View style={look.overlay} onFocus={claimFocus} onLayout={keyboard.onLayout}>
-        <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
-          {pulse ? (
-            <PulseRing
-              color={theme.palette.primary.main}
-              radius={look.radius}
-              spread={MODAL_PULSE.spread}
-              durationMs={MODAL_PULSE.durationMs}
-              fadeAt={MODAL_PULSE.fadeAt}
-              opacity={MODAL_PULSE.alpha}
-              testID={`${testID}-pulse`}
-            />
-          ) : null}
-          <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-            {renderTextChildren(children, modalTextStyle(theme))}
-          </ScrollView>
-        </View>
-        <Pressable
-          aria-hidden
-          tabIndex={-1}
-          testID={`${testID}-backdrop`}
-          onPress={dismiss}
-          style={[StyleSheet.absoluteFill, modalBackdrop(isGlass)]}
-        />
-      </View>
+    <RNModal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
+      <OverlayScope>
+        <PortalRoot store={portals.store} onFocus={claimFocus}>
+          <View style={look.overlay} onLayout={keyboard.onLayout}>
+            <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]} {...panelTabWrap()}>
+              {pulse ? (
+                <PulseRing
+                  color={theme.palette.primary.main}
+                  radius={look.radius}
+                  spread={MODAL_PULSE.spread}
+                  durationMs={MODAL_PULSE.durationMs}
+                  fadeAt={MODAL_PULSE.fadeAt}
+                  opacity={MODAL_PULSE.alpha}
+                  testID={`${testID}-pulse`}
+                />
+              ) : null}
+              <FieldScrollView style={styles.body}>
+                {renderTextChildren(children, modalTextStyle(theme))}
+              </FieldScrollView>
+            </View>
+            <Backdrop testID={`${testID}-backdrop`} onPress={dismiss} style={modalBackdrop(isGlass)} />
+          </View>
+        </PortalRoot>
+      </OverlayScope>
     </RNModal>
   );
 }

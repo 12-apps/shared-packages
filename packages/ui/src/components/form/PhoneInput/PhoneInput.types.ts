@@ -1,33 +1,6 @@
-import type { CountryCode } from 'libphonenumber-js';
-import type { PhoneInputCopy } from '../../../copy';
+import type { PhoneInputBaseProps } from './PhoneInput.base';
 
-export interface PhoneInputProps {
-  /**
-   * Every word this field renders on its own account — the picker's accessible
-   * name and the invalid-number sentence. REQUIRED: this package ships no
-   * default copy, and the shopper reads both at the checkout.
-   */
-  copy: PhoneInputCopy;
-  variant?: 'glass' | 'outlined' | 'filled';
-  label?: string;
-  placeholder?: string;
-  icon?: React.ReactNode;
-  defaultValue?: string;
-  /** The country the picker starts on. @default 'BR' */
-  countryCode?: CountryCode;
-  floating?: boolean;
-  onChange?: (value: string, isValid: boolean, countryCode?: CountryCode) => void;
-  helper?: string;
-  error?: boolean;
-  errorMessage?: string;
-  disabled?: boolean;
-  required?: boolean;
-  fullWidth?: boolean;
-}
+export type { CountryData } from './PhoneInput.base';
 
-export interface CountryData {
-  code: CountryCode;
-  name: string;
-  dial: string;
-  flag: string;
-}
+/** The web `PhoneInput`'s props: the shared contract, with nothing of its own. */
+export type PhoneInputProps = PhoneInputBaseProps;

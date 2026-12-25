@@ -1,8 +1,10 @@
 - The menu opens in a transparent `Modal` anchored to the trigger's measured window position, drawn above it only when it does not fit below and there is more room above (otherwise it stays below, moved back inside the window), instead of MUI's popover; `anchorEl` and the other MUI `MenuProps` are web-only.
 - A trigger that is removed or hidden while the menu is open leaves the menu where it was; a menu whose trigger never took a ref opens at the window's corner.
 - It needs React Native's New Architecture: a menu drawn above its trigger is placed with a percentage `translate`, which the old architecture does not resolve. React Native 0.79 to 0.81 can still run the old one (`newArchEnabled=false`), and there that menu lands in the wrong place or fails to draw.
-- Escape and the Android Back button close the menu through `Modal`'s `onRequestClose`; focus returns to the trigger only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor.
+- Escape and the Android Back button close the menu through `Modal`'s `onRequestClose`; focus returns to the trigger only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor. An item that opens a `Dialog`, `Drawer`, `Sheet` or `AlertDialog` leaves the focus there, and the trigger takes it when that closes.
 - Submenus replace the list in place with a "‹ <parent>" row that goes back, instead of a fly-out panel beside the item.
 - A touch screen has no hover: the wash is drawn while the item is pressed, and arrow-key navigation between items is the screen reader's own gesture.
 - `variant="glass"` draws a bordered paper, not the web's blur and sheen.
 - An item with `checked` is a `menuitemcheckbox` under react-native-web, as on the web; React Native's `Role` has no such role, so a device announces it with no role and reads its state from `aria-checked` (`accessibilityState.checked`).
+- An item with `selected` is the current choice, which the web's `DropdownMenu` has no prop for: it is washed as the chosen option of a `Select` is, the menu opens scrolled to it when it is in the first list, and a device says "selected" where a browser says it is the current one (`aria-current`).
+- A shortcut that does not fit beside its label takes a line under it, at the end of the row.

@@ -1,4 +1,5 @@
 import type { AdapterCallContext, OutboundResult } from "./adapter";
+import type { CategoryRemovals, MarketplaceCategoryRemovalDelegate } from "./category-removal-port";
 
 /**
  * The seams of the category sync (FUT-7684, `./category-sync.ts`): what the
@@ -41,7 +42,7 @@ export interface CategoryCallContext extends AdapterCallContext {
 export type CategoryUpdateResult = OutboundResult | { kind: "gone" };
 
 /** What a push marketplace that can change a category offers, part of `PushCatalogue`. */
-export interface CategoryUpdates {
+export interface CategoryUpdates extends CategoryRemovals {
   /** OPTIONAL. Change ONE category in place, by its marketplace id. Never creates one. */
   updateCategory?(ctx: CategoryCallContext, externalId: string, change: { name: string }): Promise<CategoryUpdateResult>;
 }
@@ -66,4 +67,6 @@ export interface MarketplaceCategoryDb {
   };
   /** OPTIONAL (FUT-7684): the last ask's state per marketplace. */
   marketplaceCatalogueCategorySync?: MarketplaceCategorySyncDelegate;
+  /** OPTIONAL (FUT-7685): the categories leaving a marketplace. Absent, none is ever deleted there. */
+  marketplaceCatalogueCategoryRemoval?: MarketplaceCategoryRemovalDelegate;
 }

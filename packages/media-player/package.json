@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "sideEffects": false,
-  "description": "A muted, looping, self-healing media slot for a signage screen, a kiosk or a menu board: an image or an uploaded video shown whole over a blurred, darkened copy of itself (or covering the slot), with failure signals so the host can fall back. The host owns the slide timer. onFail fires once per attempt, for an error, a stall (a video with no timeupdate progress, or an image not loaded, for the host's N seconds) or a rejected play(). Sizes from the slot's own box and runs on old engines (Chrome 90, no container queries). Root: the framework-free failure guard. ./react: MediaSlot.",
+  "description": "A muted, looping, self-healing media slot for a signage screen, a kiosk or a menu board: an image, an uploaded video or a YouTube video (IFrame API, no controls) shown whole over a blurred, darkened copy of itself (or covering the slot), with failure signals so the host can fall back. The host owns the slide timer. onFail fires once per attempt, for an error, a stall (a video with no timeupdate progress, or an image not loaded, for the host's N seconds) or a rejected play(). Sizes from the slot's own box and runs on old engines (Chrome 90, no container queries). Root: the framework-free failure guard and parseYouTubeUrl. ./react: MediaSlot.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

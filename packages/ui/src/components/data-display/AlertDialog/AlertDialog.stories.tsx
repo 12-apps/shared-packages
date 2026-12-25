@@ -1,12 +1,12 @@
-import Delete from '@mui/icons-material/Delete';
-import Logout from '@mui/icons-material/Logout';
-import Warning from '@mui/icons-material/Warning';
-import Button from '@mui/material/Button/index.js';
-import Stack from '@mui/material/Stack/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { AlertDialog } from './AlertDialog';
+import Logout from '../../../icons/glyphs/Logout';
+import { Icon } from '../../../icons/Icon';
+import { Button } from '../../form/Button';
+import { Stack } from '../../layout/Stack';
+import { Text } from '../../typography/Text';
 
 const meta: Meta<typeof AlertDialog> = {
   title: 'Overlays/AlertDialog',
@@ -50,7 +50,7 @@ const DialogWrapper = ({
 
   return (
     <>
-      <Button variant="contained" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         Open Dialog
       </Button>
       <AlertDialog
@@ -106,7 +106,7 @@ export const WithCustomIcon: Story = {
     variant: 'destructive',
     title: 'Delete Item',
     description: 'Are you sure you want to delete this item? This action cannot be undone.',
-    icon: <Delete color="error" />,
+    icon: <Icon name="Delete" color="danger" />,
     confirmText: 'Delete',
   },
 };
@@ -116,7 +116,7 @@ export const LogoutConfirmation: Story = {
   args: {
     title: 'Sign Out',
     description: 'Are you sure you want to sign out of your account?',
-    icon: <Logout color="primary" />,
+    icon: <Icon glyph={Logout} color="primary" />,
     confirmText: 'Sign Out',
     cancelText: 'Stay Signed In',
   },
@@ -179,7 +179,7 @@ export const WithPulse: Story = {
     pulse: true,
     title: 'Critical Action',
     description: 'This dialog pulses to indicate a critical action.',
-    icon: <Warning color="error" />,
+    icon: <Icon name="Warning" color="danger" />,
     confirmText: 'Proceed',
   },
 };
@@ -200,7 +200,7 @@ export const WithGlowAndPulse: Story = {
 // Interactive examples
 export const AllVariants: Story = {
   render: () => (
-    <Stack spacing={2} direction="row">
+    <Stack gap={2} direction="row" wrap>
       <DialogWrapper
         variant="default"
         title="Default Dialog"
@@ -212,7 +212,7 @@ export const AllVariants: Story = {
         title="Delete Confirmation"
         description="This action will permanently delete the item."
         confirmText="Delete"
-        icon={<Delete />}
+        icon={<Icon name="Delete" />}
       />
       <DialogWrapper
         variant="glass"
@@ -228,15 +228,13 @@ export const AllVariants: Story = {
 export const WithCustomContent: Story = {
   render: (args) => (
     <DialogWrapper {...args}>
-      <Stack spacing={2} sx={{ mt: 2 }}>
-        <div>
-          <strong>Additional Information:</strong>
-        </div>
-        <ul style={{ margin: 0, paddingLeft: '20px' }}>
-          <li>All data will be permanently deleted</li>
-          <li>This action cannot be reversed</li>
-          <li>You will receive a confirmation email</li>
-        </ul>
+      <Stack gap={2} mt={2}>
+        <Text weight="bold">Additional Information:</Text>
+        <Stack>
+          <Text>• All data will be permanently deleted</Text>
+          <Text>• This action cannot be reversed</Text>
+          <Text>• You will receive a confirmation email</Text>
+        </Stack>
       </Stack>
     </DialogWrapper>
   ),
@@ -252,7 +250,7 @@ export const WithCustomContent: Story = {
 // Required story exports for validation
 export const AllSizes: Story = {
   render: () => (
-    <Stack spacing={3} alignItems="center">
+    <Stack gap={3} align="center">
       <DialogWrapper
         title="Default Size Dialog"
         description="This is the standard dialog size that fits content automatically."
@@ -275,7 +273,7 @@ export const AllSizes: Story = {
 
 export const AllStates: Story = {
   render: () => (
-    <Stack spacing={2} direction="row">
+    <Stack gap={2} direction="row" wrap>
       <DialogWrapper
         title="Normal State"
         description="Dialog in normal interactive state."
@@ -308,7 +306,7 @@ const InteractiveStatesDemo = () => {
   const [loadingDialog, setLoadingDialog] = React.useState(false);
 
   return (
-    <Stack spacing={2} direction="row">
+    <Stack gap={2} direction="row" wrap>
       <DialogWrapper
         title="Hover Effects"
         description="Hover over the buttons to see their hover states."
@@ -320,8 +318,8 @@ const InteractiveStatesDemo = () => {
         description="Tab through the dialog to see focus indicators."
         confirmText="Focus Me"
       />
-      <div>
-        <Button variant="contained" onClick={() => setLoadingDialog(true)}>
+      <>
+        <Button onClick={() => setLoadingDialog(true)}>
           Open Loading Dialog
         </Button>
         <AlertDialog
@@ -336,7 +334,7 @@ const InteractiveStatesDemo = () => {
             window.setTimeout(() => setLoadingDialog(false), 2000);
           }}
         />
-      </div>
+      </>
       <DialogWrapper
         variant="destructive"
         pulse={true}
@@ -354,7 +352,7 @@ export const InteractiveStates: Story = {
 
 export const Responsive: Story = {
   render: () => (
-    <Stack spacing={2}>
+    <Stack gap={2}>
       <DialogWrapper
         title="Responsive Dialog"
         description="This dialog adapts to different screen sizes. On mobile devices, it takes up more of the viewport width, while on desktop it maintains a comfortable centered layout."

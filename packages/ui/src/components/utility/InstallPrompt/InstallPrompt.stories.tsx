@@ -51,7 +51,8 @@ const meta: Meta<typeof InstallPrompt> = {
   args: { copy: PT_BR_INSTALL_PROMPT_COPY },
   title: 'Utility/InstallPrompt',
   component: InstallPrompt,
-  tags: ['autodocs', 'component:InstallPrompt'],
+  // A device build draws nothing (NATIVE-NOTES.md): every story fires a browser install event to show the web card.
+  tags: ['autodocs', 'component:InstallPrompt', 'native-skip'],
   parameters: {
     layout: 'padded',
     docs: {

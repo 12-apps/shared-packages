@@ -33,6 +33,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
 
@@ -196,6 +197,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
 });
 
 AccordionSummary.displayName = 'AccordionSummary';
+(AccordionSummary as TooltipHoldRuled).takesTooltipHold = true;
 (AccordionSummary as InlineLevel).inlineLevel = false;
 
 /** The web's `fadeInUp`, run each time the panel opens. */

@@ -1,12 +1,19 @@
 import * as React from 'react';
-import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
+import { AccessibilityInfo, Animated, Platform } from 'react-native';
+
+import { CSS_EASINGS } from './css-easing.native';
 
 /** CSS's `ease`. React Native's own `Easing.ease` is another curve. */
-export const CSS_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
+export const CSS_EASE = CSS_EASINGS.ease;
+
+/** CSS eases each half of a there-and-back keyframe by itself: out, then back. */
+export const easeEachHalf = (lap: number): number => (lap < 0.5 ? CSS_EASE(lap * 2) / 2 : (1 + CSS_EASE(lap * 2 - 1)) / 2);
 
 export interface EntranceOptions {
   durationMs: number;
   delayMs?: number;
+  /** CSS's `ease` unless the keyframe names another. */
+  easing?: (value: number) => number;
   /** `false` where the value drives a layout property (a width). */
   useNativeDriver?: boolean;
 }
@@ -20,7 +27,7 @@ export interface EntranceOptions {
  * and so does everybody when the device cannot answer.
  */
 export function useEntrance(enabled: boolean, options: EntranceOptions): Animated.Value {
-  const { durationMs, delayMs = 0, useNativeDriver = Platform.OS !== 'web' } = options;
+  const { durationMs, delayMs = 0, easing = CSS_EASE, useNativeDriver = Platform.OS !== 'web' } = options;
   const progress = React.useRef(new Animated.Value(enabled ? 0 : 1)).current;
 
   React.useEffect(() => {
@@ -33,7 +40,7 @@ export function useEntrance(enabled: boolean, options: EntranceOptions): Animate
       toValue: 1,
       duration: durationMs,
       delay: delayMs,
-      easing: CSS_EASE,
+      easing,
       useNativeDriver,
     });
     const settle = (reduced: boolean): void => {
@@ -46,7 +53,7 @@ export function useEntrance(enabled: boolean, options: EntranceOptions): Animate
       mounted = false;
       entrance.stop();
     };
-  }, [enabled, durationMs, delayMs, useNativeDriver, progress]);
+  }, [enabled, durationMs, delayMs, easing, useNativeDriver, progress]);
 
   return progress;
 }

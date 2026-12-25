@@ -53,9 +53,9 @@ env:
     packages/rbac
     packages/realtime
     packages/shift
+    packages/ui
     packages/payments/frontend
     packages/payments/e2e
-    packages/ui
     packages/chat
     packages/routing
     packages/impersonation
@@ -84,6 +84,7 @@ env:
     packages/video-upload
     packages/media-player
     packages/device-copy
+    packages/br-lookup
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────

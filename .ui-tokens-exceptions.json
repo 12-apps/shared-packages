@@ -19,14 +19,6 @@
     "kind": "exempt",
     "why": "passes ChartContainer's public height prop in design px; ChartContainer converts it where it reads it (rem for the Box, remPx for Recharts), so converting here would scale it twice"
   },
-  "packages/ui/src/components/data-display/DataViews/data-views-overflow.ts — raw-number-length ×1": {
-    "kind": "exempt",
-    "why": "width is the toolbar's ResizeObserver-measured px width, keyed into the split cache's JSON signature; a runtime measurement, not a design size"
-  },
-  "packages/ui/src/components/data-display/DataViews/list-card-rails.tsx — layout-constant ×1": {
-    "kind": "exempt",
-    "why": "RAIL_GAP is a count of theme spacing units read as an sx columnGap, already relative; only the constant's name trips the layout-constant rule"
-  },
   "packages/ui/src/components/data-display/LazyImage/LazyImage.hooks.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "threshold is the IntersectionObserver visibility ratio between 0 and 1, not a length; the rule matches the key name only"
@@ -59,9 +51,9 @@
     "kind": "exempt",
     "why": "velocityThreshold is a drag speed in px per ms compared with the pointer's measured speed, and currentHeight is the viewport-measured snap height"
   },
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.geometry.ts — raw-number-length ×14": {
+  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.placement.ts — raw-number-length ×14": {
     "kind": "exempt",
-    "why": "tooltip placement arithmetic over getBoundingClientRect and window.innerWidth/innerHeight; the design clearance already arrives through remPx from the hook"
+    "why": "tooltip placement arithmetic moved from TutorialOverlay.geometry.ts (FUT-7860) to be shared with native: measured target and card rects (getBoundingClientRect on web, measureInWindow on native) against the window; the design clearance arrives in px through remPx on web and the metrics' dp on native"
   },
   "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.tsx — raw-number-length ×6": {
     "kind": "exempt",
@@ -89,7 +81,7 @@
   },
   "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×2": {
     "kind": "exempt",
-    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
+    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; a `px(N)` offset or minHeight is a measured px by contract and is written by the same helper (box-px.ts); and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
   },
   "packages/ui/src/components/layout/Card/Card.tsx — raw-jsx-size ×1": {
     "kind": "exempt",
@@ -135,7 +127,7 @@
     "kind": "exempt",
     "why": "the fixed bar's spacer height comes from getBoundingClientRect and a ResizeObserver: the bar's own rendered height, measured at runtime"
   },
-  "packages/ui/src/components/navigation/CommandPalette/CommandPalette.hooks.ts — raw-number-length ×1": {
+  "packages/ui/src/components/navigation/CommandPalette/CommandPalette.state.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "threshold is Fuse.js's fuzzy-match score between 0 and 1, not a length; the rule matches the key name only"
   },
@@ -150,6 +142,18 @@
   "packages/ui/src/components/utility/FixedLayer/fixed-layer-room.ts — raw-length ×1": {
     "kind": "exempt",
     "why": "the room is the layer's measured height in screen px, published as a CSS variable the page pads its end with; a runtime measurement, not a design size"
+  },
+  "packages/ui/src/components/utility/PullRefresh/PullRefresh.gesture.ts — raw-length ×1": {
+    "kind": "exempt",
+    "why": "the distance is the px the finger has pulled, from the tracker; the chip must follow the finger exactly at any type scale, so it stays px"
+  },
+  "packages/ui/src/components/utility/PullRefresh/PullRefreshIndicator.tsx — raw-number-length ×1": {
+    "kind": "exempt",
+    "why": "offsetTop is the caller's distance from the top of the screen, in practice a header's measured height in px; a runtime measurement, not a design size, and in rem it would scale twice"
+  },
+  "packages/ui/src/components/utility/PullRefresh/PullRefresh.fixtures.ts — layout-constant ×1": {
+    "kind": "exempt",
+    "why": "THRESHOLD is how far a test or a story drags the finger, in the touch event's px; nothing is drawn at it"
   },
   "packages/ui/src/components/utility/Overflow/overflow.ts — raw-number-length ×1": {
     "kind": "exempt",
@@ -194,5 +198,13 @@
   "packages/ui/src/components/media/HtmlFrame/HtmlFrame.tsx — raw-length ×1": {
     "kind": "exempt",
     "why": "a size spelled px(N) is real px by contract: a mail is tried at a phone's own width, and through rem it would grow with the reader's text size past the mail's breakpoint; a plain number still goes through rem"
+  },
+  "packages/ui/src/components/data-display/DataGrid/DataGrid.layout.ts — raw-number-length ×2": {
+    "kind": "exempt",
+    "why": "re-shapes a caller's column width and minWidth (design px, or a fraction made a percent) into the native Table's layoutColumns, which multiplies them by the theme's density factor itself; converting here would scale them twice (FUT-7813)"
+  },
+  "packages/ui/src/components/data-display/DataGrid/DataGrid.state.ts — raw-number-length ×1": {
+    "kind": "exempt",
+    "why": "designRowHeight is the shared state's design-px row pitch (main's local, now returned to both renderers): the web reads it through rem/remPx and the native through the density factor, so converting it here would scale it twice (FUT-7813)"
   }
 }

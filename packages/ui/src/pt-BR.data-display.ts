@@ -35,8 +35,11 @@ export const PT_BR_LIGHTBOX_COPY: LightboxCopy = {
   thumbnailFallback: (index) => `Miniatura ${index}`,
 };
 
-export const PT_BR_DATA_GRID_COPY: DataGridCopy = {
+export const PT_BR_DATA_GRID_COPY: Required<DataGridCopy> = {
   sortBy: (header) => `Ordenar por ${header}`,
+  sortedAscending: "ordem crescente",
+  sortedDescending: "ordem decrescente",
+  notSorted: "sem ordenação",
   selectRow: (rowNumber) => `Selecionar linha ${rowNumber}`,
   selectAllRows: "Selecionar todas as linhas",
   expandRow: "Expandir linha",
@@ -183,6 +186,7 @@ export const PT_BR_DATA_VIEWS_COPY: DataViewsCopy = {
     fieldHeading: "Campo",
     formatHeading: "Formato",
     cardZoom: "Tamanho dos cards",
+    counter: (matchedCount, totalCount) => `${matchedCount} de ${totalCount}`,
   },
   export: {
     formats: {
@@ -195,6 +199,7 @@ export const PT_BR_DATA_VIEWS_COPY: DataViewsCopy = {
     visibleColumns: (columnCount) => `${columnCount} colunas visíveis, na ordem atual`,
     trigger: "Exportar",
     triggerLabel: "Exportar",
+    failed: "Não foi possível exportar. Tente de novo.",
   },
   tableFilter: PT_BR_TABLE_FILTER_COPY,
   grid: {

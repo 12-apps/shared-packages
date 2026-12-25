@@ -54,11 +54,12 @@ sweep that reminds and purges, and the admin and public gates) is opt-in:
 | `@12-apps/tenant/react` | `createWebTenant` | nothing yet |
 | `@12-apps/tenant/inherit` | inheritance down the tree: `createTenantInheritance` (`resolve`, `switchesOf`, `set`, `follow`, `preview`), `TenantInheritancePort`, `validateInheritance`, `TenantInheritanceError`, and the pure half (`resolveItem`, `resolveSwitches`, `previewChange`, `applyChange`); also re-exported from `@12-apps/tenant` | nothing |
 | `@12-apps/tenant/network` | the network's server half (skeleton): `createApiTenantNetwork`, the permission ids `TENANT_NETWORK_READ` and `TENANT_NETWORK_MANAGE`, `TENANT_NETWORK_PERMISSIONS` | `@12-apps/wiring` (types) |
-| `@12-apps/tenant/network/react` | `createWebTenantNetwork` (the network screen behind your flag: the tree, new group, edit group with its confirmed delete, edit network, and with `units` add a unit and edit a unit, over your client) | `react`, `@12-apps/ui` |
+| `@12-apps/tenant/network/react` | `createWebTenantNetwork` (the network screen behind your flag: the tree, new group, edit group with its confirmed delete, edit network, and with `units` add a unit and edit a unit, over your client; with `switcher` also `Switcher`, the top bar's place switcher, and `rememberPlace`) | `react`, `@12-apps/ui` |
 | `@12-apps/tenant/e2e` | the network screen's packaged journeys, their steps, the globs and the world port (`defineTenantNetworkWorld`) | `@playwright/test`, `playwright-bdd` |
 | `@12-apps/tenant/manifest` | the wiring manifest (`db`, `permissions`, `observability`, `server: ['http']`, `web: ['surface']`, `e2e`) | `@12-apps/wiring` (types) |
 | `@12-apps/tenant/manifest/server` | the server manifest: `http` builds the network routes | `@12-apps/wiring` (types) |
 | `@12-apps/tenant/manifest/web` | the web manifest: `surface` builds the network screen | `react`, `@12-apps/ui` |
+| `@12-apps/tenant/network/overview` | `createWebTenantOverview` (a network's overview frame behind your flag: the figures row, the table of the open place and the notices needing attention, over the data you pass) | `react`, `@12-apps/ui` |
 
 ## Rules the package keeps
 

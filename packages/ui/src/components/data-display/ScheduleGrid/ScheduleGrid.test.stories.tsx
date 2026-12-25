@@ -89,8 +89,6 @@ const lift = (el: Element): void => {
 
 /** G-C2 + G-R1: a drag across Ana's row creates on each crossed open day, never on her taken Wednesday. */
 export const DragCreatesAlongTheRow: Story = {
-  // Drag, copy, move and their grips are FUT-7828's on native.
-  tags: ['native-skip'],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const plus = (day: number) => within(canvas.getByTestId(`sg-cell-ana-${day}`)).getByRole('button');
@@ -108,8 +106,6 @@ export const DragCreatesAlongTheRow: Story = {
 
 /** G-C3 + G-R2: the right grip dragged to Friday copies to Thursday and Friday. */
 export const GripCopies: Story = {
-  // Drag, copy, move and their grips are FUT-7828's on native.
-  tags: ['native-skip'],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     press(canvas.getByTestId('sg-grip-r-k1'));
@@ -126,8 +122,6 @@ export const GripCopies: Story = {
 
 /** G-C4 + G-R3: the middle dropped on Bia's afastamento does nothing; on an open day it moves. */
 export const MoveRefusesABlockedDay: Story = {
-  // Drag, copy, move and their grips are FUT-7828's on native.
-  tags: ['native-skip'],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     press(canvas.getByTestId('sg-block-k1'));
@@ -147,8 +141,6 @@ export const MoveRefusesABlockedDay: Story = {
 
 /** G-C8: Shift+→ copies one day, read aloud. */
 export const KeyboardCopy: Story = {
-  // The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
-  tags: ['native-skip'],
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const block = canvas.getByTestId('sg-block-k1');
@@ -306,21 +298,19 @@ async function laptopPane(canvasElement: HTMLElement, scrolls: boolean): Promise
 }
 
 /** R4-1: the real 1280 admin with an always-visible 17px scrollbar on <main> leaves 923px. */
-// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
 export const LaptopPane923: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(923), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
 export const LaptopPane930: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(930), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
 export const LaptopPane960: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(960), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
 export const LaptopPane990: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(990), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-// Two things native lacks: drag grips to count (FUT-7828) and a header stuck to the page (React Native has no `position: sticky`). Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`.
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
 export const LaptopPane1030: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(1030), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
 
 /** In the scrolled range (a 900px pane) edge copy is still there. */
 export const ScrolledPaneKeepsGrips: Story = {
-  // Drag, copy, move and their grips are FUT-7828's on native.
-  tags: ['native-skip'],
   args: tabletArgs,
   decorators: pane(836),
   play: async ({ canvasElement }) => {
@@ -416,9 +406,9 @@ async function keyboardWalksLeft(canvasElement: HTMLElement): Promise<void> {
   }
 }
 
-// The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
+// Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller and the names stand beside it; `harness/native/tests/schedule-grid.spec.ts` walks the days with the arrows.
 export const KeyboardClearsTheNames704: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(704), play: async ({ canvasElement }) => keyboardWalksLeft(canvasElement) };
-// The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
+// Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller and the names stand beside it; `harness/native/tests/schedule-grid.spec.ts` walks the days with the arrows.
 export const KeyboardClearsTheNames836: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(836), play: async ({ canvasElement }) => keyboardWalksLeft(canvasElement) };
 
 /** Scrolls `element` sideways by a write and resolves once its scroll event has been handled. */
@@ -550,10 +540,8 @@ async function keyboardWalksRight(canvasElement: HTMLElement): Promise<void> {
     await waitFor(() => expect(focused.getBoundingClientRect().right + ring).toBeLessThanOrEqual(edge() + 0.5));
   }
 }
-// The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
-export const KeyboardReachesTheRightEdge704: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(704), play: async ({ canvasElement }) => keyboardWalksRight(canvasElement) };
-// The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
-export const KeyboardReachesTheRightEdge836: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(836), play: async ({ canvasElement }) => keyboardWalksRight(canvasElement) };
+export const KeyboardReachesTheRightEdge704: Story = { args: tabletArgs, decorators: pane(704), play: async ({ canvasElement }) => keyboardWalksRight(canvasElement) };
+export const KeyboardReachesTheRightEdge836: Story = { args: tabletArgs, decorators: pane(836), play: async ({ canvasElement }) => keyboardWalksRight(canvasElement) };
 
 /** U4: six people, so a row can sit under the sticky header while the page scrolls. */
 const SIX = ['Ana Lima', 'Bia Souza', 'Carla Mendes', 'Diego Reis', 'Eva Prado', 'Fábio Dias'];
@@ -583,9 +571,9 @@ async function keyboardClearsTheHeader(canvasElement: HTMLElement): Promise<void
   // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is the page scrolling under a sticky header
   window.scrollTo(0, 0);
 }
-// The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
+// Needs a header stuck to the page while it scrolls: React Native has no `position: sticky`, and `stickyTop` is not a native prop (NATIVE-NOTES.md).
 export const KeyboardClearsTheStickyHeader704: Story = { tags: ['native-skip'], args: sixArgs, decorators: laptop(704), play: async ({ canvasElement }) => keyboardClearsTheHeader(canvasElement) };
-// The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
+// Needs a header stuck to the page while it scrolls: React Native has no `position: sticky`, and `stickyTop` is not a native prop (NATIVE-NOTES.md).
 export const KeyboardClearsTheStickyHeader1216: Story = { tags: ['native-skip'], args: sixArgs, decorators: laptop(1216), play: async ({ canvasElement }) => keyboardClearsTheHeader(canvasElement) };
 
 /** A host that places a turno where the grid asks for one. */
@@ -608,8 +596,6 @@ function CreatingHost(props: React.ComponentProps<typeof ScheduleGrid>): React.J
 
 /** Enter on an empty day's "+" creates there, and focus moves to the new block (the "+" is gone). */
 export const KeyboardCreateFocusesTheNewBlock: Story = {
-  // The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
-  tags: ['native-skip'],
   render: (args) => <CreatingHost {...args} />,
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -645,8 +631,6 @@ const closedArgs = {
 
 /** A closed day draws no "+", no hatch and no label, and Tab and the arrows pass over it. */
 export const ClosedDayHasNoPlusAndNoTabStop: Story = {
-  // Tab order and arrows are FUT-7828's on native; `ScheduleGrid.native.test.tsx` checks the closed day without "+", hatch or label.
-  tags: ['native-skip'],
   args: closedArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -669,8 +653,6 @@ export const ClosedDayHasNoPlusAndNoTabStop: Story = {
 
 /** A create drag across the gone days lands only on the open ones, and draws no ghost on a closed day. */
 export const DragSkipsAClosedDay: Story = {
-  // Drag, copy, move and their grips are FUT-7828's on native.
-  tags: ['native-skip'],
   args: closedArgs,
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -692,8 +674,6 @@ export const DragSkipsAClosedDay: Story = {
 
 /** A move dropped on a closed day does nothing; a copy dragged across one skips it; an open day still takes both. */
 export const MoveAndCopyRefuseAClosedDay: Story = {
-  // Drag, copy, move and their grips are FUT-7828's on native.
-  tags: ['native-skip'],
   args: closedArgs,
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -734,8 +714,6 @@ export const BlockOnAClosedDayStillOpens: Story = {
 
 /** A block on a gone day still copies and moves OUT of it: only the days it lands on must be open. */
 export const MoveAndCopyOutOfAClosedDay: Story = {
-  // Drag, copy, move and their grips are FUT-7828's on native.
-  tags: ['native-skip'],
   args: closedArgs,
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);

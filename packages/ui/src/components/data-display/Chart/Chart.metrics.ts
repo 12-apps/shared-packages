@@ -109,6 +109,10 @@ export const PIE = {
   /** The centre's label and value, over the chart's type size. */
   centreLabelEm: 0.875,
   centreValueEm: 1.5,
+  /** The width the centre has over the hole's radius: across it a little over the middle, where two lines stand. */
+  holeWidth: 1.7,
+  /** The centre is written smaller to fit, down to this share of its size; below it, it is cut short instead. */
+  centreLeastShare: 0.5,
 } as const;
 
 /** A radar's numbers, recharts' own. */

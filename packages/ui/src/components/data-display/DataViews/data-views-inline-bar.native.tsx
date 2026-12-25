@@ -1,0 +1,275 @@
+/**
+ * The INLINE filter bar on the native renderer (the web's is
+ * `data-views-inline-bar.tsx`): the keyword box, one pill per facet or range
+ * that fits, "Mais N" for whatever had no room, and "Limpar".
+ *
+ * Same props as the web's, with the native `OverflowSplit`: the split carries
+ * `measureProps` instead of a `barRef`, and like the web's `barRef` they belong
+ * on the whole toolbar ROW the host draws (D12's `GridToolbar`), not on this
+ * cluster, because the ladder prices the counter and Exibir/Exportar too.
+ *
+ * The cluster itself may shrink (`shrink` 1, `minWidth` 0, the web's CSS
+ * defaults); its children never do: Yoga's own default `flexShrink` is `0`,
+ * which is the web's `"& > *": { flexShrink: 0 }`, so an over-packed estimate
+ * overflows and the next measure sheds a control instead of squeezing labels.
+ */
+import * as React from "react";
+
+import { ClearAllControl, CloseSearchControl, useBarFrozen } from "./data-views-bar-controls.native";
+import { PillControl } from "./data-views-category-pill.native";
+import type { InlineFilterControlsBaseProps } from "./data-views-filter-panel.types";
+import { MoreFilters } from "./data-views-more-filters.native";
+import type { OverflowField, OverflowSplit } from "./data-views-overflow.native";
+import { isQuickActive } from "./data-views-overflow.native";
+import { QuickChip } from "./data-views-quick-chip.native";
+import { RangePill } from "./data-views-range-pill.native";
+import { CollapsedSearch, InlineKeyword } from "./data-views-search.native";
+import type { QuickFilterConfig, RangeValue } from "./data-views-types";
+import type { InlineLevel } from "../../../platform/inline-level";
+import { Box } from "../../layout/Box/Box.native";
+
+/** Props of {@link InlineFilterControls}: the web's, with the native split. */
+export type InlineFilterControlsProps<T extends Record<string, unknown>> = InlineFilterControlsBaseProps<T> & {
+  /** The measured degradation state, computed once by the host's `useFilterOverflow`. */
+  split: OverflowSplit<T>;
+};
+
+/** The search, in whichever of its two forms the measurement asked for. */
+function SearchSlot({
+  search,
+  onSearchChange,
+  collapsed,
+  expanded,
+  fill,
+  onOpen,
+  onEscape,
+  testIdPrefix,
+  hidden,
+  measureProps,
+}: {
+  hidden?: boolean;
+  measureProps: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
+  search: string;
+  onSearchChange: (value: string) => void;
+  collapsed: boolean;
+  expanded: boolean;
+  fill: boolean;
+  onOpen: () => void;
+  onEscape: () => void;
+  testIdPrefix: string;
+}): React.JSX.Element | null {
+  if (hidden) return null;
+  if (collapsed) {
+    return <CollapsedSearch active={search !== ""} onOpen={onOpen} testId={`${testIdPrefix}-search-all`} />;
+  }
+  return (
+    <InlineKeyword
+      value={search}
+      onChange={onSearchChange}
+      testId={`${testIdPrefix}-search-all`}
+      autoFocus={expanded}
+      onEscape={onEscape}
+      fill={fill}
+      measureProps={measureProps}
+    />
+  );
+}
+
+/** One control on the bar: a quick chip, a multi-select pill or a range. */
+function InlineControl<T extends Record<string, unknown>>({
+  field,
+  pills,
+  ranges,
+  onTogglePill,
+  onChangeRange,
+  onClearField,
+  onToggleQuick,
+  onOpenChange,
+  testIdPrefix,
+}: {
+  field: OverflowField<T>;
+  onToggleQuick?: (quick: QuickFilterConfig) => void;
+  onOpenChange?: (open: boolean) => void;
+  pills: Record<string, string[]>;
+  ranges: Record<string, RangeValue>;
+  onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
+  onChangeRange: (fieldId: string, range: RangeValue) => void;
+  onClearField: (fieldId: string) => void;
+  testIdPrefix: string;
+}): React.JSX.Element | null {
+  if (field.group === "quick" && field.quick) {
+    const quick = field.quick;
+    return (
+      <QuickChip
+        quick={quick}
+        active={isQuickActive(quick, pills)}
+        onToggle={() => onToggleQuick?.(quick)}
+        testIdPrefix={testIdPrefix}
+      />
+    );
+  }
+  if (field.group === "pill" && field.pill) {
+    return (
+      <PillControl
+        fieldId={field.id}
+        pill={field.pill}
+        selected={pills[field.id] ?? []}
+        onTogglePill={onTogglePill}
+        onClearField={onClearField}
+        onOpenChange={onOpenChange}
+        testIdPrefix={testIdPrefix}
+      />
+    );
+  }
+  if (field.group === "range" && field.range) {
+    return (
+      <RangePill
+        field={field.range}
+        value={ranges[field.id] ?? {}}
+        onChange={(range) => onChangeRange(field.id, range)}
+        onOpenChange={onOpenChange}
+        testIdPrefix={testIdPrefix}
+      />
+    );
+  }
+  return null;
+}
+
+/**
+ * The search's three states — resting, expanded-and-sharing, and
+ * expanded-and-owning-the-cluster — as on the web (`useSearchMode` there). Once
+ * opened the box stays open until its ✕ (or a hardware Escape), so typing is
+ * never interrupted by a re-measure.
+ */
+function useSearchMode<T extends Record<string, unknown>>(
+  split: OverflowSplit<T>,
+): { showBox: boolean; expanded: boolean; fill: boolean; takesOver: boolean; open: () => void; close: () => void } {
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  return {
+    showBox: !split.searchCollapsed || searchOpen,
+    expanded: searchOpen,
+    fill: split.searchCollapsed && searchOpen,
+    takesOver: searchOpen && split.searchTakeover,
+    open: () => setSearchOpen(true),
+    close: () => setSearchOpen(false),
+  };
+}
+
+type FilterSlotsProps<T extends Record<string, unknown>> = Omit<
+  InlineFilterControlsProps<T>,
+  "split" | "search" | "hideSearch" | "onSearchChange"
+> &
+  Pick<OverflowSplit<T>, "inline" | "overflow" | "compactControls" | "clearAllHidden">;
+
+/** Everything right of the search, in the order it sheds: the fields that fit, "Mais N", "Limpar". */
+function FilterSlots<T extends Record<string, unknown>>({
+  inline,
+  overflow,
+  pills,
+  ranges,
+  onTogglePill,
+  onChangeRange,
+  onClearField,
+  onToggleQuick,
+  onClearAll,
+  onControlOpenChange,
+  activeFilterCount,
+  compactControls,
+  clearAllHidden,
+  testIdPrefix,
+  clearKey,
+}: FilterSlotsProps<T>): React.JSX.Element {
+  const clear = useBarFrozen(onControlOpenChange);
+  return (
+    <>
+      {inline.map((field) => (
+        <InlineControl
+          key={field.id}
+          field={field}
+          onOpenChange={clear.onOpenChange}
+          pills={pills}
+          ranges={ranges}
+          onTogglePill={onTogglePill}
+          onChangeRange={onChangeRange}
+          onClearField={onClearField}
+          onToggleQuick={onToggleQuick}
+          testIdPrefix={testIdPrefix}
+        />
+      ))}
+      <MoreFilters
+        clearKey={clearKey}
+        onOpenChange={clear.onOpenChange}
+        onClearAll={onClearAll}
+        anyApplied={activeFilterCount > 0}
+        compact={compactControls}
+        fields={overflow}
+        pills={pills}
+        ranges={ranges}
+        onTogglePill={onTogglePill}
+        onChangeRange={onChangeRange}
+        onToggleQuick={onToggleQuick}
+        testIdPrefix={testIdPrefix}
+      />
+      {activeFilterCount > 0 && !clearAllHidden && (
+        <ClearAllControl
+          onClearAll={onClearAll}
+          compact={compactControls}
+          frozen={clear.frozen}
+          testIdPrefix={testIdPrefix}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * The filter CONTROLS alone, with no row chrome of their own: the host draws
+ * them on its toolbar line and spreads `split.measureProps` on that line.
+ */
+export function InlineFilterControls<T extends Record<string, unknown>>({
+  search,
+  hideSearch,
+  onSearchChange,
+  split,
+  ...slots
+}: InlineFilterControlsProps<T>): React.JSX.Element {
+  const { inline, overflow, compactControls, clearAllHidden } = split;
+  const { showBox, expanded, fill, takesOver, open, close } = useSearchMode(split);
+  const { testIdPrefix } = slots;
+  return (
+    <Box
+      direction="row"
+      align="center"
+      wrap={false}
+      gap={1}
+      shrink={1}
+      minWidth={0}
+      dataTestId={`${testIdPrefix}-inline-filters`}
+    >
+      <SearchSlot
+        search={search}
+        onSearchChange={onSearchChange}
+        collapsed={!showBox}
+        expanded={expanded}
+        fill={fill}
+        onOpen={open}
+        onEscape={close}
+        testIdPrefix={testIdPrefix}
+        hidden={hideSearch}
+        measureProps={split.searchMeasureProps}
+      />
+      {takesOver ? (
+        <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />
+      ) : (
+        <FilterSlots
+          {...slots}
+          inline={inline}
+          overflow={overflow}
+          compactControls={compactControls}
+          clearAllHidden={clearAllHidden}
+        />
+      )}
+    </Box>
+  );
+}
+(InlineFilterControls as InlineLevel).inlineLevel = true;

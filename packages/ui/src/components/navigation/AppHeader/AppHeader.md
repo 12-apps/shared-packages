@@ -87,7 +87,7 @@ Swipe-to-dismiss is `Sheet`'s default and still works.
 
 ## One brand colour is enough
 
-`seedColor` takes a single hex and the mark derives its own gradient from it, by
+`seedColor` takes a single colour, a hex or any spelling of `hsl()`, and the mark derives its own gradient from it, by
 rotating the seed's hue toward the warm side and lifting its lightness. With no
 seed it derives from the theme's primary instead, so an app with no per-tenant
 colour needs to pass nothing.
@@ -113,6 +113,16 @@ throwing.
 - **Own its own open state.** `AppHeaderDetails` is controlled. The disclosure
   and the panel are separate components precisely so the panel can live wherever
   the layout needs it.
+
+## React Native
+
+The same import path resolves to a native build of every part, with the same
+props but for `elevateOnScroll`, `className` and a CSS-string `offsetTop`. Under
+`layout/Screen`, write the bar as `static`: the screen holds the safe area. A
+`fixed` bar pads the safe area itself, so it stands in the root view, beside the
+scroller. `AppHeaderDetails` picks the native `Sheet` or `Dialog` by the
+window's width, and hardware Back closes either one. What differs from the web
+is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 ## Accessibility
 

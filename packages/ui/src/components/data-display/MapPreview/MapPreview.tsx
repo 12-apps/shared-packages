@@ -1,14 +1,17 @@
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
 
 import { glassStyles, resolveMapCopy, resolveMapPreviewProps } from './MapPreview.helpers';
-import { DEFAULT_MAP_HEIGHT } from './MapPreview.metrics';
+import { DEFAULT_MAP_HEIGHT, SHORT_MAP, TIGHT_MAP } from './MapPreview.metrics';
 import type { MapPreviewProps } from './MapPreview.types';
+import { MapScaleBar } from './MapDecorations';
 import { MapLayers } from './MapLayers';
 import { MapCoordinates, MapMarkers } from './MapMarkers';
+import { clearOfControls } from './mapSurface';
 import { StaticMapView } from './StaticMapView';
 import { useMapPreview } from './useMapPreview';
 import { rem } from '../../../tokens/relative';
@@ -28,6 +31,40 @@ const MapWrapper = styled(Box)<{ height: string }>(({ height }) => ({
   width: '100%',
   height,
   position: 'relative',
+  container: 'map-preview / size',
+}));
+
+const tightMap = (theme: Theme): string => {
+  const { height, narrow } = TIGHT_MAP;
+  return `(height < ${rem(theme, height)}) or ((width < ${rem(theme, narrow.width)}) and (height < ${rem(theme, narrow.height)}))`;
+};
+
+// The coordinates and the scale. Where both do not fit side by side, the scale
+// goes above. A press between them, or on the scale, is the map's. It comes after
+// the route and the heatmap, at their level, so they pass behind its words.
+const BottomRow = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'besideControls',
+})<{ besideControls: boolean }>(({ theme, besideControls }) => ({
+  position: 'absolute',
+  bottom: theme.spacing(2),
+  left: theme.spacing(2),
+  right: theme.spacing(2),
+  display: 'flex',
+  flexWrap: 'wrap-reverse',
+  justifyContent: 'space-between',
+  alignItems: 'flex-start',
+  gap: theme.spacing(1),
+  pointerEvents: 'none',
+  zIndex: 1,
+  [`@container map-preview ${tightMap(theme)}`]:
+    besideControls ? { right: clearOfControls(theme) } : {},
+  // As close to the edges as the controls are there, or the scale goes under the search field.
+  [`@container map-preview (height < ${rem(theme, SHORT_MAP.height)})`]: {
+    bottom: rem(theme, SHORT_MAP.edge),
+    left: rem(theme, SHORT_MAP.edge),
+    ...(besideControls ? {} : { right: rem(theme, SHORT_MAP.edge) }),
+    gap: rem(theme, SHORT_MAP.gap),
+  },
 }));
 
 const cursorFor = (grabbing: boolean, interactive: boolean): string => {
@@ -91,7 +128,10 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
           controls={controls}
         />
 
-        <MapCoordinates position={view.markerPosition} zoom={view.zoom} copy={props.copy} />
+        <BottomRow besideControls={props.showControls}>
+          <MapCoordinates position={view.markerPosition} zoom={view.zoom} copy={props.copy} />
+          <MapScaleBar zoom={view.zoom} />
+        </BottomRow>
       </MapWrapper>
     </MapContainer>
   );

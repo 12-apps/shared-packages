@@ -6,6 +6,7 @@ import { CardKebab } from './CardKebab.native';
 import { DropdownMenu } from './DropdownMenu.native';
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
 import { Button } from '../../form/Button/Button.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 const items = (spies: { rename?: () => void; gone?: () => void } = {}): DropdownMenuItem[] => [
   { id: 'rename', label: 'Rename', onClick: spies.rename, dataTestId: 'm-rename' },
@@ -35,6 +36,17 @@ describe('DropdownMenu (native)', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
+  it('wraps a shortcut that does not fit under its label, before the chevron, in a row that keeps its vertical room', async () => {
+    const list: DropdownMenuItem[] = [{ id: 'a', label: 'Export', shortcut: 'Ctrl+Shift+E', dataTestId: 'm-a', children: [{ id: 'b', label: 'B' }] }];
+    render(<DropdownMenu items={list} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    const words = screen.getByText('Ctrl+Shift+E').parentElement as Element;
+    expect(words).toHaveTextContent(/^ExportCtrl\+Shift\+E$/);
+    expect(getComputedStyle(words).flexWrap).toBe('wrap');
+    expect(screen.getByText('›').parentElement).toBe(screen.getByTestId('m-a'));
+    expect(getComputedStyle(screen.getByTestId('m-a')).paddingTop).toBe('6px');
+  });
+
   it('announces a checkable item as a menuitemcheckbox with its state, and a plain one as a menuitem', async () => {
     const checkable: DropdownMenuItem[] = [
       { id: 'on', label: 'Shown', checked: true },
@@ -62,7 +74,7 @@ describe('DropdownMenu (native)', () => {
     const onClose = vi.fn();
     render(<DropdownMenu items={items()} onClose={onClose} trigger={<Button aria-label="More">⋮</Button>} />);
     await open();
-    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('dropdown-menu-backdrop'));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await open();
     fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
@@ -99,7 +111,7 @@ describe('DropdownMenu (native)', () => {
     const onClose = vi.fn();
     render(<DropdownMenu open items={items()} onClose={onClose} trigger={<Button aria-label="More">⋮</Button>} />);
     await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
-    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('dropdown-menu-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('menu')).toBeTruthy();
   });
@@ -151,7 +163,7 @@ describe('DropdownMenu (native) press and parent handlers', () => {
     const onClose = vi.fn();
     render(<DropdownMenu items={items()} onClose={onClose} trigger={<Button aria-label="More">⋮</Button>} />);
     await open();
-    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('dropdown-menu-backdrop'));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -199,7 +211,7 @@ describe('DropdownMenu (native) trigger kinds', () => {
     const onOpen = vi.fn();
     render(<DropdownMenu items={items()} onOpen={onOpen} trigger={<PressOnly />} />);
     await open();
-    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('dropdown-menu-backdrop'));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     await open();
     expect(onOpen).toHaveBeenCalledTimes(2);

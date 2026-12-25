@@ -1,19 +1,24 @@
 import * as React from 'react';
-import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type ScrollView, type ViewStyle } from 'react-native';
 
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
 import { BOX_INERT_OPACITY } from './Box.base';
+import { useFrameWidth, useViewWidth } from './box-arranged-width.native';
+import { QueryProbe } from './box-query-probe.native';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
+import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
+import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -26,6 +31,8 @@ import { useMeasure } from '../WidthQuery/useMeasure.native';
 const styles = StyleSheet.create({
   fill: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 0 },
   content: { flexGrow: 1 },
+  // The measured View places nothing: an absolute child stays placed against the content container.
+  unpositioned: { position: 'static' },
   // `inert`: the web's look (MUI's disabled opacity, no text selection), and nothing inside takes a touch.
   inert: { opacity: BOX_INERT_OPACITY, userSelect: 'none', pointerEvents: 'none' },
 });
@@ -218,6 +225,9 @@ const CORNERS = [
   ['borderBottomRightRadius', 'Bottom', 'Right', 'borderBottomEndRadius', 'borderEndEndRadius'],
 ] as const;
 
+/** The logical width that also sets a left or right border, read as `contentWidth` reads it. */
+const LOGICAL_BORDER: Partial<Record<'Top' | 'Right' | 'Bottom' | 'Left', string>> = { Left: 'borderStartWidth', Right: 'borderEndWidth' };
+
 /**
  * The web's `overflow: auto` clips a rounded scroller's content to its corner,
  * and leaves its focus ring and shadow alone. So the corner goes on the
@@ -232,7 +242,8 @@ const CORNERS = [
 function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
   const drawn: Record<string, unknown> = { ...StyleSheet.flatten(styles) };
   if (drawn.overflow === 'visible') return null;
-  const border = (side: 'Top' | 'Right' | 'Bottom' | 'Left') => (drawn[`border${side}Width`] ?? drawn.borderWidth ?? 0) as number;
+  const border = (side: 'Top' | 'Right' | 'Bottom' | 'Left') =>
+    (drawn[`border${side}Width`] ?? drawn[LOGICAL_BORDER[side] ?? ''] ?? drawn.borderWidth ?? 0) as number;
   const corners = CORNERS.flatMap(([corner, block, inline, ...logical]) => {
     const radius = [corner, ...logical, 'borderRadius'].map((key) => drawn[key]).find((value) => value !== undefined);
     if (typeof radius !== 'number' || radius === 0) return [];
@@ -242,34 +253,64 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
 }
 
 /**
- * A scrolling box's `style`, its padding apart: padding arranges the content,
- * as the `p` props do, so the scroller fills the box and clips at its border,
- * as the web's `overflow: auto` does, and never cuts the padded content.
- *
- * A percentage is a share of the parent's width, which inside the box would be
- * the box's own. So when one side is a string, all the padding stays on the box
- * and the scroller, no longer at the border, is not `atBorder`.
+ * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
+ * layout and content-size change, and taps that reach a control while the
+ * keyboard is open. A plain `scroll` box leaves those taps to React Native.
  */
-function splitStylePadding(style: BoxProps['style']): { around: ViewStyle; padding: ViewStyle; atBorder: boolean } {
-  const flat: Record<string, unknown> = { ...StyleSheet.flatten(style) };
-  const isPadding = ([key]: [string, unknown]) => key.startsWith('padding');
-  const entries = Object.entries(flat);
-  const padding = entries.filter(isPadding);
-  if (padding.some(([, value]) => typeof value === 'string')) return { around: flat, padding: {}, atBorder: false };
-  const around = entries.filter((entry) => !isPadding(entry));
-  return { around: Object.fromEntries(around), padding: Object.fromEntries(padding), atBorder: true };
+function useKeptEnd(keep: boolean, frameLayout: (event: LayoutChangeEvent) => void) {
+  const scroller = React.useRef<ScrollView>(null);
+  if (!keep) return { onLayout: frameLayout, keyboardShouldPersistTaps: undefined };
+  const toEnd = () => scroller.current?.scrollToEnd({ animated: false });
+  return { ref: scroller, onLayout: bothLayouts(toEnd, frameLayout), onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
+}
+
+/** The box's own width as the screen reports it, and the handler that keeps it. */
+function useOwnWidth(measures: boolean, onLayout: BoxProps['onLayout']) {
+  const outer = useMeasure<View>();
+  // A box that was ever measured goes on being measured, so its width is never a kept one.
+  const [measured, setMeasured] = React.useState(measures);
+  if (measures && !measured) setMeasured(true);
+  const layoutHandler = measures || measured ? { onLayout: bothLayouts(onLayout, outer.onLayout) } : onLayoutProp(onLayout);
+  return { outer, layoutHandler };
 }
 
 /**
- * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
- * layout and content-size change, and taps that reach a control while the
- * keyboard is open.
+ * The content width, as the web's grid and container queries measure it (round 1 B1, B3): the box's
+ * frame less the insets it draws, known on the frame a prop changes. A scroller whose `style` pads it
+ * with what `contentWidth` cannot count (`scrollInsets` is `null`) reads the View that arranges its
+ * children instead, one frame late. That View is there for every such scroller, so a new `style` never
+ * remounts the children. The outer View is measured from the box's first grid or container on:
+ * react-native-web never starts observing a View later, so a box that stops scrolling would have no width.
+ *
+ * A `container`'s query width is the web's, which does not take the scroll bar off: where the
+ * padding cannot be counted, or the outer View never reported (react-native-web, a box that gained its
+ * `container`), it is read from an empty View as wide as the scroller, padded as the content.
+ *
+ * The only widths kept are those of mounted Views: the latest `onLayout` of the outer one, observed
+ * from then on, `useViewWidth`'s of the arranging View and the probe, dropped with each, and
+ * `useFrameWidth`'s of the scroller. The
+ * rest is worked out on each render from the current props and `style`, so no prop needs a case of its own.
  */
-function useKeptEnd(keep: boolean) {
-  const scroller = React.useRef<ScrollView>(null);
-  if (!keep) return null;
-  const toEnd = () => scroller.current?.scrollToEnd({ animated: false });
-  return { ref: scroller, onLayout: toEnd, onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
+function useContentWidth(base: NativeBoxLayout, style: BoxProps['style'], scroll: boolean, named: boolean, measures: boolean, onLayout: BoxProps['onLayout']) {
+  const { outer, layoutHandler } = useOwnWidth(measures, onLayout);
+  const arranged = useViewWidth(scroll && measures);
+  const computed = contentWidth(outer.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
+  const insets = scroll && measures ? (scrollInsets(splitScrollLayout(base), style) as HorizontalInsets | null) : undefined;
+  const uncounted = named && insets !== undefined && (insets === null || outer.width === null);
+  const frame = useFrameWidth(scroll, uncounted);
+  const query = useViewWidth(frame.width !== null);
+  const frameLayout = frame.onLayout;
+  if (insets === undefined) return { width: computed, queryWidth: computed, layoutHandler, frameLayout };
+  const width = scrollerWidth(insets, outer.width, arranged.width, computed);
+  const probe = query.onLayout && { width: frame.width as number, onLayout: query.onLayout };
+  return { width, queryWidth: query.width ?? width, layoutHandler, frameLayout, arrangedLayout: arranged.onLayout, probe };
+}
+
+/** `insets` is `null` when the arithmetic cannot count the padding: the arranging View's width, then. */
+function scrollerWidth(insets: HorizontalInsets | null, outer: number | null, arranged: number | null, computed: number | null): number | null {
+  if (insets === null) return arranged ?? computed;
+  // The arranging View also answers where the outer one never did (react-native-web, a box that gained its grid).
+  return contentWidth(outer, insets) ?? arranged;
 }
 
 /**
@@ -280,22 +321,20 @@ function useKeptEnd(keep: boolean) {
 /** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
-  const measured = useMeasure<View>();
   const outer = useContainerWidths();
   // `below`: the entries whose container is under their width, written over the box's own props.
   const { props: own, hidden } = applyBelow(props, outer);
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
   const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight) };
-  // The content box, as the web's grid and container queries measure it (round 1 B1, B3).
-  const width = contentWidth(measured.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
+  const named = layout.container !== undefined;
+  const measures = grid !== null || named;
+  const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);
   const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
-  const measures = grid !== null || layout.container !== undefined;
-  const layoutHandler = measures ? { onLayout: bothLayouts(onLayout, measured.onLayout) } : onLayoutProp(onLayout);
-  const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, width);
+  const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, queryWidth);
   const corner = cornerStyle(layout.radius, theme);
-  return { layout, rest, grid, cells, resolved, corner, hidden, width, inside, layoutHandler };
+  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe };
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
@@ -310,16 +349,16 @@ function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: b
 
 /** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
 const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, ref) => {
-  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, width, inside, layoutHandler } = useNativeBox(props, style, onLayout);
+  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden);
-  const keptEnd = useKeptEnd(layout.scroll === 'end');
+  const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
   // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
   const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
   const inner = (
-    <ContainerScope name={layout.container} width={width}>
+    <ContainerScope name={layout.container} width={queryWidth}>
       {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
@@ -334,12 +373,15 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 
   const { box, content } = splitScrollLayout(resolved);
   const { around, padding, atBorder } = splitStylePadding(style);
+  const [arranging, padded] = yieldingContent(content, padding);
+  const direct = arrangedLayout === undefined;
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content, padding]}
+      <QueryProbe probe={probe} padding={[padded, padding]} />
+      <FieldScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
-        {inner}
-      </ScrollView>
+        {direct ? inner : <View style={[styles.content, styles.unpositioned, arranging]} onLayout={arrangedLayout}>{inner}</View>}
+      </FieldScrollView>
     </View>
   );
 });
@@ -347,7 +389,6 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 BoxElementView.displayName = 'Box';
 (BoxElementView as RowReadable).rowReadable = true;
 // A `<div>` on the web, unless a screen shared with it asks there for an inline box.
-(BoxElementView as InlineLevel).inlineLevel = ({ display, component }) =>
-  display === undefined ? component === 'span' : /^inline/.test(String(display));
+(BoxElementView as InlineLevel).inlineLevel = (props) => sharesLine(props, props.component === 'span');
 
 export const Box = BoxElementView as BoxComponent;
