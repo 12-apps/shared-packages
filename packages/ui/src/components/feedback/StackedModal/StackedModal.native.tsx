@@ -16,13 +16,15 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { PortalRoot, useModalPortals } from '../../utility/Portal/PortalHost.native';
-import { dialogBackdrop, dialogLook } from '../Dialog/Dialog.look.native';
+import type { DialogShape } from '../Dialog/Dialog.base';
+import { dialogBackdrop, dialogKeyboardLift, dialogLook } from '../Dialog/Dialog.look.native';
 import {
   StackedModalActions as SharedActions,
   modalAriaIds,
@@ -237,14 +239,15 @@ function panelLayout(theme: UiTheme, props: ResolvedProps, panel: Panel) {
   const { glass, children, actions, modalId, fullScreen, maxWidth, size, panelWidth, footer } = props;
   const isMobile = panel.width < STACKED_MODAL_PHONE_BELOW_PX;
   const full = Boolean(fullScreen ?? isMobile);
+  const variant: DialogShape = full ? 'fullscreen' : 'drawer';
   const look = dialogLook(theme, {
-    variant: full ? 'fullscreen' : 'drawer', size: 'md', borderRadius: 'md', glass: Boolean(glass), glow: false, pulse: false,
+    variant, size: 'md', borderRadius: 'md', glass: Boolean(glass), glow: false, pulse: false,
   });
   const widthPx = stackedPanelWidthPx(panel.width, { role: panel.modalRole, size, maxWidth, panelWidth, fullScreen: full });
   const { content, modalActions, headerActions, hasMobileActions } = resolveModalContent(children, actions, isMobile);
   const { titleId, descId } = modalAriaIds(modalId, props['aria-labelledby'], props['aria-describedby']);
   const bottomBar = hasMobileActions ? modalActions : footer;
-  return { look, widthPx, content, headerActions, titleId, descId, bottomBar };
+  return { look, variant, widthPx, content, headerActions, titleId, descId, bottomBar };
 }
 
 type Layout = ReturnType<typeof panelLayout>;
@@ -296,6 +299,9 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
   // on the way back would be drawn over the panels above it.
   const hidden = panel.modalRole === 'background';
   const layout = panelLayout(theme, props, panel);
+  // Edge-to-edge leaves the window its full height under the keyboard: the overlay measures how much of it is
+  // covered and gives that up, as `Dialog` does, so the body has less room and the pinned bar sits above it.
+  const keyboard = useKeyboardOverlap();
 
   return (
     <Modal
@@ -312,7 +318,13 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View
             pointerEvents={hidden ? 'none' : 'auto'}
-            style={[layout.look.overlay, rtl ? styles.fromLeft : null, hidden ? styles.hidden : null]}
+            onLayout={keyboard.onLayout}
+            style={[
+              layout.look.overlay,
+              dialogKeyboardLift(theme, layout.variant, keyboard.overlap),
+              rtl ? styles.fromLeft : null,
+              hidden ? styles.hidden : null,
+            ]}
           >
             <Backdrop
               testID={testId(dataTestId, 'backdrop')}

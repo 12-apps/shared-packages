@@ -30,7 +30,8 @@ vi.mock('react-native', async (original) => {
   };
   return {
     ...native,
-    TextInput: kept('TextInput', native.TextInput),
+    // The shared scroller reads the focused field from `TextInput.State`.
+    TextInput: Object.assign(kept('TextInput', native.TextInput), { State: native.TextInput.State }),
     Pressable: kept('Pressable', native.Pressable),
     Platform: {
       ...native.Platform,
@@ -219,9 +220,10 @@ describe('PhoneInput (native), the list of countries', () => {
     show();
     expect(hidden).toHaveLength(0);
     await openList();
-    expect(hidden).toHaveLength(1);
+    // The selector listens, and so does the open menu, which keeps its panel above the keyboard.
+    expect(hidden).toHaveLength(2);
     const measured = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
-    act(() => hidden[0]?.());
+    act(() => hidden.forEach((done) => done()));
     await waitFor(() => expect(measured.mock.contexts).toContain(selector()));
     fireEvent.click(screen.getByTestId('country-option-BR'));
     await waitFor(() => expect(remove).toHaveBeenCalled());

@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import * as React from 'react';
 import type { LayoutChangeEvent, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -37,6 +38,11 @@ function send(name: string, screenY = WINDOW): void {
       if (listener.name === name) listener.hear({ endCoordinates: { screenY } });
     }
   });
+}
+
+/** What `Keyboard.metrics()` answers from now on, as when the keyboard moves. */
+function metricsBecome(metrics: typeof device.metrics): void {
+  Object.assign(device, { metrics });
 }
 
 type Hooks = typeof import('./keyboard-overlap.native');
@@ -100,5 +106,41 @@ describe.each(MOUNTS)('%s, for what mounts while the keyboard is already there',
     send('keyboardWillShow', KEYBOARD_TOP);
     send('keyboardDidHide');
     expect(overlap()).toBe(WINDOW - KEYBOARD_TOP);
+  });
+});
+
+describe('useKeyboardTop for a caller that listens only while it needs to (a panel while it is open)', () => {
+  /** Mounts the hook; `turn(listen)` answers every value it commits (what a frame paints), as `listen` changes. */
+  async function probe(metrics: typeof device.metrics, listen: boolean): Promise<(listen: boolean) => Array<number | null>> {
+    const { useKeyboardTop } = await hooksOn('android', metrics);
+    const answers: Array<number | null> = [];
+    const { rerender } = renderHook(({ on }: { on: boolean }) => {
+      const top = useKeyboardTop(on);
+      React.useLayoutEffect(() => {
+        answers.push(top);
+      });
+      return top;
+    }, { initialProps: { on: listen } });
+    return (on) => {
+      const from = answers.length;
+      act(() => rerender({ on }));
+      return answers.slice(from);
+    };
+  }
+
+  it('answers a keyboard that rose while it was not listening from its first render on', async () => {
+    const turn = await probe(down, false);
+    metricsBecome(up);
+    send('keyboardDidShow', KEYBOARD_TOP);
+    expect(turn(true)).toEqual([KEYBOARD_TOP]);
+  });
+
+  it('forgets a keyboard that fell while it was not listening from its first render on', async () => {
+    const turn = await probe(up, true);
+    expect(turn(true)).toEqual([KEYBOARD_TOP]);
+    turn(false);
+    metricsBecome(down);
+    send('keyboardDidHide');
+    expect(turn(true)).toEqual([null]);
   });
 });
