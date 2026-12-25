@@ -21,7 +21,7 @@ import {
   translateAnimation,
   wobbleAnimation,
 } from './AnimatedIcon.animations';
-import { metallicGreys } from './AnimatedIcon.base';
+import { defaultGlyphColor, metallicGreys } from './AnimatedIcon.base';
 import { GRADIENT_STOPS, HOLOGRAPHIC_STOPS, spreadEvenly, type GradientRole, type HolographicRole } from './AnimatedIcon.metrics';
 import type { AnimationVariant } from './AnimatedIcon.types';
 import { shadowInk, sheen } from '../../../tokens/ink';
@@ -190,10 +190,13 @@ const effectStyles = (
 export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   const {
     $size, $fontSize, $animationVariant, $duration, $delay, $loop,
-    $glow, $glowColor, $customColor, $shadow, $ripple, $neon,
+    $glow, $glowColor, $customColor, $shadow, $ripple, $neon, $gradient, $metallic,
   } = flags;
 
+  // The glow, ripple and neon keep the primary; only the glyph takes the ink
+  // that reads on the face under it (the primary measured 1.01:1 on the gradient).
   const color = $customColor || theme.palette.primary.main;
+  const glyphColor = $customColor || defaultGlyphColor({ gradient: $gradient, metallic: $metallic }, theme);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
 
@@ -211,7 +214,7 @@ export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
     justifyContent: 'center',
     width: rem(theme, $size),
     height: rem(theme, $size),
-    color,
+    color: glyphColor,
     animation,
     position: 'relative' as const,
     cursor: 'default',

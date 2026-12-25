@@ -153,8 +153,8 @@ export interface Wash {
 }
 
 /**
- * THE NATIVE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE (the web keeps the
- * primary on every face, as it always has). The primary, except on the
+ * THE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE, on the web and on native
+ * (FUT-9015: the web kept the primary and its gradient glyph did not read). The primary, except on the
  * surfaces that paint themselves in a colour the primary does not read on
  * (it measured 1.01:1 on the gradient): the gradient (primary to secondary)
  * takes the ink that reads on both its ends, the metallic greys the ink that
