@@ -43,13 +43,30 @@ export function focusControl(control: PageElement): void {
   if (control.matches(':focus-visible')) control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 
-/** What a browser's Tab can stop on; `tabIndex` then leaves out what is only focused by code. */
-const TAB_STOPS = 'a[href],button,input,select,textarea,[tabindex]';
+/** What a browser's Tab can stop on, as the web's `Dialog.focus` lists it. */
+const TAB_STOPS = [
+  'input:not([type="hidden"])',
+  'select',
+  'textarea',
+  'a[href]',
+  'button',
+  '[tabindex]',
+  'audio[controls]',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+].join(',');
+
+/**
+ * The controls in `box` that Tab stops on, in page order: one list for every
+ * native focus walker. `tabIndex` leaves out what is only focused by code.
+ */
+export function tabStops(box: PageElement): PageElement[] {
+  return [...box.querySelectorAll(TAB_STOPS)].filter((stop) => stop.tabIndex >= 0 && !stop.matches(':disabled'));
+}
 
 /** Focuses the last thing in `box` Tab stops on, and tells whether one took it: a disabled or hidden one does not. */
 export function focusLastTabStop(box: PageElement): boolean {
-  const stops = [...box.querySelectorAll(TAB_STOPS)].filter((stop) => stop.tabIndex >= 0);
-  for (const stop of stops.reverse()) {
+  for (const stop of tabStops(box).reverse()) {
     focusControl(stop);
     if (box.ownerDocument.activeElement === stop) return true;
   }
