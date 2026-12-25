@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TutorialOverlay, TutorialTarget } from './index.native';
 import type { TutorialOverlayProps, TutorialStep } from './index.native';
 import { PT_BR_TUTORIAL_COPY } from '../../../pt-BR.feedback';
+import { DEFAULT_UI_THEME } from '../../../tokens/theme';
+import { bodyBleedHeight } from './TutorialOverlay.look.native';
 
 // The system a test runs on: react-native-web says `web`, and a test that is a phone says so through a spy on this getter.
 vi.mock('react-native', async (importOriginal) => {
@@ -792,7 +794,10 @@ describe('TutorialOverlay (native)', () => {
       const layOutAsADevice = (): void => {
         for (let pass = 0; pass < 3; pass += 1) {
           const now = laidOut();
-          layOut({ 'tutorial-step-0': { width: 288, height: now.card }, 'tutorial-step-body': { width: 240, height: now.body } });
+          // A device's body frame includes its negative margins (12 above, 4 below): `bodyBleedHeight`, 16 here, more
+          // than the room it takes in the card.
+          const bodyFrame = now.body + bodyBleedHeight(DEFAULT_UI_THEME);
+          layOut({ 'tutorial-step-0': { width: 288, height: now.card }, 'tutorial-step-body': { width: 240, height: bodyFrame } });
           drawFrame();
           drawFrame();
         }
