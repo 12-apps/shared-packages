@@ -12,8 +12,10 @@ import { refusalOf } from "./category-update";
  * answers 200, 400, or 404 for a category not found, and deletes every item in
  * the category too, in all the merchant's services. It names no refusal for a
  * category that still holds items, so the caller reads the list first.
- * MEASURED: only the item list (read, test merchant, 2026-12-24). The DELETE
- * was NEVER SENT to iFood by the time this shipped, in any environment.
+ * MEASURED by direct calls on the test merchant, 2026-12-24: the item list, and
+ * the DELETE of an EMPTY category (twice: 200 with an empty body, then its items
+ * answer 404). Not tried on a category that holds items, and the engine's own
+ * removal has not run end to end there yet.
  */
 
 /** What a refusal means: the category list has the last word, and one that does not say leaves the refusal as it was. */
