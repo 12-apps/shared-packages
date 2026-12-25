@@ -563,6 +563,23 @@ describe.each(STORES)("a block its holder gave up, on the %s store", (_name, mak
     expect(ranges((await now()).voided)).toEqual([[2, 10]]);
   });
 
+  it("keeps the higher number when two releases overlap: the one that read first is a conflict", async () => {
+    const shop = await setup(makeStore);
+    const block = await reserve(shop, "station-a");
+    await release(shop, block.id, 1);
+    const close = shop.store.closeContingencyBlock.bind(shop.store);
+    let overtaken = false;
+    (shop.store as { closeContingencyBlock: typeof close }).closeContingencyBlock = async (input) => {
+      if (!overtaken) {
+        overtaken = true;
+        await release(shop, block.id, 5);
+      }
+      return close(input);
+    };
+    await refusedAs(release(shop, block.id, 3), "CONFLICT");
+    expect(await stored(shop, block.id)).toMatchObject({ usedUpTo: 5 });
+  });
+
   it("lists the released blocks with numbers still to void, whenever reserved, until they are voided", async () => {
     const shop = await setup(makeStore);
     const block = await reserve(shop, "station-a");
@@ -635,7 +652,7 @@ describe.each(STORES)("a block whose computer is gone, on the %s store", (_name,
     expect(await shop.unknown()).toEqual([[3, 10]]);
   });
 
-  it("is refused with no person, for a block of another owner, and for one not abandoned, changing nothing", async () => {
+  it("is refused with no person, for a block of another owner, for an OPEN one, and for one with nothing unknown, changing nothing", async () => {
     const shop = await abandoned();
     await refusedAs(shop.confirm(), "TRANSITION_REFUSED");
     await shop.service.releaseBlock({ ownerId: "owner-1", holder: "station-a", blockId: shop.block.id, sequenceUsed: 2 });
@@ -651,9 +668,20 @@ describe.each(STORES)("a block whose computer is gone, on the %s store", (_name,
   it("keeps the first person when two confirm at once", async () => {
     const shop = await abandoned();
     await abandon(shop);
-    const [one, two] = await Promise.all([shop.confirm("person-1"), shop.confirm("person-2")]);
-    expect(one).toEqual(two);
-    expect(await shop.stored()).toMatchObject({ lostConfirmedBy: one.lostConfirmedBy });
+    const write = shop.store.confirmContingencyBlockLost?.bind(shop.store);
+    let overtaken = false;
+    (shop.store as { confirmContingencyBlockLost: typeof write }).confirmContingencyBlockLost = async (input) => {
+      if (!overtaken) {
+        overtaken = true;
+        // person-2 reads and writes between person-1's read and its write.
+        await shop.confirm("person-2");
+        shop.later(60_000);
+      }
+      return write?.(input) ?? false;
+    };
+    const first = { lostConfirmedBy: "person-2", lostConfirmedAt: "2026-11-20T15:30:00.000Z" };
+    expect(await shop.confirm("person-1")).toMatchObject(first);
+    expect(await shop.stored()).toMatchObject(first);
   });
 
   it("still takes a note when the computer comes back, and sends it", async () => {
