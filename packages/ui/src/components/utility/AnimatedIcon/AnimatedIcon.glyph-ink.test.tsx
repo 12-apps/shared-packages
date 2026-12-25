@@ -79,4 +79,13 @@ describe('AnimatedIcon glyph ink (web)', () => {
     const theme = createTheme({ palette: { primary: { main: 'rgb(10, 20, 30)' } } });
     expect(inkOf(theme, { holographic: true })).toBe('rgb(10, 20, 30)');
   });
+
+  it.each(['light', 'dark'] as const)('keeps an svg glyph readable on the page when the holographic face replaces a gradient or metallic one, %s', (mode) => {
+    const theme = createTheme({ palette: { mode } });
+    for (const flags of [{ gradient: true }, { metallic: true }, { gradient: true, metallic: true }]) {
+      const ink = inkOf(theme, { holographic: true, ...flags });
+      expect(ink).toBe(toRgb(theme.palette.primary.main));
+      expect(getContrastRatio(ink, theme.palette.background.paper)).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

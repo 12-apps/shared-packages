@@ -190,13 +190,17 @@ const effectStyles = (
 export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   const {
     $size, $fontSize, $animationVariant, $duration, $delay, $loop,
-    $glow, $glowColor, $customColor, $shadow, $ripple, $neon, $gradient, $metallic,
+    $glow, $glowColor, $customColor, $shadow, $ripple, $neon, $gradient, $metallic, $holographic,
   } = flags;
 
   // The glow, ripple and neon keep the primary; only the glyph takes the ink
   // that reads on the face under it (the primary measured 1.01:1 on the gradient).
+  // The holographic face replaces that face with a gradient clipped to text, so
+  // an svg glyph sits on the page itself and keeps the primary.
   const color = $customColor || theme.palette.primary.main;
-  const glyphColor = $customColor || defaultGlyphColor({ gradient: $gradient, metallic: $metallic }, theme);
+  const glyphColor = $holographic
+    ? color
+    : $customColor || defaultGlyphColor({ gradient: $gradient, metallic: $metallic }, theme);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
 
