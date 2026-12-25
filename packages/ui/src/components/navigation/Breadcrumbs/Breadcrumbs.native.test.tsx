@@ -12,6 +12,7 @@ import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 import type { NavigationBinding } from '../Link/Link.base';
 import { NavigationProvider } from '../Link/navigation-context';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 const copy = { showMore: 'Mostrar mais', moreItems: 'Mais itens' };
 const theme = createUiTheme({ mode: 'light' });
@@ -153,7 +154,7 @@ describe('Breadcrumbs (native)', () => {
       const trigger = await openMenu();
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['N1', 'N2', 'N3', 'N4']);
-      fireEvent.click(screen.getByTestId('t-collapsed-menu-items-backdrop'));
+      pressWithMouse(screen.getByTestId('t-collapsed-menu-items-backdrop'));
       await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });

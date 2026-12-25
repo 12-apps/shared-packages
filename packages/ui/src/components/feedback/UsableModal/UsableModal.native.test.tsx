@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ModalStackProvider, StackedModal } from '../StackedModal/StackedModal.native';
 import { SURFACE_EXIT_MS, UsableModal } from './UsableModal.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 /**
  * THE NATIVE `UsableModal`: THE SHEET AT 390, THE STACKED PANEL AT 1280.
@@ -58,7 +59,7 @@ describe('UsableModal (native) at 390: the bottom sheet', () => {
     const onClose = vi.fn();
     render(<Install onClose={onClose} />);
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
-    fireEvent.click(screen.getByTestId('install-backdrop'));
+    pressWithMouse(screen.getByTestId('install-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 

@@ -29,6 +29,7 @@ import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { BLACK, type UiShadow } from '../../../tokens/shadow';
 import { createUiTheme } from '../../../tokens/theme';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 /**
  * Rendered through react-native-web, so React Native's `Modal` becomes the
@@ -356,7 +357,7 @@ describe('Modal (native)', () => {
         corpo
       </Modal>,
     );
-    fireEvent.click(screen.getByTestId('m-backdrop'));
+    pressWithMouse(screen.getByTestId('m-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -364,7 +365,7 @@ describe('Modal (native)', () => {
         corpo
       </Modal>,
     );
-    fireEvent.click(screen.getByTestId('m-backdrop'));
+    pressWithMouse(screen.getByTestId('m-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

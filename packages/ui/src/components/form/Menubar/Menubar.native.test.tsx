@@ -147,7 +147,7 @@ describe('Menubar (native), its items', () => {
   it('closes on a press outside and on Escape, and hands the focus back', async () => {
     render(draw());
     fireEvent.click(button('File'));
-    fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('dropdown-menu-backdrop'));
     expect(menus()).toHaveLength(0);
     await waitFor(() => expect(button('File')).toHaveFocus());
     fireEvent.click(button('File'));

@@ -125,7 +125,12 @@ describe('ContextMenu (native), a finger', () => {
     render(draw({ children: <Button onPress={onPress}>Row</Button> }));
     const pressed = row();
     hold(pressed);
-    fireEvent.click(backdrop());
+    // The lift lands outside the row: the page sees it, the row never does.
+    touch(document.body, 'touchend', [40, 100], 1600);
+    // The backdrop takes a press, not a bare click: a new finger.
+    touch(backdrop(), 'touchstart', [10, 10], 2000);
+    touch(backdrop(), 'touchend', [10, 10], 2100);
+    expect(menus()).toHaveLength(0);
     fireEvent.click(pressed);
     expect(onPress).toHaveBeenCalledTimes(1);
   });

@@ -48,13 +48,6 @@ function pointOf(nativeEvent: object): ContextMenuOpenEvent {
   return { x: at.clientX ?? at.pageX ?? 0, y: at.clientY ?? at.pageY ?? 0 };
 }
 
-/**
- * Keeps a `Pressable` off the keyboard's way. In a browser that is no `tabindex`
- * at all: react-native-web's focus trap puts Tab on the first element that
- * accepts the focus, and one at -1 does. Left out, a `Pressable` writes 0.
- */
-export const NO_TAB_STOP = { tabIndex: Platform.OS === 'web' ? (null as unknown as undefined) : -1 } as const;
-
 const claimed = new WeakSet<object>();
 
 /**
