@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { placeTutorialCard } from '../TutorialOverlay.placement';
+import { coversTarget, placeTutorialCard } from '../TutorialOverlay.placement';
 
 const PHONE = { width: 320, height: 640 };
 const CARD = { width: 200, height: 100 };
@@ -200,5 +200,41 @@ describe('placeTutorialCard', () => {
       expect(placeTutorialCard(tall, card, 'top', 16, SHORT).position).toEqual({ top: 16, left: 16 });
       expect(placeTutorialCard(tall, card, 'bottom', 16, SHORT).position).toEqual({ top: 16, left: 16 });
     });
+  });
+});
+
+describe('coversTarget', () => {
+  // A 100×100 card at (100, 100), capped at 80 where it went: it spans x 100–200 and y 100–180.
+  const placed = { position: { top: 100, left: 100 }, placement: 'left', arrow: 50, maxHeight: 80 };
+  const card = { width: 100, height: 100 };
+  const box = (left: number, top: number, width = 10, height = 10) => ({ left, top, width, height });
+
+  it('covers a target inside the card, or any part of one', () => {
+    expect(coversTarget(placed, card, box(140, 140))).toBe(true);
+    expect(coversTarget(placed, card, box(95, 95))).toBe(true);
+    expect(coversTarget(placed, card, box(195, 175))).toBe(true);
+  });
+
+  it('leaves a target that only touches an edge, on each of the four', () => {
+    expect(coversTarget(placed, card, box(90, 140))).toBe(false);
+    expect(coversTarget(placed, card, box(200, 140))).toBe(false);
+    expect(coversTarget(placed, card, box(140, 90))).toBe(false);
+    expect(coversTarget(placed, card, box(140, 180))).toBe(false);
+  });
+
+  it('measures the card at its cap, or at its own height when that is shorter', () => {
+    // Under the 80px cap but inside the card's 100px: not covered.
+    expect(coversTarget(placed, card, box(140, 185))).toBe(false);
+    // A 60px card under an 80px cap ends at 160.
+    expect(coversTarget(placed, { width: 100, height: 60 }, box(140, 165))).toBe(false);
+    expect(coversTarget(placed, { width: 100, height: 60 }, box(140, 155))).toBe(true);
+  });
+
+  it('never finds a card placed on a side with room over its target', () => {
+    const target = box(100, 300, 120, 40);
+    for (const side of ['top', 'bottom', 'left', 'right']) {
+      const at = placeTutorialCard(target, { width: 100, height: 100 }, side, 16, { width: 800, height: 800 });
+      expect(coversTarget(at, { width: 100, height: 100 }, target)).toBe(false);
+    }
   });
 });

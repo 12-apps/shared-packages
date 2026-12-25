@@ -200,3 +200,15 @@ export const placeTutorialCard = (
     maxHeight,
   };
 };
+
+/**
+ * Whether the card where `placeTutorialCard` put it, at the height it is
+ * capped to there, lies over any of its target: a side too narrow for the
+ * card's width lets the viewport's edge pull it over. Touching edges do not
+ * cover. Native draws no arrow then; the web's placement is unchanged.
+ */
+export function coversTarget(placed: TutorialPlaced, card: TutorialSize, target: TutorialBox): boolean {
+  const { top, left } = placed.position;
+  const bottom = top + Math.min(card.height, placed.maxHeight);
+  return left < target.left + target.width && target.left < left + card.width && top < target.top + target.height && target.top < bottom;
+}

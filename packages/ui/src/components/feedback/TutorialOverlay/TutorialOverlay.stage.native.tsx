@@ -4,7 +4,7 @@ import { Animated, Platform, View, type LayoutChangeEvent, type ViewStyle } from
 import { ringsTheTarget } from './TutorialOverlay.base';
 import { aroundTheRing, arrowInset, arrowStyle, bodyBleedHeight, bodyLeast, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
-import { placeTutorialCard, type TutorialBox, type TutorialPlaced, type TutorialSize } from './TutorialOverlay.placement';
+import { coversTarget, placeTutorialCard, type TutorialBox, type TutorialPlaced, type TutorialSize } from './TutorialOverlay.placement';
 import type { TutorialOverlayProps, TutorialStep } from './TutorialOverlay.types.native';
 import { tutorialTargetOf } from './TutorialTarget.native';
 import { webAria } from '../../../platform/aria';
@@ -134,13 +134,6 @@ function useCardChrome(card: TutorialSize | null): { chrome: number | null; onBo
  * card shorter than `leastHeight` at its own height).
  */
 const unsqueezed = (size: TutorialSize, leastHeight: number): TutorialSize => ({ width: size.width, height: Math.max(size.height, leastHeight) });
-
-/** Whether the card where it went, at the height it is capped to there, lies over any of its target. */
-function coversTarget(placed: TutorialPlaced, card: TutorialSize, target: TutorialBox): boolean {
-  const { top, left } = placed.position;
-  const bottom = top + Math.min(card.height, placed.maxHeight);
-  return left < target.left + target.width && target.left < left + card.width && top < target.top + target.height && target.top < bottom;
-}
 
 /**
  * The arrow for the card where it went: none on no side, and none for a card
