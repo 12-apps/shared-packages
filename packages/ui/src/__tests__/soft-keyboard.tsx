@@ -170,3 +170,9 @@ export function translatedTop(node: Element): number {
   const found = /translateY\((-?[\d.]+)px\)/.exec((node as HTMLElement).style.transform);
   return found ? Number(found[1]) : 0;
 }
+
+/** Where a panel `height` tall ends: a panel flipped above its anchor is moved up by its own height too. */
+export function translatedBottom(node: Element, height: number): number {
+  const flipped = (node as HTMLElement).style.transform.includes('translateY(-100%)');
+  return translatedTop(node) + (flipped ? 0 : height);
+}

@@ -49,6 +49,9 @@ export interface KeyboardOverlap {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
+// react-native-web's `Keyboard` has no `metrics`.
+const metricsTop = (): number | null => (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY ?? null;
+
 /**
  * The keyboard's top edge on the screen, `null` while it is down. Android
  * re-sends `keyboardDidShow` when the keyboard changes height while it stays up
@@ -63,16 +66,15 @@ export interface KeyboardOverlap {
  * so a late `keyboardDidHide` never drops a keyboard already announced again.
  *
  * With `listen` false it hears nothing and answers `null`, for a caller that
- * reads the keyboard only when asked to. A caller keeps the one it starts with.
+ * reads the keyboard only while it needs to (a panel while it is open). When
+ * `listen` turns on, the keyboard already up is read from `Keyboard.metrics()`.
  */
 export function useKeyboardTop(listen = true): number | null {
-  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(
-    // react-native-web's `Keyboard` has no `metrics`.
-    () => (Keyboard as Partial<typeof Keyboard>).metrics?.()?.screenY ?? null,
-  );
+  const [keyboardTop, setKeyboardTop] = React.useState<number | null>(metricsTop);
 
   React.useEffect(() => {
     if (!listen) return undefined;
+    setKeyboardTop(metricsTop());
     let heard = false;
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {
       heard = true;

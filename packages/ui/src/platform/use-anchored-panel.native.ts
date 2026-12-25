@@ -162,8 +162,8 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager, aboveKeyboard } = options;
   const { width, height } = useWindowDimensions();
   // The modal the panel is drawn in fills the window, which the keyboard does not resize (`keyboard-overlap.native.ts`).
-  // Only a panel that asks listens: one that lifts itself reads the keyboard on its own.
-  const covered = keyboardOverlap(height, useKeyboardTop(aboveKeyboard === true));
+  // Only an open panel that asks listens: one that lifts itself reads the keyboard on its own.
+  const covered = keyboardOverlap(height, useKeyboardTop(aboveKeyboard === true && open));
   const rect = useMeasuredRect(open, anchor, isNoBox);
   const { panel, onLayout } = usePanelSize();
   const size = panel ?? (eager === true ? NO_SIZE : null);

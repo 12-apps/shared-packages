@@ -85,6 +85,8 @@ describe('StackedModal (native): the keyboard', () => {
     expect(footOf(overlay)).toBeLessThanOrEqual(KEYBOARD_TOP);
   });
 
+  // A smoke guard: react-native-web delivers the tap whatever `keyboardShouldPersistTaps` says, so the setting
+  // itself ('handled' on StackedModal's scroller) is checked in `platform/scroll-scope.scrollers.native.test.tsx`.
   it('answers the first tap on a control while a field has the keyboard up', async () => {
     const device = phoneForTest();
     const save = vi.fn();

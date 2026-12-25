@@ -1,12 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
+import { MENU_EDGE_GAP } from './DropdownMenu.metrics';
 import { DropdownMenu } from './DropdownMenu.native';
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
 import { Button } from '../../form/Button/Button.native';
 import { Input } from '../../form/Input/index.native';
 import {
+  KEYBOARD_TOP,
   PHONE,
   fieldLabel,
   focusField,
@@ -16,6 +18,7 @@ import {
   scrollerOf,
   standBody,
   styleLength,
+  translatedBottom,
   translatedTop,
   type Body,
   type Phone,
@@ -69,5 +72,22 @@ describe('DropdownMenu (native): the focused field under the keyboard', () => {
     await roomBecomes(device, body, await layOutPaper(device, paper, body, 720));
 
     expect(inSight(ninth, body)).toBe(true);
+  });
+
+  it('moves a paper anchored low to end above the keyboard', async () => {
+    const device = phoneForTest();
+    render(<DropdownMenu items={FIELDS} maxHeight={760} trigger={<Button aria-label="Mais">⋮</Button>} />);
+    const trigger = screen.getByRole('button', { name: 'Mais' });
+    Object.assign(trigger, { getBoundingClientRect: () => new DOMRect(16, 376, 44, 24) });
+    fireEvent.click(trigger);
+    const paper = await screen.findByRole('menu');
+    const height = await layOutPaper(device, paper, null, 300);
+    await waitFor(() => expect(translatedTop(paper)).toBeGreaterThanOrEqual(400));
+    expect(translatedBottom(paper, height)).toBeGreaterThan(KEYBOARD_TOP);
+
+    device.showKeyboard();
+    const lifted = await layOutPaper(device, paper, null, 300);
+
+    await waitFor(() => expect(translatedBottom(paper, lifted)).toBeLessThanOrEqual(KEYBOARD_TOP - MENU_EDGE_GAP));
   });
 });

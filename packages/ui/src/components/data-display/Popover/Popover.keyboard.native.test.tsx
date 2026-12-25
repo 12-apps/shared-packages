@@ -1,11 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { View } from 'react-native';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { Popover } from './Popover.native';
-import { POPOVER_TEST_ID } from './Popover.metrics';
+import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
 import {
+  KEYBOARD_TOP,
   NineFields,
   PHONE,
   fieldLabel,
@@ -16,6 +17,7 @@ import {
   scrollerOf,
   standBody,
   styleLength,
+  translatedBottom,
   translatedTop,
   type Body,
   type Phone,
@@ -42,20 +44,22 @@ async function layOutPaper(device: Phone, paper: HTMLElement, body: Body | null,
   return height;
 }
 
+/** A popover of nine fields under a View, opened once the View is there. */
+function Anchored(): React.JSX.Element {
+  const [anchor, setAnchor] = React.useState<View | null>(null);
+  return (
+    <>
+      <View ref={setAnchor} testID="anchor" />
+      <Popover open={anchor !== null} anchorEl={anchor} onClose={() => undefined} aria-label="Cadastro">
+        <NineFields />
+      </Popover>
+    </>
+  );
+}
+
 describe('Popover (native): the focused field under the keyboard', () => {
   it('is in sight once the keyboard is up, the ninth of nine fields focused', async () => {
     const device = phoneForTest();
-    function Anchored(): React.JSX.Element {
-      const [anchor, setAnchor] = React.useState<View | null>(null);
-      return (
-        <>
-          <View ref={setAnchor} testID="anchor" />
-          <Popover open={anchor !== null} anchorEl={anchor} onClose={() => undefined} aria-label="Cadastro">
-            <NineFields />
-          </Popover>
-        </>
-      );
-    }
     render(<Anchored />);
     Object.assign(screen.getByTestId('anchor'), { getBoundingClientRect: () => new DOMRect(16, 40, 100, 24) });
     const paper = await screen.findByTestId(`${POPOVER_TEST_ID}-paper`);
@@ -73,5 +77,20 @@ describe('Popover (native): the focused field under the keyboard', () => {
     await roomBecomes(device, body, await layOutPaper(device, paper, body, 720));
 
     expect(inSight(ninth, body)).toBe(true);
+  });
+
+  it('moves a paper anchored low to end above the keyboard', async () => {
+    const device = phoneForTest();
+    render(<Anchored />);
+    Object.assign(screen.getByTestId('anchor'), { getBoundingClientRect: () => new DOMRect(16, 400, 100, 24) });
+    const paper = await screen.findByTestId(`${POPOVER_TEST_ID}-paper`);
+    const height = await layOutPaper(device, paper, null, 300);
+    await waitFor(() => expect(translatedTop(paper)).toBe(400));
+    expect(translatedBottom(paper, height)).toBeGreaterThan(KEYBOARD_TOP);
+
+    device.showKeyboard();
+    const lifted = await layOutPaper(device, paper, null, 300);
+
+    await waitFor(() => expect(translatedBottom(paper, lifted)).toBeLessThanOrEqual(KEYBOARD_TOP - POPOVER_EDGE_GAP));
   });
 });
