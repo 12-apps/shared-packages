@@ -86,10 +86,8 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
   const draft = useAccessDraft({ ...props, copy, tree: words.tree });
   // One object per sentence shown: the alert scrolls itself into view on each new one.
   const refusal = useMemo(() => (draft.failure === null ? null : { error: draft.failure }), [draft.failure]);
-  const options = useMemo(
-    () => placeOptions(words, offeredPlaces(words.tree, props.snapshot.viewer)),
-    [words, props.snapshot.viewer],
-  );
+  const offered = useMemo(() => offeredPlaces(words.tree, props.snapshot.viewer), [words.tree, props.snapshot.viewer]);
+  const options = useMemo(() => placeOptions(words, offered), [words, offered]);
   return (
     <Dialog
       open
@@ -124,11 +122,14 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
               onRemove={() => draft.remove(index)}
             />
           ))}
-          <Stack align="start">
-            <Button variant="text" size="sm" onClick={draft.add} dataTestId="network-team-panel-add">
-              {copy.panel.addAccess}
-            </Button>
-          </Stack>
+          {/* Where the viewer may give nothing, a new access has no place to start (R-Q5). */}
+          {offered.length > 0 && (
+            <Stack align="start">
+              <Button variant="text" size="sm" onClick={draft.add} dataTestId="network-team-panel-add">
+                {copy.panel.addAccess}
+              </Button>
+            </Stack>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>

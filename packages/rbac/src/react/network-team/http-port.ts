@@ -6,11 +6,12 @@
  * two the store-chain port and the store team screen take.
  *
  * A refused read rejects with the transport's {@link RbacHttpError}, so a host
- * tells the root plan's 402 (an upsell) from a failure (the screen's retry).
+ * tells the root plan's 402 (an upsell) from a failure (the screen's retry);
+ * its 404, a place in no network, resolves to null.
  * A refused write resolves with the server's sentence; a write whose answer
  * never came back throws, so the screen shows the lost answer and reads again.
  */
-import type { RbacResult, RbacTransport } from '../transport';
+import { RbacHttpError, type RbacResult, type RbacTransport } from '../transport';
 
 import { applyAccessChanges } from './accesses';
 import type {
@@ -30,6 +31,20 @@ function written(result: RbacResult<unknown>): NetworkTeamWriteResult {
   return writeResult(result, (refusal) => ({ ok: false as const, message: refusal.error }));
 }
 
+/**
+ * The team read. Its 404 is the answer for a place in no network (the server's
+ * `readTree`): final, so it resolves to null rather than reject as a failure
+ * the screen would offer to retry (FUT-8315).
+ */
+async function readTeam(transport: RbacTransport, path: string): Promise<NetworkTeamSnapshot | null> {
+  try {
+    return (await transport.get<{ data: NetworkTeamSnapshot }>(path)).data;
+  } catch (error) {
+    if (error instanceof RbacHttpError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export function createNetworkTeamPort(apiBase: string, transport: RbacTransport): NetworkTeamPort {
   const base = `${apiBase.replace(/\/$/, '')}/network-team`;
   let last: NetworkTeamSnapshot | null = null;
@@ -38,7 +53,7 @@ export function createNetworkTeamPort(apiBase: string, transport: RbacTransport)
 
   return {
     load: async () => {
-      last = (await transport.get<{ data: NetworkTeamSnapshot }>(base)).data;
+      last = await readTeam(transport, base);
       return last;
     },
     saveAccesses: async (userId, changes) =>

@@ -45,6 +45,16 @@ describe('createNetworkTeamPort', () => {
     await expect(createNetworkTeamPort('/api/admin/loja', t).load()).rejects.toBe(refused);
   });
 
+  it('answers null for a place in no network (the read\'s 404), and still rejects a failure (FUT-8315)', async () => {
+    const none = transport({
+      get: vi.fn(() => Promise.reject(new RbacHttpError(404, '/api/admin/loja/network-team'))) as RbacTransport['get'],
+    });
+    await expect(createNetworkTeamPort('/api/admin/loja', none).load()).resolves.toBeNull();
+    const failed = new RbacHttpError(500, '/api/admin/loja/network-team');
+    const broken = transport({ get: vi.fn(() => Promise.reject(failed)) as RbacTransport['get'] });
+    await expect(createNetworkTeamPort('/api/admin/loja', broken).load()).rejects.toBe(failed);
+  });
+
   it('sends one person’s grants and revokes at every place in one act', async () => {
     const t = transport();
     const port = createNetworkTeamPort('/api/admin/loja', t);

@@ -12,7 +12,7 @@ import type { NetworkPlace } from './types';
  * A viewer the read is not for (`enabled` false) is never read for: the port
  * would refuse it, and the screen shows nothing of it (FUT-8315).
  */
-export type NetworkData<Snapshot> =
+type NetworkData<Snapshot> =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'ready'; snapshot: Snapshot; tree: PlaceTree };

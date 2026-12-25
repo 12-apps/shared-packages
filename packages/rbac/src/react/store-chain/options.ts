@@ -1,3 +1,5 @@
+import type { PlanLock } from '../network-team/plan-locked-read';
+
 import type { StoreChainCopy } from './copy';
 import type { StoreChainPort, StoreChainSnapshot } from './types';
 
@@ -17,17 +19,11 @@ export interface StoreChainOptions {
 }
 
 /**
- * How a host tells its plan's refusal from a failure, and offers the plan.
- * The screens draw a locked "Da rede" with one action, and only that action's
- * tap calls {@link StoreChainPlanLock.requestUpsell}: nothing opens on load.
- * The prompt is the host's own value; this package only hands it back.
+ * How a host tells its plan's refusal from a failure, and offers the plan:
+ * the network's one {@link PlanLock}. The screens draw a locked "Da rede" with
+ * one action, and only that action's tap offers the plan.
  */
-export interface StoreChainPlanLock<Prompt = unknown> {
-  /** The refused read as the plan's offer, or `null` when the refusal is not the plan's. */
-  promptOf(error: unknown): Prompt | null;
-  /** Opens the host's plan offer. Its dialog opens over the focused action, so focus returns to it. */
-  requestUpsell(prompt: Prompt): void;
-}
+export type StoreChainPlanLock<Prompt = unknown> = PlanLock<Prompt>;
 
 export function storeName(snapshot: StoreChainSnapshot): string {
   return snapshot.places.find((place) => place.id === snapshot.storeId)?.name ?? '';

@@ -107,7 +107,11 @@ export type NetworkTeamWriteResult = { ok: true } | { ok: false; message: string
  * through, or none does.
  */
 export interface NetworkTeamPort {
-  load(): Promise<NetworkTeamSnapshot>;
+  /**
+   * The team, or null when the place is in no network: a final answer, which
+   * the screen says as such and never reads again for (FUT-8315).
+   */
+  load(): Promise<NetworkTeamSnapshot | null>;
   /** Every place's grants and revokes of one person, in one act. */
   saveAccesses(userId: string, changes: readonly NetworkAccessChange[]): Promise<NetworkTeamWriteResult>;
   /** A new invite with its accesses. */

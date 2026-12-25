@@ -22,6 +22,15 @@ import { TeamScreen } from '../team-screen';
 import { matchingInvites } from '../use-team-data';
 import type { RbacTransport } from '../transport';
 
+/** What "Exportar" was asked to write: the file itself is not drawn here. */
+const exported = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('@12-apps/ui/utils', async (actual) => ({
+  ...(await actual<Record<string, unknown>>()),
+  exportRows: (...args: unknown[]) => {
+    exported.calls.push(args);
+  },
+}));
+
 /** A store in a network: what its Equipe and Papéis add beside today's screens. */
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -394,6 +403,25 @@ describe('store Equipe in a network', () => {
     await waitFor(() => expect(screen.queryByTestId('store-chain-search')).toBeNull());
     await waitFor(() => expect(screen.queryByText(CHAIN.ownSection)).toBeNull());
     expect(gridSearches()).toHaveLength(1);
+  });
+
+  it('holds "Exportar" while the first chain read is out, then exports the drawn rows (FUT-8315)', async () => {
+    exported.calls.length = 0;
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    await screen.findByTestId('store-chain-loading');
+    const held = screen.getByRole('button', { name: COPY.teamScreen.exportAction });
+    expect((held as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(held);
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'CSV (.csv)' })).toBeNull());
+    expect(exported.calls).toHaveLength(0);
+
+    await answer(null);
+    await screen.findByTestId('team-actions-chef-1');
+    fireEvent.click(screen.getByRole('button', { name: COPY.teamScreen.exportAction }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'CSV (.csv)' }));
+    await waitFor(() => expect(exported.calls).toHaveLength(1));
+    expect((exported.calls[0]?.[1] as unknown[]).length).toBeGreaterThan(0);
   });
 
   /** Lets the team data land while the chain read is still out. */
