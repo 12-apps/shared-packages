@@ -307,21 +307,23 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
         <Dashboard.Body>
           <TeamBanners actions={actions} copy={copy} onOpenMember={props.onOpenMember} />
           {chain.before}
-          <TeamBody
-            rows={data.rows}
-            labels={labels}
-            copy={copy}
-            systemRoles={props.systemRoles}
-            customRoles={customRoles}
-            canManage={canManage}
-            rowActions={rowActions}
-            server={server}
-            syncState={syncState}
-            onVisibleRowsChange={setVisibleRows}
-            onOpenMember={props.onOpenMember}
-            extraColumns={props.extraColumns}
-            hideSearch={chain.ownsSearch}
-          />
+          {!chain.pending && (
+            <TeamBody
+              rows={data.rows}
+              labels={labels}
+              copy={copy}
+              systemRoles={props.systemRoles}
+              customRoles={customRoles}
+              canManage={canManage}
+              rowActions={rowActions}
+              server={server}
+              syncState={syncState}
+              onVisibleRowsChange={setVisibleRows}
+              onOpenMember={props.onOpenMember}
+              extraColumns={props.extraColumns}
+              hideSearch={chain.ownsSearch}
+            />
+          )}
           {chain.after}
         </Dashboard.Body>
         {removeConfirm.dialog}

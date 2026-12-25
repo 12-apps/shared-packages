@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FocusEventHandler, type RefObject, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEventHandler, type RefObject, type JSX, type ReactNode } from 'react';
 
 import type { DataViewsCopy } from '@12-apps/ui/data-display/DataViews';
 import { Input } from '@12-apps/ui/form/Input';
@@ -14,6 +14,12 @@ import { useUrlSearch } from './use-url-search';
 
 /** What the store's Equipe adds around its roster; all empty outside a network. */
 interface StoreTeam {
+  /**
+   * The first read is out, and whether the store has a network at all is not
+   * known: `before` holds one placeholder and the roster waits under it, so a
+   * store in no network never sees a frame drawn and then taken away (F8-R4).
+   */
+  pending: boolean;
   /** The one "Buscar pessoa" is up, so the roster draws none of its own. */
   ownsSearch: boolean;
   /** Above the roster: the search and "Da loja". */
@@ -29,6 +35,7 @@ interface StoreTeam {
 
 /** Today's screen: what a store in no network gets. */
 const TODAY: StoreTeam = {
+  pending: false,
   ownsSearch: false,
   before: null,
   after: null,
@@ -178,13 +185,19 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
 function useTeamLayout(options: StoreChainOptions | undefined, held: FrameSearch['held']): StoreTeam {
   const { data, reload } = useChainRead(options);
   const search: FrameSearch = { url: useUrlSearch(), held };
+  // Only the first read is out with nothing known; a read again runs after a failure.
+  const [failedOnce, setFailedOnce] = useState(false);
+  if (data.status === 'failed' && !failedOnce) setFailedOnce(true);
   if (!options) return TODAY;
   if (data.status === 'ready') {
     return data.snapshot ? inNetwork(options.copy, data.snapshot, search) : TODAY;
   }
-  // Until the read says the store is in no network, the frame is drawn whole and
-  // only "Da rede" waits (FUT-8315 F3, F6): loading, a failed read, the retry after
-  // it and a plan that lacks it all sit under the roster, so nothing above it moves.
+  // Which layout the store has is known only once the read answers: until then one
+  // placeholder sits where the frame and the roster go, and the answer draws either
+  // in its place (FUT-8315 F6, F8-R4). Nothing the person saw or used goes away.
+  if (data.status === 'loading' && !failedOnce) return { ...TODAY, pending: true, before: unread(false, options.copy, reload) };
+  // A failed read, the retry after it and a plan that lacks "Da rede" keep the frame
+  // drawn, with only "Da rede"'s place waiting under the roster (F3).
   if (data.status === 'locked') return chainFrame(options.copy, search, chainLocked(options.copy, data.upsell));
   return chainFrame(options.copy, search, unread(data.status === 'failed', options.copy, reload));
 }
