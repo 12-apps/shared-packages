@@ -1665,6 +1665,33 @@ below keeps that behaviour.
   then on a publish and `engine.catalogueChanges` read both, and fail without them.
   Without the port neither is read.
 
+### The menu's order (FUT-7686)
+
+Optional, on top of the above. `ports.categories.order(clientId)` answers the order the
+marketplaces should show the categories in, as one flat list; a menu with levels flattens
+it itself. An entry is a category's host id, or `{ uncategorised: name }` for the items with
+no category, `name` being the `categoryName` they are published under. A category left out
+keeps the place it has.
+
+- **The send.** Call `engine.syncCategories` after every reorder, and after a category is
+  restored. A publish that finds or creates a category asks by itself. The order is read
+  when the job runs, so the last one saved wins.
+- **The state.** It is the same ask: a refused move is `FAILED REFUSED` with the
+  marketplace's words, the other moves having gone out; the same call asks again. A run
+  that did the order answers `moved` next to `renamed`.
+- **What is not ordered.** A category under removal, one the marketplace does not have, and
+  one stored by name alone (items an older release sent, until they are published again).
+- **What is written.** Only the store's own categories, and only those whose position
+  differs from the marketplace's list. No migration.
+- **An interrupted send** can leave two categories on one position until the retry, which
+  may then move one of the store's past a category made on the portal.
+- **Not measured.** iFood's list follows the order; whether its app shows customers that
+  order has not been checked.
+- **An adapter of your own** offers `catalogue.categoryPositions(ctx)`, every category of
+  the store with its position (`null` when it states none), and
+  `catalogue.moveCategory(ctx, externalId, position)`. With either missing, nothing is read
+  or moved there.
+
 **An adapter of your own.** `catalogue.updateCategory(ctx, externalId, { name })` changes
 one category by its id and answers `accepted`, `retry`, `refused`, or `gone` when the
 marketplace no longer has it. Leave it out when the marketplace cannot. One that calls
