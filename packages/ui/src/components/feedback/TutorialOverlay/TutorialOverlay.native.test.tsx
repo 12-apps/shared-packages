@@ -848,6 +848,84 @@ describe('TutorialOverlay (native)', () => {
       });
     });
 
+    describe('a card the edge pulls over a small target', () => {
+      // The ShortScreen story with its title in the scrolling body: 104px of padding, gaps and controls round a 332px body.
+      const CHROME = 104;
+      const NATURAL = 436;
+      /** "Caixa" on the right of the story's page, and a target as small on its left. */
+      const CAIXA = (layerWidth: number): Box => ({ x: layerWidth - 75, y: 107, width: 42, height: 24 });
+      const ON_THE_LEFT: Box = { x: 32, y: 107, width: 42, height: 24 };
+      const layerOf = (width: number, height: number): void => {
+        vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+          return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(0, 0, width, height) : new DOMRect(0, 0, 0, 0);
+        });
+      };
+      /** Three layout passes at the card's cap, as a device gives them: the body takes the squeeze. */
+      const layOutAtCap = (width: number): void => {
+        for (let pass = 0; pass < 3; pass += 1) {
+          const cap = parseFloat(styleOf(card()).maxHeight);
+          const height = Number.isNaN(cap) ? NATURAL : Math.min(NATURAL, cap);
+          layOut({ 'tutorial-step-0': { width: width - 32, height }, 'tutorial-step-body': { width: width - 80, height: height - CHROME } });
+          drawFrame();
+          drawFrame();
+        }
+      };
+      const drawOn = (layer: { width: number; height: number }, at: Box): void => {
+        layerOf(layer.width, layer.height);
+        draw({}, fakeTarget(at));
+        drawFrame();
+        layOutAtCap(layer.width);
+      };
+      /** The card's box as drawn: its place and its cap. */
+      const cardBox = (): { top: number; left: number; bottom: number } => {
+        const top = parseFloat(styleOf(card()).top);
+        return { top, left: parseFloat(styleOf(card()).left), bottom: top + Math.min(NATURAL, parseFloat(styleOf(card()).maxHeight)) };
+      };
+      /** Whether the card, as wide as the layer less both clearances, lies over any of the target. */
+      const covers = (at: Box, width: number): boolean => {
+        const box = cardBox();
+        const right = box.left + width - 32;
+        return box.left < at.x + at.width && at.x < right && box.top < at.y + at.height && at.y < box.bottom;
+      };
+
+      it.each([
+        ['320×300, "Caixa" on the right', { width: 320, height: 300 }, CAIXA(320)],
+        ['390×300, "Caixa" on the right', { width: 390, height: 300 }, CAIXA(390)],
+        ['320×340, "Caixa" on the right', { width: 320, height: 340 }, CAIXA(320)],
+        ['320×300, a target on the left', { width: 320, height: 300 }, ON_THE_LEFT],
+      ])('draws no arrow at %s, where the card is clamped over its target', (_, layer, at) => {
+        drawOn(layer, at);
+        expect(covers(at, layer.width)).toBe(true);
+        expect(screen.queryAllByTestId('tutorial-arrow')).toHaveLength(0);
+      });
+
+      it('drops the arrow once a 320×420 layer shrinks to 320×300 and the card goes over its target', () => {
+        drawOn({ width: 320, height: 420 }, CAIXA(320));
+        expect(covers(CAIXA(320), 320)).toBe(false);
+        expect(screen.getAllByTestId('tutorial-arrow')).toHaveLength(1);
+        layerOf(320, 300);
+        drawFrame();
+        layOutAtCap(320);
+        expect(covers(CAIXA(320), 320)).toBe(true);
+        expect(screen.queryAllByTestId('tutorial-arrow')).toHaveLength(0);
+      });
+
+      it.each([
+        ['320×568', { width: 320, height: 568 }],
+        ['390×640', { width: 390, height: 640 }],
+      ])('still draws the arrow at %s, on the card’s top edge under the target’s centre', (_, layer) => {
+        const at = CAIXA(layer.width);
+        drawOn(layer, at);
+        // Below "Caixa" (its bottom at 131), 16 under it, off the target.
+        expect(cardBox().top).toBe(147);
+        expect(covers(at, layer.width)).toBe(false);
+        const arrow = styleOf(screen.getByTestId('tutorial-arrow'));
+        expect(arrow.top).toBe('-7px');
+        // The arrow's 12px square centred on the target's centre, along the card from its left.
+        expect(cardBox().left + parseFloat(arrow.left) + 6).toBe(at.x + at.width / 2);
+      });
+    });
+
     it('keeps the arrow the theme’s corner rounding and one arrow inside the card when the target is past its corner', () => {
       // An 8px target at the layer's left edge: its centre (4) is left of the card (16); the arrow stops 4 + 12 in.
       draw({}, fakeTarget({ x: 0, y: 40, width: 8, height: 40 }));

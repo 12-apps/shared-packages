@@ -4,7 +4,7 @@ import { Animated, Platform, View, type LayoutChangeEvent, type ViewStyle } from
 import { ringsTheTarget } from './TutorialOverlay.base';
 import { aroundTheRing, arrowInset, arrowStyle, bodyBleedHeight, bodyLeast, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
-import { placeTutorialCard, type TutorialBox, type TutorialSize } from './TutorialOverlay.placement';
+import { placeTutorialCard, type TutorialBox, type TutorialPlaced, type TutorialSize } from './TutorialOverlay.placement';
 import type { TutorialOverlayProps, TutorialStep } from './TutorialOverlay.types.native';
 import { tutorialTargetOf } from './TutorialTarget.native';
 import { webAria } from '../../../platform/aria';
@@ -15,6 +15,7 @@ import type { MeasurableNode } from '../../../platform/use-anchored-panel.native
 import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import type { UiTheme } from '../../../tokens/theme';
 import { cssEasing } from '../../utility/Transition/Transition.easing.native';
 import { TRANSITION_EASINGS } from '../../utility/Transition/Transition.metrics';
 
@@ -100,7 +101,7 @@ function TargetRing({ target, layer, padding }: { target: TutorialBox; layer: Tu
 interface StagePlace {
   box: TutorialBox | null;
   layer: TutorialSize | null;
-  placed: ReturnType<typeof placeTutorialCard> | null;
+  placed: TutorialPlaced | null;
   /** The arrow's style, `null` for a card on no side or over its target. */
   arrow: ViewStyle | null;
   onLayout: (event: LayoutChangeEvent) => void;
@@ -134,6 +135,23 @@ function useCardChrome(card: TutorialSize | null): { chrome: number | null; onBo
  */
 const unsqueezed = (size: TutorialSize, leastHeight: number): TutorialSize => ({ width: size.width, height: Math.max(size.height, leastHeight) });
 
+/** Whether the card where it went, at the height it is capped to there, lies over any of its target. */
+function coversTarget(placed: TutorialPlaced, card: TutorialSize, target: TutorialBox): boolean {
+  const { top, left } = placed.position;
+  const bottom = top + Math.min(card.height, placed.maxHeight);
+  return left < target.left + target.width && target.left < left + card.width && top < target.top + target.height && target.top < bottom;
+}
+
+/**
+ * The arrow for the card where it went: none on no side, and none for a card
+ * the viewport's edge pulled over its target (a side whose room is too narrow
+ * for the card's width), which would point past the target at the page.
+ */
+function arrowOf(theme: UiTheme, placed: TutorialPlaced | null, card: TutorialSize | null, target: TutorialBox | null): ViewStyle | null {
+  if (placed === null || card === null || target === null || coversTarget(placed, card, target)) return null;
+  return arrowStyle(theme, placed.placement, placed.arrow);
+}
+
 /** The target in the layer's frame, the layer's size, and the card's place once all three have answered. */
 function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableNode | null>): StagePlace {
   const theme = useUiTheme();
@@ -160,8 +178,7 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
     box && layer && card
       ? placeTutorialCard(box, card, step.position || 'auto', M.edge, layer, { arrowInset: arrowInset(theme), fitsToRoom: true, leastHeight })
       : null;
-  const arrow = placed ? arrowStyle(theme, placed.placement, placed.arrow) : null;
-  return { box, layer, placed, arrow, onLayout, onBodyLayout: onBody };
+  return { box, layer, placed, arrow: arrowOf(theme, placed, card, box), onLayout, onBodyLayout: onBody };
 }
 
 /**
