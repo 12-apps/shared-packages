@@ -21,7 +21,8 @@ export function RefusalAlert({
   action,
   testId,
 }: {
-  title: string;
+  /** Absent when the sentence says it all. */
+  title?: string | undefined;
   refusal: RbacRefusal;
   action?: RefusalAction;
   testId: string;

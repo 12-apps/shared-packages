@@ -212,6 +212,34 @@ describe('Equipe da rede screen: when a write goes wrong', () => {
     expect(saveAccesses).toHaveBeenCalledOnce();
   });
 
+  it('titles each failure by what happened: refused, not known, already invited (E19-11)', async () => {
+    const { port } = mount();
+    const panel = await openPerson('u-marina');
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Garçom' }));
+    port.refuseNext('Só o Proprietário pode dar este papel.');
+    fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
+    expect((await within(panel).findByTestId('network-team-panel-failure')).textContent).toContain('Não foi salvo');
+    port.loseNextAnswer();
+    fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
+    await waitFor(() =>
+      expect(within(panel).getByTestId('network-team-panel-failure').textContent).toContain(copy.panel.lostAnswer),
+    );
+    const lost = within(panel).getByTestId('network-team-panel-failure').textContent ?? '';
+    expect(lost).toContain('Não sabemos se foi salvo');
+    expect(lost).not.toContain('Não foi salvo');
+    fireEvent.click(within(panel).getByTestId('network-team-panel-close'));
+    await waitFor(() => expect(screen.queryByTestId('network-team-panel')).toBeNull());
+
+    fireEvent.click(screen.getByTestId('network-team-invite'));
+    const invitePanel = await screen.findByTestId('network-team-panel');
+    const taken = port.current().invites[0]?.email ?? '';
+    fireEvent.change(within(invitePanel).getByLabelText(copy.panel.email), { target: { value: taken } });
+    fireEvent.click(within(invitePanel).getByTestId('network-team-panel-save'));
+    const duplicate = await within(invitePanel).findByTestId('network-team-panel-failure');
+    expect(duplicate.textContent).toContain(copy.panel.alreadyInvited);
+    expect(duplicate.textContent).not.toContain('Não foi salvo');
+  });
+
   it('never sends a second invite after a lost answer', async () => {
     const { port, invite } = mount();
     await screen.findByTestId('network-team-person-u-ana');
