@@ -182,6 +182,36 @@ reusable across repositories, exposing standardized surfaces. A host repo only
       level in silence.
     - The check covers this package's grant only. An invites port that grants
       an existing account writes on its own, and checks on its own.
+    - A write that grants MANY store roles at once (the network save,
+      `POST /network-team/accesses`, and `acceptNetworkInvite`) asks
+      `roleGrantsCheck(grants, context?)` instead: ONCE per write, with every
+      store role it newly gives, answering the same
+      `{ isolationLevel?, beforeWrite(tx) }`. The network save hands
+      `context = { places, memberships }`: the places exactly as your
+      `network.places` answered them (by identity, so the extra columns your
+      port selected ride along) and every membership at the network's stores,
+      active or not, as the save read it. Count from them rather than reading
+      them again; the invite's acceptance hands no context.
+    - **`roleGrantsCheckIsolation`** (FUT-9038): set it (`'Serializable'`) when
+      your network check COUNTS from that context. The save's reads of who
+      holds what (memberships, links, `org:` grants, roles), its judging, the
+      `roleGrantsCheck` call and the write then run in ONE transaction at that
+      level, so the count and the write cannot be split by another save. What
+      it costs:
+      - every network save runs at that level while `roleGrantsCheck` is
+        bound, not only the ones that grant;
+      - under `Serializable` the loser of a race fails with 40001 (P2034) and
+        the package does not retry it; the whole callback is re-runnable (it
+        reads again), so your `$transaction` binding may retry it, or your
+        handler answers the conflict;
+      - `roleGrantsCheck` then runs INSIDE the transaction: read only the
+        context, or through `tx` in `beforeWrite`. The tree and the viewer's
+        permissions are read before it opens, but a refused save names its
+        people through `directory.getUsers` while it is open: on a
+        single-connection database (PGlite, a pool of one) bind a directory
+        that does not share that connection;
+      - the check's own `isolationLevel` is ignored on the save while the
+        field is set (the invite's acceptance still uses it).
 
 ## The config, field by field
 
@@ -198,6 +228,8 @@ reusable across repositories, exposing standardized surfaces. A host repo only
 | `gatePermissions` | no | `roles:manage` / `team:read` / `team:manage` | the permission ids gating each surface |
 | `audit` | no | — | the fenced sink (see rule 6) |
 | `roleGrantCheck` | no | every grant governance allows is written | your own condition on a grant, decided in its transaction (see rule 11) |
+| `roleGrantsCheck` | no | every network save and acceptance governance allows is written | the same condition on a write that grants many store roles at once, handed what the save read (see rule 11) |
+| `roleGrantsCheckIsolation` | no | the save reads, asks, then opens its transaction | the level of the network save's ONE transaction holding its reads, the check and the write; read only with `roleGrantsCheck` (see rule 11) |
 | `invites` | no | — | the optional port (see rule 5) |
 | `scopeParent` / `warmScope` | no | flat scopes | `org:` chains (see rule 9) |
 | `scopeIsRoot` | with a `rootGrantOnly` permission and a `scopeParent` | only the global scope confers a root-only id | true only for a scope you KNOW has no parent (a fresh cache entry with no parent), never for an edge you have not read |
@@ -581,7 +613,8 @@ enforce, and one assembly is the only arrangement in which they cannot drift.
   The package does plain CRUD with soft-delete-aware reads (`archived_at` is
   respected everywhere it grants).
 - **Seat quotas and plan entitlements** — billing (host). One that a role
-  grant must respect plugs into `roleGrantCheck` (rule 11).
+  grant must respect plugs into `roleGrantCheck`, and on the network's writes
+  into `roleGrantsCheck` (rule 11).
 - **Invite storage and the signup hook** — the optional invites port.
 - **The impersonation machinery** — 12-24; the ceiling seam here is its
   attachment point. A `permissionCeiling` is authoritative: an actor carrying

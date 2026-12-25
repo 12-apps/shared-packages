@@ -181,9 +181,11 @@ export interface RbacChainDb {
  */
 export interface RbacChainTx {
   roleAssignment: Pick<ChainAssignmentDelegate, 'findMany' | 'updateMany' | 'createMany' | 'deleteMany'>;
-  role: Pick<RoleDelegate, 'findMany' | 'createMany' | 'updateMany'>;
+  /** With the chain's own role read: the network save reads its tree's roles in the transaction (FUT-9038). */
+  role: Pick<RoleDelegate, 'findMany' | 'createMany' | 'updateMany'> & ChainRoleDelegate;
   membership: Pick<MembershipDelegate, 'findMany' | 'createManyAndReturn'>;
-  membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'>;
+  /** With the chain's own link read, for the same reason. */
+  membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'> & ChainMembershipRoleDelegate;
   /**
    * Renames roles by id in ONE set-based statement (FUT-8308): a host binds it
    * to `UPDATE roles SET name = v.name FROM (VALUES (id, name), …) v WHERE

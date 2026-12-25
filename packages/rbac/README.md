@@ -325,6 +325,19 @@ export async function refundOrder(tenantId: string) {
 }
 ```
 
+## A host's condition on a grant (seats, plans)
+
+A condition the package knows nothing about, such as a seat ceiling, is
+decided INSIDE the grant's transaction: `roleGrantCheck` for one grant,
+`roleGrantsCheck` for a write that grants many store roles at once (the
+network save and the network invite's acceptance). The network save hands the
+check what it already read, `{ places, memberships }`, so the host counts from
+it rather than reading it again. A check that counts sets
+`roleGrantsCheckIsolation: 'Serializable'`: the save's reads, the check and
+the write are then ONE transaction, every network save pays that level, and
+the loser of a race fails with 40001 (Prisma's P2034), not retried by the
+package. The contract, and what each costs, is ADOPTING.md rule 11.
+
 ## React: `useCan` / `<Can>`
 
 The provider takes an **already-resolved** permission set (resolve it

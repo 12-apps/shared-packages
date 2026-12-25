@@ -139,6 +139,11 @@ export function stateChainDb(
   const refuseStrangers = (data: readonly { userId: string }[], index: string): void => {
     if (users && data.some((row) => !users(row.userId))) throw foreignKeyViolation(index);
   };
+  /** A tx read sent to the chain's own delegate when its select carries `marker`, else to the tx's. */
+  const chainRead =
+    (own: (args: never) => Promise<unknown>, chain: (args: never) => Promise<unknown>, marker: string) =>
+    (args: { select?: object }) =>
+      (args.select && marker in args.select ? chain : own)(args as never) as never;
   const checkedMemberships = <M extends { createManyAndReturn: (args: never) => unknown }>(membership: M): M => ({
     ...membership,
     createManyAndReturn: ((args: { data: { userId: string }[] }) => {
@@ -250,7 +255,12 @@ export function stateChainDb(
           fn({
             ...tx,
             membership: checkedMemberships(tx.membership),
-            membershipRole: checkedLinks(tx.membershipRole),
+            // The chain's own reads (the network save's holdings, FUT-9038) read the same rows as outside.
+            role: { ...tx.role, findMany: chainRead(tx.role.findMany, (args) => db.role.findMany(args), 'level') },
+            membershipRole: {
+              ...checkedLinks(tx.membershipRole),
+              findMany: chainRead(tx.membershipRole.findMany, (args) => db.membershipRole.findMany(args), 'membershipId'),
+            } as RbacChainTx['membershipRole'],
             roleAssignment: db.roleAssignment,
             ...(options.rename ? { renameRoles: renameRoles(state) } : {}),
           }),
