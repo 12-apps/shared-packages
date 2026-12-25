@@ -47,6 +47,8 @@ export const EN_US_UI_LABELS: UiLabels = {
     linkPrompt: "Enter URL:",
     imagePrompt: "Enter image URL:",
     limitReached: "Character limit reached",
+    promptConfirm: "OK",
+    promptCancel: "Cancel",
   },
   table: {
     sortBy: (header) => `Sort by ${header}`,

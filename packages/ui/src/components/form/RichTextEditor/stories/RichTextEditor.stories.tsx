@@ -1,9 +1,14 @@
+/**
+ * WEB ONLY (this folder is outside the native Storybook's globs): the native
+ * `RichTextEditor` draws `react-native-webview`, which has no react-native-web
+ * build. The native mapping is covered by `RichTextEditor.native.test.tsx`.
+ */
 import Box from '@mui/material/Box/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
-import { RichTextEditor } from './RichTextEditor';
+import { RichTextEditor } from '../RichTextEditor';
 
 // `RichTextEditor` forwards only `className` — no `sx` — so the glass
 // morphism treatment below goes through `styled(RichTextEditor)`.
