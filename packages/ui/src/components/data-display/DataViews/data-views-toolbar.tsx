@@ -18,6 +18,7 @@ import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state";
 import { sxRem } from "../../../tokens/relative";
 import { STICKY_BAR_ATTR } from "./data-views-sticky-head";
+import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 
 export interface GridToolbarProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
@@ -162,8 +163,8 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
         borderBottom: 1,
         borderColor: "divider",
         py: 1.25,
-        mx: { xs: -2, md: -3 },
-        px: { xs: 2, md: 3 },
+        mx: { xs: -TOOLBAR_BAND_INSET.compact, md: -TOOLBAR_BAND_INSET.wide },
+        px: { xs: TOOLBAR_BAND_INSET.compact, md: TOOLBAR_BAND_INSET.wide },
       }}
     >
       <ContentToolbar

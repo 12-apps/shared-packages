@@ -1,11 +1,11 @@
 import type { LayoutChangeEvent, View } from "react-native";
 import { useWindowDimensions } from "react-native";
-import type { RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasuredWidth } from "../../utility/Overflow/overflow.native";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
-import { useOverflowArrangement } from "./data-views-overflow.core";
+import { restKey, useOverflowArrangement, type DrawnRest } from "./data-views-overflow.core";
 import type { RangeValue } from "./data-views-types";
 
 export type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
@@ -21,10 +21,41 @@ export { isQuickActive, toOverflowFields } from "./data-views-overflow-fields";
  * box (see `useMeasuredWidth`, `utility/Overflow`).
  */
 export interface OverflowSplit<T extends Record<string, unknown>> extends OverflowLayout<T> {
-  measureProps: {
-    ref: RefObject<View | null>;
-    onLayout: (event: LayoutChangeEvent) => void;
-  };
+  measureProps: MeasureProps;
+  /**
+   * For the row's LEADING STRIP (the scrolling search + filters group): what
+   * the row drew beside it is the row's width minus the strip's, and the
+   * ladder prices that drawn width rather than its estimate (`DrawnRest`).
+   */
+  stripMeasureProps: MeasureProps;
+  /**
+   * For the resting keyword box: the strip scrolls, so the box never shrinks
+   * toward the web's floor and draws at its own width, which the ladder prices
+   * (`DrawnFurniture.search`).
+   */
+  searchMeasureProps: MeasureProps;
+}
+
+/** A layout measure to spread on one view. */
+export interface MeasureProps {
+  ref: RefObject<View | null>;
+  onLayout: (event: LayoutChangeEvent) => void;
+}
+
+/**
+ * What the bar drew outside its strip, per rung (`restKey`), recorded as it
+ * draws. A width read just after a rung changed, before the strip laid out
+ * again, is the old rung's; the strip's next layout event overwrites it, and
+ * if the strip does not move the two rungs drew the same width anyway.
+ */
+function useDrawnRest(row: number, strip: number, key: string): DrawnRest {
+  const [drawn, setDrawn] = useState<DrawnRest>({});
+  useEffect(() => {
+    if (row === 0 || strip === 0) return;
+    const rest = row - strip;
+    setDrawn((now) => (now[key] === rest ? now : { ...now, [key]: rest }));
+  }, [row, strip, key]);
+  return drawn;
 }
 
 /**
@@ -53,12 +84,25 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const { width, measureProps } = useMeasuredWidth<View>();
+  const strip = useMeasuredWidth<View>();
+  const searchBox = useMeasuredWidth<View>();
+  const [key, setKey] = useState(restKey({ compactControls: false, counterHidden: false }));
+  const drawnRest = useDrawnRest(width, strip.width, key);
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: fontScale * theme.density.factor,
     frozen,
     hasExport,
     showCounter,
+    drawn: { rest: drawnRest, search: searchBox.width === 0 ? undefined : searchBox.width },
   });
-  return { ...layout, measureProps };
+  // The rung the bar is drawn at, so its strip's next width is filed under it.
+  const drawnKey = restKey(layout);
+  useEffect(() => setKey(drawnKey), [drawnKey]);
+  return {
+    ...layout,
+    measureProps,
+    stripMeasureProps: strip.measureProps,
+    searchMeasureProps: searchBox.measureProps,
+  };
 }

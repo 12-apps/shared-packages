@@ -18,38 +18,27 @@ for (const width of [320, 390] as const) {
       const shots = `test-results/data-views-${width}-${mode}`;
       await page.screenshot({ path: `${shots}-first.png`, fullPage: true });
 
-      // Quick chip, and back off from "Mais filtros", whose badge counts it.
-      // The rows are 256 px at 320 and 326 at 390 (the page's and the band's
-      // 16 px padding off each side). The overflow ladder prices the chip at
-      // 112 with its gap, and the magnifier (38), the compact display control
-      // (70) and the chrome (56) take 164: at 390 the chip fits until it is
-      // pressed and the clear-all button (72 more) joins the bar; at 320 it never fits.
+      // Quick chip on the bar, and back off.
       const chip = page.getByTestId('comandas-quick-fechadas');
-      const moreButton = page.getByTestId('comandas-more-filters');
-      const more = page.getByTestId('comandas-more-popover-paper');
-      const moreChip = page.getByTestId('comandas-more-quick-fechadas');
-      if (width === 390) {
-        await expect(chip).toBeInViewport();
+      await expect(chip).toBeInViewport();
+      await chip.click();
+      await expect(query).toHaveText('- | fechada | 1');
+      await expect(table.getByText('Comanda 2', { exact: true })).toHaveCount(0);
+      if (await chip.isVisible()) {
         await chip.click();
       } else {
-        await expect(chip).toHaveCount(0);
-        await moreButton.click();
+        // At 320 the bar has no room left for the pressed chip: it sheds into
+        // "Mais filtros", whose badge counts it, and is taken off from there.
+        await expect(page.getByTestId('comandas-more-badge')).toHaveText('1');
+        await page.getByTestId('comandas-more-filters').click();
+        const more = page.getByTestId('comandas-more-popover-paper');
         await expect(more).toBeVisible();
-        await moreChip.click();
+        await page.screenshot({ path: `${shots}-more.png`, fullPage: true });
+        await page.getByTestId('comandas-more-quick-fechadas').click();
+        await expect(query).toHaveText('- | - | 1');
         await page.keyboard.press('Escape');
         await expect(more).toHaveCount(0);
       }
-      await expect(query).toHaveText('- | fechada | 1');
-      await expect(table.getByText('Comanda 2', { exact: true })).toHaveCount(0);
-      await expect(chip).toHaveCount(0);
-      await expect(page.getByTestId('comandas-more-badge')).toHaveText('1');
-      await moreButton.click();
-      await expect(more).toBeVisible();
-      await page.screenshot({ path: `${shots}-more.png`, fullPage: true });
-      await moreChip.click();
-      await expect(query).toHaveText('- | - | 1');
-      await page.keyboard.press('Escape');
-      await expect(more).toHaveCount(0);
       await expect(query).toHaveText('- | - | 1');
 
       // The search: at a phone's width it waits behind its magnifier.

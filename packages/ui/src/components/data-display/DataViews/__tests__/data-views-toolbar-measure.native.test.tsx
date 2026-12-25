@@ -43,6 +43,15 @@ function insetAbove(node: HTMLElement): number {
 }
 
 /**
+ * The leading strip and the keyword box, which jsdom would draw as wide as the
+ * row: they report no width, so the ladder prices them by its estimate — what
+ * this file pins is the ROW's measure (the drawn ones: `data-views-overflow.native.test`).
+ */
+function drawsUnmeasured(node: HTMLElement): boolean {
+  return node.dataset.testid === "content-toolbar-leading" || node.parentElement?.dataset.testid === "comandas-inline-filters";
+}
+
+/**
  * jsdom lays nothing out: here every box is the window's width less what its
  * ancestors' padding takes, so a padded band and the row inside it differ.
  */
@@ -58,7 +67,7 @@ async function renderAt(width: number): Promise<HTMLElement> {
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
     configurable: true,
     get(this: HTMLElement) {
-      return width - insetAbove(this);
+      return drawsUnmeasured(this) ? 0 : width - insetAbove(this);
     },
   });
   render(

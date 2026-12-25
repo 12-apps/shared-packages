@@ -21,6 +21,9 @@ import type { SortFieldDefinition } from "../../layout/ContentToolbar/ContentToo
 import { ContentToolbar, FilterTrigger } from "../../layout/ContentToolbar/index.native";
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
+import { useUiTheme } from "../../../provider/use-ui-theme.native";
+import { useCompact } from "../../layout/useCompact/useCompact.native";
+import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 
 /** The web's `GridToolbarProps`, with the native split's `measureProps` for the DOM-only `barRef`. */
 export interface GridToolbarProps<T extends Record<string, unknown>> {
@@ -72,6 +75,8 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
    * unpadded row.
    */
   measureProps?: OverflowSplit<T>["measureProps"];
+  /** The leading strip's measure, spread by `ContentToolbar` on that strip — see `OverflowSplit.stripMeasureProps`. */
+  stripMeasureProps?: OverflowSplit<T>["stripMeasureProps"];
 }
 
 /** The result counter (`copy.display.counter`), then the rule dividing the reading of the list from the controls. */
@@ -137,16 +142,20 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
 /** The bordered toolbar band on the native renderer. */
 export function GridToolbar<T extends Record<string, unknown>>(props: GridToolbarProps<T>): React.JSX.Element {
   const copy = useDataViewsCopy();
+  const theme = useUiTheme();
   const { testIdPrefix, selectedRows } = props;
+  // The web's band inset, from the same source (`data-views-toolbar-band`).
+  const inset = useCompact(theme.breakpoints.md) ? TOOLBAR_BAND_INSET.compact : TOOLBAR_BAND_INSET.wide;
   return (
     // Top and bottom rules only, as on the web: one side per Box.
     <Box
+      mx={-inset}
       bordered="top"
       borderColor="divider"
       bg={props.sticky ? "default" : "transparent"}
       testID={`${testIdPrefix}-toolbar`}
     >
-      <Box bordered="bottom" borderColor="divider" py={1.25} px={2}>
+      <Box bordered="bottom" borderColor="divider" py={1.25} px={inset}>
         <Box {...props.measureProps}>
           <ContentToolbar
             selectAllLabel={copy.selection.selectAll}
@@ -171,6 +180,7 @@ export function GridToolbar<T extends Record<string, unknown>>(props: GridToolba
               />
             }
             leadingControls={props.filterControls}
+            leadingMeasureProps={props.stripMeasureProps}
             // Selection takes the whole line: no search, filters, Exibir or Exportar once a row is ticked.
             exclusiveSelection
             rightControls={<ToolbarRightControls {...props} />}

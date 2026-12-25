@@ -168,26 +168,3 @@ export function rightClusterCost(price: Prices, hasExport: boolean, compact: boo
   const one = compact ? price.displayControlCompact : price.displayControl;
   return hasExport ? one * 2 : one;
 }
-
-/**
- * What the toolbar furniture costs at a given rung of the ladder — the budget
- * the filter controls have to fit AROUND.
- *
- * This exists because the two halves used to disagree. `splitFilters` priced
- * the furniture at its widest (search 200 + counter 96 + right 216) and shed
- * every filter to make room; the ladder then collapsed those very controls to
- * 44 + 0 + 140 and nobody handed the ~330px back. On a 428px phone that showed
- * as a bar carrying a magnifier, a "Mais 5" pill, and a band of nothing.
- */
-export function furnitureCost(
-  price: Prices,
-  flags: { searchCollapsed: boolean; counterHidden: boolean; compactControls: boolean },
-  hasExport: boolean,
-): number {
-  return (
-    (flags.searchCollapsed ? price.searchIcon : price.search) +
-    (flags.counterHidden ? 0 : price.counter) +
-    rightClusterCost(price, hasExport, flags.compactControls) +
-    price.chrome
-  );
-}
