@@ -5,7 +5,9 @@
  * host only names its api base and transport.
  *
  * A refused read rejects with {@link RbacHttpError}, so a host can tell its
- * plan's 402 (an upsell) from a failure (the screen's retry).
+ * plan's 402 (an upsell) from a failure (the screen's retry). A write whose
+ * answer never came back throws (the shared `writeResult`), so the screen
+ * shows the lost answer and reads again.
  */
 import { LEVEL_OF_PANEL } from '../../panel-level';
 import { roleWriteResult as written } from '../network-team/role-write-result';
