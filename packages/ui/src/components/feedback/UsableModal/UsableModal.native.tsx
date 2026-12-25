@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, View, useWindowDimensions } from 'react-native';
 
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { PaperHugsContext } from '../../../platform/paper-hug.native';
@@ -59,12 +60,10 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
       <OverlayScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>
           <View style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]} onLayout={keyboard.onLayout}>
-            <Pressable
-              aria-hidden
-              tabIndex={-1}
+            <Backdrop
               testID={dataTestId ? `${dataTestId}-backdrop` : undefined}
               onPress={onClose}
-              style={[StyleSheet.absoluteFill, dialogBackdrop(false)]}
+              style={dialogBackdrop(false)}
             />
             <View testID={dataTestId} style={look.paper}>
               <View aria-hidden testID={dataTestId ? `${dataTestId}-grip` : undefined} style={dialogSheetGrip(theme)} />

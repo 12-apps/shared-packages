@@ -3,7 +3,6 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
   useWindowDimensions,
   type TextStyle,
@@ -14,6 +13,7 @@ import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } f
 import { useOpensOnSelected } from './DropdownMenu.scroll.native';
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { oncePerPress } from '../../../platform/once-per-press';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
@@ -33,10 +33,6 @@ interface FocusableNode {
 const UNDER: AnchorOrigin = { vertical: 'bottom', horizontal: 'left' };
 const FROM_TOP: AnchorOrigin = { vertical: 'top', horizontal: 'left' };
 const FLIP = { vertical: true };
-
-const styles = StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFill },
-});
 
 function lengthOf(value: number | string | undefined, fallback: number, whole: number): number {
   if (typeof value === 'number') return value <= 1 && value !== 0 ? value * whole : value;
@@ -163,7 +159,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
         {/* An item that opened an overlay leaves the focus there; that overlay gives it back to this trigger. */}
         <ReturnFocus to={triggerRef} />
         <OverlayScope>
-          <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
+          <Backdrop testID={`${testID}-backdrop`} onPress={close} />
           <View
             role="menu"
             testID={testID}

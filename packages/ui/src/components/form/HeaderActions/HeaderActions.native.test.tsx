@@ -11,6 +11,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { headerButtonInk } from '../HeaderButton/HeaderButton.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 const theme = createUiTheme();
 const MORE = 'Mais ações';
@@ -112,7 +113,7 @@ describe('HeaderActions (native)', () => {
     expect(node).toHaveAttribute('aria-expanded', 'false');
     await openMenu();
     expect(node).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(screen.getByTestId('header-actions-more-menu-backdrop'));
+    pressWithMouse(screen.getByTestId('header-actions-more-menu-backdrop'));
     expect(node).toHaveAttribute('aria-expanded', 'false');
   });
 

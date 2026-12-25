@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Modal as RNModal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal as RNModal, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
 import { MODAL_CONTENT_PADDING_UNITS, MODAL_PULSE } from './Modal.metrics';
 import type { ModalContentProps, ModalProps } from './Modal.types.native';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
@@ -99,13 +100,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
                 {renderTextChildren(children, modalTextStyle(theme))}
               </FieldScrollView>
             </View>
-            <Pressable
-              aria-hidden
-              tabIndex={-1}
-              testID={`${testID}-backdrop`}
-              onPress={dismiss}
-              style={[StyleSheet.absoluteFill, modalBackdrop(isGlass)]}
-            />
+            <Backdrop testID={`${testID}-backdrop`} onPress={dismiss} style={modalBackdrop(isGlass)} />
           </View>
         </PortalRoot>
       </OverlayScope>

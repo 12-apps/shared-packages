@@ -12,6 +12,7 @@ import { PickerSheet, type PickerSheetProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { measureInWindowLate } from '../../../__tests__/device-host.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 type Props = Record<string, unknown>;
 const recorded: Props[] = [];
@@ -172,7 +173,7 @@ describe('PickerSheet on React Native: the surface', () => {
 
   it.each([
     ['the close button', () => fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))],
-    ['the backdrop', () => fireEvent.click(screen.getByTestId('p-backdrop'))],
+    ['the backdrop', () => pressWithMouse(screen.getByTestId('p-backdrop'))],
     ['the back button', () => (last('kind', 'Modal').onRequestClose as () => void)()],
   ])('closes from %s, handing the caller no event', (_name, press) => {
     const onClose = vi.fn();
