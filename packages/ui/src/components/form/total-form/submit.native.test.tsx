@@ -110,6 +110,8 @@ describe('a rejected onSubmit (native)', () => {
     fireEvent.click(button());
     expect(button()).toHaveAttribute('aria-disabled', 'true');
     await waitFor(() => expect(button()).not.toHaveAttribute('aria-disabled', 'true'));
+    // react-native-web gives the button its new press handler in an effect AFTER the attribute is gone.
+    await settle();
     fireEvent.click(button());
     expect(onSubmit).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(rejections).toEqual([new Error('sem rede')]));

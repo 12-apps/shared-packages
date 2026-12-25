@@ -41,6 +41,8 @@ export interface ShellToolbarProps<T extends Record<string, unknown>> {
   measureProps?: OverflowSplit<T>["measureProps"];
   /** The leading strip's measure — see `OverflowSplit.stripMeasureProps`. */
   stripMeasureProps?: OverflowSplit<T>["stripMeasureProps"];
+  /** The counter text's measure — see `OverflowSplit.counterMeasureProps`. */
+  counterMeasureProps?: OverflowSplit<T>["counterMeasureProps"];
 }
 
 /** The toolbar band, fed from the controller. */
@@ -63,6 +65,7 @@ export function ShellToolbar<T extends Record<string, unknown>>({
   sticky = false,
   measureProps,
   stripMeasureProps,
+  counterMeasureProps,
 }: ShellToolbarProps<T>): React.JSX.Element {
   return (
     <GridToolbar
@@ -74,6 +77,7 @@ export function ShellToolbar<T extends Record<string, unknown>>({
       sticky={sticky}
       measureProps={measureProps}
       stripMeasureProps={stripMeasureProps}
+      counterMeasureProps={counterMeasureProps}
       compactControls={compactControls}
       counterHidden={counterHidden}
       testIdPrefix={testIdPrefix}

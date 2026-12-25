@@ -12,15 +12,15 @@ import { splitToFit } from "../../utility/Overflow/overflow.base";
 
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import {
-  estimateWidth,
+  fieldWidth,
   furnitureCost,
   isRangeSet,
-  pillText,
   pricesFor,
   rightClusterCost,
   type Prices,
 } from "./data-views-overflow-costs";
 import { anyApplied, isQuickActive, keepChipsInOrder } from "./data-views-overflow-fields";
+import { chipsToHold, holdChips, withChipsReleased } from "./data-views-overflow-hold";
 import type { RangeValue } from "./data-views-types";
 
 /** Is this control carrying a value the operator set? */
@@ -35,19 +35,8 @@ function isActiveField<T extends Record<string, unknown>>(
     : isRangeSet(ranges[field.id]);
 }
 
-/** Estimated rendered width of one control at its CURRENT value, in px at `scale`. */
-function fieldWidth<T extends Record<string, unknown>>(
-  scale: number,
-  field: OverflowField<T>,
-  pills: Record<string, string[]>,
-  ranges: Record<string, RangeValue>,
-): number {
-  // A chip is a pill with its count beside the label and no chevron.
-  if (field.group === "quick") return estimateWidth(scale, `${field.label} ${field.quick?.count ?? ""}`, -20);
-  if (field.group === "pill") return estimateWidth(scale, pillText(field, pills[field.id] ?? []), 0);
-  // A bounded range renders two number inputs (100 design px) beside its label.
-  return estimateWidth(scale, field.label, isRangeSet(ranges[field.id]) ? 100 : 0);
-}
+/** Chips held on the bar through a press, and the furniture at the bar's floor. */
+type Hold<T extends Record<string, unknown>> = { chips: OverflowField<T>[]; floor: number };
 
 /** What one split costs on the bar, so the ladder below can price the next step. */
 type Split<T extends Record<string, unknown>> = {
@@ -71,6 +60,8 @@ function splitFilters<T extends Record<string, unknown>>(
   compact: boolean,
   /** Real px per design px — the bar's own type scale, every price is read at it. */
   scale: number,
+  /** Chips a press must not shed, and the furniture with every rung taken — see `holdChips`. */
+  hold: Hold<T>,
 ): Split<T> {
   // `inMore` fields never compete for the bar: they are behind "Mais" from the
   // start, so "Mais" is on the bar whatever else fits.
@@ -87,9 +78,8 @@ function splitFilters<T extends Record<string, unknown>>(
   // "Limpar" rides the end of the cluster whenever anything is applied —
   // ANYTHING, a pinned field and a chip's field included, since the bar draws
   // it on the active count, not on what it can see. Pressing a chip can
-  // therefore cost the bar room; chips rank first and stay a prefix (below),
-  // so what leaves is an idle pill, or the chips together — never one chip
-  // swapped for another.
+  // therefore cost the bar room, and the chip pressed is the one that must not
+  // pay it: `hold` keeps it, and the ladder pays instead (FUT-9086).
   const clearCost = anyApplied(all, pills, ranges) ? price.clearAll + gap : 0;
   // APPLIED FIRST, BUT NOT EXEMPT.
   //
@@ -103,29 +93,26 @@ function splitFilters<T extends Record<string, unknown>>(
   // vanished silently: the trigger goes to the applied tone and says how many
   // are in there (see `MoreTrigger`), which is the same signal the pill itself
   // was carrying. A control you scroll off-screen carries no signal at all.
-  //
   // Quick chips come before all of it, in their DECLARED order whatever is
   // pressed: they are the bar's fixed vocabulary, so their slots never move.
-  //
-  // The keep-what-fits loop is `splitToFit` (`utility/Overflow`). With pinned
-  // fields "Mais" is always drawn, so its cost is paid up front.
+  // The keep-what-fits loop is `splitToFit`; pinned fields always draw "Mais".
   const pinnedCost = pinned.length > 0 ? moreCost + gap : 0;
   // Each field's slot is its width plus the gap after it, so the gap rides in
   // `slotOf` and `splitToFit` adds none of its own: the same sums, with the
   // scale-relative gap kept in one place.
   const slotOf = (field: OverflowField<T>): number => fieldWidth(scale, field, pills, ranges) + gap;
-  const split = keepChipsInOrder(
-    splitToFit(candidates, {
-      widthOf: slotOf,
-      keyOf: (field) => field.id,
-      gap: 0,
-      available: width - furniture - clearCost - pinnedCost,
-      overflowCost: pinned.length > 0 ? 0 : moreCost,
-      priority: [...chips, ...active, ...idle],
-    }),
-    chips,
-    slotOf,
-  );
+  const request = {
+    widthOf: slotOf,
+    keyOf: (field: OverflowField<T>) => field.id,
+    gap: 0,
+    available: width - furniture - clearCost - pinnedCost,
+    overflowCost: pinned.length > 0 ? 0 : moreCost,
+    priority: [...chips, ...active, ...idle],
+  };
+  // The floor has rung 6 too: with "Mais" on the bar, "Limpar" goes behind it.
+  const floor = width - hold.floor - pinnedCost;
+  const fit = holdChips(candidates, splitToFit(candidates, request), hold.chips, { ...request, floor });
+  const split = keepChipsInOrder(fit, chips, slotOf);
   const overflow = [...split.overflow, ...pinned];
   const used = split.used + clearCost + pinnedCost;
   // A compact split priced "Mais" without its label; rung 2 asks about the
@@ -157,6 +144,8 @@ function computeSplit<T extends Record<string, unknown>>(
   ranges: Record<string, RangeValue>,
   /** The bar's width and how it prices: `hasExport` halves the cluster when off, `showCounter` zeroes the counter. */
   measure: Omit<OverflowMeasure, "frozen">,
+  /** The ids on the bar as it stands: a chip in "Mais" before the press is never held (FUT-9078). */
+  onScreen: ReadonlySet<string> = new Set(),
 ): OverflowLayout<T> {
   const { measured: width, hasExport, scale, showCounter, drawn } = measure;
   // Unmeasured (SSR, or jsdom without a ResizeObserver) ⇒ degrade nothing.
@@ -177,17 +166,35 @@ function computeSplit<T extends Record<string, unknown>>(
   const estimated = pricesFor(scale, showCounter);
   const price = { ...estimated, search: drawn?.search ?? estimated.search };
   const ctx: RestContext = { price, hasExport, drawn: drawn?.rest };
+  // A press is not a resize: the chips on the bar before it stay (FUT-9086), and only those.
+  const released = withChipsReleased(all, pills);
+  const floor = furniture(FLOOR, ctx);
+  const before = released === null ? null : settle(all, released, ranges, width, ctx, scale, { chips: [], floor });
+  const free = settle(all, pills, ranges, width, ctx, scale, { chips: [], floor });
+  const chips = before === null ? [] : chipsToHold(all, before.split.inline, pills, { onScreen, free: free.split });
+  const { split, flags } = chips.length === 0 ? free : settle(all, pills, ranges, width, ctx, scale, { chips, floor });
+  return { inline: split.inline, overflow: split.overflow, ...flags };
+}
+
+/** Steps 1 and 2 until the ladder stops moving — see "re-spend" below. */
+function settle<T extends Record<string, unknown>>(
+  all: OverflowField<T>[],
+  pills: Record<string, string[]>,
+  ranges: Record<string, RangeValue>,
+  width: number,
+  ctx: RestContext,
+  scale: number,
+  hold: Hold<T>,
+): { split: Split<T>; flags: ReturnType<typeof ladderFlags> } {
   // Pass 1 prices the furniture at its widest — no rung has been taken yet.
   let budget = furniture(UNCOLLAPSED, ctx);
-  let split = splitFilters(all, pills, ranges, width, budget, false, scale);
+  let split = splitFilters(all, pills, ranges, width, budget, false, scale, hold);
   let flags = ladderFlags(split, width, ctx);
   // RE-SPEND WHAT THE LATER RUNGS FREED.
-  //
   // Rungs 2/4/5 turn 200 + 96 + 216 of furniture into 44 + 0 + 140, and until
   // this loop existed nobody handed those ~330px back to the filters: the
   // split was decided once, against the uncollapsed row, so a phone shed every
   // control and then sat with a band of empty bar beside "Mais 5".
-  //
   // Settles rather than oscillates, and cannot overfill: a cheaper furniture
   // can only give the filters MORE room, more filter width can only push the
   // ladder FURTHER down, and a further rung can only make the furniture
@@ -197,14 +204,16 @@ function computeSplit<T extends Record<string, unknown>>(
     const freed = furniture(flags, ctx);
     if (freed >= budget) break;
     budget = freed;
-    split = splitFilters(all, pills, ranges, width, budget, flags.compactControls, scale);
+    split = splitFilters(all, pills, ranges, width, budget, flags.compactControls, scale, hold);
     flags = ladderFlags(split, width, ctx);
   }
-  return { inline: split.inline, overflow: split.overflow, ...flags };
+  return { split, flags };
 }
 
 /** The widest the furniture ever is — every rung still untaken. */
 const UNCOLLAPSED = { searchCollapsed: false, counterHidden: false, compactControls: false };
+/** The narrowest — every rung taken. */
+const FLOOR = { searchCollapsed: true, counterHidden: true, compactControls: true };
 
 /** The rungs that change what sits OUTSIDE the leading strip: the right cluster's labels and the counter. */
 export type RestState = Pick<OverflowLayout<Record<string, unknown>>, "compactControls" | "counterHidden">;
@@ -373,7 +382,8 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
   });
   const cache = useRef<{ signature: string; split: OverflowLayout<T> } | null>(null);
   if (cache.current === null || (!frozen && cache.current.signature !== signature)) {
-    cache.current = { signature, split: computeSplit(all, pills, ranges, measure) };
+    const onScreen = new Set(cache.current?.split.inline.map((field) => field.id));
+    cache.current = { signature, split: computeSplit(all, pills, ranges, measure, onScreen) };
   }
   // The cache holds the ARRANGEMENT — which ids sit on the bar, which in "Mais"
   // — never the fields themselves. The signature keys on ids, so a field whose

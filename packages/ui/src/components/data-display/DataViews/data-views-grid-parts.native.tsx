@@ -155,6 +155,8 @@ function ShellToolbarBand<T extends Record<string, unknown>>({
     <ShellToolbar
       measureProps={split.measureProps}
       stripMeasureProps={split.stripMeasureProps}
+      // Only a counter the ladder can hide is measured (FUT-9078).
+      counterMeasureProps={inlineFilters && props.showCounter !== false ? split.counterMeasureProps : undefined}
       c={c}
       rows={props.rows}
       sortKinds={props.sortKinds}

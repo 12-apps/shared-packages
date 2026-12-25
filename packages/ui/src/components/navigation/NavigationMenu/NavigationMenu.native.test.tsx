@@ -162,7 +162,7 @@ describe('NavigationMenu (native): the box', () => {
     for (const word of ['Mercado', 'Sair']) expect(styleOf(screen.getByText(word)).color).toBe(asCss(night.palette.text.primary));
   });
 
-  it('has a logo in the column and the mega menu, and an end panel in the column and the bar', () => {
+  it('has a logo in the column and the mega menu, and an end panel in all three', () => {
     const slots = { logo: <Text>logo</Text>, endContent: <Text>fim</Text> };
     const { again } = draw([HOME], slots);
     const drawn = () => ['logo', 'fim'].map((word) => screen.queryAllByText(word).length > 0);
@@ -170,7 +170,7 @@ describe('NavigationMenu (native): the box', () => {
     again([HOME], { ...slots, variant: 'horizontal' });
     expect(drawn()).toEqual([false, true]);
     again(SECTIONS, { ...slots, variant: 'mega' });
-    expect(drawn()).toEqual([true, false]);
+    expect(drawn()).toEqual([true, true]);
   });
 });
 
@@ -515,12 +515,12 @@ describe('NavigationMenu (native): collapsed', () => {
     expect(screen.getByTestId('icon-Menu')).toBeInTheDocument();
   });
 
-  it('hides an open submenu, claims none, and shows it again when expanded', () => {
+  it('hides an open submenu, says it is closed, and shows it again when expanded', () => {
     const { again } = draw([SUBMENU], { collapsed: false });
     fireEvent.click(row('reports'));
     again([SUBMENU], { collapsed: true });
     expect(screen.queryAllByTestId('navigation-menu-item-sales')).toHaveLength(0);
-    expect(row('reports')).not.toHaveAttribute('aria-expanded');
+    expect(row('reports')).toHaveAttribute('aria-expanded', 'false');
     again([SUBMENU], { collapsed: false });
     expect(row('sales')).toBeInTheDocument();
   });
