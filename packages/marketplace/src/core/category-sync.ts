@@ -1,5 +1,6 @@
+import { orderCategories } from "./category-order";
 import { renamesOwed, storedCategories, type FreedName, type Rename, type StoredCategory } from "./category-behind";
-import { categorySyncHost, categoryUpdateOf, renamesInPlace, type CategorySyncHost } from "./category-updates";
+import { categoryOrderOf, categorySyncHost, categoryUpdateOf, renamesInPlace, type CategorySyncHost } from "./category-updates";
 import { claimIsLive, unclaimed } from "./catalogue-category";
 import { catalogueConnection, truncateReason } from "./catalogue-store";
 import { liveConnections } from "./opening-hours";
@@ -9,8 +10,8 @@ import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 import type { MarketplaceProvider } from "./types";
 
 /**
- * The store's category names on each marketplace (FUT-7684): the host renames
- * a category and asks; the engine records the ask and queues one job per
+ * The store's category names and their order (FUT-7686, `./category-order.ts`)
+ * on each marketplace (FUT-7684): the host renames a category and asks; the engine records the ask and queues one job per
  * marketplace that can change a category; the job reads the host's list AT
  * SEND TIME and renames, in place and by the stored id, every category whose
  * marketplace name is behind. It never creates one.
@@ -73,8 +74,8 @@ export interface SyncCategoriesResult {
 /** What one run did. */
 export type CategorySyncRunOutcome =
   | { kind: "skipped"; reason: string }
-  /** `renamed`: how many categories the marketplace took a new name for. */
-  | { kind: "done"; renamed: number }
+  /** `renamed`: how many categories the marketplace took a new name for; `moved`, a new position, where it is ordered. */
+  | { kind: "done"; renamed: number; moved?: number }
   /** The last attempt had no answer: the ask stays SENDING, and the outbound sweep queues it again. */
   | { kind: "owed"; reason: string }
   | { kind: "failed"; code: CategorySyncFailureCode };
@@ -150,7 +151,9 @@ export async function askIfBehind(ctx: EngineContext, connection: { clientId: st
     if (!host) return;
     const stored = await storedCategories(host.rows, connection);
     const there = stored.filter((row) => row.externalId !== null && (hostCategoryId === undefined || row.hostCategoryId === hostCategoryId));
-    if (there.length === 0 || renamesOwed(await host.port.list(clientId), there).length === 0) return;
+    // Where there is an order, a category a publish just found or made may be out of its place.
+    const owed = async () => categoryOrderOf(ctx, host.port, provider) !== null || renamesOwed(await host.port.list(clientId), there).length > 0;
+    if (there.length === 0 || !(await owed())) return;
     if (await host.asks.findFirst({ where: { clientId, provider, state: "SENDING", claimedAt: null } })) return;
     await syncCategories(ctx, { clientId, provider });
   } catch (error) {
@@ -303,9 +306,14 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
     if (outcome.kind === "renamed") renamed += 1;
     if (outcome.kind === "refused") refusal ??= outcome.message;
   }
+  const order = categoryOrderOf(ctx, run.host.port, payload.provider);
+  const ordered = order ? await orderCategories(ctx, { order, rows: run.host.rows, payload, connection, hold: () => hold(run) }) : null;
+  if (ordered?.kind === "unheld") return notHeld(run);
+  if (ordered?.kind === "retry") throw new CategorySyncRetryError(ordered.reason, ordered.retryAfterMs);
+  refusal ??= ordered?.refusal ?? null;
   if (refusal !== null) return settleFailed(run, "REFUSED", refusal);
   await settle(run, { state: "SENT", sentAt: ctx.ports.clock.now(), ...NO_FAILURE });
-  return { kind: "done", renamed };
+  return { kind: "done", renamed, ...(ordered && { moved: ordered.moved }) };
 }
 
 /** No answer (or a throw: the host's list, a write): the queue retries, and after the last attempt the ask is the sweep's. */

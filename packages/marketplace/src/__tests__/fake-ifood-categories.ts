@@ -5,31 +5,39 @@ import { scriptedHttp } from "./scripted-http";
 export interface FakeCategory {
   id: string;
   name: string;
+  /** Its place in the list, as iFood holds it; a merchant that states none here answers none. */
+  index?: number;
 }
 
 const json = (status: number, body: unknown): MarketplaceHttpResponse => ({ status, body: JSON.stringify(body) });
 
 const CATALOGS = [{ catalogId: "cg-default", context: ["DEFAULT"], status: "AVAILABLE" }];
 
-const bodyOf = (request: MarketplaceHttpRequest) => JSON.parse(request.body ?? "{}") as { name?: string };
+const bodyOf = (request: MarketplaceHttpRequest) => JSON.parse(request.body ?? "{}") as { name?: string; index?: number };
 
 /** The category calls on one merchant's list: read, create, and change one in place. */
 function categoryAnswer(request: MarketplaceHttpRequest, held: FakeCategory[], id: string | null): MarketplaceHttpResponse {
   if (request.method === "GET") return json(200, held);
   if (request.method === "POST") {
-    const created = { id: `cat-created-${held.length + 1}`, name: bodyOf(request).name ?? "" };
+    const taken = held.flatMap(({ index }) => (index === undefined ? [] : [index]));
+    // MEASURED: a new category takes the next index by itself.
+    const next = taken.length > 0 ? { index: Math.max(...taken) + 1 } : {};
+    const created = { id: `cat-created-${held.length + 1}`, name: bodyOf(request).name ?? "", ...next };
     held.push(created);
     return json(201, created);
   }
   const category = held.find((entry) => entry.id === id);
   if (!category) return json(404, { message: "category not found" });
-  category.name = bodyOf(request).name ?? category.name;
+  const change = bodyOf(request);
+  category.name = change.name ?? category.name;
+  // MEASURED: iFood makes no room, so two categories may hold one index.
+  if (change.index !== undefined) category.index = change.index;
   return json(200, category);
 }
 
 /**
  * A stateful iFood for the category sync: each merchant's category list, which
- * a POST grows and a PATCH renames. `answer` speaks first: a refusal, a
+ * a POST grows and a PATCH renames or moves. `answer` speaks first: a refusal, a
  * timeout (a throw), or null to let the list answer. Items are always taken.
  */
 export function fakeIfood(

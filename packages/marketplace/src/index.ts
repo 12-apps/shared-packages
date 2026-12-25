@@ -340,6 +340,7 @@ export { MARKETPLACE_CATEGORIES_JOB, CategorySyncRetryError } from "./core/categ
 export type { CategorySyncAskOutcome, CategorySyncFailureCode, CategorySyncJobPayload, CategorySyncRunOutcome } from "./core/category-sync";
 export type { CategorySyncState, CategorySyncView, MarketplaceCategorySyncEngine, SyncCategoriesResult } from "./core/category-sync";
 export type { CategoryCallContext, CategoryUpdateResult, CategoryUpdates, HostCategory } from "./core/category-sync-port";
+export type { CategoryPositionsResult, HostCategoryPlace, ListedCategory } from "./core/category-sync-port";
 export type { MarketplaceCategoriesPort, MarketplaceCategorySyncDelegate } from "./core/category-sync-port";
 export type * from "./core/category-removal-port";
 export {

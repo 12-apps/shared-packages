@@ -1,7 +1,7 @@
 import type { CatalogueJobPayload } from "../core/catalogue-job";
 import type { CatalogueItem } from "../core/catalogue-port";
 import type { CategorySyncJobPayload } from "../core/category-sync";
-import type { HostCategory } from "../core/category-sync-port";
+import type { HostCategory, HostCategoryPlace } from "../core/category-sync-port";
 import { fakeIfood, type FakeCategory } from "./fake-ifood-categories";
 import { TENANT, createHarness, type Harness } from "./harness";
 
@@ -25,6 +25,8 @@ export type Answer = NonNullable<Parameters<typeof fakeIfood>[1]>;
 /** One store connected to iFood; `host` and `items` are read live, so a test renames in place. */
 export async function mount(input: {
   host: HostCategory[];
+  /** The menu's order; absent, the port does not state one. Read live, so a test reorders in place. */
+  order?: HostCategoryPlace[];
   held: FakeCategory[];
   answer?: Answer;
   items?: Record<string, CatalogueItem>;
@@ -36,7 +38,7 @@ export async function mount(input: {
   const during: { itemsRead: (() => Promise<unknown>) | null } = { itemsRead: null };
   const harness = createHarness({
     http: fake.http,
-    categories: { list: async () => input.host },
+    categories: { list: async () => input.host, ...(input.order ? { order: async () => [...input.order!] } : {}) },
     catalogue: {
       items: async (_clientId, ids, read) => {
         const answered = new Map(ids.flatMap((id) => (sold[id] ? [[id, { ...sold[id] }] as const] : [])));
