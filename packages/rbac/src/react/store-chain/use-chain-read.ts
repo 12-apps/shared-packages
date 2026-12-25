@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import type { PlaceTree } from '../network-team/tree';
 import { useNetworkLoad } from '../network-team/use-network-load';
@@ -39,8 +39,13 @@ export function useChainRead(options: StoreChainOptions | undefined): {
   reload: () => Promise<void>;
 } {
   const port = options?.port;
-  const lock = options?.planLock;
-  // One reader per port and lock: the network load reads again when its port changes.
+  // The lock is read at answer time, so a host that builds it inline on every
+  // render does not make a new reader, and so a new read, each time.
+  const lockRef = useRef(options?.planLock);
+  useEffect(() => {
+    lockRef.current = options?.planLock;
+  });
+  // One reader per port: the network load reads again when its port changes.
   const reader = useMemo(() => {
     if (!port) return NO_CHAIN;
     return {
@@ -48,13 +53,14 @@ export function useChainRead(options: StoreChainOptions | undefined): {
         try {
           return await port.load();
         } catch (error) {
+          const lock = lockRef.current;
           const prompt = lock ? lock.promptOf(error) : null;
           if (!lock || prompt === null) throw error;
           return { places: [], upsell: () => lock.requestUpsell(prompt) };
         }
       },
     };
-  }, [port, lock]);
+  }, [port]);
   const { data, reload } = useNetworkLoad(reader);
   if (data.status !== 'ready') return { data, reload };
   const { snapshot, tree } = data;

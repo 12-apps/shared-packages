@@ -733,6 +733,34 @@ describe('"Da rede" under a plan that lacks it', () => {
     expect(requestUpsell).toHaveBeenCalledWith(PROMPT);
   });
 
+  it('reads the chain once when the host builds planLock anew on every render', async () => {
+    const port = lockedPort();
+    const requestUpsell = vi.fn();
+    const api = fakeApi();
+    // Each call builds the options, planLock included, anew, as an inline host does.
+    const view = () => (
+      <MemoryRouter>
+        <RbacProvider permissions={['team:manage']}>
+          <TeamScreen
+            api={api}
+            labels={LABELS}
+            systemRoles={['CONSERVATOR', 'CLERK']}
+            ownerRoles={DEMO_CATALOG.governance.ownerRoles}
+            managePermission="team:manage"
+            defaultInviteRole="CLERK"
+            copy={COPY}
+            storeChain={{ ...options(port), planLock: { promptOf: (e) => (e instanceof PlanRefusal ? PROMPT : null), requestUpsell } }}
+          />
+        </RbacProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(view());
+    await screen.findByTestId('store-chain-locked');
+    for (let i = 0; i < 3; i += 1) rerender(view());
+    await screen.findByTestId('store-chain-locked');
+    expect(port.load).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a refusal that is not the plan's as a failed read with a retry", async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
