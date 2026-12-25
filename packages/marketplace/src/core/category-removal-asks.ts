@@ -19,6 +19,8 @@ import type { MarketplaceProvider } from "./types";
  */
 
 const NOT_ENDED = { state: "SENDING", keptCode: null, failureCode: null, failureDetail: null, failedAt: null } as const;
+/** A removal starts over: what an earlier one read is no reason to delete now. */
+const ANEW = { removedAt: null, emptySince: null } as const;
 
 type Outcome = CategoryRemovalResult["marketplaces"][number]["outcome"];
 type Asked = Pick<CategoryRemovalRow, "id" | "clientId" | "provider" | "action" | "requestedAt">;
@@ -35,10 +37,10 @@ export async function queueRemoval(ctx: EngineContext, row: Asked, pass?: { key:
   return enqueued ? "queued" : "not-queued";
 }
 
-/** Ask again on a record, for the same or the other action. A removal starts over: what an earlier one read is no reason to delete now. */
+/** Ask again on a record, for the same or the other action. */
 export async function askAgain(ctx: EngineContext, { removals }: RemovalHost, row: CategoryRemovalRow, action: CategoryRemovalAction): Promise<Outcome> {
   const requestedAt = ctx.ports.clock.now();
-  const anew = action === "REMOVE" ? { removedAt: null, emptySince: null } : {};
+  const anew = action === "REMOVE" ? ANEW : {};
   // Only over the ask that was read: a newer one stands, and has a job of its own.
   const { count } = await removals.updateMany({
     where: { id: row.id, action: row.action, requestedAt: row.requestedAt },
@@ -130,10 +132,34 @@ export const followCategory = (ctx: EngineContext, { clientId, provider }: Conne
     await (live ? restoreCategory : removeCategory)(ctx, { clientId, hostCategoryId, provider });
   });
 
+/** What failed because the store was not connected, or was not answered. */
+const failedOf = ({ clientId, provider }: Connection) => ({
+  clientId,
+  provider,
+  state: "FAILED",
+  failureCode: { in: ["NOT_CONNECTED", "CREDENTIALS", "UNANSWERED"] },
+});
+
+/**
+ * The same ask with the queue down: recorded in two writes however many there
+ * are, and queued by the outbound sweep. One enqueue each would hold whoever
+ * waits for as long as every refusal takes.
+ */
+export const leaveFailedToTheSweep = (ctx: EngineContext, connection: Connection): Promise<void> =>
+  following(ctx, connection, async ({ removals }) => {
+    const requestedAt = ctx.ports.clock.now();
+    const failed = failedOf(connection);
+    const asked = [
+      await removals.updateMany({ where: { ...failed, action: "REMOVE" }, data: { ...NOT_ENDED, ...ANEW, requestedAt } }),
+      await removals.updateMany({ where: { ...failed, action: "RESTORE" }, data: { ...NOT_ENDED, requestedAt } }),
+    ];
+    if (asked.some(({ count }) => count > 0)) ctx.ports.publishChanged(connection.clientId);
+  });
+
 /** A connection came on: ask again for what failed because it was not. */
 export const askFailedAgain = (ctx: EngineContext, { clientId, provider }: Connection): Promise<void> =>
   following(ctx, { clientId, provider }, async (host) => {
-    const where = { clientId, provider, state: "FAILED", failureCode: { in: ["NOT_CONNECTED", "CREDENTIALS", "UNANSWERED"] } };
+    const where = failedOf({ clientId, provider });
     for (const row of (await host.removals.findMany({ where })) as CategoryRemovalRow[]) await askAgain(ctx, host, row, row.action);
   });
 

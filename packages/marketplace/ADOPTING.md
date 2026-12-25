@@ -1531,11 +1531,14 @@ the end states `disputes.announcesSettlement: false`.
 store is connected (`{ clientId, provider }`, 6 tries, exponential backoff from
 1 minute). It arrives with `MARKETPLACE_JOBS` (bind `{ engine }`): register it with
 the other blueprints, and allow it through any job allow-list in front of the queue.
-**Without it 99Food never sends a cancel request.**
+**Without it 99Food never sends a cancel request, and a category removal that
+failed while the store was disconnected is not asked for again.**
 
 - It is queued when a store is linked, when its credentials are saved, when its
   connection is switched on or unarchived, or when it names another store at the
-  marketplace. Only for an adapter with `afterLink`: 99Food's.
+  marketplace. Only for an adapter with `afterLink` (99Food's), and for a
+  marketplace whose categories are removed on this host (iFood's, on a host with
+  the category removal model), where it asks again for the removals that failed.
 - The last failure is logged as an error and the store stays connected; nothing is
   shown to the store. Connecting it again asks again.
 - **A store connected before the bump is not asked for.** Save its credentials
