@@ -74,6 +74,15 @@ describe('Equipe da rede screen: the read', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('hands a failed read’s own error to the host’s onError before it shows the failed state', async () => {
+    const error = new TypeError('port bug');
+    const onError = vi.fn<(error: unknown, context: string) => void>();
+    mount({ port: (base) => ({ ...base, load: () => Promise.reject(error), onError }) });
+    expect(await screen.findByTestId('network-team-failed')).toBeTruthy();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(error, 'network-load');
+  });
+
   it('keeps the list on screen when the read after a save fails', async () => {
     const { notify } = mount({
       port: (base) => ({

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { buildPlaceTree, type PlaceTree } from './tree';
-import type { NetworkPlace } from './types';
+import type { NetworkErrorReporter, NetworkPlace } from './types';
 
 /**
  * A network screen's one read, over any port that loads places. After a write
@@ -23,6 +23,7 @@ interface NetworkLoad<Snapshot> {
 
 export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[] } | null>(port: {
   load(): Promise<Snapshot>;
+  onError?: NetworkErrorReporter | undefined;
 }): NetworkLoad<Snapshot> {
   const [data, setData] = useState<NetworkData<Snapshot>>({ status: 'loading' });
   const mounted = useRef(true);
@@ -32,7 +33,8 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
     try {
       const snapshot = await port.load();
       if (mounted.current) setData({ status: 'ready', snapshot, tree: buildPlaceTree(snapshot?.places ?? []) });
-    } catch {
+    } catch (error) {
+      port.onError?.(error, 'network-load');
       if (mounted.current) {
         setData((current) => (current.status === 'ready' ? current : { status: 'failed' }));
       }
