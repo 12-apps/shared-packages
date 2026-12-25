@@ -22,6 +22,8 @@ export {
   PT_BR_STORE_CHAIN_COPY,
   type StoreChainCopy,
   type StoreChainOptions,
+  /** The options' `planLock`: the same type as `./react`'s `StoreChainPlanLock`. */
+  type StoreChainPlanLock,
   type StoreChainPort,
   type StoreChainSnapshot,
 } from './store-chain';
