@@ -76,9 +76,8 @@ describe('Modal (native): Shift+Tab from its panel', () => {
         <div data-testid="editor" contentEditable suppressContentEditableWarning />
       </Modal>,
     );
+    // Chrome and jsdom both report tabIndex -1 for this editor, and Tab stops on it.
     const editor = screen.getByTestId('editor');
-    // jsdom reports -1 for an editable box; a browser reports 0.
-    Object.defineProperty(editor, 'tabIndex', { value: 0 });
     const panel = screen.getByTestId('m');
     focusOn(panel);
     expect(press(panel, { key: 'Tab', shiftKey: true })).toBe(false);

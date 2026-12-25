@@ -57,11 +57,18 @@ const TAB_STOPS = [
 ].join(',');
 
 /**
+ * Tab stops on an editor with no tabindex, though Chrome reports its tabIndex
+ * as -1 (FUT-9017); a tabindex the page set still decides.
+ */
+const EDITOR = '[contenteditable]:not([contenteditable="false"]):not([tabindex])';
+const isTabStop = (stop: PageElement): boolean => stop.tabIndex >= 0 || stop.matches(EDITOR);
+
+/**
  * The controls in `box` that Tab stops on, in page order: one list for every
  * native focus walker. `tabIndex` leaves out what is only focused by code.
  */
 export function tabStops(box: PageElement): PageElement[] {
-  return [...box.querySelectorAll(TAB_STOPS)].filter((stop) => stop.tabIndex >= 0 && !stop.matches(':disabled'));
+  return [...box.querySelectorAll(TAB_STOPS)].filter((stop) => isTabStop(stop) && !stop.matches(':disabled'));
 }
 
 /** Focuses the last thing in `box` Tab stops on, and tells whether one took it: a disabled or hidden one does not. */

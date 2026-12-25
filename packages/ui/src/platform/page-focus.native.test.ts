@@ -8,13 +8,14 @@ import { describe, expect, it } from 'vitest';
 import { tabStops, type PageElement } from './page-focus.native';
 
 /**
- * jsdom gives an editor, audio and video with controls `tabIndex` -1, where a
- * browser gives them 0; each one is set to what a browser reads.
+ * jsdom gives audio and video with controls `tabIndex` -1, where a browser
+ * gives them 0; each one is set to what a browser reads. An editor with no
+ * tabindex reads -1 in jsdom and in Chrome alike, so it is left as it is.
  */
 function drawBox(html: string): HTMLElement {
   const box = document.createElement('div');
   box.innerHTML = html;
-  for (const stop of box.querySelectorAll<HTMLElement>('[contenteditable="true"],audio[controls],video[controls]')) {
+  for (const stop of box.querySelectorAll<HTMLElement>('audio[controls],video[controls]')) {
     if (!stop.hasAttribute('tabindex')) Object.defineProperty(stop, 'tabIndex', { value: 0 });
   }
   return box;
