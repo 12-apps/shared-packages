@@ -154,6 +154,7 @@ function ShellToolbarBand<T extends Record<string, unknown>>({
     // The ladder measures the band's controls row, as the web measures its bar through `barRef`.
     <ShellToolbar
       measureProps={split.measureProps}
+      stripMeasureProps={split.stripMeasureProps}
       c={c}
       rows={props.rows}
       sortKinds={props.sortKinds}

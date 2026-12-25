@@ -45,8 +45,10 @@ function SearchSlot({
   onEscape,
   testIdPrefix,
   hidden,
+  measureProps,
 }: {
   hidden?: boolean;
+  measureProps: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
   search: string;
   onSearchChange: (value: string) => void;
   collapsed: boolean;
@@ -68,6 +70,7 @@ function SearchSlot({
       autoFocus={expanded}
       onEscape={onEscape}
       fill={fill}
+      measureProps={measureProps}
     />
   );
 }
@@ -253,6 +256,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         onEscape={close}
         testIdPrefix={testIdPrefix}
         hidden={hideSearch}
+        measureProps={split.searchMeasureProps}
       />
       {takesOver ? (
         <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />
