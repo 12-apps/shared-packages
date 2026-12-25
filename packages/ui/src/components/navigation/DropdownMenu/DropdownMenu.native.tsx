@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 
 import type { DropdownMenuItem, DropdownMenuProps } from './DropdownMenu.types.native';
+import { useMenuKeys } from './DropdownMenu.keys.native';
 import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } from './DropdownMenu.metrics';
 import { useOpensOnSelected } from './DropdownMenu.scroll.native';
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
@@ -148,6 +149,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const level = levelOf(items, trail);
   const firstId = firstFocus(level);
   const { scroll, onRow, onView, onContent } = useOpensOnSelected(open);
+  const { itemRef, panelKeys } = useMenuKeys(level, firstId, focusFirst);
   // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here.
   const maxW = win.width - 2 * MENU_EDGE_GAP;
   const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - 2 * MENU_EDGE_GAP);
@@ -165,6 +167,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
             testID={testID}
             onLayout={panel.onLayout}
             onFocus={claimFocus}
+            {...panelKeys}
             style={[
               menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
               panel.style,
@@ -182,7 +185,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
                   look={look}
                   ink={inkOf(theme, item.color)}
                   onPick={() => pick(item)}
-                  itemRef={item.id === firstId ? focusFirst : undefined}
+                  itemRef={itemRef(item.id)}
                   // Only the first list: a submenu opens at its top.
                   onLayout={item.selected && trail.length === 0 ? onRow : undefined}
                 />
