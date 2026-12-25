@@ -132,7 +132,7 @@ function PressRow({ press, ...props }: RowProps & { press: PressableProps }): Re
       ref={rowRef}
       disabled={disabled}
       testID={`navigation-menu-item-${item.id}`}
-      style={({ pressed }) => rowStyle(theme, look, { active, disabled, pressed, focused: focused && !disabled })}
+      style={({ pressed }) => rowStyle(theme, look, { active, disabled, pressed, focused: focused && !disabled, open: props.submenu?.open === true })}
     >
       <Glyph item={item} look={look} />
       {look.collapsed ? null : <RowContent {...props} />}

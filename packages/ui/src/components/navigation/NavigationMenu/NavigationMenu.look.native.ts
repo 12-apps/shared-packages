@@ -32,6 +32,8 @@ export interface RowState {
   readonly disabled: boolean;
   readonly pressed: boolean;
   readonly focused: boolean;
+  /** Its submenu is open: in place, or in a flyout. */
+  readonly open?: boolean;
 }
 
 interface SizeStep {
@@ -123,11 +125,12 @@ export function sheetStyle(theme: UiTheme, { variant, minimal }: RowLook): ViewS
   };
 }
 
-function rowGround(theme: UiTheme, look: RowLook, { active, pressed }: RowState): ViewStyle {
+function rowGround(theme: UiTheme, look: RowLook, { active, pressed, open }: RowState): ViewStyle {
   const { main } = accentOf(theme, look.color);
   const wash = (opacity: number): ViewStyle => ({ backgroundColor: alpha(main, opacity) });
   if (active) return wash(pressed && !look.minimal ? WASH.activePressed : WASH.active);
-  if (pressed && !look.minimal) return wash(WASH.pressed);
+  // An open parent keeps the pressed wash, so a row whose children stand elsewhere still says it is open.
+  if (open === true || (pressed && !look.minimal)) return wash(WASH.pressed);
   return look.variant === 'horizontal' ? { backgroundColor: alpha(theme.palette.background.paper, 0.6) } : {};
 }
 

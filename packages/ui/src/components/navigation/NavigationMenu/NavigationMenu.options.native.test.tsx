@@ -60,6 +60,12 @@ const hidden = (element: Element): boolean => element.closest('[aria-hidden="tru
 const FLYOUT = 'navigation-menu-flyout-stock';
 
 let screenLayout: LaidOut;
+/** The open panel lays out `width` wide (capped by its `maxWidth`) and its placement settles. */
+const growTo = async (width: number): Promise<void> => {
+  screenLayout.grow({ width, height: 40 });
+  await screenLayout.settle();
+};
+
 /** Tells the renderer everything is laid out, as a device's layout pass does. */
 const settleLayout = async (): Promise<void> => {
   screenLayout.grow({ width: 200, height: 40 });
@@ -244,5 +250,59 @@ describe('NavigationMenu (native): color', () => {
       expect(getContrastRatio(hex(styleOf(screen.getByText('Início')).color), ground)).toBeGreaterThanOrEqual(4.5);
       unmount();
     }
+  });
+});
+
+describe('NavigationMenu (native): an open flyout', () => {
+  it.each(SCHEMES)('washes the row whose submenu is open, collapsed or expanded, in %s', (_mode, scheme) => {
+    // The pressed wash (0.115), as react-native-web draws it: two places.
+    const open = asCss(alpha(scheme.palette.primary.main, 0.11));
+    const { again } = draw([STOCK], { collapsed: true }, scheme);
+    const rest = styleOf(row('stock')).backgroundColor;
+    fireEvent.click(row('stock'));
+    expect(styleOf(row('stock')).backgroundColor).toBe(open);
+    again([STOCK], { collapsed: false });
+    expect(styleOf(row('stock')).backgroundColor).toBe(rest);
+    fireEvent.click(row('stock'));
+    expect(styleOf(row('stock')).backgroundColor).toBe(open);
+  });
+
+  it.each([
+    ['a collapsed rail', { collapsed: true }],
+    ['a bar', { variant: 'horizontal' }],
+  ] as const)('moves between its children with the arrows on %s', async (_where, props) => {
+    draw([STOCK], props);
+    fireEvent.click(row('stock'));
+    await focusOn(row('entries'));
+    fireEvent.keyDown(row('entries'), { key: 'ArrowDown' });
+    await waitFor(() => expect(row('more')).toHaveFocus());
+    fireEvent.keyDown(row('more'), { key: 'ArrowDown' });
+    await waitFor(() => expect(row('entries')).toHaveFocus());
+    fireEvent.keyDown(row('entries'), { key: 'ArrowUp' });
+    await waitFor(() => expect(row('more')).toHaveFocus());
+    fireEvent.keyDown(row('more'), { key: 'Home' });
+    await waitFor(() => expect(row('entries')).toHaveFocus());
+  });
+
+});
+
+describe.each([320, 390])('NavigationMenu (native): a long flyout at %i', (width) => {
+  beforeEach(() => {
+    screenLayout.undo();
+    screenLayout = layOut({ width, height: 800 }, { width: 360, height: 40 }, { quiet: true });
+  });
+
+  it('fits a long child beside the rail, never over it', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function box(this: HTMLElement) {
+      return this.dataset.testid === 'navigation-menu-item-stock' ? new DOMRect(4, 100, 72, 56) : new DOMRect(0, 0, 0, 0);
+    });
+    const long = 'Entradas de mercadoria recebidas do fornecedor com nota fiscal conferida';
+    draw([{ ...STOCK, children: [{ id: 'entries', label: long }] }], { collapsed: true });
+    fireEvent.click(row('stock'));
+    const paper = screen.getByTestId(`${FLYOUT}-paper`);
+    await growTo(360);
+    const at = drawnAt(paper);
+    expect(at.left).toBe(76);
+    expect(at.right).toBeLessThanOrEqual(width - 16);
   });
 });

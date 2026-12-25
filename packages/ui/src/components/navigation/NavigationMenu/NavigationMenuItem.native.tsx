@@ -1,11 +1,14 @@
 import * as React from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { useWindowDimensions, View, type ViewStyle } from 'react-native';
 
+import { flyoutKeys } from './NavigationMenu.keys.native';
 import { dividerStyle, type RowLook } from './NavigationMenu.look.native';
 import type { NavigationMenuItem as Item } from './NavigationMenu.types.native';
 import { NavigationMenuRow } from './NavigationMenuRow.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
+import { POPOVER_EDGE_GAP } from '../../data-display/Popover/Popover.metrics';
 import { Popover } from '../../data-display/Popover/Popover.native';
 
 const NO_ITEMS: readonly Item[] = [];
@@ -42,10 +45,22 @@ interface FlyoutProps {
   onClose: () => void;
 }
 
+/**
+ * The widest a flyout beside its row may be: the room right of the row, so a
+ * long label wraps there instead of the window pushing the flyout over the
+ * rail. `undefined` under a bar's row, which the window may push sideways.
+ */
+function useRoomBeside(beside: boolean, anchor: View | null): number | undefined {
+  const { width } = useWindowDimensions();
+  const rect = useAnchorRect(beside, anchor);
+  return beside && rect !== null ? Math.max(0, width - (rect.x + rect.width) - POPOVER_EDGE_GAP) : undefined;
+}
+
 /** A submenu over the page: under its row in a bar, beside it on a collapsed rail. */
 function Flyout({ item, look, anchor, onClose }: FlyoutProps): React.JSX.Element {
   const theme = useUiTheme();
   const bar = look.variant === 'horizontal';
+  const room = useRoomBeside(!bar, anchor);
   return (
     <Popover
       open
@@ -53,11 +68,15 @@ function Flyout({ item, look, anchor, onClose }: FlyoutProps): React.JSX.Element
       anchorEl={anchor}
       anchorOrigin={bar ? BELOW : BESIDE}
       transformOrigin={ABOVE}
-      paperStyle={{ borderRadius: theme.spacing(2), ...(bar ? { marginTop: theme.spacing(0.5) } : {}) }}
+      paperStyle={{
+        borderRadius: theme.spacing(2),
+        ...(bar ? { marginTop: theme.spacing(0.5) } : {}),
+        ...(room === undefined ? {} : { maxWidth: room }),
+      }}
       aria-label={item.label}
       dataTestId={`navigation-menu-flyout-${item.id}`}
     >
-      <View style={{ minWidth: FLYOUT_MIN_WIDTH, padding: theme.spacing(1) }}>
+      <View {...flyoutKeys()} style={{ minWidth: Math.min(FLYOUT_MIN_WIDTH, room ?? FLYOUT_MIN_WIDTH), padding: theme.spacing(1) }}>
         <ItemList
           items={item.children ?? NO_ITEMS}
           look={{ ...look, variant: 'vertical', collapsed: false }}
