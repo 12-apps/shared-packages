@@ -47,6 +47,8 @@ export function useMenuKeys(level: DropdownMenuItem[], firstId: string | undefin
     const from = level.findIndex((item) => nodes.current.get(item.id) === event.target);
     // A key typed in a custom node (a search field in the menu) is that node's: Home and End move its caret.
     if (from === -1) return;
+    // MUI's MenuList leaves a key held with Ctrl, Alt or Meta to the browser and the app's shortcuts.
+    if (event.ctrlKey === true || event.altKey === true || event.metaKey === true) return;
     const target = rovingTarget(on, from, event.key, COLUMN_KEYS);
     if (target === undefined) return;
     event.preventDefault();

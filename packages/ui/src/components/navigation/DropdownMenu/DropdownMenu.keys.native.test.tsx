@@ -86,4 +86,16 @@ describe('DropdownMenu (native), the keyboard inside the menu', () => {
     expect(fireEvent.keyDown(node, { key: 'ArrowUp' })).toBe(true);
     await waitFor(() => expect(screen.getByRole('menuitem', { name: 'A' })).toHaveFocus());
   });
+
+  it('lets a key held with Ctrl, Alt or Meta through, as the web menu does', async () => {
+    await open(items);
+    const rename = screen.getByRole('menuitem', { name: 'Rename' });
+    await waitFor(() => expect(rename).toHaveFocus());
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey'] as const) {
+      for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+        expect(fireEvent.keyDown(rename, { key, [modifier]: true }), `${modifier}+${key}`).toBe(true);
+        await waitFor(() => expect(rename).toHaveFocus());
+      }
+    }
+  });
 });
