@@ -1,6 +1,6 @@
 import type { LayoutChangeEvent, View } from "react-native";
 import { useWindowDimensions } from "react-native";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasuredWidth } from "../../utility/Overflow/overflow.native";
@@ -42,34 +42,58 @@ export interface MeasureProps {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
+/** The bar's two widths as its layout events last reported them, and the rung on screen at the last one. */
+interface Measured {
+  row: number;
+  strip: number;
+  key: string;
+}
+
 /**
  * What the bar drew outside its strip, per rung (`restKey`), recorded as it
  * draws. A width is filed under the rung that was ON SCREEN when its layout
- * event came (`measuredAt`, stamped by the event), and only when a width
- * moved: the render that takes a new rung still holds the old rung's widths,
- * and filing those under the new rung priced it with what the old one drew.
- * At 390 px that told the ladder a pressed quick chip had no room once the
- * counter hid, so the chip shed into "Mais", came back and shed again for as
- * long as the two stale entries kept overwriting each other (FUT-9055). A
- * rung whose drawing moves nothing leaves no event and stays at its estimate.
+ * event came, and only when a width moved: the render that takes a new rung
+ * still holds the old rung's widths, and filing those under the new rung
+ * priced it with what the old one drew. At 390 px that told the ladder a
+ * pressed quick chip had no room once the counter hid, so the chip shed into
+ * "Mais", came back and shed again for as long as the two stale entries kept
+ * overwriting each other (FUT-9055). A rung whose drawing moves nothing leaves
+ * no event and stays at its estimate.
+ *
+ * The rung is read IN the event, with the widths it reports, and filed there.
+ * Read later, by a passive effect, it was whatever the last event had stamped:
+ * react-native-web delivers a layout in a `setTimeout` and React flushes a
+ * default-lane commit's effects in a later task, so the strip's event for a
+ * new rung could land in between, and the effect filed the previous event's
+ * widths under that newer rung (FUT-9078).
  */
-function useDrawnRest(row: number, strip: number, measuredAt: RefObject<string>): DrawnRest {
+function useDrawnRest(onScreen: RefObject<string>): {
+  drawn: DrawnRest;
+  /** File the width one view's layout event reported, under the rung on screen as it came. */
+  note: (view: "row" | "strip", width: number) => void;
+} {
   const [drawn, setDrawn] = useState<DrawnRest>({});
-  useEffect(() => {
-    if (row === 0 || strip === 0) return;
-    const rest = row - strip;
-    const key = measuredAt.current;
-    setDrawn((now) => (now[key] === rest ? now : { ...now, [key]: rest }));
-  }, [row, strip, measuredAt]);
-  return drawn;
+  const last = useRef<Measured>({ row: 0, strip: 0, key: onScreen.current });
+  const note = useCallback(
+    (view: "row" | "strip", width: number) => {
+      if (last.current[view] === width) return;
+      const now = { ...last.current, [view]: width, key: onScreen.current };
+      last.current = now;
+      if (now.row === 0 || now.strip === 0) return;
+      const rest = now.row - now.strip;
+      setDrawn((map) => (map[now.key] === rest ? map : { ...map, [now.key]: rest }));
+    },
+    [onScreen],
+  );
+  return { drawn, note };
 }
 
-/** `measure`'s props, with its layout event stamping `measuredAt` with the rung on screen first. */
-function stamped(measure: MeasureProps, onScreen: RefObject<string>, measuredAt: RefObject<string>): MeasureProps {
+/** `measure`'s props, with its layout event also filed by `note` for `view`. */
+function noted(measure: MeasureProps, view: "row" | "strip", note: (view: "row" | "strip", width: number) => void): MeasureProps {
   return {
     ref: measure.ref,
     onLayout: (event) => {
-      measuredAt.current = onScreen.current;
+      note(view, event.nativeEvent.layout.width);
       measure.onLayout(event);
     },
   };
@@ -103,10 +127,9 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const { width, measureProps } = useMeasuredWidth<View>();
   const strip = useMeasuredWidth<View>();
   const searchBox = useMeasuredWidth<View>();
-  // The rung the last commit drew, and the one on screen at the last layout event.
+  // The rung the last commit drew: a layout event files its width under it.
   const onScreen = useRef(restKey({ compactControls: false, counterHidden: false }));
-  const measuredAt = useRef(onScreen.current);
-  const drawnRest = useDrawnRest(width, strip.width, measuredAt);
+  const { drawn: drawnRest, note } = useDrawnRest(onScreen);
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: fontScale * theme.density.factor,
@@ -120,8 +143,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   useLayoutEffect(() => {
     onScreen.current = drawnKey;
   }, [drawnKey]);
-  const rowProps = useMemo(() => stamped(measureProps, onScreen, measuredAt), [measureProps]);
-  const stripProps = useMemo(() => stamped(strip.measureProps, onScreen, measuredAt), [strip.measureProps]);
+  const rowProps = useMemo(() => noted(measureProps, "row", note), [measureProps, note]);
+  const stripProps = useMemo(() => noted(strip.measureProps, "strip", note), [strip.measureProps, note]);
   return {
     ...layout,
     measureProps: rowProps,
