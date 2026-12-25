@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -384,10 +385,12 @@ describe('store Equipe in a network', () => {
     const resolvers: ((value: StoreChainSnapshot | null) => void)[] = [];
     const port = fakePort();
     port.load.mockReturnValue(new Promise((resolve) => resolvers.push(resolve)));
-    const answer = async (value: StoreChainSnapshot | null) => {
-      await act(async () => resolvers[0]?.(value));
+    return {
+      port,
+      answer: async (value: StoreChainSnapshot | null) => {
+        await act(async () => resolvers[0]?.(value));
+      },
     };
-    return { port, answer };
   }
 
   it.each([
@@ -557,8 +560,10 @@ describe('store Papéis in a network', () => {
     const chain = screen.getByTestId('network-roles-stores');
     expect(within(own).getByText('Caixa da loja')).toBeTruthy();
     expect(within(own).getByText('Sommelier')).toBeTruthy();
-    expect(within(chain).queryByText('Caixa da loja')).toBeNull();
-    expect(within(chain).getByText('Garçom')).toBeTruthy();
+    await waitFor(() => {
+      expect(within(chain).getByText('Garçom')).toBeTruthy();
+      expect(within(chain).queryByText('Caixa da loja')).toBeNull();
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Editar Caixa da loja' }));
     const panel = await screen.findByTestId('network-role-panel');
     expect(panel.textContent).toContain('Este papel só existe na Savassi.');
@@ -567,8 +572,8 @@ describe('store Papéis in a network', () => {
 
   it("draws today's roles at once and loads only \"Da rede\" while the chain read is out (F3)", async () => {
     const port = fakePort();
-    let answer: (value: StoreChainSnapshot | null) => void = () => {};
-    port.load.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const answers: ((value: StoreChainSnapshot | null) => void)[] = [];
+    port.load.mockReturnValue(new Promise((resolve) => answers.push(resolve)));
     mountRoles(port);
     expect(await screen.findByText('Voluntário')).toBeTruthy();
     expect(screen.getByTestId('roles-grid')).toBeTruthy();
@@ -577,7 +582,7 @@ describe('store Papéis in a network', () => {
       expect(screen.queryByTestId('roles-loading')).toBeNull();
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
     });
-    await act(async () => answer(snapshot()));
+    await act(async () => answers[0]?.(snapshot()));
     expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
     await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
   });
@@ -704,19 +709,17 @@ describe('"Da rede" under a plan that lacks it', () => {
     const actions = within(locked).getAllByRole('button');
     expect(actions).toHaveLength(1);
     expect(actions[0]?.textContent).toBe(PT_BR_STORE_CHAIN_LOCKED.action);
-    expect(screen.queryByTestId('store-chain-failed')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
     expect(requestUpsell).not.toHaveBeenCalled();
     const trigger = actions[0]!;
-    let focusedOnRequest: Element | null = null;
-    requestUpsell.mockImplementation(() => {
-      focusedOnRequest = document.activeElement;
-    });
-    trigger.focus();
-    fireEvent.click(trigger);
+    const focusedOnRequest: (Element | null)[] = [];
+    requestUpsell.mockImplementation(() => focusedOnRequest.push(document.activeElement));
+    // A real tap: the pointer focuses the button, then clicks it.
+    await userEvent.setup().click(trigger);
     expect(requestUpsell).toHaveBeenCalledTimes(1);
     expect(requestUpsell).toHaveBeenCalledWith(PROMPT);
     // The host's dialog opens over the focused trigger, so closing it returns focus there.
-    expect(focusedOnRequest).toBe(trigger);
+    expect(focusedOnRequest).toEqual([trigger]);
   });
 
   it('draws the bundled locked note for a host copy pack that has no "locked"', async () => {
@@ -767,7 +770,7 @@ describe('"Da rede" under a plan that lacks it', () => {
     const requestUpsell = vi.fn();
     mountLockedTeam(lockedOptions(port, requestUpsell));
     expect(await screen.findByTestId('store-chain-failed')).toBeTruthy();
-    expect(screen.queryByTestId('store-chain-locked')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-locked')).toBeNull());
     expect(requestUpsell).not.toHaveBeenCalled();
   });
 });
