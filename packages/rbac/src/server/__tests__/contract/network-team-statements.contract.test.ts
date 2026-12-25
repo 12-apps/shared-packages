@@ -141,6 +141,16 @@ describe('NS2 the save', () => {
     );
     expect(statements).toEqual([...HOLDINGS, 'membershipRole.createMany'].sort());
   });
+
+  it('a bound roleGrantsCheck whose beforeWrite reads nothing adds no statement (FUT-8996)', async () => {
+    const beforeWrite = vi.fn(() => Promise.resolve());
+    const { w, ops } = await warmed({ roleGrantsCheck: () => ({ isolationLevel: 'Serializable', beforeWrite }) });
+    const statements = await statementsOf(w, ops, () =>
+      save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S2', role: 'Sommelier' }] }]),
+    );
+    expect(beforeWrite).toHaveBeenCalledTimes(1);
+    expect(statements).toEqual([...HOLDINGS, 'membership.createManyAndReturn', 'membershipRole.createMany'].sort());
+  });
 });
 
 describe('NS2b the audit of a save (R1)', () => {

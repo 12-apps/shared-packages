@@ -7,7 +7,7 @@
  * like `./db`: every shape below is one this package passes.
  */
 
-import type { MembershipDelegate, MembershipRoleDelegate, RoleDelegate } from './db';
+import type { MembershipDelegate, MembershipRoleDelegate, RbacTransactionOptions, RoleDelegate } from './db';
 
 /** The columns every chain read of a role selects. */
 export const CHAIN_ROLE_SELECT = {
@@ -165,8 +165,13 @@ export interface RbacChainDb {
   /**
    * Every statement of `fn` commits together or not at all: a re-resolve moves
    * all its grants or none. A Prisma client's interactive `$transaction` fits.
+   *
+   * `options` is passed only when a write asks for something other than the
+   * database's default, which today is a host's own `roleGrantsCheck`
+   * (FUT-8996). A binding written by hand must forward it: one that takes `fn`
+   * alone still type-checks and runs that check at the default level.
    */
-  $transaction<T>(fn: (tx: RbacChainTx) => Promise<T>): Promise<T>;
+  $transaction<T>(fn: (tx: RbacChainTx) => Promise<T>, options?: RbacTransactionOptions): Promise<T>;
 }
 
 /**
