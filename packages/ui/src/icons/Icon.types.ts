@@ -32,6 +32,9 @@ export const ICON_TEXT_SCALE = 1.1;
 /** `size="text"`: how far under the line the glyph sits, as a part of its own size, so it lines up with the letters. */
 export const ICON_TEXT_DROP = 0.15;
 
+/** The step of an `Icon`'s house colour that is drawn: see {@link IconSharedProps.ink}. */
+export type IconInk = 'main' | 'onWash';
+
 export interface IconSharedProps {
   /**
    * A step of the house scale, an exact px size, or `text`: 1.1 times the size
@@ -46,6 +49,16 @@ export interface IconSharedProps {
    * colour string.
    */
   color?: ColorValue | 'inherit' | string;
+  /**
+   * Which step of a house `color` is drawn. `main` (the default) is the
+   * role's `main`. `onWash` is that `main` held at the 3:1 non-text floor
+   * (WCAG 1.4.11) on the page, the paper and a popover's raised paper, bare
+   * and under the hover, selected and pressed washes: the glyph of a row that
+   * is checked or pressed (a checked chip's checkbox), solved like
+   * `Text ink="onWash"` and through the same grounds. `neutral`, `inherit`
+   * and a CSS colour string are drawn as they are.
+   */
+  ink?: IconInk;
   /**
    * The name a screen reader gives the glyph. Omit for a decorative icon: it
    * is then hidden from assistive technology on both renderers.
