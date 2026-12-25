@@ -14,7 +14,7 @@ import { createRbacLabels } from '../labels';
 import type { NetworkRoleRecord, NetworkRoleWriteResult } from '../network-team/roles-types';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
 import type { StoreChainOptions } from '../store-chain/options';
-import { PT_BR_STORE_CHAIN_COPY } from '../store-chain/pt-BR';
+import { PT_BR_STORE_CHAIN_COPY, PT_BR_STORE_CHAIN_LOCKED } from '../store-chain/pt-BR';
 import { StoreRolesScreen } from '../store-chain/store-roles-screen';
 import type { StoreChainPort, StoreChainSnapshot } from '../store-chain/types';
 import { TeamScreen } from '../team-screen';
@@ -700,10 +700,10 @@ describe('"Da rede" under a plan that lacks it', () => {
     const locked = await screen.findByTestId('store-chain-locked');
     expect(await screen.findByTestId(today)).toBeTruthy();
     expect(within(locked).getByText(CHAIN.chainSection)).toBeTruthy();
-    expect(within(locked).getByText(CHAIN.locked.body)).toBeTruthy();
+    expect(within(locked).getByText(PT_BR_STORE_CHAIN_LOCKED.body)).toBeTruthy();
     const actions = within(locked).getAllByRole('button');
     expect(actions).toHaveLength(1);
-    expect(actions[0]?.textContent).toBe(CHAIN.locked.action);
+    expect(actions[0]?.textContent).toBe(PT_BR_STORE_CHAIN_LOCKED.action);
     expect(screen.queryByTestId('store-chain-failed')).toBeNull();
     expect(requestUpsell).not.toHaveBeenCalled();
     const trigger = actions[0]!;
@@ -717,6 +717,20 @@ describe('"Da rede" under a plan that lacks it', () => {
     expect(requestUpsell).toHaveBeenCalledWith(PROMPT);
     // The host's dialog opens over the focused trigger, so closing it returns focus there.
     expect(focusedOnRequest).toBe(trigger);
+  });
+
+  it('draws the bundled locked note for a host copy pack that has no "locked"', async () => {
+    const hostPack: StoreChainOptions['copy'] = { ...CHAIN };
+    delete hostPack.locked;
+    const requestUpsell = vi.fn();
+    mountLockedTeam({ ...lockedOptions(lockedPort(), requestUpsell), copy: hostPack });
+    const locked = await screen.findByTestId('store-chain-locked');
+    expect(within(locked).getByText(PT_BR_STORE_CHAIN_LOCKED.body)).toBeTruthy();
+    const actions = within(locked).getAllByRole('button');
+    expect(actions).toHaveLength(1);
+    expect(actions[0]?.textContent).toBe(PT_BR_STORE_CHAIN_LOCKED.action);
+    fireEvent.click(actions[0]!);
+    expect(requestUpsell).toHaveBeenCalledWith(PROMPT);
   });
 
   it("keeps a refusal that is not the plan's as a failed read with a retry", async () => {

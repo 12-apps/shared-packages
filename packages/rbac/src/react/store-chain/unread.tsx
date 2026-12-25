@@ -5,6 +5,7 @@ import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 
 import type { StoreChainOptions } from './options';
+import { PT_BR_STORE_CHAIN_LOCKED } from './pt-BR';
 
 /**
  * What goes under today's screen while the chain read is out, after it failed,
@@ -32,12 +33,13 @@ export function unread(
  * with its one action, in the section's place. Only the tap offers the plan.
  */
 export function chainLocked(copy: StoreChainOptions['copy'], upsell: () => void): JSX.Element {
+  const locked = copy.locked ?? PT_BR_STORE_CHAIN_LOCKED;
   return (
     <EmptyState
       variant="action"
       title={copy.chainSection}
-      description={copy.locked.body}
-      primaryAction={{ label: copy.locked.action, onClick: upsell }}
+      description={locked.body}
+      primaryAction={{ label: locked.action, onClick: upsell }}
       dataTestId="store-chain-locked"
     />
   );
