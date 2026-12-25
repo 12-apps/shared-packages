@@ -55,7 +55,7 @@ import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 | `Dashboard.Info` | (in header) | `[i]` popover summarising the page. |
 | `Dashboard.FilterToggle` | (in header) | Funnel icon; toggles the filter region, badges `activeFilterCount`. |
 | `Dashboard.Settings` | (in header) | Gear icon. Default: opens a dialog with `children`. With `href` (+ optional `linkComponent`): renders as a link to a settings route (e.g. the page's Configuração section) — no dialog. |
-| `Dashboard.Export` | (in header) | Export dropdown (CSV/Excel/JSON by default); calls `onExport(id)`. |
+| `Dashboard.Export` | (in header) | Export dropdown (CSV/Excel/JSON by default); calls `onExport(id)`; `disabled` holds it while its rows are not read yet. |
 | `Dashboard.Spacer` | (in header) | Pushes following controls to the right edge. |
 | `Dashboard.Action` | (in header) | Slot for ONE header control that is not an action — a link, a toggle, a status pill. |
 | `Dashboard.Actions` | (in header) | The header's actions declared as a list. 0 renders nothing, 1 renders a button, n renders the first as a button and the other n−1 in a dropdown. See [HeaderActions](../../form/HeaderActions/HeaderActions.md). |

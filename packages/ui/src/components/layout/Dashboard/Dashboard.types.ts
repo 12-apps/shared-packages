@@ -130,6 +130,11 @@ export interface DashboardExportProps {
    * Button label. REQUIRED — the fallback was the English "Export" (FUT-2568).
    */
   label: ReactNode;
+  /**
+   * Holds the button while what it would export is not read yet: pressed,
+   * it would download an empty file (FUT-8315).
+   */
+  disabled?: boolean;
 }
 
 /** Props for `<Dashboard.Action>` — a slot for a primary/secondary button. */
