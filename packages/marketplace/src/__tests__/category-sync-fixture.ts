@@ -31,8 +31,11 @@ export async function mount(input: {
   answer?: Answer;
   items?: Record<string, CatalogueItem>;
   options?: Parameters<typeof createHarness>[0];
+  /** How long a write takes to show in iFood's category list; 0 by default. */
+  lagMs?: number;
 }) {
-  const fake = fakeIfood({ [MERCHANT]: input.held }, input.answer);
+  const time: { now: () => number } = { now: () => 0 };
+  const fake = fakeIfood({ [MERCHANT]: input.held }, input.answer, input.lagMs ? { ms: input.lagMs, now: () => time.now() } : undefined);
   const sold = input.items ?? { "p-1": { ...BURGER } };
   /** What happens once, right after the publish job read the item: what a store does while a publish is on its way. */
   const during: { itemsRead: (() => Promise<unknown>) | null } = { itemsRead: null };
@@ -52,6 +55,7 @@ export async function mount(input: {
     },
     ...input.options,
   });
+  time.now = () => harness.clock.at.getTime();
   await harness.connect("IFOOD");
   return { h: harness, ifood: fake, items: sold, during };
 }

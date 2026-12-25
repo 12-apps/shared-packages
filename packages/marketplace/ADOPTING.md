@@ -1674,8 +1674,20 @@ no category, `name` being the `categoryName` they are published under. A categor
 keeps the place it has.
 
 - **The send.** Call `engine.syncCategories` after every reorder, and after a category is
-  restored. A publish that finds or creates a category asks by itself. The order is read
-  when the job runs, so the last one saved wins.
+  restored. A publish that finds or creates a category with a host id asks by itself; one
+  under `{ uncategorised }` does not. The order is read when the job runs, so the last one
+  saved wins.
+- **A store already connected.** Binding `order` sends nothing by itself: its menu is
+  ordered at its next ask (a reorder, a restore, a connection coming on, or such a
+  publish). Call `engine.syncCategories` once per connected store to order it at once.
+- **The read back.** iFood's category list can be behind a write (measured on the test
+  merchant, 2026-12-25: 6 of 15 creates and moves showed on the next read about 1.1 to 1.4 s
+  later, not on the first; 3 of 3 deletes showed at once). So a pass waits 3 s and reads
+  again before it is `SENT`, even when the first read owed nothing. It sends what still
+  differs, up to 3 times, and then leaves the send to the job's retry. A category that no
+  whole list shows after 3 waits is taken as deleted on the marketplace: its stored id is
+  forgotten, and its next publish finds or creates it. The wait is
+  `ports.clock.sleep?(ms)`, else a timer; it holds the job's worker for 3 to 9 s.
 - **The state.** It is the same ask: a refused move is `FAILED REFUSED` with the
   marketplace's words, the other moves having gone out; the same call asks again. A run
   that did the order answers `moved` next to `renamed`.

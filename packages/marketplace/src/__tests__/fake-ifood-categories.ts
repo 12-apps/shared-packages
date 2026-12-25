@@ -15,9 +15,25 @@ const CATALOGS = [{ catalogId: "cg-default", context: ["DEFAULT"], status: "AVAI
 
 const bodyOf = (request: MarketplaceHttpRequest) => JSON.parse(request.body ?? "{}") as { name?: string; index?: number };
 
-/** The category calls on one merchant's list: read, create, and change one in place. */
+/** How long a write takes to show in the category list, as iFood's does (measured: up to about 1.4 s). */
+export interface ListLag {
+  ms: number;
+  now: () => number;
+}
+
+/** The list as a read sees it: as it was `ms` ago, before the writes not yet shown. */
+function laggedList({ ms, now }: ListLag) {
+  const written = new WeakMap<FakeCategory[], { at: number; before: FakeCategory[] }[]>();
+  return {
+    read: (held: FakeCategory[]) => written.get(held)?.find(({ at }) => now() - at < ms)?.before ?? held,
+    writing: (held: FakeCategory[]) => {
+      written.set(held, [...(written.get(held) ?? []), { at: now(), before: structuredClone(held) }]);
+    },
+  };
+}
+
+/** The category writes on one merchant's list: create, and change one in place. */
 function categoryAnswer(request: MarketplaceHttpRequest, held: FakeCategory[], id: string | null): MarketplaceHttpResponse {
-  if (request.method === "GET") return json(200, held);
   if (request.method === "POST") {
     const taken = held.flatMap(({ index }) => (index === undefined ? [] : [index]));
     // MEASURED: a new category takes the next index by itself.
@@ -43,7 +59,9 @@ function categoryAnswer(request: MarketplaceHttpRequest, held: FakeCategory[], i
 export function fakeIfood(
   merchants: Record<string, FakeCategory[]>,
   answer: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse | null | Promise<MarketplaceHttpResponse | null> = () => null,
+  lag?: ListLag,
 ) {
+  const lagged = lag ? laggedList(lag) : null;
   const http = scriptedHttp(async (request) => {
     if (request.url.endsWith("/token")) return json(200, { accessToken: "t" });
     const said = await answer(request);
@@ -52,7 +70,11 @@ export function fakeIfood(
     if (merchant === undefined || rest === undefined) return json(404, {});
     if (rest === "catalogs") return json(200, CATALOGS);
     const category = /^catalogs\/cg-default\/categories(?:\/(.+))?$/.exec(rest);
-    return category ? categoryAnswer(request, (merchants[merchant] ??= []), category[1] ?? null) : json(200, {});
+    if (!category) return json(200, {});
+    const held = (merchants[merchant] ??= []);
+    if (request.method === "GET") return json(200, lagged?.read(held) ?? held);
+    lagged?.writing(held);
+    return categoryAnswer(request, held, category[1] ?? null);
   });
   const named = (method: string) =>
     http.requests

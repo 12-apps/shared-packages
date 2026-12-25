@@ -13,7 +13,21 @@ import type { MarketplaceProvider } from "./types";
  * marketplace's portal is never written and keeps its place. Nothing is
  * remembered: the marketplace's list is read each run, and only what differs
  * from it is sent.
+ *
+ * A read can be behind the writes before it, this run's or an earlier one's, so
+ * a pass never ends on its first read: it waits {@link CATEGORY_ORDER_SETTLE_MS}
+ * and reads again, until a read owes no move and shows every category.
  */
+
+/**
+ * The wait before a read is believed. MEASURED on iFood's test merchant,
+ * 2026-12-25: its category list showed a create or a move up to about 1.4 s
+ * after the write's answer, and a delete at once.
+ */
+export const CATEGORY_ORDER_SETTLE_MS = 3_000;
+
+/** The reads one pass takes at most, so it writes at most one time fewer. */
+const MOST_READS = 4;
 
 export interface CategoryMove {
   externalId: string;
@@ -63,12 +77,11 @@ export interface CategoryOrderRun {
   hold: () => Promise<boolean>;
 }
 
-/** One move, and what follows from its answer: a category the marketplace no longer has lets go of its id. */
-async function moveOne(ctx: EngineContext, { order, connection }: CategoryOrderRun, row: StoredCategory, { externalId, position }: CategoryMove) {
-  const result = await order.move({ ...connection, now: ctx.ports.clock.now() }, externalId, position);
-  // Its next publish finds or creates it, and asks for the order again.
-  if (result.kind === "gone") await connection.forgetCategory(row.name, row.hostCategoryId, externalId);
-  return result;
+/** A category the marketplace no longer has lets go of its id and of the pass; its next publish finds or creates it, and asks again. */
+async function letGoOf({ connection }: CategoryOrderRun, own: Map<string, StoredCategory>, externalId: string): Promise<void> {
+  const row = own.get(externalId)!;
+  own.delete(externalId);
+  await connection.forgetCategory(row.name, row.hostCategoryId, externalId);
 }
 
 /** The store's own rows in the host's order, as they stand after the run's renames. */
@@ -78,21 +91,70 @@ async function wanted(ctx: EngineContext, { order, rows, payload }: CategoryOrde
   return ownRows(places, await storedCategories(rows, payload), leaving);
 }
 
+type Stopped = Exclude<CategoryOrderOutcome, { kind: "ordered" }>;
+
+interface Sent {
+  moved: number;
+  refusal: string | null;
+}
+
+/** Send one read's moves; a refused one does not hold back the others. */
+async function sendMoves(ctx: EngineContext, run: CategoryOrderRun, own: Map<string, StoredCategory>, moves: readonly CategoryMove[], sent: Sent): Promise<Stopped | null> {
+  for (const { externalId, position } of moves) {
+    if (!(await run.hold())) return { kind: "unheld" };
+    const result = await run.order.move({ ...run.connection, now: ctx.ports.clock.now() }, externalId, position);
+    if (result.kind === "retry") {
+      return { kind: "retry", reason: `category order of ${own.get(externalId)!.name}: ${result.reason}`, retryAfterMs: result.retryAfterMs };
+    }
+    if (result.kind === "gone") await letGoOf(run, own, externalId);
+    if (result.kind === "refused") sent.refusal ??= result.message;
+    if (result.kind === "accepted") sent.moved += 1;
+  }
+  return null;
+}
+
+/** Renew the hold, then wait out what the marketplace's list is behind by. */
+async function settleWait(ctx: EngineContext, run: CategoryOrderRun): Promise<boolean> {
+  if (!(await run.hold())) return false;
+  await (ctx.ports.clock.sleep?.(CATEGORY_ORDER_SETTLE_MS) ?? new Promise<void>((resolve) => setTimeout(resolve, CATEGORY_ORDER_SETTLE_MS)));
+  return true;
+}
+
+/**
+ * The last read a pass may take: a list still in another order is tried again
+ * later. A category it still does not show is one the marketplace no longer has
+ * (a whole list without its id, after every wait), so it is let go of.
+ */
+async function lastRead(run: CategoryOrderRun, own: Map<string, StoredCategory>, moves: number, unshown: readonly string[], sent: Sent): Promise<CategoryOrderOutcome> {
+  if (moves > 0) return { kind: "retry", reason: "category order: iFood still shows another order" };
+  if (!(await run.hold())) return { kind: "unheld" };
+  for (const externalId of unshown) await letGoOf(run, own, externalId);
+  return { kind: "ordered", ...sent };
+}
+
+/** What one read of the list owes: the moves, and the own categories it does not show; or how the pass ends on it. */
+async function readList(ctx: EngineContext, run: CategoryOrderRun, own: Map<string, StoredCategory>, sent: Sent) {
+  const listed = await run.order.positions({ ...run.connection, now: ctx.ports.clock.now() });
+  if (listed.kind === "retry") return { kind: "retry" as const, reason: `category order: ${listed.reason}`, retryAfterMs: listed.retryAfterMs };
+  if (listed.kind === "refused") return { kind: "ordered" as const, moved: sent.moved, refusal: listed.message };
+  const unshown = [...own.keys()].filter((id) => listed.categories.every((category) => category.id !== id));
+  return { kind: "read" as const, moves: movesOwed([...own.keys()], listed.categories), unshown };
+}
+
 export async function orderCategories(ctx: EngineContext, run: CategoryOrderRun): Promise<CategoryOrderOutcome> {
   const own = await wanted(ctx, run);
-  let moved = 0;
-  let refusal: string | null = null;
-  if (own.size === 0) return { kind: "ordered", moved, refusal };
-  const listed = await run.order.positions({ ...run.connection, now: ctx.ports.clock.now() });
-  if (listed.kind === "retry") return { kind: "retry", reason: `category order: ${listed.reason}`, retryAfterMs: listed.retryAfterMs };
-  if (listed.kind === "refused") return { kind: "ordered", moved, refusal: listed.message };
-  for (const move of movesOwed([...own.keys()], listed.categories)) {
-    if (!(await run.hold())) return { kind: "unheld" };
-    const row = own.get(move.externalId)!;
-    const result = await moveOne(ctx, run, row, move);
-    if (result.kind === "retry") return { kind: "retry", reason: `category order of ${row.name}: ${result.reason}`, retryAfterMs: result.retryAfterMs };
-    if (result.kind === "refused") refusal ??= result.message;
-    if (result.kind === "accepted") moved += 1;
+  const sent: Sent = { moved: 0, refusal: null };
+  if (own.size === 0) return { kind: "ordered", ...sent };
+  for (let reads = 1; ; reads += 1) {
+    const list = await readList(ctx, run, own, sent);
+    if (list.kind !== "read") return list;
+    const { moves, unshown } = list;
+    if (reads > 1 && moves.length + unshown.length === 0) return { kind: "ordered", ...sent };
+    if (reads === MOST_READS) return lastRead(run, own, moves.length, unshown, sent);
+    const stopped = await sendMoves(ctx, run, own, moves, sent);
+    if (stopped) return stopped;
+    // A refused move would be owed again on every read: the run ends on its words.
+    if (sent.refusal !== null) return { kind: "ordered", ...sent };
+    if (!(await settleWait(ctx, run))) return { kind: "unheld" };
   }
-  return { kind: "ordered", moved, refusal };
 }

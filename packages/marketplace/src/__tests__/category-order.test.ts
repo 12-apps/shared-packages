@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { MarketplaceAdapter } from "../core/adapter";
 import type { PushCatalogue } from "../core/catalogue-port";
@@ -24,13 +24,16 @@ const category = (key: Key, index?: number): FakeCategory => ({ id: `cat-${key}`
 const portal = (id: string, index: number): FakeCategory => ({ id, name: `Portal ${id}`, index });
 
 /** A store whose categories a, b and c are on iFood, at the positions given. */
-async function store(input: { order: HostCategoryPlace[]; held: FakeCategory[]; answer?: Answer; options?: Parameters<typeof mount>[0]["options"] }) {
-  const mounted = await mount({ host: HOST, order: input.order, held: input.held, answer: input.answer, options: input.options });
+async function store(input: { order: HostCategoryPlace[]; held: FakeCategory[]; answer?: Answer; options?: Parameters<typeof mount>[0]["options"]; lagMs?: number }) {
+  const mounted = await mount({ host: HOST, ...input });
   for (const key of Object.keys(NAMES) as Key[]) {
     if (input.held.some(({ id }) => id === `cat-${key}`)) stored(mounted.h, { hostCategoryId: `hc-${key}`, name: NAMES[key], externalId: `cat-${key}` });
   }
   return mounted;
 }
+
+/** The wait between a pass's writes, or its first read, and the read that believes them. */
+const SETTLE_MS = 3_000;
 
 const THREE = () => [category("a", 2), category("b", 3), category("c", 4)];
 
@@ -52,14 +55,15 @@ async function reorder(h: Harness) {
 }
 
 describe("a reorder of the menu's categories", () => {
-  it("sends only the categories whose position changed, with one read of the list", async () => {
+  it("sends only the categories whose position changed, and reads the list again before it is SENT", async () => {
     const { h, ifood } = await store({ order: places("a", "c", "b"), held: THREE() });
 
     expect(await reorder(h)).toEqual({ kind: "done", renamed: 0, moved: 2 });
 
     expect(sent(ifood.patches())).toEqual([["cat-c", { index: 3 }], ["cat-b", { index: 4 }]]);
     expect(positions(ifood.merchants[MERCHANT]!)).toEqual({ "cat-a": 2, "cat-b": 4, "cat-c": 3 });
-    expect(listReads(ifood)).toBe(1);
+    expect(listReads(ifood)).toBe(2);
+    expect(h.waits).toEqual([SETTLE_MS]);
     expect(ifood.posts()).toEqual([]);
     expect(ifood.http.requests.some(({ url }) => url.includes("/items"))).toBe(false);
     expect(await stateOf(h)).toMatchObject({ state: "SENT", failureCode: null });
@@ -79,6 +83,7 @@ describe("a reorder of the menu's categories", () => {
     expect(await reorder(h)).toEqual({ kind: "done", renamed: 0, moved: 0 });
 
     expect(ifood.patches()).toEqual([]);
+    expect([listReads(ifood), h.waits]).toEqual([2, [SETTLE_MS]]);
     expect(await stateOf(h)).toMatchObject({ state: "SENT" });
   });
 
@@ -283,7 +288,7 @@ describe("a category that comes later", () => {
   const removal = { id: "r-1", clientId: TENANT, provider: "IFOOD", hostCategoryId: "hc-b", externalId: "cat-b", action: "REMOVE", state: "SENDING", removedAt: null, emptySince: null };
 
   it("is skipped while it is under removal, and ordered again once restored", async () => {
-    const { h, ifood } = await store({ order: places("c", "b", "a"), held: THREE(), options: { categoryRemoval: true } });
+    const { h, ifood } = await store({ order: places("b", "c", "a"), held: THREE(), options: { categoryRemoval: true } });
     h.memory.tables.marketplaceCatalogueCategoryRemoval.rows.push({ ...removal });
 
     await reorder(h);
@@ -292,10 +297,133 @@ describe("a category that comes later", () => {
     // Restored: its removal is gone, and the next pass puts it back in its place.
     ifood.merchants[MERCHANT]!.find(({ id }) => id === "cat-b")!.index = 9;
     h.memory.tables.marketplaceCatalogueCategoryRemoval.rows.length = 0;
-    h.clock.at = new Date(NOW.getTime() + 1_000);
+    h.clock.at = new Date(h.clock.at.getTime() + 1_000);
     await reorder(h);
-    expect(positions(ifood.merchants[MERCHANT]!)).toEqual({ "cat-a": 9, "cat-b": 4, "cat-c": 2 });
+    expect(positions(ifood.merchants[MERCHANT]!)).toEqual({ "cat-a": 9, "cat-b": 2, "cat-c": 4 });
     expect(await stateOf(h)).toMatchObject({ state: "SENT" });
+  });
+});
+
+describe("a category list that is behind the writes", () => {
+  const after = (h: Harness, ms: number) => {
+    h.clock.at = new Date(h.clock.at.getTime() + ms);
+  };
+
+  it("does not lose an order undone two seconds later", async () => {
+    const order = places("c", "b", "a");
+    const { h, ifood } = await store({ order, held: THREE(), lagMs: 1_400 });
+    await reorder(h);
+
+    after(h, 1_000);
+    order.splice(0, order.length, ...places("a", "b", "c"));
+    await reorder(h);
+
+    expect(positions(ifood.merchants[MERCHANT]!)).toEqual({ "cat-a": 2, "cat-b": 3, "cat-c": 4 });
+  });
+
+  it("is read again when nothing differs: an undo that stopped a run mid-way", async () => {
+    const order = places("c", "b", "a");
+    const race: { during?: () => Promise<unknown> } = {};
+    const { h, ifood } = await store({
+      order,
+      held: THREE(),
+      lagMs: 1_400,
+      answer: async (request) => {
+        const during = request.method === "PATCH" ? race.during : undefined;
+        if (during) {
+          race.during = undefined;
+          await during();
+        }
+        return null;
+      },
+    });
+    await ask(h);
+    const older = latest(asks(h));
+    race.during = async () => {
+      order.splice(0, order.length, ...places("a", "b", "c"));
+      after(h, 100);
+      await ask(h);
+    };
+
+    expect(await h.engine.runCategorySync(older, FIRST)).toMatchObject({ kind: "skipped" });
+    expect(await run(h)).toMatchObject({ kind: "done" });
+
+    expect(positions(ifood.merchants[MERCHANT]!)).toEqual({ "cat-a": 2, "cat-b": 3, "cat-c": 4 });
+    expect(await stateOf(h)).toMatchObject({ state: "SENT" });
+  });
+
+  /** A publish has just created the category wanted first; the list does not show it yet. */
+  async function justCreated(lagMs: number) {
+    const items = { "p-1": { ...BURGER, categoryName: "Desserts", hostCategoryId: "hc-c" } };
+    const mounted = await mount({ host: HOST, order: places("c", "a", "b"), held: [category("a", 2), category("b", 3)], items, lagMs });
+    stored(mounted.h, { hostCategoryId: "hc-a", name: "Burgers", externalId: "cat-a" });
+    stored(mounted.h, { hostCategoryId: "hc-b", name: "Drinks", externalId: "cat-b" });
+    await publish(mounted.h);
+    return mounted;
+  }
+
+  const ORDERED = { "cat-a": 3, "cat-b": 4, "cat-created-3": 2 };
+
+  it("orders a category just created, though the list does not show it yet", async () => {
+    const { h, ifood } = await justCreated(1_400);
+
+    expect(await run(h)).toMatchObject({ kind: "done" });
+
+    expect(positions(ifood.merchants[MERCHANT]!)).toEqual(ORDERED);
+  });
+
+  it("keeps the id of one the list shows later than the wait, and the retry ends the send", async () => {
+    const { h, ifood } = await justCreated(5_000);
+
+    await expect(run(h, FIRST)).rejects.toThrow("iFood still shows another order");
+    expect(categoryRows(h).find((row) => row.hostCategoryId === "hc-c")).toMatchObject({ externalId: "cat-created-3" });
+
+    expect(await run(h, FIRST)).toMatchObject({ kind: "done" });
+    expect(positions(ifood.merchants[MERCHANT]!)).toEqual(ORDERED);
+  });
+
+  it("forgets a category no read shows after every wait, and orders the rest: it was deleted on the portal", async () => {
+    const { h, ifood } = await store({ order: places("c", "b", "a"), held: [category("a", 2), category("b", 3)] });
+    stored(h, { hostCategoryId: "hc-c", name: "Desserts", externalId: "cat-c" });
+
+    expect(await reorder(h)).toEqual({ kind: "done", renamed: 0, moved: 2 });
+
+    expect(h.waits).toEqual([SETTLE_MS, SETTLE_MS, SETTLE_MS]);
+    expect(listReads(ifood)).toBe(4);
+    expect(positions(ifood.merchants[MERCHANT]!)).toEqual({ "cat-a": 3, "cat-b": 2 });
+    expect(categoryRows(h).find((row) => row.hostCategoryId === "hc-c")).toMatchObject({ externalId: null });
+    expect(await stateOf(h)).toMatchObject({ state: "SENT" });
+
+    await reorder(h);
+    expect([listReads(ifood), h.waits.length]).toEqual([6, 4]);
+  });
+
+  it("waits on the process's own timer where the host's clock states no sleep", async () => {
+    const { h } = await store({ order: places("a", "b", "c"), held: THREE(), options: { processSleep: true } });
+    await ask(h);
+    vi.useFakeTimers();
+    try {
+      const ended = run(h);
+      const done = vi.fn();
+      void ended.then(done);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS - 1);
+      expect(done).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await ended).toMatchObject({ kind: "done" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is never SENT while iFood still shows another order, after three rounds of writes", async () => {
+    const taken = { status: 200, body: "{}" };
+    const { h, ifood } = await store({ order: places("c", "b", "a"), held: THREE(), answer: (request) => (request.method === "PATCH" ? taken : null) });
+    await ask(h);
+
+    await expect(run(h, FIRST)).rejects.toThrow("category order: iFood still shows another order");
+
+    expect([ifood.patches().length, listReads(ifood), h.waits.length]).toEqual([6, 4, 3]);
+    expect(await stateOf(h)).toMatchObject({ state: "SENDING" });
   });
 });
 
@@ -329,6 +457,27 @@ describe("two asks and two runs", () => {
     await run(h);
     const after = positions(ifood.merchants[MERCHANT]!);
     expect([after["cat-b"]! < after["cat-a"]!, after["cat-a"]! < after["cat-c"]!]).toEqual([true, true]);
+  });
+
+  it("an ask that comes with the last move ends the run before its wait", async () => {
+    const race: { during?: () => Promise<unknown> } = {};
+    const { h } = await store({
+      order: places("c", "b", "a"),
+      held: THREE(),
+      answer: async (request) => {
+        if (request.method === "PATCH" && request.url.endsWith("/cat-a")) await race.during?.();
+        return null;
+      },
+    });
+    await ask(h);
+    const older = latest(asks(h));
+    race.during = async () => {
+      h.clock.at = new Date(NOW.getTime() + 1_000);
+      await ask(h);
+    };
+
+    expect(await h.engine.runCategorySync(older, FIRST)).toMatchObject({ kind: "skipped" });
+    expect(h.waits).toEqual([]);
   });
 
   it("the second run waits for the first", async () => {
