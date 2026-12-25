@@ -29,7 +29,9 @@ export interface TutorialPlaced {
   /**
    * The tallest the card may be where it went, in px: on top or bottom the
    * room between the target and the viewport's edge, else the viewport less
-   * both clearances. A card capped to it never covers its own target.
+   * both clearances. A card capped to it never covers its own target, unless
+   * no side has room for its `leastHeight`: then it is the viewport less both
+   * clearances, and the card goes over its target.
    */
   maxHeight: number;
 }
@@ -43,6 +45,15 @@ export interface TutorialPlaceOptions {
    * tall for every side keeps its height and is clamped inside the viewport.
    */
   fitsToRoom?: boolean;
+  /**
+   * With `fitsToRoom`, the least height that keeps every control of the card
+   * in reach, in px: what is not its scrolling body, as measured, and a little
+   * of the body. A side with less room than that (or than the whole card, when
+   * it is shorter) gives way to one with enough; with none, the card is capped
+   * at the viewport less both clearances and clamped inside it, over its
+   * target, with no arrow: a control out of reach is worse than a hidden target.
+   */
+  leastHeight?: number;
 }
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -50,6 +61,8 @@ type Side = 'top' | 'bottom' | 'left' | 'right';
 const OPPOSITE: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
 
 const isSide = (placement: string): placement is Side => placement in OPPOSITE;
+
+const SIDES: Side[] = ['top', 'bottom', 'left', 'right'];
 
 /** The free space on each side of the target, inside the viewport. */
 const spacesAround = (target: TutorialBox, viewport: TutorialSize): Record<Side, number> => ({
@@ -142,6 +155,20 @@ const roomFor = (placement: string, target: TutorialBox, viewport: TutorialSize,
   return Math.max(0, tall - 2 * padding);
 };
 
+/** Whether `side` holds the card capped to its room at `least` tall: above or below, that room; beside, its width. */
+const holds = (side: Side, target: TutorialBox, tooltip: TutorialSize, least: number, padding: number, viewport: TutorialSize): boolean =>
+  side === 'top' || side === 'bottom'
+    ? roomFor(side, target, viewport, padding) >= least
+    : fitsOn(side, spacesAround(target, viewport), tooltip, padding) && roomFor(side, target, viewport, padding) >= least;
+
+// The side `sideFor` took, unless its room is short of the card's least
+// height: then the opposite side, else the first that holds it, else `null`.
+const roomySide = (side: string, target: TutorialBox, tooltip: TutorialSize, least: number, padding: number, viewport: TutorialSize): string | null => {
+  if (roomFor(side, target, viewport, padding) >= least) return side;
+  const tried = isSide(side) ? [OPPOSITE[side], ...SIDES] : SIDES;
+  return tried.find((other) => holds(other, target, tooltip, least, padding, viewport)) ?? null;
+};
+
 /**
  * The card's top-left, the side it took, where its arrow points and how tall
  * it may be there. `padding` is the clearance around the target and from the
@@ -154,17 +181,22 @@ export const placeTutorialCard = (
   placement: string,
   padding: number,
   viewport: TutorialSize,
-  { arrowInset = 0, fitsToRoom = false }: TutorialPlaceOptions = {},
+  { arrowInset = 0, fitsToRoom = false, leastHeight = 0 }: TutorialPlaceOptions = {},
 ): TutorialPlaced => {
-  const finalPlacement = sideFor(placement, target, tooltip, padding, viewport);
-  const maxHeight = roomFor(finalPlacement, target, viewport, padding);
+  const asked = sideFor(placement, target, tooltip, padding, viewport);
+  const least = fitsToRoom ? Math.min(tooltip.height, leastHeight) : 0;
+  const roomy = roomySide(asked, target, tooltip, least, padding, viewport);
+  const finalPlacement = roomy ?? asked;
+  // No side holds it: the whole viewport less both clearances, as for a card on no side.
+  const maxHeight = roomy === null ? Math.max(0, viewport.height - 2 * padding) : roomFor(finalPlacement, target, viewport, padding);
   const card = fitsToRoom ? { width: tooltip.width, height: Math.min(tooltip.height, maxHeight) } : tooltip;
   const position = clampToViewport(offsetFor(finalPlacement, target, card, padding), card, viewport, padding);
 
   return {
     position,
     placement: finalPlacement,
-    arrow: arrowFor(finalPlacement, target, card, position, arrowInset),
+    // A card over its target points at nothing.
+    arrow: roomy === null ? null : arrowFor(finalPlacement, target, card, position, arrowInset),
     maxHeight,
   };
 };

@@ -151,6 +151,47 @@ describe('placeTutorialCard', () => {
       expect(placeTutorialCard(tall, { width: 288, height: 168 }, 'bottom', 16, SHORT, { fitsToRoom: true })).toEqual(below);
     });
 
+    describe('on a phone too short for the card’s header and footer beside its target', () => {
+      // The ShortScreen story: the target "Caixa" across the screen at y 90–148. The card is 360px tall, and 300 of
+      // it (its title, its controls and a line of its body) has to stay in reach.
+      const caixa = { top: 90, left: 16, width: 288, height: 58 };
+      const tallCard = { width: 288, height: 360 };
+      const least = { fitsToRoom: true, leastHeight: 300 };
+      /** Every control in the card inside the layer: the card's top and its capped height inside both clearances. */
+      const inReach = (viewport: { width: number; height: number }) => {
+        const placed = placeTutorialCard(caixa, tallCard, 'auto', 16, viewport, least);
+        const height = Math.min(tallCard.height, placed.maxHeight);
+        expect(placed.maxHeight).toBeGreaterThanOrEqual(least.leastHeight);
+        expect(placed.position.top).toBeGreaterThanOrEqual(16);
+        expect(placed.position.top + height).toBeLessThanOrEqual(viewport.height - 16);
+        return placed;
+      };
+
+      it('at 320×420, with 240px below and 58 above, caps it at the layer less both clearances, over its target, with no arrow', () => {
+        expect(inReach({ width: 320, height: 420 })).toEqual({ position: { top: 44, left: 16 }, placement: 'bottom', arrow: null, maxHeight: 388 });
+      });
+
+      it('at 320×380, with 200px below, caps it at 348 from the top clearance, so its controls stay on the screen', () => {
+        expect(inReach({ width: 320, height: 380 })).toEqual({ position: { top: 16, left: 16 }, placement: 'bottom', arrow: null, maxHeight: 348 });
+        // Measured again at that cap, it stays put.
+        expect(placeTutorialCard(caixa, { width: 288, height: 348 }, 'auto', 16, { width: 320, height: 380 }, least).position).toEqual({ top: 16, left: 16 });
+      });
+
+      it('keeps it beside its target when a side holds its least height, below or beside', () => {
+        // 320×480: 300px below, just its least: below the target at that height.
+        expect(placeTutorialCard(caixa, tallCard, 'auto', 16, { width: 320, height: 480 }, least)).toMatchObject({ position: { top: 164 }, placement: 'bottom', maxHeight: 300 });
+        // 460×400: the most room is below (228), short of 300; the right of a 214px target holds the 190px card at 368.
+        const wide = placeTutorialCard({ top: 100, left: 16, width: 214, height: 40 }, { width: 190, height: 360 }, 'auto', 16, { width: 460, height: 400 }, least);
+        expect(wide).toMatchObject({ position: { top: 16, left: 246 }, placement: 'right', maxHeight: 368 });
+        expect(wide.arrow).not.toBeNull();
+      });
+
+      it('leaves a caller that names no least height, and the web, as before', () => {
+        expect(placeTutorialCard(caixa, tallCard, 'auto', 16, { width: 320, height: 380 }, { fitsToRoom: true }).maxHeight).toBe(200);
+        expect(placeTutorialCard(caixa, tallCard, 'auto', 16, { width: 320, height: 380 })).toEqual(placeTutorialCard(caixa, tallCard, 'auto', 16, { width: 320, height: 380 }, { leastHeight: 300 }));
+      });
+    });
+
     it('keeps a card that fits where it was, and leaves a caller that does not cap it as before', () => {
       const target = { top: 300, left: 110, width: 100, height: 40 };
       expect(placeTutorialCard(target, CARD, 'top', 16, PHONE, { fitsToRoom: true }).position).toEqual({ top: 184, left: 60 });

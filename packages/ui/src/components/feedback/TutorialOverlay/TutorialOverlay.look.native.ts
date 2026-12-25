@@ -110,6 +110,9 @@ export const contentStyle = (theme: UiTheme): TextStyle => ({
   color: theme.palette.text.secondary,
 });
 
+/** The least of the card's body kept in sight on a short screen: one line of its text (`placeTutorialCard`'s `leastHeight`). */
+export const bodyLeast = (theme: UiTheme): number => muiTypeStyle(theme, 'body2').lineHeight;
+
 export const progressTextStyle = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'caption'),
   color: theme.palette.text.secondary,

@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { finishInk } from './TutorialOverlay.base';
 import { contentStyle, dotStyle, GLYPH, progressTextStyle, titleStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
+import { TutorialBodyLayout } from './TutorialOverlay.stage.native';
 import type { TutorialStep } from './TutorialOverlay.types.native';
 import type { TutorialCopy } from '../../../copy';
 import { EN_US_TUTORIAL_COPY } from '../../../en-US.feedback';
@@ -153,6 +154,7 @@ function StepDots({ currentStep, stepCount }: { currentStep: number; stepCount: 
 export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Element {
   const { copy, step, currentStep, stepCount, allowSkip, showProgress, onSkip } = props;
   const theme = useUiTheme();
+  const onBodyLayout = React.useContext(TutorialBodyLayout);
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -174,7 +176,7 @@ export function TutorialStepBody(props: TutorialStepBodyProps): React.JSX.Elemen
           </View>
         ) : null}
       </View>
-      <FieldScrollView testID="tutorial-step-body" style={BODY_BLEED.box} contentContainerStyle={[BODY_BLEED.content, { gap: theme.spacing(2) }]}>
+      <FieldScrollView testID="tutorial-step-body" onLayout={onBodyLayout} style={BODY_BLEED.box} contentContainerStyle={[BODY_BLEED.content, { gap: theme.spacing(2) }]}>
         <Text nativeID={`tutorial-content-${currentStep}`} testID="tutorial-step-content" style={contentStyle(theme)}>
           {step.content}
         </Text>

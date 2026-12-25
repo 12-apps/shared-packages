@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Animated, Platform, View, type LayoutChangeEvent } from 'react-native';
 
 import { ringsTheTarget } from './TutorialOverlay.base';
-import { aroundTheRing, arrowInset, arrowStyle, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
+import { aroundTheRing, arrowInset, arrowStyle, bodyLeast, cardStyle, ringBox, ringStyle, scrimStyle } from './TutorialOverlay.look.native';
 import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import { placeTutorialCard, type TutorialBox, type TutorialSize } from './TutorialOverlay.placement';
 import type { TutorialOverlayProps, TutorialStep } from './TutorialOverlay.types.native';
@@ -102,6 +102,44 @@ interface StagePlace {
   layer: TutorialSize | null;
   placed: ReturnType<typeof placeTutorialCard> | null;
   onLayout: (event: LayoutChangeEvent) => void;
+  onBodyLayout: (event: LayoutChangeEvent) => void;
+}
+
+/** The card's scrolling body tells the stage its height through this (`TutorialStepBody`), so the stage knows the rest of the card's. */
+export const TutorialBodyLayout = React.createContext<((event: LayoutChangeEvent) => void) | undefined>(undefined);
+
+/**
+ * How tall the card is without its scrolling body, in px: the card's height
+ * less the body's, learned only from a layout the cap did not squeeze (the
+ * card shorter than its cap, or none yet), where the card is exactly that and
+ * its body. `null` until both have answered.
+ */
+function useCardChrome(): {
+  chrome: number | null;
+  onCard: (height: number) => void;
+  onBody: (event: LayoutChangeEvent) => void;
+  /** Told the cap the card is drawn at, after each draw. */
+  cappedAt: (cap: number | undefined) => void;
+} {
+  const [chrome, setChrome] = React.useState<number | null>(null);
+  const last = React.useRef<{ card: number | null; body: number | null; cap: number | undefined }>({ card: null, body: null, cap: undefined });
+  const cappedAt = React.useCallback((cap: number | undefined) => {
+    last.current.cap = cap;
+  }, []);
+  const learn = React.useCallback(() => {
+    const { card, body, cap: held } = last.current;
+    if (card === null || body === null || (held !== undefined && card >= held)) return;
+    setChrome(card - body);
+  }, []);
+  const onCard = React.useCallback((height: number) => {
+    last.current.card = height;
+    learn();
+  }, [learn]);
+  const onBody = React.useCallback((event: LayoutChangeEvent) => {
+    last.current.body = event.nativeEvent.layout.height;
+    learn();
+  }, [learn]);
+  return { chrome, onCard, onBody, cappedAt };
 }
 
 /** The target in the layer's frame, the layer's size, and the card's place once all three have answered. */
@@ -110,20 +148,31 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
   const target = useStepTarget(step);
   const boxes = useFollowedBoxes({ layer: layerRef, target });
   const [size, setSize] = React.useState<TutorialSize | null>(null);
-  const onLayout = React.useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setSize((last) => (last?.width === width && last.height === height ? last : { width, height }));
-  }, []);
-  if (!boxes) return { box: null, layer: null, placed: null, onLayout };
-  const box = {
+  const { chrome, onCard, onBody, cappedAt } = useCardChrome();
+  const onLayout = React.useCallback(
+    (event: LayoutChangeEvent) => {
+      const { width, height } = event.nativeEvent.layout;
+      setSize((last) => (last?.width === width && last.height === height ? last : { width, height }));
+      onCard(height);
+    },
+    [onCard],
+  );
+  const box = boxes && {
     top: boxes.target.y - boxes.layer.y,
     left: boxes.target.x - boxes.layer.x,
     width: boxes.target.width,
     height: boxes.target.height,
   };
-  const layer = { width: boxes.layer.width, height: boxes.layer.height };
-  const placed = size ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer, { arrowInset: arrowInset(theme), fitsToRoom: true }) : null;
-  return { box, layer, placed, onLayout };
+  const layer = boxes && { width: boxes.layer.width, height: boxes.layer.height };
+  // The card keeps what is not its body and a line of the body in reach (`leastHeight`).
+  const leastHeight = chrome === null ? 0 : chrome + bodyLeast(theme);
+  const placed =
+    box && layer && size
+      ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer, { arrowInset: arrowInset(theme), fitsToRoom: true, leastHeight })
+      : null;
+  const maxHeight = placed?.maxHeight;
+  React.useEffect(() => cappedAt(maxHeight), [cappedAt, maxHeight]);
+  return { box, layer, placed, onLayout, onBodyLayout: onBody };
 }
 
 /**
@@ -137,9 +186,10 @@ function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableN
  */
 export function TutorialStage({ step, currentStep, layerRef, variant, animated, onPlaced, children }: TutorialStageProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { box, layer, placed, onLayout } = useStagePlace(step, layerRef);
+  const { box, layer, placed, onLayout, onBodyLayout } = useStagePlace(step, layerRef);
   const shown = placed !== null;
   const motion = useCardMotion(shown, animated);
+  const arrow = placed ? arrowStyle(theme, placed.placement, placed.arrow) : null;
   React.useEffect(() => {
     if (shown) onPlaced?.();
   }, [shown, onPlaced]);
@@ -162,8 +212,9 @@ export function TutorialStage({ step, currentStep, layerRef, variant, animated, 
           { opacity: motion.opacity, transform: [{ translateY: motion.lift }] },
         ]}
       >
-        {placed ? <View testID="tutorial-arrow" pointerEvents="none" style={arrowStyle(theme, placed.placement, placed.arrow)} /> : null}
-        {children}
+        {/* No arrow on a card that points at nothing: an empty view would still take the card's gap. */}
+        {arrow ? <View testID="tutorial-arrow" pointerEvents="none" style={arrow} /> : null}
+        <TutorialBodyLayout.Provider value={onBodyLayout}>{children}</TutorialBodyLayout.Provider>
       </Animated.View>
     </>
   );

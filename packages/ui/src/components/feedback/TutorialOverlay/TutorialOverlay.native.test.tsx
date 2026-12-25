@@ -60,6 +60,18 @@ function layOutCard(step = 0, size = CARD): void {
   act(() => void vi.advanceTimersByTime(1));
 }
 
+/** Several views' sizes in one layout pass, by testID, as a device gives them. */
+function layOut(sizes: Record<string, { width: number; height: number }>): void {
+  const entries = Object.entries(sizes).map(([testID, size]) => {
+    const view = screen.getByTestId(testID);
+    Object.defineProperty(view, 'offsetWidth', { configurable: true, value: size.width });
+    Object.defineProperty(view, 'offsetHeight', { configurable: true, value: size.height });
+    return { target: view } as unknown as ResizeObserverEntry;
+  });
+  act(() => layout.notify?.(entries, {} as ResizeObserver));
+  act(() => void vi.advanceTimersByTime(1));
+}
+
 /** Frames until the card is placed (or a few, for a card that never is). */
 function settle(step = 0, size = CARD): void {
   drawFrame();
@@ -619,6 +631,34 @@ describe('TutorialOverlay (native)', () => {
       expect(styleOf(card()).top).toBe('456px');
       // The arrow on the card's top edge, under the target's centre (x 76, the card's left 16).
       expect(styleOf(screen.getByTestId('tutorial-arrow')).left).toBe('54px');
+    });
+
+    it('keeps Próximo inside a 380px layer when no side of the target has room for the card’s header and footer', () => {
+      // The ShortScreen story at 320×380: "Caixa" across the layer at y 90–148, 200px below it and 58 above.
+      const short: Box = { x: 0, y: 0, width: 320, height: 380 };
+      vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+        return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(short.x, short.y, short.width, short.height) : new DOMRect(0, 0, 0, 0);
+      });
+      draw({}, fakeTarget({ x: 16, y: 90, width: 288, height: 58 }));
+      drawFrame();
+      // A 360px card whose body is 80 of it: 280px of title and controls, and a line of the body, must stay in reach.
+      layOut({ 'tutorial-step-0': { width: 288, height: 360 }, 'tutorial-step-body': { width: 240, height: 80 } });
+      drawFrame();
+      drawFrame();
+      const top = parseFloat(styleOf(card()).top);
+      const maxHeight = parseFloat(styleOf(card()).maxHeight);
+      // Capped at the layer less both clearances and held 16 from its top: over the target, every control on the screen.
+      expect(maxHeight).toBe(348);
+      expect(top).toBe(16);
+      expect(top + maxHeight).toBeLessThanOrEqual(short.height - 16);
+      expect(card().contains(screen.getByTestId('tutorial-next-button'))).toBe(true);
+      expect(screen.getByTestId('tutorial-step-body').contains(screen.getByTestId('tutorial-next-button'))).toBe(false);
+      // Over its target, the card points at nothing.
+      expect(screen.queryByTestId('tutorial-arrow')).toBeNull();
+      // Laid out again at its cap, the body squeezed to 68: it stays where it is.
+      layOut({ 'tutorial-step-0': { width: 288, height: 348 }, 'tutorial-step-body': { width: 240, height: 68 } });
+      drawFrame();
+      expect([styleOf(card()).top, styleOf(card()).maxHeight]).toEqual(['16px', '348px']);
     });
 
     it('keeps the arrow the theme’s corner rounding and one arrow inside the card when the target is past its corner', () => {
