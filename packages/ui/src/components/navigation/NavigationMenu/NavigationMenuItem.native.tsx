@@ -104,6 +104,18 @@ export interface NavigationMenuItemProps extends NestedProps {
   maxWidth?: number;
 }
 
+/** Where an item's submenu is open, and the presses that move it. */
+function useOpenAt(parent: boolean, over: boolean): { open: boolean; toggle: () => void; close: () => void } {
+  const [openAt, setOpenAt] = React.useState<OpenAt>(null);
+  const here: OpenAt = over ? 'over' : 'place';
+  const open = openAt === here;
+  // A submenu that lost its items and gets new ones later starts closed.
+  if (openAt !== null && !parent) setOpenAt(null);
+  // A flyout closes when the rail expands, so collapsing it again opens nothing by itself.
+  if (openAt === 'over' && !over) setOpenAt(null);
+  return { open, toggle: () => setOpenAt(open ? null : here), close: () => setOpenAt(null) };
+}
+
 /** One item with its submenu: in place under it, or in a flyout over the page for a bar's and a collapsed rail's. */
 export function NavigationMenuItem({
   item,
@@ -114,16 +126,11 @@ export function NavigationMenuItem({
   maxWidth,
 }: NavigationMenuItemProps): React.JSX.Element {
   const theme = useUiTheme();
-  const [openAt, setOpenAt] = React.useState<OpenAt>(null);
   const [anchor, setAnchor] = React.useState<View | null>(null);
   const parent = Boolean(item.children?.length);
   const bar = look.variant === 'horizontal';
   const over = opensOver(look);
-  const here: OpenAt = over ? 'over' : 'place';
-  const open = openAt === here;
-  // A submenu that lost its items and gets new ones later starts closed.
-  if (openAt !== null && !parent) setOpenAt(null);
-  const close = (): void => setOpenAt(null);
+  const { open, toggle, close } = useOpenAt(parent, over);
   const styles = itemStyles(theme, bar, level, maxWidth);
 
   return (
@@ -135,7 +142,7 @@ export function NavigationMenuItem({
           look={look}
           rowRef={over ? setAnchor : undefined}
           submenu={parent ? { open, flyout: over } : undefined}
-          onPress={parent ? () => setOpenAt(open ? null : here) : onLeafPress}
+          onPress={parent ? toggle : onLeafPress}
         />
       </View>
       {open ? (

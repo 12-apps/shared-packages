@@ -151,6 +151,17 @@ describe('NavigationMenu (native): a parent on a collapsed rail', () => {
     again([STOCK], { collapsed: false });
     expect(row('entries')).toBeInTheDocument();
   });
+
+  it('closes its flyout when the rail expands, so collapsing again opens nothing by itself', async () => {
+    const { again } = draw([STOCK], { collapsed: true });
+    fireEvent.click(row('stock'));
+    expect(screen.getByTestId(FLYOUT)).toBeInTheDocument();
+    again([STOCK], { collapsed: false });
+    expect(row('stock')).toHaveAttribute('aria-expanded', 'false');
+    again([STOCK], { collapsed: true });
+    await waitFor(() => expect(screen.queryByTestId(FLYOUT)).toBeNull());
+    expect(row('stock')).toHaveAttribute('aria-expanded', 'false');
+  });
 });
 
 describe('NavigationMenu (native): a collapsed row with no icon', () => {
