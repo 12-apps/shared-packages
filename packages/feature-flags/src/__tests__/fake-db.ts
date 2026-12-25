@@ -39,9 +39,16 @@ export function fakeDb(seed: readonly SeedRow[] = []): FakeDb {
   const keyOf = (userId: string, flagKey: string): number =>
     store.findIndex((row) => row.userId === userId && row.flagKey === flagKey);
 
-  const matches = (row: UserFeatureGrantRow, where?: { userId?: string; flagKey?: string }): boolean =>
+  const keyMatches = (flagKey: string, wanted?: string | { in: string[] }): boolean =>
+    wanted === undefined || (typeof wanted === "string" ? flagKey === wanted : wanted.in.includes(flagKey));
+
+  const matches = (
+    row: UserFeatureGrantRow,
+    where?: { userId?: string; flagKey?: string | { in: string[] }; enabled?: boolean },
+  ): boolean =>
     (where?.userId === undefined || row.userId === where.userId) &&
-    (where?.flagKey === undefined || row.flagKey === where.flagKey);
+    keyMatches(row.flagKey, where?.flagKey) &&
+    (where?.enabled === undefined || row.enabled === where.enabled);
 
   const sorted = (rows: UserFeatureGrantRow[]): UserFeatureGrantRow[] =>
     [...rows].sort(
