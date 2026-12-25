@@ -221,22 +221,21 @@ describe("a move iFood refuses", () => {
 });
 
 describe("a move iFood does not answer", () => {
-  const down = () => {
-    const state = { down: true };
-    const answer: Answer = (request) => {
-      if (state.down && request.method === "PATCH" && request.url.endsWith("/cat-a")) throw new Error("socket timeout");
+  /** The `PATCH` of category a gets no answer while the test says iFood is down. */
+  const silentWhile =
+    (outage: { down: boolean }): Answer =>
+    (request) => {
+      if (outage.down && request.method === "PATCH" && request.url.endsWith("/cat-a")) throw new Error("socket timeout");
       return null;
     };
-    return { state, answer };
-  };
 
   it("is retried by the queue, and the retry converges on the order", async () => {
-    const { state, answer } = down();
-    const { h, ifood } = await store({ order: places("c", "b", "a"), held: THREE(), answer });
+    const outage = { down: true };
+    const { h, ifood } = await store({ order: places("c", "b", "a"), held: THREE(), answer: silentWhile(outage) });
     await ask(h);
     await expect(run(h, FIRST)).rejects.toThrow("socket timeout");
 
-    state.down = false;
+    outage.down = false;
     expect(await run(h, FIRST)).toMatchObject({ kind: "done" });
 
     const after = positions(ifood.merchants[MERCHANT]!);
@@ -244,12 +243,12 @@ describe("a move iFood does not answer", () => {
   });
 
   it("is the sweep's after the last attempt", async () => {
-    const { state, answer } = down();
-    const { h, ifood } = await store({ order: places("c", "b", "a"), held: THREE(), answer, options: { dedupeQueue: true } });
+    const outage = { down: true };
+    const { h, ifood } = await store({ order: places("c", "b", "a"), held: THREE(), answer: silentWhile(outage), options: { dedupeQueue: true } });
     await ask(h);
     expect(await run(h, LAST)).toMatchObject({ kind: "owed" });
 
-    state.down = false;
+    outage.down = false;
     h.clock.at = new Date(NOW.getTime() + 11 * 60_000);
     expect(await h.engine.sweepOutbound()).toMatchObject({ requeued: 1 });
     expect(await run(h)).toMatchObject({ kind: "done" });
