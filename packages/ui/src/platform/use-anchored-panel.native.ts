@@ -89,7 +89,9 @@ export interface AnchoredPanelOptions {
   /**
    * Place the panel in the window the soft keyboard leaves, and answer that
    * room in `covered`, for a panel that holds fields in the shared field
-   * scroller. Off for one that lifts itself over the keyboard.
+   * scroller. Off for one that lifts itself over the keyboard. Such a panel
+   * caps its height to the window's height less `covered` and an `edgeGap`
+   * at each end: a size under that cap is kept across covers.
    */
   aboveKeyboard?: boolean | undefined;
 }
@@ -136,12 +138,17 @@ function usePanelSize(): { panel: BoxSize | null; onLayout: (event: LayoutChange
 /**
  * `usePanelSize` for a panel the keyboard can cap: the size it has is answered
  * only once it is laid out on this open, or when it was last laid out under the
- * keyboard cover there is now. A size from an open under another cover was capped
- * for another room, so a reopen is never placed by it (FUT-8660).
+ * keyboard cover there is now, or when the keyboard caps it under neither cover.
+ * A size the room above the keyboard capped is another size under another cover,
+ * so a reopen is never placed by it (FUT-8660). One it did not cap is the same
+ * under any cover: a panel kept mounted while closed is laid out again only when
+ * its size changes, so waiting for a layout would hold it out of sight for good.
+ * `room` is the height the panel is capped to under a cover.
  */
 function useCoveredPanelSize(
   open: boolean,
   covered: number,
+  room: (covered: number) => number,
 ): { panel: BoxSize | null; sized: boolean; onLayout: (event: LayoutChangeEvent) => void } {
   const { panel, onLayout: laidOut } = usePanelSize();
   // `fresh` while laid out since this open began; `under` the cover it was last laid out under.
@@ -161,7 +168,12 @@ function useCoveredPanelSize(
     },
     [laidOut],
   );
-  const kept = panel !== null && laid !== null && (laid.fresh || laid.under === covered);
+  // Within a pixel of the room counts as capped: a cap is rounded to the screen's pixels.
+  const capped = (size: BoxSize, under: number): boolean => size.height >= room(under) - 1;
+  const kept =
+    panel !== null &&
+    laid !== null &&
+    (laid.fresh || laid.under === covered || (!capped(panel, laid.under) && !capped(panel, covered)));
   return { panel: kept ? panel : null, sized: panel !== null, onLayout };
 }
 
@@ -197,7 +209,7 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   // Only an open panel that asks listens: one that lifts itself reads the keyboard on its own.
   const covered = keyboardOverlap(height, useKeyboardTop(aboveKeyboard === true && open));
   const rect = useMeasuredRect(open, anchor, isNoBox);
-  const { panel, sized, onLayout } = useCoveredPanelSize(open, covered);
+  const { panel, sized, onLayout } = useCoveredPanelSize(open, covered, (under) => height - under - 2 * edgeGap);
   // An eager panel is drawn at its anchor before its size is known only on its first open with no keyboard over
   // the window: a 0-high panel always fits under its anchor, so one that the keyboard would flip or push would be
   // drawn first under it. Otherwise it waits out of sight for its size, as any other panel does.

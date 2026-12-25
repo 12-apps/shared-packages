@@ -60,6 +60,8 @@ async function timers(): Promise<void> {
 export interface Phone {
   /** The keyboard comes up, its top edge at `screenY`. */
   showKeyboard: (screenY?: number) => void;
+  /** The keyboard goes down while someone listens. */
+  hideKeyboard: () => void;
   /** `node` is laid out at this size, and react-native-web is told. */
   layOut: (node: Element, size: { width?: number; height: number }) => Promise<void>;
   /** The keyboard is already up, top edge at `screenY`, before anyone listens: what `Keyboard.metrics()` answers. */
@@ -95,6 +97,9 @@ export function phone(): Phone {
     showKeyboard: (screenY = KEYBOARD_TOP) => {
       const endCoordinates = { screenX: 0, screenY, width: PHONE.width, height: PHONE.height - screenY };
       act(() => listeners.get('keyboardDidShow')?.forEach((listener) => listener({ endCoordinates } as KeyboardEvent)));
+    },
+    hideKeyboard: () => {
+      act(() => listeners.get('keyboardDidHide')?.forEach((listener) => listener({} as KeyboardEvent)));
     },
     layOut: async (node, { width = PHONE.width, height }) => {
       Object.defineProperty(node, 'offsetWidth', { configurable: true, value: width });

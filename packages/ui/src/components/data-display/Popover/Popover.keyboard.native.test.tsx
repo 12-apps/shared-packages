@@ -44,15 +44,21 @@ async function layOutPaper(device: Phone, paper: HTMLElement, body: Body | null,
   return height;
 }
 
-/** A popover of nine fields under a View, open once the View is there and `open` holds. */
-function Anchored({ open = true }: { open?: boolean }): React.JSX.Element {
+/** A popover of nine fields under a View, open once the View is there and `open` holds; `notice` keeps it mounted, non-modal. */
+function Anchored({ open = true, notice = false }: { open?: boolean; notice?: boolean }): React.JSX.Element {
   const [anchor, setAnchor] = React.useState<View | null>(null);
   return (
     <>
       <View ref={setAnchor} testID="anchor" />
-      <Popover open={open && anchor !== null} anchorEl={anchor} onClose={() => undefined} aria-label="Cadastro">
-        <NineFields />
-      </Popover>
+      {notice ? (
+        <Popover nonModal keepMounted open={open && anchor !== null} anchorEl={anchor}>
+          <NineFields />
+        </Popover>
+      ) : (
+        <Popover open={open && anchor !== null} anchorEl={anchor} onClose={() => undefined} aria-label="Cadastro">
+          <NineFields />
+        </Popover>
+      )}
     </>
   );
 }
@@ -109,5 +115,43 @@ describe('Popover (native): the focused field under the keyboard', () => {
     expect(device.listening()).toBeGreaterThan(0);
     rerender(<Anchored open={false} />);
     await waitFor(() => expect(device.listening()).toBe(0));
+  });
+
+  it('kept mounted while closed, reopened under the keyboard with its size unchanged, comes back in sight', async () => {
+    const device = phoneForTest();
+    const { rerender } = render(<Anchored notice />);
+    Object.assign(screen.getByTestId('anchor'), { getBoundingClientRect: () => new DOMRect(16, 40, 100, 24) });
+    const paper = await screen.findByTestId(`${POPOVER_TEST_ID}-paper`);
+    const height = await layOutPaper(device, paper, null, 200);
+    await waitFor(() => expect(translatedTop(paper)).toBe(40));
+    rerender(<Anchored notice open={false} />);
+    await waitFor(() => expect(device.listening()).toBe(0));
+    device.keyboardAlreadyUp();
+
+    // The same paper, the same size: no layout comes, so the place must not wait for one.
+    rerender(<Anchored notice />);
+
+    await waitFor(() => expect(translatedTop(paper)).toBe(40));
+    expect(translatedBottom(paper, height)).toBeLessThanOrEqual(KEYBOARD_TOP - POPOVER_EDGE_GAP);
+  });
+
+  it('kept mounted while closed, the keyboard fallen while it was open, reopened with its size unchanged, is in sight', async () => {
+    const device = phoneForTest();
+    const { rerender } = render(<Anchored notice open={false} />);
+    Object.assign(screen.getByTestId('anchor'), { getBoundingClientRect: () => new DOMRect(16, 40, 100, 24) });
+    device.keyboardAlreadyUp();
+    rerender(<Anchored notice />);
+    const paper = await screen.findByTestId(`${POPOVER_TEST_ID}-paper`);
+    await layOutPaper(device, paper, null, 200);
+    await waitFor(() => expect(translatedTop(paper)).toBe(40));
+    device.hideKeyboard();
+    device.keyboardAlreadyDown();
+    rerender(<Anchored notice open={false} />);
+    await waitFor(() => expect(device.listening()).toBe(0));
+
+    // Laid out last under the keyboard, reopened with none: the same size, so no layout comes.
+    rerender(<Anchored notice />);
+
+    await waitFor(() => expect(translatedTop(paper)).toBe(40));
   });
 });
