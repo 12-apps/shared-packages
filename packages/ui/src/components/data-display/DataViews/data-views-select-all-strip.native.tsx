@@ -9,6 +9,7 @@
 import type React from "react";
 
 import type { InlineLevel } from "../../../platform/inline-level";
+import { tapReach } from "../../../platform/tap-reach";
 import { Button } from "../../form/Button/index.native";
 import { Checkbox } from "../../form/Checkbox/index.native";
 import { Box } from "../../layout/Box/Box.native";
@@ -18,11 +19,12 @@ import { useDataViewsCopy } from "./data-views-copy-context";
 import { pageSelection } from "./data-views-select-all";
 
 /**
- * The small box is 38 px (a 20 px glyph in 9 px of padding), under the 40 px a
- * finger needs; one more pixel of reach on each side makes the target 40 px
- * without growing the box the strip draws, which stays the web's.
+ * The small box is 38 px (a 20 px glyph in 9 px of padding), under the shared
+ * tap floor (40 px); the box's reach to that floor on each side (1 px today)
+ * makes the target the floor without growing the box the strip draws, which
+ * stays the web's.
  */
-export const SELECT_ALL_BOX_HIT_SLOP = 1;
+export const SELECT_ALL_BOX_HIT_SLOP = tapReach(20 + 2 * 9);
 
 export interface SelectAllStripProps<T> {
   rows: T[];

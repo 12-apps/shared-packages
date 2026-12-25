@@ -6,6 +6,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import IconButton from '@mui/material/IconButton/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 
 import { Input } from './Input';
 import { SIZE_VALUES } from '../../../tokens/scales';
@@ -140,6 +141,27 @@ export const WarningTone: Story = {
       <Input label="Error wins" tone="warning" error helperText="Both set: error wins" />
     </div>
   ),
+};
+
+/**
+ * Glass and gradient fields in a tone: the border is the tone's `.main` at rest and
+ * its `.dark` on focus, and glass thickens from 1 to 2 px without the box growing
+ * (FUT-8116). The play focuses the first field, so the story opens on the focused mark.
+ */
+export const ToneOnFocus: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '300px' }}>
+      <Input variant="glass" label="Glass, error" error helperText="This field is required" />
+      <Input variant="glass" label="Glass, warning" tone="warning" helperText="This value is in doubt" />
+      <Input variant="gradient" label="Gradient, error" error helperText="This field is required" />
+      <Input variant="gradient" label="Gradient, warning" tone="warning" helperText="This value is in doubt" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByLabelText('Glass, error');
+    await userEvent.click(field);
+    await expect(field).toHaveFocus();
+  },
 };
 
 /** An amount of money: `align`, `weight` and `tabularNums`, the props `Text` has, on the typed value. */
