@@ -125,12 +125,27 @@ interface ChainLinkRow {
   roleId: string;
 }
 
-type ChainLinkSelect = typeof CHAIN_MEMBERSHIP_ROLE_SELECT | typeof CHAIN_LINK_SELECT;
+/**
+ * A link's member and nothing of its role: a role's holders (C-P5, E-P1,
+ * FUT-8315), where the role is already known. Two statements, not three.
+ */
+export const CHAIN_LINK_MEMBER_SELECT = { membership: CHAIN_MEMBERSHIP_ROLE_SELECT.membership } as const;
 
-/** What a read of links selects answers: the two ids, or the joined sides. */
+interface ChainLinkMemberRow {
+  membership: ChainMembershipRoleRow['membership'];
+}
+
+type ChainLinkSelect =
+  | typeof CHAIN_MEMBERSHIP_ROLE_SELECT
+  | typeof CHAIN_LINK_SELECT
+  | typeof CHAIN_LINK_MEMBER_SELECT;
+
+/** What a read of links selects answers: the two ids, the member, or both joined sides. */
 type ChainLinkRowOf<S extends ChainLinkSelect> = S extends typeof CHAIN_LINK_SELECT
   ? ChainLinkRow
-  : ChainMembershipRoleRow;
+  : S extends typeof CHAIN_MEMBERSHIP_ROLE_SELECT
+    ? ChainMembershipRoleRow
+    : ChainLinkMemberRow;
 
 export interface ChainMembershipRoleDelegate {
   findMany<S extends ChainLinkSelect>(args: {
