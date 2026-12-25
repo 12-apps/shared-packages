@@ -39,15 +39,10 @@ export function movesOwed(own: readonly string[], listed: readonly ListedCategor
 
 /** The rows of the store's categories on the marketplace, in the host's order, none leaving it. */
 function ownRows(places: readonly HostCategoryPlace[], stored: readonly StoredCategory[], leaving: readonly string[]): Map<string, StoredCategory> {
-  const own = new Map<string, StoredCategory>();
-  for (const place of places) {
-    const of = (row: StoredCategory) =>
-      typeof place === "string" ? row.hostCategoryId === place : row.hostCategoryId === null && row.name === place.uncategorised.trim();
-    for (const row of stored.filter(of)) {
-      if (row.externalId !== null && !leaving.includes(row.externalId)) own.set(row.externalId, row);
-    }
-  }
-  return own;
+  const at = (place: HostCategoryPlace) => (row: StoredCategory) =>
+    typeof place === "string" ? row.hostCategoryId === place : row.hostCategoryId === null && row.name === place.uncategorised.trim();
+  const listed = places.flatMap((place) => stored.filter(at(place)));
+  return new Map(listed.flatMap((row) => (row.externalId === null || leaving.includes(row.externalId) ? [] : [[row.externalId, row] as const])));
 }
 
 export type CategoryOrderOutcome =
@@ -68,25 +63,35 @@ export interface CategoryOrderRun {
   hold: () => Promise<boolean>;
 }
 
-export async function orderCategories(ctx: EngineContext, run: CategoryOrderRun): Promise<CategoryOrderOutcome> {
-  const { order, rows, payload, connection } = run;
+/** One move, and what follows from its answer: a category the marketplace no longer has lets go of its id. */
+async function moveOne(ctx: EngineContext, { order, connection }: CategoryOrderRun, row: StoredCategory, { externalId, position }: CategoryMove) {
+  const result = await order.move({ ...connection, now: ctx.ports.clock.now() }, externalId, position);
+  // Its next publish finds or creates it, and asks for the order again.
+  if (result.kind === "gone") await connection.forgetCategory(row.name, row.hostCategoryId, externalId);
+  return result;
+}
+
+/** The store's own rows in the host's order, as they stand after the run's renames. */
+async function wanted(ctx: EngineContext, { order, rows, payload }: CategoryOrderRun): Promise<Map<string, StoredCategory>> {
   const places = await order.order(payload.clientId);
   const leaving = await idsUnderRemoval(ctx, await ctx.ports.db(), payload);
-  const own = ownRows(places, await storedCategories(rows, payload), leaving);
+  return ownRows(places, await storedCategories(rows, payload), leaving);
+}
+
+export async function orderCategories(ctx: EngineContext, run: CategoryOrderRun): Promise<CategoryOrderOutcome> {
+  const own = await wanted(ctx, run);
   let moved = 0;
   let refusal: string | null = null;
   if (own.size === 0) return { kind: "ordered", moved, refusal };
-  const listed = await order.positions({ ...connection, now: ctx.ports.clock.now() });
+  const listed = await run.order.positions({ ...run.connection, now: ctx.ports.clock.now() });
   if (listed.kind === "retry") return { kind: "retry", reason: `category order: ${listed.reason}`, retryAfterMs: listed.retryAfterMs };
   if (listed.kind === "refused") return { kind: "ordered", moved, refusal: listed.message };
-  for (const { externalId, position } of movesOwed([...own.keys()], listed.categories)) {
+  for (const move of movesOwed([...own.keys()], listed.categories)) {
     if (!(await run.hold())) return { kind: "unheld" };
-    const row = own.get(externalId)!;
-    const result = await order.move({ ...connection, now: ctx.ports.clock.now() }, externalId, position);
+    const row = own.get(move.externalId)!;
+    const result = await moveOne(ctx, run, row, move);
     if (result.kind === "retry") return { kind: "retry", reason: `category order of ${row.name}: ${result.reason}`, retryAfterMs: result.retryAfterMs };
     if (result.kind === "refused") refusal ??= result.message;
-    // Its next publish finds or creates it, and asks for the order again.
-    if (result.kind === "gone") await connection.forgetCategory(row.name, row.hostCategoryId, externalId);
     if (result.kind === "accepted") moved += 1;
   }
   return { kind: "ordered", moved, refusal };

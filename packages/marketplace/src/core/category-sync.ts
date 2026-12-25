@@ -288,32 +288,47 @@ async function renameOne(run: Run, { update, connection }: Reach, { row, name, s
  * Rename what is behind, one category at a time; a refused one does not hold
  * back the others. The host's list is read once the run holds the connection,
  * and the hold is renewed before each category, so an ask that came meanwhile
- * ends this run instead of racing it.
+ * ends this run instead of racing it: null then.
  */
+async function renameBehind(run: Run, reach: Reach): Promise<{ renamed: number; refusal: string | null } | null> {
+  let renamed = 0;
+  let refusal: string | null = null;
+  const categories = await run.host.port.list(run.payload.clientId);
+  const stored = await storedCategories(run.host.rows, run.payload);
+  for (const rename of renamesOwed(categories, stored)) {
+    if (!(await holdToRename(run, rename))) return null;
+    const outcome = await renameOne(run, reach, rename);
+    if (outcome.kind === "renamed") renamed += 1;
+    if (outcome.kind === "refused") refusal ??= outcome.message;
+  }
+  return { renamed, refusal };
+}
+
+/** The menu's order, after the renames and under the same hold; `moved` only where both sides state one, and null when the hold was lost. */
+async function orderAfter(run: Run, connection: Connection): Promise<{ refusal: string | null; tally: { moved?: number } } | null> {
+  const order = categoryOrderOf(run.ctx, run.host.port, run.payload.provider);
+  if (!order) return { refusal: null, tally: {} };
+  const { host, payload } = run;
+  const ordered = await orderCategories(run.ctx, { order, rows: host.rows, payload, connection, hold: () => hold(run) });
+  if (ordered.kind === "retry") throw new CategorySyncRetryError(ordered.reason, ordered.retryAfterMs);
+  return ordered.kind === "unheld" ? null : { refusal: ordered.refusal, tally: { moved: ordered.moved } };
+}
+
+/** What the run owes: the names, then the order. */
 async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   const { ctx, payload } = run;
   const update = categoryUpdateOf(ctx, payload.provider);
   const connection = await catalogueConnection(ctx, payload.clientId, payload.provider);
   if (!update) return settleFailed(run, "NOT_CONNECTED", null);
   if ("problem" in connection) return settleFailed(run, connection.problem, null);
-  let renamed = 0;
-  let refusal: string | null = null;
-  const categories = await run.host.port.list(payload.clientId);
-  const stored = await storedCategories(run.host.rows, payload);
-  for (const rename of renamesOwed(categories, stored)) {
-    if (!(await holdToRename(run, rename))) return notHeld(run);
-    const outcome = await renameOne(run, { update, connection }, rename);
-    if (outcome.kind === "renamed") renamed += 1;
-    if (outcome.kind === "refused") refusal ??= outcome.message;
-  }
-  const order = categoryOrderOf(ctx, run.host.port, payload.provider);
-  const ordered = order ? await orderCategories(ctx, { order, rows: run.host.rows, payload, connection, hold: () => hold(run) }) : null;
-  if (ordered?.kind === "unheld") return notHeld(run);
-  if (ordered?.kind === "retry") throw new CategorySyncRetryError(ordered.reason, ordered.retryAfterMs);
-  refusal ??= ordered?.refusal ?? null;
+  const named = await renameBehind(run, { update, connection });
+  if (!named) return notHeld(run);
+  const ordered = await orderAfter(run, connection);
+  if (!ordered) return notHeld(run);
+  const refusal = named.refusal ?? ordered.refusal;
   if (refusal !== null) return settleFailed(run, "REFUSED", refusal);
   await settle(run, { state: "SENT", sentAt: ctx.ports.clock.now(), ...NO_FAILURE });
-  return { kind: "done", renamed, ...(ordered && { moved: ordered.moved }) };
+  return { kind: "done", renamed: named.renamed, ...ordered.tally };
 }
 
 /** No answer (or a throw: the host's list, a write): the queue retries, and after the last attempt the ask is the sweep's. */
