@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+import { RbacAnswerLostError } from '../network-team/write-result';
 import { createStoreChainPort } from '../store-chain/http-port';
 import { RbacHttpError, type RbacTransport } from '../transport';
 
@@ -59,8 +60,17 @@ describe('createStoreChainPort', () => {
     });
     const port = createStoreChainPort('/api', t);
     await expect(port.createRole(ROLE)).resolves.toEqual({ ok: false, message: 'Já existe', field: 'name' });
-    const plain = createStoreChainPort('/api', transport({ send: () => Promise.resolve({ ok: false as const, error: 'Não' }) }));
+    const plain = createStoreChainPort(
+      '/api',
+      transport({ send: () => Promise.resolve({ ok: false as const, error: 'Não', status: 403, body: null }) }),
+    );
     await expect(plain.deleteRole('r')).resolves.toEqual({ ok: false, message: 'Não' });
+  });
+
+  it('throws on a write whose answer never came back, so the screen reads again instead of showing a refusal', async () => {
+    const lost = createStoreChainPort('/api', transport({ send: () => Promise.resolve({ ok: false as const, error: 'Não' }) }));
+    await expect(lost.deleteRole('r')).rejects.toBeInstanceOf(RbacAnswerLostError);
+    await expect(lost.createRole(ROLE)).rejects.toThrow('Não');
   });
 
   it('a refused read rejects with the status, so a host can offer its plan on 402', async () => {
