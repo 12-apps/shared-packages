@@ -52,8 +52,9 @@ const removesCategories = async (ctx: EngineContext, provider: string): Promise<
  * categories renamed while it was not (FUT-7684), and, in the after-link job,
  * the ones removed (FUT-7685) and the adapter's own word. The removals are read
  * in the job: the save must cost the same with none and with many of them.
- * A refused enqueue is logged: connecting or switching the store on again asks
- * again.
+ * A refused enqueue is logged, and only then the removals are asked for here,
+ * which leaves them to the sweep; the adapter's word waits for the store to be
+ * connected or switched on again.
  */
 export async function connectionCameOn(ctx: EngineContext, clientId: string, view: MarketplaceIntegrationView): Promise<void> {
   if (!isOn(view)) return;
@@ -64,6 +65,7 @@ export async function connectionCameOn(ctx: EngineContext, clientId: string, vie
   const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_AFTER_LINK_JOB, payload, { dedupeKey });
   if (outcome.enqueued) return;
   ctx.ports.logger.error(`${MARKETPLACE_AFTER_LINK_JOB}: ${view.provider} for ${clientId} was not queued (${outcome.reason ?? "no reason"})`);
+  await askFailedAgain(ctx, payload);
 }
 
 /**

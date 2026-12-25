@@ -384,6 +384,33 @@ describe("iFood says no, or nothing", () => {
     await store.afterLink();
     expect(await store.view()).toMatchObject({ state: "SENDING" });
   });
+
+  it("is still asked again, by the sweep, when the queue refuses the after-link job", async () => {
+    const queue = { down: false };
+    const store = await storeWith({ options: { queueDown: () => queue.down } });
+    await store.archive();
+    store.h.memory.tables.marketplaceIntegration.rows[0]!.enabled = false;
+    await store.settle();
+    expect(await store.view()).toMatchObject({ state: "FAILED", failureCode: "NOT_CONNECTED" });
+
+    store.tick();
+    const before = store.h.enqueued.length;
+    queue.down = true;
+    await store.h.connect("IFOOD");
+    queue.down = false;
+    // The harness lists what the queue refused too: none of it may run.
+    store.h.enqueued.splice(before);
+    expect(await store.afterLink()).toBe(0);
+    expect(await store.view()).toMatchObject({ state: "SENDING" });
+
+    // An ask this old goes one pass a sweep: the product out, found empty, deleted.
+    for (const minutes of [11, 11, 11]) {
+      store.tick(minutes * 60_000);
+      await store.h.engine.sweepOutbound();
+      await store.settle();
+    }
+    expect(await store.view()).toMatchObject(deleted);
+  });
 });
 
 describe("an id that is not this category's alone", () => {
