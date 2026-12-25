@@ -68,7 +68,7 @@ export function createApiRbac<P extends string>(config: RbacServerConfig<P>): Ap
       ...roleRoutes({ config, guards, governance, roles, wire }),
       ...teamRoutes({ config, guards, governance, roles, team, wire }),
       ...inviteRoutes({ config, guards, governance, roles, team, wire }),
-      ...networkTeamRoutes({ config, guards }),
+      ...networkTeamRoutes({ config, guards, governance, roles }),
     ],
     guards,
     engine,

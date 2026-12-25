@@ -290,15 +290,28 @@ describe('re-resolution after a write (R2-2)', () => {
 });
 
 describe('the port unbound', () => {
-  it('returns the writes untouched', () => {
+  it('hands each write to the store as asked, with no level and no write options', async () => {
+    const levels: unknown[] = [];
     const inner: LevelledRoleWrites = {
-      create: () => Promise.reject(new Error('unused')),
-      update: () => Promise.resolve(null),
-      remove: () => Promise.resolve(false),
+      create: (_tenantId, _input, _locale, level) => {
+        levels.push(level);
+        return Promise.reject(new Error('unused'));
+      },
+      update: (_id, _tenantId, _input, _locale, level) => {
+        levels.push(level);
+        return Promise.resolve(null);
+      },
+      remove: (id) => Promise.resolve(id === 'role-1'),
       discard: () => Promise.resolve(false),
       restore: () => Promise.resolve(false),
     };
-    expect(withRoleLevels({ messages: PT_BR_RBAC_MESSAGES }, inner)).toBe(inner);
+    const writes = withRoleLevels({ messages: PT_BR_RBAC_MESSAGES }, inner);
+    const input = { name: 'Turnos', description: null, permissions: [] };
+    await expect(writes.create('t1', input)).rejects.toThrow('unused');
+    await expect(writes.update('role-1', 't1', input, undefined, { pendingInvites: () => Promise.resolve([]) })).resolves.toBeNull();
+    await expect(writes.remove('role-1', 't1')).resolves.toBe(true);
+    // A write's options never reach the store as its level.
+    expect(levels).toEqual([undefined, undefined]);
   });
 });
 
