@@ -52,6 +52,12 @@ export interface ButtonBelow {
  * the same on both sides (`onClick`, `onFocus`, `onBlur`) but their event types
  * are the renderer's own, so each side declares them beside its own extras.
  */
+/**
+ * A soft signal ground a button can be told it sits on: the names `Box`'s
+ * `bg` paints them by.
+ */
+export type ButtonGround = 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info';
+
 export interface ButtonBaseProps {
   /**
    * The variant of the button
@@ -62,6 +68,18 @@ export interface ButtonBaseProps {
    * The color of the button
    */
   color?: ColorValue;
+
+  /**
+   * The soft ground the button sits on, when it is not the page or the paper:
+   * the `bg` of the `Box` around it (`<Box bg="soft-success">` holds
+   * `<Button ground="soft-success">`). A button with no fill of its own
+   * (`outline`, `text`, `ghost`, `glass`) then holds its label at 4.5:1 and
+   * its edge at 3:1 on that ground, at rest and hovered or pressed, and its
+   * keyboard ring takes the ground for its halo. A `solid` or `gradient`
+   * button reads its own fill and is unchanged. No context carries a ground:
+   * unset, the button is held against the page and the paper, as before.
+   */
+  ground?: ButtonGround;
 
   /**
    * The size of the button

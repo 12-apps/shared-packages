@@ -147,6 +147,27 @@ export const FlexItems: Story = {
   ),
 };
 
+/**
+ * `minWidth="min-content"`: a wrapping label that may shrink stops at its
+ * longest word. In the narrow row the first label is cut inside the word; the
+ * second keeps the word whole and wraps between words (FUT-7256). Web only:
+ * native draws the box as with no `minWidth`.
+ */
+export const MinContentFloor: Story = {
+  render: () => (
+    <Stack gap={2}>
+      {([0, 'min-content'] as const).map((floor) => (
+        <Box key={floor} direction="row" gap={1} width={140} p={1} bordered overflowX="hidden" dataTestId={`row-${floor}`}>
+          <Box shrink={1} minWidth={floor} maxWidth="100%" dataTestId={`label-${floor}`}>
+            <Text>Varanda extraordinariamente grande</Text>
+          </Box>
+          <Box shrink={0} width={72} height={24} bg="primary" radius="md" />
+        </Box>
+      ))}
+    </Stack>
+  ),
+};
+
 /** A bounded box that scrolls only because its content overflows it. */
 export const Scroll: Story = {
   render: () => (

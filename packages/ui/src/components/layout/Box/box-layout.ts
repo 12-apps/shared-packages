@@ -17,6 +17,15 @@ import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
+ * A width floor: a `BoxDimension`, or `min-content`, the width of the box's
+ * longest unbreakable piece (its longest word, for text). A wrapping label
+ * that may shrink then stops there, and never breaks inside a word. Web only:
+ * Yoga has no content-sized floor, so native draws the box as with no
+ * `minWidth`.
+ */
+export type BoxMinWidth = BoxDimension | 'min-content';
+
+/**
  * The resolved style, in React Native's property names.
  *
  * They are also valid CSS-in-JS names, and every number is px on the web and
@@ -59,7 +68,8 @@ export interface BoxLayout {
   width?: BoxDimension;
   height?: BoxDimension;
   minHeight?: BoxDimension | BoxPx;
-  minWidth?: BoxDimension;
+  /** `min-content` is web only (`nativeBoxLayout` drops it). */
+  minWidth?: BoxMinWidth;
   maxWidth?: BoxDimension;
   aspectRatio?: number;
   overflow?: 'hidden';
@@ -295,8 +305,9 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
-export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'>> {
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth'>> {
   cursor?: 'pointer' | 'auto';
+  minWidth?: BoxDimension;
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
   transform?: [{ scale: number }];
@@ -309,6 +320,7 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
  * which Yoga has none of; React Native has one `overflow`, so clipping either
  * axis clips both; its pointer has no `default`, which is its `auto`. It has no
  * `sticky`: such a box is drawn in place, so its offsets must not shift it.
+ * Yoga sizes no floor from content: a `min-content` floor is not drawn.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
@@ -319,6 +331,7 @@ export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
   if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;
+  if (rest.minWidth === 'min-content') delete native.minWidth;
   return native;
 }
 
