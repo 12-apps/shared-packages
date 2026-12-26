@@ -24,9 +24,10 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * no surfaces, so there `raised` paints `background.paper` and `sunken`
  * `background.default`, which is what the web paints when the host names none.
  * `selected` and `hover` are the theme's own `action.selected` and
- * `action.hover` grounds, exactly: a chosen row, a row under the pointer.
+ * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `soft-<signal>` is the signal's soft ground
+ * (`softSignal`): its `main` at 8% flattened on the paper, opaque; `soft-danger` is the `error` signal.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'white' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'white' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, the body ink (`text`) or the secondary ink (`text-secondary`), for {@link BoxTint}. */
@@ -69,8 +70,9 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
  * selected row's) does not move what is inside. `field` is the edge a resting
  * field draws (`tokens/field-edge.core`): the divider walked until it clears
  * 3:1 on paper, for a box that sits beside inputs as one (a chip, a magnifier).
+ * `on-sunken` is the edge of a `raised` card on the `sunken` ground (the host's `uiSurfaces.borderOnSunken`, else the divider); `text-disabled` the disabled ink.
  */
-export type BoxBorderColor = 'divider' | 'field' | 'text' | 'text-secondary' | 'transparent' | UiPaletteKey;
+export type BoxBorderColor = 'divider' | 'field' | 'on-sunken' | 'text' | 'text-secondary' | 'text-disabled' | 'transparent' | UiPaletteKey;
 /** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
 export type BoxBorderStep = 'main' | 'light' | 'dark';
 /**
@@ -226,13 +228,12 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * ink as the theme writes it, which may be translucent, for a band on the
    * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
    * with no alpha, for a layer that floats over other content (a toast).
-   * `white` is white by day and by night. Theme inks do not read on it at night: it holds a code or an image, not `Text`.
+   * `white` is white by day and by night. Theme inks do not read on it at night: it holds a code or an image, not `Text`. A `soft-<signal>` ground takes the inks Box.md names.
    */
   bg?: BoxBackground;
   /**
-   * The step of a palette `bg` to fill with (see {@link BoxBackgroundStep});
-   * `main` by default. Nothing for the surfaces, the ink grounds,
-   * `selected`, `hover` and `transparent`, and nothing under a `tint`.
+   * The step of a palette `bg` to fill with (see {@link BoxBackgroundStep}); `main` by default. Nothing for the
+   * surfaces, the ink and soft grounds, `selected`, `hover` and `transparent`, and nothing under a `tint`.
    */
   bgStep?: BoxBackgroundStep;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
@@ -251,15 +252,17 @@ export interface BoxBaseProps extends BoxSpacingProps {
   borderColor?: BoxBorderColor;
   /**
    * The step of a palette `borderColor` to draw (`'light'`: a stripe that reads on a dark ground); `main` by default.
-   * Nothing for `divider`, `field`, `text`, `text-secondary` and `transparent`.
+   * Nothing for `divider`, `field`, `on-sunken`, the three inks and `transparent`.
    */
   borderStep?: BoxBorderStep;
-  /** The alpha, 0 to 1, the border's colour (at its `borderStep`) is drawn at. Nothing for `divider`, `field` and `transparent`, nor without `bordered`; never on a ring. */
+  /** The alpha, 0 to 1, the border's colour (at its `borderStep`) is drawn at. Nothing for `divider`, `field`, `on-sunken` and `transparent`, nor without `bordered`; never on a ring. */
   borderAlpha?: number;
   /** How thick `bordered` draws, 1 to 6 or 8 px; 1 by default. Nothing without `bordered`. */
   borderWidth?: BoxBorderWidth;
   /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
   borderStyle?: BoxBorderStyle;
+  /** One named 200ms change (web): `colors` eases the border and ground colours, `spacing` the padding. None for a person who asked for less motion; native draws the end state at once. */
+  transition?: 'colors' | 'spacing';
   /**
    * A grid of these columns (see {@link BoxColumns}). Setting `columns` or
    * `rows` makes the box a grid: `gap`, `rowGap` and `columnGap` space its
@@ -388,13 +391,10 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
-/**
- * An `inert` box's opacity where the theme names none: MUI's default
- * `palette.action.disabledOpacity`. The web reads the host theme's own value.
- */
+/** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */
 export const BOX_INERT_OPACITY = 0.38;

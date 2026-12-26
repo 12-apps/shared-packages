@@ -16,6 +16,8 @@ export interface BoxButtonProps
   /** As on the web: anything but `button` runs the `onSubmit` of the `BoxForm` it is in. A device has no form reset. */
   type?: 'button' | 'submit';
   disabled?: boolean;
+  /** Accepted so a shared screen compiles; a device has no pointer to hover, so nothing is drawn. */
+  hover?: 'shade';
   /** Makes it a toggle. A device hears it as `aria-selected`, the state React Native reads. */
   'aria-pressed'?: boolean;
   onClick?: (event: GestureResponderEvent) => void;

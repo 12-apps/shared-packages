@@ -2,6 +2,7 @@ import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -15,7 +16,17 @@ import type { UiTheme } from '../../../tokens/theme';
 /** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
 const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
 
-const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
+/** The palette role behind each soft ground. */
+const SOFT_ROLE = { 'soft-success': 'success', 'soft-warning': 'warning', 'soft-danger': 'danger', 'soft-info': 'info' } as const;
+
+type PaperGround = keyof typeof SURFACE_SLOT | keyof typeof SOFT_ROLE;
+
+const isSoft = (bg: PaperGround): bg is keyof typeof SOFT_ROLE => bg in SOFT_ROLE;
+const isPaperGround = (bg: string): bg is PaperGround => bg in SURFACE_SLOT || bg in SOFT_ROLE;
+
+/** A surface, or `softSignal`'s default: the web Box paints the host's `uiSoftSignal` over it when one is stated. */
+const paperGround = (theme: UiTheme, bg: PaperGround): string =>
+  isSoft(bg) ? blend(theme.palette.background.paper, theme.palette[SOFT_ROLE[bg]].main, SOFT_SIGNAL_OPACITY) : theme.palette.background[SURFACE_SLOT[bg]];
 
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
@@ -30,12 +41,12 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
-  if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
+  if (isPaperGround(bg)) return paperGround(theme, bg);
   return step === 'solid' ? solidLook(theme.palette[bg]).ground : theme.palette[bg].main;
 }
 
-/** The two theme inks a tint or a border may name: the body ink and the secondary one. */
-const TEXT_INK = { text: 'primary', 'text-secondary': 'secondary' } as const;
+/** The theme inks a tint or a border may name: the body ink, the secondary one and (a border only) the disabled one. */
+const TEXT_INK = { text: 'primary', 'text-secondary': 'secondary', 'text-disabled': 'disabled' } as const;
 
 const isTextInk = (color: string): color is keyof typeof TEXT_INK => color in TEXT_INK;
 
@@ -51,10 +62,11 @@ const atAlpha = (color: string, borderAlpha: number | undefined): string =>
 /**
  * A border or ring colour: the divider, a theme ink, none (`transparent`), or
  * a palette slot's step (`main` unless named). `borderAlpha` sets the alpha of
- * an ink or a palette step, and of nothing else.
+ * an ink or a palette step, and of nothing else. `on-sunken` is the divider
+ * here: the web Box draws the host's `borderOnSunken` over it on a border.
  */
 export function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main', borderAlpha?: number): string {
-  if (color === 'divider') return theme.palette.divider;
+  if (color === 'divider' || color === 'on-sunken') return theme.palette.divider;
   if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
   if (color === 'transparent') return 'transparent';
   return atAlpha(isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step], borderAlpha);

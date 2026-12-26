@@ -6,6 +6,7 @@ import * as React from 'react';
 import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
+import { roleSx } from './box-roles';
 import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -216,6 +217,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...gridSx(layout, muiTheme),
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
+      ...roleSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(layout.scroll === 'end' ? [KEEPS_END] : []),
       ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined)] : []),
