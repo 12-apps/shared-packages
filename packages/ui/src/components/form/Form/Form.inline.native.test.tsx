@@ -343,6 +343,7 @@ const WEB: Record<string, Row[]> = {
     [{ as: 'strong' }, 'shares'],
     [{ noWrap: true }, 'shares'],
     [{ preserveLines: true, children: 'Mesa 4\nMesa 5' }, 'shares'],
+    [{ below: { width: 148, size: 12 } }, 'shares'],
     [{ lines: 0 }, 'shares'],
     [{ balance: true, noWrap: true }, 'shares'],
     ...[{ as: 'p' }, { as: 'div' }, { as: 'h2' }, { as: 'li' }, { display: 'block' }, { align: 'center' }, { truncate: true }, { lines: 1 }, { lines: 2 }, { balance: true }].map(

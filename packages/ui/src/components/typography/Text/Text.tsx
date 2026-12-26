@@ -26,11 +26,12 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
+import type { TextAlign, TextBelow, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
+import { belowQuery } from '../../layout/Box/box-below-query';
 
 /** The MUI palette entry behind a role colour; `danger` is MUI's `error`. */
 const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' | 'success' | 'warning' | 'info' | 'error'> = {
@@ -166,6 +167,21 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
   }
 };
 
+/** What `below` re-declares: the two values a variant draws from its size, already in rem. */
+const BELOW_KEYS = new Set(['fontSize', 'lineHeight']);
+
+/**
+ * `below`: one container query holding the size and line height the variant
+ * draws at `below.size`, so the text under the width is the text that `size`
+ * would have drawn. Unset writes no rule.
+ */
+const belowStyles = (theme: Theme, a: TextStyleArgs, below: TextBelow | undefined): CSSObject => {
+  if (below === undefined) return {};
+  const narrow = { ...a, customSize: below.size };
+  const drawn = Object.entries(textVariantStyles(theme, narrow, baseTextStyles(theme, narrow)));
+  return { [belowQuery(theme, below)]: Object.fromEntries(drawn.filter(([key]) => BELOW_KEYS.has(key))) };
+};
+
 /** `family`: unset declares nothing, so the variant's own font stands. */
 const familyStyles = (family: TextFamily | undefined): CSSObject => (family === 'mono' ? { fontFamily: 'monospace' } : {});
 
@@ -241,6 +257,7 @@ const StyledText = styled(Typography, {
       'customTruncate',
       'customLines',
       'customBalance',
+      'customBelow',
     ].includes(prop as string),
 })<{
   customVariant?: string;
@@ -263,6 +280,7 @@ const StyledText = styled(Typography, {
   customTruncate?: boolean;
   customLines?: number;
   customBalance?: boolean;
+  customBelow?: TextBelow;
 }>((args) => {
   const { theme, customAlign } = args;
   // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
@@ -275,6 +293,7 @@ const StyledText = styled(Typography, {
     ...aligned,
     ...balanceStyles(args),
     ...lineStyles(args),
+    ...belowStyles(theme, args, args.customBelow),
   };
 });
 
@@ -284,6 +303,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       variant = 'body',
       color = 'neutral',
       size = 'md',
+      below,
       weight = 'normal',
       family,
       as = 'span',
@@ -335,6 +355,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customTruncate={truncate}
         customLines={lines}
         customBalance={balance}
+        customBelow={below}
         {...(as && { as })}
         {...props}
       >

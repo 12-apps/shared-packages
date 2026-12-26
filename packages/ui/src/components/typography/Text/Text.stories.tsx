@@ -587,3 +587,29 @@ export const PreserveLines: Story = {
     </LayoutBox>
   ),
 };
+
+/** One card, offered a width: its container is the one the text's `below` names. */
+function MesaCard({ width }: { width: number }) {
+  return (
+    <LayoutBox container="mesa-card" width={width} p={1} bordered radius="md" bg="paper" dataTestId={`below-card-${width}`}>
+      <Text size={14} weight="bold" below={{ width: 148, container: 'mesa-card', size: 12 }} dataTestId={`below-text-${width}`}>
+        Fechar conta
+      </Text>
+    </LayoutBox>
+  );
+}
+
+/**
+ * `below` (FUT-9156): the size the text takes while the container it names is
+ * narrower than a width. The 180px card draws 14px; the 132px card, under the
+ * 148px line, draws 12px at that size's own line height. 12px is the floor the
+ * consumer's narrow card already ships: `below` is not for going under it.
+ */
+export const BelowContainer: Story = {
+  render: () => (
+    <LayoutBox direction="row" gap={2} align="start" dataTestId="story-below">
+      <MesaCard width={180} />
+      <MesaCard width={132} />
+    </LayoutBox>
+  ),
+};
