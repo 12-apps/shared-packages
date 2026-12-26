@@ -79,10 +79,12 @@ function OptionChip({
                 name={checked ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
                 size={glyphSize("small")}
                 color={checked ? "primary" : "neutral"}
+                ink={checked ? "onWash" : undefined}
               />
             </Box>
             <Box shrink={1}>
-              <Text size={13} color={checked ? "primary" : "secondary"}>
+              {/* Checked, the label sits on the selected wash over the panel's raised paper: the wash ink is solved there (FUT-9056). */}
+              <Text size={13} color={checked ? "primary" : "secondary"} ink={checked ? "onWash" : undefined}>
                 {label}
               </Text>
             </Box>

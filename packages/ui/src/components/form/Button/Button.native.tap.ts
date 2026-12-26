@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-import { BUTTON_ICON_GAP_UNITS, BUTTON_SIZES, INLINE_TAP_HEIGHT } from './Button.metrics';
+import { BUTTON_DENSE_PADDING, BUTTON_ICON_GAP_UNITS, BUTTON_SIZES, INLINE_TAP_HEIGHT } from './Button.metrics';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -40,4 +40,28 @@ export function tapFloors(theme: UiTheme, size: FieldSize, minTapHeight: number 
   // `inline` keeps a taller `minTapHeight`: its 40px is a floor too, never a ceiling.
   if (inline) floors.push({ minHeight: Math.max(height, INLINE_TAP_HEIGHT, minTapHeight ?? 0), paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' });
   return floors;
+}
+
+/** What `shapeStyles` reads: `tapSize` and `dense`, and the two states that switch them off. */
+interface ButtonShape {
+  tapSize?: number;
+  dense?: boolean;
+  inline?: boolean;
+  iconOnly: boolean;
+}
+
+/**
+ * `tapSize` and `dense` (FUT-9132), laid over the size and the floors above so
+ * each wins where it says it does. `tapSize`: a square of that many px with no
+ * padding and no minimum, so it also wins over `minTapHeight`; a `width` of
+ * its own is what keeps a `fullWidth` one from stretching in a column.
+ * `dense`: the size's inline padding one step down. Neither on an `inline`
+ * button, `dense` not on an icon-only one, and `tapSize` first.
+ */
+export function shapeStyles(size: SizeValue, { tapSize, dense, inline, iconOnly }: ButtonShape): ViewStyle[] {
+  if (inline) return [];
+  if (tapSize !== undefined) {
+    return [{ width: tapSize, height: tapSize, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 }];
+  }
+  return dense && !iconOnly ? [{ paddingHorizontal: BUTTON_DENSE_PADDING[size] }] : [];
 }

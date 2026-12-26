@@ -10,6 +10,7 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Card, CardContent } from '@12-apps/ui/layout/Card';
 import { List } from '@12-apps/ui/layout/List';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -160,18 +161,21 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
         />
       )}
       <Box direction="row" align="baseline" gap={1} wrap minWidth={0}>
-        <Button
-          variant="text"
-          color="neutral"
-          inline
-          wrapLabel
-          labelAlign="start"
-          weight={unit ? 'medium' : 'bold'}
+        {/* A text Button writes a neutral label in a lightened grey that reads 3.9:1 on a dark row (FUT-8365 U1-1):
+            the name is the row's body ink, as every other word of the row, and only the target is a button. */}
+        <RowButton
+          aria-label={place.name}
           onClick={onOpen}
-          dataTestId={`tenant-overview-open-${place.id}`}
+          width="auto"
+          minHeight={TOGGLE_CELL}
+          align="center"
+          radius="sm"
+          data-testid={`tenant-overview-open-${place.id}`}
         >
-          {place.name}
-        </Button>
+          <Text weight={unit ? 'medium' : 'bold'} wrapAnywhere dataTestId={`tenant-overview-name-${place.id}`}>
+            {place.name}
+          </Text>
+        </RowButton>
         {!unit && !compact ? (
           <Text color="secondary" size="sm" dataTestId={`tenant-overview-count-${place.id}`}>
             {copy.unitCount(node.units)}

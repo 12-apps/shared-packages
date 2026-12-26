@@ -26,7 +26,12 @@ import { Text } from '../../typography/Text/Text.native';
 /** The parts' gap, in spacing units: the web's `gap: 0.75`. */
 const PRESET_GAP = 0.75;
 
-/** The chip's face: the label in its pill, drawn the same in the row and in the measuring copy. */
+/**
+ * The chip's face: the label in its pill, drawn the same in the row and in the
+ * measuring copy. The active one sits on the brand's solid step, whose ink
+ * holds 4.5:1 (primary on the selected tint read 3.75:1 by day, FUT-9056);
+ * its border and padding are the inactive one's, so the fit is measured alike.
+ */
 function ChipFace({ label, active, pressed }: { label: string; active: boolean; pressed: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   return (
@@ -39,9 +44,10 @@ function ChipFace({ label, active, pressed }: { label: string; active: boolean; 
       radius="full"
       bordered
       borderColor={active ? 'primary' : 'divider'}
-      bg={active ? 'selected' : pressed ? 'hover' : 'paper'}
+      bg={active ? 'primary' : pressed ? 'hover' : 'paper'}
+      bgStep={active ? 'solid' : 'main'}
     >
-      <Text size={12} weight="semibold" noWrap color={active ? 'primary' : 'secondary'}>
+      <Text size={12} weight="semibold" noWrap color={active ? 'primary' : 'secondary'} ink={active ? 'onSolid' : 'main'}>
         {label}
       </Text>
     </Box>

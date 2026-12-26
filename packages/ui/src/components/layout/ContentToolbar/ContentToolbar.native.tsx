@@ -9,7 +9,6 @@ import { Button } from '../../form/Button/Button.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Box } from '../Box/Box.native';
-import { OptionSlotContext, type OptionSlot } from '../ChoiceRow/option-slot.native';
 import { useCompact } from '../useCompact/useCompact.native';
 
 /** The web's `edgeAlign` pull: a text button's inner padding, in spacing units. */
@@ -29,14 +28,6 @@ type Compact = { compact: boolean };
 export interface NativeContentToolbarProps extends ContentToolbarProps {
   leadingMeasureProps?: { ref: RefObject<View | null>; onLayout: (event: LayoutChangeEvent) => void };
 }
-
-/**
- * What lets Clear All's label take a second line, as the web's does when the
- * cluster is squeezed (beside `leadingControls` on a phone): a native button
- * label is one line except in an option slot that wraps. Nothing is measured
- * and no row is filled; the box around the button is what may shrink.
- */
-const WRAPPING_LABEL: OptionSlot = { wrap: true, measure: false, register: () => () => undefined, report: () => undefined };
 
 /** The narrowest each squeezed label may get: its longest word, in px (0 until measured). */
 interface WordFloors {
@@ -144,11 +135,10 @@ function SelectionState({
             </Button>
           )}
         />
-        <OptionSlotContext.Provider value={WRAPPING_LABEL}>
-          <Button variant="text" size="sm" color="neutral" onPress={clearSelection} data-testid={clearAllTestId}>
-            {clearAllText}
-          </Button>
-        </OptionSlotContext.Provider>
+        {/* `wrapLabel`: it takes a second line when squeezed (beside `leadingControls` on a phone), as the web's does. */}
+        <Button variant="text" size="sm" color="neutral" wrapLabel onPress={clearSelection} data-testid={clearAllTestId}>
+          {clearAllText}
+        </Button>
       </Box>
       <Box bordered="left" height={DIVIDER_PX} alignSelf="center" />
       {/* The whole count is read: it wraps by whole words rather than ending in an ellipsis. */}

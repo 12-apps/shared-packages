@@ -28,6 +28,18 @@ export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | '
 export type TextSize = SizeValue | number;
 
 /**
+ * A smaller (or larger) size while the text's CONTAINER is narrower than
+ * `width` (design px), as `Box`'s `below` reads it: `container` names the
+ * ancestor `Box` (its `container` prop); unset, the nearest one answers.
+ */
+export interface TextBelow {
+  width: number;
+  container?: string;
+  /** The size drawn under the width, with that size's own line height. */
+  size: TextSize;
+}
+
+/**
  * Which step of `color` the text draws (see `Text.ink.ts`):
  *
  * - `main`: the colour itself.
@@ -49,13 +61,18 @@ export type TextSize = SizeValue | number;
  *   (`background.default` and `background.paper`), stepped toward the body
  *   ink only when it falls short (an indigo at 4.47:1 on white): an active
  *   label or a link in a brand colour that must read as text.
+ * - `onWash`: `onPage` that also holds on the surfaces a pressable row is
+ *   drawn on: the raised paper of a popover or panel, and the theme's hover
+ *   and selected washes and a neutral button's pressed wash laid over each
+ *   ground. Use it for a brand label on a row that is selected or pressed (a
+ *   checked chip, a pressed action).
  * - `onSolid`: the ink on a `Box` with `bgStep="solid"`, the pair a native
  *   solid `Button` draws at rest, which holds 4.5:1 where `onFill` on the
  *   role's own `main` may not.
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onSolid';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for
@@ -76,6 +93,14 @@ export interface TextBaseProps {
   variant?: TextVariant;
   color?: ColorValue;
   size?: TextSize;
+  /**
+   * Another `size` while a container is narrower than a width (see
+   * {@link TextBelow}): a line that shrinks with the narrow card it sits in.
+   * The web writes one container query; native reads the container box's
+   * measured width. Under the width exactly, the size is kept; with no
+   * container around the text, nothing changes.
+   */
+  below?: TextBelow;
   weight?: TextWeight;
   /**
    * `'mono'` sets the text in a monospace font, for a code read aloud or typed

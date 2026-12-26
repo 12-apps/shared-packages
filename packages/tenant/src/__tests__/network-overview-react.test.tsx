@@ -9,6 +9,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { UiProvider } from '@12-apps/ui/provider';
+import { Text } from '@12-apps/ui/typography/Text';
+
 import { TenantConfigError } from '../validate';
 import {
   createWebTenantOverview,
@@ -127,6 +130,25 @@ describe('the network at the top', () => {
     fireEvent.click(screen.getByTestId('tenant-overview-open-u4'));
     expect(onOpenUnit).toHaveBeenCalledWith('u4');
     expect(onOpenPlace).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes every name in the body ink, by night too, so it reads at AA on a dark row (FUT-8365 U1-1)', () => {
+    // A neutral text Button wrote the name in a lightened grey: 3.9:1 on the dark row, under the 4.5:1 a name needs.
+    const { NetworkOverview } = createWebTenantOverview(config());
+    const actions = { onOpenPlace: vi.fn(), onOpenUnit: vi.fn(), onSeeNotice: vi.fn() };
+    render(
+      <UiProvider theme={{ mode: 'dark' }}>
+        <NetworkOverview read={ready()} {...actions} />
+        <Text dataTestId="body-ink">Body</Text>
+      </UiProvider>,
+    );
+    const body = getComputedStyle(screen.getByTestId('body-ink')).color;
+    for (const id of ['south', 'u4']) {
+      expect(getComputedStyle(screen.getByTestId(`tenant-overview-name-${id}`)).color).toBe(body);
+      expect(screen.getByTestId(`tenant-overview-open-${id}`).getAttribute('aria-label')).toBe(
+        screen.getByTestId(`tenant-overview-name-${id}`).textContent,
+      );
+    }
   });
 });
 

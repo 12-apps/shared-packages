@@ -2,13 +2,13 @@ import * as React from 'react';
 import {
   Modal,
   Pressable,
-  ScrollView,
   View,
   useWindowDimensions,
   type TextStyle,
 } from 'react-native';
 
 import type { DropdownMenuItem, DropdownMenuProps } from './DropdownMenu.types.native';
+import { useMenuKeys } from './DropdownMenu.keys.native';
 import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } from './DropdownMenu.metrics';
 import { useOpensOnSelected } from './DropdownMenu.scroll.native';
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
@@ -19,6 +19,7 @@ import { oncePerPress } from '../../../platform/once-per-press';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { ReturnFocus } from '../../../platform/return-focus.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { FieldScrollView } from '../../../platform/scroll-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -69,6 +70,7 @@ function useMenuState(props: DropdownMenuProps): MenuState {
     edgeGap: MENU_EDGE_GAP,
     flip: FLIP,
     eager: true,
+    aboveKeyboard: true,
   });
   // Focus moves into the menu the moment its first enabled item mounts, as the web's does; an effect would
   // leave a tick in which Escape still lands on the trigger, outside the `Modal`.
@@ -148,9 +150,11 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const level = levelOf(items, trail);
   const firstId = firstFocus(level);
   const { scroll, onRow, onView, onContent } = useOpensOnSelected(open);
-  // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here.
+  const { itemRef, panelKeys } = useMenuKeys(level, firstId, focusFirst);
+  // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here,
+  // and the paper ends above the keyboard, so a field in the menu is brought into what is left of it.
   const maxW = win.width - 2 * MENU_EDGE_GAP;
-  const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - 2 * MENU_EDGE_GAP);
+  const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - panel.covered - 2 * MENU_EDGE_GAP);
 
   return (
     <>
@@ -165,13 +169,14 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
             testID={testID}
             onLayout={panel.onLayout}
             onFocus={claimFocus}
+            {...panelKeys}
             style={[
               menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
               panel.style,
               { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
             ]}
           >
-            <ScrollView ref={scroll} onLayout={onView} onContentSizeChange={onContent}>
+            <FieldScrollView ref={scroll} onLayout={onView} onContentSizeChange={onContent}>
               {level.map((item) => (
                 <MenuEntry
                   key={item.id}
@@ -182,12 +187,12 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
                   look={look}
                   ink={inkOf(theme, item.color)}
                   onPick={() => pick(item)}
-                  itemRef={item.id === firstId ? focusFirst : undefined}
+                  itemRef={itemRef(item.id)}
                   // Only the first list: a submenu opens at its top.
                   onLayout={item.selected && trail.length === 0 ? onRow : undefined}
                 />
               ))}
-            </ScrollView>
+            </FieldScrollView>
           </View>
         </OverlayScope>
       </Modal>

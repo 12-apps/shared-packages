@@ -24,6 +24,16 @@ import type {
 } from './types';
 
 /** What the panel is open on: a person, an invite, or a new invite. */
+/**
+ * Why the panel's last act did not land, each with its own title (E19-11):
+ * the server refused it, its answer was lost (it may have been saved), or the
+ * e-mail already has an invite (nothing was tried).
+ */
+export interface AccessFailure {
+  kind: 'refused' | 'lost' | 'already-invited';
+  message: string;
+}
+
 export type NetworkTeamPanelTarget =
   | { kind: 'person'; person: NetworkPerson }
   | { kind: 'invite'; invite: NetworkInvite }
@@ -59,8 +69,8 @@ export interface AccessDraft {
   setEmail: (email: string) => void;
   emailRef: RefObject<HTMLInputElement | null>;
   busy: boolean;
-  /** The server's refusal, or the lost answer's sentence. */
-  failure: string | null;
+  /** The last act that did not land, by kind: a refusal, a lost answer, a known invite. */
+  failure: AccessFailure | null;
   complete: boolean;
   add: () => void;
   move: (index: number, placeId: string) => void;
@@ -98,7 +108,7 @@ function freshBlock(options: AccessDraftOptions): AccessBlock[] {
  */
 function useWrite(options: AccessDraftOptions) {
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<AccessFailure | null>(null);
   const run = async (write: () => Promise<NetworkTeamWriteResult>, notice: string): Promise<void> => {
     setBusy(true);
     setFailure(null);
@@ -108,10 +118,10 @@ function useWrite(options: AccessDraftOptions) {
         options.notify(notice);
         options.onDone();
       } else {
-        setFailure(result.message);
+        setFailure({ kind: 'refused', message: result.message });
       }
     } catch {
-      setFailure(options.copy.panel.lostAnswer);
+      setFailure({ kind: 'lost', message: options.copy.panel.lostAnswer });
       options.onLost();
     } finally {
       setBusy(false);
@@ -150,7 +160,7 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
       }
       // After a lost answer the list was read again: an invite already there is never sent twice.
       if (snapshot.invites.some((invite) => invite.email.toLowerCase() === address.toLowerCase())) {
-        setFailure(copy.panel.alreadyInvited);
+        setFailure({ kind: 'already-invited', message: copy.panel.alreadyInvited });
         return;
       }
       void run(() => port.invite(address, after), copy.notices.inviteSent);
@@ -179,7 +189,11 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
     emailRef,
     busy,
     failure,
-    complete: draftIsComplete(blocks),
+    complete: draftIsComplete(
+      blocks,
+      locked,
+      target.kind === 'new' || diffAccesses(accessesOf(target), mergeAccesses(blocks)).length > 0,
+    ),
     add: () => setBlocks((current) => [...current, ...freshBlock(options)]),
     move: (index, placeId) => update(index, (block) => moveBlock(block, placeId, snapshot.roles, tree)),
     toggle: (index, role, checked) => update(index, (block) => toggleRole(block, role, checked)),

@@ -8,21 +8,24 @@ import type { StoreChainOptions } from './options';
 import { PT_BR_STORE_CHAIN_LOCKED } from './pt-BR';
 
 /**
- * What goes under today's screen while the chain read is out, after it failed,
- * and during the retry after that. Today's screen never waits for it (FUT-8315
- * F3): only "Da rede" has its own loading.
+ * What goes under today's screen after a failed read, and during the retry
+ * after it. With `retrying`, the retry the button started keeps the failure
+ * and its button up, busy, until the read answers (U2-R5), so the tap never
+ * takes away what was tapped.
  */
 export function unread(
   failed: boolean,
   copy: StoreChainOptions['copy'],
   reload: () => Promise<void>,
+  retrying = false,
 ): JSX.Element {
-  if (!failed) return <LoadingState variant="skeleton" dataTestId="store-chain-loading" />;
+  if (!failed && !retrying) return <LoadingState variant="skeleton" dataTestId="store-chain-loading" />;
   return (
     <ErrorState
       message={copy.loadFailed}
       retryLabel={copy.retry}
       onRetry={() => void reload()}
+      retrying={retrying}
       dataTestId="store-chain-failed"
     />
   );

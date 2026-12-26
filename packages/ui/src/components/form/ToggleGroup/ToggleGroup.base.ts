@@ -30,7 +30,8 @@ export interface ToggleOption {
  * - `'framed'`: the grouped parts inside one hairline frame on the paper
  *   surface, equal and on one line; the chosen part keeps its fill under the
  *   pointer and the others keep their ground (FUT-8176). `tone`,
- *   `groupHeight` and `glass` do not apply.
+ *   `groupHeight` and `glass` do not apply. `frame`, `iconPosition`,
+ *   `selection="inverse"` and `partMinWidth="content"` are this look's alone.
  */
 export type ToggleGroupLook = 'grouped' | 'segmented' | 'fit' | 'framed';
 
@@ -45,8 +46,8 @@ export type ToggleGroupLook = 'grouped' | 'segmented' | 'fit' | 'framed';
  */
 export type ToggleGroupTone = 'surface' | 'field';
 
-/** A grouped part's label weight: `Text`'s words for 500, 600 and 700. */
-export type ToggleLabelWeight = 'medium' | 'semibold' | 'bold';
+/** A grouped part's label weight: `Text`'s words for 400, 500, 600 and 700. */
+export type ToggleLabelWeight = 'regular' | 'medium' | 'semibold' | 'bold';
 
 export interface ToggleGroupBaseProps {
   /** `single` and `exclusive` choose one option; `multiple` toggles each. */
@@ -56,8 +57,12 @@ export interface ToggleGroupBaseProps {
   options: ToggleOption[];
   /** The chosen value (`single`/`exclusive`) or values (`multiple`); null for none. */
   value?: string | string[] | null;
-  /** How the CHOSEN option is drawn (FUT-4063): filled with `color`, or `quiet` (neutral). */
-  selection?: 'fill' | 'quiet';
+  /**
+   * How the CHOSEN option is drawn (FUT-4063): filled with `color`, `quiet`
+   * (neutral), or `inverse`: the body ink as its ground and the page ground as
+   * its ink (FUT-9158). `inverse` is the `framed` look's; another look draws it as `fill`.
+   */
+  selection?: 'fill' | 'quiet' | 'inverse';
   /** How the parts are drawn (see {@link ToggleGroupLook}). */
   look?: ToggleGroupLook;
   /** The ground of a `segmented` or `fit` control (see {@link ToggleGroupTone}). */
@@ -68,8 +73,20 @@ export interface ToggleGroupBaseProps {
    * its options then sharing the row.
    */
   fullWidth?: boolean;
-  /** A `segmented` or `fit` part's least width, in design px. */
-  partMinWidth?: number;
+  /**
+   * A `segmented` or `fit` part's least width, in design px. `'content'` is the
+   * `framed` look's: equal parts that are never narrower than the widest
+   * label, in a frame at least as wide as they are (put it in a scrolling box).
+   * `framed` ignores a number; the other looks ignore `'content'`.
+   */
+  partMinWidth?: number | 'content';
+  /**
+   * The `framed` look's ground: `'paper'` (default) or `'raised'`, the frame
+   * and its unchosen parts on the raised surface with the on-sunken edge.
+   */
+  frame?: 'paper' | 'raised';
+  /** Where a `framed` part draws its icon: beside the label (`'left'`, default) or above it (`'top'`). */
+  iconPosition?: 'left' | 'top';
   /**
    * A part's least height, in design px (a touch target: 48). On the grouped
    * look it replaces the size's field height.
@@ -85,7 +102,7 @@ export interface ToggleGroupBaseProps {
   groupHeight?: number;
   /** The grouped and framed looks' label type size, in design px; unset, the size's own. */
   labelSize?: number;
-  /** The grouped and framed looks' label weight; unset, medium (500). */
+  /** The grouped and framed looks' label weight; unset, medium (500). `regular` is 400. */
   labelWeight?: ToggleLabelWeight;
   /** Every option takes no input and reads disabled; the chosen one keeps its place. */
   disabled?: boolean;

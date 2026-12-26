@@ -34,6 +34,7 @@
   "data-display/Carousel": "src/components/data-display/Carousel/index.ts",
   "data-display/Chart": "src/components/data-display/Chart/index.ts",
   "data-display/Chip": "src/components/data-display/Chip/index.ts",
+  "data-display/CornerSeal": "src/components/data-display/CornerSeal/index.ts",
   "data-display/DataGrid": "src/components/data-display/DataGrid/index.ts",
   "data-display/DataViews": "src/components/data-display/DataViews/index.ts",
   "data-display/DataViews/wire": "src/components/data-display/DataViews/wire.ts",

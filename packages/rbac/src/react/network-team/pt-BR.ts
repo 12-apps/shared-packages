@@ -72,6 +72,7 @@ export const PT_BR_NETWORK_TEAM_COPY: NetworkTeamCopy = {
     lostAnswer: 'A resposta não chegou: a conexão caiu. Confira a lista antes de tentar de novo.',
     alreadyInvited: 'Este e-mail já tem um convite na lista.',
     refusedTitle: 'Não foi salvo',
+    lostTitle: 'Não sabemos se foi salvo',
   },
   notices: {
     saved: 'Salvo',

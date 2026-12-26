@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { fn } from 'storybook/test';
 
+import { HeaderControlRungs } from './__stories__/header-control-rungs';
 import { HeaderButton } from './HeaderButton';
 import { Stack } from '../../layout/Stack/Stack';
 import { Text } from '../../typography/Text/Text';
@@ -61,6 +62,21 @@ export const WithEndIcon: Story = {
     <Stack direction="row" gap={2} wrap align="center">
       <HeaderButton {...args} variant="outlined" icon={BackIcon} text="Exportar" endIcon={<Text>▾</Text>} collapseBelow="sm" aria-haspopup="menu" aria-expanded={false} />
       <HeaderButton {...args} variant="outlined" icon={BackIcon} text="Exportar" endIcon={<Text>▾</Text>} collapseBelow="sm" disabled />
+    </Stack>
+  ),
+};
+
+/**
+ * The header-control size token, `HEADER_CONTROL`: every control in a header bar is
+ * 44 px with a 22 px glyph, and 40 px with a 20 px glyph on the narrowest phones
+ * (`xxs`, 374 px and below). The button beside it is that 44 with its label shown
+ * (md and up); below md it shows its icon only, at 40.
+ */
+export const HeaderControlToken: Story = {
+  render: (args) => (
+    <Stack direction="column" gap={2}>
+      <HeaderControlRungs />
+      <HeaderButton {...args} variant="text" color="inherit" icon={BackIcon} text="Voltar" />
     </Stack>
   ),
 };

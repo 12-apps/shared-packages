@@ -1201,6 +1201,8 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   onOpenChange={(open) => holdPrompts(open)} // told on each open and close (optional)
   trigger="auto" // 'auto' (default) | 'named' | 'icon': the button's shape (optional)
   icon="Home" // an @12-apps/ui IconName: the place's mark (optional)
+  iconGlyph={StorefrontOutlined} // an imported @12-apps/ui glyph for the mark, over `icon` (optional)
+  size={HEADER_CONTROL} // the trigger's height and glyph size, with its xxs rung (optional; this is the default)
   nameSuffix=" · copy" // drawn after the name, never cut: only the name gives way (optional)
   label="Store A · copy" // the whole place, for the tooltip and copy.open(label) (optional)
 />;
@@ -1229,6 +1231,15 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   way, so a suffix that tells two places apart stays in view. `label` names
   the place for the tooltip and `copy.open(label)` when the button shows a
   shorter name; absent, it is the name followed by the suffix.
+- **Its size** is one value: `size` holds the button's height and its glyphs'
+  size (the chevron and the mark), in design px, and the same pair for the
+  narrowest phones (`xxs`, up to `HEADER_CONTROL_XXS_MAX_WIDTH`, 374 px). Pass
+  the bar's own, `HEADER_CONTROL` from `@12-apps/ui/form/HeaderButton`, so the
+  button and its neighbours follow it; absent, the button uses that same token
+  (44 with 22 px glyphs, 40 with 20 px at xxs). The height is a floor
+  (`minTapHeight`). `iconGlyph` (an import from `@12-apps/ui/icons/glyphs/`,
+  such as `StorefrontOutlined`) is drawn where `icon` would be, and wins over
+  it. Needs `@12-apps/ui` 6.234.0 or later.
 - **`onOpenChange(open)`** is called with `true` when the switcher opens and
   `false` when it closes (never at mount). It is also called with `false` when the switcher
   unmounts while open, for example when a choice remounts your bar. Hold your one-time prompts (a
@@ -1255,7 +1266,8 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
 `recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
 name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
 `switcher-trigger-name`, `switcher-trigger-mark` (the icon-only shape),
-`switcher-trigger-glyph` (the `icon` before the name),
+`switcher-trigger-glyph` (the `icon` or `iconGlyph` before the name),
+`switcher-trigger-chevron`,
 `switcher-trigger-suffix` (the `nameSuffix`),
 `switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
 `switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
@@ -1285,8 +1297,10 @@ const placesPort: TenantPlacesPort<Tx> = {
 const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, each optional
 ```
 
-- **Kinds.** `network` (always a root), `group` and `unit` (each under a
-  network or a group; nothing sits below a unit). The ids never reach a
+- **Kinds.** `network` (always a root), `group` (under a network or a
+  group) and `unit` (under a network, a group or another unit, at any depth:
+  a hotel and its own restaurants; a group never sits below a unit, and
+  nothing sits below a unit that stands alone as a root). The ids never reach a
   person: you name each kind in your own words.
 - **Transactions.** `create`, `rename`, `setCode`, `move` and `delete` take
   your `tx`, required, and hand it to every port call and hook of the act.

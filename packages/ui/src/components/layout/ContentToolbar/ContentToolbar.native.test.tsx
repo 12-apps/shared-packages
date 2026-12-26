@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ContentToolbar, FilterTrigger } from './index.native';
 import type { ContentToolbarProps } from './ContentToolbar.types';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** jsdom lays nothing out: the window width is given here, under or over `md`. */
@@ -297,6 +298,22 @@ describe('native ContentToolbar', () => {
     expect(screen.getByTestId('t-clear-all')).toHaveAttribute('role', 'button');
   });
 
+  it("wraps Clear All through the Button's wrapLabel, not as a ChoiceRow option (FUT-8467)", () => {
+    renderAt(
+      PHONE,
+      <Toolbar hasSelection selectedCount={1} leadingControls={<span data-testid="categoria">Categoria</span>} />,
+    );
+    const button = screen.getByTestId('t-clear-all');
+    const label = within(button).getByText('Limpar seleção');
+    // `wrapLabel`'s rule: the label gives way to the button's width and breaks into lines.
+    expect(oneLine(label)).toBe(false);
+    expect(canShrink('content-toolbar-clear-all')[0]).toBe('1');
+    expect([getComputedStyle(label).flexShrink, getComputedStyle(label).minWidth]).toEqual(['1', '0px']);
+    // A plain button keeps its label's width; an option slot would stretch and grow it.
+    expect(getComputedStyle(button).alignSelf).toBe('flex-start');
+    expect(getComputedStyle(button).flexGrow).not.toBe('1');
+  });
+
   it('never squeezes Clear All or the count below their longest word beside four leadingControls on a 320 phone', async () => {
     const four = ['Categoria', 'Status', 'Estoque', 'Fornecedor'].map((name) => <span key={name}>{name}</span>);
     renderAt(PHONE, <Toolbar hasSelection selectedCount={1} leadingControls={<>{four}</>} />);
@@ -402,5 +419,22 @@ describe('native FilterTrigger', () => {
 
     renderAt(PHONE, <Toggle activeCount={2} />);
     expect(ink()).toBe(primary);
+  });
+
+  // The platform's seeds by day and by night, and a blue whose contrastText (white, 3.68:1) the pill must not take.
+  it.each([
+    ['light', undefined],
+    ['dark', undefined],
+    ['light', '#3B82F6'],
+  ] as const)('draws the count at 4.5:1 or more on its pill, %s %s (FUT-9056)', (mode, primary) => {
+    setWindowWidth(PHONE);
+    render(
+      <UiProvider theme={createUiTheme({ mode, palette: primary === undefined ? undefined : { primary } })}>
+        <Toggle activeCount={3} />
+      </UiProvider>,
+    );
+    const pill = screen.getByTestId('filter-btn-count');
+    const ink = getComputedStyle(within(pill).getByText('3')).color;
+    expect(getContrastRatio(ink, getComputedStyle(pill).backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 });

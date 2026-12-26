@@ -356,7 +356,7 @@ describe('an overlay written inside a form and a scroller', () => {
     Popover: [<Popover key="p" open anchorEl={anchor as never}><Probe /></Popover>, '1 fora'],
     'Popover nonModal': [<Popover key="pn" nonModal open anchorEl={anchor as never}><Probe /></Popover>, '0 fora'],
     ToastHost: [<ToastHost key="th" position="top-right"><Probe /></ToastHost>, '0 fora'],
-    DropdownMenu: [<DropdownMenu key="dm" open items={[{ id: 'edit', label: 'Editar', icon: <Probe /> }]} trigger={<View {...anchor as object} />} />, '0 fora'],
+    DropdownMenu: [<DropdownMenu key="dm" open items={[{ id: 'edit', label: 'Editar', icon: <Probe /> }]} trigger={<View {...anchor as object} />} />, '1 fora'],
     'Portal in a Modal': [<Modal key="pm" open><Portal><Probe /></Portal></Modal>, '0 fora'],
     'Portal under a PortalHost': [<PortalHost key="ph"><Portal><Probe /></Portal></PortalHost>, '0 fora'],
     Drawer: [<Drawer key="dr" open onClose={nothing}><Probe /></Drawer>, '1 fora'],

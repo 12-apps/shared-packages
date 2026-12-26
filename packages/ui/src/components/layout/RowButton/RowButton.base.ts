@@ -1,4 +1,5 @@
-import type { BoxBaseProps, BoxPosition } from '../Box/Box.base';
+import type { BoxPosition } from '../Box/Box.base';
+import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
 /**
  * THE CONTRACT BOTH `RowButton` RENDERERS HONOUR.
@@ -8,9 +9,10 @@ import type { BoxBaseProps, BoxPosition } from '../Box/Box.base';
 /**
  * A row lays its words out in flex: the grid, the container and its overrides
  * are a `Box`'s. Its keyboard ring is its own unless it names one
- * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's.
+ * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's;
+ * a soft ground, the `on-sunken` edge and `transition` are a `Box`'s.
  */
-type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
+type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */

@@ -105,7 +105,7 @@ describe('the open list (native): its place', () => {
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(listen).toHaveBeenCalledWith('keyboardDidHide', expect.any(Function));
     putField(20, 300, 300);
-    act(() => listen.mock.calls.forEach(([, hidden]) => (hidden as () => void)()));
+    act(() => listen.mock.calls.forEach(([name, hidden]) => name === 'keyboardDidHide' && (hidden as () => void)()));
     await laid.settle();
     expect(drawnAt(paper()).top).toBe(340);
     unmount();

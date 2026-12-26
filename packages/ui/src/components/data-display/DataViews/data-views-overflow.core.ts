@@ -11,43 +11,14 @@ import { useRef } from "react";
 import { splitToFit } from "../../utility/Overflow/overflow.base";
 
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
-import {
-  estimateWidth,
-  furnitureCost,
-  isRangeSet,
-  pillText,
-  pricesFor,
-  rightClusterCost,
-  type Prices,
-} from "./data-views-overflow-costs";
-import { anyApplied, isQuickActive, keepChipsInOrder } from "./data-views-overflow-fields";
+import { fieldWidth, pricesFor, type Prices } from "./data-views-overflow-costs";
+import { anyApplied, isActiveField, keepChipsInOrder } from "./data-views-overflow-fields";
+import { chipsToHold, holdChips, withChipsReleased } from "./data-views-overflow-hold";
+import { furniture, lessRest, type DrawnFurniture, type RestContext } from "./data-views-overflow-rest";
 import type { RangeValue } from "./data-views-types";
 
-/** Is this control carrying a value the operator set? */
-function isActiveField<T extends Record<string, unknown>>(
-  field: OverflowField<T>,
-  pills: Record<string, string[]>,
-  ranges: Record<string, RangeValue>,
-): boolean {
-  if (field.group === "quick" && field.quick) return isQuickActive(field.quick, pills);
-  return field.group === "pill"
-    ? (pills[field.id]?.length ?? 0) > 0
-    : isRangeSet(ranges[field.id]);
-}
-
-/** Estimated rendered width of one control at its CURRENT value, in px at `scale`. */
-function fieldWidth<T extends Record<string, unknown>>(
-  scale: number,
-  field: OverflowField<T>,
-  pills: Record<string, string[]>,
-  ranges: Record<string, RangeValue>,
-): number {
-  // A chip is a pill with its count beside the label and no chevron.
-  if (field.group === "quick") return estimateWidth(scale, `${field.label} ${field.quick?.count ?? ""}`, -20);
-  if (field.group === "pill") return estimateWidth(scale, pillText(field, pills[field.id] ?? []), 0);
-  // A bounded range renders two number inputs (100 design px) beside its label.
-  return estimateWidth(scale, field.label, isRangeSet(ranges[field.id]) ? 100 : 0);
-}
+/** Chips held on the bar through a press, and the furniture at the bar's floor. */
+type Hold<T extends Record<string, unknown>> = { chips: OverflowField<T>[]; floor: number };
 
 /** What one split costs on the bar, so the ladder below can price the next step. */
 type Split<T extends Record<string, unknown>> = {
@@ -71,6 +42,10 @@ function splitFilters<T extends Record<string, unknown>>(
   compact: boolean,
   /** Real px per design px — the bar's own type scale, every price is read at it. */
   scale: number,
+  /** Chips a press must not shed, and the furniture with every rung taken — see `holdChips`. */
+  hold: Hold<T>,
+  /** A search keyword is committed: the bar draws "Limpar" for it too. */
+  searchApplied: boolean,
 ): Split<T> {
   // `inMore` fields never compete for the bar: they are behind "Mais" from the
   // start, so "Mais" is on the bar whatever else fits.
@@ -87,10 +62,11 @@ function splitFilters<T extends Record<string, unknown>>(
   // "Limpar" rides the end of the cluster whenever anything is applied —
   // ANYTHING, a pinned field and a chip's field included, since the bar draws
   // it on the active count, not on what it can see. Pressing a chip can
-  // therefore cost the bar room; chips rank first and stay a prefix (below),
-  // so what leaves is an idle pill, or the chips together — never one chip
-  // swapped for another.
-  const clearCost = anyApplied(all, pills, ranges) ? price.clearAll + gap : 0;
+  // therefore cost the bar room, and the chip pressed is the one that must not
+  // pay it: `hold` keeps it, and the ladder pays instead (FUT-9086). A
+  // committed keyword counts too: unpriced, a search alone drew "Limpar" past
+  // the strip, under the toolbar's controls (FUT-9118).
+  const clearCost = searchApplied || anyApplied(all, pills, ranges) ? price.clearAll + gap : 0;
   // APPLIED FIRST, BUT NOT EXEMPT.
   //
   // Applied controls take the visible slots ahead of idle ones — that part was
@@ -103,35 +79,69 @@ function splitFilters<T extends Record<string, unknown>>(
   // vanished silently: the trigger goes to the applied tone and says how many
   // are in there (see `MoreTrigger`), which is the same signal the pill itself
   // was carrying. A control you scroll off-screen carries no signal at all.
-  //
   // Quick chips come before all of it, in their DECLARED order whatever is
   // pressed: they are the bar's fixed vocabulary, so their slots never move.
-  //
-  // The keep-what-fits loop is `splitToFit` (`utility/Overflow`). With pinned
-  // fields "Mais" is always drawn, so its cost is paid up front.
+  // The keep-what-fits loop is `splitToFit`; pinned fields always draw "Mais".
   const pinnedCost = pinned.length > 0 ? moreCost + gap : 0;
   // Each field's slot is its width plus the gap after it, so the gap rides in
   // `slotOf` and `splitToFit` adds none of its own: the same sums, with the
   // scale-relative gap kept in one place.
   const slotOf = (field: OverflowField<T>): number => fieldWidth(scale, field, pills, ranges) + gap;
-  const split = keepChipsInOrder(
-    splitToFit(candidates, {
-      widthOf: slotOf,
-      keyOf: (field) => field.id,
-      gap: 0,
-      available: width - furniture - clearCost - pinnedCost,
-      overflowCost: pinned.length > 0 ? 0 : moreCost,
-      priority: [...chips, ...active, ...idle],
-    }),
-    chips,
-    slotOf,
-  );
+  const request = {
+    widthOf: slotOf,
+    keyOf: (field: OverflowField<T>) => field.id,
+    gap: 0,
+    available: width - furniture - clearCost - pinnedCost,
+    overflowCost: pinned.length > 0 ? 0 : moreCost,
+    priority: [...chips, ...active, ...idle],
+  };
+  // The floor has rung 6 too: with "Mais" on the bar, "Limpar" goes behind it.
+  const floor = width - hold.floor - pinnedCost;
+  const fit = holdChips(candidates, splitToFit(candidates, request), hold.chips, { ...request, floor });
+  const split = keepChipsInOrder(fit, chips, slotOf);
   const overflow = [...split.overflow, ...pinned];
   const used = split.used + clearCost + pinnedCost;
   // A compact split priced "Mais" without its label; rung 2 asks about the
   // bar WITH the labels, so it reads the labelled one (see `ladderFlags`).
   const relabel = compact && overflow.length > 0 ? price.overflowButton - price.overflowButtonCompact : 0;
   return { inline: split.inline, overflow, used, usedLabelled: used + relabel };
+}
+
+/** The layout of a bar not measured yet: nothing degrades, only the pinned fields sit in "Mais". */
+function unmeasuredLayout<T extends Record<string, unknown>>(all: OverflowField<T>[]): OverflowLayout<T> {
+  return {
+    inline: all.filter((field) => !field.pinned),
+    overflow: all.filter((field) => field.pinned),
+    compactControls: false,
+    counterHidden: false,
+    searchCollapsed: false,
+    clearAllHidden: false,
+    searchTakeover: false,
+  };
+}
+
+/**
+ * How the bar's furniture is priced.
+ *
+ * A DRAWN keyword box is priced at that width: the native strip scrolls, so it
+ * never squeezes the box toward `RESERVED.search` as the web's flex row does.
+ * An OPEN box is never the icon: priced so, the box opened from the magnifier
+ * drew the row under the toolbar's controls (FUT-9118). It costs what the open
+ * box drew, kept apart from the resting box's width so closing it never
+ * re-prices the resting box; until drawn, the resting box, then the narrowest
+ * a `fill` box is still read at.
+ */
+function restContext(measure: Omit<OverflowMeasure, "frozen">): RestContext {
+  const { hasExport, scale, showCounter, drawn, searchApplied = false, searchOpen = false } = measure;
+  const price = searchPrices(pricesFor(scale, showCounter), drawn, searchOpen);
+  return { price, hasExport, drawn: drawn?.rest, searchApplied, searchOpen };
+}
+
+/** The estimate with the keyword box at its drawn width, and the box's own price while open — see {@link restContext}. */
+function searchPrices(estimated: Prices, drawn: OverflowMeasure["drawn"], searchOpen: boolean): Prices {
+  const opened = drawn?.openSearch ?? drawn?.search ?? estimated.usableSearch;
+  const searchIcon = searchOpen ? opened : estimated.searchIcon;
+  return { ...estimated, search: drawn?.search ?? estimated.search, searchIcon };
 }
 
 /**
@@ -157,37 +167,42 @@ function computeSplit<T extends Record<string, unknown>>(
   ranges: Record<string, RangeValue>,
   /** The bar's width and how it prices: `hasExport` halves the cluster when off, `showCounter` zeroes the counter. */
   measure: Omit<OverflowMeasure, "frozen">,
+  /** The ids on the bar as it stands: a chip in "Mais" before the press is never held (FUT-9078). */
+  onScreen: ReadonlySet<string> = new Set(),
 ): OverflowLayout<T> {
-  const { measured: width, hasExport, scale, showCounter, drawn } = measure;
+  const { measured: width, scale } = measure;
   // Unmeasured (SSR, or jsdom without a ResizeObserver) ⇒ degrade nothing.
-  if (width === 0) {
-    return {
-      inline: all.filter((field) => !field.pinned),
-      overflow: all.filter((field) => field.pinned),
-      compactControls: false,
-      counterHidden: false,
-      searchCollapsed: false,
-      clearAllHidden: false,
-      searchTakeover: false,
-    };
-  }
-  // A keyword box the bar has DRAWN is priced at that width: the native one sits
-  // in a scrolling strip, which never squeezes it toward `RESERVED.search` as
-  // the web's flex row does (rung 3), so its floor is what it drew.
-  const estimated = pricesFor(scale, showCounter);
-  const price = { ...estimated, search: drawn?.search ?? estimated.search };
-  const ctx: RestContext = { price, hasExport, drawn: drawn?.rest };
+  if (width === 0) return unmeasuredLayout(all);
+  const ctx = restContext(measure);
+  // A press is not a resize: the chips on the bar before it stay (FUT-9086), and only those.
+  const released = withChipsReleased(all, pills);
+  const floor = furniture(FLOOR, ctx);
+  const before = released === null ? null : settle(all, released, ranges, width, ctx, scale, { chips: [], floor });
+  const free = settle(all, pills, ranges, width, ctx, scale, { chips: [], floor });
+  const chips = before === null ? [] : chipsToHold(all, before.split.inline, pills, { onScreen, free: free.split });
+  const { split, flags } = chips.length === 0 ? free : settle(all, pills, ranges, width, ctx, scale, { chips, floor });
+  return { inline: split.inline, overflow: split.overflow, ...flags };
+}
+
+/** Steps 1 and 2 until the ladder stops moving — see "re-spend" below. */
+function settle<T extends Record<string, unknown>>(
+  all: OverflowField<T>[],
+  pills: Record<string, string[]>,
+  ranges: Record<string, RangeValue>,
+  width: number,
+  ctx: RestContext,
+  scale: number,
+  hold: Hold<T>,
+): { split: Split<T>; flags: ReturnType<typeof ladderFlags> } {
   // Pass 1 prices the furniture at its widest — no rung has been taken yet.
   let budget = furniture(UNCOLLAPSED, ctx);
-  let split = splitFilters(all, pills, ranges, width, budget, false, scale);
+  let split = splitFilters(all, pills, ranges, width, budget, false, scale, hold, ctx.searchApplied);
   let flags = ladderFlags(split, width, ctx);
   // RE-SPEND WHAT THE LATER RUNGS FREED.
-  //
   // Rungs 2/4/5 turn 200 + 96 + 216 of furniture into 44 + 0 + 140, and until
   // this loop existed nobody handed those ~330px back to the filters: the
   // split was decided once, against the uncollapsed row, so a phone shed every
   // control and then sat with a band of empty bar beside "Mais 5".
-  //
   // Settles rather than oscillates, and cannot overfill: a cheaper furniture
   // can only give the filters MORE room, more filter width can only push the
   // ladder FURTHER down, and a further rung can only make the furniture
@@ -197,82 +212,18 @@ function computeSplit<T extends Record<string, unknown>>(
     const freed = furniture(flags, ctx);
     if (freed >= budget) break;
     budget = freed;
-    split = splitFilters(all, pills, ranges, width, budget, flags.compactControls, scale);
+    split = splitFilters(all, pills, ranges, width, budget, flags.compactControls, scale, hold, ctx.searchApplied);
     flags = ladderFlags(split, width, ctx);
   }
-  return { inline: split.inline, overflow: split.overflow, ...flags };
+  return { split, flags };
 }
 
 /** The widest the furniture ever is — every rung still untaken. */
 const UNCOLLAPSED = { searchCollapsed: false, counterHidden: false, compactControls: false };
+/** The narrowest — every rung taken. */
+const FLOOR = { searchCollapsed: true, counterHidden: true, compactControls: true };
 
-/** The rungs that change what sits OUTSIDE the leading strip: the right cluster's labels and the counter. */
-export type RestState = Pick<OverflowLayout<Record<string, unknown>>, "compactControls" | "counterHidden">;
-
-/**
- * What the bar DREW outside its leading strip (search, filters, "Mais"), in
- * real px — the row's width minus the strip's — keyed by `restKey` of the rung
- * state it was drawn in. A renderer that measures its strip hands this in;
- * one that does not (the web) hands nothing, and the estimate stands.
- */
-export type DrawnRest = Readonly<Record<string, number>>;
-
-/** What the bar has drawn, for the ladder to price instead of its estimate. */
-export interface DrawnFurniture {
-  /** Outside the leading strip, per rung — see {@link DrawnRest}. */
-  rest: DrawnRest;
-  /** The resting keyword box, in real px; absent until it has been drawn. */
-  search?: number;
-}
-
-/** The key of {@link DrawnRest} for a rung state. */
-export function restKey(state: RestState): string {
-  return `${state.compactControls ? "compact" : "labelled"}|${state.counterHidden ? "no-counter" : "counter"}`;
-}
-
-/** How the ladder prices what sits outside the leading strip. */
-interface RestContext {
-  price: Prices;
-  hasExport: boolean;
-  /** What the bar drew — see {@link DrawnRest}. Absent on the web, which prices its estimate. */
-  drawn?: DrawnRest;
-}
-
-/**
- * `start`, less `after` and everything outside the leading strip at a rung:
- * the counter, the right cluster and the row's chrome — DRAWN when that state
- * has been drawn, the estimate (`data-views-overflow-costs`) until then. The
- * estimate is generous by design, but generous is still a guess: on the native
- * bar it over-reserved a phone's row by 46 px (the quick chip shed into "Mais"
- * with room to spare) and under-reserved a wide one by 7 (the kept "Mais" cut
- * by its strip). Keyed by state, so a drawn width is only ever read back for
- * the very rung it was drawn at, and the ladder cannot argue itself between
- * two rungs.
- *
- * The estimate is subtracted term by term in this order — chrome, `after`,
- * counter, cluster — because that is the order the ladder has always used: at
- * a fractional scale a reordered sum lands on the other side of a tie, and the
- * web bar would decide differently at the same width.
- */
-function lessRest(start: number, after: number, state: RestState, ctx: RestContext): number {
-  const seen = ctx.drawn?.[restKey(state)];
-  if (seen !== undefined) return start - after - seen;
-  const { price, hasExport } = ctx;
-  return (
-    start -
-    price.chrome -
-    after -
-    (state.counterHidden ? 0 : price.counter) -
-    rightClusterCost(price, hasExport, state.compactControls)
-  );
-}
-
-/** The furniture at a rung — drawn when that state has been drawn, else `furnitureCost`'s estimate. */
-function furniture(flags: typeof UNCOLLAPSED, ctx: RestContext): number {
-  const seen = ctx.drawn?.[restKey(flags)];
-  if (seen === undefined) return furnitureCost(ctx.price, flags, ctx.hasExport);
-  return (flags.searchCollapsed ? ctx.price.searchIcon : ctx.price.search) + seen;
-}
+export { restKey, type DrawnFurniture, type DrawnRest, type RestState } from "./data-views-overflow-rest";
 
 /** Rungs 2 and 4-6, priced against what the filters actually took. */
 function ladderFlags<T extends Record<string, unknown>>(
@@ -306,7 +257,10 @@ function ladderFlags<T extends Record<string, unknown>>(
   // search icon or "Mais" (neither of which has anywhere else to be). Guarded
   // on there BEING an overflow, because with no panel the footer does not
   // exist and dropping this would strand the operator.
-  const clearAllHidden = counterHidden && overflow.length > 0;
+  // An OPEN box asks it again with the counter gone: "Limpar" leaves only if
+  // the box still does not fit, since rung 5 alone may have made the room.
+  const roomed = ctx.searchOpen && lessRest(width - used, 0, { compactControls, counterHidden }, ctx) >= price.searchIcon;
+  const clearAllHidden = counterHidden && overflow.length > 0 && !roomed;
   // What the keyword box would get if the operator expanded the magnifier.
   // `searchCollapsed` is a different question — it asks whether the box fits at
   // its PREFERRED 200px, and is deliberately pessimistic — so reusing it to
@@ -319,9 +273,7 @@ function ladderFlags<T extends Record<string, unknown>>(
   // eviction — now that a large phone keeps one, its width came out of `base`,
   // pushed the box under `usableSearch`, and tipped a row that had ample space
   // to share into a full takeover.
-  const overflowButton = compactControls
-    ? price.overflowButtonCompact
-    : price.overflowButton;
+  const overflowButton = compactControls ? price.overflowButtonCompact : price.overflowButton;
   const searchBoxRoom = lessRest(width, overflow.length > 0 ? overflowButton : 0, { compactControls, counterHidden }, ctx);
   // Below this a box is too narrow to read what you typed into it, and shrinking
   // further buys nothing; that is the only point at which taking the whole
@@ -345,6 +297,10 @@ export interface OverflowMeasure {
   showCounter: boolean;
   /** What the bar drew, priced instead of the estimate — see `DrawnFurniture`. Absent on the web. */
   drawn?: DrawnFurniture;
+  /** A search keyword is committed: "Limpar" is drawn for it, so it is priced. Defaults to `false`. */
+  searchApplied?: boolean;
+  /** The keyword box is open, from the magnifier: priced as a box, never the icon. Defaults to `false`. */
+  searchOpen?: boolean;
 }
 
 /**
@@ -359,7 +315,7 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
   ranges: Record<string, RangeValue>,
   measure: OverflowMeasure,
 ): OverflowLayout<T> {
-  const { measured, scale, frozen, hasExport, showCounter, drawn } = measure;
+  const { measured, scale, frozen, hasExport, showCounter, drawn, searchApplied = false, searchOpen = false } = measure;
   const signature = JSON.stringify({
     // A chip's count and `inMore` move its price or place, not its id: both key.
     ids: all.map((field) => [field.id, field.quick?.count ?? null, field.pinned === true]),
@@ -370,10 +326,16 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
     showCounter,
     scale,
     drawn,
+    searchApplied,
+    searchOpen,
   });
   const cache = useRef<{ signature: string; split: OverflowLayout<T> } | null>(null);
   if (cache.current === null || (!frozen && cache.current.signature !== signature)) {
-    cache.current = { signature, split: computeSplit(all, pills, ranges, measure) };
+    const onScreen = new Set(cache.current?.split.inline.map((field) => field.id));
+    const split = computeSplit(all, pills, ranges, measure, onScreen);
+    // What closing the box leaves: asked again with it closed, only while it is open.
+    const atRest = searchOpen ? computeSplit(all, pills, ranges, { ...measure, searchOpen: false }, onScreen) : split;
+    cache.current = { signature, split: { ...split, searchCollapsedAtRest: atRest.searchCollapsed } };
   }
   // The cache holds the ARRANGEMENT — which ids sit on the bar, which in "Mais"
   // — never the fields themselves. The signature keys on ids, so a field whose

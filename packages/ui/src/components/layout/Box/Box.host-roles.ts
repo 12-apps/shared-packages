@@ -1,0 +1,15 @@
+import type { BoxBaseProps } from './Box.base';
+
+/**
+ * A `Box`'s layout props WITHOUT the roles only the web `Box` asks the host's
+ * theme for: a `soft-<signal>` ground (`uiSoftSignal`), the `on-sunken` edge
+ * (`uiSurfaces.borderOnSunken`) and `transition`. A component that resolves
+ * the layout itself (`RowButton`, `TargetCard`) takes these, so it never
+ * accepts a value it would draw without the host's answer.
+ */
+export type BoxPropsWithoutHostRoles = Omit<BoxBaseProps, 'bg' | 'borderColor' | 'transition'> & {
+  /** A `Box`'s `bg`, but for the soft grounds: those are a `Box`'s. */
+  bg?: Exclude<BoxBaseProps['bg'], `soft-${string}`>;
+  /** A `Box`'s `borderColor`, but for `on-sunken`: that is a `Box`'s. */
+  borderColor?: Exclude<BoxBaseProps['borderColor'], 'on-sunken'>;
+};

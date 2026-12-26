@@ -47,6 +47,9 @@ export function plainText(children: React.ReactNode): string | null {
   return flat.every(isText) ? flat.join('') : null;
 }
 
+/** Draws one run of text children; `key` is the run's place among the slot's children. */
+export type TextRunDrawer = (run: Array<string | number>, key: string) => React.ReactNode;
+
 export function renderTextChildren(
   children: React.ReactNode,
   style: TextStyle,
@@ -55,16 +58,24 @@ export function renderTextChildren(
   /** Passed to each run, for a fixed-height surface whose text may grow only so far (a virtual row's cell). */
   maxFontSizeMultiplier?: number,
 ): React.ReactNode {
+  return renderTextRuns(children, (run, key) => (
+    <RNText key={key} style={style} numberOfLines={numberOfLines} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+      {run}
+    </RNText>
+  ));
+}
+
+/**
+ * `renderTextChildren` for a slot whose words a library `Text` draws (`<Text variant="body">`):
+ * the same runs, each handed to `draw`, so a run reads exactly as the slot's plain string does.
+ */
+export function renderTextRuns(children: React.ReactNode, draw: TextRunDrawer): React.ReactNode {
   const out: React.ReactNode[] = [];
   let run: Array<string | number> = [];
 
   const flush = (): void => {
     if (run.length === 0) return;
-    out.push(
-      <RNText key={`text-${out.length}`} style={style} numberOfLines={numberOfLines} maxFontSizeMultiplier={maxFontSizeMultiplier}>
-        {run}
-      </RNText>,
-    );
+    out.push(draw(run, `text-${out.length}`));
     run = [];
   };
 

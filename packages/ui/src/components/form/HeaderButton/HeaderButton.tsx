@@ -12,6 +12,7 @@ import {
   HEADER_BUTTON_FONT_SIZE,
   HEADER_BUTTON_GAP_UNITS,
   HEADER_BUTTON_PADDING_UNITS,
+  HEADER_BUTTON_PADDING_Y_UNITS,
 } from './HeaderButton.metrics';
 
 export interface HeaderButtonProps extends HeaderButtonBaseProps {
@@ -70,7 +71,8 @@ export function HeaderButton({
         minWidth: 0,
         gap: HEADER_BUTTON_GAP_UNITS,
         px: horizontalPad,
-        py: 1,
+        // The header-control size, 44 (HEADER_CONTROL): this padding around one line.
+        py: HEADER_BUTTON_PADDING_Y_UNITS,
         fontSize: sxRem(HEADER_BUTTON_FONT_SIZE),
         textTransform: 'none',
       }}

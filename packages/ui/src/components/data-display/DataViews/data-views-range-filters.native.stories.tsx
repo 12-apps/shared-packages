@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { drawnGround } from './__stories__/drawn-ground';
 import { PillControl } from './data-views-category-pill.native';
 import { DataViewsCopyProvider } from './data-views-copy-context';
 import { PanelRangeField, RangePill } from './data-views-range-pill.native';
@@ -10,6 +11,7 @@ import { Box } from '../../layout/Box/Box.native';
 import { TableFilterContext } from '../../layout/TableFilter/index.native';
 import { Text } from '../../typography/Text/Text.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
+import { getContrastRatio } from '../../../tokens/color';
 import { PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR.layout';
 
 /** The native filter bar's pills: a category tree, a flat multi-select, a value range and a day range. */
@@ -202,6 +204,9 @@ export const Panel: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByTestId('painel-total-preset-ate-50'));
     await expect(canvas.getByTestId('painel-total-preset-ate-50')).toHaveAttribute('aria-pressed', 'true');
+    // The active part's label holds 4.5:1 on its own pill (FUT-9056).
+    const label = within(canvas.getByTestId('painel-total-preset-ate-50')).getByText('Até R$ 50');
+    await expect(getContrastRatio(getComputedStyle(label).color, drawnGround(label))).toBeGreaterThanOrEqual(4.5);
     await expect(canvas.getByTestId('painel-aberta-calendar')).toBeInTheDocument();
   },
 };

@@ -2,7 +2,7 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
-import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
+import { BUTTON_DENSE_PADDING, BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
@@ -305,3 +305,48 @@ export const buttonInline = (theme: Theme): CSSObject => ({
   font: 'inherit',
   [phoneOrTouchQuery(theme)]: { display: 'flex', width: 'fit-content', minHeight: rem(theme, INLINE_TAP_HEIGHT) },
 });
+
+/** What `buttonShape` reads: the three shape props, and the two states that switch them off. */
+interface ButtonShape {
+  tapSize?: number;
+  dense?: boolean;
+  noWrap?: boolean;
+  inline?: boolean;
+  iconOnly?: boolean;
+}
+
+/**
+ * `tapSize`: a square of that many design px, in place of the size's padding,
+ * minimum width and height floor. The `minHeight` is what lets it win over
+ * `minTapHeight` and the size's field height, the `width` over `fullWidth`.
+ */
+const tapSquare = (theme: Theme, tapSize: number): CSSObject => {
+  const side = rem(theme, tapSize);
+  return { width: side, height: side, minWidth: 0, minHeight: 0, padding: 0 };
+};
+
+/** `dense`: the size's inline padding one step down; the height stays the size's. */
+export const densePadding = (theme: Theme, size: string): CSSObject => {
+  const bySize: Record<string, number> = BUTTON_DENSE_PADDING;
+  const inline = rem(theme, bySize[size] ?? BUTTON_DENSE_PADDING.md);
+  return { paddingLeft: inline, paddingRight: inline };
+};
+
+/** The box `tapSize` or `dense` asks for; none on an `inline` button, and `tapSize` first. */
+const shapeBox = (theme: Theme, size: string, { tapSize, dense, inline, iconOnly }: ButtonShape): CSSObject => {
+  if (inline) return {};
+  if (tapSize !== undefined) return tapSquare(theme, tapSize);
+  return dense && !iconOnly ? densePadding(theme, size) : {};
+};
+
+/**
+ * `tapSize`, `dense` and `noWrap` (FUT-9132), over the size's own styles and
+ * `buttonEmphasis`: the last entry of the button's `sx`, so each wins where it
+ * says it does. With none of them it is empty, and the button is as before.
+ */
+export const buttonShape =
+  (size: string, shape: ButtonShape) =>
+  (theme: Theme): CSSObject => ({
+    ...shapeBox(theme, size, shape),
+    ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
+  });

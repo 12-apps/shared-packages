@@ -9,6 +9,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { EdgePairs } from './ChoiceRowPieces';
 import { CreatableSelectSections } from './CreatableSelectSections';
 import { DataViewsSection } from './DataViewsSection';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
@@ -36,6 +37,7 @@ const PLAIN_VIEWS: Record<string, () => React.JSX.Element> = {
   'email-previews': () => <EmailPreviewsSection />,
   tutorial: () => <TutorialOverlaySection />,
   'data-views': () => <DataViewsSection />,
+  'choice-edge': () => <EdgePairs />,
 };
 
 /** What the `Screen` holds: the sections of one view, or the whole gallery. */
@@ -75,6 +77,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * `?view=total-form` is a form with every field of `form/total-form`,
  * `&form=long` one with long texts and `&form=steps` one in steps.
  * `?view=data-views` is the whole DataViews table alone, in server mode.
+ * `?view=choice-edge` is the ChoiceRow pairs that `choice-row.spec.ts` resizes
+ * about 74 times a test: each resize lays out only them, not the whole gallery.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,

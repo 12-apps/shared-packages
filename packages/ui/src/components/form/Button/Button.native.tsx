@@ -28,11 +28,12 @@ import {
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
+import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { sizeStyle, tapFloors } from './Button.native.tap';
+import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -223,9 +224,8 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
 export function buttonLabelType(
   theme: UiTheme,
   size: SizeValue,
-  { weight, labelAlign }: { weight?: ResolvedProps['weight']; labelAlign?: ResolvedProps['labelAlign'] } = {},
+  { weight, labelAlign, fontSize = BUTTON_SIZES[size].fontSize }: { weight?: ResolvedProps['weight']; labelAlign?: ResolvedProps['labelAlign']; fontSize?: number } = {},
 ): TextStyle {
-  const { fontSize } = BUTTON_SIZES[size];
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize,
@@ -236,10 +236,10 @@ export function buttonLabelType(
 }
 
 /** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
-function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined): TextStyle {
+function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined, fontSize: number | undefined): TextStyle {
   const { size, weight, labelAlign, underline } = props;
   return {
-    ...buttonLabelType(theme, size, { weight, labelAlign }),
+    ...buttonLabelType(theme, size, { weight, labelAlign, fontSize }),
     // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
     ...(underline ? { textDecorationLine: 'underline' as const } : null),
     ...paint,
@@ -252,8 +252,8 @@ function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, wait
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
-function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, style } = props;
+function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, tapSize, dense, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -267,18 +267,21 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
   const floors = tapFloors(theme, size, minTapHeight, inline);
+  // `tapSize` and `dense`, over the size and the floors (Button.native.tap.ts).
+  const shape = shapeStyles(size, { tapSize, dense, inline, iconOnly });
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
     inactive,
     palette,
     radius,
-    label: labelStyle(theme, props, paint.label, waiting?.label),
+    label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),
     container: (state) => [
       styles.base,
       { borderRadius: radius, overflow },
       sized,
       ...floors,
+      ...shape,
       paint.container,
       waiting?.container,
       state.pressed && !inactive ? paint.pressed : null,
@@ -291,7 +294,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
 }
 
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
-  const resolved = resolveButtonProps(rawProps);
+  // `below`: `dense` and the label's size while the container measures under its width.
+  const { props: resolved, labelFontSize } = useButtonBelow(resolveButtonProps(rawProps));
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
   // reach the Pressable (see overflowOf, and NATIVE-NOTES.md for `keepFocus`).
   const {
@@ -313,7 +317,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
   const waits = useWaits(activity, ref, resolved);
-  const look = buttonLook(theme, resolved, activity);
+  const look = buttonLook(theme, resolved, activity, labelFontSize);
   const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
@@ -321,7 +325,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, below: _b, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -334,7 +338,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const content = progress ? (
     <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
   ) : (
-    <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel}>
+    <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel && !noWrap}>
       {children}
     </ButtonContent>
   );
@@ -365,7 +369,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
-(Button as FillsRow).inlineLevel = ({ fullWidth }) => fullWidth !== true;
+// A `tapSize` square is never a full line: it wins over `fullWidth`. An `inline` button ignores `tapSize`.
+(Button as FillsRow).inlineLevel = ({ fullWidth, tapSize, inline }) => fullWidth !== true || (tapSize !== undefined && inline !== true);
 
 const styles = StyleSheet.create({
   base: {

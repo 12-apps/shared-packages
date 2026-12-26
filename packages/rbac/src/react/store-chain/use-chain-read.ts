@@ -45,10 +45,12 @@ export function useChainRead(options: StoreChainOptions | undefined): {
   useEffect(() => {
     lockRef.current = options?.planLock;
   });
-  // One reader per port: the network load reads again when its port changes.
+  // One reader per port: the network load reads again when its port changes. A
+  // failure the plan does not explain reaches the host's reporter (sp#1645).
   const reader = useMemo(() => {
     if (!port) return NO_CHAIN;
     return {
+      onError: port.onError,
       load: async (): Promise<Answer> => {
         try {
           return await port.load();

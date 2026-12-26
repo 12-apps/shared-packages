@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
 import * as React from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { TutorialOverlay } from './TutorialOverlay.native';
@@ -46,9 +46,10 @@ const LONG: TutorialStep[] = [
   ...STEPS.slice(1),
 ];
 
-/** A small app: three places a tour can point at, inside the host the overlay is drawn in. */
-function App(props: Partial<TutorialOverlayProps>) {
+/** A small app: three places a tour can point at, inside the host the overlay is drawn in. `fit` sizes it to the window, so a short one is short. */
+function App({ fit, ...props }: Partial<TutorialOverlayProps> & { fit?: boolean }) {
   const theme = useUiTheme();
+  const screenSize = useWindowDimensions();
   const tile = {
     backgroundColor: theme.palette.background.paper,
     borderColor: theme.palette.divider,
@@ -57,7 +58,7 @@ function App(props: Partial<TutorialOverlayProps>) {
     padding: theme.spacing(2),
   };
   return (
-    <View style={{ flex: 1, minHeight: 640, backgroundColor: theme.palette.background.default }}>
+    <View style={{ flex: 1, ...(fit ? { height: screenSize.height } : { minHeight: 640 }), backgroundColor: theme.palette.background.default }}>
       <PortalHost>
         <View style={{ padding: theme.spacing(2), gap: theme.spacing(2), flex: 1 }}>
           <TutorialTarget target="mesas">
@@ -162,5 +163,61 @@ export const EscapeSkips: Story = {
     await expect(await page.findByRole('dialog', { name: 'Suas mesas' })).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(page.queryByRole('dialog', { name: 'Suas mesas' })).toBeNull());
+  },
+};
+
+/** A short screen (320x480) and a long step: the card stops short of the layer's edges, its body scrolls, and its buttons stay in reach. */
+export const ShortScreen: Story = {
+  render: () => <App fit steps={LONG} allowSkip />,
+  play: async ({ canvasElement }) => {
+    const card = await shown(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const height = canvasElement.ownerDocument.documentElement.clientHeight;
+    await waitFor(() => expect(page.getByTestId('tutorial-next-button').getBoundingClientRect().bottom).toBeLessThanOrEqual(height));
+    await expect(card.getBoundingClientRect().bottom).toBeLessThanOrEqual(height);
+  },
+};
+
+/** A target at the edge of the screen: the card is kept inside it, and its arrow still points at the target, not at the card's centre. */
+export const ArrowAtTheEdge: Story = {
+  render: () => <App steps={[{ ...STEPS[1]!, position: 'bottom' }, ...STEPS.slice(2)]} />,
+  play: async ({ canvasElement }) => {
+    await shown(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const arrow = page.getByTestId('tutorial-arrow').getBoundingClientRect();
+    const target = page.getByText('Caixa').getBoundingClientRect();
+    await expect(Math.abs(arrow.left + arrow.width / 2 - (target.left + target.width / 2))).toBeLessThanOrEqual(1);
+  },
+};
+
+/** A tour started from a button: Tab stays in the card while the tour blocks the page, and closing it gives the focus back to the button. */
+export const FocusStaysInTheCard: Story = {
+  render: function FocusStaysInTheCardStory() {
+    const [active, setActive] = React.useState(false);
+    return (
+      <View style={{ flex: 1 }}>
+        <Button onPress={() => setActive(true)} testID="tour-opener">
+          Ver o tour
+        </Button>
+        <App active={active} allowSkip onSkip={() => setActive(false)} onComplete={() => setActive(false)} />
+      </View>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const opener = page.getByTestId('tour-opener');
+    await userEvent.click(opener);
+    await shown(canvasElement);
+    await userEvent.click(page.getByTestId('tutorial-next-button'));
+    const next = await shown(canvasElement, 1);
+    await waitFor(() => expect(next.contains(canvasElement.ownerDocument.activeElement)).toBe(true));
+    for (let tab = 0; tab < 6; tab += 1) {
+      await userEvent.tab();
+      await expect(next.contains(canvasElement.ownerDocument.activeElement)).toBe(true);
+    }
+    await userEvent.tab({ shift: true });
+    await expect(next.contains(canvasElement.ownerDocument.activeElement)).toBe(true);
+    await userEvent.click(page.getByTestId('tutorial-skip-button'));
+    await waitFor(() => expect(canvasElement.ownerDocument.activeElement).toBe(opener));
   },
 };

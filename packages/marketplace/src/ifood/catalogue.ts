@@ -14,7 +14,7 @@ import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
 import { categoryId, categoryMoved, categoryWentStale } from "./catalogue-category";
 import { confirmWithdrawn } from "./catalogue-confirm";
 import { categoryItems, deleteCategory } from "./category-removal";
-import { updateCategory } from "./category-update";
+import { categoryPositions, moveCategory, updateCategory } from "./category-update";
 import { groupsOf, optionsBody, priceOf, sentOptionsOf, type OptionPhotos } from "./catalogue-options";
 import { afterApplied, atSentState, partly, patchOnly, planOf, sendPatches, sentOptionsNow, type PatchCall } from "./catalogue-patch";
 
@@ -313,6 +313,8 @@ export const IFOOD_CATALOGUE: PushCatalogue = {
   publishItem: (ctx, item) => publishedOrRetry(() => publish(ctx, item)),
   withdrawItem: (ctx, item) => answered(() => withdraw(ctx, item)),
   updateCategory,
+  categoryPositions,
+  moveCategory,
   categoryItems,
   deleteCategory,
 };

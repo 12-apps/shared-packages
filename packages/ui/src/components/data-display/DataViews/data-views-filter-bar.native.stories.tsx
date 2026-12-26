@@ -7,6 +7,7 @@ import { DataViewsCopyProvider } from './data-views-copy-context';
 import { FilterDialog, GridFilterPanel } from './data-views-filter-panel.native';
 import type { GridFilterPanelProps } from './data-views-filter-panel.native';
 import { InlineFilterControls } from './data-views-inline-bar.native';
+import { MoreFilters } from './data-views-more-filters.native';
 import { toOverflowFields, useFilterOverflow } from './data-views-overflow.native';
 import type { FilterFieldConfig, QuickFilterConfig, RangeFieldConfig, RangeValue } from './data-views-types';
 import { Button } from '../../form/Button/index.native';
@@ -36,7 +37,7 @@ const meta: Meta<typeof InlineFilterControls> = {
 export default meta;
 type Story = StoryObj;
 
-type Comanda = { situacao: string; canal: string; mesa: string; garcom: string; setor: string; total: number };
+type Comanda = { situacao: string; canal: string; mesa: string; garcom: string; setor: string; total: number; aberta?: string };
 
 const facet = (id: keyof Comanda & string, label: string, options: [string, string][]): FilterFieldConfig<Comanda> => ({
   id,
@@ -271,5 +272,62 @@ export const LongLabelsDialog: Story = {
     const dialog = await body.findByTestId('comandas-filter-dialog');
     await expect(within(dialog).getByText('Aberta e aguardando o pagamento na mesa')).toBeInTheDocument();
     await expectNothingClipped(dialog);
+  },
+};
+
+/** "Mais" holding a day range: its footer row is kept with nothing applied, so the panel never grows under the finger. */
+function MoreDayRangeHost(): React.JSX.Element {
+  const [pills, setPills] = React.useState<Record<string, string[]>>({});
+  const [ranges, setRanges] = React.useState<Record<string, RangeValue>>({});
+  const day: RangeFieldConfig<Comanda> = { id: 'aberta', kind: 'day', label: 'Aberta em', accessor: (row) => row.aberta };
+  const anyApplied = Object.values(pills).some((values) => values.length > 0) || Object.values(ranges).some((range) => range.min !== undefined || range.max !== undefined);
+  return (
+    <MoreFilters
+      fields={toOverflowFields(fields.slice(0, 2), [day], [])}
+      pills={pills}
+      ranges={ranges}
+      onTogglePill={(fieldId, value, checked) =>
+        setPills((before) => ({ ...before, [fieldId]: checked ? [...(before[fieldId] ?? []), value] : (before[fieldId] ?? []).filter((v) => v !== value) }))
+      }
+      onChangeRange={(fieldId, value) => setRanges((before) => ({ ...before, [fieldId]: value }))}
+      onClearAll={() => {
+        setPills({});
+        setRanges({});
+      }}
+      anyApplied={anyApplied}
+      testIdPrefix="comandas"
+    />
+  );
+}
+
+/** Opens "Mais" and returns its footer row. */
+async function openMoreFooter(canvasElement: HTMLElement): Promise<HTMLElement> {
+  await userEvent.click(await within(canvasElement).findByTestId('comandas-more-filters'));
+  return within(canvasElement.ownerDocument.body).findByTestId('comandas-more-footer');
+}
+
+/** Nothing applied: the footer keeps its row but draws nothing, and the screen reader skips it, as on the web. */
+export const MoreReservedFooter: Story = {
+  render: () => <MoreDayRangeHost />,
+  play: async ({ canvasElement }) => {
+    const footer = await openMoreFooter(canvasElement);
+    await expect(footer.getBoundingClientRect().height).toBeGreaterThan(0);
+    await expect(getComputedStyle(footer).opacity).toBe('0');
+    await expect(footer).toHaveAttribute('aria-hidden', 'true');
+    await expect(within(canvasElement.ownerDocument.body).queryByTestId('comandas-more-clear-all')).toBeNull();
+  },
+};
+
+/** A filter applied from inside "Mais": the same row now draws "Limpar filtros", and it clears. */
+export const MoreAppliedFooter: Story = {
+  render: () => <MoreDayRangeHost />,
+  play: async ({ canvasElement }) => {
+    const footer = await openMoreFooter(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByTestId('comandas-more-canal-loja'));
+    await waitFor(() => expect(getComputedStyle(footer).opacity).toBe('1'));
+    await expect(footer).not.toHaveAttribute('aria-hidden');
+    await userEvent.click(await body.findByTestId('comandas-more-clear-all'));
+    await waitFor(() => expect(getComputedStyle(footer).opacity).toBe('0'));
   },
 };

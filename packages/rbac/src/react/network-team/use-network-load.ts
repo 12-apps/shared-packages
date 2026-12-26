@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { buildPlaceTree, type PlaceTree } from './tree';
-import type { NetworkPlace } from './types';
+import type { NetworkErrorReporter, NetworkPlace } from './types';
 
 /**
  * A network screen's one read, over any port that loads places. After a write
@@ -21,13 +21,21 @@ interface NetworkLoad<Snapshot> {
   data: NetworkData<Snapshot>;
   /** Reads again. A first read that failed shows loading while it runs. */
   reload: () => Promise<void>;
+  /**
+   * A read running after a failed one: the screen keeps the failure and its
+   * "Tentar de novo" up, busy, until it answers (U2-R5), so the tap never
+   * takes away what was tapped.
+   */
+  retrying: boolean;
 }
 
 export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[] } | null>(
-  port: { load(): Promise<Snapshot> },
+  port: { load(): Promise<Snapshot>; onError?: NetworkErrorReporter | undefined },
   enabled = true,
 ): NetworkLoad<Snapshot> {
   const [data, setData] = useState<NetworkData<Snapshot>>({ status: 'loading' });
+  const [hasFailed, setHasFailed] = useState(false);
+  if (data.status === 'failed' && !hasFailed) setHasFailed(true);
   const mounted = useRef(true);
 
   const reload = useCallback(async () => {
@@ -36,10 +44,10 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
     try {
       const snapshot = await port.load();
       if (mounted.current) setData({ status: 'ready', snapshot, tree: buildPlaceTree(snapshot?.places ?? []) });
-    } catch {
-      if (mounted.current) {
-        setData((current) => (current.status === 'ready' ? current : { status: 'failed' }));
-      }
+    } catch (error) {
+      if (!mounted.current) return;
+      setData((current) => (current.status === 'ready' ? current : { status: 'failed' }));
+      report(port.onError, error);
     }
   }, [port, enabled]);
 
@@ -51,5 +59,18 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
     };
   }, [reload]);
 
-  return { data, reload };
+  return { data, reload, retrying: hasFailed && data.status === 'loading' };
+}
+
+/**
+ * Hands a failed read to the host's reporter after the failed state is set. A
+ * reporter that throws is the host's defect: it never keeps the screen loading,
+ * the retry busy, or becomes an unhandled rejection.
+ */
+function report(onError: NetworkErrorReporter | undefined, error: unknown): void {
+  try {
+    onError?.(error, 'network-load');
+  } catch {
+    // The reporter's own failure has nowhere safer to go than here.
+  }
 }

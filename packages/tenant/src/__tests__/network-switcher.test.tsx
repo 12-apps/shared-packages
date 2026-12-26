@@ -5,7 +5,9 @@
  * closed, the places outside, choosing, the keyboard, the add and figure
  * slots, the read's states, the narrow screen's sheet, and its config.
  */
-import { Icon, type IconName } from '@12-apps/ui/icons';
+import { HEADER_CONTROL } from '@12-apps/ui/form/HeaderButton';
+import { Icon, type IconGlyph, type IconName } from '@12-apps/ui/icons';
+import StorefrontOutlined from '@12-apps/ui/icons/glyphs/StorefrontOutlined';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -183,6 +185,82 @@ describe('the trigger shape', () => {
     const button = await trigger();
     expect(within(button).getByTestId('switcher-trigger-mark')).toBeTruthy();
     await waitFor(() => expect(within(button).queryByTestId('switcher-trigger-name')).toBeNull());
+  });
+});
+
+/** The markup `@12-apps/ui` draws for an imported glyph. */
+function drawnGlyph(glyph: IconGlyph): string {
+  const { getByTestId, unmount } = render(<Icon glyph={glyph} dataTestId="drawn" />);
+  const html = getByTestId('drawn').innerHTML;
+  unmount();
+  return html;
+}
+
+/** The ui writes lengths in rem at the 16 px root. */
+const rem = (px: number): string => `${px / 16}rem`;
+
+/** A size no ui token holds, so the trigger can only have taken it from the prop. */
+const OWN_SIZE = { size: 52, glyph: 26, xxs: { size: 48, glyph: 24 } } as const;
+
+/** The trigger's floor (`minTapHeight`, a `max()` with the size's own field height) and each glyph's drawn size. */
+function triggerSize(button: HTMLElement): { readonly floor: string; readonly glyphs: readonly string[] } {
+  const glyphs = ['switcher-trigger-chevron', 'switcher-trigger-mark', 'switcher-trigger-glyph']
+    .map((id) => within(button).queryByTestId(id))
+    .filter((glyph): glyph is HTMLElement => glyph !== null)
+    .map((glyph) => getComputedStyle(glyph).fontSize);
+  return { floor: getComputedStyle(button).minHeight, glyphs };
+}
+
+describe('the trigger size', () => {
+  it("uses the ui header-control token when the host passes none, never a number of its own", async () => {
+    mount(wide(), { icon: 'Settings', trigger: 'named' });
+    const { floor, glyphs } = triggerSize(await trigger());
+    expect(floor).toContain(rem(HEADER_CONTROL.size));
+    expect(glyphs).toEqual([rem(HEADER_CONTROL.glyph), rem(HEADER_CONTROL.glyph)]);
+  });
+
+  it("follows the host's size prop: the trigger's height and every glyph in it", async () => {
+    mount(wide(), { icon: 'Settings', trigger: 'named', size: OWN_SIZE });
+    const { floor, glyphs } = triggerSize(await trigger());
+    expect(floor).toContain(rem(OWN_SIZE.size));
+    expect(glyphs).toEqual([rem(OWN_SIZE.glyph), rem(OWN_SIZE.glyph)]);
+  });
+
+  it('takes the xxs rung on the narrowest phones, of the token and of the prop', async () => {
+    narrowScreen();
+    mount(wide());
+    const token = triggerSize(await trigger());
+    expect(token.floor).toContain(rem(HEADER_CONTROL.xxs.size));
+    expect(token.glyphs).toEqual([rem(HEADER_CONTROL.xxs.glyph), rem(HEADER_CONTROL.xxs.glyph)]);
+    cleanup();
+    mount(wide(), { size: OWN_SIZE });
+    const own = triggerSize(await trigger());
+    expect(own.floor).toContain(rem(OWN_SIZE.xxs.size));
+    expect(own.glyphs).toEqual([rem(OWN_SIZE.xxs.glyph), rem(OWN_SIZE.xxs.glyph)]);
+  });
+
+  it('keeps the wide rung above xxs, even where the phone shows only the icon', async () => {
+    stubWidth(390);
+    mount(wide());
+    const button = await trigger();
+    expect(within(button).getByTestId('switcher-trigger-mark')).toBeTruthy();
+    expect(triggerSize(button).floor).toContain(rem(HEADER_CONTROL.size));
+  });
+});
+
+describe('the trigger glyph', () => {
+  it("draws the host's imported glyph before the name and as the phone's mark, over a named icon", async () => {
+    mount(wide(), { iconGlyph: StorefrontOutlined, icon: 'Settings', trigger: 'named' });
+    expect(within(await trigger()).getByTestId('switcher-trigger-glyph').innerHTML).toBe(drawnGlyph(StorefrontOutlined));
+    cleanup();
+    narrowScreen();
+    mount(wide(), { iconGlyph: StorefrontOutlined });
+    expect(within(await trigger()).getByTestId('switcher-trigger-mark').innerHTML).toBe(drawnGlyph(StorefrontOutlined));
+  });
+
+  it('draws no glyph before the name when the host gives neither', async () => {
+    mount(wide(), { trigger: 'named' });
+    await waitFor(() => expect(within(screen.getByTestId('switcher-trigger')).queryByTestId('switcher-trigger-glyph')).toBeNull());
   });
 });
 
@@ -527,6 +605,15 @@ describe('the read', () => {
 });
 
 /** Every media query matches: the screen is narrow. */
+/** A window `width` px wide: each `max-width` query answered against it. */
+function stubWidth(width: number): void {
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const max = /max-width:\s*([\d.]+)px/u.exec(query);
+    const matches = max ? width <= Number(max[1]) : false;
+    return { matches, media: query, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList;
+  });
+}
+
 function narrowScreen(): void {
   vi.stubGlobal(
     'matchMedia',

@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { NO_CONTAINER, withContainer, type ContainerWidths } from './box-below';
+import { belowApplies, NO_CONTAINER, withContainer, type ContainerWidths } from './box-below';
 
 /**
  * The measured widths of the containers around a native box (see
@@ -11,6 +11,16 @@ import { NO_CONTAINER, withContainer, type ContainerWidths } from './box-below';
 const ContainerWidthsContext = React.createContext<ContainerWidths>(NO_CONTAINER);
 
 export const useContainerWidths = (): ContainerWidths => React.useContext(ContainerWidthsContext);
+
+/**
+ * Whether a component's own `below` holds (`Text`, `Button`): the container it
+ * names, or the nearest one, is measured and narrower than its width. Unset,
+ * unmeasured or no container at all: it does not.
+ */
+export function useBelowHolds(below: { width: number; container?: string } | undefined): boolean {
+  const widths = useContainerWidths();
+  return below !== undefined && belowApplies({ width: below.width, container: below.container }, widths);
+}
 
 /** Hands the box's own width down as the nearest container, and under its name. */
 export function ContainerScope({ name, width, children }: { name: string | undefined; width: number | null; children: React.ReactNode }) {

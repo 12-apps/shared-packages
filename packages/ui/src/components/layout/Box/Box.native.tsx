@@ -12,6 +12,7 @@ import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
+import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
@@ -33,8 +34,9 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1 },
   // The measured View places nothing: an absolute child stays placed against the content container.
   unpositioned: { position: 'static' },
-  // `inert`: the web's look (MUI's disabled opacity, no text selection), and nothing inside takes a touch.
-  inert: { opacity: BOX_INERT_OPACITY, userSelect: 'none', pointerEvents: 'none' },
+  // `inert`: no text selection and no touch inside; dimmed to MUI's disabled opacity unless the box sets its own.
+  inert: { userSelect: 'none', pointerEvents: 'none' },
+  inertDim: { opacity: BOX_INERT_OPACITY },
 });
 
 /**
@@ -46,6 +48,7 @@ const styles = StyleSheet.create({
 const INERT_A11Y = {
   accessibilityState: { disabled: true },
   'aria-disabled': true,
+  'aria-hidden': true, // react-native-web reads neither prop below
   importantForAccessibility: 'no-hide-descendants',
   accessibilityElementsHidden: true,
 } as const;
@@ -339,11 +342,12 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
-/** The accessibility, focus and look an `inert` or `focusable` box carries, and a box `below` hides. */
-function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean) {
+/** The accessibility, focus and look an `inert` or `focusable` box carries (its own `opacity` wins over the dim), and a box `below` hides. */
+function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: boolean, resolved: NativeBoxLayout) {
+  const dimmed = layout.inert === true && resolved.opacity === undefined;
   return {
     a11y: { ...(layout.inert ? INERT_A11Y : {}), ...(layout.focusable ? FOCUS_TARGET : {}) },
-    extraStyle: [layout.inert ? styles.inert : null, hidden ? HIDDEN : null],
+    extraStyle: [layout.inert ? styles.inert : null, dimmed ? styles.inertDim : null, hidden ? HIDDEN : null],
   };
 }
 
@@ -352,7 +356,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
-  const { a11y, extraStyle } = boxStates(layout, hidden);
+  const { a11y, extraStyle } = boxStates(layout, hidden, resolved);
   const keptEnd = useKeptEnd(layout.scroll === 'end', frameLayout);
   const raised = elevationOf(layout.androidElevation);
   // A scroller's direction is its content's, which the caller's `style` (the outer view's) does not set.
@@ -362,11 +366,12 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
       {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
+  const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
 
   if (!layout.scroll) {
     return (
       <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-        {inner}
+        {inner}{ring}
       </View>
     );
   }
@@ -382,6 +387,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {direct ? inner : <View style={[styles.content, styles.unpositioned, arranging]} onLayout={arrangedLayout}>{inner}</View>}
       </FieldScrollView>
+      {ring}
     </View>
   );
 });
