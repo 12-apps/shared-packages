@@ -11,7 +11,7 @@ import type { TenderOption } from './tender-split.base';
 /** The card's corner, in px, and the least it is tall: the web card's. */
 const CARD_RADIUS = 6;
 const CARD_MIN_HEIGHT = 74;
-/** Under this inner width the glyph goes over the name, and the currency sign over the amount: two cards across a 320px phone. */
+/** Under this inner width the currency sign goes over the amount: two cards across a 320px phone. */
 const NARROW_CARD = 120;
 /** What the remove control is short of a fingertip on each side, in dp. */
 const REMOVE_REACH = 8;
@@ -19,12 +19,14 @@ const REMOVE_REACH = 8;
 /** A tender nobody picked yet: one tap picks it. */
 export function TenderChoice<T extends string>({
   tender,
+  headingStacksBelow,
   price,
   testId,
   autoFocus,
   onPick,
 }: {
   tender: TenderOption<T>;
+  headingStacksBelow: number;
   /** The bill in this tender, formatted, or `null` for none. */
   price: string | null;
   testId: string;
@@ -55,7 +57,7 @@ export function TenderChoice<T extends string>({
       bordered
       borderColor="divider"
     >
-      <TenderHeading tender={tender} />
+      <TenderHeading tender={tender} stacksBelow={headingStacksBelow} />
       {price === null ? null : (
         <Text variant="caption" fade={false} color="secondary" tabularNums testID={`${testId}-price`}>
           {price}
@@ -68,6 +70,7 @@ export function TenderChoice<T extends string>({
 /** A picked tender: its amount, typed or shared, and the one control that lets a typed amount go. */
 export function PickedTender<T extends string>({
   tender,
+  headingStacksBelow,
   value,
   shared,
   currencySign,
@@ -78,6 +81,7 @@ export function PickedTender<T extends string>({
   onRemove,
 }: {
   tender: TenderOption<T>;
+  headingStacksBelow: number;
   value: string;
   shared: boolean;
   currencySign: string;
@@ -105,7 +109,7 @@ export function PickedTender<T extends string>({
       borderColor="primary"
       tint={{ color: 'primary', alpha: 0.08 }}
     >
-      <TenderHeading tender={tender} besideRemove />
+      <TenderHeading tender={tender} stacksBelow={headingStacksBelow} besideRemove />
       <BoxButton
         type="button"
         position="absolute"
@@ -170,20 +174,23 @@ function AmountRow({ sign, children }: { sign: string; children: ReactNode }) {
  */
 function TenderHeading<T extends string>({
   tender,
+  stacksBelow,
   besideRemove = false,
 }: {
   tender: TenderOption<T>;
+  /** The card width, in px, under which the glyph goes over the name. */
+  stacksBelow: number;
   /** Leaves the room of the remove control at the end of the line. */
   besideRemove?: boolean;
 }) {
   return (
     <Box container="tender-card" minWidth={0}>
-      <Box direction="row" align="start" gap={1} minWidth={0} below={{ width: NARROW_CARD, container: 'tender-card', direction: 'column' }}>
+      <Box direction="row" align="start" gap={1} minWidth={0} below={{ width: stacksBelow, container: 'tender-card', direction: 'column' }}>
         {tender.icon === null ? null : <Box aria-hidden>{tender.icon}</Box>}
         <Box shrink={1} minWidth={0}>
           <Text weight="medium">{tender.label}</Text>
         </Box>
-        {besideRemove ? <Box width={16} shrink={0} below={{ width: NARROW_CARD, container: 'tender-card', hidden: true }} /> : null}
+        {besideRemove ? <Box width={16} shrink={0} below={{ width: stacksBelow, container: 'tender-card', hidden: true }} /> : null}
       </Box>
     </Box>
   );
