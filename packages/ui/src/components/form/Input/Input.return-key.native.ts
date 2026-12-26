@@ -9,6 +9,7 @@ import type { InputProps } from './Input.types.native';
 import { textChangeHandler } from '../../../platform/text-change.native';
 
 type SubmitEditing = RNTextInputProps['onSubmitEditing'];
+type OwnField = Pick<RNTextInputProps, 'readOnly' | 'editable' | 'multiline'>;
 
 /** The caller's `onSubmit` and own `onSubmitEditing`, and whether the field takes typing. */
 interface ReturnKey {
@@ -16,17 +17,19 @@ interface ReturnKey {
   own: SubmitEditing;
   /** Disabled or loading. */
   off: boolean;
-  /** The caller's own `readOnly` / `editable`, as given to the text input. */
-  field: Pick<RNTextInputProps, 'readOnly' | 'editable'>;
+  /** The caller's own `readOnly` / `editable` / `multiline`, as given to the text input. */
+  field: OwnField;
 }
 
 /**
  * A field that takes no typing submits nothing: off (disabled or loading),
  * read-only, or not editable. A device gives such a field no return key, but
- * react-native-web would still hand its Enter to `onSubmitEditing`.
+ * react-native-web would still hand its Enter to `onSubmitEditing`. A
+ * multiline field never submits either: its return key is a new line, even
+ * when the caller's own `blurOnSubmit` would have React Native tell it.
  */
-const takesNoSubmit = (off: boolean, own: Pick<RNTextInputProps, 'readOnly' | 'editable'>): boolean =>
-  off || own.readOnly === true || own.editable === false;
+const takesNoSubmit = (off: boolean, own: OwnField): boolean =>
+  off || own.readOnly === true || own.editable === false || own.multiline === true;
 
 const MODIFIERS = ['ctrlKey', 'altKey', 'metaKey'] as const;
 

@@ -41,6 +41,7 @@ describe('Input (native): onSubmit', () => {
     ['read-only', { readOnly: true }],
     ['not editable', { editable: false }],
     ['disabled', { disabled: true }],
+    ['multiline', { multiline: true, blurOnSubmit: true }],
   ] as const)('C1-3 (native): a %s field never submits', (_name, off) => {
     const onSubmit = vi.fn();
     render(
