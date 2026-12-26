@@ -256,6 +256,21 @@ describe.each(STORES)("contingency blocks on the %s store", (_name, makeStore) =
       expect(saleFor).toEqual(["order-2"]);
     });
 
+    it("never builds the sale of a number recorded under another key, refused as the insert refuses it", async () => {
+      const { service } = await setup(makeStore);
+      await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a" });
+      await service.recordSigned({ ownerId: "owner-1", subjectId: "order-1", signedXml: stationNote(3).xml, holder: "station-a", sale: draftOf(SALE) });
+      const { sale, calls } = lazySale();
+      const error = await service
+        .recordSigned({ ownerId: "owner-1", subjectId: "order-2", signedXml: stationNote(3, { keyCode: "11112222" }).xml, holder: "station-a", sale })
+        .then(() => null, (e: unknown) => e);
+      expect(error).toBeInstanceOf(FiscalDocumentError);
+      expect((error as FiscalDocumentError).code).toBe("CONTINGENCY_XML_REFUSED");
+      expect((error as FiscalDocumentError).message).toBe("[fiscal/documents] CONTINGENCY_XML_REFUSED: number 3 of series 2 is recorded under another key.");
+      expect(calls).toEqual([]);
+      expect(await service.listBySubject("owner-1", "order-2", "NFCE")).toEqual([]);
+    });
+
     it("never builds the sale of a replayed note", async () => {
       const { service, saleFor } = await setup(makeStore);
       await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a" });

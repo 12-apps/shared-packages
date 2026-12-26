@@ -39,6 +39,8 @@ export function assertHolder(holder: unknown): asserts holder is string {
   }
 }
 
+const underAnotherKey = (number: number, series: number) => `number ${number} of series ${series} is recorded under another key.`;
+
 function refuse(why: string): never {
   throw new FiscalDocumentError("CONTINGENCY_XML_REFUSED", why);
 }
@@ -155,6 +157,8 @@ async function blockOf(store: ContingencyBlockStore, ownerId: string, note: Sign
   if (block.voided.some((range) => note.number >= range.from && note.number <= range.to)) {
     refuse(`number ${note.number} of series ${note.series} was voided at SEFAZ.`);
   }
+  // The key missed already: a document on this number is another key's (FUT-7112, before the sale). The insert's CONFLICT stays the race guard.
+  if (block.documented.includes(note.number)) refuse(underAnotherKey(note.number, note.series));
   return block;
 }
 
@@ -187,7 +191,7 @@ async function insertNote(store: ContingencyBlockStore, document: FiscalDocument
     if (error.code !== "CONFLICT") throw error;
     const raced = await store.getDocumentByAccessKey(document.ownerId, document.accessKey ?? "");
     if (raced !== null) return replayed(raced, subjectId);
-    return refuse(`number ${document.number} of series ${document.series} is recorded under another key.`);
+    return refuse(underAnotherKey(document.number, document.series));
   }
 }
 

@@ -348,8 +348,8 @@ export interface ContingencyBlockSource {
   /**
    * Record an XML the holder signed offline as the subject's `CONTINGENCY`
    * document, owed a transmission now. Idempotent on the access key.
-   * `sale`: the host's sale, or a function called at most once, never for a
-   * refused or replayed note (FUT-7112, README); absent, `SaleSource` answers.
+   * `sale`: the host's sale, or a function called at most once, after the
+   * checks that need no sale (FUT-7112, README); absent, `SaleSource` answers.
    */
   recordSigned(input: {
     readonly ownerId: string;
