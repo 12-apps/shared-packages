@@ -23,7 +23,8 @@ import type { OverflowField, OverflowSplit } from "./data-views-overflow.native"
 import { isQuickActive } from "./data-views-overflow.native";
 import { QuickChip } from "./data-views-quick-chip.native";
 import { RangePill } from "./data-views-range-pill.native";
-import { CollapsedSearch, InlineKeyword } from "./data-views-search.native";
+import { InlineKeyword } from "./data-views-search.native";
+import { useSearchOpen } from "./data-views-search-open";
 import type { QuickFilterConfig, RangeValue } from "./data-views-types";
 import type { InlineLevel } from "../../../platform/inline-level";
 import { Box } from "../../layout/Box/Box.native";
@@ -43,12 +44,13 @@ function SearchSlot({
   fill,
   onOpen,
   onEscape,
+  onFocusChange,
   testIdPrefix,
   hidden,
   measureProps,
 }: {
   hidden?: boolean;
-  measureProps: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
+  measureProps?: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
   search: string;
   onSearchChange: (value: string) => void;
   collapsed: boolean;
@@ -56,19 +58,20 @@ function SearchSlot({
   fill: boolean;
   onOpen: () => void;
   onEscape: () => void;
+  onFocusChange: (focused: boolean) => void;
   testIdPrefix: string;
 }): React.JSX.Element | null {
   if (hidden) return null;
-  if (collapsed) {
-    return <CollapsedSearch active={search !== ""} onOpen={onOpen} testId={`${testIdPrefix}-search-all`} />;
-  }
   return (
     <InlineKeyword
+      collapsed={collapsed}
+      onOpen={onOpen}
       value={search}
       onChange={onSearchChange}
       testId={`${testIdPrefix}-search-all`}
       autoFocus={expanded}
       onEscape={onEscape}
+      onFocusChange={onFocusChange}
       fill={fill}
       measureProps={measureProps}
     />
@@ -138,20 +141,34 @@ function InlineControl<T extends Record<string, unknown>>({
 /**
  * The search's three states — resting, expanded-and-sharing, and
  * expanded-and-owning-the-cluster — as on the web (`useSearchMode` there). Once
- * opened the box stays open until its ✕ (or a hardware Escape), so typing is
- * never interrupted by a re-measure.
+ * opened the box stays open until its ✕ (or a hardware Escape), and a focused
+ * box is a box until it loses the focus, so typing is never interrupted by a
+ * re-measure (`SearchOpenState`).
  */
 function useSearchMode<T extends Record<string, unknown>>(
   split: OverflowSplit<T>,
-): { showBox: boolean; expanded: boolean; fill: boolean; takesOver: boolean; open: () => void; close: () => void } {
-  const [searchOpen, setSearchOpen] = React.useState(false);
+): {
+  showBox: boolean;
+  expanded: boolean;
+  fill: boolean;
+  takesOver: boolean;
+  open: () => void;
+  close: () => void;
+  onFocusChange: (focused: boolean) => void;
+} {
+  const search = useSearchOpen(split);
   return {
-    showBox: !split.searchCollapsed || searchOpen,
-    expanded: searchOpen,
-    fill: split.searchCollapsed && searchOpen,
-    takesOver: searchOpen && split.searchTakeover,
-    open: () => setSearchOpen(true),
-    close: () => setSearchOpen(false),
+    showBox: !split.searchCollapsed || search.open,
+    expanded: search.opened,
+    fill: split.searchCollapsed && search.open,
+    takesOver: search.open && split.searchTakeover,
+    open: () => search.setOpened(true),
+    close: () => {
+      search.setOpened(false);
+      // Closed on the collapsed rung, the box becomes the magnifier: it holds no focus to keep it open.
+      if (split.searchCollapsed) search.setFocused(false);
+    },
+    onFocusChange: search.setFocused,
   };
 }
 
@@ -234,7 +251,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   ...slots
 }: InlineFilterControlsProps<T>): React.JSX.Element {
   const { inline, overflow, compactControls, clearAllHidden } = split;
-  const { showBox, expanded, fill, takesOver, open, close } = useSearchMode(split);
+  const { showBox, expanded, fill, takesOver, open, close, onFocusChange } = useSearchMode(split);
   const { testIdPrefix } = slots;
   return (
     <Box
@@ -254,9 +271,11 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         fill={fill}
         onOpen={open}
         onEscape={close}
+        onFocusChange={onFocusChange}
         testIdPrefix={testIdPrefix}
         hidden={hideSearch}
-        measureProps={split.searchMeasureProps}
+        // An open box is measured too (`DrawnFurniture.openSearch`), unless it holds the whole cluster.
+        measureProps={takesOver ? undefined : split.searchMeasureProps}
       />
       {takesOver ? (
         <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />
