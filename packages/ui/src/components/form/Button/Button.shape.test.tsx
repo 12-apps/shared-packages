@@ -154,6 +154,8 @@ describe('Button noWrap label giving way (web)', () => {
     expect(label).toHaveStyle(cut);
     expect(label.style.overflowX).toBe('clip');
     expect(label.style.overflowY).toBe('visible');
+    // Room for the ink an "f" draws past its advance, given back by the margin.
+    expect(label).toHaveStyle({ paddingInline: '0.25em', marginInline: '-0.25em' });
     expect(screen.getByRole('button', { name: 'Atendido' })).toContainElement(label);
   });
 

@@ -8,10 +8,14 @@ import { renderTextRuns } from '../../../platform/text-runs';
  * parent cuts it.
  *
  * `clip` on the inline axis only, never `hidden`: `hidden` would also cut the
- * descenders and move the label's baseline.
+ * descenders and move the label's baseline. The padding is room for the ink a
+ * glyph draws past its own advance (an "f", an italic), which the clip would
+ * shave off; the margin gives it back, so nothing moves.
  */
 export const ONE_LINE_LABEL_STYLE: React.CSSProperties = {
   minWidth: 0,
+  paddingInline: '0.25em',
+  marginInline: '-0.25em',
   overflowX: 'clip',
   overflowY: 'visible',
   textOverflow: 'ellipsis',
