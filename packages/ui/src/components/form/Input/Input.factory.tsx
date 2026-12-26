@@ -227,7 +227,7 @@ function inputRenderer(
       inputMode,
       inputProps,
       inputRef,
-      focusOnMount = false,
+      focusOnMount,
       ...rest
     },
     ref,
@@ -235,7 +235,7 @@ function inputRenderer(
     const { testId: dataTestId, rest: { readOnly, maxLength, pattern, autoCapitalize, ...props } } = splitTestId(rest);
     const generatedId = React.useId();
     const id = props.id ?? generatedId;
-    const fieldRef = useInputRef(ref, inputRef, focusOnMount);
+    const fieldRef = useInputRef(ref, inputRef, focusOnMount === true);
     return (
       <StyledTextField
         inputRef={fieldRef}

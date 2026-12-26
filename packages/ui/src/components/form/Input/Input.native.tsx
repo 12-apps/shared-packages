@@ -265,7 +265,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     align, weight, tabularNums, fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
-    style, inputStyle, inputRef: _inputRef, focusOnMount = false, onClick, onPress, onFocus, onBlur, onChange, ...others
+    style, inputStyle, inputRef: _inputRef, focusOnMount, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
@@ -274,7 +274,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const { off, kept, editable } = fieldOff(inactive, React.useContext(InputInternalsContext));
   const { field, pressLabel, name, hint } = useLabelledField(ref, off, rawProps);
   const saidOff = useSaidOff(field, kept);
-  useFocusOnMount(focusOnMount, field, hasTextInputFocus);
+  useFocusOnMount(focusOnMount === true, field, hasTextInputFocus);
   const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 

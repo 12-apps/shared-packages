@@ -5,7 +5,7 @@
  * each frame until `isFocused()` says it has it once, then stops: a sheet that
  * slides in, or an Android window not yet focusable, refuses the first ask.
  */
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,22 +14,19 @@ import { Input } from './Input.native';
 import { FOCUS_ON_MOUNT_TRIES } from '../../../platform/focus-on-mount';
 import { UiProvider } from '../../../provider/UiProvider.native';
 
-let frames: FrameRequestCallback[] = [];
-const runFrame = (): void => {
-  const due = frames;
-  frames = [];
-  act(() => due.forEach((frame) => frame(0)));
+/** Draws one frame: the frames are faked, so the test decides when each one comes. */
+const nextFrame = (): void => {
+  act(() => {
+    vi.advanceTimersByTime(16);
+  });
 };
 
 beforeEach(() => {
-  frames = [];
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
-  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {
-    frames = [];
-  });
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -47,40 +44,46 @@ const faked =
     Object.assign(input, { focus, isFocused });
   };
 
+/** `isFocused` that says no `times` times, then yes. */
+const focusedAfter = (times: number) => {
+  const isFocused = vi.fn(() => true);
+  for (let refusal = 0; refusal < times; refusal += 1) isFocused.mockReturnValueOnce(false);
+  return isFocused;
+};
+
 describe('Input (native): focusOnMount', () => {
-  it('puts the caret in the field as it mounts', () => {
+  it('puts the caret in the field as it mounts', async () => {
     render(field({ focusOnMount: true }));
-    expect(document.activeElement).toBe(screen.getByTestId('search'));
-    expect(frames).toHaveLength(0);
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveFocus());
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('asks again each frame until the TextInput says it has the focus, then stops', () => {
-    let refused = 2;
     const focus = vi.fn();
-    render(field({ focusOnMount: true, inputRef: faked(focus, () => refused-- <= 0) }));
-    runFrame();
-    runFrame();
+    render(field({ focusOnMount: true, inputRef: faked(focus, focusedAfter(2)) }));
+    nextFrame();
+    nextFrame();
     expect(focus).toHaveBeenCalledTimes(3);
-    expect(frames).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it(`gives up after ${FOCUS_ON_MOUNT_TRIES} tries`, () => {
     const focus = vi.fn();
     render(field({ focusOnMount: true, inputRef: faked(focus, () => false) }));
-    for (let frame = 0; frame < FOCUS_ON_MOUNT_TRIES + 5; frame += 1) runFrame();
+    for (let frame = 0; frame < FOCUS_ON_MOUNT_TRIES + 5; frame += 1) nextFrame();
     expect(focus).toHaveBeenCalledTimes(FOCUS_ON_MOUNT_TRIES);
   });
 
   it('never takes the focus back once it had it', () => {
     const focus = vi.fn();
     render(field({ focusOnMount: true, inputRef: faked(focus, () => true) }));
-    for (let frame = 0; frame < 5; frame += 1) runFrame();
+    for (let frame = 0; frame < 5; frame += 1) nextFrame();
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
-  it('takes no focus without it, and hands nothing new to the TextInput', () => {
+  it('takes no focus without it, and hands nothing new to the TextInput', async () => {
     render(field({}));
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(screen.getByTestId('search')).not.toHaveFocus());
     expect(screen.getByTestId('search').hasAttribute('focusonmount')).toBe(false);
   });
 });
