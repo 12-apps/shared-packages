@@ -161,12 +161,12 @@ describe('create', () => {
   });
 
   it('refuses a unit under a unit that stands alone (a root), on create and on move', async () => {
-    const fake = memoryHost([...network(), place('lone', 'unit', null)]);
-    const places = createTenantPlaces(fake.port);
-    const created = await refusal(fake.inTx((tx) => places.create({ kind: 'unit', parentId: 'lone', name: 'X', address: 'x' }, tx)));
+    const { port, inTx, rows } = memoryHost([...network(), place('lone', 'unit', null)]);
+    const places = createTenantPlaces(port);
+    const created = await refusal(inTx((tx) => places.create({ kind: 'unit', parentId: 'lone', name: 'X', address: 'x' }, tx)));
     expect(created).toMatchObject({ code: 'kind', field: 'parentId', message: '@12-apps/tenant: the unit "lone" stands alone: nothing sits below it' });
-    expect(await refusal(fake.inTx((tx) => places.move('shop1', 'lone', tx)))).toMatchObject({ code: 'kind', field: 'parentId' });
-    expect(fake.rows().get('shop1')?.parentId).toBe('north');
+    expect(await refusal(inTx((tx) => places.move('shop1', 'lone', tx)))).toMatchObject({ code: 'kind', field: 'parentId' });
+    expect(rows().get('shop1')?.parentId).toBe('north');
   });
 
   it('refuses an empty name or address, an unknown kind and an unknown parent, each named', async () => {
