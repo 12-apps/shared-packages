@@ -1239,7 +1239,8 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   (44 with 22 px glyphs, 40 with 20 px at xxs). The height is a floor
   (`minTapHeight`). `iconGlyph` (an import from `@12-apps/ui/icons/glyphs/`,
   such as `StorefrontOutlined`) is drawn where `icon` would be, and wins over
-  it. Needs `@12-apps/ui` 6.234.0 or later.
+  it. Needs `@12-apps/ui` 6.239.0 or later: its Input `onSubmit` is how the
+  search's Enter (the return key on a device) goes to the first hit.
 - **`onOpenChange(open)`** is called with `true` when the switcher opens and
   `false` when it closes (never at mount). It is also called with `false` when the switcher
   unmounts while open, for example when a choice remounts your bar. Hold your one-time prompts (a
