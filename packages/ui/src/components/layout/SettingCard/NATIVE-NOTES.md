@@ -6,7 +6,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The resting track is cut to 3:1 on `background.paper` and `background.default`. The web also cuts it on `uiSurfaces.page`, a token the native theme does not have: a host that paints its page in a third colour has to check the track on it.
 - On a device the switch reads the title as its name, and a text summary with the save error as its hint, so neither text is a stop of its own. A summary that is a node stays readable by itself, and only the error goes in the hint. A user who turned hints off hears neither.
 - `copy.saving` sits in a live region. Android announces it; iOS has no live region, so there the switch's busy state is what says it.
-- Dragging over the row's words flips the switch, through react-native-web: the web tells a selection from a tap and native text is not selectable on a device either.
+- In a browser, through react-native-web, a mouse press that selects any of the row's words is a selection and does not flip the switch, as on the web. A slip of a few pixels can select a letter. Native text is not selectable on a device, so no press there is a selection.
 - `headingLevel` sets the level of a `SettingCard`'s title in a browser; a device says "heading" with no level. On `SettingToggle` and `SettingGroup` it has no effect: there the title is the switch's name, not a heading.
 - The spinner is `ActivityIndicator` at 16. iOS has two sizes only and draws its small one, 20.
 - A group's rows dim and light with no transition.

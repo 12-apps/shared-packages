@@ -446,7 +446,50 @@ test.describe('the overlays of the native build', () => {
       await expect(page.getByTestId('popover-under')).toHaveText('Toques: 1');
       await expect(page.getByTestId('popover-notice-paper')).toHaveCount(0);
     });
+
+    test('a Popover closes at the first press of a mouse that comes after a finger', async ({ page }) => {
+      await openOverlays(page, 390);
+      await page.getByTestId('popover-open').tap();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.touchscreen.tap(380, 890);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      // By a key, so that the press outside is the first the mouse makes.
+      await page.getByTestId('popover-open').press('Enter');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.mouse.click(380, 890);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
   });
+
+  test('a click on a Popover, or outside it, is no press of the card it is written in', async ({ page }) => {
+    await openOverlays(page, 390);
+    await page.getByTestId('popover-card-open').click();
+    await expect(page.getByRole('dialog', { name: 'Pedido' })).toBeVisible();
+    await page.getByTestId('popover-in-card-paper').click();
+    await expect(page.getByTestId('popover-card-count')).toHaveText('Pedido: 0');
+    await page.mouse.click(380, 10);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('popover-card-count')).toHaveText('Pedido: 0');
+    // The card does count a press of its own.
+    await page.getByTestId('popover-card-count').click();
+    await expect(page.getByTestId('popover-card-count')).toHaveText('Pedido: 1');
+  });
+
+  for (const width of [320, 1280]) {
+    test(`a nonModal Popover in a Dialog is drawn whole, past the edge of the dialog, at ${width}`, async ({ page }) => {
+      await openOverlays(page, width);
+      await page.getByTestId('popover-dialog-open').click();
+      await expect(page.getByRole('dialog', { name: 'Editar item' })).toBeVisible();
+      const paper = page.getByTestId('popover-dialog-notice-paper');
+      // A ratio of 1: no ancestor cuts any of it.
+      await expect(paper).toBeInViewport({ ratio: 1 });
+      const gap = async (): Promise<number> => {
+        const [button, notice] = [await page.getByTestId('popover-dialog-add').boundingBox(), await paper.boundingBox()];
+        return button && notice ? Math.round(notice.y - button.y - button.height) : Number.NaN;
+      };
+      await expect.poll(gap).toBe(0);
+    });
+  }
 
   test('a nonModal Popover is no dialog and lets a tap through to the button under it', async ({ page }) => {
     await openOverlays(page, 390);

@@ -54,6 +54,17 @@ describe('noteField', () => {
     expect(outer.inside).toHaveLength(0);
   });
 
+  it('keeps the field, and those between, as a button inside takes the focus and the field is still named', () => {
+    const field = document.createElement('input');
+    focused(field);
+    const [inner, outer] = [scroller(), scroller()];
+    const event = { nativeEvent: {}, target: field };
+    for (const at of [inner, outer]) noteField(at, event);
+    noteField(outer, { nativeEvent: {}, target: document.createElement('button') });
+    expect(outer.field).toBe(field);
+    expect(outer.inside?.map((at) => at === inner)).toEqual([true]);
+  });
+
   it('tells a scroller of none in a layer over it', () => {
     focused(document.createElement('input'));
     const [over, page] = [scroller(), scroller()];

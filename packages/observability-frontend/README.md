@@ -432,9 +432,11 @@ within reach of any automatic breadcrumb. A URL is evidence by itself.
    a Brazilian CPF is eleven digits, and so are plenty of ids worth keeping.
    Order ids, charge ids and amounts survive on purpose — a scrub that eats them
    leaves every event undiagnosable.
-2. **`scrubUrl()`** keeps the path and drops the query string and fragment. The
-   path is what makes an event triageable; the query string is where tokens and
-   a `?next=` e-mail end up.
+2. **`scrubUrl()`** keeps the path and drops the query string, the fragment and
+   the user and password. The path is what makes an event triageable; the query
+   string is where tokens and a `?next=` e-mail end up. It cuts the text itself
+   (`src/bare-address.ts`) and does not ask the runtime's `URL`: React Native's
+   own class leaves a query or a password in what it calls the origin and path.
 3. **`sendDefaultPii: false`**, held off regardless of DSN, so request bodies,
    cookies and IPs never ride along.
 4. **No Session Replay.** A replay of a checkout crash is a recording of
