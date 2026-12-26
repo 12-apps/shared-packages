@@ -36,19 +36,23 @@ describe('HeaderButton', () => {
     expect(screen.getByRole('button')).toHaveClass('MuiButton-text', 'MuiButton-colorInherit');
   });
 
-  it('is the header-control size: one 16px line (28px) and 8px above and below, 44', () => {
+  it('with its label (md and up) is the header-control size: one 16px line (28px) and 8px above and below, 44', () => {
     render(<HeaderButton text="Voltar" icon={icon} />);
 
     expect(screen.getByRole('button')).toHaveStyle({ paddingTop: '8px', paddingBottom: '8px', fontSize: '1rem' });
     expect(HEADER_CONTROL.size).toBe(8 + 16 * BUTTON_LINE_HEIGHT + 8);
   });
 
-  it('keeps its 44 on the narrowest phones, where the token says 40 (a known divergence, FUT-8746)', () => {
+  it('below md shows only its icon, so from 375 to 899 px it stays 8 + icon + 8 (40) where the token says 44 (a known divergence, FUT-8746)', () => {
     render(<HeaderButton text="Voltar" icon={icon} />);
 
-    // No rule of its own below HEADER_CONTROL_XXS_MAX_WIDTH: the padding, and so the 44, stay.
+    // The label is hidden below the collapse breakpoint (md, 900px), so the height is the padding plus the icon slot.
     const css = [...document.querySelectorAll('style')].map((tag) => tag.textContent ?? '').join('\n');
-    expect(css).not.toContain(`max-width:${HEADER_CONTROL_XXS_MAX_WIDTH}`);
+    const label = [...screen.getByText('Voltar').classList].map((name) => `.${name}`);
+    expect(label.some((cls) => css.includes(`${cls}{display:none;}`))).toBe(true);
+    expect(label.some((cls) => css.includes(`@media (min-width:900px){${cls}{display:inline;}}`))).toBe(true);
     expect(screen.getByRole('button')).toHaveStyle({ paddingTop: '8px', paddingBottom: '8px' });
+    // No rule of its own at the xxs rung (HEADER_CONTROL_XXS_MAX_WIDTH): the same padding on every width.
+    expect(css).not.toContain(`max-width:${HEADER_CONTROL_XXS_MAX_WIDTH}`);
   });
 });

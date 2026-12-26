@@ -56,6 +56,8 @@ export function headerControlAt(width: number): HeaderControlRung {
  * The web button's padding above and below its label, in `theme.spacing` units:
  * what is left of {@link HEADER_CONTROL}'s size around one 16px line, at the
  * theme's default unit. It stays in spacing units so a density mode moves it.
+ * Below md the label is hidden and the button is this padding around its icon:
+ * 40 with a 24px icon, where the token says 44 above `xxs` (FUT-8746).
  */
 export const HEADER_BUTTON_PADDING_Y_UNITS = (HEADER_CONTROL.size - HEADER_BUTTON_FONT_SIZE * BUTTON_LINE_HEIGHT) / 2 / DEFAULT_SPACING_UNIT_PX;
 /** MUI's `action.disabledOpacity`: how a disabled button's icon fades natively, where no glyph takes its ink. */

@@ -69,7 +69,8 @@ export const WithEndIcon: Story = {
 /**
  * The header-control size token, `HEADER_CONTROL`: every control in a header bar is
  * 44 px with a 22 px glyph, and 40 px with a 20 px glyph on the narrowest phones
- * (`xxs`, 374 px and below). The button beside it is that 44.
+ * (`xxs`, 374 px and below). The button beside it is that 44 with its label shown
+ * (md and up); below md it shows its icon only, at 40.
  */
 export const HeaderControlToken: Story = {
   render: (args) => (
