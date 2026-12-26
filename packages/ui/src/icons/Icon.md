@@ -17,7 +17,7 @@ import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
 - **`glyph`** draws an imported one. `@12-apps/ui/icons/glyphs/<Name>` is a
   module per glyph, where `<Name>` is the `@mui/icons-material` name; a screen
   loads only the ones it imports. The file is plain data and is the same on web
-  and native, so Metro, which does not tree-shake, loads only those too. All 353
+  and native, so Metro, which does not tree-shake, loads only those too. All 356
   glyphs can be imported, the 84 included. One name is not MUI's: `ForkKnife` is
   the drawing of `@mui/icons-material/Restaurant`, whose name the vocabulary gate
   refuses in shipped source.
@@ -48,6 +48,7 @@ package, one glyph brings another or `Icon` brings any of them.
 | `glyph` | `IconGlyph` | the default export of `@12-apps/ui/icons/glyphs/<Name>` |
 | `size` | `xs` `sm` `md` `lg` `xl`, a px number, or `text` | 16, 20, 24 (MUI's default), 32, 40; `text` is a glyph inside a sentence: 1.1 times the size of the text around it, sitting on its line; on a device, only inside a ui `Text` (below) |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
+| `ink` | `main` `onWash` | `main` (the default) draws a house colour's `main`. `onWash` holds that `main` at 3:1, the non-text floor (WCAG 1.4.11), on the page, the paper and a popover's raised paper, bare and under the hover, selected and pressed washes, through `Text ink="onWash"`'s solver: the glyph of a checked chip or a pressed row. `neutral`, `inherit` and a CSS colour are drawn as they are. The same fill on both renderers |
 | `label` | `string` | the accessible name; omit for a decorative glyph, which is then `aria-hidden` on both sides |
 | `testID` / `dataTestId` | `string` | defaults to `icon-<name>`, the glyph's own name when it is imported |
 

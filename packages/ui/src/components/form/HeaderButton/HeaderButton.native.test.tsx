@@ -5,6 +5,8 @@ import { Text, type View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HeaderButton, headerButtonInk } from './HeaderButton.native';
+import { HEADER_CONTROL } from './HeaderButton.metrics';
+import * as entry from './index.native';
 import { Button } from '../Button/Button.native';
 import { Icon } from '../../../icons/Icon.native';
 import Add from '../../../icons/glyphs/Add';
@@ -73,6 +75,29 @@ describe('HeaderButton (native)', () => {
 
     expect(Number.parseFloat(styleOf(button()).minWidth)).toBeGreaterThanOrEqual(40);
     expect(Number.parseFloat(styleOf(button()).minHeight)).toBeGreaterThanOrEqual(40);
+  });
+
+  it('draws the header-control token on the narrowest phones: 40', () => {
+    atWidth(320);
+    render(<HeaderButton text="Voltar" icon={icon} />);
+
+    expect(Number.parseFloat(styleOf(button()).minHeight)).toBe(HEADER_CONTROL.xxs.size);
+    expect(Number.parseFloat(styleOf(button()).minWidth)).toBe(HEADER_CONTROL.xxs.size);
+  });
+
+  it('keeps its 40 floor above xxs, where the token says 44 (a known divergence, FUT-8746)', () => {
+    atWidth(390);
+    render(<HeaderButton text="Voltar" icon={icon} />);
+
+    expect(Number.parseFloat(styleOf(button()).minHeight)).toBe(40);
+    expect(Number.parseFloat(styleOf(button()).minWidth)).toBe(40);
+  });
+
+  it('exports the header-control token from the native entry', () => {
+    expect(entry.HEADER_CONTROL).toBe(HEADER_CONTROL);
+    expect(entry.headerControlAt(320)).toEqual({ size: 40, glyph: 20 });
+    expect(entry.headerControlAt(390)).toEqual({ size: 44, glyph: 22 });
+    expect(entry.HEADER_CONTROL_XXS_MAX_WIDTH).toBe(374);
   });
 
   it('presses, carries its test id, and is held when disabled', () => {

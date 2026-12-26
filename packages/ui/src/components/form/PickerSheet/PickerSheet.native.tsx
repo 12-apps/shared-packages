@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 
 import { bodyStyle, footStyle, surfaceLook } from './PickerSheet.look.native';
 import { PickerSheetHead, PickerSheetList, PickerSheetSearch } from './PickerSheet.parts.native';
 import { usePickerSheetState } from './PickerSheet.state';
 import type { PickerSheetProps } from './PickerSheet.types';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -51,13 +52,7 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
     >
       <View style={look.overlay} onLayout={keyboard.onLayout} onFocus={claimFocus}>
         {open ? <PageLock /> : null}
-        <Pressable
-          aria-hidden
-          tabIndex={-1}
-          testID={`${dataTestId}-backdrop`}
-          onPress={close}
-          style={[StyleSheet.absoluteFill, dialogBackdrop(false)]}
-        />
+        <Backdrop testID={`${dataTestId}-backdrop`} onPress={close} style={dialogBackdrop(false)} />
         <View testID={dataTestId} style={look.paper}>
           <PickerSheetHead
             kicker={props.kicker}

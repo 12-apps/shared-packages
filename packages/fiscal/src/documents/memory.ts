@@ -8,14 +8,16 @@
  */
 
 import { FiscalDocumentError } from "./errors";
+import { takesOnDebt } from "./issuer-change";
 import { memoryBlockMethods } from "./memory-blocks";
-import type { ContingencyBlock, ContingencyBlockStore, FiscalStore, NumberRequest } from "./ports";
+import { assertIssuer, memoryIssuerMethods, saveMemoryProfile } from "./memory-issuer";
+import type { ContingencyBlock, ContingencyBlockStore, FiscalStore, IssuerCounterStore, NumberRequest } from "./ports";
 import type { EmitterProfile, IssuingPoint } from "./profile";
 import { type FiscalDocument, type FiscalDocumentEvent, OWED_VOIDS, isLive } from "./types";
 
 const MAX_NUMBER = 999_999_999;
 
-export interface MemoryFiscalStore extends FiscalStore, ContingencyBlockStore {
+export interface MemoryFiscalStore extends FiscalStore, ContingencyBlockStore, IssuerCounterStore {
   /** The contingency blocks, by id (FUT-4717). */
   readonly blocks: Map<string, ContingencyBlock>;
   /** Every event, in order, for assertions. */
@@ -77,24 +79,31 @@ export function createMemoryFiscalStore(): MemoryFiscalStore {
   const ordered = (key: (d: FiscalDocument) => string) =>
     [...state.documents.values()].sort((a, b) => key(a).localeCompare(key(b)));
 
+  const { methods, blocks, blockState } = memoryBlockMethods({ ...state, profiles, counterKey });
+  const issuer = { ...state, profiles, points, blocks, blockState, counterKey };
+
   return {
-    ...memoryBlockMethods({ ...state, counterKey }),
+    ...methods,
+    ...memoryIssuerMethods(issuer),
+    blocks,
     events: state.events,
     counters: state.counters,
     getProfile: async (ownerId) => profiles.get(ownerId) ?? null,
-    saveProfile: async (profile) => void profiles.set(profile.ownerId, profile),
+    saveProfile: async (profile, expected) => saveMemoryProfile(issuer, profile, expected),
     async getIssuingPoint(ownerId, id) {
       const point = points.get(id);
       return point?.ownerId === ownerId ? point : null;
     },
     listIssuingPoints: async (ownerId) => [...points.values()].filter((point) => point.ownerId === ownerId),
     async createIssuingPoint(point, issuerCnpj, firstNumber) {
+      assertIssuer(profiles, point.ownerId, issuerCnpj);
       if (points.has(point.id)) throw new FiscalDocumentError("INVALID_INPUT", `issuing point ${point.id} exists.`);
       openCounter(state, point, issuerCnpj, point.onlineSeries, firstNumber.online);
       if (point.contingencySeries !== null) openCounter(state, point, issuerCnpj, point.contingencySeries, firstNumber.contingency);
       points.set(point.id, point);
     },
     async createDocument(request, build, replace) {
+      assertIssuer(profiles, request.ownerId, request.issuerCnpj);
       const key = counterKey(request);
       const number = state.counters.get(key);
       if (number === undefined || state.seriesOwner.get(key) !== request.issuingPointId) {
@@ -125,7 +134,10 @@ export function createMemoryFiscalStore(): MemoryFiscalStore {
     listBySubject: async (ownerId, subjectId, model) =>
       ordered((d) => d.createdAt).filter((d) => d.ownerId === ownerId && d.subjectId === subjectId && d.model === model),
     listEvents: async (documentId) => state.events.filter((event) => event.documentId === documentId),
-    saveTransition: async (previous, transition) => save(state, previous, transition),
+    saveTransition: async (previous, transition) => {
+      if (takesOnDebt(previous, transition.document)) assertIssuer(profiles, previous.ownerId, previous.issuerCnpj);
+      return save(state, previous, transition);
+    },
     listDue: async ({ now, limit }) =>
       ordered((d) => d.nextAttemptAt ?? "").filter((document) => isDue(document, now)).slice(0, limit),
     listContingency: async ({ now, limit }) =>

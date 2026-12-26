@@ -24,17 +24,18 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * no surfaces, so there `raised` paints `background.paper` and `sunken`
  * `background.default`, which is what the web paints when the host names none.
  * `selected` and `hover` are the theme's own `action.selected` and
- * `action.hover` grounds, exactly: a chosen row, a row under the pointer.
+ * `action.hover` grounds, exactly: a chosen row, a row under the pointer. `soft-<signal>` is the signal's soft ground
+ * (`softSignal`): its `main` at 8% flattened on the paper, opaque; `soft-danger` is the `error` signal.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'white' | 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
-/** A palette role, or the body ink (`text`), for {@link BoxTint}. */
-export type BoxTintColor = UiPaletteKey | 'text';
+/** A palette role, the body ink (`text`) or the secondary ink (`text-secondary`), for {@link BoxTint}. */
+export type BoxTintColor = UiPaletteKey | 'text' | 'text-secondary';
 
 /**
- * A see-through wash of a colour: the colour's `main` (the body ink for
- * `text`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
+ * A see-through wash of a colour: the colour's `main` (the theme's ink for
+ * `text` and `text-secondary`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
  * or a warning band, which a solid `bg` would turn into a block. Draw its
  * text with `Text`'s `ink="onTint"` in the same colour.
  */
@@ -63,16 +64,24 @@ export type BoxLayer = keyof UiTheme['zIndex'] | 'stackedOverlay' | number;
 /** Which edge `bordered` draws, or `true` for all four. */
 export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
 /**
- * The border's colour: the theme's divider, the body ink (`text`), a palette
+ * The border's colour: the theme's divider, the body ink (`text`), the secondary ink (`text-secondary`), a palette
  * slot (its `main`, or the step `borderStep` names), or `transparent` — a
  * border that keeps its room and draws nothing, so a frame drawn later (a
  * selected row's) does not move what is inside. `field` is the edge a resting
  * field draws (`tokens/field-edge.core`): the divider walked until it clears
  * 3:1 on paper, for a box that sits beside inputs as one (a chip, a magnifier).
+ * `on-sunken` is the edge of a `raised` card on the `sunken` ground (the host's `uiSurfaces.borderOnSunken`, else the divider); `text-disabled` the disabled ink.
  */
-export type BoxBorderColor = 'divider' | 'field' | 'text' | 'transparent' | UiPaletteKey;
+export type BoxBorderColor = 'divider' | 'field' | 'on-sunken' | 'text' | 'text-secondary' | 'text-disabled' | 'transparent' | UiPaletteKey;
 /** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
 export type BoxBorderStep = 'main' | 'light' | 'dark';
+/**
+ * Which fill a palette `bg` paints: `main`, the role's own colour, or `solid`,
+ * that colour stepped until the ink on it holds 4.5:1 (the fill a native solid
+ * `Button` paints at rest), for a badge or a pill whose text takes `Text`'s
+ * `ink="onSolid"`.
+ */
+export type BoxBackgroundStep = 'main' | 'solid';
 /** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
 export type BoxBorderWidth = 1 | 2 | 3 | 4 | 5 | 6 | 8;
 /** A margin: spacing units, or `auto`, which takes the free room on that side (pushes the box to the far end). */
@@ -219,8 +228,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * ink as the theme writes it, which may be translucent, for a band on the
    * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
    * with no alpha, for a layer that floats over other content (a toast).
+   * `white` is white by day and by night. Theme inks do not read on it at night: it holds a code or an image, not `Text`. A `soft-<signal>` ground takes the inks Box.md names.
    */
   bg?: BoxBackground;
+  /**
+   * The step of a palette `bg` to fill with (see {@link BoxBackgroundStep}); `main` by default. Nothing for the
+   * surfaces, the ink and soft grounds, `selected`, `hover` and `transparent`, and nothing under a `tint`.
+   */
+  bgStep?: BoxBackgroundStep;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
   tint?: BoxTint;
   /**
@@ -236,15 +251,18 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /** The colour `bordered` draws in; the theme's divider by default. Nothing without `bordered`. */
   borderColor?: BoxBorderColor;
   /**
-   * The step of a palette `borderColor` to draw (`'light'`: a stripe that
-   * reads on a dark ground); `main` by default. Nothing for `divider`,
-   * `text` and `transparent`.
+   * The step of a palette `borderColor` to draw (`'light'`: a stripe that reads on a dark ground); `main` by default.
+   * Nothing for `divider`, `field`, `on-sunken`, the three inks and `transparent`.
    */
   borderStep?: BoxBorderStep;
+  /** The alpha, 0 to 1, the border's colour (at its `borderStep`) is drawn at. Nothing for `divider`, `field`, `on-sunken` and `transparent`, nor without `bordered`; never on a ring. */
+  borderAlpha?: number;
   /** How thick `bordered` draws, 1 to 6 or 8 px; 1 by default. Nothing without `bordered`. */
   borderWidth?: BoxBorderWidth;
   /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
   borderStyle?: BoxBorderStyle;
+  /** One named 200ms change (web): `colors` eases the border and ground colours, `spacing` the padding. None for a person who asked for less motion; native draws the end state at once. */
+  transition?: 'colors' | 'spacing';
   /**
    * A grid of these columns (see {@link BoxColumns}). Setting `columns` or
    * `rows` makes the box a grid: `gap`, `rowGap` and `columnGap` space its
@@ -266,11 +284,20 @@ export interface BoxBaseProps extends BoxSpacingProps {
   below?: BoxBelow | readonly BoxBelow[];
   /** A ring outside the box (see {@link BoxRing}): a selected card. */
   outline?: BoxRing;
+  /**
+   * A brief success halo that confirms something done on the box, played ONCE:
+   * each time the prop goes from `false` to `true`, and when the box mounts
+   * with it `true`. It grows a few px out of the box's edge in the theme's
+   * `success` and fades to nothing, so leaving it `true` draws nothing more,
+   * and it takes no room. It is not `outline`, which stays as it is. A person
+   * who asked for less motion sees no ring.
+   */
+  doneRing?: boolean;
   /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
   focusRing?: BoxRing;
   /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
   cursor?: 'pointer' | 'default';
-  /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default). */
+  /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default); it wins over `inert`'s dim. */
   opacity?: number;
   /**
    * Draws the box and everything in it in greys (web `filter: grayscale(1)`):
@@ -331,9 +358,11 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled
    * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
-   * nothing inside pressable or focusable, and announced as disabled. The web's
-   * `inert` attribute plus `aria-disabled`; native `pointerEvents: 'none'` plus
-   * `accessibilityState.disabled`.
+   * nothing inside pressable or focusable, and out of the accessibility tree.
+   * The web's `inert` attribute plus `aria-disabled`; native `pointerEvents:
+   * 'none'`, `accessibilityState.disabled` and `aria-hidden` (react-native-web
+   * reads no other hiding prop). An `opacity` set on the same box wins over the
+   * dim: `opacity={0} inert` holds a row's room and draws nothing (FUT-9055).
    */
   inert?: boolean;
   /**
@@ -345,6 +374,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * controls it holds stay reachable on their own.
    */
   focusable?: boolean;
+  /**
+   * How far below the scroller's top edge a box brought into view from code
+   * (`ref.current.scrollIntoView()`) stops, in spacing units like `mt`: a
+   * refused write's message keeps its edge off the dialog's. The web's
+   * `scroll-margin-top`; nothing on native, where no box is scrolled into view
+   * by the platform.
+   */
+  scrollMarginTop?: number;
   testID?: string;
   dataTestId?: string;
 }
@@ -354,13 +391,10 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
+  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
-/**
- * An `inert` box's opacity where the theme names none: MUI's default
- * `palette.action.disabledOpacity`. The web reads the host theme's own value.
- */
+/** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */
 export const BOX_INERT_OPACITY = 0.38;

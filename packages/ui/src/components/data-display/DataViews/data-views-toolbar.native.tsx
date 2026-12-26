@@ -13,6 +13,7 @@ import type { DisplayPanelView } from "./data-views-display-panel.types";
 import { DataViewsExportMenu } from "./data-views-export.native";
 import type { DataViewExport } from "./data-views-export.core";
 import { BulkActions } from "./data-views-grid-helpers.native";
+import type { MeasureProps, OverflowSplit } from "./data-views-overflow.native";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state.core";
 import type { InlineLevel } from "../../../platform/inline-level";
@@ -20,8 +21,9 @@ import type { SortFieldDefinition } from "../../layout/ContentToolbar/ContentToo
 import { ContentToolbar, FilterTrigger } from "../../layout/ContentToolbar/index.native";
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
+import { TOOLBAR_BAND_INSET } from "./data-views-toolbar-band";
 
-/** The web's `GridToolbarProps`, without the DOM-only `barRef`. */
+/** The web's `GridToolbarProps`, with the native split's `measureProps` for the DOM-only `barRef`. */
 export interface GridToolbarProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
   selectedRows: T[];
@@ -64,24 +66,57 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
   counterHidden?: boolean;
   /** The band takes the page's ground; the ScrollView pins it (`stickyToolbarProps`). */
   sticky?: boolean;
+  /**
+   * The overflow ladder's measure (`useFilterOverflow`), spread on the controls
+   * row INSIDE the band's padding: `onLayout` reports the border box, and the
+   * web's `barRef` ResizeObserver reads the content box, so both measure the
+   * unpadded row.
+   */
+  measureProps?: OverflowSplit<T>["measureProps"];
+  /** The leading strip's measure, spread by `ContentToolbar` on that strip — see `OverflowSplit.stripMeasureProps`. */
+  stripMeasureProps?: OverflowSplit<T>["stripMeasureProps"];
+  /** The counter text's measure, when the ladder may hide it — see `OverflowSplit.counterMeasureProps`. */
+  counterMeasureProps?: OverflowSplit<T>["counterMeasureProps"];
 }
 
-/** The result counter (`copy.display.counter`), then the rule dividing the reading of the list from the controls. */
+/**
+ * The result counter (`copy.display.counter`), then the rule dividing the
+ * reading of the list from the controls. Hidden by rung 5, it is still measured
+ * when the ladder asks (`measureProps`): drawn unseen, out of the row's flow,
+ * so the ladder knows what bringing it back would cost (FUT-9078).
+ */
 function Counter({
   matched,
   total,
   testIdPrefix,
+  hidden,
+  measureProps,
 }: {
   matched: number;
   total: number;
   testIdPrefix: string;
-}): React.JSX.Element {
+  hidden: boolean;
+  measureProps?: MeasureProps;
+}): React.JSX.Element | null {
   const copy = useDataViewsCopy();
+  const reading = copy.display.counter(matched, total);
+  if (hidden) {
+    if (measureProps === undefined) return null;
+    return (
+      <Box {...measureProps} position="absolute" opacity={0} inert>
+        <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter-measure`}>
+          {reading}
+        </Text>
+      </Box>
+    );
+  }
   return (
     <>
-      <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter`}>
-        {copy.display.counter(matched, total)}
-      </Text>
+      <Box {...measureProps}>
+        <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter`}>
+          {reading}
+        </Text>
+      </Box>
       <Box mx={0.5} height={20} bordered="left" borderColor="divider" />
     </>
   );
@@ -92,9 +127,13 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
   const { testIdPrefix, filterOpen, setFilterOpen } = props;
   return (
     <>
-      {props.counterHidden ? null : (
-        <Counter matched={props.matchedCount} total={props.totalCount} testIdPrefix={testIdPrefix} />
-      )}
+      <Counter
+        matched={props.matchedCount}
+        total={props.totalCount}
+        testIdPrefix={testIdPrefix}
+        hidden={props.counterHidden === true}
+        measureProps={props.counterMeasureProps}
+      />
       {props.toolbarRightSlot}
       <DataViewsDisplayPanel
         c={props.c}
@@ -130,42 +169,48 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
 export function GridToolbar<T extends Record<string, unknown>>(props: GridToolbarProps<T>): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { testIdPrefix, selectedRows } = props;
+  // Compact at every width: a native host pads 16 (Screen p={2}) at any width, so a wider bleed would draw off screen.
+  const inset = TOOLBAR_BAND_INSET.compact;
   return (
     // Top and bottom rules only, as on the web: one side per Box.
     <Box
+      mx={-inset}
       bordered="top"
       borderColor="divider"
       bg={props.sticky ? "default" : "transparent"}
       testID={`${testIdPrefix}-toolbar`}
     >
-      <Box bordered="bottom" borderColor="divider" py={1.25} px={2}>
-        <ContentToolbar
-          selectAllLabel={copy.selection.selectAll}
-          selectAllText={copy.selection.selectAllOnPage}
-          clearAllText={copy.filters.clearAll}
-          hasSelection={selectedRows.length > 0}
-          selectedCount={selectedRows.length}
-          selectedCountLabel={copy.selection.selectedCount}
-          selectAll={props.selectAll}
-          clearSelection={props.clearSelection}
-          selectAllTestId={`${testIdPrefix}-select-all`}
-          clearAllTestId={`${testIdPrefix}-clear-all`}
-          selectionExtra={props.selectionExtra}
-          allSelected={props.allOnPageSelected}
-          actions={
-            <BulkActions
-              rowActions={props.rowActions}
-              bulkActions={props.bulkActions}
-              selectedRows={selectedRows}
-              clearSelection={props.clearSelection}
-              testIdPrefix={testIdPrefix}
-            />
-          }
-          leadingControls={props.filterControls}
-          // Selection takes the whole line: no search, filters, Exibir or Exportar once a row is ticked.
-          exclusiveSelection
-          rightControls={<ToolbarRightControls {...props} />}
-        />
+      <Box bordered="bottom" borderColor="divider" py={1.25} px={inset}>
+        <Box {...props.measureProps}>
+          <ContentToolbar
+            selectAllLabel={copy.selection.selectAll}
+            selectAllText={copy.selection.selectAllOnPage}
+            clearAllText={copy.selection.clearSelection}
+            hasSelection={selectedRows.length > 0}
+            selectedCount={selectedRows.length}
+            selectedCountLabel={copy.selection.selectedCount}
+            selectAll={props.selectAll}
+            clearSelection={props.clearSelection}
+            selectAllTestId={`${testIdPrefix}-select-all`}
+            clearAllTestId={`${testIdPrefix}-clear-all`}
+            selectionExtra={props.selectionExtra}
+            allSelected={props.allOnPageSelected}
+            actions={
+              <BulkActions
+                rowActions={props.rowActions}
+                bulkActions={props.bulkActions}
+                selectedRows={selectedRows}
+                clearSelection={props.clearSelection}
+                testIdPrefix={testIdPrefix}
+              />
+            }
+            leadingControls={props.filterControls}
+            leadingMeasureProps={props.stripMeasureProps}
+            // Selection takes the whole line: no search, filters, Exibir or Exportar once a row is ticked.
+            exclusiveSelection
+            rightControls={<ToolbarRightControls {...props} />}
+          />
+        </Box>
       </Box>
     </Box>
   );

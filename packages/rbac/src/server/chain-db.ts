@@ -7,7 +7,7 @@
  * like `./db`: every shape below is one this package passes.
  */
 
-import type { MembershipDelegate, MembershipRoleDelegate, RoleDelegate } from './db';
+import type { MembershipDelegate, MembershipRoleDelegate, RbacTransactionOptions, RoleDelegate } from './db';
 
 /** The columns every chain read of a role selects. */
 export const CHAIN_ROLE_SELECT = {
@@ -125,12 +125,27 @@ interface ChainLinkRow {
   roleId: string;
 }
 
-type ChainLinkSelect = typeof CHAIN_MEMBERSHIP_ROLE_SELECT | typeof CHAIN_LINK_SELECT;
+/**
+ * A link's member and nothing of its role: a role's holders (C-P5, E-P1,
+ * FUT-8315), where the role is already known. Two statements, not three.
+ */
+export const CHAIN_LINK_MEMBER_SELECT = { membership: CHAIN_MEMBERSHIP_ROLE_SELECT.membership } as const;
 
-/** What a read of links selects answers: the two ids, or the joined sides. */
+interface ChainLinkMemberRow {
+  membership: ChainMembershipRoleRow['membership'];
+}
+
+type ChainLinkSelect =
+  | typeof CHAIN_MEMBERSHIP_ROLE_SELECT
+  | typeof CHAIN_LINK_SELECT
+  | typeof CHAIN_LINK_MEMBER_SELECT;
+
+/** What a read of links selects answers: the two ids, the member, or both joined sides. */
 type ChainLinkRowOf<S extends ChainLinkSelect> = S extends typeof CHAIN_LINK_SELECT
   ? ChainLinkRow
-  : ChainMembershipRoleRow;
+  : S extends typeof CHAIN_MEMBERSHIP_ROLE_SELECT
+    ? ChainMembershipRoleRow
+    : ChainLinkMemberRow;
 
 export interface ChainMembershipRoleDelegate {
   findMany<S extends ChainLinkSelect>(args: {
@@ -150,8 +165,13 @@ export interface RbacChainDb {
   /**
    * Every statement of `fn` commits together or not at all: a re-resolve moves
    * all its grants or none. A Prisma client's interactive `$transaction` fits.
+   *
+   * `options` is passed only when a write asks for something other than the
+   * database's default, which today is a host's own `roleGrantsCheck`
+   * (FUT-8996). A binding written by hand must forward it: one that takes `fn`
+   * alone still type-checks and runs that check at the default level.
    */
-  $transaction<T>(fn: (tx: RbacChainTx) => Promise<T>): Promise<T>;
+  $transaction<T>(fn: (tx: RbacChainTx) => Promise<T>, options?: RbacTransactionOptions): Promise<T>;
 }
 
 /**
@@ -165,6 +185,16 @@ export interface RbacChainTx {
   membership: Pick<MembershipDelegate, 'findMany' | 'createManyAndReturn'>;
   membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'>;
   /**
+   * The chain's own reads (`RbacChainDb`'s `role`, `roleAssignment` and
+   * `membershipRole`) through THIS transaction (FUT-9038): the network save
+   * reads who holds what in its one transaction with them. A Prisma
+   * transaction client binds it as `{ role: tx.role, roleAssignment:
+   * tx.roleAssignment, membershipRole: tx.membershipRole }`. Optional:
+   * required only when `roleGrantsCheckIsolation` is set; a save without it
+   * is refused before it reads or writes anything.
+   */
+  chainReads?: RbacChainReads;
+  /**
    * Renames roles by id in ONE set-based statement (FUT-8308): a host binds it
    * to `UPDATE roles SET name = v.name FROM (VALUES (id, name), …) v WHERE
    * roles.id = v.id`, answering the rows it renamed. A store joining a network
@@ -174,6 +204,9 @@ export interface RbacChainTx {
    */
   renameRoles?: (renames: readonly RbacRoleRename[]) => Promise<number>;
 }
+
+/** The chain delegates a transaction reads through, `RbacChainTx.chainReads`. */
+export type RbacChainReads = Pick<RbacChainDb, 'role' | 'roleAssignment' | 'membershipRole'>;
 
 /** One role's new name, for `RbacChainTx.renameRoles`. */
 export interface RbacRoleRename {

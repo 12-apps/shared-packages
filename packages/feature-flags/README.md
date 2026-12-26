@@ -46,6 +46,7 @@ upsold a feature that is not purchasable yet.
 | subpath | export | what it is |
 |---|---|---|
 | `.` | `createFlagReader` | the enforcement half — `flagsFor(userId)` for host gates |
+| `.` | `grantRule`, `userFlagGrantedSql` | the ONE rule a grant row lights a flag by, and its SQL rendering (`EXISTS (…)`, every value bound through the host's tag, e.g. `Prisma.sql`) for a host that folds the veil into a statement it already pays; the reader's `where` is the same object |
 | `./server` | `createApiFeatureFlags` | six framework-neutral route descriptors (WireRoute-shaped) for the superadmin management surface |
 | `./react` | `createWebFeatureFlags` | the management screen, `{ page }` |
 | `./manifest`, `./manifest/server`, `./manifest/web` | wiring manifests | adopt through `@12-apps/wiring/consumer` |

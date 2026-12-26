@@ -3,20 +3,7 @@ import { Platform, type Text, type View } from 'react-native';
 
 import { focusOn } from '../../../platform/focus.native';
 import { focusedField } from '../../../platform/focused-field.native';
-import { focusBox, holdsFocus, type PageElement } from '../../../platform/page-focus.native';
-
-/** What Tab can stop on, as the web's `Dialog.focus` lists it. */
-const FOCUSABLE = [
-  'input:not([type="hidden"])',
-  'select',
-  'textarea',
-  'a[href]',
-  'button',
-  '[tabindex]',
-  'audio[controls]',
-  'video[controls]',
-  '[contenteditable]:not([contenteditable="false"])',
-].join(',');
+import { focusBox, holdsFocus, tabStops, type PageElement } from '../../../platform/page-focus.native';
 
 /**
  * In a browser: the first control in `body` that takes the focus, else `body`.
@@ -25,8 +12,7 @@ const FOCUSABLE = [
  */
 function focusInto(body: PageElement): void {
   if (holdsFocus(body)) return;
-  for (const control of body.querySelectorAll(FOCUSABLE)) {
-    if (control.tabIndex < 0 || control.matches(':disabled')) continue;
+  for (const control of tabStops(body)) {
     control.focus();
     if (body.ownerDocument.activeElement === control) return;
   }

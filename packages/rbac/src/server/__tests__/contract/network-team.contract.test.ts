@@ -10,6 +10,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { DEMO_CATALOG } from '../../../__tests__/demo-catalog';
+import type { GovernanceCatalog } from '../../../governance';
 import type { RbacAuditEntry } from '../../context';
 import { memberActor } from '../server-fixtures';
 
@@ -19,6 +21,14 @@ import { call, dataOf, problemsOf, save, say, world, type World } from './networ
 import { foreignKeyViolation } from './state-chain-db';
 
 describe('NT1 an access covers its place and below, never above', () => {
+  it('a seeded template on the panel is SYSTEM, with its catalog label; a tenant role keeps its name (FUT-9012)', async () => {
+    const w = await world();
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
+    const roles = dataOf<{ roles: { name: string; label: string }[] }>(read).roles;
+    expect(roles.find((role) => role.name === 'HEAD_LIBRARIAN')?.label).toBe('Bibliotecário-chefe');
+    expect(roles.find((role) => role.name === 'Sommelier')?.label).toBe('Sommelier');
+  });
+
   it('a root role given at a group reaches the group and its stores, not the sibling store nor the root', async () => {
     const w = await world();
     const response = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'G', role: 'Sommelier' }] }]);
@@ -275,6 +285,14 @@ describe('NT5 the writer’s ceiling (R-Q5)', () => {
     ]);
   });
 
+  it('FUT-8612 a group manager gives a root role at their group, without its root-only permission', async () => {
+    const governance = (DEMO_CATALOG as unknown as { governance: GovernanceCatalog }).governance;
+    const catalog = { ...DEMO_CATALOG, governance: { ...governance, rootGrantOnlyPermissions: ['shift:end:any'] } };
+    const w = await world({ catalog } as never);
+    const response = await save(w.h, 'gm', [{ userId: 'ana', grant: [{ place: 'G', role: 'Turnos' }] }]);
+    expect(response.status).toBe(200);
+  });
+
   it('a store manager cannot change a person who has an access above, at a place they do not manage', async () => {
     const w = await world();
     w.orgGrant('bia', 'Sommelier', 'G');
@@ -302,6 +320,18 @@ describe('NT6 E-Q4: a role that is not at the place', () => {
       { path: 'people.0.grant.0', message: 'Gerente regional não existe nas lojas. Escolha outro papel.' },
       { path: 'people.0.grant.1', message: 'Caixa da casa não existe aqui. Escolha outro papel.' },
     ]);
+  });
+
+  it('a store’s locked owner role, kept at every_store, is on the panel as that store’s own role', async () => {
+    const w = await world();
+    const locked = seedRole(w.h.state, { clientId: 'S3', name: 'Dono da loja', permissions: '*', locked: true });
+    w.chain.levels.set(locked, 'every_store');
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
+    const roles = dataOf<{ roles: { name: string; level: string; storeId?: string }[] }>(read).roles;
+    expect(roles.filter((role) => role.name === 'Dono da loja')).toEqual([
+      expect.objectContaining({ name: 'Dono da loja', level: 'store', storeId: 'S3' }),
+    ]);
+    expect(roles.find((role) => role.name === 'Caixa da casa')).toMatchObject({ level: 'store', storeId: 'S1' });
   });
 
   it('a store’s own one_store role is given at that store', async () => {
@@ -526,6 +556,15 @@ describe('NT10 the read', () => {
     const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
     const people = dataOf<{ people: { userId: string; accesses: unknown[] }[] }>(read).people;
     expect(people.find((p) => p.userId === 'bia')?.accesses).toEqual([{ placeId: 'S2', roles: ['Visitante'] }]);
+  });
+
+  it('a root role stored at a level the panels do not know is left out of the roles', async () => {
+    const w = await world();
+    w.role('R', 'Legado', 'regional' as never, ['titles:write']);
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: {} });
+    const names = dataOf<{ roles: { name: string }[] }>(read).roles.map((role) => role.name);
+    expect(names).toContain('Sommelier');
+    expect(names).not.toContain('Legado');
   });
 
   it('nobody with no team access anywhere reads it (403)', async () => {

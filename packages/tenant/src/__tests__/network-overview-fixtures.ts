@@ -102,3 +102,32 @@ export const config = (overrides: Partial<TenantOverviewWebConfig> = {}): Tenant
   urgency: URGENCY,
   ...overrides,
 });
+
+/**
+ * A unit under a unit, at three depths (FUT-9154): a hotel with its
+ * restaurants, one of which has a bar of its own, beside a group.
+ *
+ * net
+ * ├─ hotel (unit)
+ * │  ├─ rest-a (unit)
+ * │  │  └─ bar (unit)
+ * │  └─ rest-b (unit, no numbers given)
+ * └─ south (group)
+ *    └─ u3 Gamma
+ */
+export const NESTED: readonly TenantNetworkTreePlace[] = [
+  place('net', null, 'network', 'Net'),
+  place('hotel', 'net', 'unit', 'Hotel'),
+  place('rest-a', 'hotel', 'unit', 'Rest A'),
+  place('bar', 'rest-a', 'unit', 'Bar'),
+  place('rest-b', 'hotel', 'unit', 'Rest B'),
+  place('south', 'net', 'group', 'South'),
+  place('u3', 'south', 'unit', 'Gamma'),
+];
+
+export const NESTED_VALUES: TenantOverviewValues = {
+  hotel: { sales: 10, waiting: 1, up: 1 },
+  'rest-a': { sales: 4, waiting: 2, up: 1 },
+  bar: { sales: 1, waiting: 3, up: 0 },
+  u3: { sales: 30, waiting: 0, up: 0 },
+};

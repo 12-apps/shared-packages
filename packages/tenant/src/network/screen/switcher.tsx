@@ -211,6 +211,8 @@ export function createSwitcher(
           label={words.open(whole)}
           shape={props.trigger ?? 'auto'}
           icon={props.icon}
+          iconGlyph={props.iconGlyph}
+          size={props.size}
           open={open}
           anchor={trigger}
           onToggle={toggle}

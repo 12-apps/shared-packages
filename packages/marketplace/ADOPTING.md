@@ -33,6 +33,7 @@ error at mount, never a default that quietly adopts another host's policy.
 | `clock` | `{ now(): Date }` | What time it is. |
 | `logger` | `{ info, warn, error }` | The wiring `LoggerPort`; bind `assembled.loggers["@12-apps/marketplace"]`. |
 | `publishChanged` | `(clientId) => void` | Tell the staff surfaces something moved. Fire-and-forget. |
+| `publishLinksChanged` | OPTIONAL. `(clientId, links: readonly { provider; externalSku }[]) => void \| Promise<void>` | The engine wrote these SKU links by itself (FUT-9152): a publish linked its SKU, or an order brought SKUs nothing is mapped to, the first time and at each later order (its `lastSeenAt` moved). Never for a mapped SKU merely seen again, nor for a link write the host asked for. Called after the write is committed, one call per publish or order; the engine never waits for it, and a throw is logged. Absent: a screen sees them at its next read. |
 | `defaultAckSlaSeconds` | `number` | The acceptance window a new connection gets (the origin host: 300). |
 | `reconcileBatchSize` | `number` | Stored deliveries one reconciliation pass re-runs (origin: 50). |
 | `maxInboxAttempts` | `number` | Re-runs before a stored delivery is retired (origin: 5). |
@@ -78,7 +79,7 @@ export const engine = createMarketplaceEngine({
 | `adapter(provider)`, `reasons(provider)`, `appLink(provider, ref)` | The marketplace's capabilities, reasons and link, without naming it. |
 | `catalogueMode(provider)` | `"push"`, `"pull"` or null: whether the product page can offer this marketplace's switch at all (null: say it cannot be published to). Null also while the host binds no `catalogue` port. |
 | `publish({ clientId, provider, productId, priceCents? })` | The switch turned ON, a new marketplace price, or "try again" after FAILED. `priceCents` absent keeps the stored price, `null` goes back to the store's, a positive integer sets this marketplace's (never the store's own). Answers `queued` with the row (PUBLISHING), or `refused` with `UNSUPPORTED`, `NOT_CONNECTED` (no live connection with credentials and a merchant id), `UNKNOWN_PRODUCT` or `INVALID_PRICE`. Gate it with `marketplace:manage`. |
-| `withdraw({ clientId, provider, productId })` | The switch turned OFF (and the undo of an ON). `queued` (WITHDRAWING), or `unchanged` when the product was never switched on, or is WITHDRAWN at once because its connection was archived or removed since. |
+| `withdraw({ clientId, provider, productId })` | The switch turned OFF (and the undo of an ON). `queued` (WITHDRAWING), or `unchanged` when the product was never switched on, or is WITHDRAWN at once because its connection was archived or removed since. On iFood the row turns WITHDRAWN only once iFood's own menu shows the product's item off (what is read, and its two limits: README, "Withdraw, read back"), so WITHDRAWING can last through the job's three attempts; still on sale, or not readable, after them is FAILED with `failedAction` WITHDRAW and `TIMEOUT`: the product may still be on sale there, so say so and offer `withdraw` again. An adapter of your own asks for the same with a `retry` marked `unconfirmed: true`. |
 | `catalogueState({ clientId, productIds, providers? })` | The product page's read: one row per marketplace the product was ever switched on for, in one query. Draw PUBLISHED as "in the catalogue" (with your sentence for a `warningCode`, IMAGE_TOO_LARGE or IMAGE_REFUSED: it went out without its photo), PUBLISHING / WITHDRAWING as "sending…" (switch disabled), FAILED with your own sentence for its `failureCode` (REFUSED, UNAVAILABLE, TIMEOUT, NOT_CONNECTED, CREDENTIALS, PRODUCT_GONE, UNSUPPORTED, INTERNAL), the marketplace's own words from `failureReason` beside a REFUSED, and a retry (`publish` or `withdraw` again, per `failedAction`). The engine writes no sentence a person reads. No row is OFF. |
 | `catalogueDocument({ clientId, provider, options: { menuName, currency } })` | PULL marketplaces only (Keeta): the menu part of the document the marketplace reads. Serve it from the route the marketplace pulls (Open Delivery's `GET /v1/merchant`), merged into the rest of that document, which is the host's (`id`, `status`, `lastUpdate`, `TTL`, `basicInfo`, `services`). The menu's name and the currency are the host's words. |
 | `informStatus({ clientId, orderId, step, at, delayMs? })` | An order reached `READY`, `DISPATCHED` or `HANDED_OVER` (FUT-4653). One enqueue, no statement, never throws: call it after the move's commit, from the one place every writer of that step passes, gated on the order being a marketplace's. `at` is the move's own timestamp (it makes the job's dedupe key, so a re-dispatch after an undo is a new job); `delayMs` is the board's undo window for a dispatch. Your `enqueue` port must pass `options.delayMs` on. The job decides everything else (see the README). |
@@ -1176,8 +1177,9 @@ the job that makes it and what the store sees are the host's.
   the stream the engine already records and acknowledges (section 18.2): `REQUEST_DRIVER_*`,
   `DELIVERY_*`, the cancellation and address-change events, and the
   `ASSIGN_DRIVER` family through the courier reader. `salesChannel` is `POS`
-  for an off-platform order. `CANCELLATION_REQUEST_FAILED` carries iFood's
-  reason code. The drop code is never read.
+  for an off-platform order, whose end reads as `DELIVERY_CONCLUDED` under any
+  of iFood's names for it (`DELIVERY_CONCLUDED`, `CONCLUDED`, `CON`).
+  `CANCELLATION_REQUEST_FAILED` carries iFood's reason code. The drop code is never read.
 
 Not the engine's: the 8 s bound on a quote, the 30 s schedule of tracking,
 logs kept 30 days and the alert after 5 polling failures in a row.
@@ -1248,7 +1250,16 @@ selling on the marketplace), and again on the retry sweep's replay.
   `{ kind: "notMine" }`: no delivery of yours, and the engine processes the
   event as before (an iFood order's own `CANCELLED` still cancels it).
 - A throw is a FAILED row. Absent port: nothing changes.
-
+- **The end of an off-platform order (FUT-8992).** iFood may end the store's
+  own delivery with the order's `CONCLUDED` (`CON`) instead of
+  `DELIVERY_CONCLUDED`, or with both. Each is offered, and reads as
+  `DELIVERY_CONCLUDED` with `salesChannel` `POS`; answer `ignored` for a run
+  already delivered or cancelled. An order placed on iFood is as before: its
+  `CONCLUDED` goes only through `order.onLifecycle`.
+- **An end that states neither field is not read as an off-platform one.** Only
+  `salesChannel` `POS` or `orderType` `OFF_PLATFORM` on the event says it: a
+  `CONCLUDED` or `CON` with neither is a lifecycle event as before, and a
+  `DELIVERY_CONCLUDED` with neither is offered with `salesChannel` null.
 
 ## 19. Catalogue publishing: an item's option groups (FUT-7395)
 
@@ -1521,11 +1532,14 @@ the end states `disputes.announcesSettlement: false`.
 store is connected (`{ clientId, provider }`, 6 tries, exponential backoff from
 1 minute). It arrives with `MARKETPLACE_JOBS` (bind `{ engine }`): register it with
 the other blueprints, and allow it through any job allow-list in front of the queue.
-**Without it 99Food never sends a cancel request.**
+**Without it 99Food never sends a cancel request, and a category removal that
+failed while the store was disconnected is not asked for again.**
 
 - It is queued when a store is linked, when its credentials are saved, when its
   connection is switched on or unarchived, or when it names another store at the
-  marketplace. Only for an adapter with `afterLink`: 99Food's.
+  marketplace. Only for an adapter with `afterLink` (99Food's), and for a
+  marketplace whose categories are removed on this host (iFood's, on a host with
+  the category removal model), where it asks again for the removals that failed.
 - The last failure is logged as an error and the store stays connected; nothing is
   shown to the store. Connecting it again asks again.
 - **A store connected before the bump is not asked for.** Save its credentials
@@ -1614,8 +1628,9 @@ below keeps that behaviour.
   are in `failureDetail`), `UNANSWERED`, `NOT_CONNECTED` or `CREDENTIALS`. Each change
   publishes the realtime hint. No route is added.
 - **A refusal creates nothing.** The category keeps its old name on the marketplace, and
-  the next ask tries again. iFood's body for the rename is not on an official page
-  (README, "iFood"), so show a FAILED state to the store.
+  the next ask tries again. iFood took a rename by a direct call on its test merchant
+  (README, "iFood"), and the sync itself has not run end to end there yet, so show a
+  FAILED state to the store.
 - **What a rename no longer does.** The items of a renamed category are not listed by
   `engine.catalogueChanges` for its name, and a publish does not send them again for it,
   while the sync is `SENDING` and once the marketplace took the name. After a refusal, a
@@ -1651,8 +1666,113 @@ below keeps that behaviour.
   then on a publish and `engine.catalogueChanges` read both, and fail without them.
   Without the port neither is read.
 
+### The menu's order (FUT-7686)
+
+Optional, on top of the above. `ports.categories.order(clientId)` answers the order the
+marketplaces should show the categories in, as one flat list; a menu with levels flattens
+it itself. An entry is a category's host id, or `{ uncategorised: name }` for the items with
+no category, `name` being the `categoryName` they are published under. A category left out
+keeps the place it has.
+
+- **The send.** Call `engine.syncCategories` after every reorder, and after a category is
+  restored. A publish that finds or creates a category with a host id asks by itself; one
+  under `{ uncategorised }` does not. The order is read when the job runs, so the last one
+  saved wins.
+- **A store already connected.** Binding `order` sends nothing by itself: its menu is
+  ordered at its next ask (a reorder, a restore, a connection coming on, or such a
+  publish). Call `engine.syncCategories` once per connected store to order it at once.
+- **The read back.** iFood's category list can be behind a write (measured on the test
+  merchant, 2026-12-25: 6 of 15 creates and moves showed on the next read about 1.1 to 1.4 s
+  later, not on the first; 3 of 3 deletes showed at once). So a pass waits 3 s and reads
+  again before it is `SENT`, even when the first read owed nothing. It sends what still
+  differs, up to 3 times, and then leaves the send to the job's retry. A category that no
+  whole list shows after 3 waits is taken as deleted on the marketplace: its stored id is
+  forgotten, and its next publish finds or creates it. The wait is
+  `ports.clock.sleep?(ms)`, else a timer; it holds the job's worker for 3 to 9 s.
+- **The state.** It is the same ask: a refused move is `FAILED REFUSED` with the
+  marketplace's words, the other moves having gone out; the same call asks again. A run
+  that did the order answers `moved` next to `renamed`.
+- **What is not ordered.** A category under removal, one the marketplace does not have, and
+  one stored by name alone (items an older release sent, until they are published again).
+- **What is written.** Only the store's own categories, and only those whose position
+  differs from the marketplace's list. No migration.
+- **An interrupted send** can leave two categories on one position until the retry, which
+  may then move one of the store's past a category made on the portal.
+- **Not measured.** iFood's list follows the order; whether its app shows customers that
+  order has not been checked.
+- **An adapter of your own** offers `catalogue.categoryPositions(ctx)`, every category of
+  the store with its position (`null` when it states none), and
+  `catalogue.moveCategory(ctx, externalId, position)`. With either missing, nothing is read
+  or moved there.
+
 **An adapter of your own.** `catalogue.updateCategory(ctx, externalId, { name })` changes
 one category by its id and answers `accepted`, `retry`, `refused`, or `gone` when the
 marketplace no longer has it. Leave it out when the marketplace cannot. One that calls
 `ctx.category(name, resolve)` is now handed the ids other categories of the store hold,
 `resolve(held)`: never adopt one of them by its name.
+
+## 28. A deleted category leaves the marketplace (FUT-7685)
+
+OPTIONAL, on top of section 27: a category the store archives or deletes is taken off iFood,
+its products moved first, and a restore brings it back. Unbound, everything is as before.
+
+**Do not bind the model in production before this removal ran end to end on the iFood test
+merchant.** Only the DELETE of an empty category was tried there, by a direct call (2026-12-24:
+200, then 404 on its items). What it does to the items is from iFood's API reference.
+
+- **What to bind.** Section 27's `categories` port and models, and the
+  `marketplaceCatalogueCategoryRemoval` model (`prisma:sync-partials`; the migration
+  `20261224120000_marketplace_catalogue_category_removals` is additive and replay-safe, and
+  must have RUN before the model is bound). The `marketplace.categories` job runs it and
+  the outbound sweep picks up what is owed: no new job.
+- **The asks.** `engine.removeCategory({ clientId, hostCategoryId })` on an archive or a
+  delete, and again before a purge; `engine.restoreCategory(...)` on a restore. Both only
+  record and queue. Asking again is how a store retries a failure.
+- **Call them AFTER your change is committed**, with `categories.list` no longer listing the
+  category and `catalogue.items` already stating each product's new category (none, for
+  "Outros"). While the port still lists the category, the removal turns into a restore.
+  While a product still states it, its publish waits, and after a day the removal is
+  FAILED, `UNANSWERED`.
+- **What happens, in order.** The products on sale there are published to their new
+  category; once the category's item list is read empty, three minutes at least go by; it is
+  deleted if the list is empty again then. An item seen in it starts the wait again, and a
+  list that cannot be read or understood is never taken as empty: only a 200 with exactly
+  the measured keys, for the category asked, counts, so a new key in iFood's answer stops
+  removals (`ITEMS_UNREADABLE`) until the engine knows it. The engine never changes a
+  category's status: iFood may apply that to its items, and put paused ones back on sale.
+- **What nothing can stop.** iFood deletes a category's items with it, and nothing undoes
+  that. The list is read right before the delete, and still an item made or moved into the
+  category on iFood's portal is lost with it when it comes in:
+  - some seconds BEFORE that last reading, because iFood's reads lag its writes by that much;
+  - between the reading and the delete: normally an instant, longer when a new token is
+    needed, and minutes if the process stalls right there.
+
+  And a delete that got no answer may be applied by iFood late: after a restore that still
+  read the category as there, it takes the category and the products brought back to it.
+- **The move is an ordinary publish**, so it also sends whatever else the store changed on
+  that product and had not sent. Tell the store, or send those first.
+- **What stays, and why** (`keptCode` in `engine.categoryRemovals(clientId)`, for the screen
+  to word): `ITEMS_LEFT`, it holds only paused items, so it stays as it was, and they
+  stay paused; `ITEMS_ON_SALE`, it holds an item made on the marketplace's
+  portal, so it is left on sale; `SHARED`, another of the store's categories has the same
+  marketplace category.
+- **A failure** has a `failureCode` and the marketplace's words in `failureDetail`; your own
+  delete stands. `ITEMS_NOT_MOVED`: a product on sale there could not be moved, so the
+  category is left on sale.
+- **A publish on its way** that lands in the category after the ask is published again, to
+  the product's category of that moment.
+- **A withdraw still being confirmed** (`engine.withdraw` above) holds the removal: it waits until iFood
+  shows the product off, and the category then stays with the paused product
+  (`ITEMS_LEFT`). If the withdraw fails with the product on sale, the removal is FAILED,
+  `ITEMS_NOT_MOVED`. A product put back on sale meanwhile goes to its new category. A
+  withdraw whose category is gone from iFood is done once the whole menu shows the product
+  nowhere on sale.
+- **A new category of the same name** as one that stayed gets a marketplace category of its
+  own while the old one's row is in `marketplace_catalogue_categories`; it adopts the old
+  one only once a purge took that row.
+- **Keep the record.** It has no foreign key, so a purge does not take it; delete it only
+  with the store's publications. Linking the connection to another merchant before a removal
+  ends leaves the category on the old one.
+
+**An adapter of your own** offers `categoryItems` (paused items too; `refused`, never an
+empty list, for an answer it does not understand) and `deleteCategory`, both or none.

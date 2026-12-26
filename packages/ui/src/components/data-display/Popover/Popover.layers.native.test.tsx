@@ -139,7 +139,7 @@ const LAYERS: Array<[string, Layer]> = [
   }],
   ['a Tooltip', { draw: <Tooltip title="Banana"><Text>Ajuda</Text></Tooltip>, open: () => void fireEvent.click(screen.getByText('Ajuda')) }],
   ['a toast of a ToastContainer', { draw: <Toasts />, open: press('Avisar') }],
-  ['a toast of a SonnerProvider', { draw: <SonnerProvider><RaisesSonner /></SonnerProvider>, open: press('Avisar') }],
+  ['a toast of a SonnerProvider', { draw: <SonnerProvider dismissLabel="Fechar"><RaisesSonner /></SonnerProvider>, open: press('Avisar') }],
   ['what a caller puts in a Portal', { draw: <Opens>{(open) => (open ? <Portal><Text>Banana</Text></Portal> : null)}</Opens>, open: press('Abrir') }],
 ];
 

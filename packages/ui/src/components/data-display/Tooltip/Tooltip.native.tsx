@@ -51,15 +51,34 @@ const openTooltip: { close: (() => void) | null } = { close: null };
 const isEmptyTitle = (title: React.ReactNode): boolean =>
   title === null || title === undefined || title === false || title === '';
 
-/** Open or closed, and every way it closes by itself. */
-function useBubble(title: React.ReactNode): { open: boolean; show: () => void; hide: () => void; toggle: () => void } {
-  const [open, setOpen] = React.useState(false);
-  const show = React.useCallback(() => setOpen(true), []);
-  const hide = React.useCallback(() => setOpen(false), []);
-  const toggle = React.useCallback(() => setOpen((now) => !now), []);
+/** The caller's hold on the bubble: `open` decides, `onOpen` and `onClose` are asked. */
+type CallerHold = Pick<TooltipProps, 'open' | 'onOpen' | 'onClose'>;
+
+/**
+ * Open or closed, its own or the caller's, and every way it asks to close by
+ * itself. Held by the caller, a show or a hide is only asked for, and only one
+ * that would change what is drawn.
+ */
+function useBubble(title: React.ReactNode, hold: CallerHold): { open: boolean; show: () => void; hide: () => void; toggle: () => void } {
+  const [own, setOwn] = React.useState(false);
+  const controlled = hold.open !== undefined;
+  const open = (controlled ? hold.open === true : own) && !isEmptyTitle(title);
+  const now = React.useRef({ hold, open });
+  now.current = { hold, open };
+  const set = React.useCallback(
+    (next: boolean) => {
+      if (!controlled) setOwn(next);
+      if (next === now.current.open) return;
+      (next ? now.current.hold.onOpen : now.current.hold.onClose)?.();
+    },
+    [controlled],
+  );
+  const show = React.useCallback(() => set(true), [set]);
+  const hide = React.useCallback(() => set(false), [set]);
+  const toggle = React.useCallback(() => set(!now.current.open), [set]);
   const delay = closeDelay(title);
   // Closed, not only hidden: an open state would keep Back and come back with the next title.
-  if (open && isEmptyTitle(title)) setOpen(false);
+  if (own && isEmptyTitle(title)) setOwn(false);
 
   React.useEffect(() => {
     if (!open) return undefined;
@@ -91,6 +110,13 @@ function withHold(child: React.ReactElement<ChildProps>, { show, hide }: ReturnT
     },
   });
 }
+
+/**
+ * Whether a child that the wrapper presses for is given the hold all the same: a
+ * control whose press the wrapper cannot see still takes the touch, and one its
+ * form turned off still has the press begun before, which must send nothing.
+ */
+const keepsHold = (child: React.ReactElement<ChildProps>): boolean => takesTooltipHold(child) || (heldByForm(child) && !takesNoPress(child));
 
 /** A pressable child as the trigger: the long press, the hint and the trigger's test id. */
 function withLongPress(
@@ -127,8 +153,7 @@ function shownChild(
   testID: string | undefined,
 ): React.ReactElement<ChildProps> {
   if (!takesPress) return active ? withLongPress(child, bubble, hint, testID) : child;
-  // A control whose press the wrapper cannot see still takes the touch, so the hold goes to it.
-  const held = takesTooltipHold(child) ? withHold(child, bubble) : child;
+  const held = keepsHold(child) ? withHold(child, bubble) : child;
   if (!noStop) return withBubblePress(held, bubble);
   // A child that is its own stop is told the hint: the wrapper around it is not read.
   const told = React.cloneElement(held, { accessibilityHint: hint });
@@ -151,6 +176,38 @@ function useJudged(child: React.ReactElement<ChildProps>): React.ReactElement<Ch
   const sending = React.useContext(FormContext)?.submitting === true;
   if (sending && offWhileSending(child)) return React.cloneElement(child, { disabled: true, loading: true });
   return busy && heldByForm(child) ? React.cloneElement(child, { disabled: true }) : child;
+}
+
+/** A click made by a screen reader or a script counts no clicks, and a key let go has no `nativeEvent`: only a pointer's click counts. */
+const byPointer = (event: GestureResponderEvent): boolean =>
+  ((event.nativeEvent as unknown as { detail?: number } | undefined)?.detail ?? 0) > 0;
+
+/**
+ * The bubble for the child, and the wrapper's own press. A button its form turns
+ * off under a held mouse has the wrapper over it as the mouse goes up, and the
+ * browser clicks the wrapper: that click ends the child's hold, so it leaves
+ * the bubble open. The next press puts its pointer down on the wrapper, and
+ * closes it, as does a click with no press before it.
+ */
+function useWrapperPress(bubble: ReturnType<typeof useBubble>) {
+  const held = React.useRef(false);
+  const show = (): void => {
+    held.current = true;
+    bubble.show();
+  };
+  const press = {
+    // Not `onPressIn`: a Ctrl+click starts no press. Not `onMouseDown`: a finger's comes as it lifts, so it is part of the hold.
+    onPointerDown: (): void => {
+      held.current = false;
+    },
+    onPress: (event: GestureResponderEvent) => {
+      const endsHold = held.current && bubble.open && byPointer(event);
+      if (!endsHold) bubble.toggle();
+      held.current = false;
+    },
+    onLongPress: bubble.show,
+  };
+  return { childBubble: { ...bubble, show }, press };
 }
 
 interface TriggerProps {
@@ -213,12 +270,12 @@ function Trigger({ child, judged, active, hint, testID, coverTestID, bubble, nod
   // A form's submit button acts with no handler of its own: the hold goes to it, so it sends nothing.
   const sends = useFormScope() !== null && heldByForm(judged) && !takesNoPress(judged);
   const { takesPress, noStop, hides, covered } = standing(judged, active, sends);
+  const { childBubble, press } = useWrapperPress(bubble);
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {
         ...(noStop ? asNoStop() : asOffControl(judged)),
-        onPress: bubble.toggle,
-        onLongPress: bubble.show,
+        ...press,
         accessibilityHint: hint,
         testID,
       }
@@ -230,7 +287,7 @@ function Trigger({ child, judged, active, hint, testID, coverTestID, bubble, nod
   return (
     <Pressable ref={onNode} {...wrapper} style={style}>
       <Held hides={hides}>
-        <HolderLayer value={raise}>{shownChild(child, { active, takesPress, noStop }, bubble, hint, testID)}</HolderLayer>
+        <HolderLayer value={raise}>{shownChild(child, { active, takesPress, noStop }, childBubble, hint, testID)}</HolderLayer>
       </Held>
       {covered && <Cover testID={coverTestID} />}
     </Pressable>
@@ -289,10 +346,10 @@ function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode):
  * and by itself.
  */
 export function Tooltip(props: TooltipProps): React.JSX.Element {
-  const { title, children, variant = 'default', size, maxWidth } = props;
+  const { title, children, variant = 'default', size, maxWidth, open, onOpen, onClose } = props;
   const theme = useUiTheme();
   const [anchor, setAnchor] = React.useState<View | null>(null);
-  const bubble = useBubble(title);
+  const bubble = useBubble(title, { open, onOpen, onClose });
   const { above, ...corners } = useSide(bubble.open, anchor);
   const judged = useJudged(children as React.ReactElement<ChildProps>);
   const said = useSaid(judged, title);

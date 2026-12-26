@@ -11,9 +11,12 @@ import {
   FIFTHS,
   GLASS,
   GRADIENT,
+  GRADIENT_STOPS,
   HOLOGRAPHIC,
+  HOLOGRAPHIC_STOPS,
   METALLIC,
   MS_PER_SECOND,
+  spreadEvenly,
   SURFACE_MOTIONS,
   type Keyframes,
 } from './AnimatedIcon.metrics';
@@ -62,8 +65,12 @@ function glyph(children: React.ReactNode, edge: number, color: string): React.Re
   return renderTextChildren(children, { color } satisfies TextStyle);
 }
 
-/** The holographic face's stops, as the web's gradient names them (its `error` is the danger here). */
-const holographicStops = ({ palette }: UiTheme): string[] => [palette.primary.main, palette.secondary.main, palette.danger.main, palette.warning.main, palette.primary.main];
+/** The holographic face's stops: the one list the web's gradient draws too. */
+const holographicStops = ({ palette }: UiTheme): string[] => HOLOGRAPHIC_STOPS.map((role) => palette[role].main);
+/** The gradient face's two stops: the one list the glyph's default ink and the web's gradient read too. */
+const gradientStops = ({ palette }: UiTheme): string[] => GRADIENT_STOPS.map((role) => palette[role].main);
+/** Where those stops sit, as the web lays them. */
+const HOLOGRAPHIC_OFFSETS = spreadEvenly(HOLOGRAPHIC_STOPS).map(([, offset]) => offset);
 
 /** The glyph's default ink. The holographic face sits behind the glyph here, not clipped to it as on the web. */
 const glyphInk = (flags: Flags, theme: UiTheme): string =>
@@ -92,14 +99,14 @@ function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[]
       <Surface key="metallic" testID="animated-icon-metallic" colors={metallicGreys(theme)} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
     ),
     flags.gradient && (
-      <Surface key="gradient" testID="animated-icon-gradient" colors={[palette.primary.main, palette.secondary.main]} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
+      <Surface key="gradient" testID="animated-icon-gradient" colors={gradientStops(theme)} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
     ),
     flags.holographic && (
       <Surface
         key="holographic"
         testID="animated-icon-holographic"
         colors={holographicStops(theme)}
-        offsets={FIFTHS}
+        offsets={HOLOGRAPHIC_OFFSETS}
         angle={HOLOGRAPHIC.angle}
         span={HOLOGRAPHIC.span}
         outset={HOLOGRAPHIC.outset}

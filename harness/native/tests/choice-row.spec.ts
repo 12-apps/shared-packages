@@ -219,7 +219,9 @@ for (const pair of ['choice-edge-buttons', 'choice-edge-cards']) {
   // Two font sizes, so the labels end on other parts of a px.
   for (const fontSize of [16, 15]) {
     test(`${pair} in ${fontSize}px: no label is cut at any width around the one where the pair stops fitting`, async ({ page }) => {
-      await page.goto('/');
+      // The pairs alone: each of the about 74 resizes below then lays out them, not the whole gallery,
+      // which took a slow runner past the 30 s budget (FUT-9055).
+      await page.goto('/?view=choice-edge');
       await expect(page.getByTestId(pair)).toHaveCSS('opacity', '1');
       await page.addStyleTag({ content: `[data-testid="${pair}"] [dir="auto"] { font-size: ${fontSize}px !important; }` });
       const wrong: string[] = [];

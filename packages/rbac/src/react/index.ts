@@ -46,6 +46,7 @@ export {
 } from './api';
 export {
   httpRbacTransport,
+  RbacHttpError,
   type RbacRefusal,
   type RbacResult,
   type RbacTransport,

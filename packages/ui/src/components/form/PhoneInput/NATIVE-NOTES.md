@@ -10,3 +10,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The country button has no hover wash. It is washed while it is pressed.
 - The end icon turns green with a valid number when it is an `Icon` or a text. Another element keeps its own colour.
 - A device has no `aria-describedby`: the error, or the helper text, is read as the field's accessibility hint, before the hint a `Tooltip` around the field hands it.
+- `formatAsYouType` is web only: the native field writes the number out when it is left, as the web does without it. Masking a `TextInput` while typing moves its caret, which a device cannot set back in the same change.

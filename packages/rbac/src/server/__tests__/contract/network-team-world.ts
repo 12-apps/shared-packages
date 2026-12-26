@@ -7,7 +7,7 @@
  * (HEAD_LIBRARIAN at org:G); `sm` manages S1 (HEAD_LIBRARIAN linked at S1).
  */
 import type { RbacRequest, RbacResponse, RbacServerConfig } from '../../context';
-import type { RbacNetworkPlace } from '../../network-team-port';
+import type { RbacNetworkInvite, RbacNetworkPlace } from '../../network-team-port';
 import * as ptBR from '../../pt-BR';
 import { assignRole, enrolMember, seedRole } from '../fake-db';
 import { createTestHost, memberActor, type TestHost } from '../server-fixtures';
@@ -33,20 +33,56 @@ export type Level = 'every_store' | 'management' | 'one_store';
 
 export interface World {
   h: TestHost;
+  /** The places the host's port answers, each the very object it hands the package. */
+  places: readonly RbacNetworkPlace[];
   chain: StateChain;
   orgGrant(userId: string, roleName: string, place: string): void;
   role(clientId: string, name: string, level: Level, permissions: string[]): void;
   holds(userId: string, scope: string, permission?: string): Promise<boolean>;
 }
 
-/** The world; `config` adds to the host's config (a bulk audit sink, say). */
-export async function world(config: Partial<RbacServerConfig<never>> = {}): Promise<World> {
+/** What a world adds to the tree: more stores straight under R (S4, S5, …), and pending invites. */
+interface WorldOptions {
+  moreStores?: number;
+  invites?: readonly RbacNetworkInvite[];
+  /** Told of each read of the invites: the host's own statement. */
+  onInvites?: () => void;
+}
+
+/** The standalone store of the contract's tree: a tenant in no network. */
+export const NO_NETWORK = 'Z';
+
+/**
+ * The world; `config` adds to the host's config (a bulk audit sink, say), and
+ * `options` to its tree.
+ */
+export async function world(config: Partial<RbacServerConfig<never>> = {}, options: WorldOptions = {}): Promise<World> {
   let chain: StateChain | null = null;
+  const more: RbacNetworkPlace[] = Array.from({ length: options.moreStores ?? 0 }, (_, index) => ({
+    id: `S${index + 4}`,
+    name: `Loja ${index + 4}`,
+    parentId: 'R',
+    kind: 'store',
+  }));
+  const tree = [...TREE, ...more];
+  const extra = new Set(more.map((place) => place.id));
+  const invites = options.invites;
   const h = createTestHost({
-    scopeParent,
+    scopeParent: (scope: string) => (extra.has(scope) ? 'org:R' : scopeParent(scope)),
     warmScope: () => Promise.resolve(),
     levels: { db: () => Promise.resolve(chain!.db), messages: COPY.PT_BR_RBAC_LEVEL_MESSAGES },
-    network: { places: () => Promise.resolve(TREE), messages: NETWORK },
+    network: {
+      places: (tenantId: string) => Promise.resolve(tenantId === NO_NETWORK ? [] : tree),
+      messages: NETWORK,
+      ...(invites
+        ? {
+            invites: () => {
+              options.onInvites?.();
+              return Promise.resolve(invites);
+            },
+          }
+        : {}),
+    },
     ...config,
   } as never);
   chain = stateChainDb(h.state, h.db, (userId) => h.directory.has(userId));
@@ -79,7 +115,7 @@ export async function world(config: Partial<RbacServerConfig<never>> = {}): Prom
   }
   const holds = async (userId: string, scope: string, permission = 'titles:write') =>
     (await h.api.guards.getActorPermissions(memberActor('S1', userId), scope)).has(permission as never);
-  return { h, chain, orgGrant, holds, role };
+  return { h, places: tree, chain, orgGrant, holds, role };
 }
 
 export function call(h: TestHost, method: string, path: string, request: Partial<RbacRequest> & { actor: RbacRequest['actor'] }): Promise<RbacResponse> {

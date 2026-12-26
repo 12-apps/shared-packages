@@ -38,8 +38,8 @@ function lengthOf(value: PopoverPaperLength, whole: number, window: BoxSize): nu
 }
 
 /** Every cap that was asked for, and the window's own: the narrowest wins. */
-function caps(paper: PopoverPaperStyle, maxWidth: number | undefined, window: BoxSize): ViewStyle {
-  const room = { width: window.width - 2 * POPOVER_EDGE_GAP, height: window.height - 2 * POPOVER_EDGE_GAP };
+function caps(paper: PopoverPaperStyle, maxWidth: number | undefined, window: BoxSize, covered: number): ViewStyle {
+  const room = { width: window.width - 2 * POPOVER_EDGE_GAP, height: window.height - covered - 2 * POPOVER_EDGE_GAP };
   const width = paper.maxWidth === undefined ? room.width : lengthOf(paper.maxWidth, window.width, window);
   const height = paper.maxHeight === undefined ? room.height : lengthOf(paper.maxHeight, window.height, window);
   return {
@@ -54,6 +54,8 @@ export interface PopoverLookArgs {
   variant: PopoverVariant;
   maxWidth: number | undefined;
   paperStyle: PopoverPaperStyle;
+  /** How much of the window's foot the soft keyboard covers: the paper is no taller than the room above it. */
+  covered?: number | undefined;
 }
 
 /** Whether a child may draw outside the paper. */
@@ -62,7 +64,7 @@ export function spillsOver(variant: PopoverVariant, paperStyle: PopoverPaperStyl
 }
 
 /** All the paper paints. Each key of `paperStyle` is read by name, so no other style reaches the view. */
-export function popoverPaper({ theme, window, variant, maxWidth, paperStyle }: PopoverLookArgs): ViewStyle[] {
+export function popoverPaper({ theme, window, variant, maxWidth, paperStyle, covered = 0 }: PopoverLookArgs): ViewStyle[] {
   const corners: ViewStyle = {};
   for (const key of CORNERS) {
     const radius = paperStyle[key];
@@ -71,7 +73,7 @@ export function popoverPaper({ theme, window, variant, maxWidth, paperStyle }: P
   return [
     surface(theme, variant),
     corners,
-    caps(paperStyle, maxWidth, window),
+    caps(paperStyle, maxWidth, window, covered),
     { overflow: spillsOver(variant, paperStyle) ? 'visible' : 'hidden' },
   ];
 }

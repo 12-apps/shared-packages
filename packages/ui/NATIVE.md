@@ -105,6 +105,8 @@ camera permission (`NSCameraUsageDescription` on iOS through the `expo-camera`
 config plugin, `CAMERA` on Android). See [QrCamera](./src/components/media/QrCamera/QrCamera.md).
 `media/VideoEmbed` needs `react-native-webview` (13.3+), optional too. See
 [VideoEmbed](./src/components/media/VideoEmbed/VideoEmbed.md).
+`form/RichTextEditor` needs `react-native-webview` (13.3+), optional too. See
+[RichTextEditor](./src/components/form/RichTextEditor/RichTextEditor.md).
 
 ## Ledger
 

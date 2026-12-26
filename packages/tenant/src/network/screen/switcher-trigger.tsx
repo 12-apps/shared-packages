@@ -5,10 +5,13 @@
  * way the whole name is its accessible name and its tooltip. A host may draw
  * a suffix after the name that stays whole while only the name is cut, and
  * name the place for its tooltip and accessible name apart from what it shows.
+ * Its height and its glyphs follow one size, the header bar's control size from
+ * `@12-apps/ui` unless the host passes its own (FUT-8746).
  */
 import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
 import { Button } from '@12-apps/ui/form/Button';
-import { Icon, type IconName } from '@12-apps/ui/icons';
+import { HEADER_CONTROL, HEADER_CONTROL_XXS_MAX_WIDTH, type HeaderControlRung } from '@12-apps/ui/form/HeaderButton';
+import { Icon, type IconGlyph, type IconName } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -23,6 +26,20 @@ const PHONE_PX = 640;
 const NAME_MAX_WIDTH = 220;
 /** The icon of a phone's trigger when the host gives none. */
 const DEFAULT_ICON: IconName = 'Home';
+
+/**
+ * The trigger's size: its height and its glyphs' size, in design px, and the
+ * same pair on the narrowest phones (`xxs`, up to `HEADER_CONTROL_XXS_MAX_WIDTH`).
+ * `HEADER_CONTROL` from `@12-apps/ui/form/HeaderButton` is one, and the default.
+ */
+export interface TenantSwitcherTriggerSize extends HeaderControlRung {
+  readonly xxs: HeaderControlRung;
+}
+
+/** The rung of `size` a window this narrow draws: `xxs` up to the ui's own width. */
+function useRung(size: TenantSwitcherTriggerSize): HeaderControlRung {
+  return useCompact(HEADER_CONTROL_XXS_MAX_WIDTH + 1) ? size.xxs : size;
+}
 
 /**
  * The suffix as drawn: its spaces at either end kept (no-break), since a
@@ -41,6 +58,9 @@ interface SwitcherTriggerProps {
   readonly label: string;
   readonly shape: TenantSwitcherTriggerShape;
   readonly icon: IconName | undefined;
+  /** An imported glyph for the place, drawn where `icon` would be; it wins over `icon`. */
+  readonly iconGlyph: IconGlyph | undefined;
+  readonly size: TenantSwitcherTriggerSize | undefined;
   readonly open: boolean;
   readonly anchor: RefObject<HTMLButtonElement | null>;
   readonly onToggle: () => void;
@@ -66,9 +86,41 @@ function TriggerName({ name, nameSuffix }: { readonly name: string; readonly nam
   );
 }
 
+/** The place's mark: the host's glyph, else its named icon, else `fallback` (none when that is absent too). */
+function PlaceMark({
+  icon,
+  iconGlyph,
+  fallback,
+  glyph,
+  dataTestId,
+}: {
+  readonly icon: IconName | undefined;
+  readonly iconGlyph: IconGlyph | undefined;
+  readonly fallback: IconName | undefined;
+  readonly glyph: number;
+  readonly dataTestId: string;
+}): JSX.Element | null {
+  if (iconGlyph) return <Icon glyph={iconGlyph} size={glyph} dataTestId={dataTestId} />;
+  const name = icon ?? fallback;
+  return name ? <Icon name={name} size={glyph} dataTestId={dataTestId} /> : null;
+}
+
 /** The button that opens the switcher, named `label`, its tooltip `tooltip`. */
-export function SwitcherTrigger({ name, nameSuffix, tooltip, label, shape, icon, open, anchor, onToggle }: SwitcherTriggerProps): JSX.Element {
+export function SwitcherTrigger({
+  name,
+  nameSuffix,
+  tooltip,
+  label,
+  shape,
+  icon,
+  iconGlyph,
+  size = HEADER_CONTROL,
+  open,
+  anchor,
+  onToggle,
+}: SwitcherTriggerProps): JSX.Element {
   const phone = useCompact(PHONE_PX);
+  const rung = useRung(size);
   const iconOnly = shape === 'icon' || (shape === 'auto' && phone);
   // Held here so it closes as the switcher opens: the hover or focus that opened it would leave it over the panel.
   const [hint, setHint] = useState(false);
@@ -78,8 +130,9 @@ export function SwitcherTrigger({ name, nameSuffix, tooltip, label, shape, icon,
         ref={anchor}
         variant="ghost"
         color="neutral"
-        icon={<Icon name="KeyboardArrowDown" />}
+        icon={<Icon name="KeyboardArrowDown" size={rung.glyph} dataTestId="switcher-trigger-chevron" />}
         iconPosition="right"
+        minTapHeight={rung.size}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -90,10 +143,10 @@ export function SwitcherTrigger({ name, nameSuffix, tooltip, label, shape, icon,
         dataTestId="switcher-trigger"
       >
         {iconOnly ? (
-          <Icon name={icon ?? DEFAULT_ICON} dataTestId="switcher-trigger-mark" />
+          <PlaceMark icon={icon} iconGlyph={iconGlyph} fallback={DEFAULT_ICON} glyph={rung.glyph} dataTestId="switcher-trigger-mark" />
         ) : (
           <Box direction="row" align="center" gap={0.75} maxWidth={NAME_MAX_WIDTH} minWidth={0}>
-            {icon ? <Icon name={icon} dataTestId="switcher-trigger-glyph" /> : null}
+            <PlaceMark icon={icon} iconGlyph={iconGlyph} fallback={undefined} glyph={rung.glyph} dataTestId="switcher-trigger-glyph" />
             <TriggerName name={name} nameSuffix={nameSuffix} />
           </Box>
         )}

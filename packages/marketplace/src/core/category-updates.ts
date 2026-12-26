@@ -36,6 +36,20 @@ export function categoryUpdateOf(ctx: EngineContext, provider: string): NonNulla
   return catalogue?.mode === "push" ? (catalogue.updateCategory ?? null) : null;
 }
 
+/** What ordering a marketplace's categories takes (FUT-7686): the host's order and the adapter's two calls. */
+export interface CategoryOrder {
+  order: NonNullable<MarketplaceCategoriesPort["order"]>;
+  positions: NonNullable<CategoryUpdates["categoryPositions"]>;
+  move: NonNullable<CategoryUpdates["moveCategory"]>;
+}
+
+/** Null when either side states no order: nothing is read or moved there. */
+export function categoryOrderOf(ctx: EngineContext, port: MarketplaceCategoriesPort, provider: string): CategoryOrder | null {
+  const catalogue = ctx.registry.get(provider)?.catalogue;
+  if (!port.order || catalogue?.mode !== "push" || !catalogue.categoryPositions || !catalogue.moveCategory) return null;
+  return { order: port.order.bind(port), positions: catalogue.categoryPositions, move: catalogue.moveCategory };
+}
+
 /** Whether this marketplace's categories are renamed in place by the sync. */
 export const renamesInPlace = (ctx: EngineContext, db: MarketplaceDb, provider: string): boolean =>
   categorySyncHost(ctx, db) !== null && categoryUpdateOf(ctx, provider) !== null;

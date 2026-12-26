@@ -40,7 +40,7 @@ export function networkViewer(
 }
 
 /** Whether the viewer counts as an owner at a place: the platform, or an owner role at it or above, unpreviewed. */
-function ownsAt(viewer: NetworkViewer, tree: NetworkTree, placeId: string): boolean {
+export function ownsAt(viewer: NetworkViewer, tree: NetworkTree, placeId: string): boolean {
   if (viewer.actor.isSuper) return true;
   if (viewer.actor.permissionCeiling) return false;
   return [placeId, ...tree.ancestors(placeId)].some((id) => viewer.ownedPlaces.has(id));
@@ -73,6 +73,7 @@ export function judgeAtPlace(
     {
       scope: scopeOfPlace(place),
       catalog: ctx.config.catalog.governance,
+      belowRoot: place.parentId !== null,
       granter: {
         permissions: viewer.permissions.get(place.id) ?? new Set<string>(),
         reaches: managesAt(ctx, viewer, place.id),

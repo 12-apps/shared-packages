@@ -26,6 +26,9 @@ The Tooltip component displays contextual information when users hover over or f
 | `glow`     | `boolean`                                   | `false`     | Whether tooltip has glow effect                 |
 | `pulse`    | `boolean`                                   | `false`     | Whether tooltip has pulse animation             |
 | `maxWidth` | `number`                                    | `300`       | Maximum width of tooltip in pixels              |
+| `open`     | `boolean`                                   | -           | Holds the bubble from outside; hover, focus, a tap or the timer only ask, through `onOpen` and `onClose`. Web and native |
+| `onOpen`   | `() => void`                                | -           | Called when the tooltip asks to open. Web and native |
+| `onClose`  | `() => void`                                | -           | Called when the tooltip asks to close. Web and native |
 
 ### Additional Props
 
@@ -92,6 +95,17 @@ import { Tooltip, Button } from '@procurement/ui';
 // Combined effects
 <Tooltip title="Glow and pulse" glow pulse>
   <Button>Combined</Button>
+</Tooltip>
+```
+
+### Held by the Caller
+
+A caller that owns the bubble passes `open` and follows the asks. It can shut the hint while its own panel is open, on the web and natively:
+
+```tsx
+const [hint, setHint] = useState(false);
+<Tooltip title="Abre o painel" open={hint && !panel} onOpen={() => setHint(true)} onClose={() => setHint(false)}>
+  <Button onClick={togglePanel}>Abrir painel</Button>
 </Tooltip>
 ```
 

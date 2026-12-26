@@ -17,6 +17,7 @@ import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { plainText } from '../../../platform/text-children';
 
 const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
 const FLUSH = { paddingLeft: 0, paddingRight: 0 } as const;
@@ -82,9 +83,9 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
       {...(describedBy === '' ? {} : webAria({ 'aria-describedby': describedBy }))}
       inputStyle={flush ? [FLUSH, inputStyle] : inputStyle}
       endAdornment={
-        suffix == null ? undefined : typeof suffix === 'string' || typeof suffix === 'number' ? (
+        suffix == null ? undefined : plainText(suffix) !== null ? (
           <RNText nativeID={suffixId} style={{ color: theme.palette.text.secondary, fontFamily: theme.typography.fontFamily }}>
-            {suffix}
+            {plainText(suffix)}
           </RNText>
         ) : (
           <View nativeID={suffixId}>{suffix}</View>

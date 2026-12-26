@@ -5,8 +5,9 @@
  * people given an access above it (T-Q2). Invites ride along and count in no
  * number (R-Q12).
  */
+import { isCatalogTemplate } from '../governance';
 import type { ChainRoleRow } from './chain-db';
-import { RbacApiError, messagesOf, type RbacActor, type RbacUserIdentity } from './context';
+import type { RbacActor, RbacUserIdentity } from './context';
 import { judgeAtPlace, managesAt, networkViewer, type NetworkViewer } from './network-team-judge';
 import type {
   NetworkTeamBlock,
@@ -20,6 +21,7 @@ import {
   placesHolding,
   readHoldings,
   readTree,
+  readableView,
   treeRole,
   viewerPermissions,
   type NetworkHolding,
@@ -27,14 +29,9 @@ import {
   type NetworkTree,
 } from './network-team-tree';
 import { createRoleDisplay } from './role-display';
+import { panelRowLevel, panelRows } from './role-records';
 
 type NetworkTeamView = 'person' | 'place';
-
-const PANEL_LEVEL: Record<string, NetworkTeamRole['level']> = {
-  every_store: 'stores',
-  management: 'management',
-  one_store: 'store',
-};
 
 /** How many first names a block's "from above" line carries. */
 const FROM_ABOVE_NAMES = 2;
@@ -46,14 +43,16 @@ export async function readNetworkTeam(
 ): Promise<NetworkTeamSnapshot> {
   const tree = await readTree(ctx, actor);
   const permissions = await viewerPermissions(ctx, actor, tree);
-  const readable = new Set(placesHolding(permissions, networkGates(ctx).readTeam));
-  if (readable.size === 0) throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
-  const visible = new Set([...readable].flatMap((id) => [id, ...tree.ancestors(id)]));
+  const { readable, visible, invites: readInvites } = readableView(
+    ctx,
+    tree,
+    placesHolding(permissions, networkGates(ctx).readTeam),
+  );
   const { holdings, roles: live } = await readHoldings(ctx, tree);
   const viewer = networkViewer(ctx, actor, permissions, holdings);
   const [identities, invites] = await Promise.all([
     ctx.config.directory.getUsers([...new Set(holdings.map((holding) => holding.userId))]),
-    ctx.port.invites ? ctx.port.invites(tree.places.filter((p) => readable.has(p.id)).map((p) => p.id)) : [],
+    readInvites(),
   ]);
   const roles = panelRoles(ctx, tree, panelRows(tree, live));
   const names = new Map(identities.map((identity) => [identity.id, identity]));
@@ -72,19 +71,14 @@ export async function readNetworkTeam(
   return snapshot;
 }
 
-/** Of the tree's live roles, the panel's: the root's, and each store's own `one_store` role. */
-function panelRows(tree: NetworkTree, rows: readonly ChainRoleRow[]): ChainRoleRow[] {
-  return rows.filter((row) => row.clientId === tree.root.id || row.level === 'one_store');
-}
-
 function panelRoles(ctx: NetworkTeamCtx, tree: NetworkTree, rows: readonly ChainRoleRow[]): NetworkTeamRole[] {
   const catalog = ctx.config.catalog;
   const display = createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale);
-  const templates = new Set(catalog.roleTemplates.map((role) => role.name));
+  const templates = { roles: catalog.roleTemplates };
   return rows.flatMap((row) => {
-    const level = PANEL_LEVEL[row.level];
-    if (level === undefined) return [];
-    const kind = templates.has(row.name) ? 'SYSTEM' : 'CUSTOM';
+    const level = panelRowLevel(tree, row);
+    if (level === null) return [];
+    const kind = isCatalogTemplate(templates, row.name) ? 'SYSTEM' : 'CUSTOM';
     const label = display({ name: row.name, description: row.description, kind }).displayName;
     const own = row.clientId !== tree.root.id && row.clientId !== null;
     return [{ name: row.name, label, level, ...(own ? { storeId: row.clientId as string } : {}) }];

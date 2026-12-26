@@ -10,7 +10,7 @@ import type { RbacLevelsPort } from './levels';
 import type { RbacNetworkPort } from './network-team-port';
 import type { RbacNotifyPort } from './notifications';
 import type { InputProblem } from './problems';
-import type { RbacRoleGrantCheckOption } from './role-grant-check';
+import type { RbacRoleGrantCheckOption, RbacRoleGrantsCheckOption } from './role-grant-check';
 
 /**
  * What every route in this surface shares (12-13): the actor, the request, the
@@ -170,7 +170,7 @@ export const GLOBAL_SCOPE = 'GLOBAL' as const;
 export interface RbacServerConfig<
   P extends string = string,
   E extends Record<string, unknown> = Record<string, unknown>,
-> extends RbacGrantsOption, RbacRoleGrantCheckOption {
+> extends RbacGrantsOption, RbacRoleGrantCheckOption, RbacRoleGrantsCheckOption {
   /** Prisma-shaped client for the five owned models, through the seam. */
   db: RbacDbProvider;
   /**
@@ -250,6 +250,12 @@ export interface RbacServerConfig<
   notify?: RbacNotifyPort;
   /** Walk a scope to its parent (`org:` chains). Default: flat scopes. */
   scopeParent?: (scope: string) => string | null;
+  /**
+   * Is this scope KNOWN to have no parent? Read from the same warmed edges as
+   * `scopeParent`; an edge not read answers `false`. Only a known root confers
+   * a `rootGrantOnly` permission (FUT-8612). See the core `RbacConfig`.
+   */
+  scopeIsRoot?: (scope: string) => boolean;
   /** Awaited before a scoped decision, caching an async parent edge for `scopeParent`. */
   warmScope?: (scope: string) => Promise<void>;
   /**

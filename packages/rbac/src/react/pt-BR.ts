@@ -6,6 +6,7 @@ import {
 } from '@12-apps/ui/pt-BR';
 
 import type { RbacWebCopy } from './copy';
+import { PT_BR_ROLE_FORM_COPY } from './role-form-pt-BR';
 
 /**
  * The pt-BR pack — the exact sentences the two screens compiled in until copy
@@ -82,16 +83,7 @@ export const PT_BR_RBAC_WEB_COPY: RbacWebCopy = {
     deleteFailed: 'Não foi possível excluir o papel.',
     resetFailed: 'Não foi possível restaurar o padrão do papel.',
   },
-  roleForm: {
-    nameLabel: 'Nome do papel',
-    descriptionPlaceholder: 'Descrição (opcional)',
-    descriptionLabel: 'Descrição',
-    selectionCount: (count) => `Permissões (${count} selecionada${count === 1 ? '' : 's'})`,
-    kinds: { class: 'classe', instance: 'instância' },
-    cancelAction: 'Cancelar',
-    saveAction: 'Salvar',
-    createAction: 'Criar papel',
-  },
+  roleForm: PT_BR_ROLE_FORM_COPY,
   teamScreen: {
     title: 'Equipe',
     searchPlaceholder: 'Buscar membro',

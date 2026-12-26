@@ -5,7 +5,7 @@ import Svg from 'react-native-svg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { metallicGreys } from './AnimatedIcon.base';
-import { ANIMATED_ICON_SIZES, HOLOGRAPHIC, MS_PER_SECOND, SURFACE_MOTIONS } from './AnimatedIcon.metrics';
+import { ANIMATED_ICON_SIZES, HOLOGRAPHIC, HOLOGRAPHIC_STOPS, MS_PER_SECOND, SURFACE_MOTIONS } from './AnimatedIcon.metrics';
 import { AnimatedIcon } from './AnimatedIcon.native';
 import type { AnimatedIconProps } from './AnimatedIcon.types.native';
 import { Icon } from '../../../icons/Icon.native';
@@ -31,13 +31,8 @@ const DEVICE_FACES = (['ios', 'android'] as const).flatMap((os) =>
 
 type Mode = 'light' | 'dark';
 
-/** The holographic face's stops, as the component paints them. */
-const HOLOGRAPHIC_STOPS = (palette: ReturnType<typeof createUiTheme>['palette']): string[] => [
-  palette.primary.main,
-  palette.secondary.main,
-  palette.danger.main,
-  palette.warning.main,
-];
+/** The holographic face's stops, from the one list both renderers draw. */
+const holographicColours = (palette: ReturnType<typeof createUiTheme>['palette']): string[] => HOLOGRAPHIC_STOPS.map((role) => palette[role].main);
 
 function Drawn({ mode = 'light', ...props }: Partial<AnimatedIconProps> & { mode?: Mode }): React.JSX.Element {
   return (
@@ -178,6 +173,14 @@ describe('AnimatedIcon (native)', () => {
     expect(inkOf('svg-glyph')).toBe(palette.primary.main);
   });
 
+  it('inks an MUI glyph in the colour the icon is given, as the neon story draws its Bolt', async () => {
+    const probe = render(<div data-testid="probe" style={{ color: '#00ffff' }} />);
+    const cyan = getComputedStyle(probe.getByTestId('probe')).color;
+    cleanup();
+    await draw({ neon: true, color: '#00ffff', children: <MuiLike /> });
+    expect(inkOf('mui-glyph')).toBe(cyan);
+  });
+
   it.each(['light', 'dark'] as const)('draws the glyph in the ink of a gradient or metallic face, %s', async (mode) => {
     const { palette } = createUiTheme({ mode });
     const fillOf = async (flags: Partial<AnimatedIconProps>): Promise<string> => {
@@ -198,6 +201,19 @@ describe('AnimatedIcon (native)', () => {
     expect(await fillOf({ gradient: true, color: '#123456' })).toBe('#123456');
   });
 
+  it.each(['light', 'dark'] as const)('paints the holographic stops the web gradient draws, at its offsets, %s', async (mode) => {
+    const { palette } = createUiTheme({ mode });
+    await draw({ mode, holographic: true });
+    const painted = [...screen.getByTestId('animated-icon-holographic').querySelectorAll('stop')].map((stop) => [stop.getAttribute('stop-color'), stop.getAttribute('offset')]);
+    expect(painted).toEqual([
+      [palette.primary.main, '0'],
+      [palette.secondary.main, '0.25'],
+      [palette.danger.main, '0.5'],
+      [palette.warning.main, '0.75'],
+      [palette.primary.main, '1'],
+    ]);
+  });
+
   it.each(['light', 'dark'] as const)(
     'draws a holographic face over an opaque paper disc, under glass or not, glow or not, and its glyph reads 3:1 on the wash over that paper, %s',
     async (mode) => {
@@ -214,7 +230,7 @@ describe('AnimatedIcon (native)', () => {
         if (glow) expect(after(screen.getByTestId('animated-icon-glow'), disc)).toBe(true);
         const ink = screen.getByTestId('icon-ArrowUpward').getAttribute('fill') as string;
         expect(ink).not.toBe(palette.background.paper);
-        for (const stop of HOLOGRAPHIC_STOPS(palette)) {
+        for (const stop of holographicColours(palette)) {
           expect(getContrastRatio(ink, blend(palette.background.paper, stop, HOLOGRAPHIC.opacity))).toBeGreaterThanOrEqual(3);
         }
       }

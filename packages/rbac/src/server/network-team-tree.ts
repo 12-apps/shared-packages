@@ -6,11 +6,17 @@
  */
 import { resolveRbacCopy } from '../core/copy';
 
-import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
+import { CHAIN_ASSIGNMENT_SELECT, CHAIN_LINK_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow, type RbacChainReads, type RbacChainTx } from './chain-db';
 import { RbacApiError, gatesOf, messagesOf, type RbacActor, type RbacServerConfig } from './context';
-import { MEMBERSHIP_SELECT } from './db';
+import { MEMBERSHIP_SELECT, type MembershipRow } from './db';
 import type { RbacGuards } from './guards';
-import { scopeOfPlace, type RbacNetworkMessages, type RbacNetworkPlace, type RbacNetworkPort } from './network-team-port';
+import {
+  scopeOfPlace,
+  type RbacNetworkInvite,
+  type RbacNetworkMessages,
+  type RbacNetworkPlace,
+  type RbacNetworkPort,
+} from './network-team-port';
 import { chainDepsOf, chainPlace, pickChainRole, type ChainDeps } from './role-chain';
 
 /** One request's view of the network team: the config, the ports and the reader's words. */
@@ -56,9 +62,15 @@ const MAX_DEPTH = 64;
 
 /** The actor's network, or the 404 when the tenant is in none. */
 export async function readTree(ctx: NetworkTeamCtx, actor: RbacActor): Promise<NetworkTree> {
-  const places = await ctx.port.places(actor.tenantId);
+  const tree = treeOf(await ctx.port.places(actor.tenantId));
+  if (!tree) throw new RbacApiError(404, messagesOf(ctx.config, ctx.locale).notFound);
+  return tree;
+}
+
+/** The tree of the host's places, or null when they hold no root (a tenant in no network). */
+export function treeOf(places: readonly RbacNetworkPlace[]): NetworkTree | null {
   const root = places.find((place) => place.parentId === null);
-  if (!root) throw new RbacApiError(404, messagesOf(ctx.config, ctx.locale).notFound);
+  if (!root) return null;
   const byId = new Map(places.map((place) => [place.id, place]));
   const ancestors = (placeId: string): string[] => {
     const out: string[] = [];
@@ -92,6 +104,30 @@ export function placesHolding(
   return [...permissions].filter(([, set]) => set.has(permission)).map(([placeId]) => placeId);
 }
 
+/** What a network read shows: people only where the viewer reads, places above those without them. */
+interface ReadableView {
+  /** The places whose people and invites the viewer reads. */
+  readable: ReadonlySet<string>;
+  /** Those places and every place above them, the places the read answers. */
+  visible: ReadonlySet<string>;
+  /** The pending invites at the readable places; none when the host binds no invites. */
+  invites: () => Promise<readonly RbacNetworkInvite[]>;
+}
+
+/**
+ * The one rule both network reads apply (FUT-8305, FUT-8315): 403 where the
+ * viewer reads nowhere; else the readable places, those with every place
+ * above them, and the invites at the readable places only.
+ */
+export function readableView(ctx: NetworkTeamCtx, tree: NetworkTree, readablePlaces: Iterable<string>): ReadableView {
+  const readable = new Set(readablePlaces);
+  if (readable.size === 0) throw new RbacApiError(403, messagesOf(ctx.config, ctx.locale).forbidden);
+  const visible = new Set([...readable].flatMap((id) => [id, ...tree.ancestors(id)]));
+  const ids = tree.places.filter((place) => readable.has(place.id)).map((place) => place.id);
+  const invites = () => (ctx.port.invites ? ctx.port.invites(ids) : Promise.resolve([]));
+  return { readable, visible, invites };
+}
+
 /** The gate permissions in force, for this module's callers. */
 export const networkGates = (ctx: NetworkTeamCtx) => gatesOf(ctx.config);
 
@@ -103,7 +139,7 @@ export interface NetworkHolding {
 }
 
 /** The memberships at the tree's stores, the save's enrolment check. */
-interface NetworkHoldings {
+export interface NetworkHoldings {
   holdings: NetworkHolding[];
   /** `"<userId> <storeId>"` of every active membership at a store of the tree, to its id. */
   members: ReadonlyMap<string, string>;
@@ -113,6 +149,23 @@ interface NetworkHoldings {
   enrolled: ReadonlySet<string>;
   /** The live roles owned at the tree's places: what the panel lists and a grant resolves to. */
   roles: ChainRoleRow[];
+  /** Every membership at the tree's stores, as read: what a host's `roleGrantsCheck` is handed (FUT-9038). */
+  memberships: MembershipRow[];
+}
+
+/**
+ * The chain's reads through `tx` (`RbacChainTx.chainReads`, FUT-9038). A host
+ * that set `roleGrantsCheckIsolation` without binding them is refused here,
+ * before the save reads or writes anything: reading on the root client would
+ * leave who holds what outside the transaction the level is asked for.
+ */
+export function chainReadsOf(tx: RbacChainTx): RbacChainReads {
+  if (!tx.chainReads) {
+    throw new Error(
+      'rbac network save: roleGrantsCheckIsolation is set, but the chain transaction does not bind chainReads (RbacChainTx.chainReads)',
+    );
+  }
+  return tx.chainReads;
 }
 
 export const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
@@ -123,12 +176,13 @@ export const memberKey = (userId: string, storeId: string): string => `${userId}
  * its groups and root, with the disabled memberships the save refuses to grant
  * on, and the live roles of the tree's places. Four flat statements at once,
  * whatever the tree's size (FUT-8306); a fifth only for a link to a live role
- * owned outside the tree.
+ * owned outside the tree. With `tx`, all of them through it: the network
+ * save's one transaction (`roleGrantsCheckIsolation`, FUT-9038).
  */
-export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Promise<NetworkHoldings> {
+export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree, tx?: RbacChainTx): Promise<NetworkHoldings> {
   const storeIds = tree.places.filter((place) => place.kind === 'store').map((place) => place.id);
   const orgPlaces = tree.places.filter((place) => place.kind !== 'store');
-  const [db, chain] = await Promise.all([ctx.config.db(), ctx.chain.chainDb()]);
+  const [db, chain] = tx ? [tx, chainReadsOf(tx)] : await Promise.all([ctx.config.db(), ctx.chain.chainDb()]);
   const [memberships, links, grants, roles] = await Promise.all([
     storeIds.length === 0
       ? Promise.resolve([])
@@ -177,7 +231,7 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
     memberships.filter((row) => !row.active).map((row) => memberKey(row.userId, row.clientId)),
   );
   const enrolled = new Set(memberships.map((row) => row.userId));
-  return { holdings: [...atStores, ...atOrgs], members, disabled, enrolled, roles };
+  return { holdings: [...atStores, ...atOrgs], members, disabled, enrolled, roles, memberships };
 }
 
 /** The role a name resolves to at a place of the tree: the place's own, else the root's (R2-2). */

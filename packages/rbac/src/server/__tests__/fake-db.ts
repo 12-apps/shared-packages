@@ -126,6 +126,26 @@ const WRITES = new Set([
 const counter = { next: 0, tick: 0 };
 const id = (): string => `fake-${(counter.next += 1)}`;
 const BASE_TIME = Date.UTC(2026, 0, 1);
+/** The role columns a write may name, as `refuseLockedChange` compares them. */
+const GUARDED_COLUMNS = ['clientId', 'name', 'description', 'permissions', 'kind', 'level', 'archivedAt', 'locked'] as const;
+
+/**
+ * The host's `roles_locked_guard` trigger, emulated: a store's locked row (its
+ * owner role) refuses any write that changes a column other than `updated_at`,
+ * so a no-op write (`SET kind = kind`, the ownership lock) still passes.
+ * Template rows (no store) are not guarded, as in Postgres.
+ */
+function refuseLockedChange(row: RoleRecord, data: Partial<Record<(typeof GUARDED_COLUMNS)[number], unknown>>): void {
+  if (!row.locked || row.clientId === null) return;
+  const current: Record<(typeof GUARDED_COLUMNS)[number], unknown> = { ...row, level: row.level ?? 'every_store' };
+  const changed = GUARDED_COLUMNS.some((column) => {
+    const next = data[column];
+    if (next === undefined) return false;
+    return JSON.stringify(next) !== JSON.stringify(current[column]);
+  });
+  if (changed) throw new Error(`role ${row.id} is locked and cannot be changed`);
+}
+
 const nextTimestamp = (): Date => new Date(BASE_TIME + (counter.tick += 1) * 1000);
 
 /**
@@ -322,6 +342,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
             row.name === where.clientId_name.name,
         );
         if (existing) {
+          refuseLockedChange(existing, update);
           if (update.name !== undefined) existing.name = update.name;
           if (update.description !== undefined) existing.description = update.description;
           if (update.permissions !== undefined) existing.permissions = update.permissions;
@@ -333,6 +354,8 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
       },
       async updateMany({ where, data }) {
         const rows = state.roles.filter((row) => matchRole(row, where));
+        // The statement is refused whole, before any row is written, as the trigger's exception aborts it.
+        for (const row of rows) refuseLockedChange(row, data);
         for (const row of rows) {
           if (data.clientId !== undefined) row.clientId = data.clientId;
           if (data.name !== undefined) row.name = data.name;

@@ -6,6 +6,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import IconButton from '@mui/material/IconButton/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Input } from './Input';
 import { SIZE_VALUES } from '../../../tokens/scales';
@@ -140,6 +141,27 @@ export const WarningTone: Story = {
       <Input label="Error wins" tone="warning" error helperText="Both set: error wins" />
     </div>
   ),
+};
+
+/**
+ * Glass and gradient fields in a tone: the border is the tone's `.main` at rest and
+ * its `.dark` on focus, and glass thickens from 1 to 2 px without the box growing
+ * (FUT-8116). The play focuses the first field, so the story opens on the focused mark.
+ */
+export const ToneOnFocus: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '300px' }}>
+      <Input variant="glass" label="Glass, error" error helperText="This field is required" />
+      <Input variant="glass" label="Glass, warning" tone="warning" helperText="This value is in doubt" />
+      <Input variant="gradient" label="Gradient, error" error helperText="This field is required" />
+      <Input variant="gradient" label="Gradient, warning" tone="warning" helperText="This value is in doubt" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByLabelText('Glass, error');
+    await userEvent.click(field);
+    await expect(field).toHaveFocus();
+  },
 };
 
 /** An amount of money: `align`, `weight` and `tabularNums`, the props `Text` has, on the typed value. */
@@ -290,5 +312,42 @@ export const Playground: Story = {
     loading: false,
     error: false,
     helperText: 'This is helper text',
+  },
+};
+
+/** `focusOnMount`: the field takes the focus once when it appears, also inside a sheet still sliding in. */
+export const FocusOnMount: Story = {
+  args: {
+    label: 'Buscar unidade',
+    placeholder: 'Nome da unidade',
+    focusOnMount: true,
+  },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByLabelText('Buscar unidade');
+    await waitFor(() => expect(field).toHaveFocus());
+  },
+};
+
+/** `onSubmit`: the person's Enter (a device's return key); here it shows what the search would open. */
+export const Submit: Story = {
+  render: function SubmitStory(args) {
+    const [sent, setSent] = useState('');
+    const [typed, setTyped] = useState('');
+    return (
+      <div>
+        <Input {...args} value={typed} onChange={(event) => setTyped(event.target.value)} onSubmit={() => setSent(typed)} />
+        <p data-testid="submitted">{sent === '' ? 'Nada buscado' : `Buscado: ${sent}`}</p>
+      </div>
+    );
+  },
+  args: {
+    label: 'Buscar unidade',
+    placeholder: 'Nome da unidade',
+    type: 'search',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText('Buscar unidade'), 'Centro{Enter}');
+    await waitFor(() => expect(canvas.getByTestId('submitted')).toHaveTextContent('Buscado: Centro'));
   },
 };

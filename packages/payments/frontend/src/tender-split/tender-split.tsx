@@ -36,9 +36,11 @@ export function TenderSplit<T extends string>({
   onConfirm,
   onCancel,
   pinActions = false,
+  picks,
+  onPicks,
   dataTestId = 'tender-split',
 }: TenderSplitProps<T>) {
-  const { state, money, cards } = useTenderSplit({ tenders, totalCents, locale, currency });
+  const { state, money, cards } = useTenderSplit({ tenders, totalCents, locale, currency, picks, onPicks });
   return (
     <Stack spacing={2} data-testid={dataTestId}>
       <Progress state={state} copy={copy} money={money} testId={dataTestId} />

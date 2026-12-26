@@ -23,6 +23,7 @@ import { LimitCounter } from './RichTextEditor.counter';
 import { limitWordsOf } from './RichTextEditor.limit';
 import type { ToolbarConfig } from './RichTextEditor.types';
 
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { rem, sxRem } from '../../../tokens/relative';
 
 type ResolvedToolbar = Required<Omit<ToolbarConfig, 'customItems'>> &
@@ -93,8 +94,8 @@ const PROMPTS: Record<string, { message: 'linkPrompt' | 'imagePrompt'; initial?:
 // carries it too.
 const buttonSx = (active: boolean) => (theme: Theme) => ({
   [`@container (max-width: ${rem(theme, theme.breakpoints.values.sm)})`]: {
-    width: rem(theme, 40),
-    height: rem(theme, 40),
+    width: rem(theme, TAP_FLOOR_PX),
+    height: rem(theme, TAP_FLOOR_PX),
   },
   ...(active && {
     color: theme.palette.primary.main,

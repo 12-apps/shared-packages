@@ -1,4 +1,5 @@
 import { Icon, type IconName } from '@12-apps/ui/icons';
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
@@ -9,7 +10,9 @@ import {
   EN_US_TENDER_SPLIT_COPY,
   PT_BR_TENDER_SPLIT_COPY,
   TenderSplit,
+  readTenderSplit,
   type TenderOption,
+  type TenderPick,
   type TenderSplitAnswer,
   type TenderSplitCopy,
 } from '../tender-split/index.native';
@@ -127,4 +130,38 @@ export const PinnedNarrow: StoryObj = {
 export const PinnedWide: StoryObj = {
   name: 'Actions pinned, 560px',
   render: () => <Host width={560} height={280} pinActions />,
+};
+
+/** `picks` and `onPicks`: the panel goes and comes back with its amounts, and the host reads them. */
+function HeldPicks(): JSX.Element {
+  const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);
+  const [shown, setShown] = useState(true);
+  const { outcome, restCents } = readTenderSplit(picks, 44440, (id) => id === 'CASH');
+  return (
+    <Box width={360} maxWidth="100%" direction="column" gap={2}>
+      <Button variant="text" onClick={() => setShown((now) => !now)} testID="story-toggle">
+        {shown ? 'Esconder' : 'Mostrar'}
+      </Button>
+      {shown ? (
+        <TenderSplit
+          tenders={TENDERS}
+          totalCents={44440}
+          copy={PT_BR_TENDER_SPLIT_COPY}
+          locale="pt-BR"
+          currency="BRL"
+          onConfirm={() => undefined}
+          picks={picks}
+          onPicks={setPicks}
+        />
+      ) : null}
+      <Text variant="caption" testID="story-picks">
+        {JSON.stringify({ picks, outcome, restCents })}
+      </Text>
+    </Box>
+  );
+}
+
+export const PicksHeldByTheHost: StoryObj = {
+  name: 'Picks held by the host',
+  render: () => <HeldPicks />,
 };

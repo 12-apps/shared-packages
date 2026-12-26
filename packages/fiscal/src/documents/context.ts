@@ -8,6 +8,7 @@
 import type { Issuer, SigningMaterial } from "../issuer/port";
 import { FISCAL_ISSUE } from "../manifest/permissions";
 import { FiscalDocumentError } from "./errors";
+import { issuerChanged } from "./issuer-change";
 import { computeAccessKey, drawKeyCode, issuerOf, localIso, totalsOf } from "./helpers";
 import { type DocumentInput, type Transition, transition } from "./machine";
 import type { DocumentStorage, FiscalStore, SaleDraft, SaleSource } from "./ports";
@@ -166,6 +167,16 @@ export class FiscalContext {
   async requireProfile(ownerId: string): Promise<EmitterProfile> {
     const profile = await this.config.store.getProfile(ownerId);
     if (profile === null) throw new FiscalDocumentError("NOT_FOUND", `owner ${ownerId} has no emitter profile.`);
+    return profile;
+  }
+
+  /**
+   * The profile that may sign for something numbered under a CNPJ: refused
+   * once the owner issues under another, whose certificate is not that CNPJ's.
+   */
+  async requireSigner(numbered: Pick<FiscalDocument, "ownerId" | "issuerCnpj">): Promise<EmitterProfile> {
+    const profile = await this.requireProfile(numbered.ownerId);
+    if (profile.cnpj !== numbered.issuerCnpj) throw issuerChanged(numbered.ownerId);
     return profile;
   }
 

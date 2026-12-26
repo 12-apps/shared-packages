@@ -32,6 +32,8 @@ function usePlace(props: PopoverProps): AnchoredPanel {
     transformOrigin: props.transformOrigin ?? TOP_LEFT,
     edgeGap: POPOVER_EDGE_GAP,
     offsetY: props.paperStyle?.marginTop,
+    aboveKeyboard: true,
+    keepMounted: props.nonModal === true && props.keepMounted === true,
   });
 }
 
@@ -48,7 +50,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
       aria-label={props['aria-label']}
       onLayout={panel.onLayout}
       {...(nonModal ? null : KEEPS_ITS_CLICK)}
-      style={[...popoverPaper({ theme, window, variant, maxWidth, paperStyle }), panel.style]}
+      style={[...popoverPaper({ theme, window, variant, maxWidth, paperStyle, covered: panel.covered }), panel.style]}
     >
       {nonModal || spillsOver(variant, paperStyle) ? (
         content

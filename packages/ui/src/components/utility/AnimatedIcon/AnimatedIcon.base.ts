@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { GRADIENT_STOPS } from './AnimatedIcon.metrics';
 import { blend } from '../../../tokens/color';
 import { DARK_TEXT_PRIMARY, inkOver } from '../../../tokens/ink-over';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
@@ -152,8 +153,8 @@ export interface Wash {
 }
 
 /**
- * THE NATIVE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE (the web keeps the
- * primary on every face, as it always has). The primary, except on the
+ * THE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE, on the web and on native
+ * (FUT-9015: the web kept the primary and its gradient glyph did not read). The primary, except on the
  * surfaces that paint themselves in a colour the primary does not read on
  * (it measured 1.01:1 on the gradient): the gradient (primary to secondary)
  * takes the ink that reads on both its ends, the metallic greys the ink that
@@ -167,8 +168,8 @@ export interface Wash {
  * Only the glyph: the glow and the ripple keep the primary.
  */
 export function defaultGlyphColor(flags: Pick<AnimatedIconBaseProps, 'gradient' | 'metallic'>, theme: GlyphTheme, wash?: Wash): string {
-  const { primary, secondary, background } = theme.palette;
-  const under = flags.gradient ? [primary.main, secondary.main] : flags.metallic ? metallicGreys(theme) : [background.paper];
+  const { primary, background } = theme.palette;
+  const under = flags.gradient ? GRADIENT_STOPS.map((role) => theme.palette[role].main) : flags.metallic ? metallicGreys(theme) : [background.paper];
   const ink = flags.gradient
     ? inkOver(under, primary.contrastText)
     : flags.metallic

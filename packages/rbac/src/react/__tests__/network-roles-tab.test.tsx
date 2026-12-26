@@ -4,7 +4,7 @@
  * port: the three blocks, the level choice, the in-use sentence, what is
  * disabled for whom, and what the panel says when a write does not land.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -71,6 +71,15 @@ const ROOT: NetworkRolesViewer = { managePlaceIds: ['net'], permissions: '*' };
 const BH: NetworkRolesViewer = { managePlaceIds: ['bh'], permissions: ['orders:read'] };
 
 const ok = async (): Promise<NetworkRoleWriteResult> => ({ ok: true });
+
+/** A read the test answers when it chooses. */
+function heldAnswer<T>() {
+  const held: { answer: (value: T) => void } = { answer: () => {} };
+  const promise = new Promise<T>((resolve) => {
+    held.answer = resolve;
+  });
+  return { promise, answer: (value: T) => held.answer(value) };
+}
 
 function fakePort(viewer: NetworkRolesViewer = ROOT) {
   return {
@@ -405,6 +414,24 @@ describe('network Papéis panel: a write that does not land', () => {
     answer.dispatchEvent(new Event('land'));
     await vi.waitFor(() => expect(notify).toHaveBeenCalledWith(copy.notices.created));
     expect(screen.getByTestId('network-role-panel')).toBeTruthy();
+  });
+
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, while the roles read again, and drops it when they answer', async () => {
+    const port = fakePort();
+    const second = heldAnswer<Awaited<ReturnType<NetworkRolesPort['load']>>>();
+    port.load.mockRejectedValueOnce(new Error('offline'));
+    port.load.mockReturnValueOnce(second.promise);
+    render(<Screen port={port} notify={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    const failed = await screen.findByTestId('network-roles-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: copy.retry }));
+    await vi.waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('network-roles-failed')).getByRole('button', { name: copy.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(screen.queryByTestId('network-roles-loading')).toBeNull());
+    second.answer({ places: networkTeamSeed().places, roles: ROLES, viewer: ROOT });
+    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('network-roles-failed')).toBeNull());
   });
 
   it('offers to try again when the roles do not load', async () => {

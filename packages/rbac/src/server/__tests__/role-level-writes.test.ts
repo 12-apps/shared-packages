@@ -177,6 +177,12 @@ describe('who writes a role of which level (R-P3, R-P9)', () => {
     expect(await writes.remove('r-s2', 'S1')).toBe(false);
   });
 
+  it("a store's own every-store role is saved by the store at one_store, the level its port sends (FUT-8315)", async () => {
+    const { chain, writes } = setup([role({ id: 'r-s1', clientId: 'S1', name: 'Caixa da loja', level: 'every_store' })]);
+    expect((await writes.update('r-s1', 'S1', input('Caixa da loja', 'one_store')))?.id).toBe('r-s1');
+    expect(chain.roles[0]?.level).toBe('one_store');
+  });
+
   it("an older store role stored with the default level becomes one-store on its next write", async () => {
     const { chain, writes } = setup([role({ id: 'r-s1', clientId: 'S1', name: 'Antigo' })]);
     await writes.update('r-s1', 'S1', input('Antigo'));
@@ -290,15 +296,28 @@ describe('re-resolution after a write (R2-2)', () => {
 });
 
 describe('the port unbound', () => {
-  it('returns the writes untouched', () => {
+  it('hands each write to the store as asked, with no level and no write options', async () => {
+    const levels: unknown[] = [];
     const inner: LevelledRoleWrites = {
-      create: () => Promise.reject(new Error('unused')),
-      update: () => Promise.resolve(null),
-      remove: () => Promise.resolve(false),
+      create: (_tenantId, _input, _locale, level) => {
+        levels.push(level);
+        return Promise.reject(new Error('unused'));
+      },
+      update: (_id, _tenantId, _input, _locale, level) => {
+        levels.push(level);
+        return Promise.resolve(null);
+      },
+      remove: (id) => Promise.resolve(id === 'role-1'),
       discard: () => Promise.resolve(false),
       restore: () => Promise.resolve(false),
     };
-    expect(withRoleLevels({ messages: PT_BR_RBAC_MESSAGES }, inner)).toBe(inner);
+    const writes = withRoleLevels({ messages: PT_BR_RBAC_MESSAGES }, inner);
+    const input = { name: 'Turnos', description: null, permissions: [] };
+    await expect(writes.create('t1', input)).rejects.toThrow('unused');
+    await expect(writes.update('role-1', 't1', input, undefined, { pendingInvites: () => Promise.resolve([]) })).resolves.toBeNull();
+    await expect(writes.remove('role-1', 't1')).resolves.toBe(true);
+    // A write's options never reach the store as its level.
+    expect(levels).toEqual([undefined, undefined]);
   });
 });
 

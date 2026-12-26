@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ModalStackProvider, StackedModal, StackedModalActions, useModalStack } from './StackedModal.native';
 import { STACKED_MODAL_PHONE_BELOW_PX, shareFraction, stackedPanelWidthPx } from './StackedModal.metrics';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 /**
  * THE NATIVE `StackedModal`: OPEN, STACK, BACK, CLOSE, AND THE PHONE'S FOOTER.
@@ -125,7 +126,7 @@ describe('StackedModal (native): opening and closing', () => {
       </ModalStackProvider>,
     );
     fireEvent.click(screen.getByTestId('panel-close-button'));
-    fireEvent.click(screen.getByTestId('panel-backdrop'));
+    pressWithMouse(screen.getByTestId('panel-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
@@ -136,7 +137,7 @@ describe('StackedModal (native): opening and closing', () => {
         <StackedModal open onClose={onClose} closeOnClickOutside={false} backLabel="Voltar" dataTestId="panel">corpo</StackedModal>
       </ModalStackProvider>,
     );
-    fireEvent.click(screen.getByTestId('panel-backdrop'));
+    pressWithMouse(screen.getByTestId('panel-backdrop'));
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -187,9 +188,9 @@ describe('StackedModal (native): the stack', () => {
     const onChildClose = vi.fn();
     render(<TwoDeep onRootClose={onRootClose} onChildClose={onChildClose} />);
     fireEvent.click(screen.getByText('abrir'));
-    fireEvent.click(screen.getByTestId('root-backdrop'));
+    pressWithMouse(screen.getByTestId('root-backdrop'));
     expect(onRootClose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('child-backdrop'));
+    pressWithMouse(screen.getByTestId('child-backdrop'));
     expect(onChildClose).toHaveBeenCalledTimes(1);
   });
 });

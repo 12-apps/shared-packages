@@ -366,8 +366,10 @@ import { openPlanCompare } from '@12-apps/entitlements/react/plan-compare';
 openPlanCompare({ feature: 'reports.export', keys: ['reports.export'] });
 ```
 
-It re-exports `openPlanCompare`, `raiseUpsell`, `subscribeToUpsell` and their
-types, and nothing else. Its `exports` entry carries a `react-native` condition
+It re-exports `openPlanCompare`, `raiseUpsell`, `subscribeToUpsell`, the 402
+body parser `upsellPromptFromPaymentRequired` and their types, and nothing else.
+A host that meets a plan denial on a request raises the upsell from the body
+alone: `const prompt = upsellPromptFromPaymentRequired(status, body); if (prompt) raiseUpsell(prompt);`. Its `exports` entry carries a `react-native` condition
 naming the same file, because it is plain TypeScript over the channel. On the
 web the host's `UpsellHost` hears it, as before. A native host subscribes its
 own prompt with `subscribeToUpsell`; until one does, the call is a no-op. It

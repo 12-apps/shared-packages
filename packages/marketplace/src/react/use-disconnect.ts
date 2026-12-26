@@ -1,18 +1,14 @@
 import type { MarketplaceWebConfig } from './web-config';
 import { providerName } from './connection-state';
+import { focusWhenDrawn } from './platform';
 
 /**
  * Focus a connection row's control once the list re-rendered it: the ⋮ that
  * held focus is gone once the row turns into Conectar (and back), so focus is
- * placed, never left to fall to the body. Tries for about a second of frames.
+ * placed, never left to fall to the body.
  */
-function focusRow(provider: string, suffix: 'connect' | 'menu', framesLeft = 60): void {
-  const target = document.querySelector<HTMLElement>(`[data-testid="marketplace-connection-${provider}-${suffix}"]`);
-  if (target !== null) {
-    target.focus();
-    return;
-  }
-  if (framesLeft > 0) window.requestAnimationFrame(() => focusRow(provider, suffix, framesLeft - 1));
+function focusRow(provider: string, suffix: 'connect' | 'menu'): void {
+  focusWhenDrawn(`marketplace-connection-${provider}-${suffix}`);
 }
 
 /**

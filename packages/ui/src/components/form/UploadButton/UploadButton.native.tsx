@@ -20,6 +20,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
 import { Button, paintFor } from '../Button/Button.native';
 import { tooltipHint, tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { renderTextChildren } from '../../../platform/text-children';
 
 interface TriggerProps {
   copy: UploadButtonCopy;
@@ -145,7 +146,7 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
         style,
       ]}
     >
-      {icon || <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
+      {icon ? renderTextChildren(icon, { color: theme.palette.text.primary }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
       <RNText
         style={[
           muiTypeStyle(theme, 'body1'),

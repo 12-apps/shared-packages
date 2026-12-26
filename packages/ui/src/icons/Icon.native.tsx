@@ -31,12 +31,12 @@ type AnyIconProps = NamedProps | IconGlyphProps;
  */
 export function Icon(props: AnyIconProps): React.JSX.Element;
 export function Icon(props: NamedProps): React.JSX.Element;
-export function Icon({ size, color, label, style, ...rest }: AnyIconProps): React.JSX.Element {
+export function Icon({ size, color, ink, label, style, ...rest }: AnyIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const text = useTextIconSize();
   const px = size === 'text' ? text.px : iconSize(size);
   const onTheLine = size === 'text' && text.inText ? { transform: [{ translateY: px * ICON_TEXT_DROP }] } : null;
-  const fill = iconFill(theme, color, theme.palette.text.primary);
+  const fill = iconFill(theme, color, theme.palette.text.primary, ink);
   const { name, paths } = iconGlyph(rest);
   const testId = resolveTestId(rest, `icon-${name}`);
 

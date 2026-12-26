@@ -13,7 +13,7 @@
  * gone keeps the owner it had, so it grants nothing; it never falls back to a
  * template.
  */
-import { validateGrant, type GovernanceCatalog } from '../governance';
+import { isCatalogTemplate, validateGrant, type GovernanceCatalog } from '../governance';
 import { isRoleLevel, validatePlaceGrant } from '../role-levels';
 
 import {
@@ -190,6 +190,29 @@ export interface PlacedGrant {
   scope: string;
   granter: ChainGranter;
   catalog: GovernanceCatalog;
+  /**
+   * The place is KNOWN to sit below a root. A grant there never confers the
+   * catalogue's root-only ids, so the granter need not hold them to give a
+   * role that lists them. Unknown counts as a root: the granter must hold them.
+   */
+  belowRoot?: boolean;
+}
+
+/**
+ * Is `scope` known to sit below a root? Only a parent the walk can name says
+ * so; a `null` (a root, or an edge not read) keeps the stricter judgement.
+ */
+export function belowRootOf(scope: string, scopeParent?: (scope: string) => string | null): boolean {
+  if (scope === GLOBAL_SCOPE || !scopeParent) return false;
+  return scopeParent(scope) !== null;
+}
+
+/** The role's permission list as a grant at this place would confer it. */
+function conferredAt(grant: PlacedGrant, role: ChainRoleRow): readonly string[] | '*' {
+  const permissions = parseRolePermissions(role.permissions);
+  const rootOnly = grant.catalog.rootGrantOnlyPermissions;
+  if (!grant.belowRoot || !rootOnly?.length || permissions === '*') return permissions;
+  return permissions.filter((permission) => !rootOnly.includes(permission));
 }
 
 /**
@@ -215,11 +238,13 @@ export function judgePlacedGrant(grant: PlacedGrant, role: ChainRoleRow): { ok: 
   if (!placed.ok) return placed;
   const verdict = validateGrant({
     granterPermissions: grant.granter.permissions,
-    roleBeingGranted: { name: role.name, permissions: parseRolePermissions(role.permissions) },
+    roleBeingGranted: { name: role.name, permissions: conferredAt(grant, role) },
     targetScope: place,
     level: role.level,
     catalog: grant.catalog,
-    curatedTemplate: grant.catalog.ownerRoles.includes(role.name),
+    // A seeded template is curated here as at a store (FUT-9012): its markers
+    // are judged against its seed, never as an inline custom role's.
+    curatedTemplate: isCatalogTemplate(grant.catalog, role.name),
   });
   return verdict.ok ? null : { ok: false, reason: verdict.reason };
 }
@@ -237,7 +262,7 @@ export async function grantChainRole(deps: ChainDeps, input: ChainGrantInput): P
   if (role === null) {
     return { ok: false, reason: `UNKNOWN_ROLE: no live role "${input.roleName}" at this place or its root` };
   }
-  const refusal = judgePlacedGrant(input, role);
+  const refusal = judgePlacedGrant({ ...input, belowRoot: belowRootOf(input.scope, deps.scopeParent) }, role);
   if (refusal) return refusal;
 
   const key = { userId: input.userId, roleName: input.roleName, scope: input.scope };

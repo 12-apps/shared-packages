@@ -2,12 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
+import { drawnGround } from './__stories__/drawn-ground';
 import { DataViewsCopyProvider } from './data-views-copy-context';
 import { BoardGlyph, ColumnsGlyph, GridGlyph, ListGlyph, RowsGlyph, TableGlyph } from './data-views-glyphs.native';
 import { DataViewsPagination } from './data-views-pagination.native';
 import { PinnedSlot } from './data-views-pinned-slot.native';
 import { DataViewsScopeTabs } from './data-views-scopes.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
+import { getContrastRatio } from '../../../tokens/color';
 import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -54,6 +56,11 @@ export const Scopes: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('comandas-scope-open')).toHaveAttribute('aria-selected', 'true');
+    // The active label on the ground it is drawn on, and the count on its badge, read 4.5:1 or more (FUT-9036).
+    const label = within(canvas.getByTestId('comandas-scope-open')).getByText('Abertas');
+    const badge = canvas.getByTestId('comandas-scope-count-open');
+    await expect(getContrastRatio(getComputedStyle(label).color, drawnGround(label))).toBeGreaterThanOrEqual(4.5);
+    await expect(getContrastRatio(getComputedStyle(within(badge).getByText('12')).color, drawnGround(badge))).toBeGreaterThanOrEqual(4.5);
     await userEvent.click(canvas.getByTestId('comandas-scope-closed'));
     await expect(canvas.getByTestId('comandas-scope-closed')).toHaveAttribute('aria-selected', 'true');
   },

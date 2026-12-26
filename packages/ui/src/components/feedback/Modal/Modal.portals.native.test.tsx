@@ -16,6 +16,7 @@ import type { AutocompleteOption } from '../../form/Autocomplete/Autocomplete.ty
 import { Portal } from '../../utility/Portal/Portal.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { PortalContext } from '../../utility/Portal/portal-store.native';
+import { pressWithMouse } from '../../../__tests__/press.native';
 
 type Box = [x: number, y: number, width: number, height: number];
 const WINDOW: Box = [0, 0, 390, 700];
@@ -158,7 +159,7 @@ describe('Back and Escape in the native Modal close what is open over it first',
     const onClose = vi.fn();
     render(<Modal open onClose={onClose} dataTestId="m"><Floating onDismiss={vi.fn()} /></Modal>);
     fireEvent.click(screen.getByTestId('open'));
-    fireEvent.click(screen.getByTestId('m-backdrop'));
+    pressWithMouse(screen.getByTestId('m-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

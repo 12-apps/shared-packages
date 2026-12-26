@@ -10,11 +10,13 @@ import {
   firstOpen,
   noticeGroups,
   openPlace,
+  opensRow,
+  rowFigure,
   shownGroups,
   sumUnder,
   unitsUnder,
 } from '../network/overview/model';
-import { PLACES, TWO_TOPS, UNITS_ONLY, URGENCY, VALUES, notice, place } from './network-overview-fixtures';
+import { NESTED, NESTED_VALUES, PLACES, TWO_TOPS, UNITS_ONLY, URGENCY, VALUES, notice, place } from './network-overview-fixtures';
 
 const node = (id: string) => {
   const found = findNode(buildTree(PLACES), id);
@@ -105,6 +107,46 @@ describe('firstOpen', () => {
   it('opens the first of several tops', () => {
     expect([...firstOpen(buildTree(TWO_TOPS))]).toEqual(['north']);
     expect(firstOpen(buildTree(UNITS_ONLY)).size).toBe(0);
+  });
+});
+
+describe('a unit under a unit (FUT-9154)', () => {
+  const nested = (id: string) => {
+    const found = findNode(buildTree(NESTED), id);
+    if (!found) throw new Error(`no ${id}`);
+    return found;
+  };
+
+  it('gives a unit with units under it a row that opens, at any depth, and a unit with none a row that does not', () => {
+    expect(opensRow(nested('hotel'))).toBe(true);
+    expect(opensRow(nested('rest-a'))).toBe(true);
+    expect(opensRow(nested('bar'))).toBe(false);
+    expect(opensRow(nested('rest-b'))).toBe(false);
+    expect(opensRow(nested('south'))).toBe(true);
+    expect(opensRow(node('hollow'))).toBe(true);
+  });
+
+  it('shows a unit row its own numbers only, never its units summed in, as its own screen does', () => {
+    expect(rowFigure(nested('hotel'), NESTED_VALUES, 'waiting')).toEqual({ total: 1, units: 1, given: true });
+    expect(rowFigure(nested('rest-a'), NESTED_VALUES, 'sales')).toEqual({ total: 4, units: 1, given: true });
+    expect(rowFigure(nested('bar'), NESTED_VALUES, 'waiting')).toEqual({ total: 3, units: 1, given: true });
+    expect(rowFigure(nested('rest-b'), NESTED_VALUES, 'sales')).toEqual({ total: 0, units: 1, given: false });
+  });
+
+  it('keeps a unit with units under it but no numbers of its own as given none', () => {
+    expect(rowFigure(nested('hotel'), { 'rest-a': { sales: 4 } }, 'sales')).toEqual({ total: 0, units: 1, given: false });
+  });
+
+  it('sums every unit at every depth for a group row and the figures, the hotel and its restaurants alike', () => {
+    expect(rowFigure(nested('net'), NESTED_VALUES, 'waiting')).toEqual({ total: 6, units: 5, given: true });
+    expect(sumUnder([nested('net')], NESTED_VALUES, 'sales')).toEqual({ total: 45, units: 5, given: true });
+    expect(unitsUnder([nested('net')])).toEqual(['hotel', 'rest-a', 'bar', 'rest-b', 'u3']);
+  });
+
+  it('starts the first row that opens open, a unit with units under it included', () => {
+    expect([...firstOpen(nested('net').children)]).toEqual(['hotel']);
+    expect([...firstOpen(nested('hotel').children)]).toEqual(['rest-a']);
+    expect(firstOpen(nested('rest-a').children).size).toBe(0);
   });
 });
 

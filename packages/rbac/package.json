@@ -32,6 +32,22 @@
       "types": "./dist/react/labels.d.ts",
       "default": "./dist/react/labels.js"
     },
+    "./react/store-chain": {
+      "react-native": {
+        "types": "./dist/react/store-chain.d.ts",
+        "default": "./dist/react/store-chain.js"
+      },
+      "types": "./dist/react/store-chain.d.ts",
+      "default": "./dist/react/store-chain.js"
+    },
+    "./react/network-team": {
+      "react-native": {
+        "types": "./dist/react/network-team.d.ts",
+        "default": "./dist/react/network-team.js"
+      },
+      "types": "./dist/react/network-team.d.ts",
+      "default": "./dist/react/network-team.js"
+    },
     "./next": {
       "types": "./dist/next/index.d.ts",
       "default": "./dist/next/index.js"
@@ -123,6 +139,7 @@
     "@12-apps/wiring": "workspace:*",
     "@playwright/test": "^1.61.1",
     "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "14.6.1",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "eslint": "^9.39.1",

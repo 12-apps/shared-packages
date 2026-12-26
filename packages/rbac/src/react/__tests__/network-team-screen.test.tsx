@@ -93,6 +93,33 @@ describe('Equipe da rede screen: the list', () => {
     expect(screen.getByTestId('network-team-view-item-person').getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('never reads the people for a viewer who holds roles:manage and not team:read, and shows Papéis (FUT-8315)', async () => {
+    const memory = createMemoryNetworkTeamPort(networkTeamSeed());
+    // The people route needs team:read: this viewer's read would be refused.
+    const load = vi.spyOn(memory, 'load').mockRejectedValue(new Error('403'));
+    const props = { port: memory, copy, notify: vi.fn(), showPeople: false, defaultRole: 'waiter' } as const;
+    const { rerender } = render(<NetworkTeamScreen {...props} rolesTab={{ content: 'papéis' }} />);
+    expect(await screen.findByText('papéis')).toBeTruthy();
+    // A role write asks the team to be read again; there is no team to read here.
+    rerender(<NetworkTeamScreen {...props} rolesTab={{ content: 'papéis', changes: 1 }} />);
+    await waitFor(() => expect(screen.getByText('papéis')).toBeTruthy());
+    expect(load).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId('network-team-failed')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('network-team-loading')).toBeNull());
+  });
+
+  it('reads the people once team:read arrives on a mounted screen (FUT-8315 M4)', async () => {
+    const memory = createMemoryNetworkTeamPort(networkTeamSeed());
+    const load = vi.spyOn(memory, 'load');
+    const props = { port: memory, copy, notify: vi.fn(), defaultRole: 'waiter' } as const;
+    const { rerender } = render(<NetworkTeamScreen {...props} showPeople={false} rolesTab={{ content: 'papéis' }} />);
+    expect(await screen.findByText('papéis')).toBeTruthy();
+    expect(load).not.toHaveBeenCalled();
+    // The permissions answered late: the same screen now may read the team.
+    rerender(<NetworkTeamScreen {...props} showPeople rolesTab={{ content: 'papéis' }} />);
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+  });
+
   it('has no tab row with one tab', async () => {
     mount();
     await screen.findByTestId('network-team-person-u-ana');
@@ -181,5 +208,16 @@ describe('Equipe da rede screen: the panel', () => {
     fireEvent.click(within(panel).getByTestId('network-team-panel-cancel-invite'));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Convite cancelado'));
     expect(port.current().invites.map((invite) => invite.id)).not.toContain('i-2');
+  });
+
+  it('closes the panel when a lost "Cancelar convite" answer is read again and the invite is gone', async () => {
+    const { port } = mount();
+    fireEvent.click(await screen.findByTestId('network-team-invite-i-2-edit'));
+    const panel = await screen.findByTestId('network-team-panel');
+    port.loseNextAnswer();
+    fireEvent.click(within(panel).getByTestId('network-team-panel-cancel-invite'));
+    await waitFor(() => expect(screen.queryByTestId('network-team-invite-i-2-edit')).toBeNull());
+    expect(port.current().invites.map((invite) => invite.id)).not.toContain('i-2');
+    await waitFor(() => expect(screen.queryByTestId('network-team-panel')).toBeNull());
   });
 });

@@ -98,6 +98,27 @@ export interface InputBaseProps {
 
   autoFocus?: boolean;
 
+  /**
+   * Takes the focus as the field mounts, and keeps asking frame after frame
+   * (about half a second) until it has it once: unlike `autoFocus`, it holds
+   * while a sheet or a popover the field sits in is still sliding in. Once it
+   * has had the focus it never takes it back from where the person moved it.
+   */
+  focusOnMount?: boolean;
+
+  /**
+   * What the person's Enter means: on the web, a bare Enter keydown in the
+   * field's own input (Shift, Ctrl, Alt or Meta+Enter is not a submit, nor an
+   * Enter an input method is composing, `isComposing` or keyCode 229, nor one
+   * from an adornment's button); on a device, the keyboard's return key
+   * (`onSubmitEditing`). A multiline field never submits (its Enter is a new
+   * line), and a read-only, disabled or loading field never does either. The
+   * field keeps the focus, and on the web the Enter does not also submit a
+   * form around it. With `type="search"` a device's keyboard labels that key
+   * "search".
+   */
+  onSubmit?: () => void;
+
   maxLength?: number;
 
   testID?: string;

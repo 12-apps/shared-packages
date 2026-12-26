@@ -85,8 +85,18 @@ export function toggleRole(block: AccessBlock, role: string, checked: boolean): 
   return { ...block, roles: checked ? [...roles, role] : roles };
 }
 
-/** Whether the panel may save: every block has a role (E-Q2). */
-export function draftIsComplete(blocks: readonly AccessBlock[]): boolean {
+/**
+ * Whether the panel may save: every block has a role (E-Q2), and there is
+ * something to write. A panel whose every block is locked can change nothing
+ * but a removal, so with no change it has nothing to save (FUT-8315).
+ */
+export function draftIsComplete(
+  blocks: readonly AccessBlock[],
+  locked: readonly boolean[] = [],
+  changed = true,
+): boolean {
+  const onlyLocked = locked.length > 0 && locked.every(Boolean);
+  if (onlyLocked && !changed) return false;
   return blocks.length > 0 && blocks.every((block) => block.roles.length > 0);
 }
 

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { JSX } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +15,7 @@ import { createRbacLabels } from '../labels';
 import type { NetworkRoleRecord, NetworkRoleWriteResult } from '../network-team/roles-types';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
 import type { StoreChainOptions } from '../store-chain/options';
-import { PT_BR_STORE_CHAIN_COPY } from '../store-chain/pt-BR';
+import { PT_BR_STORE_CHAIN_COPY, PT_BR_STORE_CHAIN_LOCKED } from '../store-chain/pt-BR';
 import { StoreRolesScreen } from '../store-chain/store-roles-screen';
 import type { StoreChainPort, StoreChainSnapshot } from '../store-chain/types';
 import { TeamScreen } from '../team-screen';
@@ -89,6 +90,15 @@ function fakePort(value: StoreChainSnapshot | null = snapshot()) {
     saveRole: vi.fn<StoreChainPort['saveRole']>(ok),
     deleteRole: vi.fn<StoreChainPort['deleteRole']>(ok),
   } satisfies StoreChainPort;
+}
+
+/** A read the test answers when it chooses. */
+function heldAnswer<T>() {
+  const held: { answer: (value: T) => void } = { answer: () => {} };
+  const promise = new Promise<T>((resolve) => {
+    held.answer = resolve;
+  });
+  return { promise, answer: (value: T) => held.answer(value) };
 }
 
 const options = (port: StoreChainPort, notify = vi.fn()): StoreChainOptions => ({
@@ -176,6 +186,23 @@ function rolesApi(): RbacApiClient {
   };
 }
 
+/** A port whose every read waits for the test: `answer` gives the latest one a snapshot (or null), `refuse` fails it. */
+function deferredPort() {
+  const reads: { resolve: (value: StoreChainSnapshot | null) => void; reject: (error: Error) => void }[] = [];
+  const port = fakePort();
+  port.load.mockImplementation(() => new Promise((resolve, reject) => reads.push({ resolve, reject })));
+  const latest = () => reads[reads.length - 1];
+  return {
+    port,
+    answer: async (value: StoreChainSnapshot | null) => {
+      await act(async () => latest()?.resolve(value));
+    },
+    refuse: async (error: Error) => {
+      await act(async () => latest()?.reject(error));
+    },
+  };
+}
+
 function mountRoles(
   port: StoreChainPort,
   permissions = ['roles:manage'],
@@ -212,6 +239,10 @@ const searchFor = (value: string) => fireEvent.change(inputOf('store-chain-searc
 
 /** The search boxes the roster's grid draws itself. */
 const gridSearches = () => within(screen.getByTestId('team-grid-container')).queryAllByRole('textbox');
+
+/** Where `later` sits after `earlier` in the page. */
+const follows = (earlier: Node, later: Node) =>
+  Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 async function openEdit(userId: string) {
   fireEvent.click(await screen.findByTestId(`team-actions-${userId}`));
@@ -267,7 +298,75 @@ describe('store Equipe in a network', () => {
     expect(empty.textContent).toContain(CHAIN.nobodyFound);
     expect(screen.queryAllByText('nova@example.com')).toHaveLength(0);
     searchFor('NOVA');
-    expect(await screen.findAllByText('nova@example.com', {}, { timeout: 5000 })).not.toHaveLength(0);
+    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
+  });
+
+  it("keeps a second search when the roster's grid would echo the first one back (FUT-8766)", async () => {
+    mountTeam(fakePort(), [{ id: 'i-1', email: 'nova@example.com', role: 'CLERK' }]);
+    await screen.findAllByText('nova@example.com');
+    vi.useFakeTimers();
+    try {
+      searchFor('zzz');
+      // The box writes `q=zzz` at 250 ms, and `NOVA` is typed before React
+      // renders that write, so the box's next write is due right before the
+      // grid's own 250 ms echo of `zzz` would be.
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+        searchFor('NOVA');
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      expect(screen.getByTestId('query').textContent).toBe('?q=NOVA');
+      expect(inputOf('store-chain-search').value).toBe('NOVA');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
+  });
+
+  it('keeps the newer search when a filter is picked right after typing in the box (FUT-8766)', async () => {
+    mountTeam(fakePort(), [{ id: 'i-1', email: 'nova@example.com', role: 'CLERK' }]);
+    await screen.findAllByText('nova@example.com');
+    vi.useFakeTimers();
+    try {
+      searchFor('zzz');
+      for (let step = 0; step < 4; step += 1) {
+        await act(async () => {
+          vi.advanceTimersByTime(250);
+        });
+      }
+      expect(screen.getByTestId('query').textContent).toBe('?q=zzz');
+      // `NOVA` is typed, and the status pill picked 100 ms later: the pill's
+      // query still carries the grid's `zzz` and is held on the search timer,
+      // and the box writes `q=NOVA` before that timer fires.
+      searchFor('NOVA');
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+      });
+      const pill = screen.getByTestId('team-filter-status');
+      fireEvent.click(pill.querySelector('button') ?? pill);
+      const options = screen.getAllByText(COPY.teamTable.status.active);
+      fireEvent.click(options[options.length - 1]!);
+      // The box's write lands first, and is rendered, before the held timer fires.
+      await act(async () => {
+        vi.advanceTimersByTime(150);
+      });
+      for (let step = 0; step < 4; step += 1) {
+        await act(async () => {
+          vi.advanceTimersByTime(250);
+        });
+      }
+      const url = screen.getByTestId('query').textContent ?? '';
+      expect(url).toContain('q=NOVA');
+      expect(url).toContain('status_in=ENABLED');
+      expect(inputOf('store-chain-search').value).toBe('NOVA');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says the invite holds only in this store (C-Q7)', async () => {
@@ -312,71 +411,208 @@ describe('store Equipe in a network', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   }
 
-  function deferredPort() {
-    const resolvers: ((value: StoreChainSnapshot | null) => void)[] = [];
-    const port = fakePort();
-    port.load.mockReturnValue(new Promise((resolve) => resolvers.push(resolve)));
-    const answer = async (value: StoreChainSnapshot | null) => {
-      await act(async () => resolvers[0]?.(value));
-    };
-    return { port, answer };
-  }
-
-  it.each([
-    { store: 'no network', value: null },
-    { store: 'a network', value: snapshot() },
-  ])('draws one loading state until the chain read answers, in $store', async ({ value }) => {
+  it('holds one placeholder while the first read is out, and draws the frame in its place for a network (F6, F8-R4)', async () => {
     const { port, answer } = deferredPort();
     await settle(mountTeam(port));
-    expect(screen.getByTestId('team-loading')).toBeTruthy();
+    const header = screen.getByTestId('add-admin-button');
+    const placeholder = await screen.findByTestId('store-chain-loading');
+    expect(follows(header, placeholder)).toBe(true);
     await waitFor(() => {
-      expect(screen.queryByTestId('team-grid-container')).toBeNull();
       expect(screen.queryByTestId('store-chain-search')).toBeNull();
-      expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+      expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
+      expect(screen.queryByTestId('team-grid-container')).toBeNull();
     });
-    await answer(value);
-    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    await answer(snapshot());
+    const accesses = await screen.findByTestId('store-chain-accesses');
+    const search = screen.getByTestId('store-chain-search');
+    const own = screen.getByText(CHAIN.ownSection);
+    const roster = screen.getByTestId('team-grid-container');
+    expect(screen.getByTestId('add-admin-button')).toBe(header);
+    expect(follows(header, search) && follows(search, own) && follows(own, roster) && follows(roster, accesses)).toBe(
+      true,
+    );
+    expect(gridSearches()).toHaveLength(0);
+    await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+  });
+
+  it('keeps what was typed in the search when the read after a failure answers (F6)', async () => {
+    const { port, answer, refuse } = deferredPort();
+    await settle(mountTeam(port));
+    await refuse(new Error('down'));
+    const failed = await screen.findByTestId('store-chain-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    searchFor('Bruno');
+    await answer(snapshot());
+    await screen.findByTestId('store-chain-accesses');
+    expect(inputOf('store-chain-search').value).toBe('Bruno');
+    await waitFor(() => expect(screen.getByTestId('query').textContent).toContain('q=Bruno'));
+  });
+
+  it('takes nothing away from a store in no network: the roster comes in the placeholder\'s place, and focus stays (F8-R4)', async () => {
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    const placeholder = await screen.findByTestId('store-chain-loading');
+    const body = placeholder.parentElement!;
+    const slot = [...body.children].indexOf(placeholder);
+    const header = screen.getByTestId('add-admin-button');
+    await userEvent.tab();
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    const focusedBefore = [document.activeElement];
+    // Nothing a store in no network would lose is on screen while the read is out.
     await waitFor(() => {
-      expect(screen.queryByTestId('team-loading')).toBeNull();
-      expect(screen.queryAllByTestId('store-chain-search')).toHaveLength(value ? 1 : 0);
-      expect(screen.queryAllByTestId('store-chain-accesses')).toHaveLength(value ? 1 : 0);
-      expect(gridSearches()).toHaveLength(value ? 0 : 1);
+      expect(screen.queryByTestId('store-chain-search')).toBeNull();
+      expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
+    });
+    await answer(null);
+    const roster = await screen.findByTestId('team-grid-container');
+    expect(within(roster).queryAllByTestId(/^team-actions-/).length).toBeGreaterThan(0);
+    // The roster sits where the placeholder sat, under the same header.
+    expect(body.isConnected).toBe(true);
+    expect(body.children.item(slot)?.contains(roster)).toBe(true);
+    expect(screen.getByTestId('add-admin-button')).toBe(header);
+    expect(follows(header, roster)).toBe(true);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(focusedBefore[0]);
+      expect(screen.queryByTestId('store-chain-loading')).toBeNull();
+      expect(gridSearches()).toHaveLength(1);
     });
   });
 
-  it("keeps today's screen when the chain read fails, with a retry and no \"Da rede\"", async () => {
+  it('keeps the search and "Da loja" when the chain read fails, with a retry in "Da rede"\'s place', async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
-    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    const roster = await screen.findByTestId('team-grid-container');
+    const search = screen.getByTestId('store-chain-search');
+    expect(follows(roster, failed)).toBe(true);
     await waitFor(() => {
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
-      expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
-      expect(screen.queryByTestId('store-chain-search')).toBeNull();
-      expect(gridSearches()).toHaveLength(1);
+      expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
+      expect(gridSearches()).toHaveLength(0);
     });
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+    expect(screen.getByTestId('store-chain-search')).toBe(search);
     await waitFor(() => {
       expect(screen.queryByTestId('store-chain-failed')).toBeNull();
     });
   });
 
-  it('keeps the roster up while it reads again after a failure', async () => {
+  /** The roster's own search box, the one today's screen draws in the grid's bar. */
+  function rosterSearch(): HTMLInputElement | null {
+    const box = within(screen.getByTestId('team-grid-container')).queryByTestId('team-search-all');
+    if (!box) return null;
+    return (box.tagName === 'INPUT' ? box : box.querySelector('input')) as HTMLInputElement | null;
+  }
+
+  it('moves focus and what was typed to the roster\'s search when the read after a failure answers no network (F1-R4)', async () => {
+    const { port, answer, refuse } = deferredPort();
+    await settle(mountTeam(port));
+    await refuse(new Error('down'));
+    const failed = await screen.findByTestId('store-chain-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    const box = inputOf('store-chain-search');
+    await userEvent.click(box);
+    searchFor('Bru');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    await answer(null);
+    await waitFor(() => expect(screen.queryByTestId('store-chain-search')).toBeNull());
+    await waitFor(() => {
+      const today = rosterSearch();
+      expect(today).not.toBeNull();
+      expect(today!.value).toBe('Bru');
+      expect(document.activeElement).toBe(today);
+      expect(today!.selectionStart).toBe(3);
+      expect(today!.selectionEnd).toBe(3);
+    });
+  });
+
+  it('leaves focus where it was when the search did not have it and the read answers no network', async () => {
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    await answer(null);
+    await waitFor(() => {
+      expect(rosterSearch()).not.toBeNull();
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  it('keeps the focused search, and what was typed, when the read after a failure fails again (F1-R4)', async () => {
+    const { port, refuse } = deferredPort();
+    await settle(mountTeam(port));
+    await refuse(new Error('down'));
+    fireEvent.click(within(await screen.findByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry }));
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const box = inputOf('store-chain-search');
+    await userEvent.click(box);
+    searchFor('Bru');
+    await refuse(new Error('down'));
+    await screen.findByTestId('store-chain-failed');
+    expect(inputOf('store-chain-search')).toBe(box);
+    expect(box.value).toBe('Bru');
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it('keeps the search and "Da loja" when the plan lacks "Da rede" (M5)', async () => {
+    const { port, refuse } = deferredPort();
+    render(
+      <MemoryRouter>
+        <RbacProvider permissions={['team:manage']}>
+          <TeamScreen
+            api={fakeApi()}
+            labels={LABELS}
+            systemRoles={['CONSERVATOR', 'CLERK']}
+            ownerRoles={DEMO_CATALOG.governance.ownerRoles}
+            managePermission="team:manage"
+            defaultInviteRole="CLERK"
+            copy={COPY}
+            storeChain={{
+              ...options(port),
+              planLock: {
+                promptOf: (error) =>
+                  error instanceof Error && error.message === '402' ? { feature: 'team.scoped_assignments' } : null,
+                requestUpsell: vi.fn(),
+              },
+            }}
+          />
+        </RbacProvider>
+      </MemoryRouter>,
+    );
+    await refuse(new Error('down'));
+    fireEvent.click(within(await screen.findByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry }));
+    await screen.findByTestId('team-actions-chef-1');
+    const search = screen.getByTestId('store-chain-search');
+    const own = screen.getByText(CHAIN.ownSection);
+    await refuse(new Error('402'));
+    const locked = await screen.findByTestId('store-chain-locked');
+    expect(screen.getByTestId('store-chain-search')).toBe(search);
+    expect(screen.getByText(CHAIN.ownSection)).toBe(own);
+    expect(follows(screen.getByTestId('team-grid-container'), locked)).toBe(true);
+    expect(gridSearches()).toHaveLength(0);
+  });
+
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, over the roster while Equipe reads again, and drops it when the read answers', async () => {
     const port = fakePort();
+    const second = heldAnswer<StoreChainSnapshot>();
     port.load.mockRejectedValueOnce(new Error('down'));
-    port.load.mockReturnValueOnce(new Promise(() => {}));
+    port.load.mockReturnValueOnce(second.promise);
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
     await screen.findByTestId('team-actions-chef-1');
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
-    expect(await screen.findByTestId('store-chain-loading')).toBeTruthy();
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('team-actions-chef-1')).toBeTruthy();
     await waitFor(() => {
+      expect(screen.queryByTestId('store-chain-loading')).toBeNull();
       expect(screen.queryByTestId('team-loading')).toBeNull();
       expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
     });
+    second.answer(snapshot());
+    expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
   });
 });
 
@@ -475,6 +711,75 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
   });
 
+  it('lists every role the store owns under "Só da <loja>", every_store ones too, editable (F1)', async () => {
+    const roles = [
+      role('waiter', 'Garçom', 'stores'),
+      role('sommelier', 'Sommelier', 'store', { storeId: 'savassi' }),
+      role('caixa', 'Caixa da loja', 'stores', { storeId: 'savassi' }),
+    ];
+    const port = fakePort(snapshot({ roles }));
+    mountRoles(port);
+    const own = await screen.findByTestId('network-roles-store');
+    const chain = screen.getByTestId('network-roles-stores');
+    expect(within(own).getByText('Caixa da loja')).toBeTruthy();
+    expect(within(own).getByText('Sommelier')).toBeTruthy();
+    await waitFor(() => {
+      expect(within(chain).getByText('Garçom')).toBeTruthy();
+      expect(within(chain).queryByText('Caixa da loja')).toBeNull();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Editar Caixa da loja' }));
+    const panel = await screen.findByTestId('network-role-panel');
+    expect(panel.textContent).toContain('Este papel só existe na Savassi.');
+    // The store saves it at the one level a store writes, so the server takes it (R3-code F1).
+    fireEvent.click(within(panel).getByTestId('role-submit'));
+    await waitFor(() => expect(port.saveRole).toHaveBeenCalledTimes(1));
+    expect(port.saveRole).toHaveBeenCalledWith('caixa', expect.objectContaining({ level: 'store', storeId: 'savassi' }));
+  });
+
+  it('draws the header and "Novo papel" at once, with one skeleton where both blocks go (F3, F6)', async () => {
+    const port = fakePort();
+    const answers: ((value: StoreChainSnapshot | null) => void)[] = [];
+    port.load.mockReturnValue(new Promise((resolve) => answers.push(resolve)));
+    mountRoles(port);
+    const title = await screen.findByText(COPY.rolesList.title);
+    const create = screen.getByTestId('add-role-button');
+    const loading = screen.getByTestId('store-chain-loading');
+    expect(screen.getAllByTestId('store-chain-loading')).toHaveLength(1);
+    expect(follows(create, loading)).toBe(true);
+    await waitFor(() => {
+      expect(screen.queryByTestId('roles-loading')).toBeNull();
+      expect(screen.queryByTestId('roles-grid')).toBeNull();
+      expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    });
+    await act(async () => answers[0]?.(snapshot()));
+    const stores = await screen.findByTestId('network-roles-stores');
+    // The header is not drawn again: the same nodes before and after the answer.
+    expect(screen.getByText(COPY.rolesList.title)).toBe(title);
+    expect(screen.getByTestId('add-role-button')).toBe(create);
+    expect(follows(create, screen.getByTestId('network-roles-store'))).toBe(true);
+    expect(follows(create, stores)).toBe(true);
+    await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+  });
+
+  it.each([
+    { answer: 'no network', failed: false },
+    { answer: 'a failed read', failed: true },
+  ])('holds "Novo papel" until the read answers, then creates on today\'s screen after $answer (F1-R4)', async ({
+    failed,
+  }) => {
+    const { port, answer, refuse } = deferredPort();
+    mountRoles(port);
+    const pending = await screen.findByTestId('add-role-button');
+    expect((pending as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(pending);
+    await (failed ? refuse(new Error('down')) : answer(null));
+    await screen.findByTestId('roles-grid');
+    const create = screen.getByTestId('add-role-button') as HTMLButtonElement;
+    expect(create.disabled).toBe(false);
+    fireEvent.click(create);
+    expect(await screen.findByTestId('role-dialog')).toBeTruthy();
+  });
+
   it('reads nothing for who may not see roles', () => {
     const port = fakePort();
     mountRoles(port, []);
@@ -501,13 +806,28 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
   });
 
-  it.each([
-    { then: 'keeps the screen up while it reads', value: undefined },
-    { then: "stays on today's screen when it answers no network", value: null },
-  ])('after a failed read, a retry $then', async ({ value }) => {
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, while its own read runs, and drops it when the read answers', async () => {
+    const port = fakePort();
+    const second = heldAnswer<StoreChainSnapshot>();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    port.load.mockReturnValueOnce(second.promise);
+    mountRoles(port);
+    const failed = await screen.findByTestId('store-chain-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('store-chain-failed')).getByRole('button', { name: CHAIN.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Voluntário')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-loading')).toBeNull());
+    second.answer(snapshot());
+    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
+  });
+
+  it("after a failed read, a retry stays on today's screen when it answers no network", async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
-    port.load.mockReturnValueOnce(value === null ? Promise.resolve(null) : new Promise(() => {}));
+    port.load.mockReturnValueOnce(Promise.resolve(null));
     mountRoles(port);
     const failed = await screen.findByTestId('store-chain-failed');
     await screen.findByText('Voluntário');
@@ -515,9 +835,151 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
     expect(screen.getByText('Voluntário')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryAllByTestId('store-chain-loading')).toHaveLength(value === null ? 0 : 1);
+      expect(screen.queryByTestId('store-chain-loading')).toBeNull();
       expect(screen.queryByTestId('roles-loading')).toBeNull();
     });
+  });
+});
+
+/** A read the network's plan refuses (F2): the host names the offer, the screen asks for it on a tap. */
+describe('"Da rede" under a plan that lacks it', () => {
+  class PlanRefusal extends Error {}
+  const PROMPT = { feature: 'team.scoped_assignments' };
+
+  function lockedOptions(port: StoreChainPort, requestUpsell = vi.fn()): StoreChainOptions {
+    return {
+      ...options(port),
+      planLock: {
+        promptOf: (error) => (error instanceof PlanRefusal ? PROMPT : null),
+        requestUpsell,
+      },
+    };
+  }
+
+  function lockedPort() {
+    const port = fakePort();
+    port.load.mockRejectedValue(new PlanRefusal('402'));
+    return port;
+  }
+
+  function mountLockedTeam(chain: StoreChainOptions) {
+    render(
+      <MemoryRouter>
+        <RbacProvider permissions={['team:manage']}>
+          <TeamScreen
+            api={fakeApi()}
+            labels={LABELS}
+            systemRoles={['CONSERVATOR', 'CLERK']}
+            ownerRoles={DEMO_CATALOG.governance.ownerRoles}
+            managePermission="team:manage"
+            defaultInviteRole="CLERK"
+            copy={COPY}
+            storeChain={chain}
+          />
+        </RbacProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  function mountLockedRoles(chain: StoreChainOptions) {
+    render(
+      <MemoryRouter>
+        <RbacProvider permissions={['roles:manage']}>
+          <StoreRolesScreen
+            api={rolesApi()}
+            tenantSlug="savassi"
+            permissions={DEMO_CATALOG.permissions}
+            governance={DEMO_CATALOG.governance}
+            labels={LABELS}
+            managePermission="roles:manage"
+            copy={COPY}
+            seeds={new Map()}
+            chain={chain}
+          />
+        </RbacProvider>
+      </MemoryRouter>,
+    );
+  }
+
+  it.each([
+    { screenName: 'Equipe', mount: mountLockedTeam, today: 'team-actions-chef-1' },
+    { screenName: 'Papéis', mount: mountLockedRoles, today: 'roles-grid' },
+  ])('$screenName draws a locked "Da rede" with one action, asking for the plan only on a tap', async ({
+    mount,
+    today,
+  }) => {
+    const requestUpsell = vi.fn();
+    mount(lockedOptions(lockedPort(), requestUpsell));
+    const locked = await screen.findByTestId('store-chain-locked');
+    expect(await screen.findByTestId(today)).toBeTruthy();
+    expect(within(locked).getByText(CHAIN.chainSection)).toBeTruthy();
+    expect(within(locked).getByText(PT_BR_STORE_CHAIN_LOCKED.body)).toBeTruthy();
+    const actions = within(locked).getAllByRole('button');
+    expect(actions).toHaveLength(1);
+    expect(actions[0]?.textContent).toBe(PT_BR_STORE_CHAIN_LOCKED.action);
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
+    expect(requestUpsell).not.toHaveBeenCalled();
+    const trigger = actions[0]!;
+    const focusedOnRequest: (Element | null)[] = [];
+    requestUpsell.mockImplementation(() => focusedOnRequest.push(document.activeElement));
+    // A real tap: the pointer focuses the button, then clicks it.
+    await userEvent.setup().click(trigger);
+    expect(requestUpsell).toHaveBeenCalledTimes(1);
+    expect(requestUpsell).toHaveBeenCalledWith(PROMPT);
+    // The host's dialog opens over the focused trigger, so closing it returns focus there.
+    expect(focusedOnRequest).toEqual([trigger]);
+  });
+
+  it('draws the bundled locked note for a host copy pack that has no "locked"', async () => {
+    const hostPack: StoreChainOptions['copy'] = { ...CHAIN };
+    delete hostPack.locked;
+    const requestUpsell = vi.fn();
+    mountLockedTeam({ ...lockedOptions(lockedPort(), requestUpsell), copy: hostPack });
+    const locked = await screen.findByTestId('store-chain-locked');
+    expect(within(locked).getByText(PT_BR_STORE_CHAIN_LOCKED.body)).toBeTruthy();
+    const actions = within(locked).getAllByRole('button');
+    expect(actions).toHaveLength(1);
+    expect(actions[0]?.textContent).toBe(PT_BR_STORE_CHAIN_LOCKED.action);
+    fireEvent.click(actions[0]!);
+    expect(requestUpsell).toHaveBeenCalledWith(PROMPT);
+  });
+
+  it('reads the chain once when the host builds planLock anew on every render', async () => {
+    const port = lockedPort();
+    const requestUpsell = vi.fn();
+    const api = fakeApi();
+    // Each call builds the options, planLock included, anew, as an inline host does.
+    const view = () => (
+      <MemoryRouter>
+        <RbacProvider permissions={['team:manage']}>
+          <TeamScreen
+            api={api}
+            labels={LABELS}
+            systemRoles={['CONSERVATOR', 'CLERK']}
+            ownerRoles={DEMO_CATALOG.governance.ownerRoles}
+            managePermission="team:manage"
+            defaultInviteRole="CLERK"
+            copy={COPY}
+            storeChain={{ ...options(port), planLock: { promptOf: (e) => (e instanceof PlanRefusal ? PROMPT : null), requestUpsell } }}
+          />
+        </RbacProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(view());
+    await screen.findByTestId('store-chain-locked');
+    for (let i = 0; i < 3; i += 1) rerender(view());
+    await screen.findByTestId('store-chain-locked');
+    expect(port.load).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a refusal that is not the plan's as a failed read with a retry", async () => {
+    const port = fakePort();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    const requestUpsell = vi.fn();
+    mountLockedTeam(lockedOptions(port, requestUpsell));
+    expect(await screen.findByTestId('store-chain-failed')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-locked')).toBeNull());
+    expect(requestUpsell).not.toHaveBeenCalled();
   });
 });
 

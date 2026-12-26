@@ -11,11 +11,13 @@ import IconButton from "@mui/material/IconButton/index.js";
 import InputAdornment from "@mui/material/InputAdornment/index.js";
 import TextField from "@mui/material/TextField/index.js";
 import type { Theme } from "@mui/material/styles/index.js";
+import { useRef, type KeyboardEvent, type RefObject } from "react";
 
 import { Box } from "../../../mui/Box";
 import { fieldRadiusPx } from "../../../tokens/field-radius";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { useKeywordDraft } from "./data-views-search-draft";
+import { useFocusReport } from "./data-views-search-open";
 import { fieldHeight, fieldTextFieldStyles } from "../../../tokens/field-height";
 import { fieldEdge } from "../../../tokens/field-edge";
 import { rem, sxRem } from "../../../tokens/relative";
@@ -47,15 +49,27 @@ function boxWidth(theme: Theme, fill: boolean): { flex: number; minWidth: number
  * `Escape` clears; the X clears without leaving the box. Both exist because
  * clearing by selecting-and-deleting is three gestures for the most common
  * thing anyone does to a search box.
+ *
+ * `collapsed` draws it as the magnifier instead (step 4 of the ladder) WITHOUT
+ * unmounting it: the draft and its debounce live here, so a term typed just
+ * before the bar collapsed is still committed and is still in the box when it
+ * opens again (FUT-9118).
  */
 export function InlineKeyword({
+  collapsed = false,
+  onOpen,
   value,
   onChange,
   testId,
   autoFocus,
   onEscape,
   fill = false,
+  onFocusChange,
 }: {
+  /** Draw the magnifier, keeping the draft: see above. */
+  collapsed?: boolean;
+  /** The magnifier was pressed: the bar opens the box. */
+  onOpen?: () => void;
   value: string;
   onChange: (value: string) => void;
   testId?: string;
@@ -64,30 +78,27 @@ export function InlineKeyword({
   onEscape?: () => void;
   /** Take whatever width there is, with no minimum — see {@link boxWidth}. */
   fill?: boolean;
+  /** The box gained or lost the focus: the bar keeps a focused box open (`SearchOpenState`). */
+  onFocusChange?: (focused: boolean) => void;
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { draft, setDraft, commitNow } = useKeywordDraft(value, onChange);
+  const field = useRef<HTMLInputElement>(null);
+  const clear = useRef<HTMLButtonElement>(null);
+  // The field and its ✕ are one box: the focus moving between them keeps it open.
+  const focus = useFocusReport(onFocusChange, !collapsed, [field, clear]);
+  if (collapsed) return <CollapsedSearch active={value !== ""} onOpen={() => onOpen?.()} testId={testId} />;
 
   return (
     <TextField
       size="small"
       value={draft}
       autoFocus={autoFocus}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      inputRef={field}
       onChange={(event) => setDraft(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          if (draft === "") onEscape?.();
-          setDraft("");
-          return;
-        }
-        // Enter still commits IMMEDIATELY, ahead of the debounce — someone who
-        // presses it has decided, and waiting out the timer reads as a stall.
-        if (event.key !== "Enter") return;
-        event.preventDefault();
-        // The BOX, not `draft` — see {@link useKeywordDraft}.
-        commitNow(event.target instanceof HTMLInputElement ? event.target.value : draft);
-      }}
+      onKeyDown={(event) => keywordKey(event, { draft, setDraft, commitNow, onEscape, field: field.current })}
       placeholder={copy.search.placeholder}
       inputProps={{ "aria-label": copy.search.allColumnsLabel, "data-testid": testId }}
       InputProps={{
@@ -98,15 +109,16 @@ export function InlineKeyword({
         ),
         endAdornment: draft ? (
           <InputAdornment position="end">
-            <IconButton
-              size="small"
-              aria-label={copy.search.clear}
-              data-testid={testId ? `${testId}-clear` : undefined}
-              onClick={() => setDraft("")}
-              sx={{ p: 0.25 }}
-            >
-              <CloseIcon sx={{ fontSize: sxRem(14) }} />
-            </IconButton>
+            <ClearKeyword
+              testId={testId}
+              buttonRef={clear}
+              onBlur={focus.onBlur}
+              onClear={() => {
+                setDraft("");
+                // Reached by Tab, the ✕ hands the focus back: the box is still where the user is typing.
+                field.current?.focus();
+              }}
+            />
           </InputAdornment>
         ) : undefined,
       }}
@@ -115,6 +127,68 @@ export function InlineKeyword({
       // corner is the theme's field radius, so the box matches the pills beside it.
       sx={(theme) => ({ ...boxWidth(theme, fill), ...fieldTextFieldStyles(theme) })}
     />
+  );
+}
+
+/**
+ * A key in {@link InlineKeyword}: `Escape` clears, and with the box already
+ * empty hands it to `onEscape`; the field's own Enter commits.
+ */
+function keywordKey(
+  event: KeyboardEvent<HTMLDivElement>,
+  box: {
+    draft: string;
+    setDraft: (draft: string) => void;
+    commitNow: (keyword: string) => void;
+    onEscape?: () => void;
+    field: HTMLInputElement | null;
+  },
+): void {
+  const { draft, setDraft, commitNow, onEscape, field } = box;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    if (draft === "") onEscape?.();
+    setDraft("");
+    return;
+  }
+  // Enter still commits IMMEDIATELY, ahead of the debounce — someone who
+  // presses it has decided, and waiting out the timer reads as a stall.
+  // Only the field's own Enter: on the ✕, reached by Tab, Enter is the
+  // button's press, and cancelling it here left the keyword in place.
+  if (event.key !== "Enter" || event.target !== field) return;
+  event.preventDefault();
+  // The BOX, not `draft` — see {@link useKeywordDraft}.
+  commitNow(event.target instanceof HTMLInputElement ? event.target.value : draft);
+}
+
+/** The in-field ✕ of {@link InlineKeyword}: clears the keyword without leaving the box. */
+function ClearKeyword({
+  testId,
+  buttonRef,
+  onBlur,
+  onClear,
+}: {
+  testId?: string;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  onBlur: (event?: unknown) => void;
+  onClear: () => void;
+}): React.JSX.Element {
+  const copy = useDataViewsCopy();
+  return (
+    <IconButton
+      size="small"
+      aria-label={copy.search.clear}
+      data-testid={testId ? `${testId}-clear` : undefined}
+      ref={buttonRef}
+      // A press keeps the focus in the field: moved onto the ✕, a box held
+      // open only by the focus was the magnifier before the click landed.
+      onMouseDown={(event) => event.preventDefault()}
+      onBlur={onBlur}
+      onClick={onClear}
+      sx={{ p: 0.25 }}
+    >
+      <CloseIcon sx={{ fontSize: sxRem(14) }} />
+    </IconButton>
   );
 }
 

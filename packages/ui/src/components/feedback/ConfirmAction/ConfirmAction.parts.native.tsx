@@ -11,6 +11,7 @@ import { Stack } from '../../layout/Stack/Stack.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Dialog, DialogActions, DialogContent, DialogHeader } from '../Dialog/Dialog.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { renderTextRuns } from '../../../platform/text-children';
 
 export { typedMatches } from './ConfirmAction.match';
 
@@ -32,7 +33,11 @@ function ConfirmBody({ description, copy, entityName, dataTestId }: { descriptio
           {entityName}
         </Text>
       ) : null}
-      {typeof said === 'string' ? <Text color="neutral">{said}</Text> : said}
+      {renderTextRuns(said, (run, key) => (
+        <Text key={key} color="neutral">
+          {run}
+        </Text>
+      ))}
     </Stack>
   );
 }

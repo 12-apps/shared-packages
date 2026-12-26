@@ -1,4 +1,4 @@
-import { validateGrant, type GovernanceCatalog } from '../governance';
+import { isCatalogTemplate, validateGrant, type GovernanceCatalog } from '../governance';
 import type { RoleDef } from '../core/types';
 
 import {
@@ -122,6 +122,18 @@ export interface GrantGovernance {
     actor: RbacActor,
     role: { name: string; permissions: readonly string[] | '*' },
   ): Promise<void>;
+  /**
+   * Assert a role with this exact permission set may be written at a place of
+   * a network (FUT-8315), judged against the writer's permissions THERE, which
+   * the caller already read: the same rules as
+   * {@link GrantGovernance.assertCanCreateRole}, or, with `template`, as
+   * {@link GrantGovernance.assertCanOverrideTemplateRole}. A refusal is the
+   * same 400 and the same `governance.reject` line, at `clientId`.
+   */
+  assertCanWriteRoleAt(
+    at: { clientId: string; permissions: ReadonlySet<string>; isLeaf: boolean; template?: boolean },
+    role: { name: string; permissions: readonly string[] | '*' },
+  ): Promise<void>;
   /** Assert `name` is a template a tenant may override (not an owner role). */
   assertEditableTemplateName(name: string): void;
   /** Whether `name` could carry a per-tenant override. */
@@ -182,7 +194,7 @@ async function resolveRoleForGrant<P extends string>(
   tenantId: string,
   roleName: string,
 ): Promise<string | RoleDef> {
-  if (ctx.governance.roles.some((role) => role.name === roleName)) {
+  if (isCatalogTemplate(ctx.governance, roleName)) {
     return roleName;
   }
   if (ctx.chain) {
@@ -197,6 +209,34 @@ async function resolveRoleForGrant<P extends string>(
   return permissions === undefined ? roleName : { name: roleName, permissions };
 }
 
+/** Where a grant is judged: the audit's tenant, the granter's permissions there, and whether it is a store. */
+interface JudgedAt {
+  clientId: string;
+  granterPermissions: ReadonlySet<string>;
+  isLeaf: boolean;
+}
+
+async function judgeAt<P extends string>(
+  ctx: GovernanceCtx<P>,
+  at: JudgedAt,
+  roleBeingGranted: string | RoleDef,
+  roleName: string,
+  curatedTemplate: boolean,
+  targetUserId?: string,
+): Promise<void> {
+  const verdict = validateGrant({
+    granterPermissions: at.granterPermissions,
+    roleBeingGranted,
+    targetScope: { isLeaf: at.isLeaf },
+    catalog: ctx.governance,
+    ...(curatedTemplate ? { curatedTemplate: true } : {}),
+  });
+  if (!verdict.ok) {
+    await recordRejection(ctx, at.clientId, verdict, roleName, targetUserId);
+    throw new RbacApiError(400, governanceMessage(ctx.messages, verdict));
+  }
+}
+
 async function judge<P extends string>(
   ctx: GovernanceCtx<P>,
   actor: RbacActor,
@@ -206,22 +246,12 @@ async function judge<P extends string>(
   targetUserId?: string,
 ): Promise<void> {
   const grantScope = actor.tenantId;
-  const isLeaf = grantScope !== GLOBAL_SCOPE && !isOrgScope(grantScope);
   const granterPermissions = await ctx.guards.getActorPermissions(
     { userId: actor.userId, isSuper: actor.isSuper, permissionCeiling: actor.permissionCeiling },
     actor.tenantId,
   );
-  const verdict = validateGrant({
-    granterPermissions,
-    roleBeingGranted,
-    targetScope: { isLeaf },
-    catalog: ctx.governance,
-    ...(curatedTemplate ? { curatedTemplate: true } : {}),
-  });
-  if (!verdict.ok) {
-    await recordRejection(ctx, actor.tenantId, verdict, roleName, targetUserId);
-    throw new RbacApiError(400, governanceMessage(ctx.messages, verdict));
-  }
+  const at = { clientId: actor.tenantId, granterPermissions, isLeaf: grantScope !== GLOBAL_SCOPE && !isOrgScope(grantScope) };
+  await judgeAt(ctx, at, roleBeingGranted, roleName, curatedTemplate, targetUserId);
 }
 
 export function createGrantGovernance<P extends string>(
@@ -236,7 +266,7 @@ export function createGrantGovernance<P extends string>(
     messages: messagesOf(config),
     chain: chainDepsOf(config),
   };
-  const templateNames = new Set(config.catalog.roleTemplates.map((role) => role.name));
+  const templates = { roles: config.catalog.roleTemplates };
   const overridableNames = new Set(
     config.catalog.roleTemplates
       .filter((role) => !config.catalog.governance.ownerRoles.includes(role.name))
@@ -254,12 +284,16 @@ export function createGrantGovernance<P extends string>(
     async assertCanOverrideTemplateRole(actor, role) {
       await judge(ctx, actor, { name: role.name, permissions: role.permissions }, role.name, true);
     },
+    async assertCanWriteRoleAt(at, role) {
+      const judged = { clientId: at.clientId, granterPermissions: at.permissions, isLeaf: at.isLeaf };
+      await judgeAt(ctx, judged, { name: role.name, permissions: role.permissions }, role.name, at.template === true);
+    },
     assertEditableTemplateName(name) {
       if (!overridableNames.has(name)) {
         throw new RbacApiError(400, ctx.messages.templateNotEditable);
       }
     },
     isOverridableTemplateName: (name) => overridableNames.has(name),
-    isTemplateRoleName: (name) => templateNames.has(name),
+    isTemplateRoleName: (name) => isCatalogTemplate(templates, name),
   };
 }

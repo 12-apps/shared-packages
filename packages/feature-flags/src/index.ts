@@ -103,7 +103,7 @@ export interface UserFeatureGrantRow {
  */
 export interface UserFeatureGrantDelegate {
   findMany(args: {
-    where?: { userId?: string; flagKey?: string };
+    where?: { userId?: string; flagKey?: string | { in: string[] }; enabled?: boolean };
     orderBy?: { updatedAt: "desc" } | Array<{ updatedAt: "desc" } | { id: "asc" }>;
     skip?: number;
     take?: number;
@@ -166,6 +166,65 @@ export interface OrphanGrantSummary {
   readonly grantCount: number;
 }
 
+// ─── The grant rule — the ONE place a grant is decided ───────────────────────
+
+/**
+ * Which grant rows light a flag, as ONE object both readers render: the
+ * reader below passes it to `findMany` as its `where`, and
+ * {@link userFlagGrantedSql} renders the same object to SQL for a host that
+ * folds the veil into a statement of its own. Nothing else decides a grant,
+ * so the two can never disagree about who holds a flag.
+ *
+ * A row lights a flag when it is the user's, ENABLED (a disabled row is an
+ * explicit opt-out) and its key is in the catalog (a retired key is an
+ * orphan). A blank user, an empty catalog or a key outside it leaves
+ * `flagKey.in` empty, which matches no row: the veil fails CLOSED.
+ */
+export interface GrantRule {
+  readonly userId: string;
+  readonly enabled: true;
+  readonly flagKey: { readonly in: string[] };
+}
+
+/**
+ * The rule for `userId`, over the whole catalog or, with `key`, over that one
+ * key. `catalog` is the host's, validated by the caller's reader factory.
+ */
+export function grantRule(
+  catalog: readonly FlagDefinition[],
+  userId: string,
+  key?: string,
+): GrantRule {
+  const keys =
+    userId.trim() === ""
+      ? []
+      : catalog.map((flag) => flag.key).filter((known) => key === undefined || known === key);
+  return { userId, enabled: true, flagKey: { in: keys } };
+}
+
+/**
+ * The host's own tagged-template SQL builder (Prisma's `Prisma.sql`, or any
+ * tag that binds each interpolated value as a parameter). The package never
+ * builds SQL text from a value: every value reaches the tag as a parameter.
+ */
+export type SqlTag<S> = (strings: TemplateStringsArray, ...values: unknown[]) => S;
+
+/**
+ * `EXISTS (…)`, true when `userId` holds `key` by {@link grantRule}: the SQL
+ * rendering of the very rule the reader runs, for a host that answers the veil
+ * inside a statement it already pays (a scalar subquery of its own SELECT).
+ * Reads the package-owned `user_feature_grants` table. Postgres syntax.
+ */
+export function userFlagGrantedSql<S>(
+  sql: SqlTag<S>,
+  catalog: readonly FlagDefinition[],
+  userId: string,
+  key: string,
+): S {
+  const rule = grantRule(catalog, userId, key);
+  return sql`EXISTS (SELECT 1 FROM "user_feature_grants" g WHERE g."user_id" = ${rule.userId} AND g."enabled" = ${rule.enabled} AND g."flag_key" = ANY(${rule.flagKey.in}::text[]))`;
+}
+
 // ─── The reader — the enforcement half ───────────────────────────────────────
 
 export interface FlagReaderConfig {
@@ -184,17 +243,17 @@ export interface FlagReader {
 
 export function createFlagReader(config: FlagReaderConfig): FlagReader {
   assertCatalog(config.catalog);
-  const known = new Set(config.catalog.map((flag) => flag.key));
 
   async function flagsFor(userId: string): Promise<ReadonlySet<string>> {
-    // A blank id can never hold a grant; skipping the query keeps "no user"
-    // from ever reading as "user with the empty-string id".
-    if (userId.trim() === "") return new Set();
+    const rule = grantRule(config.catalog, userId);
+    // No key can match (a blank user, an empty catalog): skipping the query
+    // keeps "no user" from ever reading as "user with the empty-string id".
+    if (rule.flagKey.in.length === 0) return new Set();
     const db = await config.db();
-    const rows = await db.userFeatureGrant.findMany({ where: { userId } });
-    return new Set(
-      rows.filter((row) => row.enabled && known.has(row.flagKey)).map((row) => row.flagKey),
-    );
+    const rows = await db.userFeatureGrant.findMany({
+      where: { userId: rule.userId, enabled: rule.enabled, flagKey: { in: rule.flagKey.in } },
+    });
+    return new Set(rows.map((row) => row.flagKey));
   }
 
   return {

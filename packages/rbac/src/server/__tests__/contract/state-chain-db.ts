@@ -9,7 +9,7 @@
  * ignored and the NEW cases failed by assertion); typed against the chain seam
  * now that it lives beside it.
  */
-import type { RbacChainDb, RbacChainTx } from '../../chain-db';
+import type { RbacChainDb, RbacChainReads, RbacChainTx } from '../../chain-db';
 import type { RbacDb } from '../../db';
 import type { FakeRbacState } from '../fake-db';
 
@@ -46,6 +46,11 @@ export interface StateChain {
   /** `role_assignments.role_client_id` by `userId|roleName|scope`. */
   owners: Map<string, string | null>;
   ownerOf: (key: Key) => string | null | undefined;
+  /**
+   * Every read through a transaction's `chainReads` (FUT-9038), in order: a
+   * read the root client answers is not here, so a test tells the two apart.
+   */
+  txReads: { op: string; args: unknown }[];
 }
 
 const notBound = (): Promise<never> => Promise.reject(new Error('stateChainDb: pass the five-model fake as `rows`'));
@@ -65,6 +70,9 @@ type LinkWhere = Parameters<RbacChainDb['membershipRole']['findMany']>[0]['where
 function renameRoles(state: FakeRbacState): NonNullable<RbacChainTx['renameRoles']> {
   return async (renames) => {
     const next = new Map(renames.map((r) => [r.id, r.name]));
+    // The host's locked-role trigger: a store's locked row is never renamed.
+    const locked = state.roles.find((role) => role.locked && role.clientId !== null && (next.get(role.id) ?? role.name) !== role.name);
+    if (locked) throw new Error(`role ${locked.id} is locked and cannot be changed`);
     const after = state.roles.map((role) => ({ clientId: role.clientId, name: next.get(role.id) ?? role.name }));
     const keys = after.map((role) => `${role.clientId}|${role.name}`);
     if (new Set(keys).size !== keys.length) throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
@@ -249,6 +257,7 @@ export function stateChainDb(
             membership: checkedMemberships(tx.membership),
             membershipRole: checkedLinks(tx.membershipRole),
             roleAssignment: db.roleAssignment,
+            chainReads,
             ...(options.rename ? { renameRoles: renameRoles(state) } : {}),
           }),
         );
@@ -284,7 +293,26 @@ export function stateChainDb(
         })) as never,
     },
   };
-  return { db, levels, owners, ownerOf: (key) => owners.get(keyOf(key)) };
+  // The chain's reads through a transaction: the same rows, through the root
+  // delegates as built (a test's spy on `db` sees only the root's own reads),
+  // each recorded in `txReads`.
+  const txReads: StateChain['txReads'] = [];
+  const throughTx = <M extends 'role' | 'roleAssignment' | 'membershipRole'>(model: M): RbacChainDb[M] => {
+    const findMany = db[model].findMany.bind(db[model]) as (args: unknown) => Promise<unknown>;
+    return {
+      ...db[model],
+      findMany: ((args: unknown) => {
+        txReads.push({ op: `${model}.findMany`, args });
+        return findMany(args);
+      }) as never,
+    };
+  };
+  const chainReads: RbacChainReads = {
+    role: throughTx('role'),
+    roleAssignment: throughTx('roleAssignment'),
+    membershipRole: throughTx('membershipRole'),
+  };
+  return { db, levels, owners, ownerOf: (key) => owners.get(keyOf(key)), txReads };
 }
 
 /**

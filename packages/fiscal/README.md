@@ -21,7 +21,7 @@ over sped-nfe, and the **fiscal document module** that issues through it.
 
 ```ts
 import { computeTax } from "@12-apps/fiscal/engine";
-import tables from "@12-apps/fiscal/tables/ibs-cbs-2026-12-11.json" with { type: "json" };
+import tables from "@12-apps/fiscal/tables/ibs-cbs-2026-12-26.json" with { type: "json" };
 
 const breakdown = computeTax({
   lines: [
@@ -58,7 +58,7 @@ Always **the price the buyer pays for the line** (all units, after the line's
 share of an unconditional discount). The engine decides from the rate table
 whether the tax is inside it:
 
-- **A period with `taxInsidePrice: false` (2026).** The value is the base:
+- **A period with `taxInsidePrice: false` (2026, January and February 2027).** The value is the base:
   `vBC = value`, each tax is `vBC × rate`, and `netValueCents` /
   `netUnitValue` are `null` — the tax is not part of `vProd` yet.
 - **A period with `taxInsidePrice: true` (2027 on, where the IBS/CBS compose
@@ -82,8 +82,10 @@ whether the tax is inside it:
 - **Regimes** (art. 41): regime regular and the Simples híbrido → `FULL`;
   Simples inside the DAS → `INFORMATIVE`, carrying the figures a regime store
   would show and no amount "por fora"; MEI and não contribuinte → `NONE`, zero
-  and not informative. In 2026 the test rates are not applied to Simples
-  optants (art. 348 III "c"), read from the period's `appliesToSimplesNacional`.
+  and not informative. In 2026 and in January and February 2027 the rates are
+  not applied to Simples optants (art. 348 III "c"; joint notice CGIBS/RFB of
+  23 Dec 2026), read from the period's `appliesToSimplesNacional`; the Simples
+  híbrido follows `appliesToSimplesIbsCbsRegular` when the period sets it.
 - **Bares e restaurantes**: in a store with `restaurantRegime`, a line whose
   class is `BARES_RESTAURANTES` (prepared food, non-alcoholic drinks prepared
   on the premises — art. 273; official class 200047) takes the table's 40%
@@ -177,6 +179,50 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   series belongs to one issuing point. A number is drawn in the same
   transaction as the document's insert (`FISCAL_NEXT_NUMBER_SQL`), so a failed
   write gives it back.
+- **A store may change its CNPJ (FUT-5084).** `saveProfile` with another CNPJ
+  is decided and written in one transaction, which no number is drawn in the
+  middle of. While the old CNPJ owes anything, in either environment, it is
+  refused with `ISSUER_CHANGE_PENDING` and nothing changes; `error.pending`
+  (and `pending` in the HTTP body) lists every run of numbers as `{ kind,
+  environment, model, series, issuingPointId, from, to, blockId, holder }`:
+
+  | `kind` | what it is | what settles it |
+  |---|---|---|
+  | `NOTE_IN_FLIGHT` | SEFAZ's answer is not in | the sweep |
+  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, or not handed in by the register | the transmission pass, `recordSigned`; for a closed block whose computer is gone, `confirmBlockLost` |
+  | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` (one released block at once, with `blockId`) |
+  | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | `confirmBlockLost`: a person confirms the computer is gone |
+  | `BLOCK_OPEN` | a register still holds the block | `closeBlock`, or `releaseBlock` once the register gave it up |
+
+  Once allowed, every series of the store's points has a counter under the new
+  CNPJ in both environments: from 1, or where it stood if the store had that
+  CNPJ before. A series another point holds there refuses the change
+  (`SERIES_TAKEN`). The certificate is dropped, and so is the CSC unless a new
+  one came whole with the change. Each document keeps the `issuerCnpj` it was
+  issued under; what still needs that CNPJ's signature (`cancel`,
+  `linkPayment`, a resend) answers `ISSUER_CHANGED` until the store changes
+  back. A save based on a CNPJ that moved meanwhile is a `CONFLICT`.
+  `issue` and `reserveBlock` throw `ISSUER_CHANGED` when the CNPJ changed
+  after they read the profile: nothing was numbered, so the caller asks again
+  and gets the new CNPJ.
+  **Known limit:** an offline note SEFAZ rejected, whose correction changes the
+  total or the buyer, has no way out: `resendContingency` cannot change them,
+  and its number is never voided.
+  **An offline note SEFAZ rejected does not hold the change (FUT-9146).** It
+  stays `REJECTED` with SEFAZ's code under the old `issuerCnpj`, its number
+  never voided; the host lists it as a problem to resolve, with or without a
+  change of CNPJ. Signed again by `resendContingency` before the change, it is
+  to be sent again and holds the change (`OFFLINE_NOTE_NOT_SENT`) until SEFAZ
+  authorises it. Once the CNPJ changed, `resendContingency` on it answers
+  `ISSUER_CHANGED` and leaves it as it was, also when the CNPJ changed while
+  the note was being signed: the write that puts it back to be sent holds the
+  owner's profile like a new number does.
+- **`nextNumbers(ownerId)`** answers every series of the current CNPJ, in both
+  environments, with its next number and whether it `started`.
+  `setFirstNumbers({ ownerId, issuingPointId, online?, contingency? })` sets
+  where a series starts, until a document or a block has used it in the
+  profile's environment (`TRANSITION_REFUSED`). A host store without
+  `IssuerCounterStore` answers `NOT_SUPPORTED` from these two only.
 - **One live document per subject.** The partial unique index
   `fiscal_documents_live_subject_key` refuses a second live document for an
   (owner, subject, model); `issue()` answers the existing one when a
@@ -297,10 +343,42 @@ without them answers `NOT_SUPPORTED` from these methods only.
 - `closeBlock({ ownerId, holder, series, from, sequenceUsed })`: the holder is
   done; `sequenceUsed` is the highest number it used (`from - 1`: none).
   `abandonBlocks({ ownerId, holder })`: the install is gone.
+- `confirmBlockLost({ ownerId, blockId, confirmedBy })`: a person of the store
+  confirms that the computer of a block is gone for good: an ABANDONED block,
+  or a CLOSED one with numbers never handed in (an OPEN block, or a CLOSED one
+  with nothing unknown: `TRANSITION_REFUSED`). The block keeps who and when,
+  the first time only, and its unknown numbers no longer refuse a change of
+  CNPJ. It voids nothing: they stay in `listUnknownRanges`, and a later
+  `releaseBlock` cannot lower the block to make them voidable. Its KNOWN gaps
+  still refuse the change (`NUMBER_TO_VOID`) until they are voided, first, with
+  `voidKnownGaps({ before, ownerId })`, `before` being later than the block's
+  `reservedAt`: that call voids the known gaps of every block of the owner
+  reserved before it, not of this one only. Who may confirm is the host's to check. If the
+  computer comes back **before** the change, its note is recorded and sent as
+  usual, and the change waits for it; **after** the change, `recordSigned`
+  refuses it (`CONTINGENCY_XML_REFUSED`: no certificate of that CNPJ is left to
+  send it with) and writes nothing. The host then keeps the sale and issues its
+  note with `issue`, under the new CNPJ; the receipt the buyer holds will never
+  exist at SEFAZ.
+- `releaseBlock({ ownerId, holder, blockId, sequenceUsed, nothingToCome? })`:
+  the holder gave the block up for good, so its unused numbers may be voided
+  at once with `voidKnownGaps({ ownerId, blockId })`. **The holder erases its
+  copy of the block first, and only then says so.** The package cannot see
+  that: voided while the holder can still sign, a number may end up both
+  voided and on a buyer's receipt. A block closed by a plain `closeBlock` has
+  no `releasedAt`: `voidKnownGaps({ ownerId, blockId })` refuses it
+  (`TRANSITION_REFUSED`), and it is left to the periodic pass. The call names
+  the block by its id, because the same series and numbers exist again under
+  another CNPJ, and a repeat answers the same block. `nothingToCome` says the holder has no signed note left to
+  hand in: the block closes at the highest number recorded. A number outside
+  the block is refused (`INVALID_INPUT`), never adjusted to fit.
 - `listKnownGaps({ before })`, `listUnknownRanges({})` and
   `voidKnownGaps({ before })` (the monthly job: one `inutilize` per range,
-  once; a failure is reported and retried on the next pass). KNOWN: below the
-  highest number the holder handed in, and above what a closed block's holder
+  once; a failure is reported and retried on the next pass). With `{ ownerId,
+  blockId }` it voids one released block's gaps, whenever it was reserved, and
+  touches no other block; `listKnownGaps({ released: true })` names what such
+  a call is still owed, for the host's daily retry. Each range is read again
+  just before it is voided. KNOWN: below the highest number the holder handed in, and above what a closed block's holder
   said it used. UNKNOWN (flagged, never voided): between the highest handed
   in and what it said it used, and everything above the highest handed in of
   an abandoned block. A block with nothing left to account for is settled.

@@ -9,6 +9,8 @@
  * reaches the host only through {@link RbacNetworkInvitesPort}.
  */
 
+import type { RbacRoleGrantsCheck } from './role-grant-check';
+
 /** One access of an invite: a place and the role names it gives there. */
 export interface NetworkInviteAccess {
   /** A store id, or `org:<id>` for an access across a group or network. */
@@ -96,6 +98,14 @@ export interface NetworkInviteAcceptWrite {
   inviteId: string;
   userId: string;
   grants: NetworkInviteAcceptedGrant[];
+  /**
+   * The host's own condition on these grants (`roleGrantsCheck`, FUT-8996),
+   * present only when the host answered one. The port runs its `beforeWrite`
+   * inside the accept's transaction, at its `isolationLevel`, after the claim
+   * and before the grants; when it throws, the port writes NOTHING and
+   * rethrows it as it was thrown.
+   */
+  check?: RbacRoleGrantsCheck;
 }
 
 /**
@@ -123,6 +133,8 @@ export interface RbacNetworkInvitesPort {
    * (not cancelled, not accepted, not edited or resent since; e.g. `WHERE id
    * AND accepted_at IS NULL AND updated_at = <read>`). When the claim matches
    * no row it writes NOTHING: the grants were judged from the row as read.
+   * A `write.check` runs in that same transaction, after the claim and
+   * before the grants (see {@link NetworkInviteAcceptWrite.check}).
    */
   accept(write: NetworkInviteAcceptWrite): Promise<void>;
 }

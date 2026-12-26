@@ -2,6 +2,7 @@ import type { AnimationSize, AnimationVariant, ShadowStyle, SurfaceMotion } from
 import { alpha } from '../../../tokens/color';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiShadow } from '../../../tokens/shadow';
+import type { UiPalette } from '../../../tokens/theme';
 
 /**
  * THE NUMBERS BOTH `AnimatedIcon` RENDERERS DRAW WITH. The web reads the
@@ -147,5 +148,29 @@ export const GRADIENT = { angle: 135, span: 2 } as const;
 /** The holographic halo: its angle, span, how far it reaches past the ring, and its opacity. */
 export const HOLOGRAPHIC = { angle: 45, span: 4, outset: 2, opacity: 0.5 } as const;
 
-/** Offsets of the five-stop gradients (metallic, holographic). */
+/**
+ * The holographic face's five stops, by `UiPalette` role, spread evenly
+ * (`spreadEvenly`): the ONE list both renderers draw. The web reads `danger`
+ * from MUI's `error`, the slot the theme bridge fills it from.
+ */
+export const HOLOGRAPHIC_STOPS = ['primary', 'secondary', 'danger', 'warning', 'primary'] as const satisfies readonly (keyof UiPalette)[];
+
+/** A role the holographic face draws. */
+export type HolographicRole = (typeof HOLOGRAPHIC_STOPS)[number];
+
+/**
+ * The gradient face's two stops, by `UiPalette` role, from its start to its
+ * end: the ONE list the native surface, the native glyph's default ink and the
+ * web's gradient rule all read, each mapping a role to its `.main`.
+ */
+export const GRADIENT_STOPS = ['primary', 'secondary'] as const satisfies readonly (keyof UiPalette)[];
+
+/** A role the gradient face draws. */
+export type GradientRole = (typeof GRADIENT_STOPS)[number];
+
+/** Each gradient stop with its offset, the stops spread evenly from 0 to 1 (five land on `FIFTHS`). */
+export const spreadEvenly = <T>(stops: readonly T[]): Array<[stop: T, offset: number]> =>
+  stops.map((stop, index) => [stop, index / (stops.length - 1)]);
+
+/** Offsets of the five-stop metallic gradient. */
 export const FIFTHS = [0, 0.25, 0.5, 0.75, 1] as const;

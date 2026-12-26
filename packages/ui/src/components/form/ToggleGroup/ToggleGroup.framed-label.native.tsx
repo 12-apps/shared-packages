@@ -2,6 +2,8 @@ import * as React from 'react';
 import { StyleSheet, Text as RNText, View, type LayoutChangeEvent, type TextStyle } from 'react-native';
 
 import type { ToggleOption } from './ToggleGroup.base';
+import { FRAMED_STACK } from './ToggleGroup.framed-variants.native';
+import { renderTextChildren } from '../../../platform/text-children';
 
 /** The native `framed` look's labels, and the ruler that holds them at one width. */
 const styles = StyleSheet.create({
@@ -13,17 +15,18 @@ const styles = StyleSheet.create({
   rulerTrack: { width: 10000, alignItems: 'flex-start' },
 });
 
-/** A label and its icon on one line. */
-function LabelRow({ icon, words, labelStyle, onLayout }: {
+/** A label and its icon on one line, or the icon above the label when `stacked` (`iconPosition="top"`). */
+function LabelRow({ icon, words, labelStyle, onLayout, stacked }: {
   icon: React.ReactNode;
   words: string;
   labelStyle: TextStyle;
   onLayout?: (event: LayoutChangeEvent) => void;
+  stacked: boolean;
 }): React.JSX.Element {
   return (
-    <View style={styles.framedRow} onLayout={onLayout}>
-      {icon}
-      <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel]}>
+    <View style={[styles.framedRow, stacked ? FRAMED_STACK.row : null]} onLayout={onLayout}>
+      {renderTextChildren(icon, { color: labelStyle.color })}
+      <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel, stacked ? FRAMED_STACK.label : null]}>
         {words}
       </RNText>
     </View>
@@ -35,18 +38,19 @@ function LabelRow({ icon, words, labelStyle, onLayout }: {
  * cut. A control that hugs its parts holds each label at `width`, the widest
  * one's, so the parts are equal.
  */
-export function FramedContent({ option, sidePadding, labelStyle, width }: {
+export function FramedContent({ option, sidePadding, labelStyle, width, stacked }: {
   option: ToggleOption;
   sidePadding: number;
   labelStyle: TextStyle;
   width: number;
+  stacked: boolean;
 }): React.JSX.Element {
   const spacer = <View style={{ width: sidePadding, flexShrink: 1 }} />;
   return (
     <>
       {spacer}
       <View style={[styles.framedContent, width > 0 ? { width } : null]}>
-        <LabelRow icon={option.icon} words={option.label} labelStyle={labelStyle} />
+        <LabelRow icon={option.icon} words={option.label} labelStyle={labelStyle} stacked={stacked} />
       </View>
       {spacer}
     </>
@@ -65,11 +69,12 @@ const unsearchable = (label: string): string => `${label.replace(/([A-Za-z0-9])(
  * is taken: new words, a new type size, a font that arrives late, a control
  * shown after being mounted hidden.
  */
-export function LabelRuler({ options, labelStyle, report, testID }: {
+export function LabelRuler({ options, labelStyle, report, testID, stacked }: {
   options: readonly ToggleOption[];
   labelStyle: TextStyle;
   report: (value: string, width: number) => void;
   testID: string;
+  stacked: boolean;
 }): React.JSX.Element {
   return (
     <View testID={testID} style={styles.ruler} pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
@@ -80,6 +85,7 @@ export function LabelRuler({ options, labelStyle, report, testID }: {
             icon={option.icon}
             words={unsearchable(option.label)}
             labelStyle={labelStyle}
+            stacked={stacked}
             onLayout={(event) => report(option.value, event.nativeEvent.layout.width)}
           />
         ))}

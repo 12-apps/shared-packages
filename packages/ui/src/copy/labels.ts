@@ -69,6 +69,13 @@ export interface RichTextEditorLabels {
    * words are used.
    */
   limitReached?: string;
+  /**
+   * The native link and image prompt's two buttons (the web's is the browser's
+   * own `window.prompt`). Optional so a host's own pack stays valid; left out,
+   * the en-US words are used.
+   */
+  promptConfirm?: string;
+  promptCancel?: string;
 }
 
 /**
