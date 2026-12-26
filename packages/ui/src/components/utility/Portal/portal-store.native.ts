@@ -9,6 +9,8 @@ export interface PortalEntry {
 }
 
 export interface PortalStore {
+  /** The host is a library modal's own, not one an app mounted. */
+  ofModal: boolean;
   set: (key: string, entry: PortalEntry) => void;
   remove: (key: string) => void;
   subscribe: (listener: () => void) => () => void;
@@ -40,7 +42,7 @@ function callbacks(): { add: (listener: () => void) => () => void; all: Set<() =
  * The portals a host draws, in the order they mounted. A store rather than host
  * state, so a portal's update renders the host's layer and never the app under it.
  */
-export function createPortalStore(): PortalStore {
+export function createPortalStore({ ofModal = false }: { ofModal?: boolean } = {}): PortalStore {
   const byKey = new Map<string, PortalEntry>();
   const listeners = callbacks();
   const dismissers = callbacks();
@@ -51,6 +53,7 @@ export function createPortalStore(): PortalStore {
     listeners.all.forEach((listener) => listener());
   };
   return {
+    ofModal,
     set: (key, entry) => {
       const previous = byKey.get(key);
       if (previous && previous.node === entry.node && previous.theme === entry.theme) return;
@@ -74,3 +77,17 @@ export function createPortalStore(): PortalStore {
 }
 
 export const PortalContext = React.createContext<PortalStore | null>(null);
+
+/**
+ * The content of a library modal, which cuts what is drawn past it: a notice
+ * goes to the modal's host by itself. False again in the host's own layer,
+ * where nothing is cut.
+ */
+export const CutByModalContext = React.createContext(false);
+
+/**
+ * The `zIndex` of what goes to a modal's host by itself. What the host draws has
+ * none of its own (0): the lists, the tooltips and a caller's portals are over
+ * the toasts, and the toasts over a notice, whichever opened first.
+ */
+export const HOSTED_LEVEL = { notice: -2, toasts: -1 } as const;

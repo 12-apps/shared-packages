@@ -22,6 +22,7 @@ import {
   type Body,
   type Phone,
 } from '../../../__tests__/soft-keyboard';
+import { Dialog } from '../../feedback/Dialog/index.native';
 
 /**
  * THE FOCUSED FIELD OF A NATIVE `Popover` WHEN THE KEYBOARD COMES UP (FUT-8660).
@@ -121,6 +122,22 @@ describe('Popover (native): the focused field under the keyboard', () => {
     render(<Anchored />);
     Object.assign(screen.getByTestId('anchor'), { getBoundingClientRect: () => new DOMRect(16, 400, 100, 24) });
     const paper = await screen.findByTestId(`${POPOVER_TEST_ID}-paper`);
+    const height = await layOutPaper(device, paper, null, 300);
+    await waitFor(() => expect(translatedTop(paper)).toBe(400));
+    expect(translatedBottom(paper, height)).toBeGreaterThan(KEYBOARD_TOP);
+
+    device.showKeyboard();
+    const lifted = await layOutPaper(device, paper, null, 300);
+
+    await waitFor(() => expect(translatedBottom(paper, lifted)).toBeLessThanOrEqual(KEYBOARD_TOP - POPOVER_EDGE_GAP));
+  });
+
+  it('moves a notice hosted by a modal to end above the keyboard', async () => {
+    const device = phoneForTest();
+    render(<Dialog open title="Item" onClose={() => undefined}><Anchored notice /></Dialog>);
+    Object.assign(screen.getByTestId('anchor'), { getBoundingClientRect: () => new DOMRect(16, 400, 100, 24) });
+    const paper = await screen.findByTestId(`${POPOVER_TEST_ID}-paper`);
+    expect(screen.getByTestId('portal-host-layer').contains(paper)).toBe(true);
     const height = await layOutPaper(device, paper, null, 300);
     await waitFor(() => expect(translatedTop(paper)).toBe(400));
     expect(translatedBottom(paper, height)).toBeGreaterThan(KEYBOARD_TOP);

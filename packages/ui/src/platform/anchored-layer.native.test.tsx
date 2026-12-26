@@ -4,12 +4,13 @@
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { AnchoredLayer } from './anchored-layer.native';
 import { drawnAt, layOut, type LaidOut } from './__tests__/laid-out';
-import { goBack, standAt, tapAt } from './__tests__/pressed-layer';
+import { clickAt, goBack, standAt, tapAt } from './__tests__/pressed-layer';
+import { tap } from '../__tests__/press.native';
 import { usePressOpen, usePressTrigger } from './press-trigger.native';
 
 const overlap = vi.hoisted(() => vi.fn(() => 0));
@@ -39,10 +40,12 @@ beforeEach(() => {
 });
 afterEach(() => layout.undo());
 
-function Layered({ onClose }: { onClose?: () => void }): React.JSX.Element {
+const WORD = <Text testID="word">Mesa 4</Text>;
+
+function Layered({ onClose, child = WORD }: { onClose?: () => void; child?: React.ReactElement }): React.JSX.Element {
   const { open, toggle, close } = usePressOpen(undefined, onClose);
   const trigger = usePressTrigger({
-    child: <Text testID="word">Mesa 4</Text>,
+    child,
     open,
     active: true,
     onToggle: toggle,
@@ -61,8 +64,8 @@ function Layered({ onClose }: { onClose?: () => void }): React.JSX.Element {
   );
 }
 
-const openAt = (y: number, onClose?: () => void): void => {
-  render(<Layered onClose={onClose} />);
+const openAt = (y: number, onClose?: () => void, child?: React.ReactElement): void => {
+  render(<Layered onClose={onClose} child={child} />);
   standAt('word', 100, y);
   fireEvent.click(screen.getByTestId('trigger'));
 };
@@ -96,6 +99,25 @@ it('closes once for a press on the trigger under it, and for one outside', async
   tapAt('layer-backdrop', 300, 500);
   await waitFor(() => expect(screen.queryByTestId('layer')).toBeNull());
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+it('presses the trigger under it with a mouse that follows a finger, and not from outside it', async () => {
+  const onPress = vi.fn();
+  openAt(200, undefined, <Pressable testID="word" onPress={onPress}><Text>Mesa 4</Text></Pressable>);
+  const pressed: number[] = [];
+  for (const [x, y] of [[110, 210], [300, 500]] as const) {
+    await waitFor(() => expect(topOf()).toBe(228));
+    tap(screen.getByTestId('layer-backdrop'));
+    await waitFor(() => expect(screen.queryByTestId('layer')).toBeNull());
+    fireEvent.click(screen.getByTestId('trigger'));
+    await waitFor(() => expect(topOf()).toBe(228));
+    onPress.mockClear();
+    clickAt(screen.getByTestId('layer-backdrop'), x, y);
+    await waitFor(() => expect(screen.queryByTestId('layer')).toBeNull());
+    pressed.push(onPress.mock.calls.length);
+    fireEvent.click(screen.getByTestId('trigger'));
+  }
+  expect(pressed).toEqual([1, 0]);
 });
 
 it('is a dialog with the name it is given, and closes on Back', async () => {

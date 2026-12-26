@@ -14,6 +14,7 @@ import { TopLayer } from '@12-apps/ui/utility/TopLayer';
 import * as React from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
+import { NOTICE, PopoverInside } from './PopoverInside';
 import { Section } from './Section';
 
 /** The dashboard frame: the root, a header with a title and an action, and the body. */
@@ -265,8 +266,6 @@ export function TopLayerSection(): React.JSX.Element {
   );
 }
 
-const NOTICE = 'O estoque deste produto acabou enquanto o pedido era montado. Confira com a cozinha.';
-
 /** An anchored paper that takes the screen, and a notice that leaves it to what is under. */
 export function PopoverSection(): React.JSX.Element {
   const [anchor, setAnchor] = React.useState<React.ComponentRef<typeof Button> | null>(null);
@@ -315,6 +314,7 @@ export function PopoverSection(): React.JSX.Element {
       <Popover nonModal open={notice} anchorEl={underNode} maxWidth={220} dataTestId="popover-notice">
         <Text>{NOTICE}</Text>
       </Popover>
+      <PopoverInside />
     </Section>
   );
 }

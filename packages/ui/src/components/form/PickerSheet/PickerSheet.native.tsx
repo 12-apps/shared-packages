@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Modal, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 
 import { bodyStyle, footStyle, surfaceLook } from './PickerSheet.look.native';
 import { PickerSheetHead, PickerSheetList, PickerSheetSearch } from './PickerSheet.parts.native';
@@ -7,6 +7,7 @@ import { usePickerSheetState } from './PickerSheet.state';
 import type { PickerSheetProps } from './PickerSheet.types';
 import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { usePageLock } from '../../../platform/page-lock.native';
@@ -42,7 +43,7 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
 
   return (
     // The Modal is the dialog: named by the title, as the web's paper is.
-    <Modal
+    <HostlessModal
       visible={open}
       transparent
       animationType={animated ? 'fade' : 'none'}
@@ -86,7 +87,7 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
           </View>
         </View>
       </View>
-    </Modal>
+    </HostlessModal>
   );
 }
 

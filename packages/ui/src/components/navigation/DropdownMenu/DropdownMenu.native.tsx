@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Modal,
   Pressable,
   View,
   useWindowDimensions,
@@ -15,6 +14,7 @@ import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from 
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
 import { oncePerPress } from '../../../platform/once-per-press';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { ReturnFocus } from '../../../platform/return-focus.native';
@@ -159,7 +159,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   return (
     <>
       {wrapped}
-      <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
+      <HostlessModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         {/* An item that opened an overlay leaves the focus there; that overlay gives it back to this trigger. */}
         <ReturnFocus to={triggerRef} />
         <OverlayScope>
@@ -195,7 +195,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
             </FieldScrollView>
           </View>
         </OverlayScope>
-      </Modal>
+      </HostlessModal>
     </>
   );
 }
