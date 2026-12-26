@@ -140,6 +140,21 @@ describe('Input (native): focusOnMount', () => {
     expect(onFocus).toHaveBeenCalledTimes(1);
   });
 
+  it('in a Modal reopened on Android, waits again for the shown window before it asks', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const onFocus = vi.fn();
+    const { rerender } = render(inModal(true, null));
+    elapse(200);
+    rerender(inModal(false, null));
+    elapse(10);
+    rerender(inModal(true, field({ focusOnMount: true, onFocus })));
+    expect(onFocus).not.toHaveBeenCalled();
+    elapse(99);
+    expect(onFocus).not.toHaveBeenCalled();
+    elapse(1);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+  });
+
   it('asks nothing of a Modal that closes before its window takes the focus', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     const closingDevice = device();
