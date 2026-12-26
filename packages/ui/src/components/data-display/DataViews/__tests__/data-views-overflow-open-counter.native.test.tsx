@@ -80,23 +80,31 @@ function Bar({ probe, applied }: { probe: Probe; applied: boolean }): React.JSX.
   return <Text testID="rung">{restAt(split)}</Text>;
 }
 
+/** What the controls report on layout; by default what the strip drew for the split on screen. */
+type DrawnControlsAt = (split: OverflowSplit<Row>, applied: boolean) => number;
+
 /** Lay the strip out at what the rung on screen leaves it, until the ladder settles. */
-async function settle(probe: Probe, row: number, box: number, applied: boolean): Promise<void> {
+async function settle(
+  probe: Probe,
+  row: number,
+  box: number,
+  applied: boolean,
+  drawnControls: DrawnControlsAt = controlsWidth,
+): Promise<void> {
   for (let pass = 0; pass < 6; pass += 1) {
     const split = probe.split as OverflowSplit<Row>;
     // The box the bar draws: opened from the magnifier it is the `fill` box.
     act(() => split.searchMeasureProps.onLayout(layoutEvent(box)));
     // The controls after it, as the strip drew them (Limpar only for a keyword here).
-    act(() => probe.split?.controlsMeasureProps?.onLayout(layoutEvent(controlsWidth(probe.split, applied))));
+    act(() => probe.split?.controlsMeasureProps?.onLayout(layoutEvent(drawnControls(probe.split, applied))));
     const rest = Number(screen.getByTestId("rung").textContent);
     act(() => probe.split?.stripMeasureProps.onLayout(layoutEvent(row - rest)));
     await act(async () => undefined);
   }
 }
 
-/** Open the box at `row`, then type into it, reading the bar after each. */
-async function openThenType(row: number): Promise<{ opened: OverflowSplit<Row>; typed: OverflowSplit<Row> }> {
-  const probe: Probe = {};
+/** Render the bar at `row` with the box closed and let it settle. */
+async function atRest(probe: Probe, row: number, drawnControls?: DrawnControlsAt): Promise<ReturnType<typeof render>> {
   const view = render(
     <UiProvider>
       <View>
@@ -107,7 +115,14 @@ async function openThenType(row: number): Promise<{ opened: OverflowSplit<Row>; 
   act(() => probe.split?.searchMeasureProps.onLayout(layoutEvent(OPEN_BOX.empty)));
   act(() => probe.split?.measureProps.onLayout(layoutEvent(row)));
   await act(async () => undefined);
-  await settle(probe, row, OPEN_BOX.empty, false);
+  await settle(probe, row, OPEN_BOX.empty, false, drawnControls);
+  return view;
+}
+
+/** Open the box at `row`, then type into it, reading the bar after each. */
+async function openThenType(row: number): Promise<{ opened: OverflowSplit<Row>; typed: OverflowSplit<Row> }> {
+  const probe: Probe = {};
+  const view = await atRest(probe, row);
   expect(probe.split?.searchCollapsed).toBe(true);
 
   act(() => probe.split?.onSearchOpenChange?.(true));
@@ -154,5 +169,35 @@ describe("useFilterOverflow (native): the counter stays beside an open search wh
     const { typed } = await openThenType(row);
     expect(typed.counterHidden).toBe(!fitsWithCounter(typed, row, OPEN_BOX.typed, true));
     expectNothingClipped(typed, row, OPEN_BOX.typed, true);
+  });
+
+  // 594 px: the open box, the gap after it and "Mais" (300 + 8 + 69.1) fit
+  // the strip only without the counter, by less than that one gap, so the
+  // counter must go: priced without the gap it would be drawn over "Mais".
+  it("hides the counter where the box, the gap and Mais leave it short by less than a gap, nothing clipped", async () => {
+    const row = 594;
+    const { opened } = await openThenType(row);
+    expect(fitsWithCounter(opened, row, OPEN_BOX.empty, false)).toBe(false);
+    expect(opened.counterHidden).toBe(true);
+    expectNothingClipped(opened, row, OPEN_BOX.empty, false);
+  });
+
+  // With the box closed the bar keeps the estimate, as before FUT-9170: what
+  // the controls drew is read only beside an open box. At a 424 px row main
+  // hides the counter, keeps "Data" and sheds the rest behind "Mais".
+  it("prices a closed bar at the estimate, whatever the controls drew", async () => {
+    const row = 424;
+    const drawn: Probe = {};
+    await atRest(drawn, row);
+    cleanup();
+    const narrower: Probe = {};
+    await atRest(narrower, row, (split, applied) => controlsWidth(split, applied) - 40);
+    const read = (split?: OverflowSplit<Row>) => ({
+      counterHidden: split?.counterHidden,
+      inline: split?.inline.map((field) => field.id),
+      overflow: split?.overflow.length,
+    });
+    expect(read(drawn.split)).toEqual({ counterHidden: true, inline: ["data"], overflow: 5 });
+    expect(read(narrower.split)).toEqual(read(drawn.split));
   });
 });

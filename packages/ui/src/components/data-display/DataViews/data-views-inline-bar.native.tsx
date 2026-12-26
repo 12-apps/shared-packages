@@ -263,6 +263,9 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   const { inline, overflow, compactControls, clearAllHidden } = split;
   const { showBox, expanded, fill, takesOver, open, close, onFocusChange } = useSearchMode(split);
   const { testIdPrefix } = slots;
+  // The measured group is mounted only around a control: an empty one is still
+  // a child, and the row's gap would draw 8 px after a search-only bar's box.
+  const drawsControls = inline.length > 0 || overflow.length > 0 || (slots.activeFilterCount > 0 && !clearAllHidden);
   return (
     <Box
       direction="row"
@@ -294,7 +297,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
       />
       {takesOver ? (
         <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />
-      ) : (
+      ) : !drawsControls ? null : (
         // One measured group, so the ladder reads what the controls drew (`OverflowSplit.controlsMeasureProps`).
         <Box direction="row" align="center" wrap={false} gap={1} shrink={0} {...split.controlsMeasureProps}>
           <FilterSlots
