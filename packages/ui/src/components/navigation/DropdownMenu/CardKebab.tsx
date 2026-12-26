@@ -3,7 +3,6 @@
 import type { JSX } from 'react';
 
 import { Button } from '../../form/Button';
-import { sxRem } from '../../../tokens/relative';
 import { DropdownMenu } from './DropdownMenu';
 import type { DropdownMenuItem } from './DropdownMenu.types';
 
@@ -49,7 +48,7 @@ export function CardKebab({
           size="sm"
           aria-label={menuLabel}
           dataTestId={dataTestId}
-          {...(tapSize === undefined ? {} : { sx: { minWidth: 0, width: sxRem(tapSize), height: sxRem(tapSize), p: 0 } })}
+          tapSize={tapSize}
         >
           ⋮
         </Button>

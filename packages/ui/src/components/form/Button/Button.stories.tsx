@@ -477,3 +477,49 @@ export const FullWidthRowAndColumn: Story = {
     </Box>
   ),
 };
+
+/**
+ * `tapSize`, `dense` and `noWrap` (FUT-9132). `tapSize={44}`: a stepper's "−"
+ * and "+" as 44px squares, where an `sm` button is 40 tall and at least 64
+ * wide. `dense`: the size's inline padding one step down (8px on `sm`), beside
+ * the same button without it. `noWrap`: the label on one line in a 120px row
+ * (inside a `Box shrink={0}`, so the row does not squeeze the button and clip
+ * the label), above the same button breaking its label.
+ */
+export const Shape: Story = {
+  render: () => (
+    <Box gap={3} dataTestId="story-shape">
+      <Box direction="row" gap={1} align="center">
+        <Button variant="outline" size="sm" tapSize={44} aria-label="Diminuir" dataTestId="story-tap-minus">
+          −
+        </Button>
+        <Button variant="outline" size="sm" tapSize={44} aria-label="Aumentar" dataTestId="story-tap-plus">
+          +
+        </Button>
+        <Button variant="outline" size="sm" aria-label="Aumentar, sem tapSize" dataTestId="story-tap-plain">
+          +
+        </Button>
+      </Box>
+      <Box direction="row" gap={1} align="center">
+        <Button variant="text" size="sm" dense minTapHeight={40} dataTestId="story-dense">
+          Relatar problema
+        </Button>
+        <Button variant="text" size="sm" minTapHeight={40} dataTestId="story-dense-plain">
+          Relatar problema
+        </Button>
+      </Box>
+      <Box direction="row" width={120} dataTestId="story-nowrap-row">
+        <Box shrink={0}>
+          <Button variant="outline" size="sm" noWrap dataTestId="story-nowrap">
+            Trocar de faixa do rodízio
+          </Button>
+        </Box>
+      </Box>
+      <Box direction="row" width={120}>
+        <Button variant="outline" size="sm" dataTestId="story-nowrap-plain">
+          Trocar de faixa do rodízio
+        </Button>
+      </Box>
+    </Box>
+  ),
+};
