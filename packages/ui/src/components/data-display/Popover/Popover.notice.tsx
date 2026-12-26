@@ -7,8 +7,10 @@ import { POPOVER_EDGE_GAP } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types';
 import { remPx } from '../../../tokens/relative';
 
+const ON_SERVER = typeof window === 'undefined';
+
 /** React 18 warns of a layout effect in a server render, where neither runs. */
-const useBrowserLayoutEffect = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
+const useBrowserLayoutEffect = ON_SERVER ? React.useEffect : React.useLayoutEffect;
 
 const TOP_LEFT: PopoverOrigin = { vertical: 'top', horizontal: 'left' };
 
@@ -101,7 +103,9 @@ function useNoticeAnchor(props: Pick<PopoverProps, 'open' | 'anchorEl' | 'anchor
         : { getBoundingClientRect: () => new DOMRect(left, top, 0, 0) },
     [top, left],
   );
-  const held = anchorEl as NoticeAnchor;
+  // In its place (`disablePortal`) `Popper` asks a function while it renders. On a server that has no
+  // page to look in, and nothing written there depends on the answer.
+  const held = ON_SERVER && typeof anchorEl === 'function' ? null : (anchorEl as NoticeAnchor);
   const home = useHome(held, open && !point);
   return point
     ? { anchor: point, origin: TOP_LEFT, tether: false, home: pageBody }

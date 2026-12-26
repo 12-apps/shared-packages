@@ -44,4 +44,11 @@ describe('Popover nonModal on a server', () => {
     expect(html({ anchorEl, keepMounted: true })).not.toContain('Aviso');
     expect(anchorEl).not.toHaveBeenCalled();
   });
+
+  it.each([true, false])('writes the notice in its place without asking such a function, kept mounted: %s', (keepMounted) => {
+    const anchorEl = vi.fn(() => document.body);
+    expect(html({ anchorEl, disablePortal: true, keepMounted })).toContain('Aviso');
+    expect(html({ anchorEl, disablePortal: true, keepMounted: true, open: false })).toContain('Aviso');
+    expect(anchorEl).not.toHaveBeenCalled();
+  });
 });
