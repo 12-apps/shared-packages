@@ -205,19 +205,28 @@ describe("useFilterOverflow (native): the counter stays beside an open search wh
   // (326 typed) — it never shrinks on native — so beside it "Mais" was drawn
   // past the strip's clip and could not be reached (FUT-9170 F11). The box
   // must take the cluster over instead: "Mais" is reached again by closing it.
+  // At 522 (opened) and 548 (typed) the box and the controls fit only without
+  // the gap between them: priced without it, "Mais" was drawn cut (F31).
   it.each([
-    { state: "opened", box: OPEN_BOX.empty, applied: false },
-    { state: "typed", box: OPEN_BOX.typed, applied: true },
-  ])("takes the cluster over where the $state box would push Mais past the strip at 480 px", async ({ state, box, applied }) => {
-    const row = 432;
-    const { opened, typed } = await openThenType(row);
-    const split = state === "opened" ? opened : typed;
-    expect(fitsBeside(split, row, box, applied)).toBe(false);
-    expect(split.searchTakeover).toBe(true);
-    // Taken over, the box is held to the strip it measured, so nothing is drawn past its clip.
-    expect(split.stripWidth).toBe(row - restAt(split));
-    expect(split.overflow.length).toBeGreaterThan(0);
-  });
+    { window: 480, row: 432, state: "opened", box: OPEN_BOX.empty, applied: false, gapOnly: false },
+    { window: 480, row: 432, state: "typed", box: OPEN_BOX.typed, applied: true, gapOnly: false },
+    { window: 570, row: 522, state: "opened", box: OPEN_BOX.empty, applied: false, gapOnly: true },
+    { window: 596, row: 548, state: "typed", box: OPEN_BOX.typed, applied: true, gapOnly: true },
+  ])(
+    "takes the cluster over where the $state box would push Mais past the strip at a $row px row",
+    async ({ row, state, box, applied, gapOnly }) => {
+      const { opened, typed } = await openThenType(row);
+      const split = state === "opened" ? opened : typed;
+      const strip = row - restAt(split);
+      expect(fitsBeside(split, row, box, applied)).toBe(false);
+      // Short by less than the gap alone at the F31 rows.
+      expect(contentWidth(split, box, applied) - GAP <= strip).toBe(gapOnly);
+      expect(split.searchTakeover).toBe(true);
+      // Taken over, the box is held to the strip it measured, so nothing is drawn past its clip.
+      expect(split.stripWidth).toBe(strip);
+      expect(split.overflow.length).toBeGreaterThan(0);
+    },
+  );
 });
 
 /** Would the box and the controls after it fit whole in the strip the rung leaves? */
