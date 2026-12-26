@@ -101,16 +101,25 @@ describe('ToggleGroup look="framed" (native): iconPosition, selection, frame and
     expect(rows).toHaveLength(2);
     for (const stack of rows) {
       const style = getComputedStyle(stack);
-      expect([style.flexDirection, style.alignItems, stack.style.gap, style.maxWidth]).toEqual(['column', 'center', '1px', '100%']);
-      expect(getComputedStyle(stack.querySelector('[dir]')!).maxWidth).toBe('100%');
+      expect([style.flexDirection, style.alignItems, stack.style.gap]).toEqual(['column', 'center', '1px']);
     }
+  });
+
+  // The inline style: react-native-web computes `max-width: 100%` for every one-line text, stacked or not.
+  it('top holds the label to its part\'s width, in the part and in the ruler, and left does not', () => {
+    const labelsOf = () => rowsOf('Ocupadas').map((stack) => stack.querySelector<HTMLElement>('[dir]')!.style.maxWidth);
+    const top = draw({ iconPosition: 'top', fullWidth: false });
+    expect(labelsOf()).toEqual(['100%', '100%']);
+    top.unmount();
+    draw({ iconPosition: 'left', fullWidth: false });
+    expect(labelsOf()).toEqual(['', '']);
   });
 
   it('top leaves a grouped part\'s row a row', () => {
     const { part } = draw({ iconPosition: 'top', look: 'grouped' });
     const columns = Array.from(part('busy').querySelectorAll('*')).filter((element) => getComputedStyle(element).flexDirection === 'column' && element.querySelector('[dir]'));
     expect(columns.filter((element) => (element as HTMLElement).style.gap === '1px')).toEqual([]);
-    expect(getComputedStyle(screen.getByText('Ocupadas')).maxWidth).not.toBe('100%');
+    expect(screen.getByText('Ocupadas').style.maxWidth).toBe('');
   });
 
   it('inverse paints text.primary under background.default ink', () => {
@@ -194,6 +203,45 @@ describe('ToggleGroup look="framed" (native): partMinWidth="content"', () => {
     await act(() => new Promise((done) => setTimeout(done, 20)));
     expect([group.style.minWidth, getComputedStyle(part('busy')).minWidth]).toEqual(['', '0px']);
   });
+});
+
+describe('ToggleGroup (native): the other looks ignore the framed look\'s values', () => {
+  /** The frame's and each part's inline least width, and how many rows draw one label. */
+  const widthsOf = (props: Partial<ToggleGroupProps>, told: boolean): string[] => {
+    const shown = draw(props);
+    if (told) report();
+    const found = [shown.group.style.minWidth, ...['all', 'busy', 'free'].map((value) => shown.part(value).style.minWidth), String(rowsOf('Ocupadas').length)];
+    shown.unmount();
+    return found;
+  };
+
+  for (const look of ['segmented', 'fit', 'grouped'] as const) {
+    it(`${look} mounts no ruler for content and keeps its own least widths`, () => {
+      const own = widthsOf({ look }, false);
+      expect(own.at(-1)).toBe('1');
+      expect(widthsOf({ look, partMinWidth: 'content' }, false)).toEqual(own);
+      expect(widthsOf({ look, partMinWidth: 'content', fullWidth: false }, true)).toEqual(widthsOf({ look, fullWidth: false }, false));
+    });
+  }
+
+  it('segmented still takes a number as its parts\' least width', () => {
+    expect(widthsOf({ look: 'segmented', partMinWidth: 120 }, false).slice(1, 4)).toEqual(['120px', '120px', '120px']);
+  });
+
+  for (const look of ['grouped', 'segmented', 'fit'] as const) {
+    it(`${look} draws inverse as fill`, () => {
+      const paintOf = (selection: ToggleGroupProps['selection']): string[] => {
+        const canvas = draw({ look, selection });
+        const found = [canvas.part('all').style.backgroundColor, screen.getByText('Todas').style.color, canvas.part('busy').style.backgroundColor];
+        canvas.unmount();
+        return found;
+      };
+      const inverse = paintOf('inverse');
+      expect(inverse).toEqual(paintOf('fill'));
+      expect(inverse[0]).toBe(css(palette.primary.main));
+      expect(inverse[1]).toBe(css(palette.primary.contrastText));
+    });
+  }
 });
 
 describe('ToggleGroup look="framed" (native): what the new props leave alone', () => {
