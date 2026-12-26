@@ -6,6 +6,10 @@
  * `onKeyDown` still runs first, a prevented Enter or one an input method is
  * composing is not a submit, and the Enter is prevented so a form around the
  * field does not submit it again.
+ *
+ * Round 1 of the review (sp#1667): only a bare Enter from the field's own
+ * one-line `<input>`, taking typing, is a submit; each case below names its
+ * finding.
  */
 import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -42,6 +46,59 @@ describe('Input: onSubmit on the web', () => {
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('C1-1: an Enter on an adornment button is that button\'s, neither submitted nor prevented', () => {
+    const onSubmit = vi.fn();
+    render(<Input data-testid="busca" onSubmit={onSubmit} endAdornment={<button type="button">Limpar</button>} />);
+    const button = screen.getByRole('button', { name: 'Limpar' });
+    const enter = createEvent.keyDown(button, { key: 'Enter' });
+    fireEvent(button, enter);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
+  it('C1-2: a multiline field keeps its newline: its Enter is neither submitted nor prevented', () => {
+    const onSubmit = vi.fn();
+    render(<Input data-testid="nota" onSubmit={onSubmit} {...{ multiline: true, rows: 3 }} />);
+    const textarea = screen.getByTestId('nota');
+    expect(textarea.tagName).toBe('TEXTAREA');
+    const enter = createEvent.keyDown(textarea, { key: 'Enter' });
+    fireEvent(textarea, enter);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
+  it('C1-3: a read-only or a disabled field never submits', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(<Input data-testid="busca" onSubmit={onSubmit} readOnly />);
+    fireEvent.keyDown(screen.getByTestId('busca'), { key: 'Enter' });
+    rerender(<Input data-testid="busca" onSubmit={onSubmit} disabled />);
+    fireEvent.keyDown(screen.getByTestId('busca'), { key: 'Enter' });
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('C1-4: an Enter with keyCode 229 is an input method composing, not a submit', () => {
+    const onSubmit = vi.fn();
+    render(<Input data-testid="busca" onSubmit={onSubmit} />);
+    const input = screen.getByTestId('busca');
+    const enter = createEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    fireEvent(input, enter);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(enter.defaultPrevented).toBe(false);
+  });
+
+  it.each(['shiftKey', 'ctrlKey', 'altKey', 'metaKey'] as const)(
+    'C1-5: only a bare Enter submits, not one with %s',
+    (modifier) => {
+      const onSubmit = vi.fn();
+      render(<Input data-testid="busca" onSubmit={onSubmit} />);
+      const input = screen.getByTestId('busca');
+      const enter = createEvent.keyDown(input, { key: 'Enter', [modifier]: true });
+      fireEvent(input, enter);
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(enter.defaultPrevented).toBe(false);
+    },
+  );
 
   it('leaves the Enter alone without onSubmit', () => {
     const onKeyDown = vi.fn();

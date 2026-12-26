@@ -64,6 +64,26 @@ export function typeProps(type: string | undefined): {
 type SubmitEditing = RNTextInputProps['onSubmitEditing'];
 
 /**
+ * A field that takes no typing submits nothing: off (disabled or loading),
+ * read-only, or not editable. A device gives such a field no return key, but
+ * react-native-web would still hand its Enter to `onSubmitEditing`.
+ */
+const takesNoSubmit = (off: boolean, own: Pick<RNTextInputProps, 'readOnly' | 'editable'>): boolean =>
+  off || own.readOnly === true || own.editable === false;
+
+const MODIFIERS = ['ctrlKey', 'altKey', 'metaKey'] as const;
+
+/**
+ * react-native-web hands `onSubmitEditing` the Enter keydown itself; only a
+ * bare Enter is a submit (Shift+Enter it already keeps). A device's return
+ * key carries no modifier.
+ */
+function heldModifier(event: Parameters<NonNullable<SubmitEditing>>[0]): boolean {
+  const keys: object = event.nativeEvent;
+  return MODIFIERS.some((key) => Reflect.get(keys, key) === true);
+}
+
+/**
  * What the person types (`onChange`, as the web's event) and the keyboard's
  * return key: the caller's own `onSubmitEditing` first, then its `onSubmit`.
  */
@@ -78,7 +98,7 @@ function typedAndSubmitted(
     onChange: typed,
     onSubmitEditing: (event) => {
       own?.(event);
-      onSubmit();
+      if (!heldModifier(event)) onSubmit();
     },
   };
 }
@@ -351,7 +371,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // After the caller's props: an `aria-label` of `undefined` among them must not erase the name.
           aria-label={name}
           accessibilityHint={hint}
-          {...typedAndSubmitted(onChange, onSubmit, onSubmitEditing)}
+          {...typedAndSubmitted(onChange, takesNoSubmit(off, others) ? undefined : onSubmit, onSubmitEditing)}
         />
         <Slot side="end" ink={adornmentInk}>
           {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}

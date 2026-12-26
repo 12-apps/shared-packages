@@ -107,11 +107,15 @@ export interface InputBaseProps {
   focusOnMount?: boolean;
 
   /**
-   * What the person's Enter means: on the web, an Enter keydown in the field
-   * (not while an input method is composing a word); on a device, the
-   * keyboard's return key (`onSubmitEditing`). The field keeps the focus, and
-   * on the web the Enter does not also submit a form around it. With
-   * `type="search"` a device's keyboard labels that key "search".
+   * What the person's Enter means: on the web, a bare Enter keydown in the
+   * field's own input (Shift, Ctrl, Alt or Meta+Enter is not a submit, nor an
+   * Enter an input method is composing, `isComposing` or keyCode 229, nor one
+   * from an adornment's button); on a device, the keyboard's return key
+   * (`onSubmitEditing`). A multiline field never submits (its Enter is a new
+   * line), and a read-only, disabled or loading field never does either. The
+   * field keeps the focus, and on the web the Enter does not also submit a
+   * form around it. With `type="search"` a device's keyboard labels that key
+   * "search".
    */
   onSubmit?: () => void;
 
