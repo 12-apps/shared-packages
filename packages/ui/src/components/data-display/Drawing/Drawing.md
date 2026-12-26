@@ -64,6 +64,9 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   - the value is a `url()` or a context paint (`context-fill`), a size in `em`,
     `ex`, `rem`, `%`, `pt`, `pc`, `mm`, `cm`, `in` or `q`, `smaller`, `larger`
     or a size keyword such as `medium`: a device reads none of them as CSS does;
+  - the value is a list of fonts (`Inter, sans-serif`): a device is handed only
+    the first, and nothing tells whether it has that font. This holds also where
+    the app bundles it, so name one font there;
   - the property is also set through a shorthand such as `font` or `all`, or in
     another letter case, or one of several declarations is `!important`;
   - the `style` holds another property that may change what is drawn, such as
@@ -91,7 +94,10 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   exception: the last value the device can paint is drawn, and with none it
   paints nothing there (a stop is skipped), also where a browser paints a colour.
   No earlier colour stands in for a later `inherit`, `initial`, `unset`,
-  `revert`, `none` or `currentColor`, which a browser applies.
+  `revert`, `none` or `currentColor`, which a browser applies, nor for one that
+  paints nothing: `var(--x)`, `var(--x, none)`, `url(#a) none` or a colour with
+  a zero after its `/`. And no earlier `url()` or context paint stands in for
+  any later value, nor does a colour before it: only as the last one is it drawn.
 - Where an attribute and the `style` both give a size or a position (`width`,
   `height`, `r`, `cx`, `x`, `x1`, `d`, `points`…) or a flood colour, a device
   takes the attribute.
