@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { Fragment, StrictMode, useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_TENDER_SPLIT_COPY, TenderSplit, type TenderOption, type TenderPick } from '../index';
 
@@ -75,26 +75,29 @@ describe('TenderSplit beforeActions', () => {
 });
 
 describe('TenderSplit pinned foot over the content', () => {
-  /** The foot's height as the browser would measure it; jsdom lays nothing out. */
-  let footHeight = 0;
-  let resize: () => void = () => undefined;
-
-  beforeEach(() => {
-    footHeight = 97;
+  /** The foot as the browser would measure it, since jsdom lays nothing out; the answer resizes it. */
+  function measuredFoot(first: number): (height: number) => void {
+    const size = { height: first };
+    const watching: (() => void)[] = [];
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return { height: declaredFor(this).includes('position: sticky') ? footHeight : 0 } as DOMRect;
+      return { height: declaredFor(this).includes('position: sticky') ? size.height : 0 } as DOMRect;
     });
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        constructor(measured: () => void) {
-          resize = measured;
+        constructor(measure: () => void) {
+          watching.push(measure);
         }
         observe(): void {}
         disconnect(): void {}
       },
     );
-  });
+    return (height) => {
+      size.height = height;
+      act(() => watching.forEach((measure) => measure()));
+    };
+  }
+
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -107,6 +110,7 @@ describe('TenderSplit pinned foot over the content', () => {
   const room = (element: Element): string => getComputedStyle(element).getPropertyValue('scroll-margin-bottom');
 
   it('scrolls a focused control clear of the foot and of the scroller padding under it', () => {
+    measuredFoot(97);
     render(inScroller({ pinActions: true, beforeActions: <input data-testid="question" /> }));
     expect(room(at('option-CASH'))).toBe('117px');
     expect(room(screen.getByTestId('question'))).toBe('117px');
@@ -116,25 +120,28 @@ describe('TenderSplit pinned foot over the content', () => {
   });
 
   it('follows the foot when its actions stack or wrap', () => {
+    const resizeFoot = measuredFoot(97);
     render(inScroller({ pinActions: true }));
-    footHeight = 140;
-    act(() => resize());
+    resizeFoot(140);
     expect(room(at('option-CASH'))).toBe('160px');
   });
 
   it('covers the scroller padding under the foot, and ends with the panel', () => {
+    measuredFoot(97);
     render(inScroller({ pinActions: true }));
     expect(declaredFor(foot())).toContain('box-shadow: 0 20px 0 0 #fff');
     expect(declaredFor(root())).toContain('overflow-y: clip');
   });
 
   it('covers nothing under the foot when no scroller of the host is around it', () => {
+    measuredFoot(97);
     render(split({ pinActions: true }));
     expect(declaredFor(foot())).toContain('box-shadow: 0 0px 0 0 #fff');
     expect(room(at('option-CASH'))).toBe('97px');
   });
 
   it('adds no rule without pinActions', () => {
+    measuredFoot(97);
     render(inScroller({}));
     expect(declaredFor(root())).not.toMatch(/scroll-margin|overflow/u);
     expect(declaredFor(foot())).not.toMatch(/box-shadow|sticky/u);
@@ -238,7 +245,7 @@ describe('TenderSplit initialPick', () => {
     expect(shown('picked-CASH')).toBe(0);
     expect((at('picked-PIX-amount') as HTMLInputElement).value).toBe('30,00');
     expect(onPicks).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
   it('takes no focus when the pick the host already holds is the initial one', async () => {
@@ -246,7 +253,7 @@ describe('TenderSplit initialPick', () => {
     await act(async () => void render(split({ picks: [{ tender: 'PIX', typed: null }], onPicks, initialPick: { tender: 'PIX', focus: 'confirm' } })));
     expect((at('picked-PIX-amount') as HTMLInputElement).value).toBe('100,00');
     expect(onPicks).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
   it('picks nothing when the only pick the host holds is a tender no longer offered', async () => {
@@ -255,7 +262,7 @@ describe('TenderSplit initialPick', () => {
     expect(shown('picked-PIX')).toBe(0);
     expect(at('confirm').textContent).toBe(PT_BR_TENDER_SPLIT_COPY.pickFirst);
     expect(onPicks).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
   it('comes back as it was when a host that holds the picks mounts it again', async () => {

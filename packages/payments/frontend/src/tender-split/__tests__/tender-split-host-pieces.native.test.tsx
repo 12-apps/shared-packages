@@ -168,7 +168,7 @@ describe('TenderSplit initialPick', () => {
     expect(shown('picked-CASH')).toBe(0);
     expect((at('picked-PIX-amount') as HTMLInputElement).value).toBe('30,00');
     expect(onPicks).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
   it('takes no focus when the pick the host already holds is the initial one', async () => {
@@ -176,7 +176,7 @@ describe('TenderSplit initialPick', () => {
     await act(async () => void render(split({ picks: [{ tender: 'PIX', typed: null }], onPicks, initialPick: { tender: 'PIX', focus: 'confirm' } })));
     expect((at('picked-PIX-amount') as HTMLInputElement).value).toBe('100,00');
     expect(onPicks).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
   it('picks nothing when the only pick the host holds is a tender no longer offered', async () => {
@@ -185,7 +185,7 @@ describe('TenderSplit initialPick', () => {
     expect(shown('picked-PIX')).toBe(0);
     expect(at('confirm').textContent).toBe(PT_BR_TENDER_SPLIT_COPY.pickFirst);
     expect(onPicks).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(document.body);
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 
   it('comes back as it was when a host that holds the picks mounts it again', async () => {

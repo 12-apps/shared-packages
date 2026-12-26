@@ -22,7 +22,9 @@ type TenderCardState<T extends string> = {
 /**
  * Runs `act` once, at the mount: the host's initial pick, made as a tap makes
  * it, so what it passes later picks nothing. A ref, so a second run of the
- * effect (StrictMode) does nothing more.
+ * effect (StrictMode) does nothing more. Picks the host already holds then are
+ * the panel brought back as it was, even one whose tender left the list: the
+ * initial pick leaves them alone.
  */
 function useAtMount(act: () => void): void {
   const done = useRef(false);
@@ -67,9 +69,7 @@ export function useTenderSplit<T extends string>({
   };
   const [focusConfirm, setFocusConfirm] = useState(false);
   useAtMount(() => {
-    // Picks the host already holds are the panel brought back as it was, even one whose tender left the list.
-    if (picks.length > 0) return;
-    if (initialPick === undefined || !tenders.some((tender) => tender.id === initialPick.tender)) return;
+    if (picks.length > 0 || initialPick === undefined || !tenders.some((tender) => tender.id === initialPick.tender)) return;
     if (initialPick.focus === 'confirm') setFocusConfirm(true);
     else setChanged(initialPick.tender);
     change((current) => withPicked(current, initialPick.tender));
