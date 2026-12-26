@@ -161,6 +161,30 @@ export interface ButtonBaseProps {
    */
   wrapLabel?: boolean;
 
+  /**
+   * The button as a square of this many design px (`44`: a stepper's "+"),
+   * with no padding and no minimum width, its label or icon centred. For a
+   * one-character label or an icon whose square is not the size's own height.
+   * It wins over `minTapHeight`, `fullWidth` and `dense`; an `inline` button
+   * ignores it. Web: through the type scale; native: the number.
+   */
+  tapSize?: number;
+
+  /**
+   * The size's inline padding one step down (`sm` draws 8px where it draws
+   * 12px), for a labelled button in a tight row. The height, the type and the
+   * minimum width stay the size's. Nothing on an icon-only or `inline` button,
+   * which have no inline padding, nor with `tapSize`.
+   */
+  dense?: boolean;
+
+  /**
+   * The label stays on one line. Web: `white-space: nowrap`, where a label
+   * otherwise breaks when its button is squeezed. Native: nothing to add, a
+   * label is one line there. It wins over `wrapLabel` on both renderers.
+   */
+  noWrap?: boolean;
+
   children?: React.ReactNode;
 
   /**

@@ -32,7 +32,7 @@ import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { sizeStyle, tapFloors } from './Button.native.tap';
+import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
 import { useWaits } from './Button.native.waits';
 import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -253,7 +253,7 @@ function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, wait
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, style } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, tapSize, dense, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -267,6 +267,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
   const floors = tapFloors(theme, size, minTapHeight, inline);
+  // `tapSize` and `dense`, over the size and the floors (Button.native.tap.ts).
+  const shape = shapeStyles(size, { tapSize, dense, inline, iconOnly });
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
@@ -279,6 +281,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       { borderRadius: radius, overflow },
       sized,
       ...floors,
+      ...shape,
       paint.container,
       waiting?.container,
       state.pressed && !inactive ? paint.pressed : null,
@@ -321,7 +324,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -334,7 +337,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const content = progress ? (
     <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
   ) : (
-    <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel}>
+    <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel && !noWrap}>
       {children}
     </ButtonContent>
   );
@@ -365,7 +368,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
-(Button as FillsRow).inlineLevel = ({ fullWidth }) => fullWidth !== true;
+// A `tapSize` square is never a full line: it wins over `fullWidth`.
+(Button as FillsRow).inlineLevel = ({ fullWidth, tapSize }) => fullWidth !== true || tapSize !== undefined;
 
 const styles = StyleSheet.create({
   base: {

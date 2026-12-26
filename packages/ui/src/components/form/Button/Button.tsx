@@ -24,6 +24,7 @@ import {
   buttonLabelStartStyles,
   buttonEmphasis,
   buttonInline,
+  buttonShape,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
 import type { ButtonComponent, ButtonProps } from './Button.types';
@@ -286,6 +287,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
+      tapSize, dense, noWrap,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
       children,
@@ -338,7 +340,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={press.onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, { tapSize, dense, noWrap, inline, iconOnly })]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}

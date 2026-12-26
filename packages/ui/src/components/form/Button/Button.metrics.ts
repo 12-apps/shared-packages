@@ -26,6 +26,19 @@ export const BUTTON_SIZES: Record<SizeValue, ButtonSizeMetrics> = {
   xl: { paddingVertical: 12, paddingHorizontal: 24, fontSize: 20 },
 };
 
+/**
+ * `dense`: each size's inline padding one step down the table above (`sm`
+ * takes the `xs` 8, `md` the `sm` 12…); `xs`, with no size under it, takes the
+ * same 4px step.
+ */
+export const BUTTON_DENSE_PADDING: Record<SizeValue, number> = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+};
+
 /** A button that is only an icon is square: uniform padding, no min-width. */
 export const ICON_ONLY_PADDING: Record<SizeValue, number> = {
   xs: 2,
