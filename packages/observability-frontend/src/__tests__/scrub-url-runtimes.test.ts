@@ -16,6 +16,12 @@ const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected
   ["credentials", "https://ana:fake@shop.example/a", "https://shop.example/a"],
   ["credentials, a user alone", "https://ana@shop.example/a", "https://shop.example/a"],
   ["credentials, an @ in the password", "https://ana:fa@ke@shop.example/a", "https://shop.example/a"],
+  ["credentials, two @ in the password", "https://ana:f@a@ke@shop.example/a", "https://shop.example/a"],
+  ["credentials after backslashes", "\\\\ana:fake@shop.example/a", "/a"],
+  ["credentials, a line break in the scheme", "ht\ntps://ana:fake@shop.example/a", "/a"],
+  ["credentials in file://", "file://ana:fake@shop.example/a", "/a"],
+  ["credentials written in percents", "https://ana%3Afake%40shop.example/a", "[unparseable-url]"],
+  ["a query written in percents, no path", "https://shop.example%3Ftoken=fake", "[unparseable-url]"],
   ["credentials and a query", "https://ana:fake@shop.example/a?token=fake", "https://shop.example/a"],
   ["credentials and a query, no path", "https://ana:fake@shop.example?token=fake", "https://shop.example/"],
   ["credentials in wss://", "wss://ana:fake@shop.example/live?token=fake", "/live"],
@@ -46,6 +52,25 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("scrubUrl with the browser's URL", () => {
   it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
+    expect(scrubUrl(address)).toBe(expected);
+  });
+});
+
+describe("scrubUrl with a runtime that keeps a blank at the end of a host, as Chromium does", () => {
+  /** Node refuses a blank in a host, so this stands in for Chromium: it trims the address and encodes the rest. */
+  class BlankKeepingUrl {
+    readonly host: string;
+    constructor(address: string) {
+      this.host = (address.trim().split("/")[2] ?? "").replaceAll(" ", "%20");
+      if (this.host === "") throw new TypeError("Invalid URL");
+    }
+  }
+
+  it.each([
+    ["https://shop.example /a?token=fake", "https://shop.example%20/a"],
+    ["// /a?token=fake", "/a"],
+  ])("%j", (address, expected) => {
+    vi.stubGlobal("URL", BlankKeepingUrl);
     expect(scrubUrl(address)).toBe(expected);
   });
 });

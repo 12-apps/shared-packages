@@ -107,14 +107,16 @@ const PLAIN_HOST = /^(?!.*xn--)(?:[a-z\d_-]+\.)*[a-z_-][a-z\d_-]*\.?$/;
 function cleanHost(host: string): string {
   const lower = host.toLowerCase();
   if (PLAIN_HOST.test(lower)) return lower;
-  if (lower === "") refuse();
-  const read = new URL(`https://${lower}`).host;
+  // `:`, `@`, `?` and `#` in percents: browsers refuse such a host, React Native keeps what follows it.
+  if (lower === "" || /%(?:3a|40|3f|23)/.test(lower)) refuse();
+  // The slash keeps a blank at the end of the host, which is part of it.
+  const read = new URL(`https://${lower}/`).host;
   // React Native's class cuts an IPv6 address at its first colon.
   return read === "" || (lower.startsWith("[") && !read.endsWith("]")) ? lower : read;
 }
 
 /** What Chromium percent-encodes in a path (measured on 158): the standard's set, and `|`. */
-const REFUSED_IN_PATH = /[^!$-;=@-\]_a-z~]/gu;
+const REFUSED_IN_PATH = /[^!$%&'()*+,\-./\d:;=@A-Z[\\\]_a-z~]/gu;
 
 /** `.` and `..` walked, and what may not stand in a path percent-encoded. */
 function cleanPath(path: string): string {
