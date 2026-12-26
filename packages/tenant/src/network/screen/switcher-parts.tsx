@@ -13,7 +13,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type JSX, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import type { TenantNetworkCopy } from './copy';
 import type { TenantNetworkNode } from './model';
@@ -304,56 +304,23 @@ interface SwitcherBodyProps {
   readonly add: (() => void) | undefined;
 }
 
-/**
- * Frames the search keeps asking for the focus after it mounts. A sheet still
- * sliding in refuses it at first (and its focus trap takes it), so one
- * `autoFocus` is not enough below 600 px; about half a second covers the slide.
- */
-const FOCUS_TRIES = 30;
-
-/**
- * Focuses the field once it mounts, frame after frame until it has taken the
- * focus once; then it stops, so a focus the person moves (or the close giving
- * it back to the button) is never taken back.
- */
-function useFocusOnOpen(): RefObject<HTMLInputElement | null> {
-  const field = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    let tries = 0;
-    let frame = 0;
-    const attempt = (): void => {
-      const input = field.current;
-      if (!input || tries >= FOCUS_TRIES) return;
-      tries += 1;
-      input.focus();
-      if (input.ownerDocument.activeElement !== input) frame = requestAnimationFrame(attempt);
-    };
-    attempt();
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return field;
-}
-
 /** What the frame holds: the search, then its hits or the sections, then the add action. */
 export function SwitcherBody({ copy, words, props, read, retry, tree, entries, choose, add }: SwitcherBodyProps): JSX.Element {
   const [typed, setTyped] = useState('');
-  const search = useFocusOnOpen();
   const hits = useMemo(() => searchEntries(entries, typed), [entries, typed]);
   const at: RowContext = { copy, words, currentId: props.current.id, figures: props.figures ?? NO_FIGURES, onChoose: choose };
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+  const pickFirst = (): void => {
     const first = hits[0];
-    if (event.key !== 'Enter' || !first) return;
-    event.preventDefault();
-    choose(first);
+    if (first) choose(first);
   };
   return (
     <Box direction="column" gap={1} minHeight={0} grow={1}>
       <Input
         label={words.search}
         value={typed}
-        onChange={(event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value)}
-        onKeyDown={onKeyDown}
-        inputRef={search}
+        onChange={(event) => setTyped(event.target.value)}
+        onSubmit={pickFirst}
+        focusOnMount
         fullWidth
         dataTestId="switcher-search"
       />

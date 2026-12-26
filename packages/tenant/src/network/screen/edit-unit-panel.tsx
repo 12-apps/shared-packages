@@ -8,7 +8,7 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Text } from '@12-apps/ui/typography/Text';
 import { useState, type JSX } from 'react';
 
-import type { TenantNetworkUnitsConfig } from '../react';
+import type { TenantNetworkUnitsConfig } from '../react-config';
 import { moveChoices, type TenantNetworkNode } from './model';
 import { PanelFrame, PanelRefusal, ParentField, useOneAtATime, type SharedPanelProps } from './panel-parts';
 import { UnitTextField, unitRefusals, useUnitRefusals } from './unit-parts';

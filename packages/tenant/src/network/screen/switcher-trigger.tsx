@@ -15,7 +15,7 @@ import { Icon, type IconGlyph, type IconName } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useState, type JSX, type RefObject } from 'react';
+import { useState, type ComponentRef, type JSX, type RefObject } from 'react';
 
 /** How the trigger shows the place: `auto` is the name, or the icon below 640 px. */
 export type TenantSwitcherTriggerShape = 'auto' | 'named' | 'icon';
@@ -62,7 +62,7 @@ interface SwitcherTriggerProps {
   readonly iconGlyph: IconGlyph | undefined;
   readonly size: TenantSwitcherTriggerSize | undefined;
   readonly open: boolean;
-  readonly anchor: RefObject<HTMLButtonElement | null>;
+  readonly anchor: RefObject<ComponentRef<typeof Button> | null>;
   readonly onToggle: () => void;
 }
 
