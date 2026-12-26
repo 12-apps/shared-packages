@@ -2,14 +2,14 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
-import { BUTTON_DENSE_PADDING, BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
+import { BUTTON_DENSE_PADDING, BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT, LABEL_EDGE } from './Button.metrics';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
 import { glowOnGround, type GroundedPaint } from './Button.ground';
 import { glowBrightness } from './Button.hover';
-import { LABEL_PADDING_VAR } from './Button.label';
+import { LABEL_ROOM_VAR } from './Button.label';
 import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
 
@@ -330,14 +330,15 @@ const tapSquare = (theme: Theme, tapSize: number): CSSObject => {
   return { width: side, height: side, minWidth: 0, minHeight: 0, padding: 0 };
 };
 
-/** The inline padding, said again for an over-long `noWrap` label to reach into (`Button.label.tsx`). */
-const labelPadding = (padding: string): CSSObject => ({ [LABEL_PADDING_VAR]: padding });
+/** What of the inline padding an over-long `noWrap` label may reach into (`Button.label.tsx`). */
+const labelRoom = (theme: Theme, paddingPx: number): CSSObject => ({ [LABEL_ROOM_VAR]: rem(theme, paddingPx - LABEL_EDGE) });
 
 /** `dense`: the size's inline padding one step down; the height stays the size's. */
 export const densePadding = (theme: Theme, size: string, noWrap?: boolean): CSSObject => {
   const bySize: Record<string, number> = BUTTON_DENSE_PADDING;
-  const inline = rem(theme, bySize[size] ?? BUTTON_DENSE_PADDING.md);
-  return { paddingLeft: inline, paddingRight: inline, ...(noWrap ? labelPadding(inline) : {}) };
+  const px = bySize[size] ?? BUTTON_DENSE_PADDING.md;
+  const inline = rem(theme, px);
+  return { paddingLeft: inline, paddingRight: inline, ...(noWrap ? labelRoom(theme, px) : {}) };
 };
 
 /** The box `tapSize` or `dense` asks for; none on an `inline` button, and `tapSize` first. */
@@ -346,7 +347,7 @@ const shapeBox = (theme: Theme, size: string, { tapSize, dense, noWrap, inline, 
   if (tapSize !== undefined) return tapSquare(theme, tapSize);
   if (iconOnly) return {};
   if (dense) return densePadding(theme, size, noWrap);
-  return noWrap ? labelPadding(rem(theme, sizeOf(size).paddingXPx)) : {};
+  return noWrap ? labelRoom(theme, sizeOf(size).paddingXPx) : {};
 };
 
 /**

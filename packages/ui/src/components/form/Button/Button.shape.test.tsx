@@ -162,7 +162,7 @@ describe('Button noWrap label giving way (web)', () => {
   it('leaves a button without it with the same DOM: the text is the button\'s own', () => {
     render(<Button>Atendido</Button>);
     expect(screen.getByText('Atendido')).toBe(screen.getByRole('button'));
-    expect(screen.getByRole('button').querySelector('[aria-hidden]')).toBeNull();
+    expect(screen.getByRole('button').querySelectorAll('[aria-hidden]')).toHaveLength(0);
   });
 
   /** The empty items beside the label: what an over-long one gains of the padding. */
@@ -174,11 +174,11 @@ describe('Button noWrap label giving way (web)', () => {
         Entregar
       </Button>,
     );
-    expect(getComputedStyle(screen.getByTestId('room')).getPropertyValue('--button-label-padding')).toBe('0.75rem');
+    expect(getComputedStyle(screen.getByTestId('room')).getPropertyValue('--button-label-room')).toBe('0.59375rem');
     const rooms = roomsOf('room');
     expect(rooms.map((room) => room.style.order)).toEqual(['-1', '1']);
     for (const room of rooms) {
-      expect(room.style.width).toBe('max(0px, var(--button-label-padding, 0px) - 1.5px)');
+      expect(room.style.width).toBe('max(0px, var(--button-label-room, -1 * 1px) + 1px)');
       // Taken back by the margin, so the natural width and a fitting label do not move.
       expect(room.style.marginInlineEnd).toBe(`calc(-1 * ${room.style.width})`);
       expect(room).toHaveStyle({ minWidth: '0', flexShrink: '1000000' });
@@ -188,7 +188,7 @@ describe('Button noWrap label giving way (web)', () => {
 
   it('leaves the same few px at the edge of a button with no line of its own', () => {
     render(<Button variant="solid" noWrap dataTestId="solid">Entregar</Button>);
-    expect(roomsOf('solid')[0]?.style.width).toContain('- 2.5px');
+    expect(roomsOf('solid')[0]?.style.width).toBe('max(0px, var(--button-label-room, -1 * 0px) + 0px)');
   });
 
   it('keeps a start-aligned label at the start: only the end has room to give', () => {
@@ -198,9 +198,9 @@ describe('Button noWrap label giving way (web)', () => {
 
   it('says the padding the label may use wherever the padding is said, and none where there is none', () => {
     const theme = createTheme();
-    const padding = (shape: Parameters<typeof buttonShape>[1]) => (buttonShape('sm', shape)(theme) as Record<string, unknown>)['--button-label-padding'];
-    expect(padding({ noWrap: true })).toBe('0.75rem');
-    expect(padding({ noWrap: true, dense: true })).toBe('0.5rem');
+    const padding = (shape: Parameters<typeof buttonShape>[1]) => (buttonShape('sm', shape)(theme) as Record<string, unknown>)['--button-label-room'];
+    expect(padding({ noWrap: true })).toBe('0.59375rem');
+    expect(padding({ noWrap: true, dense: true })).toBe('0.34375rem');
     expect(padding({ dense: true })).toBeUndefined();
     for (const none of [{ inline: true }, { iconOnly: true }, { tapSize: 44 }]) expect(padding({ noWrap: true, ...none })).toBeUndefined();
   });

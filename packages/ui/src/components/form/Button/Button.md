@@ -261,8 +261,8 @@ Three props for a button in a tight row, so no call site reaches for `sx` or
 - **`noWrap`:** the web label breaks when its button is squeezed; with
   `noWrap` it stays on one line and ends in an ellipsis, while the icon and
   the spinner keep their size. The ellipsis is the last resort: an over-long
-  label first reaches into the side padding, up to 2.5px from the button's
-  edge (only the end's padding with `labelAlign="start"`). A label that fits
+  label first reaches into the side padding, up to 2.5px (at 100%
+  text) from the button's edge (only the end's padding with `labelAlign="start"`). A label that fits
   does not move. The button needs a capped width to cut its label: a row,
   `fullWidth`, a `maxWidth`. In a `Box shrink={0}` the row does not squeeze it,
   so it keeps its label's width. Only text children are cut: an element is

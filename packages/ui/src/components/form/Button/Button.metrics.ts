@@ -39,6 +39,9 @@ export const BUTTON_DENSE_PADDING: Record<SizeValue, number> = {
   xl: 20,
 };
 
+/** What an over-long `noWrap` label leaves free at the button's edge, the button's own line included (web). */
+export const LABEL_EDGE = 2.5;
+
 /** A button that is only an icon is square: uniform padding, no min-width. */
 export const ICON_ONLY_PADDING: Record<SizeValue, number> = {
   xs: 2,

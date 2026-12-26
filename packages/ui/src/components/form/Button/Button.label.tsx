@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import { renderTextRuns } from '../../../platform/text-runs';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import type { ButtonProps } from './Button.types';
 
 /**
@@ -22,11 +23,10 @@ export const ONE_LINE_LABEL_STYLE: React.CSSProperties = {
   textOverflow: 'ellipsis',
 };
 
-/** The button's inline padding, which the root's styles write next to the padding itself. None: no room to use. */
-export const LABEL_PADDING_VAR = '--button-label-padding';
+/** What of the button's inline padding the label may use, written by the root's styles next to the padding (all but `LABEL_EDGE`). */
+export const LABEL_ROOM_VAR = '--button-label-room';
 
-/** What an over-long label leaves free at the button's edge, its 1px line included where the variant draws one. */
-const EDGE_PX = 2.5;
+/** These draw a line outside the padding, which is part of what the label leaves free. */
 const LINED_VARIANTS = ['outline', 'glass'];
 
 /**
@@ -38,8 +38,8 @@ const LINED_VARIANTS = ['outline', 'glass'];
  * item's basis is not counted in the button's natural width, its margin is.
  */
 const roomStyle = (order: -1 | 1, variant: string | undefined): React.CSSProperties => {
-  const line = LINED_VARIANTS.includes(variant ?? '') ? 1 : 0;
-  const room = `max(0px, var(${LABEL_PADDING_VAR}, 0px) - ${EDGE_PX - line}px)`;
+  const line = LINED_VARIANTS.includes(variant ?? '') ? `${FIELD_BORDER_WIDTH}px` : '0px';
+  const room = `max(0px, var(${LABEL_ROOM_VAR}, -1 * ${line}) + ${line})`;
   return { order, width: room, minWidth: 0, flexShrink: 1000000, marginInlineEnd: `calc(-1 * ${room})` };
 };
 
