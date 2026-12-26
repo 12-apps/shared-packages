@@ -256,7 +256,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         onEscape={close}
         testIdPrefix={testIdPrefix}
         hidden={hideSearch}
-        // An open box is measured too (`DrawnFurniture.search`), unless it holds the whole cluster.
+        // An open box is measured too (`DrawnFurniture.openSearch`), unless it holds the whole cluster.
         measureProps={takesOver ? undefined : split.searchMeasureProps}
       />
       {takesOver ? (

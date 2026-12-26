@@ -30,9 +30,10 @@ export interface OverflowSplit<T extends Record<string, unknown>> extends Overfl
    */
   stripMeasureProps: MeasureProps;
   /**
-   * For the keyword box, resting or open: the strip scrolls, so the box never
-   * shrinks toward the web's floor and draws at its own width, which the ladder
-   * prices (`DrawnFurniture.search`).
+   * For the keyword box: the strip scrolls, so the box never shrinks toward
+   * the web's floor and draws at its own width, which the ladder prices. The
+   * resting box files it under `DrawnFurniture.search`, the box opened from the
+   * magnifier under `DrawnFurniture.openSearch`, never one for the other.
    */
   searchMeasureProps: MeasureProps;
   /**
@@ -64,6 +65,11 @@ interface CounterWidths {
 
 /** The views whose layout events the ladder files. */
 type MeasuredView = "row" | "strip" | "counter";
+
+/** A width a measurer has read, or absent until it has drawn. */
+function drawnWidth(width: number): number | undefined {
+  return width === 0 ? undefined : width;
+}
 
 /** A rung drawn with the counter reads its width at the counter's reading now. */
 function atCounterNow(drawn: DrawnRest, counter: CounterWidths): DrawnRest {
@@ -181,7 +187,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const { fontScale } = useWindowDimensions();
   const { width, measureProps } = useMeasuredWidth<View>();
   const strip = useMeasuredWidth<View>();
-  const searchBox = useMeasuredWidth<View>();
+  const restingBox = useMeasuredWidth<View>();
+  const openBox = useMeasuredWidth<View>();
   const counterText = useMeasuredWidth<View>();
   // The rung the last commit drew: a layout event files its width under it.
   const onScreen = useRef(restKey({ compactControls: false, counterHidden: false }));
@@ -196,8 +203,10 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     showCounter,
     searchApplied,
     searchOpen,
-    drawn: { rest: drawnRest, search: searchBox.width === 0 ? undefined : searchBox.width },
+    drawn: { rest: drawnRest, search: drawnWidth(restingBox.width), openSearch: drawnWidth(openBox.width) },
   });
+  // The box the bar draws now: the one opened from the magnifier is the `fill` box.
+  const searchBox = layout.searchCollapsed && searchOpen ? openBox : restingBox;
   // The rung the bar is drawn at, so its strip's next width is filed under it.
   const drawnKey = restKey(layout);
   useLayoutEffect(() => {

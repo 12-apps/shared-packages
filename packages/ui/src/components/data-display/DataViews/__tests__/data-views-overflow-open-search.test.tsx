@@ -89,3 +89,17 @@ describe("useOverflowArrangement: a box opened from the magnifier is priced as a
     expect(drawnRow(opened, box, keyword)).toBeLessThanOrEqual(strip);
   });
 });
+
+describe("useOverflowArrangement: rung 6 with a box opened from the magnifier", () => {
+  it("keeps 'Limpar' on the bar when hiding the counter made the room for the open box", () => {
+    const rest = restDrawn(45);
+    const opened = arrange(rest, true, { box: 326 });
+    // Rungs 4 and 5 are taken and filters sit behind "Mais", so rung 6 could
+    // drop "Limpar" to the panel's footer; with the counter gone the open box
+    // fits, so "Limpar" stays on the bar beside the keyword it clears.
+    expect(opened.searchCollapsed).toBe(true);
+    expect(opened.counterHidden).toBe(true);
+    expect(opened.overflow.length).toBeGreaterThan(0);
+    expect(opened.clearAllHidden).toBe(false);
+  });
+});

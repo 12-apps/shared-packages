@@ -25,8 +25,14 @@ export type DrawnRest = Readonly<Record<string, number>>;
 export interface DrawnFurniture {
   /** Outside the leading strip, per rung — see {@link DrawnRest}. */
   rest: DrawnRest;
-  /** The keyword box as drawn, resting or open, in real px; absent until it has been drawn. */
+  /** The RESTING keyword box as drawn, in real px; absent until it has been drawn. */
   search?: number;
+  /**
+   * The box opened from the magnifier (`fill`) as drawn, in real px. Its own
+   * field: in `search`, closing the box re-priced the resting box at the open
+   * width, un-collapsing the bar for a frame (FUT-9118).
+   */
+  openSearch?: number;
 }
 
 /** The key of {@link DrawnRest} for a rung state. */

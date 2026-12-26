@@ -149,10 +149,13 @@ function computeSplit<T extends Record<string, unknown>>(
   // A DRAWN keyword box is priced at that width: the native strip scrolls, so it
   // never squeezes the box toward `RESERVED.search` as the web's flex row does.
   // An OPEN box is never the icon: priced so, the box opened from the magnifier
-  // drew the row under the toolbar's controls (FUT-9118). Until drawn, it costs
-  // the narrowest a `fill` box is still read at.
+  // drew the row under the toolbar's controls (FUT-9118). It costs what the open
+  // box drew, kept apart from the resting box's width so closing it never
+  // re-prices the resting box; until drawn, the resting box, then the narrowest
+  // a `fill` box is still read at.
   const estimated = pricesFor(scale, showCounter);
-  const searchIcon = searchOpen ? (drawn?.search ?? estimated.usableSearch) : estimated.searchIcon;
+  const opened = drawn?.openSearch ?? drawn?.search ?? estimated.usableSearch;
+  const searchIcon = searchOpen ? opened : estimated.searchIcon;
   const price = { ...estimated, search: drawn?.search ?? estimated.search, searchIcon };
   const ctx: RestContext = { price, hasExport, drawn: drawn?.rest, searchApplied, searchOpen };
   // A press is not a resize: the chips on the bar before it stay (FUT-9086), and only those.
