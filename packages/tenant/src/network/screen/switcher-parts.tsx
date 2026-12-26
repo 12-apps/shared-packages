@@ -8,7 +8,7 @@ import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
-import { Icon, type IconName } from '@12-apps/ui/icons';
+import { Icon, type IconGlyph, type IconName } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -27,7 +27,7 @@ import {
   type TenantSwitcherChoice,
   type TenantSwitcherPlace,
 } from './switcher-model';
-import type { TenantSwitcherTriggerShape } from './switcher-trigger';
+import type { TenantSwitcherTriggerShape, TenantSwitcherTriggerSize } from './switcher-trigger';
 
 export interface TenantNetworkSwitcherProps {
   /** Where the person is now: the trigger shows its name and its row is marked. */
@@ -60,6 +60,17 @@ export interface TenantNetworkSwitcherProps {
   readonly trigger?: TenantSwitcherTriggerShape;
   /** The place's icon: before the name when given, and the icon-only trigger's (a neutral one when absent). */
   readonly icon?: IconName;
+  /**
+   * The place's icon as an imported glyph (`@12-apps/ui/icons/glyphs/StorefrontOutlined`),
+   * drawn where `icon` would be. Given both, the glyph is drawn.
+   */
+  readonly iconGlyph?: IconGlyph;
+  /**
+   * The trigger's height and glyph size, with its `xxs` rung: pass the bar's own
+   * (`HEADER_CONTROL` from `@12-apps/ui/form/HeaderButton`) so the trigger and its
+   * neighbours follow one value. Absent, the trigger uses that same token.
+   */
+  readonly size?: TenantSwitcherTriggerSize;
 }
 
 export type SwitcherRead = { readonly state: 'loading' } | TenantNetworkReadOutcome;
