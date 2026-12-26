@@ -20,6 +20,7 @@
  */
 
 import { FiscalDocumentError } from "./errors";
+import { takesOnDebt } from "./issuer-change";
 import type { Transition } from "./machine";
 import type { ContingencyBlockStore, FiscalStore, IssuerCounterStore, NumberRequest } from "./ports";
 import { blockMethods } from "./sql-blocks";
@@ -188,7 +189,11 @@ function documentMethods(db: FiscalPrismaClient): Omit<FiscalStore, keyof Profil
     async listEvents(documentId) {
       return (await rows(db, `SELECT * FROM "fiscal_document_events" WHERE "document_id" = $1 ORDER BY "seq"`, documentId)).map(eventOf);
     },
-    saveTransition: (previous, transition) => db.$transaction((tx) => saveRow(tx, previous, transition)),
+    saveTransition: (previous, transition) =>
+      db.$transaction(async (tx) => {
+        if (takesOnDebt(previous, transition.document)) await holdIssuer(tx, previous.ownerId, previous.issuerCnpj);
+        return saveRow(tx, previous, transition);
+      }),
     listDue: ({ now, limit }) =>
       documents(
         `SELECT * FROM "fiscal_documents" WHERE "attention" = false AND "next_attempt_at" <= $1::timestamp(3) AND ${OWED}

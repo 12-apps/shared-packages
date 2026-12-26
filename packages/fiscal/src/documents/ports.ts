@@ -66,7 +66,9 @@ export interface NumberRequest {
  *   (`isLive`), and nothing is drawn;
  * - `saveTransition` writes the document and appends its event, and refuses
  *   (`false`) when the stored row's `updatedAt` or `status` is no longer the
- *   one the transition started from, so two workers never both advance it;
+ *   one the transition started from, so two workers never both advance it.
+ *   A step that makes it owe again (a rejected offline note signed again)
+ *   holds the owner's profile, and throws `ISSUER_CHANGED` if the CNPJ changed;
  * - `createDocument`, `createIssuingPoint` and the block writes of
  *   {@link ContingencyBlockStore} hold the owner's profile while they run, and
  *   refuse with `ISSUER_CHANGED` a CNPJ that is no longer the owner's.

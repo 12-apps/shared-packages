@@ -213,6 +213,44 @@ for (const [name, write] of Object.entries(WRITES)) {
   });
 }
 
+const LATER = '2026-11-20T16:30:00.000Z';
+const OFFLINE_SINCE = { since: AT, reason: 'Sem conexao com a internet' };
+const eventOf = (kind, fromStatus, toStatus, at) => ({ documentId: 'synthetic-note', kind, fromStatus, toStatus, at, errorClass: null, code: null, answer: {} });
+
+/** An offline note of the old CNPJ that SEFAZ rejected: it holds nothing (FUT-9146). */
+async function rejectedOfflineNote() {
+  const store = storeOn('fiscal-setup');
+  const signed = documentOn('CONTINGENCY', 1, 'CONTINGENCY', OFFLINE_SINCE);
+  await store.recordSignedDocument(signed, eventOf('SIGN_OFFLINE', 'PENDING', 'CONTINGENCY', AT));
+  const stored = await store.getDocument(OWNER, 'synthetic-note');
+  assert.ok(await store.saveTransition(stored, { document: { ...stored, status: 'REJECTED', updatedAt: LATER }, event: eventOf('REJECT', 'CONTINGENCY', 'REJECTED', LATER) }));
+  return store.getDocument(OWNER, 'synthetic-note');
+}
+
+/** The write a resend ends on: the rejected note, signed again, is to be sent again. */
+const resend = (rejected) => (store) =>
+  store.saveTransition(rejected, { document: { ...rejected, status: 'CONTINGENCY', updatedAt: '2026-11-20T17:30:00.000Z' }, event: eventOf('RESIGN', 'REJECTED', 'CONTINGENCY', LATER) });
+const noteStatus = async () => (await control.query("SELECT status FROM fiscal_documents WHERE id = 'synthetic-note'")).rows[0].status;
+
+test('a rejected offline note signed again first: the change waits for it, then is refused naming it', async () => {
+  const { first, second, waited } = await overlap(resend(await rejectedOfflineNote()), change);
+  assert.equal(first.value, true);
+  assert.equal(second.error?.code, 'ISSUER_CHANGE_PENDING', 'the change went through beside a note of the old CNPJ still to be sent');
+  assert.deepEqual(second.error.pending.map((item) => [item.kind, item.from, item.to]), [['OFFLINE_NOTE_NOT_SENT', 1, 1]]);
+  assert.equal(await storedCnpj(), OLD);
+  assert.equal(await noteStatus(), 'CONTINGENCY');
+  assert.ok(waited);
+});
+
+test('a change first: the rejected offline note signed again waits for it, then is refused and stays rejected', async () => {
+  const { first, second, waited } = await overlap(change, resend(await rejectedOfflineNote()));
+  assert.equal(first.error, undefined);
+  assert.equal(second.error?.code, 'ISSUER_CHANGED', 'a note of the CNPJ the store had left was put back to be sent');
+  assert.equal(await storedCnpj(), NEW);
+  assert.equal(await noteStatus(), 'REJECTED');
+  assert.ok(waited);
+});
+
 test('an issuing point created first: the change waits, and gives it counters under the new CNPJ too', async () => {
   const create = (store) => store.createIssuingPoint(point('second-point', 3, 4), OLD, { online: 1, contingency: 1 });
   const { first, second, waited } = await overlap(create, change);
