@@ -7,16 +7,17 @@ import * as React from 'react';
  */
 export const FOCUS_ON_MOUNT_TRIES = 30;
 
-/** Whatever takes the focus: an `<input>` on the web, a `TextInput` on a device. */
+/** Whatever takes the focus: the web field's `<input>`. */
 export interface FocusTarget {
   focus(): void;
 }
 
 /**
- * `Input`'s `focusOnMount`, the same on both renderers: the field asks for the
- * focus as it mounts, then frame after frame until it has it once; then it
- * stops, so a focus the person moves elsewhere is never taken back. Each
- * renderer says how it knows that its field has the focus.
+ * `Input`'s `focusOnMount` on the web: the field asks for the focus as it
+ * mounts, then frame after frame until it has it once; then it stops, so a
+ * focus the person moves elsewhere is never taken back. A device asks once,
+ * when its layer is shown (`text-input-focus-on-mount.native.ts`): React
+ * Native ignores a second `focus()`, and what refuses there is the window.
  */
 export function useFocusOnMount<T extends FocusTarget>(
   wanted: boolean,

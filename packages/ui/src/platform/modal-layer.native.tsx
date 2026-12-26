@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Backdrop } from './backdrop.native';
+import { ShownLayerScope, useModalShownLayer } from './focus-on-show.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
 import { OverlayScope } from './overlay-scope.native';
@@ -68,17 +69,21 @@ export function ModalLayer({
 }: ModalLayerProps): React.JSX.Element {
   const keyboard = useKeyboardOverlap();
   const portals = useModalPortals(onRequestBack ?? onRequestDismiss);
+  // A field in here that asks for the focus as it mounts waits until the window can take it.
+  const shown = useModalShownLayer(open, modalProps.onShow);
   return (
-    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
+    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps} onShow={shown.onShow}>
       <ReturnFocus />
       {/* A field in here is not in whatever renders this layer, a drawer say. */}
       <OverlayScope>
-        <PortalRoot store={portals.store} onFocus={claimFocus}>
-          <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
-            {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
-            {typeof children === 'function' ? children(keyboard.overlap) : children}
-          </View>
-        </PortalRoot>
+        <ShownLayerScope layer={shown.layer}>
+          <PortalRoot store={portals.store} onFocus={claimFocus}>
+            <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
+              {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
+              {typeof children === 'function' ? children(keyboard.overlap) : children}
+            </View>
+          </PortalRoot>
+        </ShownLayerScope>
       </OverlayScope>
     </Modal>
   );
