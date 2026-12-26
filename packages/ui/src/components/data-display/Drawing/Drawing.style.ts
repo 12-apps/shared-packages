@@ -139,14 +139,35 @@ const PAINTS = new Set(['fill', 'stroke', 'stopColor']);
 /** CSS applies these whatever was declared before, so no earlier value stands in for one. */
 const FINAL = /^(?:inherit|initial|unset|revert|revert-layer|currentcolor)$/i;
 
-/** The last of these both CSS and the device take. */
+/**
+ * CSS applies these too and paints nothing: a `var()` with no fall-back or with
+ * `none` (a value set for it is not read), and a colour whose alpha is a zero
+ * after a `/`.
+ */
+const CLEAR =
+  /^(?:var\(\s*--[^\s,()]+\s*(?:,\s*none\s*)?\)|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(\s*[^\s,/()]+(?:\s+[^\s,/()]+){2,3}\s*\/\s*(?:0*\.)?0+%?\s*\))$/i;
+
+/** `none`, in any letter case or after a reference: a paint only where the property has it. */
+const NONE = /^(?:url\([^()]*\)\s+)?none$/i;
+
+const final = (value: string, accepts: Accepts): boolean =>
+  FINAL.test(value) || CLEAR.test(value) || (NONE.test(value) && accepts('none'));
+
+/** A paint or a reference the document has to serve, which a device may not be able to. */
+const SERVED = /^(?:url\(|context-)/;
+
+/**
+ * The last of these both CSS and the device take. A reference or a context
+ * paint only as the very last: one the document does not serve is painted black
+ * on a device, and nothing here tells, so no later value falls back to it.
+ */
 function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => unknown): unknown {
   for (let at = values.length - 1; at >= 0; at -= 1) {
     const value = values[at] as string;
+    if (at < values.length - 1 && SERVED.test(value)) break;
     const next = value && !REFUSED.test(value) && accepts(value) ? ruled(value) : undefined;
     if (next !== undefined) return next;
-    // `none` in any letter case too, on a property that has it.
-    if (FINAL.test(value) || (value.toLowerCase() === 'none' && accepts('none'))) break;
+    if (final(value, accepts)) break;
   }
   return undefined;
 }
@@ -167,9 +188,6 @@ const unsplittable = (styles: string): boolean =>
 function takes(tag: string, name: string, value: string): boolean {
   return !REFUSED.test(value) && (acceptsOf(tag, name)?.(value) ?? false);
 }
-
-/** A paint or a reference the document has to serve, which a device may not be able to. */
-const SERVED = /^(?:url\(|context-)/;
 
 /**
  * The one declaration of a property that CSS surely applies and this reader
