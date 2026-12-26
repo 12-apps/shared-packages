@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { Alert } from '@12-apps/ui/data-display/Alert';
+
 import { EN_US_MARKETPLACE_WEB_COPY } from '../en-US';
 import type { MarketplaceFactsWire, MarketplaceOrderRowsWire } from '../order-types';
 import { host, ORDER_TEST_IDS as IDS } from './harness';
@@ -119,6 +121,23 @@ describe('the notice', () => {
   ] as [string, Partial<MarketplaceFactsWire>][])('is not drawn when %s', (_name, overrides) => {
     const { Notice } = host().web.order;
     expect(render(<Notice facts={facts(overrides)} />).container.innerHTML).toBe('');
+  });
+
+  it('is drawn in the colours of an error, not of an information', () => {
+    const { Notice } = host().web.order;
+    render(
+      <>
+        <Notice facts={facts({ confirmFailed: true })} />
+        <Alert variant="danger" dataTestId="an-error" description="error" />
+        <Alert variant="info" dataTestId="an-information" description="information" />
+      </>,
+    );
+    const drawn = (testId: string) => {
+      const { backgroundColor, borderColor, color } = getComputedStyle(screen.getByTestId(testId));
+      return { backgroundColor, borderColor, color };
+    };
+    expect(drawn(IDS.notice)).toEqual(drawn('an-error'));
+    expect(drawn(IDS.notice)).not.toEqual(drawn('an-information'));
   });
 
   it('floors the button at 40px, whatever height the theme of the host gives its size', () => {

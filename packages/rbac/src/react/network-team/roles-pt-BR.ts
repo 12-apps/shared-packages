@@ -1,4 +1,4 @@
-import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
+import { PT_BR_ROLE_FORM_COPY } from '../role-form-pt-BR';
 import type { NetworkRolesCopy } from './roles-copy';
 
 /** The Papéis tab's pt-BR words, word for word from the approved prototype (FUT-8066). */
@@ -58,7 +58,7 @@ export const PT_BR_NETWORK_ROLES_COPY: NetworkRolesCopy = {
     lostAnswer: 'A resposta não chegou. Confira a lista e tente de novo.',
   },
   form: {
-    ...PT_BR_RBAC_WEB_COPY.roleForm,
+    ...PT_BR_ROLE_FORM_COPY,
     selectionCount: (count) => `Permissões (${count})`,
     cancelAction: 'Fechar',
   },

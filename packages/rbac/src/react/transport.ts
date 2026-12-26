@@ -42,6 +42,16 @@ export class RbacHttpError extends Error {
   }
 }
 
+/**
+ * The HTTP status a refused read carries, from this package's
+ * {@link RbacHttpError} or a host transport's own error alike (admin's
+ * `ApiError`): any rejection with a numeric `status`. `undefined` otherwise.
+ */
+export function httpStatusOf(error: unknown): number | undefined {
+  if (error === null || typeof error !== 'object' || !('status' in error)) return undefined;
+  return typeof error.status === 'number' ? error.status : undefined;
+}
+
 async function readJson<T>(path: string): Promise<T> {
   const response = await fetch(path, {
     credentials: 'same-origin',

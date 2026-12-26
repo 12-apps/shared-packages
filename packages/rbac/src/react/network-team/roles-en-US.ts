@@ -1,4 +1,4 @@
-import { EN_US_RBAC_WEB_COPY } from '../en-US';
+import { EN_US_ROLE_FORM_COPY } from '../role-form-en-US';
 import type { NetworkRolesCopy } from './roles-copy';
 
 /** The Papéis tab's en-US words. */
@@ -58,7 +58,7 @@ export const EN_US_NETWORK_ROLES_COPY: NetworkRolesCopy = {
     lostAnswer: 'The answer never came back. Check the list and try again.',
   },
   form: {
-    ...EN_US_RBAC_WEB_COPY.roleForm,
+    ...EN_US_ROLE_FORM_COPY,
     selectionCount: (count) => `Permissions (${count})`,
     cancelAction: 'Close',
   },

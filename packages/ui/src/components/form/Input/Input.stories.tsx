@@ -327,3 +327,27 @@ export const FocusOnMount: Story = {
     await waitFor(() => expect(field).toHaveFocus());
   },
 };
+
+/** `onSubmit`: the person's Enter (a device's return key); here it shows what the search would open. */
+export const Submit: Story = {
+  render: function SubmitStory(args) {
+    const [sent, setSent] = useState('');
+    const [typed, setTyped] = useState('');
+    return (
+      <div>
+        <Input {...args} value={typed} onChange={(event) => setTyped(event.target.value)} onSubmit={() => setSent(typed)} />
+        <p data-testid="submitted">{sent === '' ? 'Nada buscado' : `Buscado: ${sent}`}</p>
+      </div>
+    );
+  },
+  args: {
+    label: 'Buscar unidade',
+    placeholder: 'Nome da unidade',
+    type: 'search',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText('Buscar unidade'), 'Centro{Enter}');
+    await waitFor(() => expect(canvas.getByTestId('submitted')).toHaveTextContent('Buscado: Centro'));
+  },
+};

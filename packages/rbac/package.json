@@ -139,6 +139,7 @@
     "@12-apps/wiring": "workspace:*",
     "@playwright/test": "^1.61.1",
     "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "14.6.1",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "eslint": "^9.39.1",

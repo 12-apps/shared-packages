@@ -17,6 +17,7 @@ export const EN_US_STORE_CHAIN_COPY: StoreChainCopy = {
   loading: EN_US_NETWORK_TEAM_COPY.loading,
   loadFailed: 'The network accesses could not be loaded.',
   retry: EN_US_NETWORK_TEAM_COPY.retry,
+  locked: { body: "The network's plan does not include showing who works here through the network.", action: 'See plans' },
   roles: {
     ownBlock: (store) => `Only at ${store}`,
     chainHint: 'The same in every store. Only the network changes them.',

@@ -32,6 +32,8 @@ interface RolesListProps {
   onOpen: (roleId: string) => void;
   /** The blocks to show, in order; all three by default. */
   levels?: readonly NetworkRoleLevel[];
+  /** The block a role is listed in; its level by default. */
+  blockOf?: (role: NetworkRoleRecord) => NetworkRoleLevel;
 }
 
 /** "Sistema" or "Personalizado", with the store a one-store role belongs to. */
@@ -95,7 +97,7 @@ export function RolesList(props: RolesListProps): JSX.Element {
   return (
     <Stack gap={3}>
       {(props.levels ?? ROLE_LEVELS).map((level) => {
-        const roles = props.roles.filter((role) => role.level === level);
+        const roles = props.roles.filter((role) => (props.blockOf?.(role) ?? role.level) === level);
         if (roles.length === 0) return null;
         const block = props.copy.blocks[level];
         return (

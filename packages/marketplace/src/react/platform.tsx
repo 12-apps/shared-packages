@@ -21,7 +21,7 @@ export function Line({ as, ...text }: LineProps): JSX.Element {
 /** An alert about something that failed. */
 export function FailureAlert({ testId, message, action }: { testId: string; message: string; action: ReactNode }): JSX.Element {
   return (
-    <Alert severity="error" dataTestId={testId}>
+    <Alert variant="danger" dataTestId={testId}>
       <Box direction="column" align="start" gap={1}>
         <Box component="span">{message}</Box>
         {action}

@@ -28,6 +28,16 @@ export interface NetworkTeamCopy {
   loading: string;
   loadFailed: string;
   retry: string;
+  /**
+   * The read's answer for a place in no network (FUT-8315): final, so it is
+   * said as such, with no retry.
+   */
+  noNetwork: string;
+  /**
+   * The team the root's plan withholds (FUT-8315): what the plan would give,
+   * and the one action that offers it, on a tap only.
+   */
+  locked: { body: string; action: string };
   invite: {
     sent: (dayMonth: string) => string;
     expired: (dayMonth: string) => string;

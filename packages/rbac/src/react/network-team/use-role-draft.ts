@@ -79,10 +79,15 @@ function sentences(failure: { message: string; field?: 'name' } | null): Pick<Ro
   return { nameError: null, error: failure.message };
 }
 
-/** Where the panel starts: the role's level and store, or the widest the viewer may choose. */
+/**
+ * Where the panel starts: the role's level and store, or the widest the viewer
+ * may choose. Below the root there is no level to choose: a store writes only
+ * its own level, so a role it owns at another level (an every-store role it
+ * made) is saved at that one (FUT-8315 R3-code F1; the server refuses any other).
+ */
 function startLevel({ role, scope }: RoleDraftOptions): { level: NetworkRoleLevel; storeId: string | undefined } {
   return {
-    level: role?.level ?? (scope.atRoot ? 'stores' : 'store'),
+    level: scope.atRoot ? (role?.level ?? 'stores') : 'store',
     storeId: role?.storeId ?? scope.stores[0]?.id,
   };
 }

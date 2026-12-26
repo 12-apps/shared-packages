@@ -23,7 +23,7 @@ export interface RoleRecordOf<H> {
   system: boolean;
   owner: boolean;
   level: PanelLevel;
-  /** For a store's own role, the store that owns it. */
+  /** For a role a place below the root owns, at any level: that place. */
   storeId?: string;
   permissions: readonly string[] | '*';
   holders: H[];
@@ -42,7 +42,8 @@ export function roleRecordBuilder(ctx: NetworkTeamCtx, tree: NetworkTree): RoleR
     const level = panelRowLevel(tree, row);
     if (level === null || row.clientId === null) return null;
     const system = isCatalogTemplate(templates, row.name);
-    const own = level === 'store' && row.clientId !== tree.root.id;
+    // Whose the role is reads from its owner, never from its level (FUT-8315 F1).
+    const own = row.clientId !== tree.root.id;
     return {
       id: row.id,
       name: row.name,

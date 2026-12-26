@@ -2,11 +2,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as full from '../index';
 import * as portable from '../store-chain-entry';
-import type { RbacResult, RbacTransport } from '../store-chain-entry';
+import type { RbacResult, RbacTransport, StoreChainPlanLock } from '../store-chain-entry';
+import type { StoreChainPlanLock as FullStoreChainPlanLock } from '../index';
 
 /**
  * `@12-apps/rbac/react/store-chain` (FUT-8315): a store's network port and its
@@ -29,6 +30,11 @@ describe('the portable store-chain entry', () => {
 
   it('exports nothing but the port factory and the two copy packs', () => {
     expect(Object.keys(portable).sort()).toEqual(['EN_US_STORE_CHAIN_COPY', 'PT_BR_STORE_CHAIN_COPY', 'createStoreChainPort']);
+  });
+
+  it("names the type of the options' planLock, the same StoreChainPlanLock as ./react's", () => {
+    expectTypeOf<StoreChainPlanLock<string>>().toEqualTypeOf<FullStoreChainPlanLock<string>>();
+    expectTypeOf<portable.StoreChainOptions['planLock']>().toEqualTypeOf<StoreChainPlanLock | undefined>();
   });
 
   it('builds a port that reads the store chain through the transport it is given', async () => {

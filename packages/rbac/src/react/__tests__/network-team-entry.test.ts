@@ -2,19 +2,22 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as full from '../index';
 import * as portable from '../network-team-entry';
+import type { NetworkTeamScreenProps, PlanLock } from '../network-team-entry';
+import type { StoreChainPlanLock } from '../index';
 
 /**
  * `@12-apps/rbac/react/network-team` (FUT-8315): the network's Equipe screen,
  * Pessoas only, for a host whose screens run on every device. `./react` is
  * web-only (its packaged admin screens are MUI), so a host that mounted
  * `NetworkTeamScreen` from there failed its multi-device gate. The promises:
- * it IS `./react`'s screen, it exports the Pessoas path and nothing of Papéis,
- * and everything it reaches at run time is `react` or an `@12-apps/ui` entry
- * that declares a native build. A consumer's gate reads this entry's
+ * it IS `./react`'s screen and Papéis tab, it exports Pessoas and Papéis and
+ * nothing of the store admin screens, and everything it reaches at run time
+ * is `react` or an `@12-apps/ui` entry that declares a native build: no MUI,
+ * no `sx`, no `@12-apps/forms-core`. A consumer's gate reads this entry's
  * `react-native` condition as the package's word for that, so this file is
  * what keeps the word true.
  */
@@ -74,15 +77,26 @@ describe('the portable network team entry', () => {
     expect(portable.RbacHttpError).toBe(full.RbacHttpError);
   });
 
-  it('exports the Pessoas path and nothing of Papéis', () => {
+  it('re-exports the very Papéis tab, its port and its copies of @12-apps/rbac/react (FUT-8315)', () => {
+    expect(portable.useNetworkRolesTab).toBe(full.useNetworkRolesTab);
+    expect(portable.createNetworkRolesPort).toBe(full.createNetworkRolesPort);
+    expect(portable.PT_BR_NETWORK_ROLES_COPY).toBe(full.PT_BR_NETWORK_ROLES_COPY);
+    expect(portable.EN_US_NETWORK_ROLES_COPY).toBe(full.EN_US_NETWORK_ROLES_COPY);
+  });
+
+  it('exports the Pessoas path and the Papéis tab, and nothing else', () => {
     expect(Object.keys(portable).sort()).toEqual([
+      'EN_US_NETWORK_ROLES_COPY',
       'EN_US_NETWORK_TEAM_COPY',
       'NetworkTeamScreen',
+      'PT_BR_NETWORK_ROLES_COPY',
       'PT_BR_NETWORK_TEAM_COPY',
       'RbacHttpError',
       'createMemoryNetworkTeamPort',
+      'createNetworkRolesPort',
       'createNetworkTeamPort',
       'httpRbacTransport',
+      'useNetworkRolesTab',
     ]);
   });
 });
@@ -90,14 +104,34 @@ describe('the portable network team entry', () => {
 describe('what the portable network team entry reaches at run time', () => {
   const { files, bare } = valueClosure(entryFile);
 
-  it('stays inside network-team/ but for the refusal alert and transport it shares, so no web-only module of ./react comes along', () => {
+  it('stays inside network-team/ but for the role form, its labels and words, the refusal alert and the transport, so no web-only module of ./react comes along', () => {
     const outside = [...files].filter((f) => f !== entryFile && !f.startsWith(teamDir + '/'));
-    expect(outside.map((f) => relative(pkgRoot, f)).sort()).toEqual(['src/react/refusal-alert.tsx', 'src/react/transport.ts']);
+    expect(outside.map((f) => relative(pkgRoot, f)).sort()).toEqual([
+      'src/react/labels.ts',
+      'src/react/refusal-alert.tsx',
+      'src/react/role-form-en-US.ts',
+      'src/react/role-form-parts.tsx',
+      'src/react/role-form-permissions.tsx',
+      'src/react/role-form-pt-BR.ts',
+      'src/react/role-form.tsx',
+      'src/react/transport.ts',
+    ]);
   });
 
-  it('reaches no part of the Papéis tab: no role form, no role panel, no roles hook', () => {
-    const roles = [...files].filter((f) => /\/(role-form|role-panel|roles-[^/]+|use-network-roles-tab|use-role-draft)\./.test(f));
-    expect(roles.map((f) => relative(pkgRoot, f))).toEqual([]);
+  it('reaches the Papéis tab whole: the roles hook, the role panel and the role form (FUT-8315)', () => {
+    const roles = [...files].map((f) => relative(pkgRoot, f));
+    expect(roles).toEqual(
+      expect.arrayContaining([
+        'src/react/network-team/use-network-roles-tab.tsx',
+        'src/react/network-team/role-panel.tsx',
+        'src/react/role-form.tsx',
+      ]),
+    );
+  });
+
+  it('reaches no MUI entry of @12-apps/ui and no @12-apps/forms-core (FUT-8315)', () => {
+    const names = [...bare.keys()];
+    expect(names.filter((name) => name.startsWith('@12-apps/ui/mui') || name.startsWith('@12-apps/forms-core'))).toEqual([]);
   });
 
   it('imports react and @12-apps/ui entries with a native build, and nothing else', () => {
@@ -157,3 +191,11 @@ describe('the network team entry in the package', () => {
   });
 });
 /* eslint-enable test-flakiness/no-unmocked-fs */
+
+describe('@12-apps/rbac/react/network-team: the plan lock type (FUT-8315)', () => {
+  it("names the type of the screen's planLock, the store chain's same PlanLock", () => {
+    // A host builds the lock it hands the screen from this entry, as it builds the store chain's.
+    expectTypeOf<NonNullable<NetworkTeamScreenProps['planLock']>>().toEqualTypeOf<PlanLock>();
+    expectTypeOf<PlanLock<string>>().toEqualTypeOf<StoreChainPlanLock<string>>();
+  });
+});

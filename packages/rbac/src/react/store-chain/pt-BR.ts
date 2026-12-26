@@ -3,6 +3,12 @@ import { PT_BR_NETWORK_ROLES_COPY } from '../network-team/roles-pt-BR';
 
 import type { StoreChainCopy } from './copy';
 
+/** The locked "Da rede" note; also the fallback for a host pack that has none. */
+export const PT_BR_STORE_CHAIN_LOCKED: NonNullable<StoreChainCopy['locked']> = {
+  body: 'O plano da rede não inclui mostrar aqui quem trabalha pela rede.',
+  action: 'Ver planos',
+};
+
 /** Word for word from the approved prototype (FUT-8066). */
 export const PT_BR_STORE_CHAIN_COPY: StoreChainCopy = {
   search: PT_BR_NETWORK_TEAM_COPY.search,
@@ -18,6 +24,7 @@ export const PT_BR_STORE_CHAIN_COPY: StoreChainCopy = {
   loading: PT_BR_NETWORK_TEAM_COPY.loading,
   loadFailed: 'Não foi possível carregar os acessos da rede.',
   retry: PT_BR_NETWORK_TEAM_COPY.retry,
+  locked: PT_BR_STORE_CHAIN_LOCKED,
   roles: {
     ownBlock: (store) => `Só da ${store}`,
     chainHint: 'Iguais em todas as lojas. Só a rede muda.',
