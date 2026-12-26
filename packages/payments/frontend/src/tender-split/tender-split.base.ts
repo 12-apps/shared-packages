@@ -89,6 +89,11 @@ export interface TenderSplitProps<T extends string> {
    * A tender picked as the panel mounts, the way one tap picks it: it takes
    * the bill, and `onPicks` reports it, once. A tender not in `tenders` picks
    * nothing. Read at the mount only.
+   *
+   * When the host holds `picks` and they are not empty at the mount, nothing
+   * is picked or reported and no focus moves: the panel comes back as it was.
+   * That counts every pick held, also one whose tender is not in `tenders` and
+   * so is not drawn. A host that mounts it again with `[]` gets the pick again.
    */
   readonly initialPick?: InitialTenderPick<T>;
   /** Prefix of every test id — `<id>-option-<tender>`, `<id>-confirm`, … */

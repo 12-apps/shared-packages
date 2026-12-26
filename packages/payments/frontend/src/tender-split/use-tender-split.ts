@@ -67,6 +67,8 @@ export function useTenderSplit<T extends string>({
   };
   const [focusConfirm, setFocusConfirm] = useState(false);
   useAtMount(() => {
+    // Picks the host already holds are the panel brought back as it was, even one whose tender left the list.
+    if (picks.length > 0) return;
     if (initialPick === undefined || !tenders.some((tender) => tender.id === initialPick.tender)) return;
     if (initialPick.focus === 'confirm') setFocusConfirm(true);
     else setChanged(initialPick.tender);

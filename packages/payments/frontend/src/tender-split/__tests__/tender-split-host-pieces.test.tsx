@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { Fragment, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_TENDER_SPLIT_COPY, TenderSplit, type TenderOption, type TenderPick } from '../index';
@@ -161,5 +161,53 @@ describe('TenderSplit initialPick', () => {
     render(<Host />);
     await waitFor(() => expect(document.activeElement).toBe(at('picked-CASH-amount')));
     expect(seen.mock.calls).toEqual([[[{ tender: 'CASH', typed: null }]]]);
+  });
+
+  it.each(['amount', 'confirm'] as const)('leaves the picks a host already holds alone, with the focus asked on the %s', async (focus) => {
+    const onPicks = vi.fn();
+    const picks: TenderPick<Tender>[] = [{ tender: 'PIX', typed: '30,00' }];
+    await act(async () => void render(<StrictMode>{split({ picks, onPicks, initialPick: { tender: 'CASH', focus } })}</StrictMode>));
+    expect(shown('picked-CASH')).toBe(0);
+    expect((at('picked-PIX-amount') as HTMLInputElement).value).toBe('30,00');
+    expect(onPicks).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('takes no focus when the pick the host already holds is the initial one', async () => {
+    const onPicks = vi.fn();
+    await act(async () => void render(split({ picks: [{ tender: 'PIX', typed: null }], onPicks, initialPick: { tender: 'PIX', focus: 'confirm' } })));
+    expect((at('picked-PIX-amount') as HTMLInputElement).value).toBe('100,00');
+    expect(onPicks).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('picks nothing when the only pick the host holds is a tender no longer offered', async () => {
+    const onPicks = vi.fn();
+    await act(async () => void render(split({ tenders: PIX_ONLY, picks: [{ tender: 'CASH', typed: null }], onPicks, initialPick: { tender: 'PIX' } })));
+    expect(shown('picked-PIX')).toBe(0);
+    expect(at('confirm').textContent).toBe(PT_BR_TENDER_SPLIT_COPY.pickFirst);
+    expect(onPicks).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('comes back as it was when a host that holds the picks mounts it again', async () => {
+    const seen = vi.fn();
+    function Host({ mount }: { mount: number }): React.JSX.Element {
+      const [picks, setPicks] = useState<TenderPick<Tender>[]>([{ tender: 'PIX', typed: null }]);
+      const panel = split({
+        picks,
+        onPicks: (next) => {
+          seen(next);
+          setPicks(next);
+        },
+        initialPick: { tender: 'CASH' },
+      });
+      return <Fragment key={mount}>{panel}</Fragment>;
+    }
+    const view = render(<Host mount={1} />);
+    await act(async () => void view.rerender(<Host mount={2} />));
+    expect(shown('picked-CASH')).toBe(0);
+    expect((at('picked-PIX-amount') as HTMLInputElement).value).toBe('100,00');
+    expect(seen).not.toHaveBeenCalled();
   });
 });

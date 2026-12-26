@@ -174,7 +174,13 @@ optional, and without them the panel is what it was:
   picked for the whole bill, as one tap leaves it, and `onPicks` reports it
   once. The focus goes to its amount, or to the confirm with
   `focus: 'confirm'`. It is read at the mount only, and a tender that is not in
-  `tenders` picks nothing.
+  `tenders` picks nothing. When the host holds `picks` and they are not empty at
+  the mount, it does nothing at all: no pick, no `onPicks`, no focus, so the
+  panel comes back as it was. What counts is what the host holds: a held pick
+  whose tender is no longer in `tenders` is not drawn, and still stops the
+  initial pick, so the panel opens with nothing picked. Drop it from `picks` to
+  get the initial pick. A host that mounts the panel again with `[]`, also after
+  the person removed every pick, gets the initial pick again.
 
 The same import draws the panel in a React Native app: the `react-native`
 condition takes a build made of `@12-apps/ui`, with the same props, answers,
