@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-nati
 
 import { ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
 import { useFieldScroller } from '../../../platform/field-scroller.native';
-import { revealView } from '../../../platform/focused-field.native';
+import { revealFocusedField, revealView } from '../../../platform/focused-field.native';
 import { ScrollScope, useKeepFieldInView } from '../../../platform/scroll-scope.native';
 
 interface Heights {
@@ -70,7 +70,8 @@ export function AlertDialogBody({
   // The button takes the focus before anything is measured. The heights then give
   // the words their room, and in a short window that pushes the button out. Once
   // an opening, whatever is measured anew after it, such as a title that comes
-  // late: a place scrolled to is kept.
+  // late: a place scrolled to is kept. A text field inside that took the focus by
+  // itself is what comes into view instead, out of the words and then the paper.
   const measuredAll = [header ? heights.header : 1, heights.footer, heights.words, heights.room].every((height) => height > 0);
   const revealed = React.useRef(false);
   React.useEffect(() => {
@@ -78,6 +79,7 @@ export function AlertDialogBody({
     if (!shown || !measuredAll || revealed.current) return;
     revealed.current = true;
     if (opening.current) void revealView(opening.current, outer.at.current);
+    void revealFocusedField([...(outer.at.current.inside ?? []), outer.at.current]);
   }, [shown, measuredAll, opening, outer.at]);
 
   const onLessRoom = useKeepFieldInView(outer.at);

@@ -15,7 +15,7 @@ export function useFieldScroller(): {
     ref: (node: ScrollView | null): void => {
       at.current.node = node as unknown as ScrollerNode | null;
     },
-    onFocus: (event: { nativeEvent: object }): void => noteField(at.current, event),
+    onFocus: (event: { nativeEvent: object; target?: unknown }): void => noteField(at.current, event),
   }));
   return { at, props };
 }
