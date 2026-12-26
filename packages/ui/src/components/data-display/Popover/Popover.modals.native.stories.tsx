@@ -6,11 +6,13 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Popover } from './Popover.native';
 import { Dialog, DialogActions, DialogContent } from '../../feedback/Dialog/index.native';
 import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/index.native';
+import { ToastContainer, ToastProvider, useToast } from '../../feedback/Toast/index.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
 import { Autocomplete } from '../../form/Autocomplete/Autocomplete.native';
 import { Button } from '../../form/Button/Button.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
+import { Drawer, DrawerContent } from '../../layout/Drawer/index.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Sheet } from '../Sheet/Sheet.native';
 
@@ -210,6 +212,56 @@ export const ListOverANotice: Story = {
       });
       expect(covered).toHaveLength(0);
       expect(options.at(-1)?.getBoundingClientRect().bottom).toBeGreaterThan(paper.getBoundingClientRect().top);
+    });
+    paper.style.pointerEvents = '';
+  },
+};
+
+const SAVED = ['Item salvo', 'Estoque conferido', 'Cozinha avisada'];
+
+/** Three toasts raised at once, by a button whose notice is open under them. */
+function SaveForm(): React.JSX.Element {
+  const [anchor, setAnchor] = React.useState<View | null>(null);
+  const { addToast } = useToast();
+  return (
+    <Box gap={2} align="start">
+      <Box ref={setAnchor}>
+        <Button onClick={() => SAVED.forEach((message) => addToast({ message, variant: 'success', persistent: true, closeLabel: 'Fechar aviso' }))}>
+          Salvar
+        </Button>
+      </Box>
+      <Popover nonModal open anchorEl={anchor} anchorOrigin={UNDER} variant="bare" maxWidth={260} paperStyle={{ marginTop: 8 }}>
+        <Box bg="paper" bordered borderColor="warning" radius="lg" p={2}><Text>{LONG}</Text></Box>
+      </Popover>
+    </Box>
+  );
+}
+
+/** Every toast raised in a modal can be read, at the edge of the window: none is behind the open notice. */
+export const ToastsOverANotice: Story = {
+  render: () => (
+    <Drawer open anchor="left" onClose={noop}>
+      <DrawerContent>
+        <ToastProvider>
+          <SaveForm />
+          <ToastContainer position="top-left" />
+        </ToastProvider>
+      </DrawerContent>
+    </Drawer>
+  ),
+  play: async () => {
+    const body = within(document.body);
+    const paper = await body.findByTestId('popover-content-paper');
+    await waitFor(() => expect(getComputedStyle(body.getByTestId('popover-content')).opacity).toBe('1'));
+    await userEvent.click(await body.findByRole('button', { name: 'Salvar' }));
+    const toasts = await Promise.all(SAVED.map((message) => body.findByText(message)));
+    // A press goes through the notice, so for this look it is made to stop one.
+    paper.style.pointerEvents = 'auto';
+    await waitFor(() => {
+      const notice = paper.getBoundingClientRect();
+      const met = toasts.map((toast) => toast.getBoundingClientRect()).filter(({ left, top, bottom }) => left > 0 && left + 8 < notice.right && bottom > notice.top && top < notice.bottom);
+      expect(met.length).toBeGreaterThan(0);
+      met.forEach(({ left, top, height }) => expect(paper.contains(document.elementFromPoint(left + 8, top + height / 2))).toBe(false));
     });
     paper.style.pointerEvents = '';
   },

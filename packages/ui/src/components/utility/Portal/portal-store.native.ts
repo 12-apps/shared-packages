@@ -84,3 +84,10 @@ export const PortalContext = React.createContext<PortalStore | null>(null);
  * where nothing is cut.
  */
 export const CutByModalContext = React.createContext(false);
+
+/**
+ * The `zIndex` of what goes to a modal's host by itself. What the host draws has
+ * none of its own (0): the lists, the tooltips and a caller's portals are over
+ * the toasts, and the toasts over a notice, whichever opened first.
+ */
+export const HOSTED_LEVEL = { notice: -2, toasts: -1 } as const;

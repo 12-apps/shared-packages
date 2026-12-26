@@ -16,7 +16,7 @@ import { nodeOf, useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../
 import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Portal } from '../../utility/Portal/Portal.native';
-import { CutByModalContext } from '../../utility/Portal/portal-store.native';
+import { CutByModalContext, HOSTED_LEVEL } from '../../utility/Portal/portal-store.native';
 import { TopLayer } from '../../utility/TopLayer/TopLayer.native';
 
 const TOP_LEFT: PopoverCorner = { vertical: 'top', horizontal: 'left' };
@@ -123,11 +123,10 @@ function windowBox(window: { width: number; height: number }, origin: { x: numbe
 }
 
 /**
- * The notice's `zIndex`. A `hosted` one is in the order of its host, where the lists, the tooltips and
- * a caller's portals have none: under them all, whichever opened first. It is a
- * part of the content, and what the host draws is over the content.
+ * The notice's `zIndex`. A `hosted` one is in the order of its host, under all
+ * the host draws: it is a part of the content.
  */
-const levelOf = (hosted: boolean, tooltip: number): number => (hosted ? -1 : tooltip);
+const levelOf = (hosted: boolean, tooltip: number): number => (hosted ? HOSTED_LEVEL.notice : tooltip);
 
 /**
  * The notice: a layer the size of the window inside the view it is written in,
