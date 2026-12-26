@@ -156,23 +156,17 @@ export function useFocusState(
   onBlur: RNTextInputProps['onBlur'],
 ): {
   focused: boolean;
-  /** The same answer as `focused`, set inside the event itself, for a check made before the next render. */
-  focusedNow: React.RefObject<boolean>;
   handleFocus: NonNullable<RNTextInputProps['onFocus']>;
   handleBlur: NonNullable<RNTextInputProps['onBlur']>;
 } {
   const [focused, setFocused] = React.useState(false);
-  const focusedNow = React.useRef(false);
   return {
     focused,
-    focusedNow,
     handleFocus: (event) => {
-      focusedNow.current = true;
       setFocused(true);
       onFocus?.(event);
     },
     handleBlur: (event) => {
-      focusedNow.current = false;
       setFocused(false);
       onBlur?.(event);
     },
@@ -273,12 +267,12 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
-  const { focused, focusedNow, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
+  const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = inputTakesNoPress({ loading, disabled });
   const { off, kept, editable } = fieldOff(inactive, React.useContext(InputInternalsContext));
   const { field, pressLabel, name, hint } = useLabelledField(ref, off, rawProps);
   const saidOff = useSaidOff(field, kept);
-  useTextInputFocusOnMount(focusOnMount === true, field, focusedNow);
+  useTextInputFocusOnMount(focusOnMount === true, field);
   const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
