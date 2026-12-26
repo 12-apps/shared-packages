@@ -35,7 +35,7 @@ const MIN_RUNS = 3;
 /** Interleaved small/large pairs; the median ignores a burst on up to PAIRS / 2 of them. */
 const PAIRS = 7;
 
-export interface LinearTimeMeasure {
+interface LinearTimeMeasure {
   /** The median of the pairs' large/small ratios: what the assertion bounds. */
   readonly ratio: number;
   /** Every pair's large/small ratio, in the order measured. */
@@ -50,7 +50,7 @@ const median = (values: readonly number[]): number => {
 };
 
 /** Times `run` on `build(0.125)` and `build(2)` as PAIRS interleaved pairs. */
-export function measureLinearTime(build: (scale: number) => string, run: (text: string) => void): LinearTimeMeasure {
+function measureLinearTime(build: (scale: number) => string, run: (text: string) => void): LinearTimeMeasure {
   const small = build(0.125);
   const large = build(2);
   run(small); // warm the JIT so the first measurement is not the compile
