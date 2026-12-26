@@ -115,27 +115,16 @@ export function InlineKeyword({
         startAdornment={<Icon name="Search" size={16} color="neutral" />}
         endAdornment={
           draft ? (
-            <Pressable
-              role="button"
-              aria-label={copy.search.clear}
-              testID={testId ? `${testId}-clear` : undefined}
-              ref={clear}
-              // On react-native-web a press moves the focus onto the ✕; still inside the box, it keeps it open.
+            <ClearKeyword
+              testId={testId}
+              buttonRef={clear}
               onBlur={focus.onBlur}
-              onPress={() => {
+              onClear={() => {
                 setDraft('');
                 // The focus goes back to the field, where the user is typing.
                 field.current?.focus();
               }}
-              hitSlop={CLEAR_REACH}
-            >
-              {({ pressed }) => (
-                // The library's pressed ground behind the X, as a pressed icon button's.
-                <Box p={0.25} radius="full" bg={pressed ? 'hover' : 'transparent'}>
-                  <Icon name="Close" size={14} color="neutral" />
-                </Box>
-              )}
-            </Pressable>
+            />
           ) : undefined
         }
       />
@@ -143,6 +132,40 @@ export function InlineKeyword({
   );
 }
 (InlineKeyword as InlineLevel).inlineLevel = true;
+
+/** The in-field ✕ of {@link InlineKeyword}: clears the keyword without leaving the box. */
+function ClearKeyword({
+  testId,
+  buttonRef,
+  onBlur,
+  onClear,
+}: {
+  testId?: string;
+  buttonRef: React.RefObject<View | null>;
+  onBlur: (event?: unknown) => void;
+  onClear: () => void;
+}): React.JSX.Element {
+  const copy = useDataViewsCopy();
+  return (
+    <Pressable
+      role="button"
+      aria-label={copy.search.clear}
+      testID={testId ? `${testId}-clear` : undefined}
+      ref={buttonRef}
+      // On react-native-web a press moves the focus onto the ✕; still inside the box, it keeps it open.
+      onBlur={onBlur}
+      onPress={onClear}
+      hitSlop={CLEAR_REACH}
+    >
+      {({ pressed }) => (
+        // The library's pressed ground behind the X, as a pressed icon button's.
+        <Box p={0.25} radius="full" bg={pressed ? 'hover' : 'transparent'}>
+          <Icon name="Close" size={14} color="neutral" />
+        </Box>
+      )}
+    </Pressable>
+  );
+}
 
 /** Props of {@link CollapsedSearch}: the web magnifier's. */
 export interface CollapsedSearchProps {

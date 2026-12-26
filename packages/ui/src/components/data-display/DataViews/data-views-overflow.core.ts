@@ -11,7 +11,7 @@ import { useRef } from "react";
 import { splitToFit } from "../../utility/Overflow/overflow.base";
 
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
-import { fieldWidth, pricesFor } from "./data-views-overflow-costs";
+import { fieldWidth, pricesFor, type Prices } from "./data-views-overflow-costs";
 import { anyApplied, isActiveField, keepChipsInOrder } from "./data-views-overflow-fields";
 import { chipsToHold, holdChips, withChipsReleased } from "./data-views-overflow-hold";
 import { furniture, lessRest, type DrawnFurniture, type RestContext } from "./data-views-overflow-rest";
@@ -107,6 +107,43 @@ function splitFilters<T extends Record<string, unknown>>(
   return { inline: split.inline, overflow, used, usedLabelled: used + relabel };
 }
 
+/** The layout of a bar not measured yet: nothing degrades, only the pinned fields sit in "Mais". */
+function unmeasuredLayout<T extends Record<string, unknown>>(all: OverflowField<T>[]): OverflowLayout<T> {
+  return {
+    inline: all.filter((field) => !field.pinned),
+    overflow: all.filter((field) => field.pinned),
+    compactControls: false,
+    counterHidden: false,
+    searchCollapsed: false,
+    clearAllHidden: false,
+    searchTakeover: false,
+  };
+}
+
+/**
+ * How the bar's furniture is priced.
+ *
+ * A DRAWN keyword box is priced at that width: the native strip scrolls, so it
+ * never squeezes the box toward `RESERVED.search` as the web's flex row does.
+ * An OPEN box is never the icon: priced so, the box opened from the magnifier
+ * drew the row under the toolbar's controls (FUT-9118). It costs what the open
+ * box drew, kept apart from the resting box's width so closing it never
+ * re-prices the resting box; until drawn, the resting box, then the narrowest
+ * a `fill` box is still read at.
+ */
+function restContext(measure: Omit<OverflowMeasure, "frozen">): RestContext {
+  const { hasExport, scale, showCounter, drawn, searchApplied = false, searchOpen = false } = measure;
+  const price = searchPrices(pricesFor(scale, showCounter), drawn, searchOpen);
+  return { price, hasExport, drawn: drawn?.rest, searchApplied, searchOpen };
+}
+
+/** The estimate with the keyword box at its drawn width, and the box's own price while open — see {@link restContext}. */
+function searchPrices(estimated: Prices, drawn: OverflowMeasure["drawn"], searchOpen: boolean): Prices {
+  const opened = drawn?.openSearch ?? drawn?.search ?? estimated.usableSearch;
+  const searchIcon = searchOpen ? opened : estimated.searchIcon;
+  return { ...estimated, search: drawn?.search ?? estimated.search, searchIcon };
+}
+
 /**
  * THE DEGRADATION LADDER — cheapest loss first, and each rung taken only if
  * the one before it did not free enough:
@@ -133,31 +170,10 @@ function computeSplit<T extends Record<string, unknown>>(
   /** The ids on the bar as it stands: a chip in "Mais" before the press is never held (FUT-9078). */
   onScreen: ReadonlySet<string> = new Set(),
 ): OverflowLayout<T> {
-  const { measured: width, hasExport, scale, showCounter, drawn, searchApplied = false, searchOpen = false } = measure;
+  const { measured: width, scale } = measure;
   // Unmeasured (SSR, or jsdom without a ResizeObserver) ⇒ degrade nothing.
-  if (width === 0) {
-    return {
-      inline: all.filter((field) => !field.pinned),
-      overflow: all.filter((field) => field.pinned),
-      compactControls: false,
-      counterHidden: false,
-      searchCollapsed: false,
-      clearAllHidden: false,
-      searchTakeover: false,
-    };
-  }
-  // A DRAWN keyword box is priced at that width: the native strip scrolls, so it
-  // never squeezes the box toward `RESERVED.search` as the web's flex row does.
-  // An OPEN box is never the icon: priced so, the box opened from the magnifier
-  // drew the row under the toolbar's controls (FUT-9118). It costs what the open
-  // box drew, kept apart from the resting box's width so closing it never
-  // re-prices the resting box; until drawn, the resting box, then the narrowest
-  // a `fill` box is still read at.
-  const estimated = pricesFor(scale, showCounter);
-  const opened = drawn?.openSearch ?? drawn?.search ?? estimated.usableSearch;
-  const searchIcon = searchOpen ? opened : estimated.searchIcon;
-  const price = { ...estimated, search: drawn?.search ?? estimated.search, searchIcon };
-  const ctx: RestContext = { price, hasExport, drawn: drawn?.rest, searchApplied, searchOpen };
+  if (width === 0) return unmeasuredLayout(all);
+  const ctx = restContext(measure);
   // A press is not a resize: the chips on the bar before it stay (FUT-9086), and only those.
   const released = withChipsReleased(all, pills);
   const floor = furniture(FLOOR, ctx);
