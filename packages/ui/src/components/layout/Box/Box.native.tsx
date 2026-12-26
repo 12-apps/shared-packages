@@ -12,7 +12,7 @@ import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
-import { DoneRing } from './box-done-ring.native';
+import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
@@ -340,12 +340,6 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe };
 }
 
-/** The radius `doneRing` follows: the box's own corner, a number of dp or a percentage. */
-const ringRadius = (corner: ViewStyle | null, resolved: NativeBoxLayout): number | string => {
-  const radius = corner?.borderRadius ?? resolved.borderRadius;
-  return typeof radius === 'number' || typeof radius === 'string' ? radius : 0;
-};
-
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
 
 /** The accessibility, focus and look an `inert` or `focusable` box carries (its own `opacity` wins over the dim), and a box `below` hides. */
@@ -372,14 +366,12 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
       {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
-  // `doneRing`: mounted only while the prop is on, so each `false` to `true` plays it once more.
-  const ring = layout.doneRing ? <DoneRing radius={ringRadius(corner, resolved)} testID={testID ? `${testID}-done-ring` : 'box-done-ring'} /> : null;
+  const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
 
   if (!layout.scroll) {
     return (
       <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-        {inner}
-        {ring}
+        {inner}{ring}
       </View>
     );
   }

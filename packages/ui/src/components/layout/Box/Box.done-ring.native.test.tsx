@@ -24,7 +24,9 @@ const boxOf = (props: BoxProps = {}) => (
   </UiProvider>
 );
 /** The device says whether it reduces motion a tick after mount. */
-const answered = () => act(async () => {});
+const answered = async () => {
+  await act(async () => {});
+};
 const reduceMotion = (reduced: boolean) => vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduced);
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const ring = (id = 'box-done-ring') => screen.queryByTestId(id);

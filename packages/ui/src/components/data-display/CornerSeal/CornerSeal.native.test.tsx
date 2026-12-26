@@ -44,7 +44,9 @@ const sealOf = (props: Partial<CornerSealProps> = {}) => (
 );
 const seal = () => screen.getByTestId('seal');
 /** The device says whether it reduces motion a tick after mount. */
-const answered = () => act(async () => {});
+const answered = async () => {
+  await act(async () => {});
+};
 const draw = async (props: Partial<CornerSealProps> = {}) => {
   const drawn = render(sealOf(props));
   await answered();

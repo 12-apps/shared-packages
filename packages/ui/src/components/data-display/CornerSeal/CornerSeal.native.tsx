@@ -100,6 +100,13 @@ const hopping = (progress: Animated.Value): Moved => {
 
 const AT_REST: Moved = { opacity: 1, transform: [{ rotate: REST_TILT }] };
 
+/** What the seal's motion draws now: `arrival` runs the pop-in, `departure` the leave and the exit hop. */
+const movedBy = (motion: CornerSealMotion, arrival: Animated.Value, departure: Animated.Value): Moved => {
+  if (motion === 'in') return arriving(arrival);
+  if (motion === 'leave') return fading(departure);
+  return motion === 'exit' ? hopping(departure) : AT_REST;
+};
+
 /**
  * The native `CornerSeal`: an `Animated.View` placed over its parent's corner,
  * tilted about the same origin, taking no touch. It draws no shadow (see
@@ -123,7 +130,7 @@ export const CornerSeal: React.FC<CornerSealProps> = ({
   const reduced = useReducedMotion();
   const arrival = useEntrance(motion === 'in', { durationMs: CORNER_SEAL_IN.durationMs, easing: POP_IN_EASING });
   const departure = useDeparture(motion, leaveMs, reduced);
-  const moved = motion === 'in' ? arriving(arrival) : motion === 'leave' ? fading(departure) : motion === 'exit' ? hopping(departure) : AT_REST;
+  const moved = movedBy(motion, arrival, departure);
   const placed: ViewStyle = {
     position: 'absolute',
     top,
@@ -144,4 +151,5 @@ export const CornerSeal: React.FC<CornerSealProps> = ({
   );
 };
 
-(CornerSeal as InlineLevel).inlineLevel = false;
+// Laid over its parent's corner, out of the flow: it takes no line of an inline form, as on the web.
+(CornerSeal as InlineLevel).inlineLevel = true;

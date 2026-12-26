@@ -50,7 +50,7 @@ describe('Box (web): doneRing', () => {
   it('is written only for a person who has not asked for less motion', () => {
     render(<Box doneRing dataTestId="box" />);
     expect(ringOf(box())?.rule.startsWith('@media (prefers-reduced-motion: no-preference){')).toBe(true);
-    expect(rulesOf(box()).filter((rule) => rule.includes('animation:'))).toHaveLength(1);
+    expect(rulesOf(box()).filter((css) => css.includes('animation:'))).toHaveLength(1);
   });
 
   it('writes no ring without the prop, or with it false', () => {

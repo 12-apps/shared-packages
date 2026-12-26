@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { ViewStyle } from 'react-native';
 
 import { BOX_DONE_RING } from './Box.metrics';
 import { PulseRing } from '../../../platform/pulse-ring.native';
@@ -30,3 +31,15 @@ export function DoneRing({ radius, testID }: { radius: number | string; testID: 
     />
   );
 }
+
+type Rounded = { borderRadius?: unknown };
+
+/** The radius the ring follows: the box's own corner, a number of dp or a percentage. */
+const ringRadius = (corner: ViewStyle | null, resolved: Rounded): number | string => {
+  const radius = corner?.borderRadius ?? resolved.borderRadius;
+  return typeof radius === 'number' || typeof radius === 'string' ? radius : 0;
+};
+
+/** The ring of a box whose `doneRing` is on: mounted only then, so each `false` to `true` plays it once more. */
+export const doneRingOf = (on: boolean | undefined, corner: ViewStyle | null, resolved: Rounded, testID: string | undefined): React.JSX.Element | null =>
+  on ? <DoneRing radius={ringRadius(corner, resolved)} testID={testID ? `${testID}-done-ring` : 'box-done-ring'} /> : null;
