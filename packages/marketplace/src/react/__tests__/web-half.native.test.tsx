@@ -143,6 +143,8 @@ describe('the connections', () => {
     draw(card(host().web, onCopied));
     expect(screen.getByTestId('marketplace-connection-IFOOD').textContent).toContain('última atualização recebida');
     expect(screen.getByTestId('marketplace-connection-NINETY_NINE_FOOD').textContent).toContain('Não conectado');
+    // The label wraps in a narrow row, never past the card.
+    expect(getComputedStyle(screen.getByText(COPY.connections.copyWebhook)).whiteSpace).toBe('pre-wrap');
     fireEvent.click(screen.getByTestId('marketplace-connection-IFOOD-copy'));
     expect(copy).toHaveBeenCalledWith('https://loja.test/cantina/IFOOD');
     expect(onCopied).toHaveBeenCalledTimes(1);

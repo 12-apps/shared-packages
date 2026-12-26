@@ -94,7 +94,7 @@ export function CopyAddress({ meta, label, address, onCopied, testId }: CopyAddr
           {meta}
         </Text>
       )}
-      <Button variant="text" size="sm" underline minTapHeight={40} onClick={copy} dataTestId={testId}>
+      <Button variant="text" size="sm" inline underline wrapLabel onClick={copy} dataTestId={testId}>
         {label}
       </Button>
     </Box>
