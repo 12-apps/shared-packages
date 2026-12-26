@@ -7,6 +7,11 @@ export const PT_BR_NETWORK_ROLES_COPY: NetworkRolesCopy = {
   loading: 'Carregando os papéis…',
   loadFailed: 'Não foi possível carregar os papéis.',
   retry: 'Tentar de novo',
+  locked: {
+    title: 'Disponível em outro plano',
+    body: 'Crie papéis para a rede, para cada grupo e para uma loja só. Isso faz parte de outro plano.',
+    action: 'Ver planos',
+  },
   blocks: {
     management: { title: 'Só a gerência tem', hint: 'Para quem cuida da rede ou de um grupo.' },
     stores: { title: 'Todas as lojas têm', hint: 'Cada loja recebe estes papéis e não muda.' },

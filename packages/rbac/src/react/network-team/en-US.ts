@@ -35,6 +35,7 @@ export const EN_US_NETWORK_TEAM_COPY: NetworkTeamCopy = {
   retry: 'Try again',
   noNetwork: 'This store is not part of a network.',
   locked: {
+    title: 'Available on another plan',
     body: "Give each person access only to the network's stores and groups they work at. This is part of another plan.",
     action: 'See plans',
   },

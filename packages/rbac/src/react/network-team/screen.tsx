@@ -139,7 +139,7 @@ function PeopleBody(props: {
     return (
       <EmptyState
         variant="action"
-        title={copy.title}
+        title={copy.locked.title}
         description={copy.locked.body}
         primaryAction={{ label: copy.locked.action, onClick: data.upsell }}
         dataTestId="network-team-locked"

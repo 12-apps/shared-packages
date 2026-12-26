@@ -35,6 +35,7 @@ export const PT_BR_NETWORK_TEAM_COPY: NetworkTeamCopy = {
   retry: 'Tentar de novo',
   noNetwork: 'Esta loja não faz parte de uma rede.',
   locked: {
+    title: 'Disponível em outro plano',
     body: 'Dê a cada pessoa acesso só às lojas e aos grupos da rede em que ela trabalha. Isso faz parte de outro plano.',
     action: 'Ver planos',
   },

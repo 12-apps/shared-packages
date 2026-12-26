@@ -2,6 +2,7 @@
 
 import { useState, type JSX } from 'react';
 
+import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 
@@ -9,6 +10,7 @@ import type { GovernanceCatalog } from '../../governance';
 import type { PermissionRegistry } from '../../core/types';
 import type { RbacLabels } from '../labels';
 
+import { usePlanLockedRead, type PlanLock } from './plan-locked-read';
 import { RolePanel } from './role-panel';
 import type { NetworkRolesCopy } from './roles-copy';
 import { RolesList } from './roles-list';
@@ -16,7 +18,6 @@ import { canCreateRole, roleScope, type RoleScope } from './roles-rules';
 import type { NetworkRolesPort, NetworkRolesSnapshot } from './roles-types';
 import type { NetworkTeamRolesTab } from './screen';
 import type { PlaceTree } from './tree';
-import { useNetworkLoad } from './use-network-load';
 import { useOpenedRole } from './use-opened-role';
 
 export interface NetworkRolesTabOptions {
@@ -30,6 +31,12 @@ export interface NetworkRolesTabOptions {
   defaultPermissions: readonly string[];
   /** The host's short floating message after an act. */
   notify: (message: string) => void;
+  /**
+   * The root plan's refusal of the read (FUT-8315), the same lock the screen's
+   * `planLock` takes. Told apart, the tab draws its locked state, with no error
+   * report and no "Novo papel"; absent, every refused read is a failed one.
+   */
+  planLock?: PlanLock;
 }
 
 /** The read roles: the list, and the panel on the role it was opened on. */
@@ -80,7 +87,7 @@ function RolesReady(props: {
  */
 export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeamRolesTab {
   const { copy, port } = options;
-  const { data, reload, retrying } = useNetworkLoad(port);
+  const { data, reload, retrying } = usePlanLockedRead(port, options.planLock);
   const { opened, open, close, closeKey } = useOpenedRole();
   const [changes, setChanges] = useState(0);
   const changed = (): void => {
@@ -93,6 +100,16 @@ export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeam
   let content: JSX.Element;
   if (data.status === 'loading' && !retrying) {
     content = <LoadingState message={copy.loading} dataTestId="network-roles-loading" />;
+  } else if (data.status === 'locked') {
+    content = (
+      <EmptyState
+        variant="action"
+        title={copy.locked.title}
+        description={copy.locked.body}
+        primaryAction={{ label: copy.locked.action, onClick: data.upsell }}
+        dataTestId="network-roles-locked"
+      />
+    );
   } else if (data.status !== 'ready' || scope === null) {
     content = (
       <ErrorState
