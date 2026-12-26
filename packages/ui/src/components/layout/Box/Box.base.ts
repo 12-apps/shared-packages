@@ -26,15 +26,15 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * `selected` and `hover` are the theme's own `action.selected` and
  * `action.hover` grounds, exactly: a chosen row, a row under the pointer.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | 'white' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
-/** A palette role, or the body ink (`text`), for {@link BoxTint}. */
-export type BoxTintColor = UiPaletteKey | 'text';
+/** A palette role, the body ink (`text`) or the secondary ink (`text-secondary`), for {@link BoxTint}. */
+export type BoxTintColor = UiPaletteKey | 'text' | 'text-secondary';
 
 /**
- * A see-through wash of a colour: the colour's `main` (the body ink for
- * `text`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
+ * A see-through wash of a colour: the colour's `main` (the theme's ink for
+ * `text` and `text-secondary`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
  * or a warning band, which a solid `bg` would turn into a block. Draw its
  * text with `Text`'s `ink="onTint"` in the same colour.
  */
@@ -63,14 +63,14 @@ export type BoxLayer = keyof UiTheme['zIndex'] | 'stackedOverlay' | number;
 /** Which edge `bordered` draws, or `true` for all four. */
 export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
 /**
- * The border's colour: the theme's divider, the body ink (`text`), a palette
+ * The border's colour: the theme's divider, the body ink (`text`), the secondary ink (`text-secondary`), a palette
  * slot (its `main`, or the step `borderStep` names), or `transparent` — a
  * border that keeps its room and draws nothing, so a frame drawn later (a
  * selected row's) does not move what is inside. `field` is the edge a resting
  * field draws (`tokens/field-edge.core`): the divider walked until it clears
  * 3:1 on paper, for a box that sits beside inputs as one (a chip, a magnifier).
  */
-export type BoxBorderColor = 'divider' | 'field' | 'text' | 'transparent' | UiPaletteKey;
+export type BoxBorderColor = 'divider' | 'field' | 'text' | 'text-secondary' | 'transparent' | UiPaletteKey;
 /** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
 export type BoxBorderStep = 'main' | 'light' | 'dark';
 /**
@@ -226,6 +226,7 @@ export interface BoxBaseProps extends BoxSpacingProps {
    * ink as the theme writes it, which may be translucent, for a band on the
    * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
    * with no alpha, for a layer that floats over other content (a toast).
+   * `white` is white by day and by night. Theme inks do not read on it at night: it holds a code or an image, not `Text`.
    */
   bg?: BoxBackground;
   /**
@@ -249,11 +250,12 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /** The colour `bordered` draws in; the theme's divider by default. Nothing without `bordered`. */
   borderColor?: BoxBorderColor;
   /**
-   * The step of a palette `borderColor` to draw (`'light'`: a stripe that
-   * reads on a dark ground); `main` by default. Nothing for `divider`,
-   * `text` and `transparent`.
+   * The step of a palette `borderColor` to draw (`'light'`: a stripe that reads on a dark ground); `main` by default.
+   * Nothing for `divider`, `field`, `text`, `text-secondary` and `transparent`.
    */
   borderStep?: BoxBorderStep;
+  /** The alpha, 0 to 1, the border's colour (at its `borderStep`) is drawn at. Nothing for `divider`, `field` and `transparent`, nor without `bordered`; never on a ring. */
+  borderAlpha?: number;
   /** How thick `bordered` draws, 1 to 6 or 8 px; 1 by default. Nothing without `bordered`. */
   borderWidth?: BoxBorderWidth;
   /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
@@ -386,7 +388,7 @@ export const BOX_BASE_KEYS = [
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
-  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
   'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
