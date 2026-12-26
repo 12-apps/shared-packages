@@ -1285,8 +1285,10 @@ const placesPort: TenantPlacesPort<Tx> = {
 const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, each optional
 ```
 
-- **Kinds.** `network` (always a root), `group` and `unit` (each under a
-  network or a group; nothing sits below a unit). The ids never reach a
+- **Kinds.** `network` (always a root), `group` (under a network or a
+  group) and `unit` (under a network, a group or another unit, at any depth:
+  a hotel and its own restaurants; a group never sits below a unit, and
+  nothing sits below a unit that stands alone as a root). The ids never reach a
   person: you name each kind in your own words.
 - **Transactions.** `create`, `rename`, `setCode`, `move` and `delete` take
   your `tx`, required, and hand it to every port call and hook of the act.
