@@ -78,6 +78,44 @@ export const Triggers: Story = {
   },
 };
 
+/** A caller that holds the bubble and shuts it while its own panel is open. */
+function HeldOverAPanel(): React.JSX.Element {
+  const [hint, setHint] = React.useState(false);
+  const [panel, setPanel] = React.useState(false);
+  return (
+    <Box p={2}>
+      <Stack gap={2}>
+        <Tooltip
+          title={HINT}
+          dataTestId="held"
+          open={hint && !panel}
+          onOpen={() => setHint(true)}
+          onClose={() => setHint(false)}
+        >
+          <Box p={1}>
+            <Text color="neutral">Mesa 4</Text>
+          </Box>
+        </Tooltip>
+        <Button onClick={() => setPanel(!panel)}>{panel ? 'Fechar painel' : 'Abrir painel'}</Button>
+        {panel ? <Text>Painel da mesa 4</Text> : null}
+      </Stack>
+    </Box>
+  );
+}
+
+/** `open` held by the caller: a tap only asks, and the caller shuts the bubble under its panel. */
+export const HeldByTheCaller: Story = {
+  render: () => <HeldOverAPanel />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bubble = await open('held', canvasElement);
+    await expect(bubble).toHaveTextContent(HINT);
+    await userEvent.click(canvas.getByText('Abrir painel'));
+    await expect(await canvas.findByText('Painel da mesa 4')).toBeInTheDocument();
+    await waitFor(() => expect(within(document.body).queryByTestId('held-content')).toBeNull());
+  },
+};
+
 const press = (): void => undefined;
 
 /** Controls that keep their own tap: a hold opens the hint and does not press. */
