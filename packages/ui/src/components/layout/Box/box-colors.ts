@@ -1,0 +1,61 @@
+import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box.base';
+import { alpha, blend } from '../../../tokens/color';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { solidLook } from '../../form/Button/Button.hover';
+import type { UiTheme } from '../../../tokens/theme';
+
+/**
+ * EVERY COLOUR A BOX DRAWS, resolved once for both renderers: `box-layout.ts`
+ * calls these for the web's `sx` and native's `style`, so the two draw the
+ * same string. Each colour is read from the theme of the current scheme; the
+ * one fixed value is `white`, from the tokens.
+ */
+
+/** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
+const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
+
+const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
+
+/** How much of the body ink `inverse-opaque` mixes into the paper. */
+const INVERSE_OPAQUE_STRENGTH = 0.9;
+
+export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
+  if (bg === 'transparent') return 'transparent';
+  // White by day and by night, from the tokens: the tile behind a QR code, which a scanner reads dark on light.
+  if (bg === 'white') return ABSOLUTE_INK.white;
+  // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
+  if (bg === 'inverse') return theme.palette.text.primary;
+  // The same ink flattened onto the paper, so nothing shows through a floating layer.
+  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
+  // The theme's own action grounds, not a tint that approximates them.
+  if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
+  if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
+  return step === 'solid' ? solidLook(theme.palette[bg]).ground : theme.palette[bg].main;
+}
+
+/** The two theme inks a tint or a border may name: the body ink and the secondary one. */
+const TEXT_INK = { text: 'primary', 'text-secondary': 'secondary' } as const;
+
+const isTextInk = (color: string): color is keyof typeof TEXT_INK => color in TEXT_INK;
+
+/** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
+export function tintOf(theme: UiTheme, tint: BoxTint): string {
+  return alpha(isTextInk(tint.color) ? theme.palette.text[TEXT_INK[tint.color]] : theme.palette[tint.color].main, tint.alpha);
+}
+
+/** `borderAlpha` on a colour that takes one; a number that is not finite draws the colour as it is. */
+const atAlpha = (color: string, borderAlpha: number | undefined): string =>
+  borderAlpha === undefined || !Number.isFinite(borderAlpha) ? color : alpha(color, borderAlpha);
+
+/**
+ * A border or ring colour: the divider, a theme ink, none (`transparent`), or
+ * a palette slot's step (`main` unless named). `borderAlpha` sets the alpha of
+ * an ink or a palette step, and of nothing else.
+ */
+export function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main', borderAlpha?: number): string {
+  if (color === 'divider') return theme.palette.divider;
+  if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  if (color === 'transparent') return 'transparent';
+  return atAlpha(isTextInk(color) ? theme.palette.text[TEXT_INK[color]] : theme.palette[color][step], borderAlpha);
+}

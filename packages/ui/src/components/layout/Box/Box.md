@@ -36,14 +36,15 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
-| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` or a palette slot | a surface, or the slot's `main`; `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
+| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `white` or a palette slot | a surface, or the slot's `main`; `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
 | `component` | an element name | what the box is on the web; see [`component`](#component) |
-| `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
+| `tint` | `{ color: palette slot, 'text' or 'text-secondary', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`, the secondary ink for `text-secondary`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
-| `borderColor` | `divider` `field` `text` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
+| `borderColor` | `divider` `field` `text` `text-secondary` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink and `text-secondary` the secondary ink, `text.secondary`, which the `secondary` palette slot is not; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
 | `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is that colour stepped until its ink holds 4.5:1 (the fill a native solid `Button` paints at rest), for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
-| `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `text` and `transparent` |
+| `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `text`, `text-secondary` and `transparent` |
+| `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text` and `text-secondary`; ignored on `divider`, `field` and `transparent`, without `bordered`, and on `outline` and `focusRing` |
 | `borderWidth` | `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`) |
 | `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
 | `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
@@ -139,6 +140,30 @@ it for a band that sits on the page. `inverse-opaque` is that ink mixed at 0.9
 into `background.paper`, with no alpha: use it for a layer floating over other
 content (a toast, an undo bar), so nothing shows through. Draw the text of
 either with `Text`'s `ink="inverse"`.
+
+## A white ground
+
+`bg="white"` is white in the light and the dark scheme alike: the tile behind a
+QR code, which a scanner reads dark on light. Theme inks do not read on it at
+night: it holds a code or an image, not `Text`.
+
+```tsx
+<Box bg="white" p={2} radius="lg">
+  <QRCode value={address} size={200} />
+</Box>
+```
+
+## A card in its reading's colour
+
+A wash and a border of one colour, the border at an alpha: `tint` draws the
+ground, `borderAlpha` the edge. `text-secondary` is the theme's secondary ink,
+for a state with no role colour; its text takes `Text`'s `color="secondary"
+ink="onTint"`.
+
+```tsx
+<Box tint={{ color: 'info', alpha: 0.08 }} bordered borderColor="info" borderAlpha={0.25} radius="md" p={1.5} />
+<Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} />
+```
 
 ## A layer on Android
 

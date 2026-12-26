@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Box } from './Box';
+import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 import { Stack } from '../Stack/Stack';
@@ -27,7 +28,7 @@ const meta: Meta<typeof Box> = {
     justify: { control: { type: 'select' }, options: ['start', 'center', 'end', 'between', 'around', 'evenly'] },
     bg: {
       control: { type: 'select' },
-      options: ['default', 'paper', 'transparent', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
+      options: ['default', 'paper', 'transparent', 'white', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
     },
     radius: { control: { type: 'select' }, options: ['sm', 'md', 'lg', 'xl', 'full'] },
     bordered: { control: 'boolean' },
@@ -604,6 +605,35 @@ export const StickyListPane: Story = {
         ))}
       </Box>
       <Text>The page scrolls; the list stays.</Text>
+    </Box>
+  ),
+};
+
+/**
+ * `bg="white"` stays white by night, for the tile behind a code a phone scans. A card tinted with its
+ * reading's colour takes that colour's border at an alpha (`borderAlpha`); `text-secondary` is the
+ * secondary ink, for a state with no clock (FUT-9133).
+ */
+export const WhiteGroundAndAlphaBorders: Story = {
+  render: () => (
+    <Box gap={2} p={2} bg="paper" width={320} dataTestId="grounds">
+      <Box bg="white" p={2} radius="lg" alignSelf="start" dataTestId="white-tile">
+        <QRCode value="https://example.com/mesa/12" size={160} title="QR code da mesa 12" />
+      </Box>
+      {(['info', 'warning'] as const).map((color) => (
+        <Box key={color} tint={{ color, alpha: 0.08 }} bordered borderColor={color} borderAlpha={0.25} radius="md" p={1.5} dataTestId={`card-${color}`}>
+          <Text color={color} ink="onTint">{`${color}: fundo a 8%, borda a 25%`}</Text>
+        </Box>
+      ))}
+      <Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} dataTestId="card-text-secondary">
+        <Text color="secondary" ink="onTint">text-secondary: fundo a 8%, borda a 25%</Text>
+      </Box>
+      <Box bordered borderColor="info" borderStep="light" borderAlpha={0.3} radius="md" p={1.5} dataTestId="card-info-light">
+        <Text>info light a 30%</Text>
+      </Box>
+      <Box bordered borderColor="text-secondary" radius="md" p={1.5} dataTestId="card-secondary-border">
+        <Text>Borda na tinta secundária, sem alpha</Text>
+      </Box>
     </Box>
   ),
 };
