@@ -275,21 +275,28 @@ describe.each(STORES)("what refuses a change of CNPJ on the %s store", (_name, m
     await changes(shop);
   });
 
-  it("a note signed offline and not sent, and one SEFAZ rejected that the store still owes a resend", async () => {
+  it("a note signed offline and not sent", async () => {
     const shop = await setup(makeStore);
-    await shop.issueOffline("order-1");
+    const signed = await shop.issueOffline("order-1");
+    expect(signed.status).toBe("CONTINGENCY");
     await refusedFor(shop, [{ kind: "OFFLINE_NOTE_NOT_SENT", ...OFFLINE, from: 1, to: 1 }]);
+    shop.later(60 * 60_000);
+    await shop.service.transmitContingency(10);
+    expect((await shop.service.listBySubject(OWNER, "order-1", "NFCE")).map((d) => d.status)).toEqual(["AUTHORIZED"]);
+    await changes(shop);
+  });
+
+  it("a rejected offline note does not hold the change", async () => {
+    const shop = await setup(makeStore);
+    const signed = await shop.issueOffline("order-1");
     shop.script.transmit = "reject";
     shop.later(60 * 60_000);
     await shop.service.transmitContingency(10);
-    const [rejected] = await shop.service.listBySubject(OWNER, "order-1", "NFCE");
-    expect(rejected?.status).toBe("REJECTED");
-    await refusedFor(shop, [{ kind: "OFFLINE_NOTE_NOT_SENT", ...OFFLINE, from: 1, to: 1 }]);
-    shop.script.transmit = "ok";
-    await shop.service.resendContingency({ ownerId: OWNER, documentId: rejected?.id ?? "" });
-    shop.later(60 * 60_000);
-    await shop.service.transmitContingency(10);
+    expect((await shop.service.getDocument(OWNER, signed.id)).status).toBe("REJECTED");
     await changes(shop);
+    expect(await shop.service.listBySubject(OWNER, "order-1", "NFCE")).toMatchObject([
+      { id: signed.id, status: "REJECTED", seriesKind: "CONTINGENCY", series: 2, number: 1, issuerCnpj: OLD, numberVoid: null },
+    ]);
   });
 
   it("a rejected note's number still to be voided", async () => {

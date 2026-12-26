@@ -7,8 +7,8 @@
 /**
  * - `NOTE_IN_FLIGHT`: numbered, SEFAZ's answer not in yet.
  * - `OFFLINE_NOTE_NOT_SENT`: signed offline, not authorised yet — waiting to be
- *   transmitted, rejected and owed a corrected resend, or signed by a register
- *   that has not handed it in and that nobody confirmed as lost.
+ *   transmitted, or signed by a register that has not handed it in and that
+ *   nobody confirmed as lost. One SEFAZ rejected is not in it.
  * - `NUMBER_TO_VOID`: a skipped number still to be voided at SEFAZ.
  * - `UNKNOWN_NUMBERS`: numbers of an ABANDONED block: they may be on paper
  *   a buyer holds, nothing on the server can tell, and nobody confirmed the loss.

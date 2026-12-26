@@ -187,7 +187,7 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   | `kind` | what it is | what settles it |
   |---|---|---|
   | `NOTE_IN_FLIGHT` | SEFAZ's answer is not in | the sweep |
-  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, rejected, or not handed in by the register | the transmission pass, `resendContingency`, `recordSigned`; for a closed block whose computer is gone, `confirmBlockLost` |
+  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, or not handed in by the register | the transmission pass, `recordSigned`; for a closed block whose computer is gone, `confirmBlockLost` |
   | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` (one released block at once, with `blockId`) |
   | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | `confirmBlockLost`: a person confirms the computer is gone |
   | `BLOCK_OPEN` | a register still holds the block | `closeBlock`, or `releaseBlock` once the register gave it up |
@@ -205,7 +205,12 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   and gets the new CNPJ.
   **Known limit:** an offline note SEFAZ rejected, whose correction changes the
   total or the buyer, has no way out: `resendContingency` cannot change them,
-  and its number is never voided. It also holds the change of CNPJ.
+  and its number is never voided.
+  **An offline note SEFAZ rejected does not hold the change (FUT-9146).** It
+  stays `REJECTED` with SEFAZ's code under the old `issuerCnpj`, its number
+  never voided; the host lists it as a problem to resolve, with or without a
+  change of CNPJ. Once the CNPJ changed, `resendContingency` on it answers
+  `ISSUER_CHANGED` like every act that needs the old CNPJ's signature.
 - **`nextNumbers(ownerId)`** answers every series of the current CNPJ, in both
   environments, with its next number and whether it `started`.
   `setFirstNumbers({ ownerId, issuingPointId, online?, contingency? })` sets
