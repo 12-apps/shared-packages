@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { Fragment, StrictMode, useState } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_TENDER_SPLIT_COPY, TenderSplit, type TenderOption, type TenderPick } from '../index';
 
@@ -71,6 +71,74 @@ describe('TenderSplit beforeActions', () => {
     expect(root().lastElementChild).toBe(foot);
     expect(screen.getByTestId('question').nextElementSibling).toBe(foot);
     expect(foot.contains(screen.getByTestId('question'))).toBe(false);
+  });
+});
+
+describe('TenderSplit pinned foot over the content', () => {
+  /** The foot's height as the browser would measure it; jsdom lays nothing out. */
+  let footHeight = 0;
+  let resize: () => void = () => undefined;
+
+  beforeEach(() => {
+    footHeight = 97;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { height: declaredFor(this).includes('position: sticky') ? footHeight : 0 } as DOMRect;
+    });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(measured: () => void) {
+          resize = measured;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const inScroller = (props: Props): React.JSX.Element => (
+    <div style={{ overflowY: 'auto', paddingBottom: 20 }}>{split(props)}</div>
+  );
+  const foot = (): Element => root().lastElementChild!;
+  const room = (element: Element): string => getComputedStyle(element).getPropertyValue('scroll-margin-bottom');
+
+  it('scrolls a focused control clear of the foot and of the scroller padding under it', () => {
+    render(inScroller({ pinActions: true, beforeActions: <input data-testid="question" /> }));
+    expect(room(at('option-CASH'))).toBe('117px');
+    expect(room(screen.getByTestId('question'))).toBe('117px');
+    // The foot is never under itself: its own controls ask for no room.
+    expect(room(at('cancel'))).not.toBe('117px');
+    expect(room(at('confirm'))).not.toBe('117px');
+  });
+
+  it('follows the foot when its actions stack or wrap', () => {
+    render(inScroller({ pinActions: true }));
+    footHeight = 140;
+    act(() => resize());
+    expect(room(at('option-CASH'))).toBe('160px');
+  });
+
+  it('covers the scroller padding under the foot, and ends with the panel', () => {
+    render(inScroller({ pinActions: true }));
+    expect(declaredFor(foot())).toContain('box-shadow: 0 20px 0 0 #fff');
+    expect(declaredFor(root())).toContain('overflow-y: clip');
+  });
+
+  it('covers nothing under the foot when no scroller of the host is around it', () => {
+    render(split({ pinActions: true }));
+    expect(declaredFor(foot())).toContain('box-shadow: 0 0px 0 0 #fff');
+    expect(room(at('option-CASH'))).toBe('97px');
+  });
+
+  it('adds no rule without pinActions', () => {
+    render(inScroller({}));
+    expect(declaredFor(root())).not.toMatch(/scroll-margin|overflow/u);
+    expect(declaredFor(foot())).not.toMatch(/box-shadow|sticky/u);
+    expect(room(at('option-CASH'))).not.toMatch(/[1-9]/u);
   });
 });
 

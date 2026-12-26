@@ -1,13 +1,14 @@
 'use client';
 
 import { Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
-import { useEffect, useRef } from 'react';
+import { alpha, type Theme } from '@mui/material/styles';
+import { useEffect, useRef, type RefObject } from 'react';
 
 import type { TenderSplitCopy } from './copy';
 import type { TenderSplitState } from './math';
 import { PickedTender, TenderChoice } from './tender-card';
 import { confirmText, HEADING_STACKS_BELOW, launchedPercent, type MoneyFormats, type TenderSplitProps } from './tender-split.base';
+import { usePinnedFoot, type PinnedFootRoom } from './use-pinned-foot';
 import { useTenderSplit } from './use-tender-split';
 
 export type { TenderSplitProps };
@@ -45,8 +46,9 @@ export function TenderSplit<T extends string>({
   dataTestId = 'tender-split',
 }: TenderSplitProps<T>) {
   const { state, money, cards, focusConfirm, onConfirmFocused } = useTenderSplit({ tenders, totalCents, locale, currency, picks, onPicks, initialPick });
+  const { foot, room } = usePinnedFoot(pinActions);
   return (
-    <Stack spacing={2} data-testid={dataTestId}>
+    <Stack spacing={2} data-testid={dataTestId} sx={pinActions ? clearOfFootSx(room) : undefined}>
       <Progress state={state} copy={copy} money={money} testId={dataTestId} />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
         {cards.map((card) =>
@@ -87,6 +89,8 @@ export function TenderSplit<T extends string>({
         onCancel={onCancel}
         copy={copy}
         pinned={pinActions}
+        foot={foot}
+        room={room}
         focusConfirm={focusConfirm}
         onConfirmFocused={onConfirmFocused}
         testId={dataTestId}
@@ -146,6 +150,30 @@ const PINNED_FOOT_SX = {
   container: 'tender-actions / inline-size',
 } as const;
 
+/**
+ * The foot also covers the scroller's bottom padding under it, where a cut
+ * strip of the content would show. A shadow, because it adds no height to scroll.
+ */
+const pinnedFootSx = ({ below }: PinnedFootRoom) => ({
+  ...PINNED_FOOT_SX,
+  boxShadow: (theme: Theme) => `0 ${below}px 0 0 ${theme.palette.background.paper}`,
+});
+
+/**
+ * What a pinned foot asks of the content it covers: a control that takes the
+ * keyboard focus is scrolled clear of the foot. The foot itself, the last
+ * child, asks for nothing. The host's own controls after the panel count too:
+ * in a flattened panel they scroll under the same foot.
+ *
+ * The vertical clip ends the foot's shadow where the panel ends, so it never
+ * covers what a host draws after the panel. `clip` makes no scroller, so the
+ * foot still sticks to the host's.
+ */
+const clearOfFootSx = ({ height, below }: PinnedFootRoom) => ({
+  overflowY: 'clip',
+  '& > :not(:last-child), & > :not(:last-child) *, & ~ *, & ~ * *': { scrollMarginBottom: `${height + below}px` },
+});
+
 /** Under 400px of foot: one action per row, the confirm drawn on top. */
 const STACKED_WHEN_NARROW_SX = {
   '@container tender-actions (max-width: 399.98px)': { flexDirection: 'column-reverse', alignItems: 'stretch' },
@@ -158,6 +186,8 @@ function Actions({
   onCancel,
   copy,
   pinned,
+  foot,
+  room,
   focusConfirm,
   onConfirmFocused,
   testId,
@@ -167,6 +197,8 @@ function Actions({
   onCancel: (() => void) | undefined;
   copy: TenderSplitCopy;
   pinned: boolean;
+  foot: RefObject<HTMLDivElement | null>;
+  room: PinnedFootRoom;
   /** The confirm takes the focus now, when it can be pressed. */
   focusConfirm: boolean;
   onConfirmFocused: () => void;
@@ -214,7 +246,13 @@ function Actions({
       </Button>
     </Box>
   );
-  return pinned ? <Box sx={PINNED_FOOT_SX}>{row}</Box> : row;
+  return pinned ? (
+    <Box ref={foot} sx={pinnedFootSx(room)}>
+      {row}
+    </Box>
+  ) : (
+    row
+  );
 }
 
 function Progress<T extends string>({
