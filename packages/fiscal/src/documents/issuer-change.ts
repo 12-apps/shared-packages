@@ -28,6 +28,16 @@ function owedBy(document: IssuerDocument): IssuerPendingKind | null {
   return document.status === "CONTINGENCY" ? "OFFLINE_NOTE_NOT_SENT" : null;
 }
 
+/**
+ * Whether a step makes a document owe again what it did not: a rejected
+ * offline note signed again is to be sent again (FUT-9146). Such a write holds
+ * the CNPJ like a new number does, so a change either sees the debt or wins
+ * and refuses the write.
+ */
+export function takesOnDebt(previous: IssuerDocument, next: IssuerDocument): boolean {
+  return owedBy(previous) === null && owedBy(next) !== null;
+}
+
 function pendingDocuments(documents: readonly IssuerDocument[]): IssuerPendingNumbers[] {
   const groups = new Map<string, { readonly of: Omit<IssuerPendingNumbers, "from" | "to">; readonly numbers: number[] }>();
   for (const document of documents) {

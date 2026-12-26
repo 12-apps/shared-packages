@@ -72,6 +72,8 @@ interface SignedCall {
 function fakeIssuer() {
   const calls: string[] = [];
   const script = { issue: "ok" as "ok" | "silent" | "reject", transmit: "ok" as "ok" | "reject", inutilize: "ok" as "ok" | "fail" };
+  /** Runs once, while the next offline note is at the signer. */
+  const duringSign: { run: (() => Promise<unknown>) | null } = { run: null };
   const issuer = {
     issue: async (call: SignedCall) => {
       calls.push("issue");
@@ -81,6 +83,9 @@ function fakeIssuer() {
     },
     signContingency: async (call: SignedCall) => {
       calls.push("sign");
+      const { run } = duringSign;
+      duringSign.run = null;
+      await run?.();
       const accessKey = computeAccessKey({ sale: call.document, model: "NFCE", seriesKind: "CONTINGENCY" });
       return { ok: true, answer: { status: "SIGNED", accessKey, signedXml: `<NFe><infNFe Id="NFe${accessKey}"/></NFe>` } };
     },
@@ -106,7 +111,7 @@ function fakeIssuer() {
     },
     health: async () => ({ status: "ok" as const, libraries: {}, nfeSchemas: "", sefazTlsVerify: true }),
   } as unknown as Issuer;
-  return { issuer, calls, script };
+  return { issuer, calls, script, duringSign };
 }
 
 let open: PGlite[] = [];
@@ -293,10 +298,46 @@ describe.each(STORES)("what refuses a change of CNPJ on the %s store", (_name, m
     shop.later(60 * 60_000);
     await shop.service.transmitContingency(10);
     expect((await shop.service.getDocument(OWNER, signed.id)).status).toBe("REJECTED");
+    const rejected = await shop.service.getDocument(OWNER, signed.id);
+    expect(rejected.status).toBe("REJECTED");
     await changes(shop);
     expect(await shop.service.listBySubject(OWNER, "order-1", "NFCE")).toMatchObject([
       { id: signed.id, status: "REJECTED", seriesKind: "CONTINGENCY", series: 2, number: 1, issuerCnpj: OLD, numberVoid: null },
     ]);
+    // The old CNPJ's certificate is gone: the note can no longer be signed again.
+    await refusal(shop.service.resendContingency({ ownerId: OWNER, documentId: signed.id }), "ISSUER_CHANGED");
+    expect(await shop.service.getDocument(OWNER, signed.id)).toEqual(rejected);
+  });
+
+  it("a rejected offline note signed again holds the change until SEFAZ takes it", async () => {
+    const shop = await setup(makeStore);
+    const signed = await shop.issueOffline("order-1");
+    shop.script.transmit = "reject";
+    shop.later(60 * 60_000);
+    await shop.service.transmitContingency(10);
+    expect((await shop.service.resendContingency({ ownerId: OWNER, documentId: signed.id })).status).toBe("CONTINGENCY");
+    await refusedFor(shop, [{ kind: "OFFLINE_NOTE_NOT_SENT", ...OFFLINE, from: 1, to: 1 }]);
+    shop.script.transmit = "ok";
+    shop.later(60 * 60_000);
+    await shop.service.transmitContingency(10);
+    expect((await shop.service.getDocument(OWNER, signed.id)).status).toBe("AUTHORIZED");
+    await changes(shop);
+  });
+
+  it("a change of CNPJ while a rejected offline note is being signed again: the resend is refused and writes nothing", async () => {
+    const shop = await setup(makeStore);
+    const signed = await shop.issueOffline("order-1");
+    shop.script.transmit = "reject";
+    shop.later(60 * 60_000);
+    await shop.service.transmitContingency(10);
+    const rejected = await shop.service.getDocument(OWNER, signed.id);
+    expect(rejected.status).toBe("REJECTED");
+    shop.duringSign.run = () => changes(shop);
+    await refusal(shop.service.resendContingency({ ownerId: OWNER, documentId: signed.id }), "ISSUER_CHANGED");
+    expect(shop.duringSign.run).toBeNull();
+    expect((await shop.store.getProfile(OWNER))?.cnpj).toBe(NEW);
+    expect(await shop.service.getDocument(OWNER, signed.id)).toEqual(rejected);
+    expect((await shop.service.listEvents(OWNER, signed.id)).map((event) => event.kind)).not.toContain("RESIGN");
   });
 
   it("a rejected note's number still to be voided", async () => {

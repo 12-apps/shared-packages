@@ -209,8 +209,12 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   **An offline note SEFAZ rejected does not hold the change (FUT-9146).** It
   stays `REJECTED` with SEFAZ's code under the old `issuerCnpj`, its number
   never voided; the host lists it as a problem to resolve, with or without a
-  change of CNPJ. Once the CNPJ changed, `resendContingency` on it answers
-  `ISSUER_CHANGED` like every act that needs the old CNPJ's signature.
+  change of CNPJ. Signed again by `resendContingency` before the change, it is
+  to be sent again and holds the change (`OFFLINE_NOTE_NOT_SENT`) until SEFAZ
+  authorises it. Once the CNPJ changed, `resendContingency` on it answers
+  `ISSUER_CHANGED` and leaves it as it was, also when the CNPJ changed while
+  the note was being signed: the write that puts it back to be sent holds the
+  owner's profile like a new number does.
 - **`nextNumbers(ownerId)`** answers every series of the current CNPJ, in both
   environments, with its next number and whether it `started`.
   `setFirstNumbers({ ownerId, issuingPointId, online?, contingency? })` sets
