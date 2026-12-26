@@ -622,7 +622,7 @@ export const WhiteGroundAndAlphaBorders: Story = {
       </Box>
       {(['info', 'warning'] as const).map((color) => (
         <Box key={color} tint={{ color, alpha: 0.08 }} bordered borderColor={color} borderAlpha={0.25} radius="md" p={1.5} dataTestId={`card-${color}`}>
-          <Text color={color} ink="onTint">{`${color}: fundo a 8%, borda a 25%`}</Text>
+          <Text color="secondary" ink="onTint">{`${color}: fundo a 8%, borda a 25%`}</Text>
         </Box>
       ))}
       <Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} dataTestId="card-text-secondary">
