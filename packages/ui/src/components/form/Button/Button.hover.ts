@@ -71,19 +71,18 @@ const worstRatio = (color: string, against: readonly string[], min: number): num
  * best ratio it saw rather than throwing inside a style function or returning
  * the failing start.
  */
-export function holdContrast(
-  color: string,
-  against: readonly string[],
-  min: number,
-  { white, black }: Absolutes,
-): string {
-  if (worstRatio(color, against, min) >= min) return color;
-  const towardsLight = worstRatio(white, against, min) > worstRatio(black, against, min);
+export const holdContrast = (color: string, against: readonly string[], min: number, absolutes: Absolutes): string =>
+  stepUntilHeld(color, (candidate) => worstRatio(candidate, against, min), min, absolutes);
+
+/** The walk of {@link holdContrast}, over any measure: `worst` is the lowest ratio a colour makes where it is painted. */
+export function stepUntilHeld(color: string, worst: (candidate: string) => number, min: number, { white, black }: Absolutes): string {
   let best = color;
-  let bestRatio = worstRatio(color, against, min);
+  let bestRatio = worst(color);
+  if (bestRatio >= min) return color;
+  const towardsLight = worst(white) > worst(black);
   for (let step = 1; step <= MAX_STEPS; step += 1) {
     const candidate = towardsLight ? lighten(color, step * STEP) : darken(color, step * STEP);
-    const ratio = worstRatio(candidate, against, min);
+    const ratio = worst(candidate);
     if (ratio >= min) return candidate;
     if (ratio > bestRatio) {
       best = candidate;
@@ -182,6 +181,17 @@ const litOver = (color: string, factor: number, ground: Rgb): number[] => {
   const alpha = values[3] ?? 1;
   return alpha >= 1 ? lit : lit.map((v, i) => Math.round(v * alpha + (ground[i] ?? 0) * (1 - alpha)));
 };
+
+/**
+ * The unrounded ratio `color` makes on `ground` under `layers` (the button's
+ * own translucent paint, bottom first), as the browser paints it with
+ * `brightness(factor)` over the button: the filter reaches the colour and the
+ * layers, never the ground. Every colour must be readable: it throws otherwise.
+ */
+export function paintedRatio(color: string, ground: string, layers: readonly string[], factor = 1): number {
+  const surface = layers.reduce((under, layer) => litOver(layer, factor, under), litOver(ground, 1, [0, 0, 0]));
+  return exactRatio(litOver(color, factor, surface), surface);
+}
 
 /**
  * The worst ratio `ink` makes over `fills` under `brightness(factor)`, as the

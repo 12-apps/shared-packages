@@ -3,7 +3,8 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { heldFocusRing } from './Button.held';
 
 /**
- * EVERY VARIANT BUT THE GLASS ONE DRAWS A KEYBOARD RING (FUT-5521, FUT-6374).
+ * EVERY VARIANT BUT THE GLASS ONE DRAWS A KEYBOARD RING (FUT-5521, FUT-6374);
+ * a glass one does only on a stated `ground` (`buttonGroundRing`).
  *
  * MUI's ButtonBase sets `outline: 0`, and an `outline`, `text` or `ghost` button
  * has no fill whose change could say where focus is: all it had was the faint
@@ -30,11 +31,12 @@ const RINGED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient', 'outl
 const UNPULSED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient']);
 
 /**
- * Nor on a ringed button told its `ground` (FUT-7256): the pulsate is a wash
- * of the label's own ink, over a ground the label was only just held on.
+ * Nor on a button told its `ground` (FUT-7256): the pulsate is a wash of the
+ * label's own ink, over a ground the label was only just held on. It rings
+ * instead, a `glass` one included (`buttonGroundRing`).
  */
 export const focusRippleFor = (variant: string | undefined, grounded = false): boolean =>
-  !UNPULSED_VARIANTS.has(variant ?? 'solid') && !(grounded && RINGED_VARIANTS.has(variant ?? 'solid'));
+  !grounded && !UNPULSED_VARIANTS.has(variant ?? 'solid');
 
 /** The keyboard ring a variant draws, or nothing for one that keeps its own look. */
 export const focusRingStyles = (theme: Theme, variant: string | undefined): CSSObject =>

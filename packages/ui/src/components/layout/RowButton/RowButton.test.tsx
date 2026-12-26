@@ -113,4 +113,13 @@ describe('RowButton (web): its name (FUT-7256)', () => {
     expect(rowIsUnnamed(undefined, 'Mesa 4')).toBe(false);
     expect(rowIsUnnamed(undefined, <span />)).toBe(false);
   });
+
+  it('says nothing in production for an unnamed row', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<RowButton onClick={() => {}} dataTestId="empty" />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
 });

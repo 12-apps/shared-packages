@@ -28,7 +28,8 @@ import {
   buttonShape,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
-import { buttonGroundRing, buttonGroundStyles } from './Button.ground.styles';
+import { buttonGroundRing, buttonGroundStyles, groundedPaint, unmeasuredOnGround } from './Button.ground.styles';
+import { useUnmeasuredGroundWarning } from './Button.ground.warning';
 import { readsGround } from './Button.ground';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
@@ -66,7 +67,7 @@ const StyledButton = styled(MuiButton, {
     ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
     // On a soft ground (FUT-7256): the variant's inks and edges held on it, its hover only under a pointer.
     ...buttonGroundStyles(theme, customVariant, colorPalette, customColor, ground),
-    ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
+    ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor, groundedPaint(theme, customVariant, colorPalette, customColor, ground)),
     ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
     // Loading keeps keyboard focus now (FUT-5466), so it needs a ring the
@@ -311,6 +312,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const testId = (suffix: string) => childTestId(others, suffix, 'button');
     const props = keepingFocus(withoutTestIdProps(others));
     const theme = useTheme();
+    useUnmeasuredGroundWarning(unmeasuredOnGround(theme, variant, getColorFromTheme(theme, color), color, ground));
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
     const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });

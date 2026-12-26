@@ -87,4 +87,13 @@ describe('RowButton (native): its name (FUT-7256)', () => {
     expect(warn.mock.calls[0]?.[0]).toContain('leaves the button unnamed');
     warn.mockRestore();
   });
+
+  it('says nothing in production for an unnamed row', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<RowButton onClick={() => {}} testID="empty" />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  });
 });

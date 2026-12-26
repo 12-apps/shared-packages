@@ -1,14 +1,16 @@
 import type { ButtonBaseActions } from '@mui/material/ButtonBase/index.js';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
-import { createTheme } from '../../../mui/styles';
+import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { createUiTheme } from '../../../tokens/theme';
 import { Button } from './Button';
-import { buttonGroundRing, groundColor } from './Button.ground.styles';
+import { glowOnGround } from './Button.ground';
+import { buttonGroundRing, groundColor, groundedPaint } from './Button.ground.styles';
+import { getColorFromTheme } from './Button.styles';
 import { heldFocusRing } from './Button.held';
 import type { ButtonProps } from './Button.types';
 
@@ -78,8 +80,36 @@ describe('Button on a soft ground (web)', () => {
     expect(rings.some((rule) => rule.replace(/\s/gu, '').includes(ground.replace(/\s/gu, '')))).toBe(true);
   });
 
-  it('draws no ring of its own on a glass or a filled button', () => {
-    expect(buttonGroundRing(theme, 'glass', 'soft-info')).toEqual({});
+  it('keeps the wash of an active text button after a tap: its rule follows the touch :hover', () => {
+    render(<Button variant="text" active ground="soft-success" dataTestId="b">Iniciar</Button>);
+    const css = emittedCss(screen.getByTestId('b')).replace(/\s/gu, '');
+    const touch = css.slice(css.lastIndexOf('@media(hover:none){'));
+    const rest = touch.search(/:hover\{[^}]*background-color:transparent/u);
+    const active = touch.search(/\.active:hover\{[^}]*background-color:rgba\([^)]*,0?\.1\)/u);
+    expect(rest).toBeGreaterThan(-1);
+    expect(active).toBeGreaterThan(rest);
+  });
+
+  it('lays its press as one light wash, where MUI lays the label\'s ink at 30%', () => {
+    render(<Button variant="outline" ground="soft-success" dataTestId="b">Iniciar</Button>);
+    expect(emittedCss(screen.getByTestId('b')).replace(/\s/gu, '')).toMatch(/\.MuiTouchRipple-ripple\{color:rgba\([^)]*,0\.33/u);
+  });
+
+  it('filters its glow by the factor held on the ground', () => {
+    const palette = getColorFromTheme(theme, 'warning');
+    const paint = groundedPaint(theme, 'outline', palette, 'warning', 'soft-danger');
+    if (paint === null) throw new Error('the ground changed nothing');
+    const factor = glowOnGround(1.1, paint);
+    expect(factor).toBeLessThan(1.1);
+    render(
+      <ThemeProvider theme={theme}>
+        <Button variant="outline" color="warning" glow ground="soft-danger" dataTestId="b">Conta</Button>
+      </ThemeProvider>,
+    );
+    expect(emittedCss(screen.getByTestId('b'))).toMatch(new RegExp(`:hover\\{[^}]*filter: ?brightness\\(${factor}\\)`, 'u'));
+  });
+
+  it('draws no ring of its own on a filled button, or with no ground', () => {
     expect(buttonGroundRing(theme, 'solid', 'soft-info')).toEqual({});
     expect(buttonGroundRing(theme, 'outline', undefined)).toEqual({});
   });
@@ -103,8 +133,40 @@ describe('Button on a soft ground (web)', () => {
     await waitFor(() => expect(button.querySelector(PULSATE)).not.toBeNull());
   });
 
-  it.each(['outline', 'text', 'ghost'] as const)('a grounded %s button rings and does not pulsate', async (variant) => {
+  it.each(['outline', 'text', 'ghost', 'glass'] as const)('a grounded %s button rings and does not pulsate', async (variant) => {
     const button = await focusVisibly({ variant, ground: 'soft-success' });
+    expect(emittedCss(button)).toMatch(/:focus-visible[^{]*\{[^}]*outline: ?[\d.]+rem solid/u);
     await waitFor(() => expect(button.querySelector(PULSATE)).toBeNull());
+  });
+});
+
+describe('Button on a ground that cannot be measured (web)', () => {
+  const hostTheme = createTheme({ ...muiThemeOptionsFrom(createUiTheme({ mode: 'light' })), uiSoftSignal: { success: 'var(--soft-success)' } });
+  const grounded = (props: Partial<ButtonProps> = {}): React.ReactElement => (
+    <ThemeProvider theme={hostTheme}>
+      <Button variant="outline" ground="soft-success" {...props}>Iniciar</Button>
+    </ThemeProvider>
+  );
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('says so once in development, naming the value', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(grounded());
+    rerender(grounded({ color: 'success' }));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain('var(--soft-success)');
+  });
+
+  it('says nothing in production, for a solid button, or on a ground it can measure', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(grounded({ variant: 'solid' }));
+    render(grounded({ ground: 'soft-info' }));
+    vi.stubEnv('NODE_ENV', 'production');
+    render(grounded());
+    expect(warn).not.toHaveBeenCalled();
   });
 });

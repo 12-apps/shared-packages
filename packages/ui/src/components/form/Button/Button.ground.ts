@@ -1,6 +1,6 @@
-import { blend } from '../../../tokens/color';
+import { alpha, decomposeColor } from '../../../tokens/color';
 import type { ButtonGround, ButtonVariant } from './Button.base';
-import { BOUNDARY_MIN_CONTRAST, holdContrast, LABEL_MIN_CONTRAST, type Absolutes } from './Button.hover';
+import { BOUNDARY_MIN_CONTRAST, LABEL_MIN_CONTRAST, paintedRatio, stepUntilHeld, type Absolutes } from './Button.hover';
 
 /**
  * A BUTTON ON A SOFT GROUND KEEPS ITS PAIRS AT AA (FUT-7256).
@@ -35,12 +35,16 @@ export interface Grounded {
   ground: string;
   /** The label's ink as the variant chose it. */
   ink: string;
-  /** The colour of the layer the button lays over the ground; unset, the held label ink (an outline's own wash). */
+  /** The colour of the layer the button lays over the ground; unset, the label ink held on the bare ground (an outline's own wash). */
   tint?: string;
   /** How much of `tint` lies over the ground at rest (glass); 0 by default. */
   restAlpha?: number;
-  /** How much of `tint` lies over the ground hovered or pressed. */
+  /** How much of `tint` lies over the ground hovered (web) or pressed (native). */
   litAlpha: number;
+  /** How much of `pressTint` a press lays over that again (the web's ripple); 0 by default. */
+  pressAlpha?: number;
+  /** The colour of the press; `tint` by default. */
+  pressTint?: string;
   /** The border at rest, when the variant draws one that bounds the control. */
   edge?: string;
   /** The border hovered or pressed. */
@@ -48,40 +52,100 @@ export interface Grounded {
 }
 
 export interface GroundedPaint {
-  /** The label at rest: 4.5:1 on the ground. */
+  /** The label at rest: 4.5:1 on the ground, and on the wash and the press laid over it. */
   ink: string;
-  /** The label hovered: 4.5:1 on the washed ground. */
+  /** The label hovered: 4.5:1 on the wash, and pressed on it. */
   litInk: string;
-  /** One ink for both states, for a renderer whose label cannot change on press. */
-  steadyInk: string;
   /** The colour the wash is laid in. */
   tint: string;
-  /** The border at rest: 3:1 on the ground. */
+  /** The colour a press is laid in. */
+  pressTint: string;
+  /** The border at rest: 3:1 on the ground, and on the wash and the press inside it. */
   edge?: string;
   /** The border hovered or pressed: 3:1 on the ground outside it and on the washed ground inside it. */
   litEdge?: string;
+  /** Whether every pair above still holds with `brightness(factor)` over the button (`glow`). */
+  holdsUnder: (factor: number) => boolean;
+}
+
+/** `#rgb`, `#rrggbb` (with or without alpha), or a comma-separated `rgb()`, `rgba()`, `hsl()`, `hsla()` of plain numbers. */
+const READABLE = /^(#([\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})|rgba?\(\s*[\d.]+\s*(,\s*[\d.]+\s*){2,3}\)|hsla?\(\s*-?[\d.]+\s*(,\s*[\d.]+%\s*){2}(,\s*[\d.]+\s*)?\))$/u;
+
+const isReadable = (color: string): boolean => READABLE.test(color);
+/** A ground must be opaque too: what a translucent one is laid over is not known here. */
+export const isGround = (color: string): boolean => isReadable(color) && (decomposeColor(color).values[3] ?? 1) >= 1;
+
+/**
+ * The first colour of `parts` that cannot be measured, or `undefined` when all
+ * can: a CSS variable, a `color-mix()`, a named colour, a translucent ground.
+ * Asked before {@link paintOnGround}, so the maths never meets one.
+ */
+export function unmeasuredColor({ ground, ink, tint, pressTint, edge, litEdge }: Grounded): string | undefined {
+  if (!isGround(ground)) return ground;
+  return [ink, tint, pressTint, edge, litEdge].find((color) => color !== undefined && !isReadable(color));
 }
 
 /**
- * The inks and edges of a button on `ground`. Each starts as the variant's
- * own colour and moves only when it misses its ratio, by the first step of
- * {@link holdContrast} that holds, so a pair that already passed is unchanged.
- * Throws on a ground it cannot read (`var(--x)`): the caller then leaves the
- * button as it is without the prop.
+ * How far over its WCAG floor a grounded pair is held. The browser composites
+ * a wash in its own rounding, up to one step of a channel from the arithmetic
+ * here, which moved a pair held at exactly 3:1 to 2.97 on screen.
  */
-export function paintOnGround({ ground, ink, tint, restAlpha = 0, litAlpha, edge, litEdge }: Grounded, absolutes: Absolutes): GroundedPaint {
-  const under = (layer: string, amount: number): string => (amount > 0 ? blend(ground, layer, amount) : ground);
-  // A tint of the label's own ink is known only once the ink is held; a variant with one at rest (glass) names its tint.
-  const held = holdContrast(ink, [under(tint ?? ink, restAlpha)], LABEL_MIN_CONTRAST, absolutes);
-  const layer = tint ?? held;
-  const rest = under(layer, restAlpha);
-  const lit = under(layer, litAlpha);
+const MARGIN = 0.08;
+const LABEL_FLOOR = LABEL_MIN_CONTRAST + MARGIN;
+const EDGE_FLOOR = BOUNDARY_MIN_CONTRAST + MARGIN;
+
+/** The layers a button can have over its ground, bottom first. */
+type Layers = readonly string[];
+const layer = (tint: string, amount: number): Layers => (amount > 0 ? [alpha(tint, amount)] : []);
+
+/**
+ * The inks and edges of a button on `ground`. Each starts as the variant's
+ * own colour and moves only when it misses its ratio on a state it is painted
+ * in, by the first step that holds, so a pair that already passed is unchanged.
+ * Every colour must be readable: ask {@link unmeasuredColor} first.
+ */
+export function paintOnGround(parts: Grounded, absolutes: Absolutes): GroundedPaint {
+  const { ground, ink, restAlpha = 0, litAlpha, pressAlpha = 0, edge, litEdge } = parts;
+  const worst = (color: string, stacks: readonly Layers[], factor = 1): number =>
+    Math.min(...stacks.map((layers) => paintedRatio(color, ground, layers, factor)));
+  const hold = (color: string, stacks: readonly Layers[], floor: number): string =>
+    stepUntilHeld(color, (candidate) => worst(candidate, stacks), floor, absolutes);
+
+  const tint = parts.tint ?? hold(ink, [[]], LABEL_FLOOR);
+  const pressTint = parts.pressTint ?? tint;
+  const press = layer(pressTint, pressAlpha);
+  const rest = layer(tint, restAlpha);
+  const lit = layer(tint, litAlpha);
+  // The rest colours are read on the wash too: a touch press, and the hover while it eases in.
+  const atRest = [rest, lit, [...rest, ...press]];
+  const washed = [lit, [...lit, ...press]];
+  const outlined = [[], ...washed];
+
+  const held = hold(ink, atRest, LABEL_FLOOR);
+  const litInk = hold(held, washed, LABEL_FLOOR);
+  const heldEdge = edge === undefined ? undefined : hold(edge, atRest, EDGE_FLOOR);
+  const heldLitEdge = litEdge === undefined ? undefined : hold(litEdge, outlined, EDGE_FLOOR);
+  const pairs: Array<[string | undefined, readonly Layers[], number]> = [
+    [held, atRest, LABEL_FLOOR],
+    [litInk, washed, LABEL_FLOOR],
+    [heldEdge, atRest, EDGE_FLOOR],
+    [heldLitEdge, outlined, EDGE_FLOOR],
+  ];
   return {
     ink: held,
-    litInk: holdContrast(held, [lit], LABEL_MIN_CONTRAST, absolutes),
-    steadyInk: holdContrast(held, [rest, lit], LABEL_MIN_CONTRAST, absolutes),
-    tint: layer,
-    ...(edge === undefined ? {} : { edge: holdContrast(edge, [rest], BOUNDARY_MIN_CONTRAST, absolutes) }),
-    ...(litEdge === undefined ? {} : { litEdge: holdContrast(litEdge, [ground, lit], BOUNDARY_MIN_CONTRAST, absolutes) }),
+    litInk,
+    tint,
+    pressTint,
+    ...(heldEdge === undefined ? {} : { edge: heldEdge }),
+    ...(heldLitEdge === undefined ? {} : { litEdge: heldLitEdge }),
+    holdsUnder: (factor) => pairs.every(([color, stacks, floor]) => color === undefined || worst(color, stacks, factor) >= floor),
   };
+}
+
+/** The `brightness()` of a glowing button on a ground: `look`, lowered by hundredths toward 1 (the paint as held) until every pair holds. */
+export function glowOnGround(look: number, paint: GroundedPaint): number {
+  for (let hundredths = Math.round(look * 100); hundredths > 100; hundredths -= 1) {
+    if (paint.holdsUnder(hundredths / 100)) return hundredths / 100;
+  }
+  return 1;
 }

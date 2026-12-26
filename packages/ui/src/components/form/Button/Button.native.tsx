@@ -29,7 +29,8 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
-import { paintOnSoftGround } from './Button.native.ground';
+import { paintOnSoftGround, unmeasuredOnSoftGround } from './Button.native.ground';
+import { useUnmeasuredGroundWarning } from './Button.ground.warning';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
@@ -194,6 +195,8 @@ interface ButtonLook {
   palette: UiPaletteColor;
   radius: number;
   label: TextStyle;
+  /** The colour that kept `ground` from being measured, if one did. */
+  unmeasured: string | undefined;
   container: (state: PressableStateCallbackType) => StyleProp<ViewStyle>;
 }
 
@@ -261,7 +264,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
   // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
-  const paint = greyed ? disabledPaint(theme, variant) : paintOnSoftGround(theme, variant, color === 'neutral', palette, paintFor(theme, variant, color, palette, active), ground);
+  const own = paintFor(theme, variant, color, palette, active);
+  const paint = greyed ? disabledPaint(theme, variant) : paintOnSoftGround(theme, variant, color === 'neutral', palette, own, ground);
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
@@ -278,6 +282,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
     palette,
     radius,
     label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),
+    unmeasured: unmeasuredOnSoftGround(theme, variant, color === 'neutral', palette, own, ground),
     container: (state) => [
       styles.base,
       { borderRadius: radius, overflow },
@@ -320,6 +325,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const loading = activity === 'loading';
   const waits = useWaits(activity, ref, resolved);
   const look = buttonLook(theme, resolved, activity, labelFontSize);
+  useUnmeasuredGroundWarning(look.unmeasured);
   const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).

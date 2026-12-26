@@ -7,6 +7,7 @@ import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
+import { glowOnGround, type GroundedPaint } from './Button.ground';
 import { glowBrightness } from './Button.hover';
 import { buttonInk, buttonLabelFills, variantStyles } from './Button.variants';
 import type { ColorPalette } from './Button.variants';
@@ -196,9 +197,11 @@ const GLOW_HOVER_BRIGHTNESS = 1.1;
 /**
  * The glow's brightness for this variant's label and fills, held at AA
  * (FUT-7096): the look where the brightened pair still makes 4.5:1, stepped
- * down toward 1 where it would not. With no variant to read, the look.
+ * down toward 1 where it would not. With no variant to read, the look. On a
+ * soft ground (FUT-7256) the paint held there is measured instead.
  */
-const glowFactor = (theme: Theme, look: number, variant: string | undefined, palette: ColorPalette, color: string): number => {
+const glowFactor = (theme: Theme, look: number, variant: string | undefined, palette: ColorPalette, color: string, grounded: GroundedPaint | null): number => {
+  if (grounded !== null) return glowOnGround(look, grounded);
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return look;
   const grounds = [theme.palette.background.default, theme.palette.background.paper];
@@ -208,14 +211,14 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
 // Glow effect - applied with !important to override variant shadows. Its
 // `&:hover` replaces the variant's (Button.tsx spreads it after), so a variant
 // that holds its own hover filter (the gradient's, held for its label) keeps it.
-const glowStyles = (theme: Theme, palette: ColorPalette, variant?: string, color = 'primary'): CSSObject => {
+const glowStyles = (theme: Theme, palette: ColorPalette, variant: string | undefined, color: string, grounded: GroundedPaint | null): CSSObject => {
   const ownHover = variantStyles(theme, variant, palette, color)['&:hover'] as CSSObject | undefined;
   return {
     boxShadow: `${rems(theme, 0, 0, 20, 5)} ${alpha(palette.main, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${alpha(palette.main, 0.3)} !important`,
-    filter: `brightness(${glowFactor(theme, GLOW_REST_BRIGHTNESS, variant, palette, color)})`,
+    filter: `brightness(${glowFactor(theme, GLOW_REST_BRIGHTNESS, variant, palette, color, grounded)})`,
     '&:hover': {
       boxShadow: `${rems(theme, 0, 0, 25, 8)} ${alpha(palette.main, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${alpha(palette.main, 0.4)} !important`,
-      filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_HOVER_BRIGHTNESS, variant, palette, color)})`,
+      filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_HOVER_BRIGHTNESS, variant, palette, color, grounded)})`,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
     },
   };
@@ -252,9 +255,10 @@ export const buttonEmphasisStyles = (
   glow?: boolean,
   pulse?: boolean,
   variant?: string,
-  color?: string,
+  color = 'primary',
+  grounded: GroundedPaint | null = null,
 ): CSSObject => ({
-  ...(glow ? glowStyles(theme, palette, variant, color) : {}),
+  ...(glow ? glowStyles(theme, palette, variant, color, grounded) : {}),
   ...(pulse ? pulseStyles(theme, palette) : {}),
 });
 

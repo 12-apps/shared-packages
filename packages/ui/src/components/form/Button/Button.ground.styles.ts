@@ -2,7 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { ButtonGround } from './Button.base';
-import { GROUND_SIGNAL, paintOnGround, readsGround, type Grounded, type GroundedPaint } from './Button.ground';
+import { GROUND_SIGNAL, isGround, paintOnGround, readsGround, unmeasuredColor, type Grounded, type GroundedPaint } from './Button.ground';
 import { heldFocusRing } from './Button.held';
 import { buttonInk, type ColorPalette } from './Button.variants';
 import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED } from './Button.metrics';
@@ -13,45 +13,62 @@ import { softSignal } from '../../../tokens/surfaces';
 /** The soft ground as the web `Box` paints it: the host's `uiSoftSignal` over the default mix. */
 export const groundColor = (theme: Theme, ground: ButtonGround): string => softSignal(theme, GROUND_SIGNAL[ground]);
 
-/** What the variant paints before the ground is known: its own ink, its wash and (an outline) its edges. */
-function groundedParts(theme: Theme, variant: string, palette: ColorPalette, color: string, ground: string): Grounded | null {
+/** MUI's own opacity of a full ripple: the press's tint is divided by it, so one press lays one wash. */
+const RIPPLE_OPACITY = 0.3;
+
+/** The field border walks from the ground it is on: none where that cannot be measured, and the button keeps its own. */
+const neutralEdge = (theme: Theme, ground: string): string | undefined => (isGround(ground) ? fieldEdge(theme, ground) : undefined);
+
+/**
+ * What the variant paints before the ground is known: its own ink, its wash,
+ * its press and (an outline) its edges. `null` where `ground` changes nothing.
+ */
+function groundedParts(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, named: ButtonGround | undefined): Grounded | null {
+  if (named === undefined || !readsGround(variant)) return null;
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return null;
+  const ground = groundColor(theme, named);
+  const pressAlpha = BUTTON_WASH_ALPHA;
   if (variant === 'outline') {
     const neutral = color === 'neutral';
     return {
       ground,
       ink,
       litAlpha: BUTTON_WASH_ALPHA,
-      edge: neutral ? fieldEdge(theme, ground) : palette.main,
+      pressAlpha,
+      edge: neutral ? neutralEdge(theme, ground) : palette.main,
       litEdge: neutral ? theme.palette.text.secondary : palette.dark,
     };
   }
   if (variant === 'glass') {
-    return { ground, ink, tint: theme.palette.background.paper, restAlpha: GLASS_BACKGROUND_ALPHA, litAlpha: GLASS_BACKGROUND_ALPHA_PRESSED };
+    // Its press is in the button's colour: more paper over the ground would not be seen.
+    return { ground, ink, tint: theme.palette.background.paper, restAlpha: GLASS_BACKGROUND_ALPHA, litAlpha: GLASS_BACKGROUND_ALPHA_PRESSED, pressTint: palette.main, pressAlpha };
   }
-  return { ground, ink, tint: palette.main, litAlpha: BUTTON_WASH_ALPHA };
+  return { ground, ink, tint: palette.main, litAlpha: BUTTON_WASH_ALPHA, pressAlpha };
 }
 
-/** The inks and edges of this button on `ground`, or `null` where the ground changes nothing or cannot be read. */
+/** The colour that keeps this button from being held on its `ground`, for {@link useUnmeasuredGroundWarning}. */
+export function unmeasuredOnGround(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: ButtonGround | undefined): string | undefined {
+  const parts = groundedParts(theme, variant, palette, color, ground);
+  return parts === null ? undefined : unmeasuredColor(parts);
+}
+
+/** The inks and edges of this button on `ground`, or `null` where the ground changes nothing or cannot be measured. */
 export function groundedPaint(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: ButtonGround | undefined): GroundedPaint | null {
-  if (ground === undefined || variant === undefined || !readsGround(variant)) return null;
-  try {
-    const parts = groundedParts(theme, variant, palette, color, groundColor(theme, ground));
-    return parts === null ? null : paintOnGround(parts, absoluteInk(theme));
-  } catch {
-    return null;
-  }
+  const parts = groundedParts(theme, variant, palette, color, ground);
+  return parts === null || unmeasuredColor(parts) !== undefined ? null : paintOnGround(parts, absoluteInk(theme));
 }
 
 const edgeOf = (edge: string | undefined): CSSObject => (edge === undefined ? {} : { borderColor: edge });
 
 /**
- * The rest and hover of a button on a soft ground, over the variant's own.
- * The hover is drawn only where a pointer hovers: a touch screen keeps
+ * The rest, hover and press of a button on a soft ground, over the variant's
+ * own. The hover is drawn only where a pointer hovers: a touch screen keeps
  * `:hover` on the last button pressed, which would leave it washed, so there
  * the rest look is restated. A `text` button's `active` ground is the wash,
- * so its ink is the hovered one.
+ * so its ink is the hovered one, and it is restated under that touch `:hover`,
+ * which would win over it. The press is MUI's ripple laid as one more wash,
+ * where MUI's own is the label's ink at 30%, more than a held label can bear.
  */
 export function buttonGroundStyles(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: ButtonGround | undefined): CSSObject {
   const paint = groundedPaint(theme, variant, palette, color, ground);
@@ -59,22 +76,28 @@ export function buttonGroundStyles(theme: Theme, variant: string | undefined, pa
   const glass = variant === 'glass';
   const restFill = glass ? alpha(paint.tint, GLASS_BACKGROUND_ALPHA) : 'transparent';
   const litFill = alpha(paint.tint, glass ? GLASS_BACKGROUND_ALPHA_PRESSED : BUTTON_WASH_ALPHA);
+  const active = variant === 'text' ? { backgroundColor: litFill, color: paint.litInk } : undefined;
   return {
     color: paint.ink,
     ...edgeOf(paint.edge),
-    ...(variant === 'text' ? { '&.active': { backgroundColor: litFill, color: paint.litInk } } : {}),
+    ...(active === undefined ? {} : { '&.active': active }),
+    '& .MuiTouchRipple-ripple': { color: alpha(paint.pressTint, BUTTON_WASH_ALPHA / RIPPLE_OPACITY) },
     '@media (hover: hover)': { '&:hover': { backgroundColor: litFill, color: paint.litInk, ...edgeOf(paint.litEdge) } },
-    '@media (hover: none)': { '&:hover': { backgroundColor: restFill, color: paint.ink, ...edgeOf(paint.edge) } },
+    '@media (hover: none)': {
+      '&:hover': { backgroundColor: restFill, color: paint.ink, ...edgeOf(paint.edge) },
+      ...(active === undefined ? {} : { '&.active:hover': active }),
+    },
   };
 }
 
 /**
  * The keyboard ring of a button on a soft ground: the same two-tone ring, its
  * halo in the ground's colour, where the paper's would draw a pale band on the
- * tint. Spread LAST, over the held and the busy ring. A variant that draws no
- * ring of its own (`glass`) draws none here.
+ * tint. Spread LAST, over the held and the busy ring. A `glass` button draws
+ * one here too, though it has none without a ground: its pulse would wash the
+ * label's ground in the label's own ink.
  */
 export function buttonGroundRing(theme: Theme, variant: string | undefined, ground: ButtonGround | undefined): CSSObject {
-  if (ground === undefined || variant === 'glass' || !readsGround(variant)) return {};
+  if (ground === undefined || !readsGround(variant)) return {};
   return heldFocusRing(theme, groundColor(theme, ground));
 }

@@ -65,7 +65,7 @@ import { Button } from '@procurement/ui';
 | `pulse`      | `boolean`                                                                     | `false`     | Adds pulse animation effect               |
 | `ripple`     | `boolean`                                                                     | `true`      | Enables/disables ripple effect on click (web only; a native press shows the pressed paint) |
 | `active`     | `boolean`                                                                     | `false`     | Indicates active state (used with text) |
-| `ground`     | `'soft-success' \| 'soft-warning' \| 'soft-danger' \| 'soft-info'`          | -           | The soft ground the button is drawn on (a `Box bg` of the same name). An `outline`, `text`, `ghost` or `glass` button then holds its label at 4.5:1 and an outline's edge at 3:1 on that ground, at rest and under the pointer or the press, and its focus ring's halo is the ground. `solid` and `gradient` ignore it. See [On a soft ground](#on-a-soft-ground) |
+| `ground`     | `'soft-success' \| 'soft-warning' \| 'soft-danger' \| 'soft-info'`          | -           | The soft ground the button is drawn on (a `Box bg` of the same name). An `outline`, `text`, `ghost` or `glass` button then holds its label at 4.5:1 and an outline's edge at 3:1 on that ground, at rest, under the pointer, pressed and with `glow` (`pulse` is not measured), and its focus ring's halo is the ground. `solid` and `gradient` ignore it. See [On a soft ground](#on-a-soft-ground) |
 | `keepFocus`  | `boolean`                                                                     | `false`     | A press leaves the keyboard focus where it was (web: the `mousedown` default is cancelled). The click still fires; Tab and Enter still reach the button. Does nothing on React Native. See [Keeping the focus where it is](#keeping-the-focus-where-it-is) |
 | `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
@@ -158,19 +158,25 @@ both again. `ground` names the ground, and the button holds its own inks on it:
 </Box>
 ```
 
-- The label makes 4.5:1 on the ground and on the hover (web) or pressed
-  (native) wash over it; an outline's edge makes 3:1 on both. An ink that
-  already holds is not changed, and each one moves only toward the theme's own
-  black or white, by the least that passes: no colour is added.
+- The label makes 4.5:1 on the ground, on the hover wash and under a press; an
+  outline's edge makes 3:1 on the same three. Each is held a little over its
+  floor, because the browser rounds a wash its own way. An ink that already
+  holds is not changed, and each one moves only toward the theme's own black or
+  white, by the least that passes: no colour is added.
+- The web's press is one more wash of the button's colour, where a button with
+  no `ground` ripples in its label's own ink.
+- `glow` brightens less where its full filter would take the label or the edge
+  under its floor. `pulse` draws its own light and is not measured.
 - The hover is drawn only where a pointer hovers (`@media (hover: hover)`), so a
   touch screen keeps the rest look after a tap.
 - The keyboard focus is the 2px ring with a halo of the ground, in place of the
-  pulsing ripple; a `glass` button keeps its own.
+  pulsing ripple, on a `glass` button too.
 - `solid` and `gradient` paint their own ground and ignore the prop. With no
   `ground` nothing changes. A disabled button keeps the disabled look.
 - The ground is the theme's (`softSignal`, a host's `uiSoftSignal` included). A
-  host whose soft ground is a CSS variable cannot be measured: the button is
-  then drawn as with no `ground`.
+  ground that is not an opaque hex, `rgb()` or `hsl()` colour (a CSS variable,
+  `color-mix()`) cannot be measured: the button then keeps the colours it has
+  with no `ground`, and says so in the console in development.
 
 The value is the name of the `Box` ground, so the two are written the same.
 Measured in `Button.ground.contrast.test.ts` (web) and

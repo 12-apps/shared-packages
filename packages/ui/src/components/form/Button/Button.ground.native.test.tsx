@@ -1,16 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ButtonGround } from './Button.base';
 import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
 import { Button, paintFor } from './Button.native';
-import { paintOnSoftGround } from './Button.native.ground';
+import { paintOnSoftGround, unmeasuredOnSoftGround } from './Button.native.ground';
 import { background } from '../../layout/Box/box-colors';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { getContrastRatio } from '../../../tokens/color';
+import { decomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { useUnmeasuredGroundWarning } from './Button.ground.warning';
 
 /** The native half of `ground` (FUT-7256): one label ink for rest and pressed, an outline's edge in both. */
 
@@ -18,7 +19,15 @@ const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 
 const VARIANTS = ['outline', 'text', 'ghost', 'glass'] as const;
 const GROUNDS: ButtonGround[] = ['soft-success', 'soft-warning', 'soft-danger', 'soft-info'];
 
-const ratio = (ink: unknown, surface: string): number => getContrastRatio(inkOn(String(ink), surface), surface);
+const luminance = (color: string): number => {
+  const [r = 0, g = 0, b = 0] = decomposeColor(color).values.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** WCAG ratio, unrounded (MUI's rounds the luminance). */
+const ratio = (ink: unknown, surface: string): number => {
+  const [light = 0, dark = 0] = [luminance(inkOn(String(ink), surface)), luminance(surface)].sort((a, b) => b - a);
+  return (light + 0.05) / (dark + 0.05);
+};
 const over = (fill: unknown, ground: string): string => (fill === undefined || fill === 'transparent' ? ground : inkOn(String(fill), ground));
 
 describe.each(['light', 'dark'] as const)('Button on a soft ground (native), %s theme', (mode) => {
@@ -90,5 +99,39 @@ describe('Button on a soft ground (native), rendered', () => {
     expect(screen.getByTestId('b')).not.toHaveAttribute('ground');
     expect(screen.getByText('Atendido')).toHaveStyle({ color: String(held.label.color) });
     expect(screen.getByTestId('b')).toHaveStyle({ borderTopColor: String(held.container.borderColor) });
+  });
+});
+
+function Warned({ color }: { color: string }): null {
+  useUnmeasuredGroundWarning(color);
+  return null;
+}
+
+describe('Button on a ground that cannot be measured (native)', () => {
+  const plain = createUiTheme({ mode: 'light' });
+  const named = { ...plain, palette: { ...plain.palette, background: { ...plain.palette.background, paper: 'var(--paper)' }, success: { ...plain.palette.success, main: 'var(--success)' } } };
+  const palette = buttonPalette(plain, 'primary');
+  const own = paintFor(plain, 'text', 'primary', palette, false);
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('returns the paint as it was, and names the value', () => {
+    expect(paintOnSoftGround(named, 'text', false, palette, own, 'soft-success')).toBe(own);
+    expect(unmeasuredOnSoftGround(named, 'text', false, palette, own, 'soft-success')).toBe('var(--paper)');
+    expect(unmeasuredOnSoftGround(plain, 'text', false, palette, own, 'soft-success')).toBeUndefined();
+  });
+
+  it('says so in development only', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(<Warned color="var(--paper)" />);
+    rerender(<Warned color="var(--paper)" />);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain('var(--paper)');
+    vi.stubEnv('NODE_ENV', 'production');
+    render(<Warned color="var(--paper)" />);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
