@@ -300,9 +300,28 @@ function ladderFlags<T extends Record<string, unknown>>(
   // Below this a box is too narrow to read what you typed into it, and shrinking
   // further buys nothing; that is the only point at which taking the whole
   // cluster is worth losing the filters.
-  const searchTakeover = searchCollapsed && searchBoxRoom < price.usableSearch;
+  const searchTakeover =
+    searchCollapsed && (searchBoxRoom < price.usableSearch || openBoxCut(split, width, { compactControls, counterHidden, clearAllHidden }, ctx));
 
   return { compactControls, counterHidden, searchCollapsed, clearAllHidden, searchTakeover };
+}
+
+/**
+ * A DRAWN open box never shrinks (the native strip scrolls): where it and the
+ * controls it drew after it do not fit the strip, the box takes the cluster.
+ * Priced at the box's floor alone, "Mais" was drawn past the strip's clip at
+ * 480 (FUT-9170 F11). The web draws nothing back, so this never reaches it.
+ */
+function openBoxCut<T extends Record<string, unknown>>(
+  split: Split<T>,
+  width: number,
+  flags: { compactControls: boolean; counterHidden: boolean; clearAllHidden: boolean },
+  ctx: RestContext,
+): boolean {
+  const { compactControls, counterHidden, clearAllHidden } = flags;
+  const seen = ctx.searchOpen ? ctx.controls?.[controlsKey(compactControls, split.clear && !clearAllHidden, split.fields)] : undefined;
+  if (seen === undefined) return false;
+  return lessRest(width - seen - ctx.price.betweenControls, 0, { compactControls, counterHidden }, ctx) < ctx.price.searchIcon;
 }
 
 /** What the bar measured and how it prices, beside the declared controls. */

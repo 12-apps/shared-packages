@@ -59,4 +59,15 @@ describe("useOverflowArrangement (web): the counter stays beside an open search 
     expect(opened.searchTakeover).toBe(false);
     expect(opened.counterHidden).toBe(false);
   });
+
+  // 480 px (a 432 px row): the open box is on the collapsed rung, as on native,
+  // but the web box is `flex: 1` and shrinks beside "Mais", so nothing is cut
+  // and the native takeover (FUT-9170 F11, priced at what the controls DREW)
+  // never reaches it: the web draws nothing back.
+  it.each([false, true])("keeps the shrinking box beside Mais at 480 px, keyword typed: %s", (keyword) => {
+    const opened = arrange(432, keyword);
+    expect(opened.searchCollapsed).toBe(true);
+    expect(opened.searchTakeover).toBe(false);
+    expect(opened.overflow.length).toBeGreaterThan(0);
+  });
 });

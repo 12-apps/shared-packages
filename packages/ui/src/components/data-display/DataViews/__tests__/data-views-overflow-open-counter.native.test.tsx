@@ -200,4 +200,27 @@ describe("useFilterOverflow (native): the counter stays beside an open search wh
     expect(read(drawn.split)).toEqual({ counterHidden: true, inline: ["data"], overflow: 5 });
     expect(read(narrower.split)).toEqual(read(drawn.split));
   });
+
+  // 480 px window, 432 px row: the strip is 283 px and the open box draws 300
+  // (326 typed) — it never shrinks on native — so beside it "Mais" was drawn
+  // past the strip's clip and could not be reached (FUT-9170 F11). The box
+  // must take the cluster over instead: "Mais" is reached again by closing it.
+  it.each([
+    { state: "opened", box: OPEN_BOX.empty, applied: false },
+    { state: "typed", box: OPEN_BOX.typed, applied: true },
+  ])("takes the cluster over where the $state box would push Mais past the strip at 480 px", async ({ state, box, applied }) => {
+    const row = 432;
+    const { opened, typed } = await openThenType(row);
+    const split = state === "opened" ? opened : typed;
+    expect(fitsBeside(split, row, box, applied)).toBe(false);
+    expect(split.searchTakeover).toBe(true);
+    // Taken over, the box is held to the strip it measured, so nothing is drawn past its clip.
+    expect(split.stripWidth).toBe(row - restAt(split));
+    expect(split.overflow.length).toBeGreaterThan(0);
+  });
 });
+
+/** Would the box and the controls after it fit whole in the strip the rung leaves? */
+function fitsBeside(split: OverflowSplit<Row>, row: number, box: number, applied: boolean): boolean {
+  return contentWidth(split, box, applied) <= row - restAt(split);
+}
