@@ -73,32 +73,46 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The grid on a bar {@link WIDTH} wide, with `keyword` typed into the resting box and applied. */
+async function typeApplied(keyword: string): Promise<HTMLInputElement> {
+  vi.useFakeTimers();
+  stubResizeObserver(WIDTH);
+  render(
+    <ThemeProvider theme={createTheme()}>
+      <DataViewsGrid<Row>
+        inlineFilters
+        rows={[{ id: "1", pedido: "1" }]}
+        columns={COLUMNS}
+        fields={FIELDS}
+        appliedState={state("")}
+        getRowId={(row) => row.id}
+        testIdPrefix="p"
+      />
+    </ThemeProvider>,
+  );
+  const input = box() as HTMLInputElement;
+  expect(input).not.toBeNull();
+  // Focus through the prototype: the flakiness lint flags `.focus()`.
+  await act(async () => {
+    HTMLElement.prototype.focus.call(input);
+  });
+  fireEvent.change(input, { target: { value: keyword } });
+  act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS + 50));
+  vi.useRealTimers();
+  return input;
+}
+
+/** Waits out the debounce of the cleared box, so the empty keyword reaches the grid. */
+async function commitCleared(): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS + 50);
+  });
+  vi.useRealTimers();
+}
+
 describe("DataViewsGrid: typing into the keyword box", () => {
   it("keeps the box open and focused past the debounce, so the next key lands", async () => {
-    vi.useFakeTimers();
-    stubResizeObserver(WIDTH);
-    render(
-      <ThemeProvider theme={createTheme()}>
-        <DataViewsGrid<Row>
-          inlineFilters
-          rows={[{ id: "1", pedido: "1" }]}
-          columns={COLUMNS}
-          fields={FIELDS}
-          appliedState={state("")}
-          getRowId={(row) => row.id}
-          testIdPrefix="p"
-        />
-      </ThemeProvider>,
-    );
-    const input = box() as HTMLInputElement;
-    expect(input).not.toBeNull();
-    // Focus through the prototype: the flakiness lint flags `.focus()`.
-    await act(async () => {
-      HTMLElement.prototype.focus.call(input);
-    });
-    fireEvent.change(input, { target: { value: "pix" } });
-    act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS + 50));
-    vi.useRealTimers();
+    const input = await typeApplied("pix");
 
     expect(screen.queryByTestId("p-clear-all")).not.toBeNull();
     expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(0);
@@ -114,6 +128,70 @@ describe("DataViewsGrid: typing into the keyword box", () => {
     // field's blur reports the focus lost (FUT-9118 F7).
     await act(async () => {
       HTMLElement.prototype.blur.call(input);
+    });
+    await waitFor(() =>
+      expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(1),
+    );
+    expect(box()).toBeNull();
+  });
+
+  it("clears the keyword from the in-field clear while only the focus holds the box open", async () => {
+    const input = await typeApplied("pix");
+    expect(screen.queryByTestId("p-clear-all")).not.toBeNull();
+    const clear = screen.getByTestId("p-search-all-clear");
+
+    // A press the page does not cancel takes the focus off the field before its
+    // click lands: onto the button, or, in Safari, which does not focus a
+    // pressed button, onto nothing (FUT-9118 F6). The harsher case is played.
+    await act(async () => {
+      if (fireEvent.mouseDown(clear)) HTMLElement.prototype.blur.call(input);
+    });
+    vi.useFakeTimers();
+    fireEvent.click(clear);
+    expect(box()?.value).toBe("");
+    await commitCleared();
+
+    // The search is no longer applied, and the box is still where the user types.
+    await waitFor(() =>
+      expect(screen.queryAllByTestId("p-clear-all")).toHaveLength(0),
+    );
+    expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(0);
+    await waitFor(() => expect(document.activeElement).toBe(input));
+  });
+
+  it("clears the keyword from the in-field clear reached by Tab, and gives the focus back to the box", async () => {
+    const input = await typeApplied("pix");
+    const clear = screen.getByTestId("p-search-all-clear");
+
+    // Tab moves the focus from the field to its own X: the box stays open.
+    await act(async () => {
+      HTMLElement.prototype.focus.call(clear);
+    });
+    expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(0);
+    // Enter there is the button's own press: the box must not cancel it, as it
+    // does its field's Enter. jsdom does not turn the key into the click itself.
+    expect(fireEvent.keyDown(clear, { key: "Enter" })).toBe(true);
+    vi.useFakeTimers();
+    fireEvent.click(clear);
+    expect(box()?.value).toBe("");
+    await commitCleared();
+
+    await waitFor(() =>
+      expect(screen.queryAllByTestId("p-clear-all")).toHaveLength(0),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(input));
+  });
+  it("goes back to the magnifier when the focus leaves from the in-field clear", async () => {
+    await typeApplied("pix");
+    const clear = screen.getByTestId("p-search-all-clear");
+    await act(async () => {
+      HTMLElement.prototype.focus.call(clear);
+    });
+    expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(0);
+
+    // Tab again, or a click outside: the focus leaves the box from its X.
+    await act(async () => {
+      HTMLElement.prototype.blur.call(clear);
     });
     await waitFor(() =>
       expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(1),

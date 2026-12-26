@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 /**
  * WHETHER THE KEYWORD BOX IS OPEN, owned by the overflow hook rather than the
@@ -60,12 +60,22 @@ function noop(): void {}
  * The box's focus handlers, which also report the focus LOST when the field
  * goes without a blur: drawn as the magnifier or unmounted while focused, a
  * field never fires one, and the bar would have kept an absent box open.
+ *
+ * A blur that hands the focus to one of the box's own controls (`inside`, its
+ * clear ✕) is not a loss. Where only the focus holds the box open, pressing the
+ * ✕ moved the focus onto it, the box became the magnifier before the press
+ * landed, and the keyword was never cleared (FUT-9118). The next focus is read
+ * off the event: react-native-web hands on the DOM one, whose `relatedTarget`
+ * says where the focus went; a blur on a phone carries none, and a tap there
+ * does not take the focus off the field.
  */
 export function useFocusReport(
   onFocusChange: ((focused: boolean) => void) | undefined,
   /** The field is drawn (not the magnifier). */
   drawn: boolean,
-): { onFocus: () => void; onBlur: () => void } {
+  /** The box's own focusable parts: a blur onto one of them keeps the box open. */
+  inside: ReadonlyArray<RefObject<unknown>> = [],
+): { onFocus: () => void; onBlur: (event?: unknown) => void } {
   const focused = useRef(false);
   const report = useRef(onFocusChange);
   useEffect(() => {
@@ -85,6 +95,17 @@ export function useFocusReport(
       focused.current = true;
       report.current?.(true);
     },
-    onBlur: lose,
+    onBlur: (event) => {
+      const next = nextFocus(event);
+      if (next !== null && inside.some((part) => part.current === next)) return;
+      lose();
+    },
   };
+}
+
+/** Where a blur sends the focus, or null when the event does not say. */
+function nextFocus(event: unknown): unknown {
+  if (typeof event !== "object" || event === null) return null;
+  const blur = event as { relatedTarget?: unknown; nativeEvent?: { relatedTarget?: unknown } };
+  return blur.relatedTarget ?? blur.nativeEvent?.relatedTarget ?? null;
 }

@@ -11,6 +11,7 @@ import IconButton from "@mui/material/IconButton/index.js";
 import InputAdornment from "@mui/material/InputAdornment/index.js";
 import TextField from "@mui/material/TextField/index.js";
 import type { Theme } from "@mui/material/styles/index.js";
+import { useRef } from "react";
 
 import { Box } from "../../../mui/Box";
 import { fieldRadiusPx } from "../../../tokens/field-radius";
@@ -82,7 +83,10 @@ export function InlineKeyword({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { draft, setDraft, commitNow } = useKeywordDraft(value, onChange);
-  const focus = useFocusReport(onFocusChange, !collapsed);
+  const field = useRef<HTMLInputElement>(null);
+  const clear = useRef<HTMLButtonElement>(null);
+  // The field and its ✕ are one box: the focus moving between them keeps it open.
+  const focus = useFocusReport(onFocusChange, !collapsed, [field, clear]);
   if (collapsed) return <CollapsedSearch active={value !== ""} onOpen={() => onOpen?.()} testId={testId} />;
 
   return (
@@ -92,6 +96,7 @@ export function InlineKeyword({
       autoFocus={autoFocus}
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
+      inputRef={field}
       onChange={(event) => setDraft(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -102,7 +107,9 @@ export function InlineKeyword({
         }
         // Enter still commits IMMEDIATELY, ahead of the debounce — someone who
         // presses it has decided, and waiting out the timer reads as a stall.
-        if (event.key !== "Enter") return;
+        // Only the field's own Enter: on the ✕, reached by Tab, Enter is the
+        // button's press, and cancelling it here left the keyword in place.
+        if (event.key !== "Enter" || event.target !== field.current) return;
         event.preventDefault();
         // The BOX, not `draft` — see {@link useKeywordDraft}.
         commitNow(event.target instanceof HTMLInputElement ? event.target.value : draft);
@@ -121,7 +128,16 @@ export function InlineKeyword({
               size="small"
               aria-label={copy.search.clear}
               data-testid={testId ? `${testId}-clear` : undefined}
-              onClick={() => setDraft("")}
+              ref={clear}
+              // A press keeps the focus in the field: moved onto the ✕, a box held
+              // open only by the focus was the magnifier before the click landed.
+              onMouseDown={(event) => event.preventDefault()}
+              onBlur={focus.onBlur}
+              onClick={() => {
+                setDraft("");
+                // Reached by Tab, the ✕ hands the focus back: the box is still where the user is typing.
+                field.current?.focus();
+              }}
               sx={{ p: 0.25 }}
             >
               <CloseIcon sx={{ fontSize: sxRem(14) }} />

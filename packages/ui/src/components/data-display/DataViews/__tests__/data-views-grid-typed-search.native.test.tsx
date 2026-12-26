@@ -62,6 +62,80 @@ const box = (): HTMLInputElement | null =>
 const filtersOnBar = (): number =>
   screen.queryAllByTestId(/^p-filter-f\d$/).length;
 
+/**
+ * The grid on a bar {@link WIDTH} wide, with the strip and the keyword box
+ * reporting no width; `run` gets the resting box and a way to settle the layout.
+ */
+async function onTheBar(
+  run: (input: HTMLInputElement, settle: () => Promise<void>) => Promise<void>,
+): Promise<void> {
+  const jsdomOffsetWidth = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "offsetWidth",
+  );
+  const layout = layOut(
+    { width: WIDTH, height: 640 },
+    { width: WIDTH, height: 40 },
+  );
+  Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+    configurable: true,
+    get(this: HTMLElement) {
+      const id = this.dataset.testid;
+      return id === "content-toolbar-leading" ||
+        this.parentElement?.dataset.testid === "p-inline-filters"
+        ? 0
+        : WIDTH;
+    },
+  });
+  try {
+    render(
+      <UiProvider>
+        <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
+          <DataViewsGrid<Row>
+            rows={[{ id: "1", pedido: "1" }]}
+            columns={COLUMNS}
+            fields={FIELDS}
+            inlineFilters
+            appliedState={state("")}
+            getRowId={(row) => row.id}
+            testIdPrefix="p"
+          />
+        </DataViewsCopyProvider>
+      </UiProvider>,
+    );
+    await layout.settle();
+    await layout.settle();
+    const input = box() as HTMLInputElement;
+    expect(input).not.toBeNull();
+    await run(input, () => layout.settle());
+  } finally {
+    layout.undo();
+    if (jsdomOffsetWidth)
+      Object.defineProperty(
+        HTMLElement.prototype,
+        "offsetWidth",
+        jsdomOffsetWidth,
+      );
+  }
+}
+
+/** Types a keyword into the resting box and waits out the debounce, so it is applied. */
+async function typeApplied(
+  input: HTMLInputElement,
+  settle: () => Promise<void>,
+  keyword: string,
+): Promise<void> {
+  vi.useFakeTimers();
+  // Focus through the prototype: the flakiness lint flags `.focus()`.
+  await act(async () => {
+    HTMLElement.prototype.focus.call(input);
+  });
+  fireEvent.change(input, { target: { value: keyword } });
+  act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS + 50));
+  vi.useRealTimers();
+  await settle();
+}
+
 describe("native DataViews grid: typing into the keyword box", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -69,54 +143,8 @@ describe("native DataViews grid: typing into the keyword box", () => {
   });
 
   it("keeps the box open and focused past the debounce, so the next key lands", async () => {
-    const jsdomOffsetWidth = Object.getOwnPropertyDescriptor(
-      HTMLElement.prototype,
-      "offsetWidth",
-    );
-    const layout = layOut(
-      { width: WIDTH, height: 640 },
-      { width: WIDTH, height: 40 },
-    );
-    Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
-      configurable: true,
-      get(this: HTMLElement) {
-        const id = this.dataset.testid;
-        return id === "content-toolbar-leading" ||
-          this.parentElement?.dataset.testid === "p-inline-filters"
-          ? 0
-          : WIDTH;
-      },
-    });
-    try {
-      render(
-        <UiProvider>
-          <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
-            <DataViewsGrid<Row>
-              rows={[{ id: "1", pedido: "1" }]}
-              columns={COLUMNS}
-              fields={FIELDS}
-              inlineFilters
-              appliedState={state("")}
-              getRowId={(row) => row.id}
-              testIdPrefix="p"
-            />
-          </DataViewsCopyProvider>
-        </UiProvider>,
-      );
-      await layout.settle();
-      await layout.settle();
-      const input = box() as HTMLInputElement;
-      expect(input).not.toBeNull();
-
-      vi.useFakeTimers();
-      // Focus through the prototype: the flakiness lint flags `.focus()`.
-      await act(async () => {
-        HTMLElement.prototype.focus.call(input);
-      });
-      fireEvent.change(input, { target: { value: "pix" } });
-      act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS + 50));
-      vi.useRealTimers();
-      await layout.settle();
+    await onTheBar(async (input, settle) => {
+      await typeApplied(input, settle, "pix");
 
       expect(screen.queryByTestId("p-clear-all")).not.toBeNull();
       expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(0);
@@ -133,21 +161,64 @@ describe("native DataViews grid: typing into the keyword box", () => {
       await act(async () => {
         HTMLElement.prototype.blur.call(input);
       });
-      await layout.settle();
+      await settle();
       await waitFor(() =>
         expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(
           1,
         ),
       );
       expect(box()).toBeNull();
-    } finally {
-      layout.undo();
-      if (jsdomOffsetWidth)
-        Object.defineProperty(
-          HTMLElement.prototype,
-          "offsetWidth",
-          jsdomOffsetWidth,
-        );
-    }
+    });
+  });
+
+  it("clears the keyword from the in-field clear while only the focus holds the box open", async () => {
+    await onTheBar(async (input, settle) => {
+      await typeApplied(input, settle, "pix");
+      expect(screen.queryByTestId("p-clear-all")).not.toBeNull();
+      const clear = screen.getByTestId("p-search-all-clear");
+
+      // A press on react-native-web moves the focus onto the X, as a browser does,
+      // before its click lands (FUT-9118 F6).
+      await act(async () => {
+        fireEvent.mouseDown(clear);
+        HTMLElement.prototype.focus.call(clear);
+      });
+      await settle();
+      vi.useFakeTimers();
+      fireEvent.click(clear);
+      expect(box()?.value).toBe("");
+      // The cleared keyword reaches the grid: the search is no longer applied.
+      act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS + 50));
+      vi.useRealTimers();
+      await settle();
+      await waitFor(() =>
+        expect(screen.queryAllByTestId("p-clear-all")).toHaveLength(0),
+      );
+      await waitFor(() => expect(document.activeElement).toBe(input));
+      expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(0);
+    });
+  });
+  it("goes back to the magnifier when the focus leaves from the in-field clear", async () => {
+    await onTheBar(async (input, settle) => {
+      await typeApplied(input, settle, "pix");
+      const clear = screen.getByTestId("p-search-all-clear");
+      await act(async () => {
+        HTMLElement.prototype.focus.call(clear);
+      });
+      await settle();
+      expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(0);
+
+      // Tab again, or a click outside: the focus leaves the box from its X.
+      await act(async () => {
+        HTMLElement.prototype.blur.call(clear);
+      });
+      await settle();
+      await waitFor(() =>
+        expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(
+          1,
+        ),
+      );
+      expect(box()).toBeNull();
+    });
   });
 });

@@ -6,7 +6,7 @@
  * `data-views-search.tsx`.
  */
 import * as React from 'react';
-import { Pressable, useWindowDimensions, type NativeSyntheticEvent, type TextInputKeyPressEventData } from 'react-native';
+import { Pressable, useWindowDimensions, type TextInput, type View, type NativeSyntheticEvent, type TextInputKeyPressEventData } from 'react-native';
 
 import { useDataViewsCopy } from './data-views-copy-context';
 import { useKeywordDraft } from './data-views-search-draft';
@@ -74,7 +74,10 @@ export function InlineKeyword({
   const copy = useDataViewsCopy();
   const { fontScale } = useWindowDimensions();
   const { draft, setDraft, commitNow } = useKeywordDraft(value, onChange);
-  const focus = useFocusReport(onFocusChange, !collapsed);
+  const field = React.useRef<TextInput>(null);
+  const clear = React.useRef<View>(null);
+  // The field and its ✕ are one box: the focus moving between them keeps it open.
+  const focus = useFocusReport(onFocusChange, !collapsed, [field, clear]);
   if (collapsed) return <CollapsedSearch active={value !== ''} onOpen={() => onOpen?.()} testId={testId} />;
 
   const onKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>): void => {
@@ -94,6 +97,7 @@ export function InlineKeyword({
       {...measureProps}
     >
       <Input
+        ref={field}
         testID={testId}
         size="sm"
         value={draft}
@@ -115,7 +119,14 @@ export function InlineKeyword({
               role="button"
               aria-label={copy.search.clear}
               testID={testId ? `${testId}-clear` : undefined}
-              onPress={() => setDraft('')}
+              ref={clear}
+              // On react-native-web a press moves the focus onto the ✕; still inside the box, it keeps it open.
+              onBlur={focus.onBlur}
+              onPress={() => {
+                setDraft('');
+                // The focus goes back to the field, where the user is typing.
+                field.current?.focus();
+              }}
               hitSlop={CLEAR_REACH}
             >
               {({ pressed }) => (
