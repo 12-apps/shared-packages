@@ -166,7 +166,7 @@ const TWO_WORD_TENDERS: TenderOption<Tender>[] = [
   tender('PIX', 'Pix', 'QrCode'),
 ];
 
-/** `headingStacksBelow`: at 390px a card is about 150px wide; by default (120) the glyph sits beside the name, at 160 it goes on top. */
+/** `headingStacksBelow`: at 390px a card is 127px wide inside its padding and border; by default (120) the glyph sits beside the name, at 160 it goes on top. */
 export const HeadingBesideByDefault: StoryObj = {
   name: 'Long names, glyph beside (default 120), 390px',
   render: () => <Host width={390} tenders={TWO_WORD_TENDERS} />,

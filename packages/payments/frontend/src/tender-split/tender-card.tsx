@@ -193,7 +193,7 @@ function TenderHeading<T extends string>({
   stacksBelow,
 }: {
   tender: TenderOption<T>;
-  /** The card width, in px, from which the glyph sits beside the name. */
+  /** The card's inner width, in px, from which the glyph sits beside the name. */
   stacksBelow: number;
 }) {
   return (

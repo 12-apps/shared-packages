@@ -52,7 +52,8 @@ export interface TenderSplitProps<T extends string> {
    * Keep cancel and confirm in view while the panel scrolls: they stick to the
    * foot of the nearest scroller, on the paper colour, and in a panel under
    * 400px wide each takes a full row, the confirm on top. Tab order does not
-   * change. Off by default: the actions follow the cards.
+   * change, and a control reached by Tab is scrolled clear of the actions. Off
+   * by default: the actions follow the cards.
    *
    * On native there is no sticking to a scroller of the host's: the cards
    * scroll inside the panel and the actions sit under them, so give the panel
@@ -81,8 +82,9 @@ export interface TenderSplitProps<T extends string> {
    */
   readonly beforeActions?: ReactNode;
   /**
-   * The card width, in px, under which the glyph goes over the name. 120 when
-   * omitted; a host with longer names raises it.
+   * The card's inner width, in px (without its padding and border), under
+   * which the glyph goes over the name. 120 when omitted; a host with longer
+   * names raises it.
    */
   readonly headingStacksBelow?: number;
   /**
@@ -110,7 +112,7 @@ export interface InitialTenderPick<T extends string> {
   readonly focus?: 'amount' | 'confirm';
 }
 
-/** The card width under which the glyph goes over the name, when the host names none. */
+/** The card's inner width under which the glyph goes over the name, when the host names none. */
 export const HEADING_STACKS_BELOW = 120;
 
 /** A tender's usable price — a positive whole number of cents — or `null`. */

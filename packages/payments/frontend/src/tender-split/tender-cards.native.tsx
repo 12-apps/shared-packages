@@ -178,7 +178,7 @@ function TenderHeading<T extends string>({
   besideRemove = false,
 }: {
   tender: TenderOption<T>;
-  /** The card width, in px, under which the glyph goes over the name. */
+  /** The card's inner width, in px, under which the glyph goes over the name. */
   stacksBelow: number;
   /** Leaves the room of the remove control at the end of the line. */
   besideRemove?: boolean;

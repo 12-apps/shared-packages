@@ -212,9 +212,10 @@ const TWO_WORD_TENDERS: TenderOption<Tender>[] = TENDERS.map((tender) =>
 );
 
 /**
- * `headingStacksBelow`: at 390px a card is about 150px wide, so by default
- * (120) the glyph sits beside the name and a long name breaks word by word;
- * at 160 the glyph goes on top and the name gets the whole card.
+ * `headingStacksBelow`: at 390px a card is 144px wide inside, without its
+ * padding and border, so by default (120) the glyph sits beside the name and a
+ * long name breaks word by word; at 160 the glyph goes on top and the name gets
+ * the whole card.
  */
 export const HeadingBesideByDefault: StoryObj = {
   name: "Long names, glyph beside (default 120), 390px",
