@@ -4,6 +4,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
+import { belowQuery } from './box-below-query';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
 import { roleSx } from './box-roles';
@@ -107,8 +108,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string
 function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
   return belowList(below).map((entry) => {
     if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme) };
-    const name = entry.container === undefined ? '' : `${containerIdent(entry.container)} `;
-    return { [`@container ${name}(width < ${rem(theme, entry.width)})`]: belowDeclarations(entry, theme) };
+    return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme) };
   });
 }
 

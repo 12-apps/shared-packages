@@ -7,6 +7,7 @@ import * as React from 'react';
 import { resolveButtonProps } from './Button.helpers';
 import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
+import { buttonBelow } from './Button.below';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -287,7 +288,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
-      tapSize, dense, noWrap,
+      tapSize, dense, noWrap, below,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
       children,
@@ -340,7 +341,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={press.onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, { tapSize, dense, noWrap, inline, iconOnly })]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, { tapSize, dense, noWrap, inline, iconOnly }), ...buttonBelow(size, below, { tapSize, inline, iconOnly })]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}

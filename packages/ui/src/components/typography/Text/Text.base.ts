@@ -28,6 +28,18 @@ export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | '
 export type TextSize = SizeValue | number;
 
 /**
+ * A smaller (or larger) size while the text's CONTAINER is narrower than
+ * `width` (design px), as `Box`'s `below` reads it: `container` names the
+ * ancestor `Box` (its `container` prop); unset, the nearest one answers.
+ */
+export interface TextBelow {
+  width: number;
+  container?: string;
+  /** The size drawn under the width, with that size's own line height. */
+  size: TextSize;
+}
+
+/**
  * Which step of `color` the text draws (see `Text.ink.ts`):
  *
  * - `main`: the colour itself.
@@ -81,6 +93,14 @@ export interface TextBaseProps {
   variant?: TextVariant;
   color?: ColorValue;
   size?: TextSize;
+  /**
+   * Another `size` while a container is narrower than a width (see
+   * {@link TextBelow}): a line that shrinks with the narrow card it sits in.
+   * The web writes one container query; native reads the container box's
+   * measured width. Under the width exactly, the size is kept; with no
+   * container around the text, nothing changes.
+   */
+  below?: TextBelow;
   weight?: TextWeight;
   /**
    * `'mono'` sets the text in a monospace font, for a code read aloud or typed

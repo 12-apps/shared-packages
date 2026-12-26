@@ -17,7 +17,7 @@ import type { CornerSealNarrow, CornerSealProps } from './CornerSeal.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
-import { containerIdent } from '../../layout/Box/box-below';
+import { belowQuery } from '../../layout/Box/box-below-query';
 
 /** Motion only for a reader who has not asked for less: with less, the seal stands still at rest. */
 const MOTION = '@media (prefers-reduced-motion: no-preference)';
@@ -54,8 +54,7 @@ function animationOf(motion: CornerSealMotion, leaveMs: number | undefined, them
 /** `narrow`: the closer left offset, asked of the container's width as `Box`'s `below` asks it. */
 function narrowSx(narrow: CornerSealNarrow | undefined, theme: Theme): Record<string, { left: string }> {
   if (narrow === undefined) return {};
-  const name = narrow.container === undefined ? '' : `${containerIdent(narrow.container)} `;
-  return { [`@container ${name}(width < ${rem(theme, narrow.width)})`]: { left: rem(theme, narrow.left) } };
+  return { [belowQuery(theme, narrow)]: { left: rem(theme, narrow.left) } };
 }
 
 /**

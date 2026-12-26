@@ -326,7 +326,7 @@ const tapSquare = (theme: Theme, tapSize: number): CSSObject => {
 };
 
 /** `dense`: the size's inline padding one step down; the height stays the size's. */
-const densePadding = (theme: Theme, size: string): CSSObject => {
+export const densePadding = (theme: Theme, size: string): CSSObject => {
   const bySize: Record<string, number> = BUTTON_DENSE_PADDING;
   const inline = rem(theme, bySize[size] ?? BUTTON_DENSE_PADDING.md);
   return { paddingLeft: inline, paddingRight: inline };
