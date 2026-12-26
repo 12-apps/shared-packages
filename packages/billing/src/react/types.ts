@@ -66,6 +66,12 @@ export interface PlanBillingWords {
   paymentTitle(payment: PaymentSummary): string;
   paymentDetail: string;
   changeCard: string;
+  /**
+   * The Pix row's add-card action, worded by the host: it opens the same card
+   * panel "change card" opens. Left out, an account paid by Pix is offered no
+   * card from the row (a change to the month still asks for one first).
+   */
+  addCard?: string;
   changeRowTitle: string;
   changeRowDetail: string;
   change: string;

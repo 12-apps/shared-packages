@@ -202,3 +202,28 @@ describe("to the month from a year paid by Pix", () => {
     expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "FREE" });
   });
 });
+
+describe("to the month from a month paid by Pix", () => {
+  const monthByPix = ready({ plan: { id: "legacy", name: "Legacy", interval: "MONTH" }, payment: { method: "pix" } });
+
+  it("asks for the card first: the month takes nothing else, whatever the period paid today", () => {
+    const { props } = renderScreen({ view: monthByPix });
+    open();
+    fireEvent.click(period("Monthly"));
+    choose(0);
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    expect(screen.getByTestId("billing-card-panel")).toBeDefined();
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("save card"));
+    expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "MONTH" });
+  });
+
+  it("needs no card to move to the year", () => {
+    const { props } = renderScreen({ view: monthByPix });
+    open();
+    choose(0);
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    expect(screen.queryAllByTestId("billing-card-panel")).toHaveLength(0);
+    expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "YEAR" });
+  });
+});

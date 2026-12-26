@@ -52,9 +52,8 @@ function ErrorView({ words, onRetry }: Pick<PlanBillingScreenProps, "words" | "o
   );
 }
 
-/** A change to the month from a year paid by Pix needs a card first: the month takes nothing else. */
+/** A change to the month with no card on file (paid by Pix) needs a card first: the month takes nothing else. */
 const needsCard = (account: BillingAccount, target: PlanTarget): boolean =>
-  account.plan.interval === "YEAR" &&
   account.payment.method === "pix" &&
   target.kind === "PLAN" &&
   target.interval === "MONTH";
@@ -98,6 +97,7 @@ function ReadyView({
         undoPending={undo.pending}
         onUndo={() => void undo.run()}
         onChangeCard={() => setCardStep({ kind: "replace" })}
+        onAddCard={words.addCard === undefined ? undefined : () => setCardStep({ kind: "replace" })}
         changePending={schedule.pending}
         changeFailed={cardChangeFailed}
         onChangePlan={() => {
