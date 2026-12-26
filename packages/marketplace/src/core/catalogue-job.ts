@@ -27,8 +27,8 @@ import { followCategory } from "./category-removal-asks";
 import { isLostIn } from "./category-removal-store";
 import { askIfBehind } from "./category-sync";
 import { underCurrentCategoryNames, underHeldCategoryName } from "./category-sent-name";
-import { resolveLinkTargets } from "./menu-links";
 import type { EngineContext } from "./ports";
+import { mapPublishedSku } from "./published-sku";
 import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
@@ -188,31 +188,6 @@ async function publishLateLanding(ctx: EngineContext, table: CatalogueTable, row
   const payload: CatalogueJobPayload = { clientId: row.clientId, publicationId: row.id, action: "publish" };
   await enqueueCatalogue(ctx, payload, catalogueDedupeKey(payload, now));
   return true;
-}
-
-/**
- * Map the SKU the marketplace's orders will carry for a published item to the
- * host's product, so those orders arrive mapped instead of on the attention
- * list — only when the SKU has no link yet, or an unmapped one: a store that
- * mapped it to another product on purpose keeps its own mapping. Kept on a
- * withdraw: an order placed before it still maps. A product the host says is
- * a variation of another (`order.resolveLinkTarget`) is linked as that pair.
- */
-async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: RunResult, name: string | undefined): Promise<void> {
-  const sku = (result.kind === "published" ? result.sku : undefined) ?? row.productId;
-  const db = await ctx.ports.db();
-  const key = { clientId: row.clientId, provider: row.provider, externalSku: sku };
-  const existing = (await db.marketplaceMenuLink.findMany({ where: key, select: { menuItemId: true }, take: 1 })) as {
-    menuItemId: string | null;
-  }[];
-  if (existing[0]?.menuItemId) return;
-  const [target] = await resolveLinkTargets(ctx, row.clientId, [{ menuItemId: row.productId, variationId: null }]);
-  const link = target?.variationId ? { menuItemId: target.menuItemId, variationId: target.variationId } : { menuItemId: row.productId };
-  await db.marketplaceMenuLink.upsert({
-    where: { clientId_provider_externalSku: key },
-    create: { ...key, externalName: name ?? null, ...link, lastSeenAt: ctx.ports.clock.now() },
-    update: link,
-  });
 }
 
 async function stampSuccess(

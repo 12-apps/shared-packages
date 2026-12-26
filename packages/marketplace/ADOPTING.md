@@ -33,6 +33,7 @@ error at mount, never a default that quietly adopts another host's policy.
 | `clock` | `{ now(): Date }` | What time it is. |
 | `logger` | `{ info, warn, error }` | The wiring `LoggerPort`; bind `assembled.loggers["@12-apps/marketplace"]`. |
 | `publishChanged` | `(clientId) => void` | Tell the staff surfaces something moved. Fire-and-forget. |
+| `publishLinksChanged` | OPTIONAL. `(clientId, links: readonly { provider; externalSku }[]) => void \| Promise<void>` | The engine wrote these SKU links by itself (FUT-9152): a publish linked its SKU, or an order brought SKUs nothing is mapped to, the first time and at each later order (its `lastSeenAt` moved). Never for a mapped SKU merely seen again, nor for a link write the host asked for. Called after the write is committed, one call per publish or order; the engine never waits for it, and a throw is logged. Absent: a screen sees them at its next read. |
 | `defaultAckSlaSeconds` | `number` | The acceptance window a new connection gets (the origin host: 300). |
 | `reconcileBatchSize` | `number` | Stored deliveries one reconciliation pass re-runs (origin: 50). |
 | `maxInboxAttempts` | `number` | Re-runs before a stored delivery is retired (origin: 5). |

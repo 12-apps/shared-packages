@@ -18,6 +18,7 @@ import type {
   ResolvedOrderLine,
 } from "../core/ports";
 import type { MarketplaceAppCredentialsPort } from "../core/linking-port";
+import type { MarketplaceLinkKey } from "../core/links-changed-port";
 import type { CancellationFailureDetail } from "../core/order-types";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "../core/courier-port";
 import type { MarketplaceDisputeChange } from "../core/disputes";
@@ -115,6 +116,8 @@ interface HarnessOptions {
   categories?: MarketplaceCategoriesPort;
   /** Bind the category removals' model (FUT-7685); absent, a host that has not composed it. */
   categoryRemoval?: true;
+  /** What `publishLinksChanged` does after recording its call (FUT-9152); `"absent"`: not bound. */
+  linksChanged?: "absent" | (() => void | Promise<void>);
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: TestStore;
   /** Answer only the columns a query selects, as Prisma does (`./selected-columns.ts`). */
@@ -158,6 +161,8 @@ export function createHarness(options: HarnessOptions = {}) {
   const published: string[] = [];
   /** The centralized links whose authorization the periodic check saw (FUT-5798). */
   const linkSeen: string[] = [];
+  /** The links the engine said it wrote by itself, one entry per call (FUT-9152). */
+  const linksChanged: { clientId: string; links: readonly MarketplaceLinkKey[] }[] = [];
   const logged: { level: string; message: string }[] = [];
   /** What came with each `error` line, in order. */
   const loggedErrors: unknown[] = [];
@@ -325,6 +330,14 @@ export function createHarness(options: HarnessOptions = {}) {
     },
     publishChanged: (clientId) => published.push(clientId),
     publishLinkSeen: (clientId, provider) => linkSeen.push(`${clientId}:${provider}`),
+    ...(options.linksChanged === "absent"
+      ? {}
+      : {
+          publishLinksChanged: (clientId: string, links: readonly MarketplaceLinkKey[]) => {
+            linksChanged.push({ clientId, links });
+            return typeof options.linksChanged === "function" ? options.linksChanged() : undefined;
+          },
+        }),
     defaultAckSlaSeconds: 300,
     reconcileBatchSize: 50,
     maxInboxAttempts: 5,
@@ -467,6 +480,7 @@ export function createHarness(options: HarnessOptions = {}) {
     queued,
     published,
     linkSeen,
+    linksChanged,
     logged,
     loggedErrors,
     catalog,
