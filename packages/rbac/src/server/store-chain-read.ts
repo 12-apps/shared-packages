@@ -85,7 +85,11 @@ export async function readStoreChain(ctx: NetworkTeamCtx, actor: RbacActor): Pro
   };
 }
 
-/** The roles the store may see by name: the root's, and the store's own `one_store` ones. */
+/**
+ * The roles the store may see by name: the root's, and every role the store
+ * owns, at any level. Whose a role is reads from its owner, never from its
+ * level: a store's role backfilled as `every_store` is still the store's.
+ */
 function chainRoles(
   ctx: NetworkTeamCtx,
   tree: NetworkTree,
@@ -96,8 +100,7 @@ function chainRoles(
 ): StoreChainRole[] {
   const record = roleRecordBuilder(ctx, tree);
   return live.flatMap((row) => {
-    const own = row.clientId === storeId && row.level === 'one_store';
-    if (row.clientId !== tree.root.id && !own) return [];
+    if (row.clientId !== tree.root.id && row.clientId !== storeId) return [];
     const built = record(row, peopleHolding(tree, live, here, row, nameOf));
     return built === null ? [] : [built];
   });

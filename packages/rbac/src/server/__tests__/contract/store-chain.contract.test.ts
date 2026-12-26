@@ -109,6 +109,17 @@ describe('SC5 the roles this store may see by name', () => {
     expect(chain.roles.find((role) => role.name === 'DIRECTOR')).toMatchObject({ system: true });
   });
 
+  it('carries every role S1 owns at any level as S1’s, read from the owner (FUT-8315 F1)', async () => {
+    const w = await world();
+    w.role('S1', 'Caixa da loja', 'every_store', ['titles:write']);
+    w.role('S2', 'Caixa da S2 inteira', 'every_store', ['titles:write']);
+    const chain = dataOf<Chain>(await read(w, 'sm'));
+    // sp#1645 (panelRowLevel): a store's own role kept at every_store reads at the panel's store level.
+    expect(chain.roles.find((role) => role.name === 'Caixa da loja')).toMatchObject({ level: 'store', storeId: 'S1' });
+    expect(chain.roles.map((role) => role.name)).not.toContain('Caixa da S2 inteira');
+    expect(chain.roles.find((role) => role.name === 'Sommelier')?.storeId).toBeUndefined();
+  });
+
   it('a role’s holders are only the people who reach this store', async () => {
     const w = await world();
     await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] }]);

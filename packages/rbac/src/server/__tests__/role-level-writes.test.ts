@@ -177,6 +177,12 @@ describe('who writes a role of which level (R-P3, R-P9)', () => {
     expect(await writes.remove('r-s2', 'S1')).toBe(false);
   });
 
+  it("a store's own every-store role is saved by the store at one_store, the level its port sends (FUT-8315)", async () => {
+    const { chain, writes } = setup([role({ id: 'r-s1', clientId: 'S1', name: 'Caixa da loja', level: 'every_store' })]);
+    expect((await writes.update('r-s1', 'S1', input('Caixa da loja', 'one_store')))?.id).toBe('r-s1');
+    expect(chain.roles[0]?.level).toBe('one_store');
+  });
+
   it("an older store role stored with the default level becomes one-store on its next write", async () => {
     const { chain, writes } = setup([role({ id: 'r-s1', clientId: 'S1', name: 'Antigo' })]);
     await writes.update('r-s1', 'S1', input('Antigo'));

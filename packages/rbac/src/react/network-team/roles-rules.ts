@@ -25,11 +25,15 @@ export function canCreateRole(scope: RoleScope): boolean {
   return scope.atRoot || scope.stores.length > 0;
 }
 
-/** Whether the role opens to change ("Editar") or only to read ("Ver"): R-P3 and R-P5. */
+/**
+ * Whether the role opens to change ("Editar") or only to read ("Ver"): R-P3 and R-P5.
+ * Below the root, a role is changed by whoever manages the store that OWNS it,
+ * at whatever level it is (FUT-8315 F1): whose a role is reads from its owner.
+ */
 export function canEditRole(role: NetworkRoleRecord, scope: RoleScope): boolean {
   if (role.owner) return false;
   if (scope.atRoot) return true;
-  return role.level === 'store' && scope.stores.some((store) => store.id === role.storeId);
+  return role.storeId !== undefined && scope.stores.some((store) => store.id === role.storeId);
 }
 
 /** How many people have the role; a pending invite is not a person yet. */

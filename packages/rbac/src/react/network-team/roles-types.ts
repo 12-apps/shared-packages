@@ -28,7 +28,10 @@ export interface NetworkRoleRecord {
   /** The role that may do everything and is only read (R-P5). */
   owner: boolean;
   level: NetworkRoleLevel;
-  /** For `level: 'store'`, the one store that has it. */
+  /**
+   * For `level: 'store'`, the one store that has it. On a store's chain read,
+   * the store that owns the role at any level (FUT-8315 F1).
+   */
   storeId?: string;
   /** A `'stores'` role offered only at a store itself. */
   onlyAtStore?: boolean;

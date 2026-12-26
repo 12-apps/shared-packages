@@ -213,18 +213,28 @@ function ScreenTabs(props: {
   );
 }
 
-export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
-  const { copy, rolesTab } = props;
-  const { data, reload, retrying } = useNetworkLoad(props.port);
-  const state = useScreenState();
-  const tab: TabId = props.showPeople ? state.tab : 'roles';
+/**
+ * The team's one read. The people are read only for who may see them: the same
+ * input that draws Pessoas. A People write changes who holds each role, so both
+ * tabs are read again after one.
+ */
+function useTeamRead(props: NetworkTeamScreenProps) {
+  const { rolesTab } = props;
+  const { data, reload, retrying } = useNetworkLoad(props.port, props.showPeople);
   useReadAgainOn(rolesTab, reload);
-  useCloseOnGone(state.opened, data, state.close);
-  // A People write changes who holds each role, so both tabs are read again.
   const peopleChanged = (): void => {
     void reload();
     rolesTab?.onPeopleChange?.();
   };
+  return { data, reload, retrying, peopleChanged };
+}
+
+export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
+  const { copy, rolesTab } = props;
+  const { data, reload, retrying, peopleChanged } = useTeamRead(props);
+  const state = useScreenState();
+  const tab: TabId = props.showPeople ? state.tab : 'roles';
+  useCloseOnGone(state.opened, data, state.close);
 
   const people = (
     <PeopleBody
