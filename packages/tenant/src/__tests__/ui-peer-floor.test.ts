@@ -1,14 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const MANIFEST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'package.json');
+import packageJson from '../../package.json';
 
 // The network switcher's Enter (the return key on a device) relies on Input onSubmit, first shipped in @12-apps/ui 6.239.0.
 const INPUT_ON_SUBMIT_RELEASE: readonly number[] = [6, 239, 0];
-
-type Manifest = { peerDependencies?: Record<string, string> };
 
 /** The lowest version a `>=x.y.z` range admits, or null for any other range shape. */
 function floorOf(range: string): number[] | null {
@@ -26,8 +21,8 @@ function compare(a: readonly number[], b: readonly number[]): number {
 
 describe('tenant peer @12-apps/ui', () => {
   it('the ui peer floor is a release with Input onSubmit (6.239.0 or later)', () => {
-    const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8')) as Manifest;
-    const range = manifest.peerDependencies?.['@12-apps/ui'];
+    const peers: Record<string, string | undefined> = packageJson.peerDependencies;
+    const range = peers['@12-apps/ui'];
     expect(range).toBeDefined();
     const floor = floorOf(range ?? '');
     expect(floor, `peer range "${range}" is not a >=x.y.z floor`).not.toBeNull();
