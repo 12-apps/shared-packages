@@ -32,6 +32,7 @@ The Input component provides a flexible text input field with comprehensive vali
 - `readOnly`: Makes input read-only. On the web it reaches the `<input>` itself (not the field's root `<div>`); an `inputProps.readOnly` wins over it. Natively it makes the `TextInput` non-editable
 - `maxLength`: The most characters the field takes; typing past it is refused, on the web and natively. On the web it reaches the `<input>` itself; an `inputProps.maxLength` wins over it
 - `required`: Marks input as required
+- `focusOnMount`: Focuses the field once when it mounts. On the web it asks frame after frame (up to 30, about half a second) until the field has the focus, so it holds while a sheet or a popover slides in; natively it focuses the `TextInput` the same way. It never takes the focus back once given
 - `error`: Error state flag
 - `tone`: `'error' | 'warning'`. `'warning'` paints the border, the label and the helper text in the theme's warning colour (light and dark) for a value that is in doubt but still accepted. It is not announced as invalid: no `aria-invalid`. `error` is unchanged and wins when both are set. Web (every variant that draws an error edge) and native
 - `helperText`: Helper or error text displayed below input

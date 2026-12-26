@@ -98,6 +98,14 @@ export interface InputBaseProps {
 
   autoFocus?: boolean;
 
+  /**
+   * Takes the focus as the field mounts, and keeps asking frame after frame
+   * (about half a second) until it has it once: unlike `autoFocus`, it holds
+   * while a sheet or a popover the field sits in is still sliding in. Once it
+   * has had the focus it never takes it back from where the person moved it.
+   */
+  focusOnMount?: boolean;
+
   maxLength?: number;
 
   testID?: string;
