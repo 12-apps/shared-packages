@@ -10,3 +10,9 @@ export const BOX_DONE_RING = {
   /** The fraction of the run at which the ring is widest and strongest. */
   peakAt: 0.3,
 } as const;
+
+/** `transition`: one named change, the properties it eases and for how long (web; native draws the end state at once). */
+export const BOX_TRANSITION = {
+  durationMs: 200,
+  properties: { colors: ['border-color', 'background-color'], spacing: ['padding'] },
+} as const;
