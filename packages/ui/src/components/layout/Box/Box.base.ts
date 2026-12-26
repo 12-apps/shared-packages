@@ -279,6 +279,15 @@ export interface BoxBaseProps extends BoxSpacingProps {
   below?: BoxBelow | readonly BoxBelow[];
   /** A ring outside the box (see {@link BoxRing}): a selected card. */
   outline?: BoxRing;
+  /**
+   * A brief success halo that confirms something done on the box, played ONCE:
+   * each time the prop goes from `false` to `true`, and when the box mounts
+   * with it `true`. It grows a few px out of the box's edge in the theme's
+   * `success` and fades to nothing, so leaving it `true` draws nothing more,
+   * and it takes no room. It is not `outline`, which stays as it is. A person
+   * who asked for less motion sees no ring.
+   */
+  doneRing?: boolean;
   /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
   focusRing?: BoxRing;
   /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
@@ -378,7 +387,7 @@ export const BOX_BASE_KEYS = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 

@@ -159,6 +159,8 @@ const WEB: Record<string, Row[]> = {
     [{ children: [<Button key="a" />, <Button key="b" />] }, 'line'],
   ],
   ContentToolbar: line,
+  // An absolute box laid over its parent's corner: it takes no line.
+  CornerSeal: shares,
   CreatableSelect: line,
   Dashboard: line,
   'Dashboard.Action': asItHolds,

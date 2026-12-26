@@ -129,7 +129,8 @@ describe("the build emits one module per component", () => {
     // 190 → 191 adds `form/NativeSelect`, the browser's own select (FUT-7303).
     // 191 → 192 adds `typography/BreakAfter`, a text that may break after a mark (FUT-7303).
     // 192 → 193 adds `utility/PullRefresh`, the pull that refreshes a page (FUT-8525).
-    expect(Object.keys(entries).length - internal.length).toBe(193);
+    // 193 → 194 adds `data-display/CornerSeal`, a drawing pinned over a corner (FUT-9127).
+    expect(Object.keys(entries).length - internal.length).toBe(194);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

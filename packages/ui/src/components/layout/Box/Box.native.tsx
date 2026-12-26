@@ -12,6 +12,7 @@ import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
+import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
@@ -365,11 +366,12 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
       {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
+  const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
 
   if (!layout.scroll) {
     return (
       <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-        {inner}
+        {inner}{ring}
       </View>
     );
   }
@@ -385,6 +387,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {direct ? inner : <View style={[styles.content, styles.unpositioned, arranging]} onLayout={arrangedLayout}>{inner}</View>}
       </FieldScrollView>
+      {ring}
     </View>
   );
 });
