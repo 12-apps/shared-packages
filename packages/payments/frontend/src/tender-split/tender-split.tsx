@@ -170,7 +170,8 @@ const pinnedFootSx = ({ cover }: PinnedFootRoom) => ({
  * The vertical clip ends the foot's cover where the panel ends, so it never
  * hides what a host draws after the panel, nor takes its taps. `clip` makes no
  * scroller, so the foot still sticks to the host's. A flattened panel has no box
- * to clip: there the foot covers no more than the gap before a node the host draws after it.
+ * to clip: there the cover ends at the next thing the host draws after the foot
+ * (`./use-pinned-foot`).
  */
 const clearOfFootSx = ({ height, below }: PinnedFootRoom) => ({
   overflowY: 'clip',

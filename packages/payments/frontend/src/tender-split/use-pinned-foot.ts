@@ -6,58 +6,77 @@ export interface PinnedFootRoom {
   readonly height: number;
   /** The scroller's bottom padding: a stuck foot stops above it, and content shows through under the foot. */
   readonly below: number;
-  /** How much of `below` the foot covers: all of it, or only the gap when the host draws a node of its own after the foot. */
+  /** How much of `below` the foot covers: all of it, or up to the next thing the host draws after the foot. */
   readonly cover: number;
 }
 
 const NO_ROOM: PinnedFootRoom = { height: 0, below: 0, cover: 0 };
 
-/** The bottom padding of the nearest scroller around `element`; 0 when the page itself scrolls. */
-function scrollerPaddingBelow(element: HTMLElement): number {
+/** The nearest scroller around `element`; `null` when the page itself scrolls. */
+function scrollerOf(element: HTMLElement): HTMLElement | null {
   for (let box = element.parentElement; box !== null && box !== document.body; box = box.parentElement) {
-    const style = getComputedStyle(box);
-    if (/auto|scroll|hidden|overlay/u.test(style.overflowY)) return Number.parseFloat(style.paddingBottom) || 0;
+    if (/auto|scroll|hidden|overlay/u.test(getComputedStyle(box).overflowY)) return box;
   }
-  return 0;
+  return null;
 }
 
-/** The host's box around a flattened panel (`display: contents`), where the foot and the host's own nodes are neighbours; `null` when the panel has its own box. */
-function flattenedInto(foot: HTMLElement): HTMLElement | null {
-  let box = foot.parentElement;
-  while (box !== null && getComputedStyle(box).display === 'contents') box = box.parentElement;
-  return box === foot.parentElement ? null : box;
+/** Whether an element has no box of its own: its children are laid out in the box around it. */
+const isFlattened = (element: Element): boolean => getComputedStyle(element).display === 'contents';
+
+/** The boxes `element` is laid out in, from the inside out, up to the scroller. */
+function boxesAround(element: HTMLElement, scroller: HTMLElement): HTMLElement[] {
+  const boxes: HTMLElement[] = [];
+  for (let box = element.parentElement; box !== null; box = box.parentElement) {
+    if (!isFlattened(box)) boxes.push(box);
+    if (box === scroller) break;
+  }
+  return boxes;
 }
 
-const orderOf = (element: Element): number => Number(getComputedStyle(element).getPropertyValue('order')) || 0;
-
-/** Whether a node takes room in its box: a hidden or floating one is never next to the foot. */
-function takesRoom(node: Element): boolean {
-  const { display, position } = getComputedStyle(node);
-  return display !== 'none' && position !== 'absolute' && position !== 'fixed';
-}
-
-/** Whether the host draws a node of its own after the foot in that box, by its CSS `order` and then by its place in the DOM. */
-function isFollowedIn(box: HTMLElement, foot: HTMLElement): boolean {
-  const own = orderOf(foot);
-  return [...box.children].some((node) => {
-    if (node.contains(foot) || !takesRoom(node)) return false;
-    const order = orderOf(node);
-    return order > own || (order === own && (foot.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+/** What is laid out in a box: its children, and those of a flattened child in its place. A floating node takes no place there. */
+function laidOutIn(box: Element): Element[] {
+  return [...box.children].flatMap((node) => {
+    if (isFlattened(node)) return laidOutIn(node);
+    return /absolute|fixed/u.test(getComputedStyle(node).position) ? [] : [node];
   });
 }
 
-/** How far the foot may cover without lying over a node the host draws after it. */
-function coverOf(foot: HTMLElement, below: number): number {
-  const box = flattenedInto(foot);
-  if (box === null || !isFollowedIn(box, foot)) return below;
-  return Math.min(below, Number.parseFloat(getComputedStyle(box).getPropertyValue('row-gap')) || 0);
+/** The CSS `order` of what is laid out in a box, which only a flex or a grid box follows. */
+const orderIn = (box: Element, node: Element): number =>
+  /flex|grid/u.test(getComputedStyle(box).display) ? Number(getComputedStyle(node).getPropertyValue('order')) || 0 : 0;
+
+/** What a box draws after `item`, one of its own: by `order`, then by place in the DOM. */
+function drawnAfter(item: Element, box: Element): Element[] {
+  const nodes = laidOutIn(box);
+  const own = orderIn(box, item);
+  const place = nodes.indexOf(item);
+  if (place === -1) return []; // It floats, so nothing is drawn after it.
+  return nodes.filter((node, at) => orderIn(box, node) > own || (orderIn(box, node) === own && at > place));
+}
+
+/**
+ * How far under the foot, as it is now, the host's next node starts. It is
+ * looked for in every box from the foot out to the scroller, because the node
+ * may follow the foot or any box that holds it. A node beside the foot, or one
+ * that is hidden, is not under it.
+ */
+function distanceToNext(foot: HTMLElement, boxes: readonly HTMLElement[]): number {
+  const own = foot.getBoundingClientRect();
+  const distances = boxes
+    .flatMap((box, level) => drawnAfter(boxes[level - 1] ?? foot, box))
+    .map((node) => node.getBoundingClientRect())
+    .filter((next) => next.height > 0 && next.right > own.left && next.left < own.right)
+    .map((next) => Math.max(0, Math.floor(next.top - own.bottom)));
+  return Math.min(...distances, Number.POSITIVE_INFINITY);
 }
 
 /**
  * Measures the pinned foot in the host's scroller, which the panel does not
- * own: read, never written. Measured again whenever the foot, or the box a
- * flattened panel is drawn in, changes size, and when the host adds or removes
- * a node in that box.
+ * own: read, never written. Measured again when the foot changes size, and
+ * when the scroller scrolls or something in it changes: that is what moves the
+ * host's next node nearer to a foot that is stuck.
+ * A panel with a box of its own clips the cover at its end. A flattened one
+ * (`display: contents`) cannot, so there the next node is looked for.
  * While nothing is pinned the ref stays empty and nothing is measured.
  */
 export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement | null>; room: PinnedFootRoom } {
@@ -66,25 +85,37 @@ export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement
   useEffect(() => {
     const element = foot.current;
     if (!pinned || element === null) return;
+    const scroller = scrollerOf(element);
+    const watched = new Set<Element>();
+    const watch = (box: Element): void => {
+      if (watched.has(box)) return;
+      watched.add(box);
+      sizes?.observe(box);
+    };
+    const coverOf = (below: number): number => {
+      if (scroller === null || !isFlattened(element.parentElement!)) return below;
+      const boxes = boxesAround(element, scroller);
+      boxes.forEach(watch);
+      return Math.min(below, distanceToNext(element, boxes));
+    };
     const measure = (): void => {
       const height = Math.ceil(element.getBoundingClientRect().height);
-      const below = scrollerPaddingBelow(element);
-      const cover = coverOf(element, below);
+      const below = scroller === null ? 0 : Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
+      const cover = coverOf(below);
       setRoom((now) => (now.height === height && now.below === below && now.cover === cover ? now : { height, below, cover }));
     };
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    const changes = new MutationObserver(measure);
+    watch(element);
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    const box = flattenedInto(element);
-    const nodes = new MutationObserver(measure);
-    if (box !== null) {
-      observer.observe(box);
-      nodes.observe(box, { childList: true });
+    if (scroller !== null) {
+      scroller.addEventListener('scroll', measure, { passive: true });
+      changes.observe(scroller, { childList: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
     }
     return () => {
-      observer.disconnect();
-      nodes.disconnect();
+      sizes?.disconnect();
+      changes.disconnect();
+      scroller?.removeEventListener('scroll', measure);
     };
   }, [pinned]);
   return { foot, room };
