@@ -16,7 +16,7 @@ import type { InutilizeCall, TransmitCall } from "../../../issuer/port";
 import { computeAccessKey, draftOf } from "../../context";
 import { FiscalDocumentError } from "../../errors";
 import { createMemoryFiscalStore } from "../../memory";
-import type { ContingencyBlockSource, ContingencyBlockStore, FiscalStore } from "../../ports";
+import type { ContingencyBlockSource, ContingencyBlockStore, FiscalStore, SaleDraft } from "../../ports";
 import { createFiscalDocuments } from "../../service";
 import { createSigningIdentities } from "../../signing";
 import { createPrismaFiscalStore } from "../../sql-store";
@@ -224,6 +224,70 @@ describe.each(STORES)("contingency blocks on the %s store", (_name, makeStore) =
       "CONTINGENCY_XML_REFUSED",
     );
     expect(await service.listBySubject("owner-1", "order-1", "NFCE")).toEqual([]);
+  });
+
+  describe("a sale handed in as a function (FUT-7112)", () => {
+    /** A sale the host computes only when asked, counting the calls. */
+    function lazySale(description = "Built on demand") {
+      const calls: number[] = [];
+      const draft = draftOf(SALE);
+      const built: SaleDraft = { ...draft, lines: draft.lines.map((line, index) => (index === 0 ? { ...line, description } : line)) };
+      const sale = async () => {
+        calls.push(calls.length + 1);
+        return built;
+      };
+      return { sale, calls, built };
+    }
+
+    it("never builds the sale of a refused note", async () => {
+      const { service, saleFor } = await setup(makeStore);
+      await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a", size: 10 });
+      const { sale, calls } = lazySale();
+      const record = (signedXml: string, holder = "station-a") => service.recordSigned({ ownerId: "owner-1", subjectId: "order-1", signedXml, holder, sale });
+      // Outside the holder's block, another holder's block, another CNPJ, a broken XML.
+      await refusedAs(record(stationNote(12).xml), "CONTINGENCY_XML_REFUSED");
+      await refusedAs(record(stationNote(3).xml, "station-b"), "CONTINGENCY_XML_REFUSED");
+      await refusedAs(record(stationNote(3).xml.split(SALE.issuer.cnpj).join("99888777000166")), "CONTINGENCY_XML_REFUSED");
+      await refusedAs(record(stationNote(3, { mutate: (xml) => xml.replace("<mod>65</mod>", "<mod>55</mod>") }).xml), "CONTINGENCY_XML_REFUSED");
+      // A note recorded for another subject already.
+      await service.recordSigned({ ownerId: "owner-1", subjectId: "order-2", signedXml: stationNote(2).xml, holder: "station-a" });
+      await refusedAs(record(stationNote(2).xml), "CONTINGENCY_XML_REFUSED");
+      expect(calls).toEqual([]);
+      expect(saleFor).toEqual(["order-2"]);
+    });
+
+    it("never builds the sale of a replayed note", async () => {
+      const { service, saleFor } = await setup(makeStore);
+      await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a" });
+      const note = stationNote(3);
+      const first = await service.recordSigned({ ownerId: "owner-1", subjectId: "order-1", signedXml: note.xml, holder: "station-a", sale: draftOf(SALE) });
+      const { sale, calls } = lazySale();
+      const again = await service.recordSigned({ ownerId: "owner-1", subjectId: "order-1", signedXml: note.xml, holder: "station-a", sale });
+      expect(again.id).toBe(first.id);
+      expect(calls).toEqual([]);
+      expect(saleFor).toEqual([]);
+    });
+
+    it("builds the sale of an accepted note exactly once and records it, never asking the SaleSource", async () => {
+      const { service, saleFor } = await setup(makeStore);
+      await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a" });
+      const { sale, calls } = lazySale("Built on demand");
+      const recorded = await service.recordSigned({ ownerId: "owner-1", subjectId: "order-1", signedXml: stationNote(3).xml, holder: "station-a", sale });
+      expect(calls).toEqual([1]);
+      expect(saleFor).toEqual([]);
+      expect(recorded).toMatchObject({ status: "CONTINGENCY", number: 3 });
+      const stored = await service.getDocument("owner-1", recorded.id);
+      expect(stored.sale.lines[0]?.description).toBe("Built on demand");
+    });
+
+    it("still takes the sale as a value", async () => {
+      const { service, saleFor } = await setup(makeStore);
+      await service.reserveBlock({ ownerId: "owner-1", issuingPointId: "register-1", holder: "station-a" });
+      const { built } = lazySale("Handed in as a value");
+      const recorded = await service.recordSigned({ ownerId: "owner-1", subjectId: "order-1", signedXml: stationNote(3).xml, holder: "station-a", sale: built });
+      expect(saleFor).toEqual([]);
+      expect((await service.getDocument("owner-1", recorded.id)).sale.lines[0]?.description).toBe("Handed in as a value");
+    });
   });
 
   it("transmits a station note from its own XML, authorised under the same key, never re-signed (S2)", async () => {

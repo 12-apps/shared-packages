@@ -191,13 +191,23 @@ async function insertNote(store: ContingencyBlockStore, document: FiscalDocument
   }
 }
 
+/**
+ * The sale of a note that passed every check (FUT-7112): the host's value, its
+ * function called here and only here (once), or the `SaleSource`'s answer.
+ */
+async function saleOf(deps: Deps, input: Parameters<ContingencyBlockSource["recordSigned"]>[0]): Promise<SaleDraft> {
+  const { sale } = input;
+  if (typeof sale === "function") return sale();
+  return sale ?? (await deps.config.sales.saleFor({ ownerId: input.ownerId, subjectId: input.subjectId, model: "NFCE" }));
+}
+
 export async function recordSigned(deps: Deps, input: Parameters<ContingencyBlockSource["recordSigned"]>[0]): Promise<FiscalDocument> {
   const store = blockStore(deps.config.store);
   const { note, profile } = await checkedNote(deps, input);
   const existing = await store.getDocumentByAccessKey(input.ownerId, note.accessKey);
   if (existing !== null) return replayed(existing, input.subjectId);
   const block = await blockOf(store, input.ownerId, note, input.holder);
-  const draft = input.sale ?? (await deps.config.sales.saleFor({ ownerId: input.ownerId, subjectId: input.subjectId, model: "NFCE" }));
+  const draft = await saleOf(deps, input);
   assertDraftFits(draft, "NFCE");
   assertMatchesSale(note, draft);
   const xmlKey = xmlKeys.signed(note.accessKey);
