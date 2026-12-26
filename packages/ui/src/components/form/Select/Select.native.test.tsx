@@ -110,6 +110,14 @@ describe('Select (native)', () => {
     expect(screen.getByText(long)).toHaveStyle({ whiteSpace: 'pre-wrap' });
   });
 
+  it.each(['default', 'glass', 'gradient'] as const)('is as tall before a choice as after one: %s', (variant) => {
+    render(<Select options={OPTIONS} variant={variant} value="" />);
+    const display = screen.getByRole('combobox').firstElementChild as HTMLElement;
+    const { minHeight, lineHeight, paddingTop, paddingBottom } = display.style;
+    expect(px(minHeight)).toBe(px(lineHeight) + px(paddingTop) + px(paddingBottom));
+    expect(px(paddingTop)).toBeGreaterThan(0);
+  });
+
   it('closes on Escape and opens on the arrow keys', async () => {
     render(<Select options={OPTIONS} />);
     openList();
