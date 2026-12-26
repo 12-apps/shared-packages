@@ -167,7 +167,7 @@ export const TENANT_TREE_PORT_METHODS = [
 
 /**
  * What a place is in a network: the network itself (always a root), a group
- * of places, or a unit (only a unit sits below a unit, at any depth). The host names
+ * of places, or a unit (only a unit sits below a unit, at any depth, and nothing below a root unit). The host names
  * each kind in its own words; these ids never reach a person.
  */
 export type TenantPlaceKind = 'network' | 'group' | 'unit';
