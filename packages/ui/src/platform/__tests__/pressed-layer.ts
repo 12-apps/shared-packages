@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 
 import type { Size } from './laid-out';
 
@@ -14,6 +14,17 @@ export function tapAt(backdropId: string, x: number, y: number): void {
   const at = { clientX: x, clientY: y, pageX: x, pageY: y };
   fireEvent.mouseDown(backdrop, at);
   fireEvent.mouseUp(backdrop, at);
+}
+
+/** One press of a mouse as a browser sends it, pointer event included, at a point of the window. */
+export function clickAt(target: HTMLElement, x = 0, y = 0): void {
+  const at = { clientX: x, clientY: y, pageX: x, pageY: y, button: 0 };
+  fireEvent.pointerDown(target, { ...at, pointerType: 'mouse' });
+  fireEvent.mouseDown(target, at);
+  act(() => {
+    fireEvent.mouseUp(target, at);
+    fireEvent.click(target, at);
+  });
 }
 
 /** Back on a device, which this renderer sends as Escape. */

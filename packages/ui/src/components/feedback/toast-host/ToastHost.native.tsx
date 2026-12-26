@@ -11,12 +11,14 @@ import {
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { enterSide, type ToastPosition } from './toast-host.base';
-import { TOAST_LAYER } from './toast-host.layer.native';
+import { HOSTED_TOAST_LAYER, TOAST_LAYER } from './toast-host.layer.native';
 import { TOAST_HOST } from './toast-host.metrics';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { Portal } from '../../utility/Portal/Portal.native';
+import { CutByModalContext } from '../../utility/Portal/portal-store.native';
 
 /**
  * WHERE RAISED TOASTS ARE DRAWN. Internal: `feedback/Toast` and
@@ -27,6 +29,10 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
  * every touch under it and the Android back button with them, and a toast is
  * not something to answer before going on. The layer fills that view and lets
  * every touch through; only a toast itself is pressed.
+ *
+ * In a modal of this library, which cuts what is drawn past its content, it goes
+ * by itself to the modal's own portal host: at the edge of the window, as on the
+ * web, over a notice and under an open list.
  */
 export interface ToastHostProps {
   position: ToastPosition;
@@ -77,11 +83,12 @@ export function ToastHost({ position, gap = TOAST_HOST.gap, testID, children }: 
   const { overlap, onLayout, ref } = useKeyboardOverlapInWindow();
   const compact = useWindowDimensions().width < theme.breakpoints.sm;
   const still = useReducedMotion();
+  const cut = React.useContext(CutByModalContext);
   const from = enterSide(position);
   const enter = React.useMemo(() => ({ from, still }), [from, still]);
 
-  return (
-    <View ref={ref} style={styles.layer} onLayout={onLayout}>
+  const layer = (
+    <View ref={ref} style={cut ? styles.hosted : styles.layer} onLayout={onLayout}>
       <View testID={testID} style={[styles.stack, stackStyle(position, compact, insets, overlap), { gap }]}>
         <OverlayScope>
           <EnterContext.Provider value={enter}>{children}</EnterContext.Provider>
@@ -89,6 +96,7 @@ export function ToastHost({ position, gap = TOAST_HOST.gap, testID, children }: 
       </View>
     </View>
   );
+  return cut ? <Portal>{layer}</Portal> : layer;
 }
 
 /** MUI's `easeOut`, the curve its `Slide` enters on. */
@@ -133,6 +141,7 @@ export function ToastHostItem({ testID, children }: { testID?: string; children:
 
 const styles = StyleSheet.create({
   layer: TOAST_LAYER,
+  hosted: HOSTED_TOAST_LAYER,
   stack: { position: 'absolute', left: 0, right: 0, maxHeight: '100%', pointerEvents: 'box-none' },
   item: { maxWidth: '100%', pointerEvents: 'auto' },
 });

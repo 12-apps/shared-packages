@@ -1,6 +1,7 @@
 import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { TOAST_HOST } from './toast-host.metrics';
+import { HOSTED_LEVEL } from '../../utility/Portal/portal-store.native';
 
 /**
  * Android draws a sibling with a higher `elevation` over a higher `zIndex`, so
@@ -18,3 +19,10 @@ export const TOAST_LAYER: ViewStyle = {
   overflow: 'hidden',
   pointerEvents: 'box-none',
 };
+
+/**
+ * The layer in a modal's own portal host, over the whole window. It is ordered
+ * with what the host draws, and with no elevation: on Android that would put
+ * the toasts over an open list.
+ */
+export const HOSTED_TOAST_LAYER: ViewStyle = { ...TOAST_LAYER, zIndex: HOSTED_LEVEL.toasts, elevation: 0 };

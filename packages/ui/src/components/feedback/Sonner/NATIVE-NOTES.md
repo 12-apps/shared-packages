@@ -4,8 +4,9 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - `position`, `theme`, `expand`, `richColors` and `closeButton` are not on the native `Toaster`: the web takes them and does nothing with them. The toasts stand at the top right, as on the web, and below the `sm` breakpoint (600) they span the screen between its margins.
 - `id` is not in the native `SonnerProps`, and the `SonnerToasterProps` type is not exported: the web ignores the first and uses the second nowhere.
-- The toasts are drawn in the view `SonnerProvider` is written in, not through a `Portal`. Mount one provider, in the screen's root view and outside any `SafeAreaView` (it pads the insets itself; with no `SafeAreaProvider` they are 0). As on the web, `toast` speaks to the last provider mounted, and to none once any provider unmounts.
-- On Android the toasts' layer has elevation 24, so a bottom bar or a floating button in the same view is drawn under it. A native `Dialog` is a window of its own and covers a toast raised under it.
+- On a screen the toasts are drawn in the view `SonnerProvider` is written in, not through a `Portal`. Mount one provider, in the screen's root view and outside any `SafeAreaView` (it pads the insets itself; with no `SafeAreaProvider` they are 0). As on the web, `toast` speaks to the last provider mounted, and to none once any provider unmounts.
+- Written in a modal of this library, `SonnerProvider` draws its toasts in that modal's own `PortalHost`, at the edge of the window, over a `nonModal` `Popover` and under an open list; `Toast/NATIVE-NOTES.md` lists the modals and what this means for the contexts and for React Native's own `Modal`.
+- On Android the toasts' layer has elevation 24 on a screen, so a bottom bar or a floating button in the same view is drawn under it. A native `Dialog` is a window of its own and covers a toast raised under it.
 - A toast slides in from the right, unless the reader asked for less motion, and leaves with no motion; the web fades and collapses it.
 - `glass` is the opaque paper with the primary hairline, not the web's 0.1 wash: React Native has no backdrop blur, and the wash without it is unreadable over the page.
 - The "+N more" line stands on paper; the web writes it bare over the page.
