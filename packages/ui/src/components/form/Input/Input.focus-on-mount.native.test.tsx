@@ -99,35 +99,35 @@ describe('Input (native): focusOnMount', () => {
     ['before the next frame', 0],
     ['a frame later', 16],
   ])('asks once and never blurs the field when its onFocus comes %s', (_when, late) => {
-    const at = device();
+    const pageDevice = device();
     const onFocus = vi.fn();
     const onBlur = vi.fn();
-    render(onPage({ focusOnMount: true, onFocus, onBlur, inputRef: at.handle }));
+    render(onPage({ focusOnMount: true, onFocus, onBlur, inputRef: pageDevice.handle }));
     elapse(late);
-    at.run();
+    pageDevice.run();
     for (let frame = 0; frame < 5; frame += 1) {
       elapse(16);
-      at.run();
+      pageDevice.run();
     }
-    expect(at.asked).toHaveBeenCalledTimes(1);
+    expect(pageDevice.asked).toHaveBeenCalledTimes(1);
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(onBlur).not.toHaveBeenCalled();
   });
 
   it('in a Modal on Android, waits for the shown window to take the focus, then asks once', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
-    const at = device();
+    const modalDevice = device();
     const onFocus = vi.fn();
     const onBlur = vi.fn();
-    render(inModal(true, field({ focusOnMount: true, onFocus, onBlur, inputRef: at.handle })));
+    render(inModal(true, field({ focusOnMount: true, onFocus, onBlur, inputRef: modalDevice.handle })));
     elapse(0);
     // Shown, but the window is still not focusable: a focus now would come with no keyboard.
-    expect(at.asked).not.toHaveBeenCalled();
+    expect(modalDevice.asked).not.toHaveBeenCalled();
     elapse(100);
-    at.run();
+    modalDevice.run();
     expect(onFocus).toHaveBeenCalledTimes(1);
     elapse(1000);
-    expect(at.asked).toHaveBeenCalledTimes(1);
+    expect(modalDevice.asked).toHaveBeenCalledTimes(1);
     expect(onBlur).not.toHaveBeenCalled();
   });
 
@@ -142,12 +142,12 @@ describe('Input (native): focusOnMount', () => {
 
   it('asks nothing of a Modal that closes before its window takes the focus', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
-    const at = device();
-    const { rerender } = render(inModal(true, field({ focusOnMount: true, inputRef: at.handle })));
+    const closingDevice = device();
+    const { rerender } = render(inModal(true, field({ focusOnMount: true, inputRef: closingDevice.handle })));
     elapse(50);
-    rerender(inModal(false, field({ focusOnMount: true, inputRef: at.handle })));
+    rerender(inModal(false, field({ focusOnMount: true, inputRef: closingDevice.handle })));
     elapse(1000);
-    expect(at.asked).not.toHaveBeenCalled();
+    expect(closingDevice.asked).not.toHaveBeenCalled();
   });
 
   it('takes no focus without it, and hands nothing new to the TextInput', () => {
