@@ -8,9 +8,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
+import { AccessPanel } from '../network-team/access-panel';
 import { createMemoryNetworkTeamPort, type MemoryNetworkTeamPort } from '../network-team/memory-port';
 import { PT_BR_NETWORK_TEAM_COPY } from '../network-team/pt-BR';
+import type { PlanLock } from '../network-team/plan-locked-read';
 import { NetworkTeamScreen } from '../network-team/screen';
+import { buildPlaceTree } from '../network-team/tree';
 import type { NetworkTeamPort, NetworkTeamSnapshot } from '../network-team/types';
 import { networkTeamSeed } from './network-team-fixture';
 
@@ -23,7 +26,11 @@ const BH_VIEWER: NetworkTeamSnapshot['viewer'] = {
 };
 
 function mount(
-  options: { seed?: NetworkTeamSnapshot; port?: (base: MemoryNetworkTeamPort) => NetworkTeamPort } = {},
+  options: {
+    seed?: NetworkTeamSnapshot;
+    port?: (base: MemoryNetworkTeamPort) => NetworkTeamPort;
+    planLock?: PlanLock;
+  } = {},
 ) {
   const base = createMemoryNetworkTeamPort(options.seed ?? networkTeamSeed());
   const notify = vi.fn();
@@ -31,7 +38,14 @@ function mount(
   const invite = vi.spyOn(base, 'invite');
   const screenPort = options.port ? options.port(base) : base;
   const { unmount } = render(
-    <NetworkTeamScreen port={screenPort} copy={copy} notify={notify} showPeople defaultRole="waiter" />,
+    <NetworkTeamScreen
+      port={screenPort}
+      copy={copy}
+      notify={notify}
+      showPeople
+      defaultRole="waiter"
+      planLock={options.planLock}
+    />,
   );
   return { port: base, notify, saveAccesses, invite, unmount };
 }
@@ -130,6 +144,42 @@ describe('Equipe da rede screen: the read', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it('says a place in no network under the title, with no retry and no invite (FUT-8315)', async () => {
+    const load = vi.fn<() => Promise<NetworkTeamSnapshot | null>>().mockResolvedValue(null);
+    mount({ port: (base) => ({ ...base, load }) });
+    const none = await screen.findByTestId('network-team-no-network');
+    expect(none.textContent).toContain(copy.noNetwork);
+    expect(screen.getByRole('heading', { level: 1, name: copy.title })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: copy.retry })).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('network-team-failed')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('network-team-invite')).toBeNull());
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the plan\'s lock under the same title, and offers the plan only on a tap (FUT-8315)', async () => {
+    const refusal = new Error('402');
+    const requestUpsell = vi.fn();
+    const planLock: PlanLock<string> = {
+      promptOf: (error) => (error === refusal ? 'max' : null),
+      requestUpsell,
+    };
+    mount({ port: (base) => ({ ...base, load: () => Promise.reject(refusal) }), planLock });
+    const locked = await screen.findByTestId('network-team-locked');
+    expect(locked.textContent).toContain(copy.locked.body);
+    expect(screen.getByRole('heading', { level: 1, name: copy.title })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('network-team-failed')).toBeNull());
+    expect(requestUpsell).not.toHaveBeenCalled();
+    fireEvent.click(within(locked).getByRole('button', { name: copy.locked.action }));
+    expect(requestUpsell).toHaveBeenCalledExactlyOnceWith('max');
+  });
+
+  it('shows a refusal the lock does not name as the plan\'s as a failed read (FUT-8315)', async () => {
+    const planLock: PlanLock = { promptOf: () => null, requestUpsell: vi.fn() };
+    mount({ port: (base) => ({ ...base, load: () => Promise.reject(new Error('500')) }), planLock });
+    expect(await screen.findByTestId('network-team-failed')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('network-team-locked')).toBeNull());
+  });
+
   it('keeps the list on screen when the read after a save fails', async () => {
     const { notify } = mount({
       port: (base) => ({
@@ -225,6 +275,54 @@ describe('Equipe da rede screen: a viewer who manages Belo Horizonte only (R-Q5)
     expect(saveAccesses).toHaveBeenCalledWith('u-tomas', [
       { placeId: 'savassi', grant: [], revoke: expect.arrayContaining(['waiter', 'sommelier']) },
     ]);
+  });
+});
+
+describe('Equipe da rede screen: a viewer who reads the team and manages none of it (FUT-8315)', () => {
+  const READER: NetworkTeamSnapshot['viewer'] = { managePlaceIds: [], grantableRoles: [] };
+  const seed = (): NetworkTeamSnapshot => ({ ...networkTeamSeed(), viewer: READER });
+
+  it('shows every row with no "Editar" and opens no panel, by person and by place', async () => {
+    mount({ seed: seed() });
+    const tomas = await screen.findByTestId('network-team-person-u-tomas');
+    expect(within(tomas).getByText('Savassi · Garçom, Sommelier')).toBeTruthy();
+    await waitFor(() => expect(within(tomas).queryByRole('button')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(copy.edit)).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId(/-edit$/)).toBeNull());
+    fireEvent.click(within(tomas).getByText('Savassi · Garçom, Sommelier'));
+    await waitFor(() => expect(screen.queryByTestId('network-team-panel')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('network-team-invite')).toBeNull());
+    fireEvent.click(screen.getByTestId('network-team-view-item-place'));
+    await screen.findByTestId('network-team-by-place');
+    await waitFor(() => expect(screen.queryByText(copy.edit)).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId(/-edit$/)).toBeNull());
+  });
+
+  it('keeps "Editar" for who manages a place (R-Q5)', async () => {
+    mount({ seed: { ...networkTeamSeed(), viewer: BH_VIEWER } });
+    expect(await screen.findByTestId('network-team-person-u-tomas-edit')).toBeTruthy();
+  });
+
+  it('offers no "+ Outro acesso" in a panel where the viewer may give nowhere', async () => {
+    const snapshot = seed();
+    const person = snapshot.people[0];
+    if (!person) throw new Error('the seed has people');
+    render(
+      <AccessPanel
+        target={{ kind: 'person', person }}
+        words={{ copy, tree: buildPlaceTree(snapshot.places), roles: snapshot.roles, editable: false }}
+        snapshot={snapshot}
+        port={createMemoryNetworkTeamPort(snapshot)}
+        defaultRole="waiter"
+        startPlaceId={null}
+        notify={vi.fn()}
+        onDone={vi.fn()}
+        onLost={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const panel = await screen.findByTestId('network-team-panel');
+    await waitFor(() => expect(within(panel).queryByTestId('network-team-panel-add')).toBeNull());
   });
 });
 

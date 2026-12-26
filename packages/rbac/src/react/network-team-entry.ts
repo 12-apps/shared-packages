@@ -23,6 +23,8 @@
  */
 export { NetworkTeamScreen, type NetworkTeamRolesTab, type NetworkTeamScreenProps } from './network-team/screen';
 export type { NetworkTeamCopy } from './network-team/copy';
+/** The screen's `planLock`: the same type as `./react`'s `StoreChainPlanLock`. */
+export type { PlanLock } from './network-team/plan-locked-read';
 export { PT_BR_NETWORK_TEAM_COPY } from './network-team/pt-BR';
 export { EN_US_NETWORK_TEAM_COPY } from './network-team/en-US';
 export { createNetworkTeamPort } from './network-team/http-port';

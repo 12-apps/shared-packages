@@ -50,12 +50,19 @@ export function HeaderControls({
   labels,
   copy,
   canManage,
+  pending,
   onInvite,
 }: {
   rows: TeamRow[];
   labels: RbacLabels;
   copy: RbacWebCopy;
   canManage: boolean;
+  /**
+   * The rows are not drawn yet (the store chain's first read is out), so
+   * `rows` is still empty: "Exportar" is held, or it would download an empty
+   * file (FUT-8315).
+   */
+  pending: boolean;
   onInvite: () => void;
 }): JSX.Element {
   return (
@@ -66,6 +73,7 @@ export function HeaderControls({
       <Dashboard.Spacer />
       <Dashboard.Export
         label={copy.teamScreen.exportAction}
+        disabled={pending}
         formats={[
           { id: 'csv', label: 'CSV (.csv)' },
           { id: 'json', label: 'JSON (.json)' },

@@ -33,6 +33,11 @@ export const PT_BR_NETWORK_TEAM_COPY: NetworkTeamCopy = {
   loading: 'Carregando a equipe…',
   loadFailed: 'Não foi possível carregar a equipe.',
   retry: 'Tentar de novo',
+  noNetwork: 'Esta loja não faz parte de uma rede.',
+  locked: {
+    body: 'Dê a cada pessoa acesso só às lojas e aos grupos da rede em que ela trabalha. Isso faz parte de outro plano.',
+    action: 'Ver planos',
+  },
   invite: {
     sent: (date) => `Convite enviado em ${date}`,
     expired: (date) => `Convite vencido em ${date}`,
