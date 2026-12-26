@@ -48,8 +48,11 @@ function SearchSlot({
   testIdPrefix,
   hidden,
   measureProps,
+  takesOver,
 }: {
   hidden?: boolean;
+  /** The box holds the whole cluster: its field draws no magnifier (`InlineKeywordProps.iconless`). */
+  takesOver: boolean;
   measureProps?: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
   search: string;
   onSearchChange: (value: string) => void;
@@ -74,6 +77,7 @@ function SearchSlot({
       onFocusChange={onFocusChange}
       fill={fill}
       measureProps={measureProps}
+      iconless={takesOver}
     />
   );
 }
@@ -165,8 +169,14 @@ function useSearchMode<T extends Record<string, unknown>>(
     open: () => search.setOpened(true),
     close: () => {
       search.setOpened(false);
-      // Closed on the collapsed rung, the box becomes the magnifier: it holds no focus to keep it open.
-      if (split.searchCollapsed) search.setFocused(false);
+      // Where closing leaves the magnifier, the box holds no focus to keep it
+      // open: it is unmounted, and the field's focus goes with it. Asked of
+      // the CLOSED bar: the ladder prices an open box as a box, so the bar can
+      // read uncollapsed while it is open and the focus kept the empty box
+      // open after Escape (FUT-9141). Where the closed box rests (a resting
+      // box, or one widened past its rung) the field keeps the caret, and the
+      // focus it reports stays true.
+      if (split.searchCollapsedAtRest ?? split.searchCollapsed) search.setFocused(false);
     },
     onFocusChange: search.setFocused,
   };
@@ -258,9 +268,13 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
       direction="row"
       align="center"
       wrap={false}
-      gap={1}
+      // Half the gap beside "Fechar busca": the ✕'s own 40px target already sets it apart, and the text needs the room (F13).
+      gap={takesOver ? 0.5 : 1}
       shrink={1}
       minWidth={0}
+      // The takeover takes what the strip shows, never what the field would draw (`OverflowSplit.stripWidth`).
+      // Only it: a shared `fill` box is measured and priced, and held to the strip it priced the whole strip.
+      maxWidth={takesOver && split.stripWidth ? split.stripWidth : undefined}
       dataTestId={`${testIdPrefix}-inline-filters`}
     >
       <SearchSlot
@@ -276,6 +290,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         hidden={hideSearch}
         // An open box is measured too (`DrawnFurniture.openSearch`), unless it holds the whole cluster.
         measureProps={takesOver ? undefined : split.searchMeasureProps}
+        takesOver={takesOver}
       />
       {takesOver ? (
         <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />

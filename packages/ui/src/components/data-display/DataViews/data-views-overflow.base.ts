@@ -48,6 +48,15 @@ export interface OverflowLayout<T extends Record<string, unknown>> {
    */
   searchCollapsed: boolean;
   /**
+   * Whether the search would collapse with the box neither opened nor
+   * focused: what closing it leaves on this bar. While the box is open the
+   * ladder prices it as a box, so `searchCollapsed` can read false on a bar
+   * where the closed box is the magnifier; and a box widened past its rung
+   * rests as a box once closed. Absent on a split built by hand, where
+   * `searchCollapsed` never moves with the open state and answers it.
+   */
+  searchCollapsedAtRest?: boolean;
+  /**
    * Step 6, below even the counter — "Limpar" leaves the bar.
    *
    * The one control here with a second home: the overflow panel's footer

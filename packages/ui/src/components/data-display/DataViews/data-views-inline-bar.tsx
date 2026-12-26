@@ -188,8 +188,14 @@ function useSearchMode<T extends Record<string, unknown>>(
     open: () => search.setOpened(true),
     close: () => {
       search.setOpened(false);
-      // Closed on the collapsed rung, the box becomes the magnifier: it holds no focus to keep it open.
-      if (split.searchCollapsed) search.setFocused(false);
+      // Where closing leaves the magnifier, the box holds no focus to keep it
+      // open: it is unmounted, and the field's focus goes with it. Asked of
+      // the CLOSED bar: the ladder prices an open box as a box, so the bar can
+      // read uncollapsed while it is open and the focus kept the empty box
+      // open after Escape (FUT-9141). Where the closed box rests (a resting
+      // box, or one widened past its rung) the field keeps the caret, and the
+      // focus it reports stays true.
+      if (split.searchCollapsedAtRest ?? split.searchCollapsed) search.setFocused(false);
     },
     onFocusChange: search.setFocused,
   };

@@ -45,6 +45,12 @@ export interface InlineKeywordProps {
   measureProps?: MeasureProps;
   /** The box gained or lost the focus: the bar keeps a focused box open (`SearchOpenState`). */
   onFocusChange?: (focused: boolean) => void;
+  /**
+   * Draw no magnifier inside the field. The takeover asks it: its "Fechar busca"
+   * beside the box already says what the box is, and on a 320px phone the
+   * magnifier took the last of the typed text's room (FUT-9141 review, F13).
+   */
+  iconless?: boolean;
 }
 
 /**
@@ -70,6 +76,7 @@ export function InlineKeyword({
   fill = false,
   measureProps,
   onFocusChange,
+  iconless = false,
 }: InlineKeywordProps): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { fontScale } = useWindowDimensions();
@@ -112,7 +119,7 @@ export function InlineKeyword({
         autoCorrect={false}
         placeholder={copy.search.placeholder}
         aria-label={copy.search.allColumnsLabel}
-        startAdornment={<Icon name="Search" size={16} color="neutral" />}
+        startAdornment={iconless ? undefined : <Icon name="Search" size={16} color="neutral" />}
         endAdornment={
           draft ? (
             <ClearKeyword
