@@ -188,6 +188,31 @@ describe("InlineFilterControls (native): Escape in an empty box opened from the 
  */
 const PHONE_ROWS = [342, 272];
 
+/** A style length in px, `0` when unset. */
+function px(element: Element, property: string): number {
+  return Number.parseFloat((element as HTMLElement).style.getPropertyValue(property)) || 0;
+}
+/** What a drawn part takes across: its icons, its margins and its paddings. */
+function across(part: Element): number {
+  const inner = [part, ...Array.from(part.querySelectorAll("*"))];
+  const sides = ["margin-left", "margin-right", "padding-left", "padding-right"];
+  return inner.reduce((sum, node) => sum + Number(node.getAttribute("width") ?? 0) + sides.reduce((s, side) => s + px(node, side), 0), 0);
+}
+/**
+ * What the takeover leaves the typed text, as the bar's own styles add up: the
+ * cluster's cap less "Fechar busca" and the gap, then the field's paddings,
+ * borders and every adornment drawn beside the text (FUT-9141 review, F13).
+ */
+function textRoom(): number {
+  const cluster = screen.getByTestId("pedidos-inline-filters");
+  const close = screen.getByTestId("pedidos-search-close");
+  const input = screen.getByTestId("pedidos-search-all");
+  const field = input.parentElement as HTMLElement;
+  const chrome = ["padding-left", "padding-right", "border-left-width", "border-right-width"].reduce((sum, side) => sum + px(field, side), 0);
+  const adornments = Array.from(field.children).filter((part) => part !== input).reduce((sum, part) => sum + across(part), 0);
+  return px(cluster, "max-width") - px(close, "min-width") - px(cluster, "gap") - chrome - adornments;
+}
+
 describe("InlineFilterControls (native): the takeover on a phone", () => {
   afterEach(cleanup);
 
@@ -200,6 +225,18 @@ describe("InlineFilterControls (native): the takeover on a phone", () => {
     const split = probe.split as OverflowSplit<Row>;
     expect(split.stripWidth).toBe(row - restAt(split));
     expect(screen.getByTestId("pedidos-inline-filters")).toHaveStyle({ maxWidth: `${row - restAt(split)}px` });
+  });
+
+  it.each(PHONE_ROWS)("keeps the typed query a text width in the takeover on a %ipx row", async (row) => {
+    const probe = await drawBar(row);
+    fireEvent.click(screen.getByTestId("pedidos-search-all-collapsed"));
+    await settle(probe);
+    fireEvent.change(screen.getByTestId("pedidos-search-all"), { target: { value: "pix" } });
+    await settle(probe);
+    // Both ✕ stay: the in-field one clears, "Fechar busca" closes.
+    expect(screen.getByTestId("pedidos-search-all-clear")).toBeInTheDocument();
+    expect(screen.getByTestId("pedidos-search-close")).toBeInTheDocument();
+    expect(textRoom()).toBeGreaterThan(0);
   });
 
   it("leaves the resting cluster unbounded", async () => {

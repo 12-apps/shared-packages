@@ -48,8 +48,11 @@ function SearchSlot({
   testIdPrefix,
   hidden,
   measureProps,
+  takesOver,
 }: {
   hidden?: boolean;
+  /** The box holds the whole cluster: its field draws no magnifier (`InlineKeywordProps.iconless`). */
+  takesOver: boolean;
   measureProps?: OverflowSplit<Record<string, unknown>>["searchMeasureProps"];
   search: string;
   onSearchChange: (value: string) => void;
@@ -74,6 +77,7 @@ function SearchSlot({
       onFocusChange={onFocusChange}
       fill={fill}
       measureProps={measureProps}
+      iconless={takesOver}
     />
   );
 }
@@ -264,7 +268,8 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
       direction="row"
       align="center"
       wrap={false}
-      gap={1}
+      // Half the gap beside "Fechar busca": the ✕'s own 40px target already sets it apart, and the text needs the room (F13).
+      gap={takesOver ? 0.5 : 1}
       shrink={1}
       minWidth={0}
       // The takeover takes what the strip shows, never what the field would draw (`OverflowSplit.stripWidth`).
@@ -285,6 +290,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         hidden={hideSearch}
         // An open box is measured too (`DrawnFurniture.openSearch`), unless it holds the whole cluster.
         measureProps={takesOver ? undefined : split.searchMeasureProps}
+        takesOver={takesOver}
       />
       {takesOver ? (
         <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />
