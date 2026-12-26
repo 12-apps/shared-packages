@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { readTenderSplit, withPicked, withTyped, withoutPicked, type TenderPick, type TenderSplitState } from './math';
 import { moneyFormats, pricedCents, priceLookup, type MoneyFormats, type TenderOption, type TenderSplitProps } from './tender-split.base';
@@ -19,6 +19,20 @@ type TenderCardState<T extends string> = {
     }
 );
 
+/**
+ * Runs `act` once, at the mount: the host's initial pick, made as a tap makes
+ * it, so what it passes later picks nothing. A ref, so a second run of the
+ * effect (StrictMode) does nothing more.
+ */
+function useAtMount(act: () => void): void {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current) return;
+    done.current = true;
+    act();
+  }, []);
+}
+
 /** The panel's one state, for both builds: what is picked, what it comes to, and what each card shows. */
 export function useTenderSplit<T extends string>({
   tenders,
@@ -27,10 +41,15 @@ export function useTenderSplit<T extends string>({
   currency,
   picks: held,
   onPicks,
-}: Pick<TenderSplitProps<T>, 'tenders' | 'totalCents' | 'locale' | 'currency' | 'picks' | 'onPicks'>): {
+  initialPick,
+}: Pick<TenderSplitProps<T>, 'tenders' | 'totalCents' | 'locale' | 'currency' | 'picks' | 'onPicks' | 'initialPick'>): {
   state: TenderSplitState<T>;
   money: MoneyFormats;
   cards: TenderCardState<T>[];
+  /** The initial pick asked for the confirm: it takes the focus if the pick opened it. */
+  focusConfirm: boolean;
+  /** The confirm took the focus. */
+  onConfirmFocused: () => void;
 } {
   const [own, setOwn] = useState<TenderPick<T>[]>([]);
   const picks = held ?? own;
@@ -46,6 +65,13 @@ export function useTenderSplit<T extends string>({
     if (held === undefined) setOwn(edit);
     onPicks?.(edit(picks));
   };
+  const [focusConfirm, setFocusConfirm] = useState(false);
+  useAtMount(() => {
+    if (initialPick === undefined || !tenders.some((tender) => tender.id === initialPick.tender)) return;
+    if (initialPick.focus === 'confirm') setFocusConfirm(true);
+    else setChanged(initialPick.tender);
+    change((current) => withPicked(current, initialPick.tender));
+  });
   const money = useMemo(() => moneyFormats(locale, currency), [locale, currency]);
   const changing = useMemo(
     () => new Set(tenders.filter((tender) => tender.givesChange).map((t) => t.id)),
@@ -86,5 +112,5 @@ export function useTenderSplit<T extends string>({
       },
     };
   });
-  return { state, money, cards };
+  return { state, money, cards, focusConfirm, onConfirmFocused: () => setFocusConfirm(false) };
 }

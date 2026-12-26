@@ -161,6 +161,21 @@ const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);
 
 `onPicks` alone only reports. Without either, nothing changes.
 
+Three more props are for a host that puts the split in its own screen. All are
+optional, and without them the panel is what it was:
+
+- `beforeActions` is a node the panel draws just above cancel and confirm: a
+  question the host asks before it confirms. It scrolls with the cards and
+  never sits in the pinned foot.
+- `headingStacksBelow` is the card width, in px, under which a tender's glyph
+  goes over its name instead of beside it. It is 120 when omitted. A host with
+  names of two words passes more, such as 160.
+- `initialPick` is `{ tender, focus? }`: the panel opens with that tender
+  picked for the whole bill, as one tap leaves it, and `onPicks` reports it
+  once. The focus goes to its amount, or to the confirm with
+  `focus: 'confirm'`. It is read at the mount only, and a tender that is not in
+  `tenders` picks nothing.
+
 The same import draws the panel in a React Native app: the `react-native`
 condition takes a build made of `@12-apps/ui`, with the same props, answers,
 words and cents. Install the peers `@12-apps/ui` and `react-native` there. Two

@@ -2,11 +2,12 @@
 
 import { Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { useEffect, useRef } from 'react';
 
 import type { TenderSplitCopy } from './copy';
 import type { TenderSplitState } from './math';
 import { PickedTender, TenderChoice } from './tender-card';
-import { confirmText, launchedPercent, type MoneyFormats, type TenderSplitProps } from './tender-split.base';
+import { confirmText, HEADING_STACKS_BELOW, launchedPercent, type MoneyFormats, type TenderSplitProps } from './tender-split.base';
 import { useTenderSplit } from './use-tender-split';
 
 export type { TenderSplitProps };
@@ -38,9 +39,12 @@ export function TenderSplit<T extends string>({
   pinActions = false,
   picks,
   onPicks,
+  beforeActions,
+  headingStacksBelow = HEADING_STACKS_BELOW,
+  initialPick,
   dataTestId = 'tender-split',
 }: TenderSplitProps<T>) {
-  const { state, money, cards } = useTenderSplit({ tenders, totalCents, locale, currency, picks, onPicks });
+  const { state, money, cards, focusConfirm, onConfirmFocused } = useTenderSplit({ tenders, totalCents, locale, currency, picks, onPicks, initialPick });
   return (
     <Stack spacing={2} data-testid={dataTestId}>
       <Progress state={state} copy={copy} money={money} testId={dataTestId} />
@@ -50,6 +54,7 @@ export function TenderSplit<T extends string>({
             <PickedTender
               key={card.tender.id}
               tender={card.tender}
+              headingStacksBelow={headingStacksBelow}
               value={card.value}
               shared={card.shared}
               currencySign={money.sign}
@@ -63,6 +68,7 @@ export function TenderSplit<T extends string>({
             <TenderChoice
               key={card.tender.id}
               tender={card.tender}
+              headingStacksBelow={headingStacksBelow}
               price={card.price}
               testId={`${dataTestId}-option-${card.tender.id}`}
               autoFocus={card.autoFocus}
@@ -74,12 +80,15 @@ export function TenderSplit<T extends string>({
       {state.changeCents > 0 ? (
         <ChangeLine cents={state.changeCents} copy={copy} money={money} testId={dataTestId} />
       ) : null}
+      {beforeActions}
       <Actions
         label={confirmText(state, state.dueCents, copy, money)}
         onConfirm={state.answer === null ? null : () => onConfirm(state.answer!)}
         onCancel={onCancel}
         copy={copy}
         pinned={pinActions}
+        focusConfirm={focusConfirm}
+        onConfirmFocused={onConfirmFocused}
         testId={dataTestId}
       />
     </Stack>
@@ -149,6 +158,8 @@ function Actions({
   onCancel,
   copy,
   pinned,
+  focusConfirm,
+  onConfirmFocused,
   testId,
 }: {
   label: string;
@@ -156,8 +167,19 @@ function Actions({
   onCancel: (() => void) | undefined;
   copy: TenderSplitCopy;
   pinned: boolean;
+  /** The confirm takes the focus now, when it can be pressed. */
+  focusConfirm: boolean;
+  onConfirmFocused: () => void;
   testId: string;
 }) {
+  const confirm = useRef<HTMLButtonElement>(null);
+  const ready = onConfirm !== null;
+  useEffect(() => {
+    if (!focusConfirm) return;
+    // One try, right after the pick: a confirm that only opens later takes no focus from what is being typed.
+    if (ready) confirm.current?.focus();
+    onConfirmFocused();
+  }, [focusConfirm, ready, onConfirmFocused]);
   const row = (
     <Box
       sx={{
@@ -179,6 +201,7 @@ function Actions({
         </Button>
       ) : null}
       <Button
+        ref={confirm}
         variant="contained"
         disabled={onConfirm === null}
         onClick={onConfirm ?? undefined}

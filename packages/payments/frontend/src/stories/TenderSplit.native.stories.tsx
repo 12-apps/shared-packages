@@ -15,6 +15,7 @@ import {
   type TenderPick,
   type TenderSplitAnswer,
   type TenderSplitCopy,
+  type TenderSplitProps,
 } from '../tender-split/index.native';
 
 /** The web stories' panel, bills and prices (`TenderSplit.stories.tsx`), drawn by the native build. */
@@ -51,6 +52,8 @@ interface HostProps {
   /** Bounds the panel, as a sheet's body does: what `pinActions` fills. */
   height?: number;
   pinActions?: boolean;
+  /** The props a host adds around the question, passed as they are. */
+  split?: Pick<TenderSplitProps<Tender>, 'beforeActions' | 'headingStacksBelow' | 'initialPick'>;
 }
 
 function Host({
@@ -62,6 +65,7 @@ function Host({
   width = 360,
   height,
   pinActions,
+  split,
 }: HostProps): JSX.Element {
   const [answer, setAnswer] = useState<TenderSplitAnswer<Tender> | null>(null);
   return (
@@ -76,6 +80,7 @@ function Host({
           onConfirm={setAnswer}
           onCancel={() => setAnswer(null)}
           pinActions={pinActions}
+          {...split}
         />
       </Box>
       <Text variant="caption" testID="story-answer">
@@ -130,6 +135,57 @@ export const PinnedNarrow: StoryObj = {
 export const PinnedWide: StoryObj = {
   name: 'Actions pinned, 560px',
   render: () => <Host width={560} height={280} pinActions />,
+};
+
+/** A host's own question: which drawer the cash goes into. */
+const DRAWERS = (
+  <Box direction="column" gap={1} testID="story-question">
+    <Text weight="medium">Em qual gaveta entra o dinheiro?</Text>
+    <Box direction="row" gap={1}>
+      <Button variant="outline" color="neutral">Gaveta 1</Button>
+      <Button variant="outline" color="neutral">Gaveta 2</Button>
+    </Box>
+  </Box>
+);
+
+/** `beforeActions`: the host's question drawn by the panel, just above the actions; pinned, it scrolls with the cards. */
+export const QuestionBeforeActions: StoryObj = {
+  name: "A host's question before the actions, 360px",
+  render: () => <Host split={{ beforeActions: DRAWERS }} />,
+};
+
+export const QuestionBeforePinnedActions: StoryObj = {
+  name: "A host's question before pinned actions, 360px",
+  render: () => <Host height={320} pinActions split={{ beforeActions: DRAWERS }} />,
+};
+
+const TWO_WORD_TENDERS: TenderOption<Tender>[] = [
+  tender('CASH', 'Dinheiro', 'LocalAtmOutlined', true),
+  tender('CREDIT', 'Cartão de crédito', 'CreditCardOutlined'),
+  tender('DEBIT', 'Cartão de débito', 'CreditScoreOutlined'),
+  tender('PIX', 'Pix', 'QrCode'),
+];
+
+/** `headingStacksBelow`: at 390px a card is about 150px wide; by default (120) the glyph sits beside the name, at 160 it goes on top. */
+export const HeadingBesideByDefault: StoryObj = {
+  name: 'Long names, glyph beside (default 120), 390px',
+  render: () => <Host width={390} tenders={TWO_WORD_TENDERS} />,
+};
+
+export const HeadingStacksBelow160: StoryObj = {
+  name: 'Long names, glyph on top under 160px of card, 390px',
+  render: () => <Host width={390} tenders={TWO_WORD_TENDERS} split={{ headingStacksBelow: 160 }} />,
+};
+
+/** `initialPick`: the panel opens with Pix picked for the whole bill, the focus on its amount, or on the confirm when asked. */
+export const InitialPick: StoryObj = {
+  name: 'Opens with Pix picked, focus on its amount',
+  render: () => <Host split={{ initialPick: { tender: 'PIX' } }} />,
+};
+
+export const InitialPickFocusesConfirm: StoryObj = {
+  name: 'Opens with Pix picked, focus on the confirm',
+  render: () => <Host split={{ initialPick: { tender: 'PIX', focus: 'confirm' } }} />,
 };
 
 /** `picks` and `onPicks`: the panel goes and comes back with its amounts, and the host reads them. */
