@@ -20,6 +20,7 @@ import { fieldOff, InputInternalsContext } from './Input.internal.native';
 import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
+import { typedAndSubmitted } from './Input.return-key.native';
 import { holdsControl, nodeHolds } from '../../../platform/node-holds.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -30,7 +31,6 @@ import { useLabelledBy } from '../../../platform/field-focus.native';
 import { useSaidOff } from '../../../platform/kept-focus.native';
 import { useTextInputFocusOnMount } from '../../../platform/text-input-focus-on-mount.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -59,48 +59,6 @@ export function typeProps(type: string | undefined): {
   if (type === 'password') return { secureTextEntry: true };
   const mode = type === undefined ? undefined : INPUT_MODE_FOR[type];
   return mode === undefined ? {} : { inputMode: mode };
-}
-
-type SubmitEditing = RNTextInputProps['onSubmitEditing'];
-
-/**
- * A field that takes no typing submits nothing: off (disabled or loading),
- * read-only, or not editable. A device gives such a field no return key, but
- * react-native-web would still hand its Enter to `onSubmitEditing`.
- */
-const takesNoSubmit = (off: boolean, own: Pick<RNTextInputProps, 'readOnly' | 'editable'>): boolean =>
-  off || own.readOnly === true || own.editable === false;
-
-const MODIFIERS = ['ctrlKey', 'altKey', 'metaKey'] as const;
-
-/**
- * react-native-web hands `onSubmitEditing` the Enter keydown itself; only a
- * bare Enter is a submit (Shift+Enter it already keeps). A device's return
- * key carries no modifier.
- */
-function heldModifier(event: Parameters<NonNullable<SubmitEditing>>[0]): boolean {
-  const keys: object = event.nativeEvent;
-  return MODIFIERS.some((key) => Reflect.get(keys, key) === true);
-}
-
-/**
- * What the person types (`onChange`, as the web's event) and the keyboard's
- * return key: the caller's own `onSubmitEditing` first, then its `onSubmit`.
- */
-function typedAndSubmitted(
-  onChange: InputProps['onChange'],
-  onSubmit: (() => void) | undefined,
-  own: SubmitEditing,
-): Pick<RNTextInputProps, 'onChange' | 'onSubmitEditing'> {
-  const typed = textChangeHandler(onChange);
-  if (onSubmit === undefined) return { onChange: typed, onSubmitEditing: own };
-  return {
-    onChange: typed,
-    onSubmitEditing: (event) => {
-      own?.(event);
-      if (!heldModifier(event)) onSubmit();
-    },
-  };
 }
 
 /** MUI's `0 0 15px` halo, 20px and stronger once the field is focused. */
@@ -371,7 +329,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // After the caller's props: an `aria-label` of `undefined` among them must not erase the name.
           aria-label={name}
           accessibilityHint={hint}
-          {...typedAndSubmitted(onChange, takesNoSubmit(off, others) ? undefined : onSubmit, onSubmitEditing)}
+          {...typedAndSubmitted(onChange, { onSubmit, own: onSubmitEditing, off, field: others })}
         />
         <Slot side="end" ink={adornmentInk}>
           {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
