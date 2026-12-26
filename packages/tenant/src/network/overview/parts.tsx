@@ -19,6 +19,8 @@ import { Fragment, useEffect, useRef, useState, type JSX, type RefObject } from 
 import type { TenantNetworkNode } from '../screen/model';
 import type { TenantOverviewCopy } from './copy';
 import {
+  opensRow,
+  rowFigure,
   shownGroups,
   sumUnder,
   type TenantOverviewNotice,
@@ -123,9 +125,9 @@ export function OverviewFigures({ scope, figures, values }: FiguresProps): JSX.E
   );
 }
 
-/** A row's cell for one figure: a unit with no number shows the host's word for it. */
+/** A row's cell for one figure: a unit's own number, a group's sum; a unit with no number shows the host's word for it. */
 function cellText(node: TenantNetworkNode, values: TenantOverviewValues, figure: TenantOverviewFigure, none: string): string {
-  const { total, units, given } = sumUnder([node], values, figure.key);
+  const { total, units, given } = rowFigure(node, values, figure.key);
   return node.place.kind === 'unit' && !given ? none : figure.format(total, units);
 }
 
@@ -145,10 +147,11 @@ interface RowProps {
 function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omit<RowProps, 'depth' | 'columns' | 'values'>): JSX.Element {
   const { place } = node;
   const unit = place.kind === 'unit';
+  const opens = opensRow(node);
   return (
     <Box direction="row" align="center" gap={1} grow={1} minWidth={0}>
-      {unit && hasGroups ? <Box width={TOGGLE_CELL} shrink={0} /> : null}
-      {unit ? null : (
+      {!opens && hasGroups ? <Box width={TOGGLE_CELL} shrink={0} /> : null}
+      {!opens ? null : (
         <Button
           variant="ghost"
           color="neutral"
@@ -229,11 +232,11 @@ interface TableProps {
 export function OverviewTable(props: TableProps): JSX.Element {
   const { copy, node, root, compact, figures, values, open, onToggle, onOpenPlace, onOpenUnit } = props;
   const columns = figures.filter((figure) => figure.column !== undefined);
-  const hasGroups = props.rows.some((row) => row.place.kind !== 'unit');
+  const hasGroups = props.rows.some(opensRow);
   const rows = (nodes: readonly TenantNetworkNode[], depth: number): JSX.Element[] =>
     nodes.flatMap((child) => {
       const { id, kind } = child.place;
-      const isOpen = kind !== 'unit' && open.has(id);
+      const isOpen = opensRow(child) && open.has(id);
       return [
         <Row
           key={id}

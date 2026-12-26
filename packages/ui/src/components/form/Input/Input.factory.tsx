@@ -6,6 +6,7 @@ import React from 'react';
 
 import { INPUT_LOADING } from './Input.metrics';
 import type { TextFieldSlimComponent } from './text-field-slim.factory';
+import { submitOnEnter } from './Input.submit';
 
 import {
   filledStyles,
@@ -228,6 +229,8 @@ function inputRenderer(
       inputProps,
       inputRef,
       focusOnMount,
+      onSubmit,
+      onKeyDown,
       ...rest
     },
     ref,
@@ -255,6 +258,7 @@ function inputRenderer(
         {...interactionProps(loading, onClick, props.disabled)}
         onFocus={onFocus}
         onBlur={onBlur}
+        onKeyDown={submitOnEnter(onSubmit, onKeyDown)}
         inputProps={{
           'data-testid': dataTestId,
           ...fieldAttributesOf({ inputMode, readOnly, maxLength, pattern, autoCapitalize }),

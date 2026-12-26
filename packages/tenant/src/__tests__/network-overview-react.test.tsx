@@ -20,7 +20,7 @@ import {
   type TenantOverviewRead,
 } from '../network/overview/react';
 import type { TenantNetworkTreePlace } from '../network/client-types';
-import { COPY, FIGURES, PLACES, TWO_TOPS, UNITS_ONLY, VALUES, config, notice, place } from './network-overview-fixtures';
+import { COPY, FIGURES, NESTED, NESTED_VALUES, PLACES, TWO_TOPS, UNITS_ONLY, VALUES, config, notice, place } from './network-overview-fixtures';
 
 afterEach(() => {
   cleanup();
@@ -149,6 +149,43 @@ describe('the network at the top', () => {
         screen.getByTestId(`tenant-overview-name-${id}`).textContent,
       );
     }
+  });
+});
+
+describe('a unit under a unit (FUT-9154)', () => {
+  const nested = (): TenantOverviewRead => ({ state: 'ready', places: NESTED, values: NESTED_VALUES, notices: [] });
+
+  it('gives the hotel its own row with its own numbers, open, and each restaurant its own row', async () => {
+    draw({ read: nested() });
+    expect(screen.getByTestId('tenant-overview-toggle-hotel').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('tenant-overview-toggle-hotel').getAttribute('aria-label')).toBe('«toggle Hotel»');
+    expect(text('tenant-overview-cell-hotel-sales')).toBe('$10');
+    expect(text('tenant-overview-cell-hotel-waiting')).toBe('1');
+    expect(text('tenant-overview-cell-rest-a-sales')).toBe('$4');
+    expect(text('tenant-overview-cell-rest-a-waiting')).toBe('2');
+    expect(text('tenant-overview-cell-rest-b-sales')).toBe('«none»');
+    expect(screen.getByTestId('tenant-overview-toggle-rest-a').getAttribute('aria-expanded')).toBe('false');
+    expect(text('tenant-overview-figure-waiting')).toContain('6');
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-toggle-rest-b')).toBeNull());
+  });
+
+  it('opens a unit under a unit at any depth, and closes the hotel with its toggle', async () => {
+    draw({ read: nested() });
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-row-bar')).toBeNull());
+    fireEvent.click(screen.getByTestId('tenant-overview-toggle-rest-a'));
+    expect(text('tenant-overview-cell-bar-waiting')).toBe('3');
+    fireEvent.click(screen.getByTestId('tenant-overview-toggle-hotel'));
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-row-rest-a')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-row-bar')).toBeNull());
+    expect(text('tenant-overview-cell-hotel-waiting')).toBe('1');
+  });
+
+  it('hands the hotel name to the host as a unit, never as a place to open here', () => {
+    const { onOpenPlace, onOpenUnit } = draw({ read: nested() });
+    fireEvent.click(screen.getByTestId('tenant-overview-open-hotel'));
+    fireEvent.click(screen.getByTestId('tenant-overview-open-rest-a'));
+    expect(onOpenUnit.mock.calls).toEqual([['hotel'], ['rest-a']]);
+    expect(onOpenPlace).not.toHaveBeenCalled();
   });
 });
 

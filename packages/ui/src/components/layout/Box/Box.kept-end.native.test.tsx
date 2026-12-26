@@ -94,6 +94,55 @@ describe('Box scroll="end" (native)', () => {
     await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ top: 700, left: 0, behavior: 'auto' }));
   });
 
+  // Android runs a view's commands before it mounts the layout of the same frame (FUT-8906).
+  describe('waits a frame, by when the new layout is mounted', () => {
+    /** Holds every frame asked for until `next` runs them. */
+    function heldFrames() {
+      const held: FrameRequestCallback[] = [];
+      vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => held.push(run));
+      const next = async () => {
+        await act(async () => held.splice(0).forEach((run) => run(0)));
+      };
+      return { held, next };
+    }
+
+    /** react-native-web hands a layout over in a timer of its own, set before this one. */
+    const delivered = () => act(() => new Promise<void>((done) => setTimeout(done, 0)));
+
+    it.each(['layout', 'content size'] as const)('after a change of %s', async (change) => {
+      const { next } = heldFrames();
+      render(<Box scroll="end" dataTestId="body" />);
+      await delivered();
+      await next();
+      const { viewport, scroll, contentIs } = scroller();
+      contentIs(500);
+      layOut(change === 'layout' ? viewport : (viewport.firstElementChild as HTMLElement), 500);
+      await delivered();
+      expect(scroll).not.toHaveBeenCalled();
+      // The end is the one of the layout mounted by then, not the one of the event.
+      contentIs(700);
+      await next();
+      expect(scroll.mock.calls).toEqual([[{ top: 700, left: 0, behavior: 'auto' }]]);
+      await next();
+      expect(scroll).toHaveBeenCalledTimes(1);
+    });
+
+    it('and never scrolls a box that is gone by then', async () => {
+      const { held, next } = heldFrames();
+      const { unmount } = render(<Box scroll="end" dataTestId="body" />);
+      await delivered();
+      await next();
+      const { viewport, scroll, contentIs } = scroller();
+      contentIs(700);
+      layOut(viewport, 150);
+      await delivered();
+      expect(held).toHaveLength(1);
+      unmount();
+      await next();
+      expect(scroll).not.toHaveBeenCalled();
+    });
+  });
+
   it('lets a tap reach a control while the keyboard is open, only with the option', () => {
     expect(scrollProps(<Box scroll="end" />)?.keyboardShouldPersistTaps).toBe('handled');
     vi.restoreAllMocks();

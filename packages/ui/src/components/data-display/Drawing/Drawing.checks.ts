@@ -84,10 +84,11 @@ const transform = matches(whole(`none|${CALL}(?:${W}${CALL})*`));
 
 /** A font's name is text in quotes or words; a keyword of CSS is no name. */
 const NAME = String.raw`(?:"[^"]*"|'[^']*'|-?[\p{L}_][\p{L}\p{N}_-]*(?: +-?[\p{L}_][\p{L}\p{N}_-]*)*)`;
-const FAMILY = whole(`${NAME}(?:${COMMA}${NAME})*`, 'u');
-const KEYWORD = /(?:^|,)\s*(?:inherit|initial|unset|revert|revert-layer|default)\s*(?:,|$)/i;
+const FAMILY = whole(NAME, 'u');
+const KEYWORD = /^(?:inherit|initial|unset|revert|revert-layer|default)$/i;
 /** A generic family of CSS is one word: Chromium refuses a name that goes on after it. */
-const GENERIC = /(?:^|,)\s*(?:serif|sans-serif|monospace|system-ui|cursive|fantasy|math|-webkit-body)\s+[^\s,]/i;
+const GENERIC = /^(?:serif|sans-serif|monospace|system-ui|cursive|fantasy|math|-webkit-body) /i;
+/** One name: of a list the device is handed the first, and nothing tells whether it has that font. */
 const family: Accepts = (value) => FAMILY.test(value) && !KEYWORD.test(value) && !GENERIC.test(value);
 
 /** `normal`, or a list of quoted four-letter tags, each with what follows it. */

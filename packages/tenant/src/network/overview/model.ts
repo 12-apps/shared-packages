@@ -1,6 +1,6 @@
 /**
  * The overview frame's pure half: which place is open and the path to it,
- * the rows of its table with each figure summed over the units under a row,
+ * the rows of its table with each figure summed over the units under a group row,
  * and the notices grouped by unit in order of urgency. No React here, so each
  * rule is tested on its own. The tree is the network screen's (`buildTree`),
  * never a second one.
@@ -101,9 +101,30 @@ export function sumUnder(
   return { total, units: ids.length, given };
 }
 
-/** The places that start open: the first network or group among the table's rows. */
+/**
+ * Whether a row opens onto rows of its own: a network or a group, or a unit
+ * with units under it (FUT-9154), at any depth.
+ */
+export function opensRow(node: TenantNetworkNode): boolean {
+  return node.place.kind !== 'unit' || node.children.length > 0;
+}
+
+/**
+ * A row's figure: a network or group sums every unit under it; a unit shows
+ * its own number only, as its own screen does, since each unit under it has a
+ * row of its own (FUT-9154).
+ */
+export function rowFigure(
+  node: TenantNetworkNode,
+  values: TenantOverviewValues,
+  key: string,
+): ReturnType<typeof sumUnder> {
+  return sumUnder([node.place.kind === 'unit' ? { ...node, children: [] } : node], values, key);
+}
+
+/** The places that start open: the first row among the table's rows that opens. */
 export function firstOpen(rows: readonly TenantNetworkNode[]): ReadonlySet<string> {
-  const first = rows.find((row) => row.place.kind !== 'unit');
+  const first = rows.find(opensRow);
   return new Set(first ? [first.place.id] : []);
 }
 
