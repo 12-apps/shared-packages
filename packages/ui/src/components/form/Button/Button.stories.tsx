@@ -546,16 +546,18 @@ function MesaCard({ width }: { width: number }) {
 /**
  * `below` (FUT-9156): what the button changes while the container it names is
  * narrower than a width. The 180px card draws the `sm` button as it is (12px
- * inline padding, a 14px label, a 20px icon); the 132px card, under the 148px
+ * inline padding, a 14px label, a 20px icon); the 136px card, under the 148px
  * line, draws it dense (8px), with a 12px label and a 16px icon. The height is
  * the size's on both. 12px is the floor the consumer's narrow card already
- * ships: `labelSize` is not for going under it. Native: `iconSize` is a no-op.
+ * ships: `labelSize` is not for going under it. Native: `iconSize` is a no-op,
+ * so the icon stays 20px there, and 136px is the narrowest card whose dense
+ * button still holds this label whole beside it (132px cut it by under 1px).
  */
 export const BelowContainer: Story = {
   render: () => (
     <Box direction="row" gap={2} align="start" dataTestId="story-below">
       <MesaCard width={180} />
-      <MesaCard width={132} />
+      <MesaCard width={136} />
     </Box>
   ),
 };
