@@ -107,6 +107,28 @@ describe.each(MOUNTS)('%s, for what mounts while the keyboard is already there',
     send('keyboardDidHide');
     expect(overlap()).toBe(WINDOW - KEYBOARD_TOP);
   });
+
+  it('counts one that iOS announced before it mounted, once it is up', async () => {
+    // Mounted between the two: `keyboardWillShow` is missed, and `metrics()` has nothing yet.
+    const overlap = await mountOn('ios', down);
+    expect(overlap()).toBe(0);
+    send('keyboardDidShow', KEYBOARD_TOP);
+    expect(overlap()).toBe(WINDOW - KEYBOARD_TOP);
+  });
+
+  it('drops that one as iOS says it leaves', async () => {
+    const overlap = await mountOn('ios', down);
+    send('keyboardDidShow', KEYBOARD_TOP);
+    send('keyboardWillHide');
+    expect(overlap()).toBe(0);
+  });
+
+  it('leaves out one that iOS has said is leaving when its keyboardDidShow comes late', async () => {
+    const overlap = await mountOn('ios', up);
+    send('keyboardWillHide');
+    send('keyboardDidShow', KEYBOARD_TOP);
+    expect(overlap()).toBe(0);
+  });
 });
 
 describe('useKeyboardTop for a caller that listens only while it needs to (a panel while it is open)', () => {
