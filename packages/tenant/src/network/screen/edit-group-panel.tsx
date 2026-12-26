@@ -18,12 +18,12 @@ import {
   PanelFrame,
   PanelRefusal,
   ParentField,
-  refusalText,
   sortRefusals,
   useOneAtATime,
   type Refusals,
   type SharedPanelProps,
 } from './panel-parts';
+import { refusalText } from './refusal-text';
 
 interface EditGroupPanelProps extends SharedPanelProps {
   /** The top the group is in: its network, or the group a grant starts at. */
