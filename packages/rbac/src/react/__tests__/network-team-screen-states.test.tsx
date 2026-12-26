@@ -167,6 +167,10 @@ describe('Equipe da rede screen: the read', () => {
     const locked = await screen.findByTestId('network-team-locked');
     expect(locked.textContent).toContain(copy.locked.body);
     expect(screen.getByRole('heading', { level: 1, name: copy.title })).toBeTruthy();
+    // The lock says its own title, never the page heading again (U4, FUT-8315).
+    expect(within(locked).getByText(copy.locked.title)).toBeTruthy();
+    expect(copy.locked.title).not.toBe(copy.title);
+    expect(screen.getAllByText(copy.title)).toHaveLength(1);
     await waitFor(() => expect(screen.queryByTestId('network-team-failed')).toBeNull());
     expect(requestUpsell).not.toHaveBeenCalled();
     fireEvent.click(within(locked).getByRole('button', { name: copy.locked.action }));

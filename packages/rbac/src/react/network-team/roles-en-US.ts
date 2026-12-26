@@ -7,6 +7,11 @@ export const EN_US_NETWORK_ROLES_COPY: NetworkRolesCopy = {
   loading: 'Loading the roles…',
   loadFailed: 'The roles could not be loaded.',
   retry: 'Try again',
+  locked: {
+    title: 'Available on another plan',
+    body: 'Create roles for the network, for each group and for a single store. This is part of another plan.',
+    action: 'See plans',
+  },
   blocks: {
     management: { title: 'Management only', hint: 'For whoever runs the network or a group.' },
     stores: { title: 'Every store has', hint: 'Each store gets these roles and cannot change them.' },

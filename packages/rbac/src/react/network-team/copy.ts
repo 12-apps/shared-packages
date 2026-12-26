@@ -35,9 +35,11 @@ export interface NetworkTeamCopy {
   noNetwork: string;
   /**
    * The team the root's plan withholds (FUT-8315): what the plan would give,
-   * and the one action that offers it, on a tap only.
+   * and the one action that offers it, on a tap only. `title` heads the
+   * locked state under the page's own title, so it never repeats it ("Disponível
+   * em outro plano", U4).
    */
-  locked: { body: string; action: string };
+  locked: { title: string; body: string; action: string };
   invite: {
     sent: (dayMonth: string) => string;
     expired: (dayMonth: string) => string;
