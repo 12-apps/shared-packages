@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": [
+      "react-native"
+    ]
+  },
+  "include": [
+    "src/network/react.native.tsx"
+  ]
+}

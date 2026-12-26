@@ -18,7 +18,10 @@
     "./export": "./src/export/index.ts",
     "./inherit": "./src/inherit/index.ts",
     "./network": "./src/network/index.ts",
-    "./network/react": "./src/network/react.tsx",
+    "./network/react": {
+      "react-native": "./src/network/react.native.tsx",
+      "default": "./src/network/react.tsx"
+    },
     "./network/overview": "./src/network/overview/react.tsx",
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
@@ -32,9 +35,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.e2e.json",
     "lint": "eslint src --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "prisma:sync": "node scripts/sync-tenant-schema.mjs",
     "prisma:sync:check": "node scripts/sync-tenant-schema.mjs --check",

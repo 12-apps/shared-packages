@@ -1250,7 +1250,8 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   close it and change nothing; focus goes back to the button.
 - **Inside**: the search (`copy.search`, focused) finds groups and units at
   any depth and the places outside, accents and case aside; each hit shows
-  its path under the network joined by " · ", and Enter goes to the first.
+  its path under the network joined by " · ", and Enter (the return key on
+  a device) goes to the first.
   Nothing found says `copy.nothingFound`. With no search: `copy.recent` (the
   first three of `recent` the person can still reach), `copy.network` (the
   tree, the network's rows in sight and every group closed, with the network
@@ -1261,6 +1262,15 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   (or `refusals.lost`, after `onError` with `tenant-network.switcher.read`)
   with `retry`, inside the switcher.
 - **Config errors.** `network.switcher` and `network.switcher.copy.<key>`.
+- **On a device.** A React Native app imports the same
+  `@12-apps/tenant/network/react`: its `react-native` export condition gives
+  the device entry, with the same `createWebTenantNetwork`, config and types,
+  whose surface is the switcher alone (no `NetworkScreen`: the tree and its
+  panels are the web's, so a host that mounts one fails to type-check). The
+  switcher is drawn by `@12-apps/ui`'s native components: a phone-wide window
+  shows the icon shape (`trigger="auto"`), the sheet opens from the bottom,
+  the search takes the caret as it opens and the return key goes to the first
+  hit.
 
 `TenantNetworkSwitcherCopy` holds `title`, `search`, `nothingFound`,
 `recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
