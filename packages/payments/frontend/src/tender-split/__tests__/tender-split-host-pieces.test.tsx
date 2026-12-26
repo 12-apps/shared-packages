@@ -177,6 +177,63 @@ describe('TenderSplit pinned foot over the content', () => {
     expect(declaredFor(root())).toContain('overflow-y: clip');
   });
 
+  describe('in a panel the host flattens into its own box', () => {
+    const flattened = (after: React.ReactNode, gap?: number): React.JSX.Element => (
+      <div data-testid="host" style={{ overflowY: 'auto', paddingBottom: 20, display: 'flex', flexDirection: 'column' }}>
+        <style>{gap === undefined ? '' : `[data-testid="host"] { row-gap: ${gap}px }`}</style>
+        <style>{'[data-testid="tender-split"] { display: contents } [data-testid="tender-split"] > :last-child { order: 2 }'}</style>
+        {split({ pinActions: true })}
+        {after}
+      </div>
+    );
+
+    it('covers the padding when the foot is drawn last, whatever comes after the panel in the DOM', () => {
+      measuredFoot(97);
+      render(flattened(<button type="button" style={{ order: 1 }}>Gaveta 1</button>));
+      expect(cover()).toContain('height: 20px;');
+    });
+
+    it.each([2, 3])('leaves a host control drawn after the foot uncovered (order %i), and the content its room', (order) => {
+      measuredFoot(97);
+      render(flattened(<button type="button" style={{ order }}>Gaveta 1</button>));
+      expect(cover()).toContain('height: 0px;');
+      expect(room(at('option-CASH'))).toBe('117px');
+    });
+
+    it.each([[16, 16], [32, 20]])('covers no more than the gap before that control (%ipx gap, %ipx covered)', (gap, covered) => {
+      measuredFoot(97);
+      render(flattened(<button type="button" style={{ order: 3 }}>Gaveta 1</button>, gap));
+      expect(cover()).toContain(`height: ${covered}px;`);
+    });
+
+    it.each([{ display: 'none' }, { position: 'fixed' as const }])('ignores a host node that takes no room after the foot (%o)', (style) => {
+      measuredFoot(97);
+      render(flattened(<div style={{ order: 3, ...style }}>Gaveta 1</div>));
+      expect(cover()).toContain('height: 20px;');
+    });
+
+    it('uncovers a host control that appears after the foot later', async () => {
+      const { observed } = measuredFoot(97);
+      const view = render(flattened(null));
+      expect(cover()).toContain('height: 20px;');
+      expect(observed()).toEqual([foot(), screen.getByTestId('host')]);
+      view.rerender(flattened(<button type="button" style={{ order: 3 }}>Gaveta 1</button>));
+      await waitFor(() => expect(cover()).toContain('height: 0px;'));
+    });
+
+    it('stops watching the host box when the panel goes away', () => {
+      measuredFoot(97);
+      const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+      const view = render(flattened(null));
+      const watching = observe.mock.contexts[observe.mock.calls.findIndex(([node]) => node === screen.getByTestId('host'))];
+      expect(watching).toBeInstanceOf(MutationObserver);
+      expect(disconnect.mock.contexts).not.toContain(watching);
+      view.unmount();
+      expect(disconnect.mock.contexts).toContain(watching);
+    });
+  });
+
   it('covers nothing under the foot when no scroller of the host is around it', () => {
     measuredFoot(97);
     render(split({ pinActions: true }));

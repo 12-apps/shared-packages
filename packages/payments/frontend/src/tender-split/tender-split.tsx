@@ -156,9 +156,9 @@ const PINNED_FOOT_SX = {
  * the tap too: a shadow would hide a card and still let a tap reach it. Out of
  * the flow, it changes neither the foot's height nor what there is to scroll.
  */
-const pinnedFootSx = ({ below }: PinnedFootRoom) => ({
+const pinnedFootSx = ({ cover }: PinnedFootRoom) => ({
   ...PINNED_FOOT_SX,
-  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${below}px`, bgcolor: 'inherit' },
+  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${cover}px`, bgcolor: 'inherit' },
 });
 
 /**
@@ -170,7 +170,7 @@ const pinnedFootSx = ({ below }: PinnedFootRoom) => ({
  * The vertical clip ends the foot's cover where the panel ends, so it never
  * hides what a host draws after the panel, nor takes its taps. `clip` makes no
  * scroller, so the foot still sticks to the host's. A flattened panel has no box
- * to clip: its host keeps the foot last.
+ * to clip: there the foot covers no more than the gap before a node the host draws after it.
  */
 const clearOfFootSx = ({ height, below }: PinnedFootRoom) => ({
   overflowY: 'clip',
