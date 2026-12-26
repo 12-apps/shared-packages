@@ -30,6 +30,9 @@ export interface SelectLook {
   iconGap: number;
 }
 
+/** A padding `fieldLook` wrote, always a number of px. */
+const inset = (padding: TextStyle['paddingTop']): number => (typeof padding === 'number' ? padding : 0);
+
 export function selectLook(
   theme: UiTheme,
   variant: SelectVariant,
@@ -38,7 +41,7 @@ export function selectLook(
 ): SelectLook {
   const inputVariant = inputVariantFor(variant);
   const look = fieldLook(theme, inputVariant, size, state);
-  const inset = horizontalBorderInset(inputVariant, state.focused);
+  const edge = horizontalBorderInset(inputVariant, state.focused);
 
   return {
     box: {
@@ -46,11 +49,13 @@ export function selectLook(
       // MUI's arrow is absolute at `right: 7`; laid out in flow it takes the
       // row's right inset instead, and {@link SELECT_ICON_GAP} makes up the
       // difference so the value still stops 32px from the edge.
-      paddingRight: SELECT_ICON.right - inset,
+      paddingRight: SELECT_ICON.right - edge,
     },
     display: {
       ...look.value,
-      minHeight: SELECT_DISPLAY_MIN_HEIGHT,
+      // React Native's `minHeight` counts the padding, which MUI's floor does
+      // not: without it, a field with nothing chosen is shorter than a chosen one.
+      minHeight: SELECT_DISPLAY_MIN_HEIGHT + inset(look.value.paddingTop) + inset(look.value.paddingBottom),
       fontSize: INPUT_FONT_SIZE,
       lineHeight: INPUT_LINE_HEIGHT,
     },
