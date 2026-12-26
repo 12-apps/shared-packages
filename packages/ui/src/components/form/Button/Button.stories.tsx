@@ -550,8 +550,8 @@ function MesaCard({ width }: { width: number }) {
  * line, draws it dense (8px), with a 12px label and a 16px icon. The height is
  * the size's on both. 12px is the floor the consumer's narrow card already
  * ships: `labelSize` is not for going under it. Native: `iconSize` is a no-op,
- * so the icon stays 20px there, and 136px is the narrowest card whose dense
- * button still holds this label whole beside it (132px cut it by under 1px).
+ * so the icon stays 20px there, and the card is 136px to leave the dense
+ * button room for this label whole beside it (132px cut it by under 1px).
  */
 export const BelowContainer: Story = {
   render: () => (
