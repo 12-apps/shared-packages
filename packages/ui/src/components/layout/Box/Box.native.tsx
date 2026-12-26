@@ -17,6 +17,7 @@ import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
+import { nextFrame } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
@@ -259,11 +260,15 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
  * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
  * layout and content-size change, and taps that reach a control while the
  * keyboard is open. A plain `scroll` box leaves those taps to React Native.
+ * The scroll waits for `nextFrame`, by when the layout the event tells of is
+ * mounted; a box gone by then has no scroller left to move.
  */
 function useKeptEnd(keep: boolean, frameLayout: (event: LayoutChangeEvent) => void) {
   const scroller = React.useRef<ScrollView>(null);
   if (!keep) return { onLayout: frameLayout, keyboardShouldPersistTaps: undefined };
-  const toEnd = () => scroller.current?.scrollToEnd({ animated: false });
+  const toEnd = () => {
+    void nextFrame().then(() => scroller.current?.scrollToEnd({ animated: false }));
+  };
   return { ref: scroller, onLayout: bothLayouts(toEnd, frameLayout), onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
 }
 

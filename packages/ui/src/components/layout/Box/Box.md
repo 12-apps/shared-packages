@@ -126,7 +126,8 @@ A track is design px (`104`, written through `rem` on the web), `auto`,
 the height of its content or of the box changes, growing or shrinking, with no
 animation: a chat, a log, a ticket's lines. A reader who scrolled up is brought
 back down at the next change of height; a re-render that changes no height
-leaves the scroll alone.
+leaves the scroll alone. On native the scroll follows one frame after the
+change, once the new layout is on screen.
 
 On native this mode also sets `keyboardShouldPersistTaps="handled"`, so one tap
 reaches a control inside while the keyboard is open. It applies ONLY with
