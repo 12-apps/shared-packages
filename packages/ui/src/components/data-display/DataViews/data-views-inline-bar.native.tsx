@@ -165,12 +165,14 @@ function useSearchMode<T extends Record<string, unknown>>(
     open: () => search.setOpened(true),
     close: () => {
       search.setOpened(false);
-      // Closed on the collapsed rung, or opened from the magnifier, the box
-      // becomes the magnifier: it holds no focus to keep it open. The opened
-      // box is asked apart, since the ladder prices an open box as a box and
-      // can read it uncollapsed while open; its focus then kept the empty box
-      // open after Escape (FUT-9141). A resting box keeps its focus.
-      if (split.searchCollapsed || search.opened) search.setFocused(false);
+      // Where closing leaves the magnifier, the box holds no focus to keep it
+      // open: it is unmounted, and the field's focus goes with it. Asked of
+      // the CLOSED bar: the ladder prices an open box as a box, so the bar can
+      // read uncollapsed while it is open and the focus kept the empty box
+      // open after Escape (FUT-9141). Where the closed box rests (a resting
+      // box, or one widened past its rung) the field keeps the caret, and the
+      // focus it reports stays true.
+      if (split.searchCollapsedAtRest ?? split.searchCollapsed) search.setFocused(false);
     },
     onFocusChange: search.setFocused,
   };
@@ -265,6 +267,9 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
       gap={1}
       shrink={1}
       minWidth={0}
+      // The takeover takes what the strip shows, never what the field would draw (`OverflowSplit.stripWidth`).
+      // Only it: a shared `fill` box is measured and priced, and held to the strip it priced the whole strip.
+      maxWidth={takesOver && split.stripWidth ? split.stripWidth : undefined}
       dataTestId={`${testIdPrefix}-inline-filters`}
     >
       <SearchSlot

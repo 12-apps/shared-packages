@@ -30,6 +30,13 @@ export interface OverflowSplit<T extends Record<string, unknown>> extends Overfl
    */
   stripMeasureProps: MeasureProps;
   /**
+   * The leading strip's measured width, `0` until measured. The strip
+   * scrolls, so the search takeover is held to it: unbounded, the field drew
+   * at its own width and its left edge, borders and ✕ were scrolled out of
+   * the strip at 390 and 320 (FUT-9141 review, F12).
+   */
+  stripWidth?: number;
+  /**
    * For the keyword box: the strip scrolls, so the box never shrinks toward
    * the web's floor and draws at its own width, which the ladder prices. The
    * resting box files it under `DrawnFurniture.search`, the box opened from the
@@ -225,6 +232,7 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     onSearchFocusChange: setSearchFocused,
     measureProps: rowProps,
     stripMeasureProps: stripProps,
+    stripWidth: strip.width,
     searchMeasureProps: searchBox.measureProps,
     counterMeasureProps: counterProps,
   };

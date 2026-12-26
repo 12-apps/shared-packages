@@ -332,7 +332,10 @@ export function useOverflowArrangement<T extends Record<string, unknown>>(
   const cache = useRef<{ signature: string; split: OverflowLayout<T> } | null>(null);
   if (cache.current === null || (!frozen && cache.current.signature !== signature)) {
     const onScreen = new Set(cache.current?.split.inline.map((field) => field.id));
-    cache.current = { signature, split: computeSplit(all, pills, ranges, measure, onScreen) };
+    const split = computeSplit(all, pills, ranges, measure, onScreen);
+    // What closing the box leaves: asked again with it closed, only while it is open.
+    const atRest = searchOpen ? computeSplit(all, pills, ranges, { ...measure, searchOpen: false }, onScreen) : split;
+    cache.current = { signature, split: { ...split, searchCollapsedAtRest: atRest.searchCollapsed } };
   }
   // The cache holds the ARRANGEMENT — which ids sit on the bar, which in "Mais"
   // — never the fields themselves. The signature keys on ids, so a field whose

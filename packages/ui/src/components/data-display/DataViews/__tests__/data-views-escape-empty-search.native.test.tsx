@@ -83,6 +83,13 @@ async function settle(probe: Probe): Promise<void> {
     await act(async () => undefined);
   }
 }
+/** The row is drawn at a new width, and the ladder settles there. */
+async function resize(probe: Probe, row: number): Promise<void> {
+  probe.row = row;
+  act(() => probe.split?.measureProps.onLayout(layoutEvent(row)));
+  await act(async () => undefined);
+  await settle(probe);
+}
 /** Draw the bar at `row` and let the ladder settle. */
 async function drawBar(row: number): Promise<Probe> {
   const probe: Probe = { row };
@@ -148,5 +155,55 @@ describe("InlineFilterControls (native): Escape in an empty box opened from the 
     expect(screen.getByTestId("pedidos-search-all")).toBe(box);
     await waitFor(() => expect(screen.queryByTestId("pedidos-search-all-collapsed")).not.toBeInTheDocument());
     await waitFor(() => expect(probe.split?.searchFocused).toBe(true));
+  });
+
+  it("keeps the focus of a box opened from the magnifier that rests once widened, through Escape and a narrowing", async () => {
+    // Opened at 652, the row widens to 1280 where the box rests: Escape there
+    // keeps the box and its caret, so narrowing back must not close a box
+    // the operator is still typing in (FUT-9141 review, F11).
+    const probe = await drawBar(ROWS[0] as number);
+    fireEvent.click(screen.getByTestId("pedidos-search-all-collapsed"));
+    await settle(probe);
+    const box = screen.getByTestId("pedidos-search-all");
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    await resize(probe, 1280);
+
+    fireEvent.keyDown(box, { key: "Escape" });
+    await settle(probe);
+    expect(screen.getByTestId("pedidos-search-all")).toBe(box);
+    await waitFor(() => expect(document.activeElement).toBe(box));
+    await waitFor(() => expect(probe.split?.searchFocused).toBe(true));
+
+    await resize(probe, ROWS[0] as number);
+    expect(screen.getByTestId("pedidos-search-all")).toBe(box);
+    await waitFor(() => expect(screen.queryByTestId("pedidos-search-all-collapsed")).not.toBeInTheDocument());
+  });
+});
+
+/**
+ * Toolbar rows on phones, where the opened box takes the cluster: 342 at 390,
+ * 272 at 320. The strip scrolls, so the takeover is held to what the strip
+ * shows; drawn at the field's own width, its left edge, the in-field ✕ and
+ * "Fechar busca" were scrolled out of it (FUT-9141 review, F12).
+ */
+const PHONE_ROWS = [342, 272];
+
+describe("InlineFilterControls (native): the takeover on a phone", () => {
+  afterEach(cleanup);
+
+  it.each(PHONE_ROWS)("holds the opened box and its ✕ to the strip on a %ipx row", async (row) => {
+    const probe = await drawBar(row);
+    fireEvent.click(screen.getByTestId("pedidos-search-all-collapsed"));
+    await settle(probe);
+    expect(screen.getByTestId("pedidos-search-close")).toBeInTheDocument();
+
+    const split = probe.split as OverflowSplit<Row>;
+    expect(split.stripWidth).toBe(row - restAt(split));
+    expect(screen.getByTestId("pedidos-inline-filters")).toHaveStyle({ maxWidth: `${row - restAt(split)}px` });
+  });
+
+  it("leaves the resting cluster unbounded", async () => {
+    await drawBar(PHONE_ROWS[0] as number);
+    expect(screen.getByTestId("pedidos-inline-filters").style.maxWidth).toBe("");
   });
 });
