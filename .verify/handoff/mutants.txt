@@ -1,0 +1,42 @@
+click answers always | ['Tests 4 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  4 failed | 86 passed (90)'] | ['Backdrop (native) > answers a press of the mouse once, with no argument 10ms', 'Backdrop (native), a mouse after a finger > answers the first press of the mouse after a tap, and each one aft']
+release does not mark | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 88 passed (90)'] | ['Backdrop (native), a mouse after a finger > answers the first press of the mouse after a tap, and each one aft', 'Backdrop (native), a mouse after a finger > tells where on it each of the two landed 5ms']
+at not relative | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['Backdrop (native), a mouse after a finger > tells where on it each of the two landed 8ms']
+layer counts as cut | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 88 passed (90)'] | ['Popover (native), a notice in a modal > stays as it is inside a Portal in a Dialog, as a tooltip does: it open', 'Popover (native), a notice in a modal > stays as it is inside a Portal in a Popover in a Dialog, as a tooltip ']
+every host counts as modal | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 88 passed (90)'] | ['Popover (native), a notice outside a modal > is drawn where it is written, whatever host the app has 22ms', 'Popover (native), a notice outside a modal > is drawn where it is written in a host that the app mounted in a ']
+paper lets click out | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 88 passed (90)'] | ['Popover (native), written in a Pressable > keeps a click on its text from the Pressable 17ms', 'Popover (native), written in a Pressable > keeps a click on its paper from the Pressable 9ms']
+notice keeps click | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['Popover (native), written in a Pressable > lets a click through a notice, which takes no touch 10ms']
+no follow | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['Popover (native), a notice in a modal > follows its anchor when the body of the modal scrolls, with no render ']
+follow while closed | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['Popover (native), a notice in a modal > measures nothing while it is closed 84ms']
+follow everywhere | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 88 passed (90)'] | ['Popover (native), a notice in a modal > stays as it is inside a Portal in a Dialog, as a tooltip does: it open', 'Popover (native), a notice in a modal > stays as it is inside a Portal in a Popover in a Dialog, as a tooltip ']
+notice takes touch | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 88 passed (90)'] | ['Popover (native), nonModal > has no dialog, no backdrop and no touch, and assistive technology does not see it', 'draws a notice with no warning, and it still takes no touch 61ms']
+closed kept | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['Popover (native), a notice in a modal > leaves nothing over the modal once it is closed, unless it is kept mou']
+at of the click F3 | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['presses the trigger under it with a mouse that follows a finger, and not from outside it 127ms']
+raw Modal in data-display/Lightbox/Lightbox F4 | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['draws a notice written in a Lightbox inside it, not in the Dialog under it 1041ms']
+raw Modal in data-display/MapPreview/MapPreview F4 | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['draws a notice written in a MapPreview on the whole window inside it, not in the Dialog under it 1176ms']
+raw Modal in navigation/DropdownMenu/DropdownMenu F4 | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 88 passed (90)'] | ['draws a notice written in a DropdownMenu, as a row inside it, not in the Dialog under it 1140ms', 'draws a notice written in a DropdownMenu, as an icon inside it, not in the Dialog under it 1064ms']
+raw Modal in navigation/ContextMenu/ContextMenu F4 | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['draws a notice written in a ContextMenu inside it, not in the Dialog under it 1051ms']
+raw Modal in form/PickerSheet/PickerSheet F4 | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 89 passed (90)'] | ['draws a notice written in a PickerSheet inside it, not in the Dialog under it 1050ms']
+web own document | ['Tests 4 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  4 failed | 45 passed (49)'] | ['Popover nonModal > held to an anchor > is drawn in the document of its anchor when the anchor is a function th', 'Popover nonModal > held to an anchor > that one function finds only later, in a frame > is drawn in the docume']
+web nodeType | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 48 passed (49)'] | ['Popover nonModal on a server > renders with an anchor that is not an element: an object 4ms']
+web undefined F1 | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 48 passed (49)'] | ['Popover nonModal > held to an anchor > is drawn in the body, or in the container given, when the anchor is a f']
+web asks once F2 | ['Tests 2 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  2 failed | 47 passed (49)'] | ['Popover nonModal > held to an anchor > that one function finds only later, in a frame > is drawn in the docume', 'Popover nonModal > held to an anchor > that one function finds only later, in a frame > is drawn in the docume']
+web nothing moves it F2 | ['Tests 1 ⎯⎯⎯⎯⎯⎯⎯', 'Tests  1 failed | 48 passed (49)'] | ['Popover nonModal > held to an anchor > that one function finds only later, in a frame > stays there while the ']
+
+# Round 1 (screens)
+CAUGHT no window cut Tests  2 failed | 27 passed (29)
+CAUGHT window cut always Tests  3 failed | 26 passed (29)
+CAUGHT innermost only Tests  1 failed | 28 passed (29)
+CAUGHT no stop at layer Tests  1 failed | 28 passed (29)
+CAUGHT hidden not told Tests  1 failed | 28 passed (29)
+CAUGHT edge counts as seen Tests  2 failed | 27 passed (29)
+CAUGHT point never seen Tests  1 failed | 28 passed (29)
+CAUGHT height only Tests  1 failed | 28 passed (29)
+CAUGHT width only Tests  19 failed | 10 passed (29)
+CAUGHT seen ignored Tests  16 failed | 13 passed (29)
+CAUGHT flash at open Tests  1 failed | 28 passed (29)
+CAUGHT whole anchor needed Tests  1 failed | 28 passed (29)
+--- F3 (z-index of a hosted notice), Popover.layers
+CAUGHT hosted at 0       Tests  3 failed | 18 passed (21)
+CAUGHT hosted at tooltip       Tests  10 failed | 11 passed (21)
+CAUGHT under everywhere       Tests  2 failed | 19 passed (21)
+CAUGHT condition swapped       Tests  12 failed | 9 passed (21)
