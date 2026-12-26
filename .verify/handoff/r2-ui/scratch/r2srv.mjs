@@ -1,0 +1,3 @@
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const [,, dir, port] = process.argv; const T = { '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.ttf':'font/ttf' };
+http.createServer((q, s) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(dir)) { s.writeHead(403); return s.end(); } fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }); s.end(b); }); }).listen(+port, '127.0.0.1');
