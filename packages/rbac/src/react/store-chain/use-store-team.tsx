@@ -124,7 +124,12 @@ interface FrameSearch {
   held: { onFocus: FocusEventHandler; onBlur: FocusEventHandler };
 }
 
-const ROSTER_SEARCH = '[data-testid="team-search-all"]';
+/**
+ * The roster's own search in whichever form its bar draws it: the box, or on a
+ * narrow bar the magnifier the box is folded into (FUT-9076). One of the two is
+ * always there, so the handoff needs no width of its own.
+ */
+const ROSTER_SEARCH = '[data-testid="team-search-all"], [data-testid="team-search-all-collapsed"]';
 
 type Held = RefObject<boolean>;
 
@@ -166,7 +171,7 @@ function useSearchHandoff(focused: Held, ownsSearch: boolean): void {
   }, [focused, ownsSearch]);
 }
 
-/** Focuses the roster's own search (its input, when it draws one), caret at the end. */
+/** Focuses the roster's own search (its input, or the magnifier it is folded into), caret at the end. */
 function focusRosterSearch(): void {
   const box = document.querySelector<HTMLElement>(ROSTER_SEARCH);
   if (!box) return;

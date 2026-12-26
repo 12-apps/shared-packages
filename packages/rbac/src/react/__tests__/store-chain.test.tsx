@@ -547,6 +547,40 @@ describe('store Equipe in a network', () => {
     });
   });
 
+  it('moves focus to the roster\'s folded search on a phone when the read after a failure answers no network (FUT-9076)', async () => {
+    // A 390-wide phone: the grid's bar has room only for the search's magnifier.
+    class PhoneRow {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        this.callback(
+          [{ target, contentRect: { width: 342 } } as unknown as ResizeObserverEntry],
+          this as unknown as ResizeObserver,
+        );
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', PhoneRow);
+    try {
+      const { port, answer, refuse } = deferredPort();
+      await settle(mountTeam(port));
+      await refuse(new Error('down'));
+      const failed = await screen.findByTestId('store-chain-failed');
+      fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+      const box = inputOf('store-chain-search');
+      await userEvent.click(box);
+      searchFor('An');
+      await waitFor(() => expect(document.activeElement).toBe(box));
+      await answer(null);
+      await waitFor(() => expect(screen.queryByTestId('store-chain-search')).toBeNull());
+      const folded = await screen.findByTestId('team-search-all-collapsed');
+      expect(rosterSearch()).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(folded));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('leaves focus where it was when the search did not have it and the read answers no network', async () => {
     const { port, answer } = deferredPort();
     await settle(mountTeam(port));
