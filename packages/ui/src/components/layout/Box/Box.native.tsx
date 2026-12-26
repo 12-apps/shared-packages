@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, StyleSheet, View, type LayoutChangeEvent, type ScrollView, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
@@ -16,8 +16,8 @@ import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
+import { useKeptEnd } from './use-kept-end.native';
 import { flatChildren } from '../../../platform/flat-children';
-import { nextFrame } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
@@ -254,22 +254,6 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
     return [[corner, Math.max(0, radius - Math.min(border(block), border(inline)))]];
   });
   return corners.length === 0 ? null : (Object.fromEntries(corners) as ViewStyle);
-}
-
-/**
- * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
- * layout and content-size change, and taps that reach a control while the
- * keyboard is open. A plain `scroll` box leaves those taps to React Native.
- * The scroll waits for `nextFrame`, by when the layout the event tells of is
- * mounted; a box gone by then has no scroller left to move.
- */
-function useKeptEnd(keep: boolean, frameLayout: (event: LayoutChangeEvent) => void) {
-  const scroller = React.useRef<ScrollView>(null);
-  if (!keep) return { onLayout: frameLayout, keyboardShouldPersistTaps: undefined };
-  const toEnd = () => {
-    void nextFrame().then(() => scroller.current?.scrollToEnd({ animated: false }));
-  };
-  return { ref: scroller, onLayout: bothLayouts(toEnd, frameLayout), onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
 }
 
 /** The box's own width as the screen reports it, and the handler that keeps it. */
