@@ -73,7 +73,9 @@ describe('Button on a soft ground (web)', () => {
     expect(ring.outline).toBe(paper.outline);
     expect(paper.boxShadow).toContain(theme.palette.background.paper);
     render(<Button variant="outline" ground="soft-danger" dataTestId="b">Cancelar</Button>);
-    expect(emittedCss(screen.getByTestId('b'))).toMatch(/:focus-visible[^{]*\{[^}]*outline:[^;]*solid/u);
+    // The rendered button carries that ring: without the spread in `Button.tsx` the halo is the paper's.
+    const rings = emittedCss(screen.getByTestId('b')).match(/:focus-visible[^{]*\{[^}]*\}/gu) ?? [];
+    expect(rings.some((rule) => rule.replace(/\s/gu, '').includes(ground.replace(/\s/gu, '')))).toBe(true);
   });
 
   it('draws no ring of its own on a glass or a filled button', () => {
