@@ -12,7 +12,7 @@ export function useUnmeasuredGroundWarning(color: string | undefined): void {
     // eslint-disable-next-line no-console -- a config warning has no other channel.
     console.warn(
       `Button: \`ground\` cannot be measured against \`${color}\`, so the button keeps its own colours. ` +
-        'Give the theme an opaque hex, rgb() or hsl() colour there.',
+        'Give the theme an opaque colour there, written in hex, RGB or HSL.',
     );
   }, [color]);
 }

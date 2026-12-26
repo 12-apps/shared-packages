@@ -408,10 +408,14 @@ export const MinContentRow: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const rect = (id: string) => canvas.getByTestId(id).getBoundingClientRect();
-    /** How far the longest word runs past its label's box. */
-    const cut = (floor: string) => canvas.getByTestId(`label-${floor}`).scrollWidth - canvas.getByTestId(`label-${floor}`).clientWidth;
-    await expect(cut('0')).toBeGreaterThan(0);
-    await expect(cut('min-content')).toBe(0);
+    /** Where the label's own words end, past its box or not. */
+    const wordsEnd = (floor: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(canvas.getByTestId(`label-${floor}`).firstElementChild as Element);
+      return range.getBoundingClientRect().right;
+    };
+    await expect(wordsEnd('0')).toBeGreaterThan(rect('sibling-0').left);
+    await expect(wordsEnd('min-content')).toBeLessThanOrEqual(rect('sibling-min-content').left);
     await expect(rect('sibling-min-content').left).toBeGreaterThanOrEqual(rect('label-min-content').right);
     await expect(rect('sibling-min-content').width).toBeGreaterThanOrEqual(24);
     await expect(rect('sibling-min-content').right).toBeLessThanOrEqual(rect('row-min-content').right);
