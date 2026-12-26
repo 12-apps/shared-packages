@@ -57,6 +57,12 @@ export interface OverflowLayout<T extends Record<string, unknown>> {
    */
   searchCollapsedAtRest?: boolean;
   /**
+   * The controls after the box as this split draws them, the key a renderer
+   * files their drawn width under (`DrawnFurniture.controls`). Absent on a
+   * split built by hand.
+   */
+  controlsKey?: string;
+  /**
    * Step 6, below even the counter — "Limpar" leaves the bar.
    *
    * The one control here with a second home: the overflow panel's footer
