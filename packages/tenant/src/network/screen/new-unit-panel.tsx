@@ -10,7 +10,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import { useState, type JSX } from 'react';
 
 import type { TenantNetworkCreateRow } from '../client-types';
-import type { TenantNetworkUnitsConfig } from '../react';
+import type { TenantNetworkUnitsConfig } from '../react-config';
 import { useAddressCheck, type TenantNetworkAddressState } from './address-check';
 import { findNode, parentChoices, type TenantNetworkNode } from './model';
 import { NameField, PanelFrame, PanelRefusal, ParentField, useOneAtATime, type SharedPanelProps } from './panel-parts';

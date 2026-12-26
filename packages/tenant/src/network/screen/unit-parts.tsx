@@ -11,7 +11,7 @@ import type { TenantNetworkAnswer } from '../client-types';
 import type { TenantNetworkAddressState } from './address-check';
 import type { TenantNetworkCopy } from './copy';
 import { unitProblemSpot } from './model';
-import { refusalText } from './panel-parts';
+import { refusalText } from './refusal-text';
 import type { TenantNetworkUnitCopy } from './unit-copy';
 
 /** The refusals of one unit write, by the spot each is drawn at. */

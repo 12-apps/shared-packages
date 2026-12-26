@@ -5,7 +5,7 @@
  */
 import type { TenantNetworkClient, TenantNetworkTreePlace } from '../client-types';
 import type { TenantNetworkCopy } from './copy';
-import { refusalText } from './panel-parts';
+import { refusalText } from './refusal-text';
 
 export type TenantNetworkReadOutcome =
   | { readonly state: 'ready'; readonly places: readonly TenantNetworkTreePlace[]; readonly truncated: boolean }

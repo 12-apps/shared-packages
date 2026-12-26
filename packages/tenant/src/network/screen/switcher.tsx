@@ -13,9 +13,9 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type JSX, type ReactNode, type RefObject } from 'react';
 
-import type { TenantNetworkWebConfig } from '../react';
+import type { TenantNetworkWebConfig } from '../react-config';
 import type { TenantNetworkCopy } from './copy';
 import { buildTree, type TenantNetworkNode } from './model';
 import { readNetworkTree } from './read';
@@ -80,7 +80,7 @@ interface FrameProps {
   readonly copy: TenantNetworkCopy;
   readonly words: TenantNetworkSwitcherCopy;
   readonly open: boolean;
-  readonly anchor: RefObject<HTMLButtonElement | null>;
+  readonly anchor: RefObject<ComponentRef<typeof Button> | null>;
   readonly onClose: () => void;
   readonly children: ReactNode;
 }
@@ -148,7 +148,7 @@ function SwitcherFrame({ copy, words, open, anchor, onClose, children }: FramePr
 function useOpenSignal(
   open: boolean,
   onOpenChange: ((open: boolean) => void) | undefined,
-  trigger: RefObject<HTMLButtonElement | null>,
+  trigger: RefObject<ComponentRef<typeof Button> | null>,
 ): void {
   const told = useRef(onOpenChange);
   told.current = onOpenChange;
@@ -176,7 +176,7 @@ export function createSwitcher(
   function Switcher(props: TenantNetworkSwitcherProps): JSX.Element | null {
     const [read, retry] = useSwitcherRead(config);
     const [open, setOpen] = useState(false);
-    const trigger = useRef<HTMLButtonElement | null>(null);
+    const trigger = useRef<ComponentRef<typeof Button> | null>(null);
     const outside = props.outside ?? NO_PLACES;
     const tree = useMemo(() => (read.state === 'ready' ? buildTree(read.places) : []), [read]);
     const entries = useMemo(() => switcherEntries(tree, outside), [tree, outside]);
