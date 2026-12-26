@@ -127,6 +127,19 @@ describe("native DataViews grid: typing into the keyword box", () => {
 
       fireEvent.change(input, { target: { value: "pixz" } });
       expect(box()?.value).toBe("pixz");
+
+      // Left, the box goes back to the magnifier on this collapsed rung: only the
+      // field's blur reports the focus lost (FUT-9118 F7).
+      await act(async () => {
+        HTMLElement.prototype.blur.call(input);
+      });
+      await layout.settle();
+      await waitFor(() =>
+        expect(screen.queryAllByTestId("p-search-all-collapsed")).toHaveLength(
+          1,
+        ),
+      );
+      expect(box()).toBeNull();
     } finally {
       layout.undo();
       if (jsdomOffsetWidth)
