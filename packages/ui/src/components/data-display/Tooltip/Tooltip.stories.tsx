@@ -9,6 +9,7 @@ import IconButton from '@mui/material/IconButton/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 
 import { Tooltip } from './Tooltip';
 import { SIZE_VALUES } from '../../../tokens/scales';
@@ -473,4 +474,30 @@ export const Responsive: Story = {
       </Box>
     </Stack>
   ),
+};
+
+/** A caller that holds the bubble and shuts it while its own panel is open. */
+function HeldOverAPanel() {
+  const [hint, setHint] = useState(false);
+  const [panel, setPanel] = useState(false);
+  return (
+    <Stack spacing={2} alignItems="center">
+      <Tooltip
+        title="Abre o painel da mesa"
+        open={hint && !panel}
+        onOpen={() => setHint(true)}
+        onClose={() => setHint(false)}
+      >
+        <Button variant="contained" onClick={() => setPanel(!panel)}>
+          {panel ? 'Fechar painel' : 'Abrir painel'}
+        </Button>
+      </Tooltip>
+      {panel ? <Typography>Painel da mesa 4</Typography> : null}
+    </Stack>
+  );
+}
+
+/** `open` held by the caller: hover only asks, and the caller shuts the hint while its panel is open. */
+export const HeldByTheCaller: Story = {
+  render: () => <HeldOverAPanel />,
 };

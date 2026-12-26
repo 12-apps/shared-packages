@@ -6,7 +6,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import IconButton from '@mui/material/IconButton/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Input } from './Input';
 import { SIZE_VALUES } from '../../../tokens/scales';
@@ -312,5 +312,18 @@ export const Playground: Story = {
     loading: false,
     error: false,
     helperText: 'This is helper text',
+  },
+};
+
+/** `focusOnMount`: the field takes the focus once when it appears, also inside a sheet still sliding in. */
+export const FocusOnMount: Story = {
+  args: {
+    label: 'Buscar unidade',
+    placeholder: 'Nome da unidade',
+    focusOnMount: true,
+  },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByLabelText('Buscar unidade');
+    await waitFor(() => expect(field).toHaveFocus());
   },
 };
