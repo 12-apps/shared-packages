@@ -10,6 +10,7 @@ import { Pressable, useWindowDimensions, type NativeSyntheticEvent, type TextInp
 
 import { useDataViewsCopy } from './data-views-copy-context';
 import { useKeywordDraft } from './data-views-search-draft';
+import { useFocusReport } from './data-views-search-open';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -42,6 +43,8 @@ export interface InlineKeywordProps {
   fill?: boolean;
   /** Measures the box, resting or `fill`, for the bar to price what it drew. */
   measureProps?: MeasureProps;
+  /** The box gained or lost the focus: the bar keeps a focused box open (`SearchOpenState`). */
+  onFocusChange?: (focused: boolean) => void;
 }
 
 /**
@@ -66,10 +69,12 @@ export function InlineKeyword({
   onEscape,
   fill = false,
   measureProps,
+  onFocusChange,
 }: InlineKeywordProps): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { fontScale } = useWindowDimensions();
   const { draft, setDraft, commitNow } = useKeywordDraft(value, onChange);
+  const focus = useFocusReport(onFocusChange, !collapsed);
   if (collapsed) return <CollapsedSearch active={value !== ''} onOpen={() => onOpen?.()} testId={testId} />;
 
   const onKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>): void => {
@@ -95,6 +100,8 @@ export function InlineKeyword({
         autoFocus={autoFocus}
         onChangeText={setDraft}
         onKeyPress={onKeyPress}
+        onFocus={focus.onFocus}
+        onBlur={focus.onBlur}
         // The text the field holds, not `draft`: see `useKeywordDraft`.
         onSubmitEditing={(event) => commitNow(event.nativeEvent.text)}
         returnKeyType="search"

@@ -7,7 +7,7 @@ import { remPx } from "../../../tokens/relative";
 import { useMeasuredWidth } from "../../utility/Overflow";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { useOverflowArrangement } from "./data-views-overflow.core";
-import type { SearchOpenState } from "./data-views-search-open";
+import { isSearchOpen, type SearchOpenState } from "./data-views-search-open";
 import type { RangeValue } from "./data-views-types";
 
 // The shapes live in a base file (ADR 0459), re-exported for their callers.
@@ -90,6 +90,7 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const theme = useTheme();
   // Owned here, not by the bar: the ladder prices an open box (`SearchOpenState`).
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: remPx(theme, 1),
@@ -97,7 +98,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     hasExport,
     showCounter,
     searchApplied,
-    searchOpen,
+    searchOpen: isSearchOpen({ searchOpen, searchFocused }),
   });
-  return { ...layout, barRef, searchOpen, onSearchOpenChange: setSearchOpen };
+  const open = { searchOpen, onSearchOpenChange: setSearchOpen, searchFocused, onSearchFocusChange: setSearchFocused };
+  return { ...layout, barRef, ...open };
 }

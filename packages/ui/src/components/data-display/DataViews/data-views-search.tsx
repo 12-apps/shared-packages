@@ -16,6 +16,7 @@ import { Box } from "../../../mui/Box";
 import { fieldRadiusPx } from "../../../tokens/field-radius";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { useKeywordDraft } from "./data-views-search-draft";
+import { useFocusReport } from "./data-views-search-open";
 import { fieldHeight, fieldTextFieldStyles } from "../../../tokens/field-height";
 import { fieldEdge } from "../../../tokens/field-edge";
 import { rem, sxRem } from "../../../tokens/relative";
@@ -62,6 +63,7 @@ export function InlineKeyword({
   autoFocus,
   onEscape,
   fill = false,
+  onFocusChange,
 }: {
   /** Draw the magnifier, keeping the draft: see above. */
   collapsed?: boolean;
@@ -75,9 +77,12 @@ export function InlineKeyword({
   onEscape?: () => void;
   /** Take whatever width there is, with no minimum — see {@link boxWidth}. */
   fill?: boolean;
+  /** The box gained or lost the focus: the bar keeps a focused box open (`SearchOpenState`). */
+  onFocusChange?: (focused: boolean) => void;
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { draft, setDraft, commitNow } = useKeywordDraft(value, onChange);
+  const focus = useFocusReport(onFocusChange, !collapsed);
   if (collapsed) return <CollapsedSearch active={value !== ""} onOpen={() => onOpen?.()} testId={testId} />;
 
   return (
@@ -85,6 +90,8 @@ export function InlineKeyword({
       size="small"
       value={draft}
       autoFocus={autoFocus}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
       onChange={(event) => setDraft(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === "Escape") {

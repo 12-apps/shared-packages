@@ -43,6 +43,7 @@ function SearchSlot({
   fill,
   onOpen,
   onEscape,
+  onFocusChange,
   testIdPrefix,
   hidden,
 }: {
@@ -56,6 +57,7 @@ function SearchSlot({
   fill: boolean;
   onOpen: () => void;
   onEscape: () => void;
+  onFocusChange: (focused: boolean) => void;
   testIdPrefix: string;
 }): React.JSX.Element | null {
   if (hidden) return null;
@@ -68,6 +70,7 @@ function SearchSlot({
       testId={`${testIdPrefix}-search-all`}
       autoFocus={expanded}
       onEscape={onEscape}
+      onFocusChange={onFocusChange}
       fill={fill}
     />
   );
@@ -160,8 +163,10 @@ function InlineControl<T extends Record<string, unknown>>({
  *   down. A large phone has room to share, and evicting them there cost the
  *   operator their filters for nothing.
  *
- * Once CLICKED the box stays open until Escape or its ✕, so typing is never
- * interrupted by a re-measure.
+ * Once CLICKED the box stays open until Escape or its ✕, and a FOCUSED box is
+ * a box until it loses the focus, so typing is never interrupted by a
+ * re-measure: a keyword committed under the caret prices "Limpar", which may
+ * tip the bar onto the collapsed rung (`SearchOpenState`).
  */
 function useSearchMode<T extends Record<string, unknown>>(
   split: OverflowSplit<T>,
@@ -172,15 +177,21 @@ function useSearchMode<T extends Record<string, unknown>>(
   takesOver: boolean;
   open: () => void;
   close: () => void;
+  onFocusChange: (focused: boolean) => void;
 } {
-  const [searchOpen, setSearchOpen] = useSearchOpen(split);
+  const search = useSearchOpen(split);
   return {
-    showBox: !split.searchCollapsed || searchOpen,
-    expanded: searchOpen,
-    fill: split.searchCollapsed && searchOpen,
-    takesOver: searchOpen && split.searchTakeover,
-    open: () => setSearchOpen(true),
-    close: () => setSearchOpen(false),
+    showBox: !split.searchCollapsed || search.open,
+    expanded: search.opened,
+    fill: split.searchCollapsed && search.open,
+    takesOver: search.open && split.searchTakeover,
+    open: () => search.setOpened(true),
+    close: () => {
+      search.setOpened(false);
+      // Closed on the collapsed rung, the box becomes the magnifier: it holds no focus to keep it open.
+      if (split.searchCollapsed) search.setFocused(false);
+    },
+    onFocusChange: search.setFocused,
   };
 }
 
@@ -215,7 +226,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   // controls would charge for that furniture a second time and collapse the
   // ladder while the row still had hundreds of free pixels.
   const { inline, overflow, compactControls, clearAllHidden } = split;
-  const { showBox, expanded, fill, takesOver, open, close } = useSearchMode(split);
+  const { showBox, expanded, fill, takesOver, open, close, onFocusChange } = useSearchMode(split);
   return (
     <Box
       data-testid={`${testIdPrefix}-inline-filters`}
@@ -238,6 +249,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         fill={fill}
         onOpen={open}
         onEscape={close}
+        onFocusChange={onFocusChange}
         testIdPrefix={testIdPrefix} hidden={hideSearch}
       />
       {takesOver && <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />}

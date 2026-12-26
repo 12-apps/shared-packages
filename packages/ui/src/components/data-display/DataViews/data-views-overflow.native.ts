@@ -6,7 +6,7 @@ import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasuredWidth } from "../../utility/Overflow/overflow.native";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { restKey, useOverflowArrangement, type DrawnRest } from "./data-views-overflow.core";
-import type { SearchOpenState } from "./data-views-search-open";
+import { isSearchOpen, type SearchOpenState } from "./data-views-search-open";
 import type { RangeValue } from "./data-views-types";
 
 export type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
@@ -195,6 +195,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const { drawn: drawnRest, note } = useDrawnRest(onScreen);
   // Owned here, not by the bar: the ladder prices an open box (`SearchOpenState`).
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const open = isSearchOpen({ searchOpen, searchFocused });
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: fontScale * theme.density.factor,
@@ -202,11 +204,11 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     hasExport,
     showCounter,
     searchApplied,
-    searchOpen,
+    searchOpen: open,
     drawn: { rest: drawnRest, search: drawnWidth(restingBox.width), openSearch: drawnWidth(openBox.width) },
   });
-  // The box the bar draws now: the one opened from the magnifier is the `fill` box.
-  const searchBox = layout.searchCollapsed && searchOpen ? openBox : restingBox;
+  // The box the bar draws now: an open one (opened or focused) on the collapsed rung is the `fill` box.
+  const searchBox = layout.searchCollapsed && open ? openBox : restingBox;
   // The rung the bar is drawn at, so its strip's next width is filed under it.
   const drawnKey = restKey(layout);
   useLayoutEffect(() => {
@@ -219,6 +221,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     ...layout,
     searchOpen,
     onSearchOpenChange: setSearchOpen,
+    searchFocused,
+    onSearchFocusChange: setSearchFocused,
     measureProps: rowProps,
     stripMeasureProps: stripProps,
     searchMeasureProps: searchBox.measureProps,

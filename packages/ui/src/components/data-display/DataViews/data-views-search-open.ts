@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * WHETHER THE KEYWORD BOX IS OPEN, owned by the overflow hook rather than the
@@ -6,17 +6,85 @@ import { useState } from "react";
  * bar, the box opened from the magnifier was still priced as the 40 px icon,
  * and the pills it should have shed were drawn under the toolbar's controls
  * (FUT-9118).
+ *
+ * A FOCUSED box counts as open too. A keyword committed under the caret prices
+ * its "Limpar", which can tip the bar onto the collapsed rung: drawn as the
+ * magnifier there, the resting box was unmounted mid-word, its focus lost and
+ * the next key dropped (FUT-9118). Counted as open, it stays a box, priced as
+ * one, until it loses the focus.
  */
 export interface SearchOpenState {
   /** The box was opened from the magnifier; it stays open until its ✕ or Escape. */
   searchOpen?: boolean;
   /** Opens or closes it. Absent on a split built by hand, where the bar keeps its own. */
   onSearchOpenChange?: (open: boolean) => void;
+  /** The box holds the focus: open to the ladder until it loses it. */
+  searchFocused?: boolean;
+  /** Called as the box gains and loses the focus. */
+  onSearchFocusChange?: (focused: boolean) => void;
+}
+
+/** What the bar reads of the open state. */
+export interface SearchOpen {
+  /** Opened from the magnifier: the box takes the focus as it is drawn. */
+  opened: boolean;
+  /** Opened or focused: never drawn as the magnifier, whatever the rung. */
+  open: boolean;
+  setOpened: (open: boolean) => void;
+  setFocused: (focused: boolean) => void;
+}
+
+/** Open, to the ladder: opened from the magnifier, or holding the focus. */
+export function isSearchOpen(state: SearchOpenState): boolean {
+  return state.searchOpen === true || state.searchFocused === true;
 }
 
 /** The open state a split carries, or the bar's own when the split does not carry one. */
-export function useSearchOpen(owner: SearchOpenState): [boolean, (open: boolean) => void] {
-  const [local, setLocal] = useState(false);
-  if (owner.onSearchOpenChange === undefined) return [local, setLocal];
-  return [owner.searchOpen === true, owner.onSearchOpenChange];
+export function useSearchOpen(owner: SearchOpenState): SearchOpen {
+  const [local, setLocal] = useState<SearchOpenState>({});
+  const own = owner.onSearchOpenChange === undefined;
+  const state = own ? local : owner;
+  return {
+    opened: state.searchOpen === true,
+    open: isSearchOpen(state),
+    setOpened: own ? (searchOpen) => setLocal((was) => ({ ...was, searchOpen })) : owner.onSearchOpenChange ?? noop,
+    setFocused: own
+      ? (searchFocused) => setLocal((was) => ({ ...was, searchFocused }))
+      : owner.onSearchFocusChange ?? noop,
+  };
+}
+
+function noop(): void {}
+
+/**
+ * The box's focus handlers, which also report the focus LOST when the field
+ * goes without a blur: drawn as the magnifier or unmounted while focused, a
+ * field never fires one, and the bar would have kept an absent box open.
+ */
+export function useFocusReport(
+  onFocusChange: ((focused: boolean) => void) | undefined,
+  /** The field is drawn (not the magnifier). */
+  drawn: boolean,
+): { onFocus: () => void; onBlur: () => void } {
+  const focused = useRef(false);
+  const report = useRef(onFocusChange);
+  useEffect(() => {
+    report.current = onFocusChange;
+  });
+  const lose = useCallback((): void => {
+    if (!focused.current) return;
+    focused.current = false;
+    report.current?.(false);
+  }, []);
+  useEffect(() => {
+    if (!drawn) lose();
+  }, [drawn, lose]);
+  useEffect(() => lose, [lose]);
+  return {
+    onFocus: () => {
+      focused.current = true;
+      report.current?.(true);
+    },
+    onBlur: lose,
+  };
 }
