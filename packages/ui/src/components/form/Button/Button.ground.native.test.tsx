@@ -134,4 +134,18 @@ describe('Button on a ground that cannot be measured (native)', () => {
     render(<Warned color="var(--paper)" />);
     expect(warn).toHaveBeenCalledTimes(1);
   });
+
+  it('is said by the button itself, and by none it can measure', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const button = (ground: ButtonGround): React.ReactElement => (
+      <UiProvider theme={named}>
+        <Button variant="text" ground={ground}>Iniciar</Button>
+      </UiProvider>
+    );
+    render(button('soft-success'));
+    expect(warn.mock.calls.flat().filter((line) => String(line).startsWith('Button: `ground`'))).toHaveLength(1);
+    warn.mockClear();
+    render(<Button variant="text" ground="soft-success">Iniciar</Button>);
+    expect(warn).not.toHaveBeenCalled();
+  });
 });
