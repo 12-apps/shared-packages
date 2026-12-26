@@ -9,3 +9,4 @@
 - `balance` is accepted and changes nothing: React Native has no `text-wrap`, so a wrapping line may end on a lone word where the web balances it.
 - `family="mono"` draws the theme's `monospaceFontFamily`, else `Menlo` on iOS and `monospace` elsewhere, where the web draws CSS `monospace`: the glyphs are each platform's own, the size and spacing are the same.
 - `preserveLines` is accepted and changes nothing: React Native always keeps a text's line breaks and indentation, and wraps a long line. A tab is as wide as the platform draws it.
+- `below` reads the measured width of the `Box container` it names (or the nearest), where the web asks the browser with a container query: the smaller size is drawn once that box is laid out and is narrower than `width`, so the first frame draws the text's own size. Outside any container it changes nothing, as on the web.

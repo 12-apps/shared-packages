@@ -35,6 +35,13 @@ export interface ErrorStateBaseProps {
   retryLabel?: string;
 
   /**
+   * The retry the button started is running: the button stays mounted, busy
+   * and disabled, so a tap never takes it away before the answer comes.
+   * @default false
+   */
+  retrying?: boolean;
+
+  /**
    * Visual severity of the error
    * @default 'error'
    */

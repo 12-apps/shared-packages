@@ -6,6 +6,7 @@ import React from 'react';
 
 import { INPUT_LOADING } from './Input.metrics';
 import type { TextFieldSlimComponent } from './text-field-slim.factory';
+import { submitOnEnter } from './Input.submit';
 
 import {
   filledStyles,
@@ -22,6 +23,7 @@ import {
   type ValueType,
 } from './Input.styles';
 import type { InputProps } from './Input.types';
+import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { splitTestId } from '../../../platform/test-id';
 import { fieldControlStyles } from '../../../tokens/field-height';
 import { rem } from '../../../tokens/relative';
@@ -168,13 +170,20 @@ function fieldAttributesOf(attributes: FieldAttributes): FieldAttributes {
  *
  * MUI's `useForkRef` merges them, so a React 19 callback ref's returned
  * cleanup runs on unmount, as it did for `inputRef` before (FUT-1440).
+ * A third, the field's own, is what `focusOnMount` focuses.
  */
 function useInputRef(
   ref: React.ForwardedRef<HTMLInputElement>,
   inputRef: InputProps['inputRef'],
+  focusOnMount: boolean,
 ): React.RefCallback<HTMLInputElement> | null {
-  return useForkRef(ref, inputRef);
+  const own = React.useRef<HTMLInputElement | null>(null);
+  useFocusOnMount(focusOnMount, own, hasDocumentFocus);
+  return useForkRef(ref, inputRef, own);
 }
+
+/** The web's answer to "has it the focus?": the document's focused element is it. */
+const hasDocumentFocus = (input: HTMLInputElement): boolean => input.ownerDocument.activeElement === input;
 
 /** The warning tone shows only while `error` is not set: error wins. */
 const isWarning = (tone: InputProps['tone'], error: InputProps['error']): boolean =>
@@ -219,6 +228,9 @@ function inputRenderer(
       inputMode,
       inputProps,
       inputRef,
+      focusOnMount,
+      onSubmit,
+      onKeyDown,
       ...rest
     },
     ref,
@@ -226,7 +238,7 @@ function inputRenderer(
     const { testId: dataTestId, rest: { readOnly, maxLength, pattern, autoCapitalize, ...props } } = splitTestId(rest);
     const generatedId = React.useId();
     const id = props.id ?? generatedId;
-    const fieldRef = useInputRef(ref, inputRef);
+    const fieldRef = useInputRef(ref, inputRef, focusOnMount === true);
     return (
       <StyledTextField
         inputRef={fieldRef}
@@ -246,6 +258,7 @@ function inputRenderer(
         {...interactionProps(loading, onClick, props.disabled)}
         onFocus={onFocus}
         onBlur={onBlur}
+        onKeyDown={submitOnEnter(onSubmit, onKeyDown)}
         inputProps={{
           'data-testid': dataTestId,
           ...fieldAttributesOf({ inputMode, readOnly, maxLength, pattern, autoCapitalize }),

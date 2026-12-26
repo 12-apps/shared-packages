@@ -103,6 +103,15 @@ export interface NetworkAccessChange {
 export type NetworkTeamWriteResult = { ok: true } | { ok: false; message: string };
 
 /**
+ * The host's error reporter on a network screen's port, the shape the
+ * discounts screens take: an unexpected throw (a host port's bug, not only a
+ * dropped connection) reaches the host's error tracking before the screen
+ * words it. The host passes its own reporter and filters what it does not
+ * count as an incident.
+ */
+export type NetworkErrorReporter = (error: unknown, context: string) => void;
+
+/**
  * The host's side of the screen. Every write is one act: all of its changes go
  * through, or none does.
  */
@@ -112,6 +121,8 @@ export interface NetworkTeamPort {
    * the screen says as such and never reads again for (FUT-8315).
    */
   load(): Promise<NetworkTeamSnapshot | null>;
+  /** The host's error reporter: a failed read's own error, before the screen shows it failed. */
+  onError?: NetworkErrorReporter | undefined;
   /** Every place's grants and revokes of one person, in one act. */
   saveAccesses(userId: string, changes: readonly NetworkAccessChange[]): Promise<NetworkTeamWriteResult>;
   /** A new invite with its accesses. */

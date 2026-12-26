@@ -9,6 +9,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { UiProvider } from '@12-apps/ui/provider';
+import { Text } from '@12-apps/ui/typography/Text';
+
 import { TenantConfigError } from '../validate';
 import {
   createWebTenantOverview,
@@ -17,7 +20,7 @@ import {
   type TenantOverviewRead,
 } from '../network/overview/react';
 import type { TenantNetworkTreePlace } from '../network/client-types';
-import { COPY, FIGURES, PLACES, TWO_TOPS, UNITS_ONLY, VALUES, config, notice, place } from './network-overview-fixtures';
+import { COPY, FIGURES, NESTED, NESTED_VALUES, PLACES, TWO_TOPS, UNITS_ONLY, VALUES, config, notice, place } from './network-overview-fixtures';
 
 afterEach(() => {
   cleanup();
@@ -127,6 +130,62 @@ describe('the network at the top', () => {
     fireEvent.click(screen.getByTestId('tenant-overview-open-u4'));
     expect(onOpenUnit).toHaveBeenCalledWith('u4');
     expect(onOpenPlace).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes every name in the body ink, by night too, so it reads at AA on a dark row (FUT-8365 U1-1)', () => {
+    // A neutral text Button wrote the name in a lightened grey: 3.9:1 on the dark row, under the 4.5:1 a name needs.
+    const { NetworkOverview } = createWebTenantOverview(config());
+    const actions = { onOpenPlace: vi.fn(), onOpenUnit: vi.fn(), onSeeNotice: vi.fn() };
+    render(
+      <UiProvider theme={{ mode: 'dark' }}>
+        <NetworkOverview read={ready()} {...actions} />
+        <Text dataTestId="body-ink">Body</Text>
+      </UiProvider>,
+    );
+    const body = getComputedStyle(screen.getByTestId('body-ink')).color;
+    for (const id of ['south', 'u4']) {
+      expect(getComputedStyle(screen.getByTestId(`tenant-overview-name-${id}`)).color).toBe(body);
+      expect(screen.getByTestId(`tenant-overview-open-${id}`).getAttribute('aria-label')).toBe(
+        screen.getByTestId(`tenant-overview-name-${id}`).textContent,
+      );
+    }
+  });
+});
+
+describe('a unit under a unit (FUT-9154)', () => {
+  const nested = (): TenantOverviewRead => ({ state: 'ready', places: NESTED, values: NESTED_VALUES, notices: [] });
+
+  it('gives the hotel its own row with its own numbers, open, and each restaurant its own row', async () => {
+    draw({ read: nested() });
+    expect(screen.getByTestId('tenant-overview-toggle-hotel').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('tenant-overview-toggle-hotel').getAttribute('aria-label')).toBe('«toggle Hotel»');
+    expect(text('tenant-overview-cell-hotel-sales')).toBe('$10');
+    expect(text('tenant-overview-cell-hotel-waiting')).toBe('1');
+    expect(text('tenant-overview-cell-rest-a-sales')).toBe('$4');
+    expect(text('tenant-overview-cell-rest-a-waiting')).toBe('2');
+    expect(text('tenant-overview-cell-rest-b-sales')).toBe('«none»');
+    expect(screen.getByTestId('tenant-overview-toggle-rest-a').getAttribute('aria-expanded')).toBe('false');
+    expect(text('tenant-overview-figure-waiting')).toContain('6');
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-toggle-rest-b')).toBeNull());
+  });
+
+  it('opens a unit under a unit at any depth, and closes the hotel with its toggle', async () => {
+    draw({ read: nested() });
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-row-bar')).toBeNull());
+    fireEvent.click(screen.getByTestId('tenant-overview-toggle-rest-a'));
+    expect(text('tenant-overview-cell-bar-waiting')).toBe('3');
+    fireEvent.click(screen.getByTestId('tenant-overview-toggle-hotel'));
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-row-rest-a')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-row-bar')).toBeNull());
+    expect(text('tenant-overview-cell-hotel-waiting')).toBe('1');
+  });
+
+  it('hands the hotel name to the host as a unit, never as a place to open here', () => {
+    const { onOpenPlace, onOpenUnit } = draw({ read: nested() });
+    fireEvent.click(screen.getByTestId('tenant-overview-open-hotel'));
+    fireEvent.click(screen.getByTestId('tenant-overview-open-rest-a'));
+    expect(onOpenUnit.mock.calls).toEqual([['hotel'], ['rest-a']]);
+    expect(onOpenPlace).not.toHaveBeenCalled();
   });
 });
 

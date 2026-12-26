@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 
 import type { PlaceTree } from './tree';
-import type { NetworkPlace } from './types';
+import type { NetworkErrorReporter, NetworkPlace } from './types';
 import { useNetworkLoad } from './use-network-load';
 
 /**
@@ -48,19 +48,21 @@ function isLocked<Snapshot>(answer: Answer<Snapshot>): answer is Locked {
  * `locked`. `enabled` false reads nothing.
  */
 export function usePlanLockedRead<Snapshot extends { places: readonly NetworkPlace[] } | null>(
-  port: { load(): Promise<Snapshot> },
+  port: { load(): Promise<Snapshot>; onError?: NetworkErrorReporter | undefined },
   planLock: PlanLock | undefined,
   enabled = true,
-): { data: PlanLockedData<Snapshot>; reload: () => Promise<void> } {
+): { data: PlanLockedData<Snapshot>; reload: () => Promise<void>; retrying: boolean } {
   // The lock is read at answer time, so a host that builds it inline on every
   // render does not make a new reader, and so a new read, each time.
   const lockRef = useRef(planLock);
   useEffect(() => {
     lockRef.current = planLock;
   });
-  // One reader per port: the network load reads again when its port changes.
+  // One reader per port: the network load reads again when its port changes. A
+  // failure the plan does not explain reaches the host's reporter (sp#1645).
   const reader = useMemo(
     () => ({
+      onError: port.onError,
       load: async (): Promise<Answer<Snapshot>> => {
         try {
           return await port.load();
@@ -74,9 +76,9 @@ export function usePlanLockedRead<Snapshot extends { places: readonly NetworkPla
     }),
     [port],
   );
-  const { data, reload } = useNetworkLoad(reader, enabled);
-  if (data.status !== 'ready') return { data, reload };
+  const { data, reload, retrying } = useNetworkLoad(reader, enabled);
+  if (data.status !== 'ready') return { data, reload, retrying };
   const { snapshot, tree } = data;
-  if (isLocked(snapshot)) return { data: { status: 'locked', upsell: snapshot.upsell }, reload };
-  return { data: { status: 'ready', snapshot, tree }, reload };
+  if (isLocked(snapshot)) return { data: { status: 'locked', upsell: snapshot.upsell }, reload, retrying };
+  return { data: { status: 'ready', snapshot, tree }, reload, retrying };
 }

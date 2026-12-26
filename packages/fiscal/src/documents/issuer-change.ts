@@ -14,16 +14,28 @@ import { type FiscalDocument, OWED_VOIDS } from "./types";
 /** What the rule reads of a document. */
 export type IssuerDocument = Pick<
   FiscalDocument,
-  "status" | "numberVoid" | "seriesKind" | "environment" | "model" | "series" | "number" | "issuingPointId"
+  "status" | "numberVoid" | "environment" | "model" | "series" | "number" | "issuingPointId"
 >;
 
-/** What a document still owes under its CNPJ; `null` when nothing. */
+/**
+ * What a document still owes under its CNPJ; `null` when nothing. An offline
+ * note SEFAZ rejected owes nothing (FUT-9146): it stays `REJECTED` with its
+ * number, never voided, and does not hold the change.
+ */
 function owedBy(document: IssuerDocument): IssuerPendingKind | null {
   if (document.numberVoid !== null) return OWED_VOIDS.includes(document.numberVoid) ? "NUMBER_TO_VOID" : null;
   if (document.status === "PENDING" || document.status === "SUBMITTED") return "NOTE_IN_FLIGHT";
-  if (document.status === "CONTINGENCY") return "OFFLINE_NOTE_NOT_SENT";
-  // The buyer holds its DANFE: its number is never voided, it is owed a resend.
-  return document.status === "REJECTED" && document.seriesKind === "CONTINGENCY" ? "OFFLINE_NOTE_NOT_SENT" : null;
+  return document.status === "CONTINGENCY" ? "OFFLINE_NOTE_NOT_SENT" : null;
+}
+
+/**
+ * Whether a step makes a document owe again what it did not: a rejected
+ * offline note signed again is to be sent again (FUT-9146). Such a write holds
+ * the CNPJ like a new number does, so a change either sees the debt or wins
+ * and refuses the write.
+ */
+export function takesOnDebt(previous: IssuerDocument, next: IssuerDocument): boolean {
+  return owedBy(previous) === null && owedBy(next) !== null;
 }
 
 function pendingDocuments(documents: readonly IssuerDocument[]): IssuerPendingNumbers[] {

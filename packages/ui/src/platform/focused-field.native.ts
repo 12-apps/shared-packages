@@ -91,7 +91,7 @@ function measure(node: Field): Promise<Span> {
  * mounted, so a scroll sent from a layout event is cut to the old range. The
  * frame after has it mounted.
  */
-const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+export const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
 interface Scroller {
   node: ScrollerNode;

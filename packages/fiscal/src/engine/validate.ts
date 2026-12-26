@@ -165,6 +165,8 @@ function assertPeriodFlags(value: Record<string, unknown>, where: string): void 
   for (const flag of ["informative", "appliesToSimplesNacional", "taxInsidePrice"] as const) {
     assertTable(typeof value[flag] === "boolean", `${where}.${flag} must be a boolean`);
   }
+  const hybrid = value.appliesToSimplesIbsCbsRegular;
+  assertTable(hybrid === undefined || typeof hybrid === "boolean", `${where}.appliesToSimplesIbsCbsRegular must be a boolean when present`);
 }
 
 function assertPeriod(period: unknown, index: number): asserts period is RatePeriod {

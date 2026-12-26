@@ -8,6 +8,7 @@ import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } fr
 import type { MarketplaceCategoryDb, MarketplaceCategoryPorts } from "./category-sync-port";
 import type { MarketplaceOpeningHoursDelegate, MarketplaceOpeningHoursPorts } from "./opening-hours-port";
 import type { LinkTargetOrderPort } from "./link-target-port";
+import type { LinksChangedPorts } from "./links-changed-port";
 import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
 import type { ShippingPorts } from "./shipping";
 import type {
@@ -333,7 +334,7 @@ export interface MarketplaceCataloguePort {
 }
 
 /** Everything the host plugs in. */
-export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, MarketplaceOpeningHoursPorts, MarketplaceCategoryPorts {
+export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, MarketplaceOpeningHoursPorts, MarketplaceCategoryPorts, LinksChangedPorts {
   db: () => Promise<MarketplaceDb>;
   /**
    * Run `fn` in ONE database transaction and hand it the transaction's client

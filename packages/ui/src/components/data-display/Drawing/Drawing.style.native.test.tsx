@@ -296,8 +296,8 @@ const ROWS: Row[] = [
     tag: 'g',
     property: 'font-family',
     attribute: 'serif',
-    wins: ['monospace', '"Open Sans", sans-serif'],
-    unread: ['var(--f)', 'inherit', '123abc', 'Open "Sans"', 'serif, inherit'],
+    wins: ['monospace', '"Open Sans"'],
+    unread: ['"Open Sans", sans-serif', 'var(--f)', 'inherit', '123abc', 'Open "Sans"', 'serif, inherit'],
   },
   {
     tag: 'g',
@@ -778,8 +778,23 @@ describe('a style with an attribute beside it', () => {
     ['digits in an attribute', `stroke-width="${'1'.repeat(100_000)}x"`],
     ['digits in a font size', `font-size="${'1'.repeat(100_000)}x"`],
     ['spaces in a length', `stroke-width="1${' '.repeat(100_000)}x"`],
+    ['nothing but spaces before a letter', `stroke-width="${' '.repeat(150_000)}x"`],
   ])('reads a long length attribute in linear time: %s', { timeout: 4000 }, (_case, attribute) => {
     expect(handed('rect', `fill="red" ${attribute}`)).toHaveProperty('fill', 'red');
+  });
+
+  // Each is asked first whether it is read at all: weighing one reads the whole `style`.
+  it('passes over thousands of custom properties at once', { timeout: 2000 }, () => {
+    const custom = Array.from({ length: 12_000 }, (_, at) => `--c${at}:red`).join(';');
+    expect(handed('rect', `fill="red" style="${custom};fill:blue"`)).not.toHaveProperty('fill');
+  });
+
+  it.each([
+    ['a colour', `rgb(0${' '.repeat(100_000)}x`],
+    ['a variable', `var(--x${' '.repeat(100_000)}x`],
+    ['a reference', `url(#z)${' '.repeat(100_000)}x`],
+  ])('reads long spaces in %s once', { timeout: 2000 }, (_case, value) => {
+    expect(paintOf('rect', 'fill', 'red', value)).not.toBe('blue');
   });
 
   it('reads path data with a long run of spaces in linear time', { timeout: 4000 }, () => {
@@ -1079,6 +1094,87 @@ describe('a neighbour that changes nothing drawn', () => {
     '-webkit-filter:none',
   ])('lets the style win beside `%s`', (neighbour) => {
     expect(handed('rect', `fill="red" style="fill:blue;${neighbour};"`)).not.toHaveProperty('fill');
+  });
+});
+
+/** What a paint in a `style` hands the library, after an earlier colour or alone. */
+const paintOf = (tag: string, property: string, ...values: string[]): unknown =>
+  (handed(tag, `style="${values.map((value) => `${property}:${value}`).join(';')}"`).style as Given)[camel(property)];
+
+describe('a reference before a paint the device cannot read', () => {
+  // `zz` is nowhere in the document; a device paints a missing one black, a browser paints nothing.
+  it.each(['url(#zz)', 'url(#a)', 'context-fill', 'context-stroke'])('is not handed over: %s', (reference) => {
+    for (const property of ['fill', 'stroke']) {
+      expect(paintOf('rect', property, reference, 'junk')).toBe('junk');
+      // The colour before it is no closer to what a browser draws.
+      expect(paintOf('rect', property, 'red', reference, 'junk')).toBe('junk');
+      expect(paintOf('rect', property, reference, 'blue', 'junk')).toBe('blue');
+    }
+  });
+
+  it.each(['url(#zz)', 'url(#a)', 'context-fill', 'context-stroke'])('is, where it is the last: %s', (reference) => {
+    for (const property of ['fill', 'stroke']) {
+      expect(paintOf('rect', property, reference)).toBe(reference);
+      expect(paintOf('rect', property, 'red', reference)).toBe(reference);
+    }
+  });
+});
+
+describe('an earlier colour', () => {
+  it.each([
+    'var(--x,none)',
+    'var( --x , NONE )',
+    'var(--x)',
+    'url(#zz) none',
+    'rgb(0 0 0 / 0%)',
+    'RGB(0 0 0/0.0%)',
+    'hsl(0 0% 0% / 0%)',
+    'color(srgb 0 0 0 / 0)',
+    'oklch(0.5 0.1 100 / .0)',
+  ])('does not stand in for a later paint of nothing: %s', (value) => {
+    for (const property of ['fill', 'stroke']) {
+      expect(paintOf('rect', property, 'red', value)).not.toBe('red');
+      expect(paintOf('rect', property, 'red', value, 'junk')).toBe('junk');
+      expect(drawn('rect', handed('rect', `style="${property}:red;${property}:${value}"`))).toStrictEqual(
+        drawn('rect', handed('rect', `style="${property}:${value}"`)),
+      );
+    }
+  });
+
+  it.each([
+    'junk',
+    'var(--x,blue)',
+    'rgb(0 0 0 / 1x)',
+    'junk(0 0 0 / 0)',
+    'rgb(0 / 0)',
+    'color(srgb 0 0 0 / 0.5)',
+    'color(display-p3 0 0 0)',
+    'url(#zz) nonesuch',
+  ])('still does for %s', (value) => {
+    expect(paintOf('rect', 'fill', 'red', value)).toBe('red');
+  });
+
+  // CSS takes no `url()` as a stop colour, so it drops the declaration.
+  it('still does for a stop with a reference', () => {
+    expect(paintOf('stop', 'stop-color', 'red', 'url(#zz) none')).toBe('red');
+  });
+});
+
+describe('a font list in a style', () => {
+  // The device is handed the first name only, and nothing tells whether it has that font.
+  it.each(['NoSuchFont, monospace', "'Open Sans',sans-serif", 'monospace, serif'])('keeps the attribute: %s', (list) => {
+    for (const tag of ['text', 'g', 'tspan']) {
+      const attribute = 'font-family="monospace"';
+      const both = handed(tag, `${attribute} style="font-family:${list}"`);
+      expect(both).toHaveProperty('fontFamily', 'monospace');
+      expect(drawn(tag, both)).toStrictEqual(drawn(tag, handed(tag, attribute)));
+    }
+  });
+
+  it('is the library\'s to read with no attribute', () => {
+    expect(handed('text', 'style="font-family:NoSuchFont, monospace"').style).toStrictEqual({
+      fontFamily: 'NoSuchFont, monospace',
+    });
   });
 });
 

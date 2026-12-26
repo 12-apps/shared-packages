@@ -1,15 +1,18 @@
 import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import { alpha, keyframes, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
+import { belowQuery } from './box-below-query';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
+import { roleSx } from './box-roles';
 import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
+import { BOX_DONE_RING } from './Box.metrics';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
@@ -105,14 +108,34 @@ function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string
 function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
   return belowList(below).map((entry) => {
     if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme) };
-    const name = entry.container === undefined ? '' : `${containerIdent(entry.container)} `;
-    return { [`@container ${name}(width < ${rem(theme, entry.width)})`]: belowDeclarations(entry, theme) };
+    return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme) };
   });
 }
 
 /** `focusRing`: the ring while the keyboard holds the focus, and only then. */
 export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
   return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme), theme) }];
+}
+
+/** Motion only for a reader who has not asked for less: with less, `doneRing` draws nothing. */
+const MOTION = '@media (prefers-reduced-motion: no-preference)';
+
+/**
+ * `doneRing`: a box-shadow spread in the theme's `success` that grows to its
+ * width and alpha at the peak and shrinks to nothing as it fades. Both ends
+ * draw no ring (`both`), so the prop left `true` is harmless; the browser plays
+ * it again each time the animation is written anew (`false` to `true`).
+ */
+export function doneRingSx(doneRing: boolean | undefined, theme: Theme): SxProps<Theme>[] {
+  if (!doneRing) return [];
+  const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
+  const ink = theme.palette.success.main;
+  const ring = keyframes`
+    0% { box-shadow: none; }
+    ${peakAt * 100}% { box-shadow: 0 0 0 ${rem(theme, width)} ${alpha(ink, peakAlpha)}; }
+    100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}; }
+  `;
+  return [{ [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } }];
 }
 
 /** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
@@ -194,12 +217,14 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...gridSx(layout, muiTheme),
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
+      ...roleSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(layout.scroll === 'end' ? [KEEPS_END] : []),
       ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined)] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...focusRingSx(layout, muiTheme, theme),
+      ...doneRingSx(layout.doneRing, muiTheme),
       ...belowSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;

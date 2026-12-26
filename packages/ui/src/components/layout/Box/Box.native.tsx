@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, StyleSheet, View, type LayoutChangeEvent, type ScrollView, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
@@ -12,9 +12,11 @@ import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
+import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
+import { useKeptEnd } from './use-kept-end.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -254,18 +256,6 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
   return corners.length === 0 ? null : (Object.fromEntries(corners) as ViewStyle);
 }
 
-/**
- * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
- * layout and content-size change, and taps that reach a control while the
- * keyboard is open. A plain `scroll` box leaves those taps to React Native.
- */
-function useKeptEnd(keep: boolean, frameLayout: (event: LayoutChangeEvent) => void) {
-  const scroller = React.useRef<ScrollView>(null);
-  if (!keep) return { onLayout: frameLayout, keyboardShouldPersistTaps: undefined };
-  const toEnd = () => scroller.current?.scrollToEnd({ animated: false });
-  return { ref: scroller, onLayout: bothLayouts(toEnd, frameLayout), onContentSizeChange: toEnd, keyboardShouldPersistTaps: 'handled' } as const;
-}
-
 /** The box's own width as the screen reports it, and the handler that keeps it. */
 function useOwnWidth(measures: boolean, onLayout: BoxProps['onLayout']) {
   const outer = useMeasure<View>();
@@ -365,11 +355,12 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
       {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
     </ContainerScope>
   );
+  const ring = doneRingOf(layout.doneRing, corner, resolved, testID);
 
   if (!layout.scroll) {
     return (
       <View ref={ref} style={[resolved, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-        {inner}
+        {inner}{ring}
       </View>
     );
   }
@@ -385,6 +376,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {direct ? inner : <View style={[styles.content, styles.unpositioned, arranging]} onLayout={arrangedLayout}>{inner}</View>}
       </FieldScrollView>
+      {ring}
     </View>
   );
 });

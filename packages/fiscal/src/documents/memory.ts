@@ -8,6 +8,7 @@
  */
 
 import { FiscalDocumentError } from "./errors";
+import { takesOnDebt } from "./issuer-change";
 import { memoryBlockMethods } from "./memory-blocks";
 import { assertIssuer, memoryIssuerMethods, saveMemoryProfile } from "./memory-issuer";
 import type { ContingencyBlock, ContingencyBlockStore, FiscalStore, IssuerCounterStore, NumberRequest } from "./ports";
@@ -133,7 +134,10 @@ export function createMemoryFiscalStore(): MemoryFiscalStore {
     listBySubject: async (ownerId, subjectId, model) =>
       ordered((d) => d.createdAt).filter((d) => d.ownerId === ownerId && d.subjectId === subjectId && d.model === model),
     listEvents: async (documentId) => state.events.filter((event) => event.documentId === documentId),
-    saveTransition: async (previous, transition) => save(state, previous, transition),
+    saveTransition: async (previous, transition) => {
+      if (takesOnDebt(previous, transition.document)) assertIssuer(profiles, previous.ownerId, previous.issuerCnpj);
+      return save(state, previous, transition);
+    },
     listDue: async ({ now, limit }) =>
       ordered((d) => d.nextAttemptAt ?? "").filter((document) => isDue(document, now)).slice(0, limit),
     listContingency: async ({ now, limit }) =>

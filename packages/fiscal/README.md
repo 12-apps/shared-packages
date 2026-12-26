@@ -21,7 +21,7 @@ over sped-nfe, and the **fiscal document module** that issues through it.
 
 ```ts
 import { computeTax } from "@12-apps/fiscal/engine";
-import tables from "@12-apps/fiscal/tables/ibs-cbs-2026-12-11.json" with { type: "json" };
+import tables from "@12-apps/fiscal/tables/ibs-cbs-2026-12-26.json" with { type: "json" };
 
 const breakdown = computeTax({
   lines: [
@@ -58,7 +58,7 @@ Always **the price the buyer pays for the line** (all units, after the line's
 share of an unconditional discount). The engine decides from the rate table
 whether the tax is inside it:
 
-- **A period with `taxInsidePrice: false` (2026).** The value is the base:
+- **A period with `taxInsidePrice: false` (2026, January and February 2027).** The value is the base:
   `vBC = value`, each tax is `vBC × rate`, and `netValueCents` /
   `netUnitValue` are `null` — the tax is not part of `vProd` yet.
 - **A period with `taxInsidePrice: true` (2027 on, where the IBS/CBS compose
@@ -82,8 +82,10 @@ whether the tax is inside it:
 - **Regimes** (art. 41): regime regular and the Simples híbrido → `FULL`;
   Simples inside the DAS → `INFORMATIVE`, carrying the figures a regime store
   would show and no amount "por fora"; MEI and não contribuinte → `NONE`, zero
-  and not informative. In 2026 the test rates are not applied to Simples
-  optants (art. 348 III "c"), read from the period's `appliesToSimplesNacional`.
+  and not informative. In 2026 and in January and February 2027 the rates are
+  not applied to Simples optants (art. 348 III "c"; joint notice CGIBS/RFB of
+  23 Dec 2026), read from the period's `appliesToSimplesNacional`; the Simples
+  híbrido follows `appliesToSimplesIbsCbsRegular` when the period sets it.
 - **Bares e restaurantes**: in a store with `restaurantRegime`, a line whose
   class is `BARES_RESTAURANTES` (prepared food, non-alcoholic drinks prepared
   on the premises — art. 273; official class 200047) takes the table's 40%
@@ -187,7 +189,7 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   | `kind` | what it is | what settles it |
   |---|---|---|
   | `NOTE_IN_FLIGHT` | SEFAZ's answer is not in | the sweep |
-  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, rejected, or not handed in by the register | the transmission pass, `resendContingency`, `recordSigned`; for a closed block whose computer is gone, `confirmBlockLost` |
+  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, or not handed in by the register | the transmission pass, `recordSigned`; for a closed block whose computer is gone, `confirmBlockLost` |
   | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` (one released block at once, with `blockId`) |
   | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | `confirmBlockLost`: a person confirms the computer is gone |
   | `BLOCK_OPEN` | a register still holds the block | `closeBlock`, or `releaseBlock` once the register gave it up |
@@ -205,7 +207,16 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   and gets the new CNPJ.
   **Known limit:** an offline note SEFAZ rejected, whose correction changes the
   total or the buyer, has no way out: `resendContingency` cannot change them,
-  and its number is never voided. It also holds the change of CNPJ.
+  and its number is never voided.
+  **An offline note SEFAZ rejected does not hold the change (FUT-9146).** It
+  stays `REJECTED` with SEFAZ's code under the old `issuerCnpj`, its number
+  never voided; the host lists it as a problem to resolve, with or without a
+  change of CNPJ. Signed again by `resendContingency` before the change, it is
+  to be sent again and holds the change (`OFFLINE_NOTE_NOT_SENT`) until SEFAZ
+  authorises it. Once the CNPJ changed, `resendContingency` on it answers
+  `ISSUER_CHANGED` and leaves it as it was, also when the CNPJ changed while
+  the note was being signed: the write that puts it back to be sent holds the
+  owner's profile like a new number does.
 - **`nextNumbers(ownerId)`** answers every series of the current CNPJ, in both
   environments, with its next number and whether it `started`.
   `setFirstNumbers({ ownerId, issuingPointId, online?, contingency? })` sets

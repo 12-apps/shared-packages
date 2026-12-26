@@ -305,6 +305,20 @@
         "src/drivers/inline.ts"
       ]
     },
+    "packages/marketplace": {
+      "entry": [
+        "src/index.ts",
+        "// The native twin of `src/react/platform.tsx`, read only by the resolver of",
+        "// tsup.native.config.ts and by the extensions of vitest.native.config.ts.",
+        "src/react/platform.native.tsx",
+        "vitest.native.config.ts"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import.",
+        "react-native-web"
+      ]
+    },
     "packages/notifications": {
       "entry": [
         "src/index.ts",

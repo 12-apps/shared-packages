@@ -51,15 +51,34 @@ const openTooltip: { close: (() => void) | null } = { close: null };
 const isEmptyTitle = (title: React.ReactNode): boolean =>
   title === null || title === undefined || title === false || title === '';
 
-/** Open or closed, and every way it closes by itself. */
-function useBubble(title: React.ReactNode): { open: boolean; show: () => void; hide: () => void; toggle: () => void } {
-  const [open, setOpen] = React.useState(false);
-  const show = React.useCallback(() => setOpen(true), []);
-  const hide = React.useCallback(() => setOpen(false), []);
-  const toggle = React.useCallback(() => setOpen((now) => !now), []);
+/** The caller's hold on the bubble: `open` decides, `onOpen` and `onClose` are asked. */
+type CallerHold = Pick<TooltipProps, 'open' | 'onOpen' | 'onClose'>;
+
+/**
+ * Open or closed, its own or the caller's, and every way it asks to close by
+ * itself. Held by the caller, a show or a hide is only asked for, and only one
+ * that would change what is drawn.
+ */
+function useBubble(title: React.ReactNode, hold: CallerHold): { open: boolean; show: () => void; hide: () => void; toggle: () => void } {
+  const [own, setOwn] = React.useState(false);
+  const controlled = hold.open !== undefined;
+  const open = (controlled ? hold.open === true : own) && !isEmptyTitle(title);
+  const now = React.useRef({ hold, open });
+  now.current = { hold, open };
+  const set = React.useCallback(
+    (next: boolean) => {
+      if (!controlled) setOwn(next);
+      if (next === now.current.open) return;
+      (next ? now.current.hold.onOpen : now.current.hold.onClose)?.();
+    },
+    [controlled],
+  );
+  const show = React.useCallback(() => set(true), [set]);
+  const hide = React.useCallback(() => set(false), [set]);
+  const toggle = React.useCallback(() => set(!now.current.open), [set]);
   const delay = closeDelay(title);
   // Closed, not only hidden: an open state would keep Back and come back with the next title.
-  if (open && isEmptyTitle(title)) setOpen(false);
+  if (own && isEmptyTitle(title)) setOwn(false);
 
   React.useEffect(() => {
     if (!open) return undefined;
@@ -327,10 +346,10 @@ function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode):
  * and by itself.
  */
 export function Tooltip(props: TooltipProps): React.JSX.Element {
-  const { title, children, variant = 'default', size, maxWidth } = props;
+  const { title, children, variant = 'default', size, maxWidth, open, onOpen, onClose } = props;
   const theme = useUiTheme();
   const [anchor, setAnchor] = React.useState<View | null>(null);
-  const bubble = useBubble(title);
+  const bubble = useBubble(title, { open, onOpen, onClose });
   const { above, ...corners } = useSide(bubble.open, anchor);
   const judged = useJudged(children as React.ReactElement<ChildProps>);
   const said = useSaid(judged, title);

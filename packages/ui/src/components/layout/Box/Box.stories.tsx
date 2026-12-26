@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Box } from './Box';
+import { QRCode } from '../../data-display/QRCode/QRCode';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 import { Stack } from '../Stack/Stack';
@@ -27,7 +28,7 @@ const meta: Meta<typeof Box> = {
     justify: { control: { type: 'select' }, options: ['start', 'center', 'end', 'between', 'around', 'evenly'] },
     bg: {
       control: { type: 'select' },
-      options: ['default', 'paper', 'transparent', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
+      options: ['default', 'paper', 'transparent', 'white', 'soft-success', 'soft-warning', 'soft-danger', 'soft-info', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
     },
     radius: { control: { type: 'select' }, options: ['sm', 'md', 'lg', 'xl', 'full'] },
     bordered: { control: 'boolean' },
@@ -607,3 +608,118 @@ export const StickyListPane: Story = {
     </Box>
   ),
 };
+
+/**
+ * `bg="white"` stays white by night, for the tile behind a code a phone scans. A card tinted with its
+ * reading's colour takes that colour's border at an alpha (`borderAlpha`); `text-secondary` is the
+ * secondary ink, for a state with no clock (FUT-9133).
+ */
+export const WhiteGroundAndAlphaBorders: Story = {
+  render: () => (
+    <Box gap={2} p={2} bg="paper" width={320} dataTestId="grounds">
+      <Box bg="white" p={2} radius="lg" alignSelf="start" dataTestId="white-tile">
+        <QRCode value="https://example.com/mesa/12" size={160} title="QR code da mesa 12" />
+      </Box>
+      {(['info', 'warning'] as const).map((color) => (
+        <Box key={color} tint={{ color, alpha: 0.08 }} bordered borderColor={color} borderAlpha={0.25} radius="md" p={1.5} dataTestId={`card-${color}`}>
+          <Text color="secondary" ink="onTint">{`${color}: fundo a 8%, borda a 25%`}</Text>
+        </Box>
+      ))}
+      <Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} dataTestId="card-text-secondary">
+        <Text color="secondary" ink="onTint">text-secondary: fundo a 8%, borda a 25%</Text>
+      </Box>
+      <Box bordered borderColor="info" borderStep="light" borderAlpha={0.3} radius="md" p={1.5} dataTestId="card-info-light">
+        <Text>info light a 30%</Text>
+      </Box>
+      <Box bordered borderColor="text-secondary" radius="md" p={1.5} dataTestId="card-secondary-border">
+        <Text>Borda na tinta secundária, sem alpha</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+const SOFT_GROUNDS = [
+  { signal: 'success', label: 'Mesa livre', ink: true },
+  // `onTint` measures 3.47:1 on this ground by day: the body ink alone, or the host's own scoped ink.
+  { signal: 'warning', label: 'Conta pedida', ink: false },
+  { signal: 'danger', label: 'Pagamento recusado', ink: true },
+  { signal: 'info', label: 'Reservada às 20h', ink: true },
+] as const;
+
+/**
+ * `bg="soft-<signal>"`: the host's soft ground for a signal (`softSignal`, the paper blended 8%
+ * toward the signal unless the host states one) (FUT-9157). Text on it is `Text color="<signal>"
+ * ink="onTint"` or `color="neutral"`; on `soft-warning`, `neutral` alone.
+ *
+ * Measured in the default theme, light / dark (4.5:1 is the floor for text):
+ * - neutral: success 14.80 / 16.67, warning 14.80 / 16.41, danger 14.50 / 17.50, info 14.83 / 16.67
+ * - `onTint`: success 7.12 / 8.29, danger 4.96 / 5.87, info 6.68 / 8.32; warning 3.47 / 9.48, so not shown
+ * - not shown, the signal's `main` ink: success 4.62 / 7.05, warning 2.85 / 8.44, danger 4.40 / 4.75, info 3.49 / 7.24
+ * - not shown, `color="secondary"`: success 5.57 / 8.73, warning 5.59 / 8.66, danger 5.56 / 9.00, info 5.58 / 8.73
+ * - not shown, `ink="onWash"`: success 5.26 / 9.35, warning 5.56 / 9.08, danger 5.04 / 9.60, info 5.13 / 9.32
+ * - the `success` and `primary` colours an outline `Button` takes, on `soft-success`: success `main`
+ *   4.62 / 7.05 (label, and over the 3:1 an edge needs), primary `main` 4.03 / 5.59 (under 4.5:1 for
+ *   a label by day, over 3:1 for the edge): a host that puts such a button here states its ink.
+ */
+export const SoftGrounds: Story = {
+  render: () => (
+    <Box gap={1.5} p={2} bg="paper" width={320} dataTestId="soft-grounds">
+      {SOFT_GROUNDS.map(({ signal, label, ink }) => (
+        <Box key={signal} bg={`soft-${signal}`} radius="md" p={1.5} gap={0.5} dataTestId={`soft-${signal}`}>
+          {ink ? <Text color={signal} ink="onTint" weight="semibold">{label}</Text> : null}
+          <Text color="neutral">{ink ? `soft-${signal}: tinta onTint e neutra` : `${label} (soft-${signal}: só a tinta neutra)`}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * `borderColor="on-sunken"` is the edge of a raised card on the sunken ground (the host's
+ * `uiSurfaces.borderOnSunken`, the divider when it states none, and on native); `text-disabled` is
+ * the disabled ink, for a card that is switched off (FUT-9157).
+ *
+ * Measured in the default theme, light / dark: the `on-sunken` edge against `sunken` 1.32 / 1.38,
+ * a decorative edge for which 3:1 is not claimed; the `text-disabled` edge against the page
+ * 2.68 / 5.36, an inactive component's edge, which WCAG 1.4.11 exempts from 3:1.
+ */
+export const EdgeRoles: Story = {
+  render: () => (
+    <Box bg="sunken" p={2} gap={1.5} width={320} dataTestId="edge-roles">
+      <Box bg="raised" bordered borderColor="on-sunken" radius="md" p={1.5} dataTestId="edge-on-sunken">
+        <Text>Cartão elevado, borda on-sunken</Text>
+      </Box>
+      <Box bordered borderStyle="dashed" borderColor="text-disabled" radius="md" p={1.5} dataTestId="edge-text-disabled">
+        <Text>Mesa desligada, borda text-disabled</Text>
+      </Box>
+      <Box bordered borderColor="text-disabled" borderAlpha={0.5} radius="md" p={1.5} dataTestId="edge-text-disabled-half">
+        <Text>text-disabled a 50%</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+function TransitionDemo() {
+  const [on, setOn] = React.useState(false);
+  return (
+    <Box gap={1.5} width={320}>
+      <Box transition="colors" bg={on ? 'soft-success' : 'paper'} bordered borderColor={on ? 'success' : 'divider'} radius="md" p={1.5} dataTestId="transition-colors">
+        <Text>{on ? 'colors: livre' : 'colors: em repouso'}</Text>
+      </Box>
+      <Box transition="spacing" bg="paper" bordered radius="md" py={1.5} pr={1.5} pl={on ? 4 : 1.5} dataTestId="transition-spacing">
+        <Text>{on ? 'spacing: recuado' : 'spacing: em repouso'}</Text>
+      </Box>
+      <Box direction="row">
+        <Button variant="outline" onClick={() => setOn((value) => !value)} dataTestId="transition-toggle">
+          Alternar
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * `transition`: one named 200ms change. `colors` eases the border and the ground, `spacing` the
+ * padding; none for a person who asked for less motion, and native draws the end state at once (FUT-9157).
+ */
+export const Transition: Story = { render: () => <TransitionDemo /> };

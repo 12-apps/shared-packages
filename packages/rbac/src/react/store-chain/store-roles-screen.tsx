@@ -158,7 +158,8 @@ function ChainRoles(props: Props): JSX.Element {
       <RolesScreen {...props} />
       {data.status === 'locked'
         ? chainLocked(chain.copy, data.upsell)
-        : data.status !== 'ready' && unread(data.status === 'failed', chain.copy, reload)}
+        : data.status !== 'ready' &&
+          unread(data.status === 'failed', chain.copy, reload, fellBack && data.status === 'loading')}
     </>
   );
 }

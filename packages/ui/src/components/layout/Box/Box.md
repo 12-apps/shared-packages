@@ -36,16 +36,18 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
-| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` or a palette slot | a surface, or the slot's `main`; `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
+| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `white` `soft-success` `soft-warning` `soft-danger` `soft-info` or a palette slot | a surface, or the slot's `main`; `soft-<signal>` is the host's soft ground for that signal (see [below](#a-soft-ground)); `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
 | `component` | an element name | what the box is on the web; see [`component`](#component) |
-| `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
+| `tint` | `{ color: palette slot, 'text' or 'text-secondary', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`, the secondary ink for `text-secondary`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
 | `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
-| `borderColor` | `divider` `field` `text` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
-| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is that colour stepped until its ink holds 4.5:1 (the fill a native solid `Button` paints at rest), for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
-| `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `text` and `transparent` |
+| `borderColor` | `divider` `field` `on-sunken` `text` `text-secondary` `text-disabled` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink, `text-secondary` the secondary ink, `text.secondary`, which the `secondary` palette slot is not, and `text-disabled` the disabled ink, `text.disabled`, for a card that is switched off; `on-sunken` is the edge of a `raised` card on the `sunken` ground: the host's `theme.uiSurfaces.borderOnSunken` on the web, the divider when it states none and on native; `field` is the edge a resting input draws, the divider walked to 3:1 on the paper); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
+| `bgStep` | `main` `solid` | which fill a palette `bg` paints, `main` by default; `solid` is that colour stepped until its ink holds 4.5:1 (the fill a native solid `Button` paints at rest), for a badge whose text takes `Text`'s `ink="onSolid"`; ignored on the surfaces, the soft grounds, the ink grounds, `selected`, `hover`, `transparent` and under a `tint` |
+| `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `field`, `on-sunken`, `text`, `text-secondary`, `text-disabled` and `transparent` |
+| `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text`, `text-secondary` and `text-disabled`; ignored on `divider`, `field`, `on-sunken` (a host's value may carry its own alpha) and `transparent`, without `bordered`, and on `outline` and `focusRing` |
 | `borderWidth` | `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`) |
 | `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
+| `transition` | `'colors'` `'spacing'` | one named 200ms ease on the web: `colors` eases the border and ground colours, `spacing` the padding; written only under `prefers-reduced-motion: no-preference`, so a person who asked for less motion gets the end state at once, as native always does |
 | `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
 | `grayscale` | `boolean` | the box and its content in greys (`filter: grayscale(1)`), for a screen whose live data has stopped; never faded. Native draws it unchanged (NATIVE-NOTES) |
 | `scale` | number | draws the box this many times its size without moving anything around it |
@@ -56,6 +58,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
 | `below` | `{ width, container?, wrap?, hidden?, direction?, columns?, rows? }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
 | `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
+| `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
 | `cursor` | `pointer` `default` | the pointer over the box: `pointer` on what a click acts on |
@@ -123,7 +126,8 @@ A track is design px (`104`, written through `rem` on the web), `auto`,
 the height of its content or of the box changes, growing or shrinking, with no
 animation: a chat, a log, a ticket's lines. A reader who scrolled up is brought
 back down at the next change of height; a re-render that changes no height
-leaves the scroll alone.
+leaves the scroll alone. On native the scroll follows one frame after the
+change, once the new layout is on screen.
 
 On native this mode also sets `keyboardShouldPersistTaps="handled"`, so one tap
 reaches a control inside while the keyboard is open. It applies ONLY with
@@ -138,6 +142,61 @@ it for a band that sits on the page. `inverse-opaque` is that ink mixed at 0.9
 into `background.paper`, with no alpha: use it for a layer floating over other
 content (a toast, an undo bar), so nothing shows through. Draw the text of
 either with `Text`'s `ink="inverse"`.
+
+## A white ground
+
+`bg="white"` is white in the light and the dark scheme alike: the tile behind a
+QR code, which a scanner reads dark on light. Theme inks do not read on it at
+night: it holds a code or an image, not `Text`.
+
+```tsx
+<Box bg="white" p={2} radius="lg">
+  <QRCode value={address} size={200} />
+</Box>
+```
+
+## A card in its reading's colour
+
+A wash and a border of one colour, the border at an alpha: `tint` draws the
+ground, `borderAlpha` the edge. `text-secondary` is the theme's secondary ink,
+for a state with no role colour; its text takes `Text`'s `color="secondary"
+ink="onTint"`.
+
+```tsx
+<Box tint={{ color: 'info', alpha: 0.08 }} bordered borderColor="info" borderAlpha={0.25} radius="md" p={1.5} />
+<Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} />
+```
+
+## A soft ground
+
+`bg="soft-success"`, `soft-warning`, `soft-danger` and `soft-info` paint the
+host's soft ground for a signal: `softSignal(theme, signal)` on the web, which
+is `theme.uiSoftSignal` when the host states one and otherwise the paper
+blended 8% toward the signal's `main`; `soft-danger` reads the `error` signal.
+It is opaque, so nothing shows through it. A `tint` still wins, and `bgStep`
+does nothing.
+
+A `Text` cannot see the box it sits in, so the text states its ink:
+
+| ground | ink for text on it |
+|---|---|
+| `soft-success` | `Text color="success" ink="onTint"`, or `color="neutral"` |
+| `soft-danger` | `Text color="danger" ink="onTint"`, or `color="neutral"` |
+| `soft-info` | `Text color="info" ink="onTint"`, or `color="neutral"` |
+| `soft-warning` | `Text color="neutral"` alone |
+
+Each pair holds 4.5:1 in the default theme, light and dark
+(`Box.soft-ground.contrast.test.ts`). On `soft-warning` the `onTint` ink is
+3.47:1 by day: a warning-coloured word there needs the host's own scoped ink
+(`ThemeScope`). The signal's plain `main` ink is under 4.5:1 on three of the
+four grounds by day, so it is not the ink to use either.
+
+```tsx
+<Box bg="soft-success" bordered borderStyle="dashed" borderColor="success" radius="md" p={1.5}>
+  <Text color="success" ink="onTint">Livre</Text>
+</Box>
+<Box bg="raised" bordered borderColor="on-sunken" transition="colors" radius="md" p={1.5} />
+```
 
 ## A layer on Android
 

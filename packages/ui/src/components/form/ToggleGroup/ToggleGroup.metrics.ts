@@ -60,7 +60,14 @@ export const SIZE_MAP = {
 };
 
 /** A grouped part's label weights, the numbers `Text` draws them at. */
-export const GROUPED_LABEL_WEIGHTS = { medium: 500, semibold: 600, bold: 700 } as const;
+export const GROUPED_LABEL_WEIGHTS = { regular: 400, medium: 500, semibold: 600, bold: 700 } as const;
+
+/** The gap between a `framed` part's icon and the label under it (`iconPosition="top"`), design px. */
+export const FRAMED_STACK_GAP = 1;
+
+/** `partMinWidth` as the `segmented` and `fit` looks read it: `'content'` is the `framed` look's. */
+export const leastWidthPx = (least: number | 'content' | undefined): number | undefined =>
+  typeof least === 'number' ? least : undefined;
 
 /** What the grouped look draws a part with when the caller sizes it (`partMinHeight`, `partPaddingX`, `labelSize`, `labelWeight`, `groupHeight`). */
 export interface GroupedSizing {

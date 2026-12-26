@@ -182,6 +182,7 @@ export type {
   NormalizedDisputeSettled,
 } from "./core/dispute-port";
 export type { LinkTargetOrderPort, MarketplaceLinkTarget } from "./core/link-target-port";
+export type { LinksChangedPorts, MarketplaceLinkKey } from "./core/links-changed-port";
 export {
   MARKETPLACE_DISPUTE_ANSWER_JOB,
   disputeView,
@@ -192,11 +193,7 @@ export {
 } from "./core/dispute-store";
 export type { AnswerDisputeResult, DisputeAnswerInput, DisputeRefusalCode } from "./core/disputes";
 export type { MarketplaceDisputeEngine } from "./core/dispute-engine";
-export {
-  DisputeAnswerRetryError,
-  type DisputeAnswerJobPayload,
-  type DisputeAnswerOutcome,
-} from "./core/dispute-job";
+export { DisputeAnswerRetryError, type DisputeAnswerJobPayload, type DisputeAnswerOutcome } from "./core/dispute-job";
 export {
   FetchOrderRetryError,
   MARKETPLACE_FETCH_ORDER_JOB,

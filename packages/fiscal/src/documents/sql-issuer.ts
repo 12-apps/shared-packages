@@ -32,7 +32,6 @@ async function lockedCnpj(tx: FiscalSqlClient, ownerId: string): Promise<string 
 const issuerDocumentOf = (row: Row): IssuerDocument => ({
   status: row["status"] as IssuerDocument["status"],
   numberVoid: row["number_void"] as IssuerDocument["numberVoid"],
-  seriesKind: row["series_kind"] as IssuerDocument["seriesKind"],
   environment: row["environment"] as IssuerDocument["environment"],
   model: row["model"] as IssuerDocument["model"],
   series: Number(row["series"]),
@@ -44,10 +43,9 @@ const issuerDocumentOf = (row: Row): IssuerDocument => ({
 async function assertSettled(tx: FiscalSqlClient, ownerId: string, cnpj: string): Promise<void> {
   const documents = await rows(
     tx,
-    `SELECT "status", "number_void", "series_kind", "environment", "model", "series", "number", "issuing_point_id" FROM "fiscal_documents"
+    `SELECT "status", "number_void", "environment", "model", "series", "number", "issuing_point_id" FROM "fiscal_documents"
      WHERE "owner_id" = $1 AND "issuer_cnpj" = $2
-       AND ("status" IN ('PENDING', 'SUBMITTED', 'CONTINGENCY') OR "number_void" IN ('LOOKUP_FIRST', 'INUTILIZE', 'CANCEL')
-         OR ("status" = 'REJECTED' AND "series_kind" = 'CONTINGENCY'))`,
+       AND ("status" IN ('PENDING', 'SUBMITTED', 'CONTINGENCY') OR "number_void" IN ('LOOKUP_FIRST', 'INUTILIZE', 'CANCEL'))`,
     ownerId, cnpj,
   );
   assertNothingPending(pendingUnder({ documents: documents.map(issuerDocumentOf), blocks: await unsettledBlocksOf(tx, ownerId, cnpj) }));

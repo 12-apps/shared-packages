@@ -90,6 +90,8 @@ function useGridShellFilters<T extends Record<string, unknown>>(
     frozen,
     hasExport,
     showCounter,
+    // The bar draws "Limpar" on the active count, which counts the keyword.
+    c.state.search.trim() !== "",
   );
   return {
     inlineVisible: isInlineBarVisible(args),

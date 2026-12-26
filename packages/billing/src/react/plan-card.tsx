@@ -20,6 +20,8 @@ interface PlanCardProps {
   changeFailed: boolean;
   onUndo(): void;
   onChangeCard(): void;
+  /** Opens the same card panel from the Pix row; the row offers no card without it. */
+  onAddCard?: () => void;
   onChangePlan(): void;
 }
 
@@ -98,9 +100,31 @@ function NextChargeRow({
   );
 }
 
+/** Change the card paid with, or add a first one where the account pays by Pix and the screen offers it. */
+function PaymentAction({
+  account,
+  words,
+  onChangeCard,
+  onAddCard,
+}: Pick<PlanCardProps, "account" | "words" | "onChangeCard" | "onAddCard">) {
+  if (account.payment.method === "card") {
+    return (
+      <Button variant="text" onClick={onChangeCard} dataTestId="billing-change-card">
+        {words.changeCard}
+      </Button>
+    );
+  }
+  if (onAddCard === undefined || words.addCard === undefined) return null;
+  return (
+    <Button variant="text" onClick={onAddCard} dataTestId="billing-add-card">
+      {words.addCard}
+    </Button>
+  );
+}
+
 /** The plan and its total, then the next charge, the card and the change of plan as rows. */
 export function PlanCard(props: PlanCardProps) {
-  const { account, words, identityRow, changePending, changeFailed, onChangeCard, onChangePlan } = props;
+  const { account, words, identityRow, changePending, changeFailed, onChangeCard, onAddCard, onChangePlan } = props;
   return (
     <Card variant="outlined" dataTestId="billing-plan-card">
       <CardContent>
@@ -112,13 +136,7 @@ export function PlanCard(props: PlanCardProps) {
             dataTestId="billing-payment"
             title={words.paymentTitle(account.payment)}
             detail={words.paymentDetail}
-            end={
-              account.payment.method === "card" ? (
-                <Button variant="text" onClick={onChangeCard} dataTestId="billing-change-card">
-                  {words.changeCard}
-                </Button>
-              ) : null
-            }
+            end={<PaymentAction account={account} words={words} onChangeCard={onChangeCard} onAddCard={onAddCard} />}
           />
           <Row
             dataTestId="billing-change-row"

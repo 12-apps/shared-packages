@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { useTheme } from "@mui/material/styles/index.js";
 
 import { remPx } from "../../../tokens/relative";
 import { useMeasuredWidth } from "../../utility/Overflow";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { useOverflowArrangement } from "./data-views-overflow.core";
+import { isSearchOpen, type SearchOpenState } from "./data-views-search-open";
 import type { RangeValue } from "./data-views-types";
 
 // The shapes live in a base file (ADR 0459), re-exported for their callers.
@@ -41,7 +43,7 @@ export { isQuickActive, toOverflowFields } from "./data-views-overflow-fields";
  */
 
 /** What the caller renders inline, and what goes behind "Mais", with the bar it measures. */
-export interface OverflowSplit<T extends Record<string, unknown>> extends OverflowLayout<T> {
+export interface OverflowSplit<T extends Record<string, unknown>> extends OverflowLayout<T>, SearchOpenState {
   /** Attach to the toolbar row being measured. */
   barRef: React.RefObject<HTMLDivElement | null>;
 }
@@ -75,6 +77,8 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   /** Whether "Exportar" is on the bar — see `rightClusterCost`. */
   hasExport = true,
   showCounter = true, // whether the "N de N" counter is on the bar — see `computeSplit`
+  /** A search keyword is committed, so "Limpar" is on the bar — see `splitFilters`. */
+  searchApplied = false,
 ): OverflowSplit<T> {
   // The measurement is `useMeasuredWidth` (`utility/Overflow`): the same
   // ResizeObserver every collapsing cluster in the design system reads, so
@@ -84,12 +88,18 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   const { ref: barRef, width } = useMeasuredWidth<HTMLDivElement>();
   // The prices follow the theme's type scale, so the answer does too.
   const theme = useTheme();
+  // Owned here, not by the bar: the ladder prices an open box (`SearchOpenState`).
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const layout = useOverflowArrangement(all, pills, ranges, {
     measured: width,
     scale: remPx(theme, 1),
     frozen,
     hasExport,
     showCounter,
+    searchApplied,
+    searchOpen: isSearchOpen({ searchOpen, searchFocused }),
   });
-  return { ...layout, barRef };
+  const open = { searchOpen, onSearchOpenChange: setSearchOpen, searchFocused, onSearchFocusChange: setSearchFocused };
+  return { ...layout, barRef, ...open };
 }

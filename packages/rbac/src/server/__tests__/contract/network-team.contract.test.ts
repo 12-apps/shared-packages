@@ -322,6 +322,18 @@ describe('NT6 E-Q4: a role that is not at the place', () => {
     ]);
   });
 
+  it('a store’s locked owner role, kept at every_store, is on the panel as that store’s own role', async () => {
+    const w = await world();
+    const locked = seedRole(w.h.state, { clientId: 'S3', name: 'Dono da loja', permissions: '*', locked: true });
+    w.chain.levels.set(locked, 'every_store');
+    const read = await call(w.h, 'GET', '/network-team', { actor: memberActor('S1', 'own'), query: { view: 'person' } });
+    const roles = dataOf<{ roles: { name: string; level: string; storeId?: string }[] }>(read).roles;
+    expect(roles.filter((role) => role.name === 'Dono da loja')).toEqual([
+      expect.objectContaining({ name: 'Dono da loja', level: 'store', storeId: 'S3' }),
+    ]);
+    expect(roles.find((role) => role.name === 'Caixa da casa')).toMatchObject({ level: 'store', storeId: 'S1' });
+  });
+
   it('a store’s own one_store role is given at that store', async () => {
     const w = await world();
     const response = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'S1', role: 'Caixa da casa' }] }]);

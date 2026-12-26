@@ -6,6 +6,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
 import { FRAMED_CONTENT_SX, FRAMED_LABEL_SX, framedDisabledSx, framedPartSx, framedRestSx } from './ToggleGroup.framed';
+import { framedVariants } from './ToggleGroup.framed-variants';
 import { useKeepFocus } from './ToggleGroup.keep-focus';
 import { groupedSizing, SIZE_MAP, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
@@ -176,6 +177,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     const sizing = groupedSizing(props);
     const { group, rest } = splitLook(theme, colorPalette, keep.picking(onChange), props);
     const { framed, sidePadding, glassy } = framedSetup(theme, size, sizing, glass, props.look);
+    const variants = framedVariants(theme, { ...props, selection });
 
     return (
       <StyledToggleGroup
@@ -203,16 +205,16 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
               ...partSizeSx(theme, size, sizing),
               paddingTop: 0,
               paddingBottom: 0,
-              ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme) } : {}),
+              ...(framed ? { ...framedPartSx(sidePadding, theme.spacing(0.5)), ...framedRestSx(theme), ...variants.rest } : {}),
 
               ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
-              ...(framed ? framedDisabledSx(theme) : {}),
+              ...(framed ? { ...variants.chosen, ...framedDisabledSx(theme) } : {}),
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ...(framed ? FRAMED_CONTENT_SX : {}) }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ...(framed ? { ...FRAMED_CONTENT_SX, ...variants.content } : {}) }}>
               {option.icon}
               {framed ? (
-                <Box component="span" sx={FRAMED_LABEL_SX}>
+                <Box component="span" sx={{ ...FRAMED_LABEL_SX, ...variants.label }}>
                   {option.label}
                 </Box>
               ) : (

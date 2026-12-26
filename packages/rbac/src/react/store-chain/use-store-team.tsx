@@ -204,5 +204,9 @@ function useTeamLayout(options: StoreChainOptions | undefined, held: FrameSearch
   // A failed read, the retry after it and a plan that lacks "Da rede" keep the frame
   // drawn, with only "Da rede"'s place waiting under the roster (F3).
   if (data.status === 'locked') return chainFrame(options.copy, search, chainLocked(options.copy, data.upsell));
-  return chainFrame(options.copy, search, unread(data.status === 'failed', options.copy, reload));
+  return chainFrame(
+    options.copy,
+    search,
+    unread(data.status === 'failed', options.copy, reload, failedOnce && data.status === 'loading'),
+  );
 }

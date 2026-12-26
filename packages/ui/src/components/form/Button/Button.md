@@ -72,6 +72,10 @@ import { Button } from '@procurement/ui';
 | `inline`     | `boolean`                                                                     | `false`     | A text action inside a sentence: the sentence's type (`font: inherit`) on its baseline, no padding, no minimum width. Under `md` or on a coarse pointer it takes its own 40px line, as wide as its label; native always does. See [Inline action](#inline-action) |
 | `labelAlign` | `'start' \| 'center'`                                                       | `'center'`  | Where the icon and the label sit in a button wider than they are. See [Label at the start](#label-at-the-start) |
 | `wrapLabel` | `boolean` | `false` | A label that does not fit breaks onto more lines inside the button. The web label already wraps; on native it is otherwise one line with an ellipsis. Needs a capped width (`fullWidth`, a `maxWidth`, a parent's width) |
+| `tapSize` | `number` | - | The button as a square of that many design px (`44`), with no padding and no minimum width, its label or icon centred: a stepper's "+", an icon whose square is not the size's own. Wins over `minTapHeight`, `fullWidth` and `dense`; ignored on an `inline` button. Web: through the type scale; native: the number. See [Square, dense and one-line](#square-dense-and-one-line) |
+| `dense` | `boolean` | `false` | The size's inline padding one step down: 4 / 8 / 12 / 16 / 20px for `xs` to `xl` (`sm` draws 8 where it draws 12). Height, type and minimum width stay the size's. Nothing on an icon-only or `inline` button, nor with `tapSize`. Both renderers |
+| `below` | `{ width, container?, dense?, iconSize?, labelSize? }` | - | What the button changes while a container is narrower than `width` design px (strictly): `dense`, the icon slot's `iconSize` (`'xs'` is 16px) and the label's `labelSize` (a `Text` size, `12`). `container` names a `Box container`; unset asks the nearest one. No container: no change. See [Below a container width](#below-a-container-width). |
+| `noWrap` | `boolean` | `false` | The label stays on one line. Web: `white-space: nowrap`; native: nothing to add, a label is one line there. Wins over `wrapLabel` on both renderers |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Fills the container's width (web: MUI `fullWidth`; native: stretches in a column; as a direct child of a row `Box` or `Stack` it also takes the room its siblings leave, and two share it; not an `inline` one). Native keeps the label's width in a row where a sibling has `flex` or `grow` or is anything but `Box`, `Stack`, `Text`, `Button` or React Native's `View`, `Text`, `Image`, `Pressable` and `TextInput`, in a row holding a generator, a `Set` or a context, where the button has its own `width`, and in a row drawn by anything else (a bare `View`) |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
@@ -189,6 +193,73 @@ integração") sits in the sentence's own type with `inline`:
   label (`alignSelf: 'flex-start'`), no horizontal padding.
 
 Stories: `Form/Button` › "Inline".
+
+## Square, dense and one-line
+
+Three props for a button in a tight row, so no call site reaches for `sx` or
+`style` (FUT-9132):
+
+```tsx
+<Button variant="outline" size="sm" tapSize={44} aria-label="Aumentar">+</Button>
+<Button variant="text" size="sm" dense minTapHeight={40}>Relatar problema</Button>
+<Box shrink={0}>
+  <Button variant="outline" size="sm" noWrap minTapHeight={40}>Trocar de faixa</Button>
+</Box>
+```
+
+- **`tapSize`:** a square of that many design px: no padding, no minimum
+  width, no height floor, so it wins over `minTapHeight`, `fullWidth` and
+  `dense`. A text label or an icon is centred in it. An icon-only button is
+  already square at its size's field height (32, 40, 40, 48, 56): `tapSize` is
+  for another square, or for a text label. `CardKebab`'s `tapSize` is this
+  prop; its web glyph is the `sm` size's own 14px, as on the plain kebab and
+  on native (it was 13px while the kebab drew its own square; the box is
+  unchanged). An `inline` button ignores it.
+- **`dense`:** the size's inline padding one step down (`BUTTON_DENSE_PADDING`
+  in `Button.metrics.ts`, read by both renderers). The height does not change:
+  pair it with `minTapHeight` for a touch target.
+- **`noWrap`:** the web label breaks when its button is squeezed; with
+  `noWrap` it stays on one line. A row can still squeeze the button itself,
+  which then clips the label at both ends: wrap it in a `Box shrink={0}` so
+  it keeps its label's width, as the story does. Native labels
+  are one line with an ellipsis already; `noWrap` there only wins over
+  `wrapLabel`.
+
+Stories: `Form/Button` › "Shape".
+
+## Below a container width
+
+A button in a card that gets narrow (a table card in a grid of many) takes
+less room under a width of the CARD, not of the window (FUT-9156):
+
+```tsx
+<Box container="mesa-card">
+  <Button size="sm" below={{ width: 148, container: 'mesa-card', dense: true, iconSize: 'xs', labelSize: 12 }}>
+    Fechar conta
+  </Button>
+</Box>
+```
+
+- **`width`, `container`:** the same line `Box below` draws: strictly under
+  `width` design px of the `Box container` it names, or of the nearest
+  container when it names none. Outside any container nothing changes.
+- **`dense`:** the `dense` padding under the width only. It does nothing where
+  `dense` does nothing (an icon-only, `inline` or `tapSize` button), and
+  `dense: false` does not switch off a `dense` the button already has.
+- **`labelSize`:** the label's size, a `Text` size (`12`, `'xs'`). The label
+  keeps the button's own line height ratio, and the button its height.
+- **`iconSize`:** the size of the svg in the icon slot (`xs` 16, `sm` 20, `md`
+  24, `lg` 32, `xl` 40). It moves an svg sized in em (an MUI `SvgIcon`, this
+  package's `Icon`), not one with a fixed `width` and `height`: size that one
+  at its call site. The slot itself stays pinned at 20px.
+- **Web:** one `@container` rule, so the browser switches it with no script.
+- **React Native:** the button reads the measured width of the `Box container`
+  around it, and is not dense until that box is laid out. `iconSize` is
+  accepted and changes nothing: the icon node sizes itself.
+- 12px is the smallest label the consumer's narrow card ships today: do not go
+  under it.
+
+Stories: `Form/Button` › "BelowContainer".
 
 ## Label at the start
 

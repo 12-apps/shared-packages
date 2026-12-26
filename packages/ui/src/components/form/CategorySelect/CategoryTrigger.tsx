@@ -3,6 +3,7 @@
 import type { CategorySelectCopy } from "../../../copy";
 import Box from '@mui/material/Box/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CaretGlyph } from './CategoryIcons';
 import {
@@ -52,6 +53,27 @@ function triggerLabelSx(fullWidth: boolean): SxProps<Theme> {
   };
 }
 
+/**
+ * Whether the label is cut by its ellipsis, measured after it is drawn and
+ * again when the pointer reaches it (the row may have changed width since).
+ * Only a cut label carries a title: one that fits would repeat itself in a
+ * tooltip (FUT-8315).
+ */
+function useLabelCut(label: string): {
+  ref: React.RefObject<HTMLSpanElement | null>;
+  cut: boolean;
+  measure: () => void;
+} {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [cut, setCut] = useState(false);
+  const measure = useCallback(() => {
+    const node = ref.current;
+    setCut(node !== null && node.scrollWidth > node.clientWidth);
+  }, []);
+  useEffect(measure, [label, measure]);
+  return { ref, cut, measure };
+}
+
 export function CategoryTrigger({
   placeholder,
   selectionLabel,
@@ -68,6 +90,7 @@ export function CategoryTrigger({
   const theme = useTheme();
   const hasSelection = Boolean(selectionLabel) || (count ?? 0) > 0;
   const label = selectionLabel ?? placeholder;
+  const labelCut = useLabelCut(label);
   return (
     <Box
       component="button"
@@ -83,12 +106,14 @@ export function CategoryTrigger({
         width: fullWidth ? '100%' : 'auto',
       })}
     >
-      {/* The label is cut with an ellipsis, so its title holds it whole (a long
-          "Pai › Filha › Neta" path, FUT-8311). A full-width trigger takes its
-          width instead of stopping at the compact cap. */}
+      {/* A cut label's title holds it whole (a long "Pai › Filha › Neta"
+          path, FUT-8311); one that fits has none. A full-width trigger takes
+          its width instead of stopping at the compact cap. */}
       <Box
         component="span"
-        title={label}
+        ref={labelCut.ref}
+        title={labelCut.cut ? label : undefined}
+        onMouseEnter={labelCut.measure}
         sx={triggerLabelSx(fullWidth)}
       >
         {label}

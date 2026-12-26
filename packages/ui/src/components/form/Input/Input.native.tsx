@@ -20,6 +20,7 @@ import { fieldOff, InputInternalsContext } from './Input.internal.native';
 import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
+import { typedAndSubmitted } from './Input.return-key.native';
 import { holdsControl, nodeHolds } from '../../../platform/node-holds.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -28,8 +29,8 @@ import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
 import { useSaidOff } from '../../../platform/kept-focus.native';
+import { useTextInputFocusOnMount } from '../../../platform/text-input-focus-on-mount.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -214,6 +215,7 @@ export function useLabelledField(
   };
 }
 
+
 /** The props that turn the field off. */
 const inputTakesNoPress = ({ loading, disabled }: Pick<InputProps, 'loading' | 'disabled'>): boolean =>
   Boolean(loading || disabled);
@@ -261,7 +263,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     align, weight, tabularNums, fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
-    style, inputStyle, inputRef: _inputRef, onClick, onPress, onFocus, onBlur, onChange, ...others
+    style, inputStyle, inputRef: _inputRef, focusOnMount, onSubmit, onSubmitEditing, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
@@ -270,6 +272,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const { off, kept, editable } = fieldOff(inactive, React.useContext(InputInternalsContext));
   const { field, pressLabel, name, hint } = useLabelledField(ref, off, rawProps);
   const saidOff = useSaidOff(field, kept);
+  useTextInputFocusOnMount(focusOnMount === true, field);
   const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
@@ -326,7 +329,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // After the caller's props: an `aria-label` of `undefined` among them must not erase the name.
           aria-label={name}
           accessibilityHint={hint}
-          onChange={textChangeHandler(onChange)}
+          {...typedAndSubmitted(onChange, { onSubmit, own: onSubmitEditing, off, field: others })}
         />
         <Slot side="end" ink={adornmentInk}>
           {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}

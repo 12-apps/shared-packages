@@ -77,6 +77,7 @@ export const EN_US_NETWORK_TEAM_COPY: NetworkTeamCopy = {
     lostAnswer: 'The answer never came back: the connection dropped. Check the list before trying again.',
     alreadyInvited: 'This e-mail already has an invite in the list.',
     refusedTitle: 'Not saved',
+    lostTitle: "We don't know if it was saved",
   },
   notices: {
     saved: 'Saved',
