@@ -27,8 +27,8 @@ import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
-import { useFocusOnMount } from '../../../platform/focus-on-mount';
 import { useSaidOff } from '../../../platform/kept-focus.native';
+import { useTextInputFocusOnMount } from '../../../platform/text-input-focus-on-mount.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -156,17 +156,23 @@ export function useFocusState(
   onBlur: RNTextInputProps['onBlur'],
 ): {
   focused: boolean;
+  /** The same answer as `focused`, set inside the event itself, for a check made before the next render. */
+  focusedNow: React.RefObject<boolean>;
   handleFocus: NonNullable<RNTextInputProps['onFocus']>;
   handleBlur: NonNullable<RNTextInputProps['onBlur']>;
 } {
   const [focused, setFocused] = React.useState(false);
+  const focusedNow = React.useRef(false);
   return {
     focused,
+    focusedNow,
     handleFocus: (event) => {
+      focusedNow.current = true;
       setFocused(true);
       onFocus?.(event);
     },
     handleBlur: (event) => {
+      focusedNow.current = false;
       setFocused(false);
       onBlur?.(event);
     },
@@ -215,8 +221,6 @@ export function useLabelledField(
   };
 }
 
-/** A device's answer to "has it the focus?": the `TextInput` says so itself. */
-const hasTextInputFocus = (input: RNTextInput): boolean => input.isFocused();
 
 /** The props that turn the field off. */
 const inputTakesNoPress = ({ loading, disabled }: Pick<InputProps, 'loading' | 'disabled'>): boolean =>
@@ -269,12 +273,12 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
-  const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
+  const { focused, focusedNow, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = inputTakesNoPress({ loading, disabled });
   const { off, kept, editable } = fieldOff(inactive, React.useContext(InputInternalsContext));
   const { field, pressLabel, name, hint } = useLabelledField(ref, off, rawProps);
   const saidOff = useSaidOff(field, kept);
-  useFocusOnMount(focusOnMount === true, field, hasTextInputFocus);
+  useTextInputFocusOnMount(focusOnMount === true, field, focusedNow);
   const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 

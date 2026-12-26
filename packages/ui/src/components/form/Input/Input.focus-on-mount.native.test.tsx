@@ -2,8 +2,9 @@
  * `focusOnMount` ON A DEVICE: THE SAME ASKING AS THE WEB'S (FUT-8746).
  *
  * The native field asks its `TextInput` for the focus as it mounts, and again
- * each frame until `isFocused()` says it has it once, then stops: a sheet that
+ * each frame until its own `onFocus` comes once, then stops: a sheet that
  * slides in, or an Android window not yet focusable, refuses the first ask.
+ * `isFocused()` proves nothing here: React Native sets it inside `focus()`.
  */
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
@@ -36,19 +37,34 @@ const field = (props: React.ComponentProps<typeof Input>): React.JSX.Element => 
   </UiProvider>
 );
 
-/** A handle that puts its own `focus` and `isFocused` on the field, before the field asks. */
-const faked =
-  (focus: () => void, isFocused: () => boolean) =>
-  (input: TextInput | null): void => {
+/**
+ * A `TextInput` that behaves as React Native's does: `focus()` marks the field
+ * focused at once (so `isFocused()` says yes before the device answers), a
+ * second `focus()` on a field marked focused does nothing, and only a device
+ * that takes the focus sends `onFocus`. This device refuses the first
+ * `refusals` asks that reach it, then takes the next one.
+ */
+const deviceRefusing = (refusals: number) => {
+  const asked = vi.fn();
+  const state = { marked: false, refused: 0 };
+  const handle = (input: TextInput | null): void => {
     if (!input) return;
-    Object.assign(input, { focus, isFocused });
+    const take = input.focus.bind(input);
+    Object.assign(input, {
+      isFocused: () => state.marked,
+      blur: () => {
+        state.marked = false;
+      },
+      focus: () => {
+        if (state.marked) return;
+        state.marked = true;
+        asked();
+        if (state.refused < refusals) state.refused += 1;
+        else take();
+      },
+    });
   };
-
-/** `isFocused` that says no `times` times, then yes. */
-const focusedAfter = (times: number) => {
-  const isFocused = vi.fn(() => true);
-  for (let refusal = 0; refusal < times; refusal += 1) isFocused.mockReturnValueOnce(false);
-  return isFocused;
+  return { asked, handle };
 };
 
 describe('Input (native): focusOnMount', () => {
@@ -58,27 +74,34 @@ describe('Input (native): focusOnMount', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('asks again each frame until the TextInput says it has the focus, then stops', () => {
-    const focus = vi.fn();
-    render(field({ focusOnMount: true, inputRef: faked(focus, focusedAfter(2)) }));
+  it('asks again each frame until the field\'s own onFocus comes, then stops', async () => {
+    const device = deviceRefusing(2);
+    const onFocus = vi.fn();
+    render(field({ focusOnMount: true, onFocus, inputRef: device.handle }));
     nextFrame();
     nextFrame();
-    expect(focus).toHaveBeenCalledTimes(3);
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveFocus());
+    expect(device.asked).toHaveBeenCalledTimes(3);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    for (let frame = 0; frame < 5; frame += 1) nextFrame();
+    expect(device.asked).toHaveBeenCalledTimes(3);
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it(`gives up after ${FOCUS_ON_MOUNT_TRIES} tries`, () => {
-    const focus = vi.fn();
-    render(field({ focusOnMount: true, inputRef: faked(focus, () => false) }));
+  it(`gives up after ${FOCUS_ON_MOUNT_TRIES} tries`, async () => {
+    const device = deviceRefusing(Number.POSITIVE_INFINITY);
+    render(field({ focusOnMount: true, inputRef: device.handle }));
     for (let frame = 0; frame < FOCUS_ON_MOUNT_TRIES + 5; frame += 1) nextFrame();
-    expect(focus).toHaveBeenCalledTimes(FOCUS_ON_MOUNT_TRIES);
+    expect(device.asked).toHaveBeenCalledTimes(FOCUS_ON_MOUNT_TRIES);
+    await waitFor(() => expect(screen.getByTestId('search')).not.toHaveFocus());
   });
 
-  it('never takes the focus back once it had it', () => {
-    const focus = vi.fn();
-    render(field({ focusOnMount: true, inputRef: faked(focus, () => true) }));
+  it('never takes the focus back once it had it', async () => {
+    const device = deviceRefusing(0);
+    render(field({ focusOnMount: true, inputRef: device.handle }));
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveFocus());
     for (let frame = 0; frame < 5; frame += 1) nextFrame();
-    expect(focus).toHaveBeenCalledTimes(1);
+    expect(device.asked).toHaveBeenCalledTimes(1);
   });
 
   it('takes no focus without it, and hands nothing new to the TextInput', async () => {
