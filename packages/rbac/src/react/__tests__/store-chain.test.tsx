@@ -22,6 +22,15 @@ import { TeamScreen } from '../team-screen';
 import { matchingInvites } from '../use-team-data';
 import type { RbacTransport } from '../transport';
 
+/** What "Exportar" was asked to write: the file itself is not drawn here. */
+const exported = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+vi.mock('@12-apps/ui/utils', async (actual) => ({
+  ...(await actual<Record<string, unknown>>()),
+  exportRows: (...args: unknown[]) => {
+    exported.calls.push(args);
+  },
+}));
+
 /** A store in a network: what its Equipe and Papéis add beside today's screens. */
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -405,6 +414,25 @@ describe('store Equipe in a network', () => {
     expect(gridSearches()).toHaveLength(1);
   });
 
+  it('holds "Exportar" while the first chain read is out, then exports the drawn rows (FUT-8315)', async () => {
+    exported.calls.length = 0;
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    await screen.findByTestId('store-chain-loading');
+    const held = screen.getByRole('button', { name: COPY.teamScreen.exportAction });
+    expect((held as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(held);
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'CSV (.csv)' })).toBeNull());
+    expect(exported.calls).toHaveLength(0);
+
+    await answer(null);
+    await screen.findByTestId('team-actions-chef-1');
+    fireEvent.click(screen.getByRole('button', { name: COPY.teamScreen.exportAction }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'CSV (.csv)' }));
+    await waitFor(() => expect(exported.calls).toHaveLength(1));
+    expect((exported.calls[0]?.[1] as unknown[]).length).toBeGreaterThan(0);
+  });
+
   /** Lets the team data land while the chain read is still out. */
   async function settle(api: RbacApiClient): Promise<void> {
     await waitFor(() => expect(api.teamContext).toHaveBeenCalled());
@@ -526,6 +554,40 @@ describe('store Equipe in a network', () => {
       expect(today!.selectionStart).toBe(3);
       expect(today!.selectionEnd).toBe(3);
     });
+  });
+
+  it('moves focus to the roster\'s folded search on a phone when the read after a failure answers no network (FUT-9076)', async () => {
+    // A 390-wide phone: the grid's bar has room only for the search's magnifier.
+    class PhoneRow {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element): void {
+        this.callback(
+          [{ target, contentRect: { width: 342 } } as unknown as ResizeObserverEntry],
+          this as unknown as ResizeObserver,
+        );
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', PhoneRow);
+    try {
+      const { port, answer, refuse } = deferredPort();
+      await settle(mountTeam(port));
+      await refuse(new Error('down'));
+      const failed = await screen.findByTestId('store-chain-failed');
+      fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+      const box = inputOf('store-chain-search');
+      await userEvent.click(box);
+      searchFor('An');
+      await waitFor(() => expect(document.activeElement).toBe(box));
+      await answer(null);
+      await waitFor(() => expect(screen.queryByTestId('store-chain-search')).toBeNull());
+      const folded = await screen.findByTestId('team-search-all-collapsed');
+      expect(rosterSearch()).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(folded));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('leaves focus where it was when the search did not have it and the read answers no network', async () => {

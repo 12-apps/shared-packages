@@ -172,6 +172,7 @@ export const DashboardExport = ({
   formats = DEFAULT_EXPORT_FORMATS,
   onExport,
   label,
+  disabled = false,
 }: DashboardExportProps): React.JSX.Element => {
   const { testIdPrefix } = useDashboardContext();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
@@ -185,6 +186,7 @@ export const DashboardExport = ({
         icon={<ExportIcon fontSize="small" />}
         endIcon={<ExpandMoreIcon fontSize="small" />}
         onClick={(e) => setAnchorEl(e.currentTarget)}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         dataTestId={`${testIdPrefix}-export-trigger`}

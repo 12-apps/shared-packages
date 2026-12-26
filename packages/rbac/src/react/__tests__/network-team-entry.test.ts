@@ -2,10 +2,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as full from '../index';
 import * as portable from '../network-team-entry';
+import type { NetworkTeamScreenProps, PlanLock } from '../network-team-entry';
+import type { StoreChainPlanLock } from '../index';
 
 /**
  * `@12-apps/rbac/react/network-team` (FUT-8315): the network's Equipe screen,
@@ -189,3 +191,11 @@ describe('the network team entry in the package', () => {
   });
 });
 /* eslint-enable test-flakiness/no-unmocked-fs */
+
+describe('@12-apps/rbac/react/network-team: the plan lock type (FUT-8315)', () => {
+  it("names the type of the screen's planLock, the store chain's same PlanLock", () => {
+    // A host builds the lock it hands the screen from this entry, as it builds the store chain's.
+    expectTypeOf<NonNullable<NetworkTeamScreenProps['planLock']>>().toEqualTypeOf<PlanLock>();
+    expectTypeOf<PlanLock<string>>().toEqualTypeOf<StoreChainPlanLock<string>>();
+  });
+});

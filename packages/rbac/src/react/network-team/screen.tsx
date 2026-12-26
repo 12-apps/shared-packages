@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
 
+import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Button } from '@12-apps/ui/form/Button';
@@ -15,7 +16,7 @@ import type { RowWords } from './people-rows';
 import { PeopleTab, type NetworkTeamView } from './people-tab';
 import type { RosterFilter } from './roster';
 import type { NetworkTeamPanelTarget } from './use-access-draft';
-import { useNetworkLoad, type NetworkData } from './use-network-load';
+import { usePlanLockedRead, type PlanLock, type PlanLockedData } from './plan-locked-read';
 import type { NetworkTeamPort, NetworkTeamSnapshot } from './types';
 
 /**
@@ -53,6 +54,12 @@ export interface NetworkTeamScreenProps {
    * by its key; null ticks nothing.
    */
   defaultRole: string | null;
+  /**
+   * The root plan's refusal of the read (FUT-8315). Told apart, it draws the
+   * locked state under the same title, whose one action offers the plan on a
+   * tap. Absent, every refused read is a failed one, with its retry.
+   */
+  planLock?: PlanLock;
 }
 
 type TabId = 'people' | 'roles';
@@ -92,15 +99,22 @@ function freshTarget(target: NetworkTeamPanelTarget, snapshot: NetworkTeamSnapsh
 }
 
 /** Closes the panel once a read no longer has the row it was opened on. */
-function useCloseOnGone(opened: Opened | null, data: NetworkData<NetworkTeamSnapshot>, close: () => void): void {
-  const gone = opened !== null && data.status === 'ready' && freshTarget(opened.target, data.snapshot) === null;
+function useCloseOnGone(
+  opened: Opened | null,
+  data: PlanLockedData<NetworkTeamSnapshot | null>,
+  close: () => void,
+): void {
+  const gone =
+    opened !== null &&
+    data.status === 'ready' &&
+    (data.snapshot === null || freshTarget(opened.target, data.snapshot) === null);
   useEffect(() => {
     if (gone) close();
   }, [gone, close]);
 }
 
 function PeopleBody(props: {
-  data: NetworkData<NetworkTeamSnapshot>;
+  data: PlanLockedData<NetworkTeamSnapshot | null>;
   copy: NetworkTeamCopy;
   retry: () => void;
   retrying: boolean;
@@ -110,7 +124,7 @@ function PeopleBody(props: {
   if (data.status === 'loading' && !props.retrying) {
     return <LoadingState message={copy.loading} dataTestId="network-team-loading" />;
   }
-  if (data.status !== 'ready') {
+  if (data.status === 'failed' || data.status === 'loading') {
     return (
       <ErrorState
         message={copy.loadFailed}
@@ -121,7 +135,27 @@ function PeopleBody(props: {
       />
     );
   }
-  const words: RowWords = { copy, tree: data.tree, roles: data.snapshot.roles };
+  if (data.status === 'locked') {
+    return (
+      <EmptyState
+        variant="action"
+        title={copy.title}
+        description={copy.locked.body}
+        primaryAction={{ label: copy.locked.action, onClick: data.upsell }}
+        dataTestId="network-team-locked"
+      />
+    );
+  }
+  // A place in no network: a final answer, said under the same title, with nothing to retry.
+  if (data.snapshot === null) {
+    return <EmptyState title={copy.noNetwork} dataTestId="network-team-no-network" />;
+  }
+  const words: RowWords = {
+    copy,
+    tree: data.tree,
+    roles: data.snapshot.roles,
+    editable: canInvite(data.snapshot),
+  };
   return <>{props.render(data.snapshot, words)}</>;
 }
 
@@ -220,13 +254,18 @@ function ScreenTabs(props: {
  */
 function useTeamRead(props: NetworkTeamScreenProps) {
   const { rolesTab } = props;
-  const { data, reload, retrying } = useNetworkLoad(props.port, props.showPeople);
+  const { data, reload, retrying } = usePlanLockedRead(props.port, props.planLock, props.showPeople);
   useReadAgainOn(rolesTab, reload);
   const peopleChanged = (): void => {
     void reload();
     rolesTab?.onPeopleChange?.();
   };
   return { data, reload, retrying, peopleChanged };
+}
+
+/** "Convidar" is offered once the team is read, in a network, by who may give an access there. */
+function invitesHere(data: PlanLockedData<NetworkTeamSnapshot | null>): boolean {
+  return data.status === 'ready' && data.snapshot !== null && canInvite(data.snapshot);
 }
 
 export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
@@ -281,7 +320,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
   );
 
   const items = tabItems(copy, props.showPeople ? people : null, rolesTab);
-  const inviting = tab === 'people' && data.status === 'ready' && canInvite(data.snapshot);
+  const inviting = tab === 'people' && invitesHere(data);
 
   return (
     <Dashboard testIdPrefix="network-team">

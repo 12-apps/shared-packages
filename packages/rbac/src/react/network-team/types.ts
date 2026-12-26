@@ -116,7 +116,11 @@ export type NetworkErrorReporter = (error: unknown, context: string) => void;
  * through, or none does.
  */
 export interface NetworkTeamPort {
-  load(): Promise<NetworkTeamSnapshot>;
+  /**
+   * The team, or null when the place is in no network: a final answer, which
+   * the screen says as such and never reads again for (FUT-8315).
+   */
+  load(): Promise<NetworkTeamSnapshot | null>;
   /** The host's error reporter: a failed read's own error, before the screen shows it failed. */
   onError?: NetworkErrorReporter | undefined;
   /** Every place's grants and revokes of one person, in one act. */

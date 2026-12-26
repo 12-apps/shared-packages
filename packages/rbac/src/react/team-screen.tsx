@@ -290,6 +290,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
             labels={labels}
             copy={copy}
             canManage={canManage}
+            pending={chain.pending}
             onInvite={actions.toggleForm}
           />
         </Dashboard.Header>
