@@ -1,0 +1,223 @@
+# Round 1 (screens) fixes, head 8e292a6ba5b0f927094f628d55d0ba851bd8ac6c
+native, touched files: 15 files, 228 passed, 0 failed (ui-native2.log)
+21 passed  src/components/data-display/Popover/Popover.layers.native.test.tsx
+24 passed  src/components/data-display/Popover/Popover.modals.native.test.tsx
+45 passed  src/components/data-display/Popover/Popover.native.test.tsx
+17 passed  src/components/data-display/Popover/Popover.scrolled.native.test.tsx
+1 passed  src/components/data-display/Popover/Popover.warning.native.test.tsx
+36 passed  src/components/data-display/Popover/Popover.wires.native.test.tsx
+9 passed  src/components/utility/Portal/Portal.native.test.tsx
+31 passed  src/components/utility/Portal/PortalHost.modals.native.test.tsx
+5 passed  src/platform/anchored-layer.native.test.tsx
+5 passed  src/platform/backdrop.native.test.tsx
+4 passed  src/platform/backdrop.press.native.test.tsx
+12 passed  src/platform/box-in-view.native.test.ts
+6 passed  src/platform/hostless-modal.native.test.tsx
+7 passed  src/platform/modal-layer.native.test.tsx
+5 passed  src/platform/use-followed-boxes.native.test.tsx
+
+# Earlier heads
+src/components/data-display/AlertDialog/AlertDialog.look.native.test.tsx
+src/components/data-display/AlertDialog/AlertDialog.native.test.tsx
+src/components/data-display/CardKit/CardKit.native.test.tsx
+src/components/data-display/Carousel/Carousel.slide.native.test.tsx
+src/components/data-display/Chart/Chart.native.test.tsx
+src/components/data-display/Chart/ChartRound.native.test.tsx
+src/components/data-display/DataViews/__tests__/saved-view-dialogs.native.test.tsx
+src/components/data-display/HoverCard/HoverCard.native.test.tsx
+src/components/data-display/HoverCard/HoverCard.wires.native.test.tsx
+src/components/data-display/InteractiveTooltip/InteractiveTooltip.native.test.tsx
+src/components/data-display/InteractiveTooltip/InteractiveTooltip.wires.native.test.tsx
+src/components/data-display/Lightbox/Lightbox.wiring.native.test.tsx
+src/components/data-display/Lightbox/LightboxPhoto.native.test.tsx
+src/components/data-display/LoadingState/LoadingState.native.test.tsx
+src/components/data-display/Popover/Popover.modals.native.test.tsx
+src/components/data-display/Popover/Popover.native.test.tsx
+src/components/data-display/Popover/Popover.warning.native.test.tsx
+src/components/data-display/Popover/Popover.wires.native.test.tsx
+src/components/data-display/RegionMap/RegionMap.finger.native.test.tsx
+src/components/data-display/ShareBar/ShareBar.native.test.tsx
+src/components/data-display/Sheet/Sheet.native.test.tsx
+src/components/data-display/Table/Table.columns.native.test.tsx
+src/components/data-display/TimingDiagram/TimingDiagram.native.test.tsx
+src/components/data-display/Tooltip/Tooltip.message.native.test.tsx
+src/components/data-display/Tooltip/Tooltip.native.test.tsx
+src/components/data-display/Tooltip/Tooltip.off-reads.native.test.tsx
+src/components/data-display/Tooltip/Tooltip.operates.native.test.tsx
+src/components/data-display/Tooltip/Tooltip.own-hint.native.test.tsx
+src/components/data-display/Tooltip/Tooltip.stacking.native.test.tsx
+src/components/feedback/Dialog/Dialog.back.native.test.tsx
+src/components/feedback/Dialog/Dialog.bottom-sheet.native.test.tsx
+src/components/feedback/Dialog/Dialog.focused-field.native.test.tsx
+src/components/feedback/Dialog/Dialog.native.test.tsx
+src/components/feedback/Dialog/Dialog.side-panel.native.test.tsx
+src/components/feedback/InlineConfirm/InlineConfirm.native.test.tsx
+src/components/feedback/Modal/Modal.native.test.tsx
+src/components/feedback/Modal/Modal.portals.native.test.tsx
+src/components/feedback/SequenceResolver/__tests__/SequenceResolver.native.test.tsx
+src/components/feedback/SequenceResolver/__tests__/SequenceResolver.overview.native.test.tsx
+src/components/feedback/StackedModal/StackedModal.native.test.tsx
+src/components/feedback/UsableModal/UsableModal.native.test.tsx
+src/components/feedback/toast-host/ToastHost.fill.native.test.tsx
+src/components/form/AddressAutocomplete/AddressAutocomplete.native.test.tsx
+src/components/form/Autocomplete/Autocomplete.native.test.tsx
+src/components/form/Button/Button.loading.fill.native.test.tsx
+src/components/form/Button/Button.progress.clip.native.test.tsx
+src/components/form/Calendar/Calendar.keyboard.native.test.tsx
+src/components/form/CategorySelect/CategorySelect.native.test.tsx
+src/components/form/CepField/CepField.native.test.tsx
+src/components/form/CodeEditor/CodeEditor.native.test.tsx
+src/components/form/Command/Command.native.test.tsx
+src/components/form/CreatableSelect/CreatableSelect.native.test.tsx
+src/components/form/DateRangePicker/DateRangePicker.native.test.tsx
+src/components/form/Form/Form.inline.native.test.tsx
+src/components/form/HeaderActions/HeaderActions.native.test.tsx
+src/components/form/Label/Label.native.test.tsx
+src/components/form/Menubar/Menubar.native.test.tsx
+src/components/form/PasswordStrength/PasswordStrength.native.test.tsx
+src/components/form/PhoneInput/PhoneInput.native.test.tsx
+src/components/form/PickerSheet/PickerSheet.native.test.tsx
+src/components/form/SearchPalette/SearchPalette.native.test.tsx
+src/components/form/Select/MenuSelect.native.test.tsx
+src/components/form/Select/OptionList.native.test.tsx
+src/components/form/Switch/Switch.labels.fill.native.test.tsx
+src/components/form/Textarea/Textarea.native.test.tsx
+src/components/form/field-list/FieldWithList.native.test.tsx
+src/components/layout/Box/Box.ink-ground.native.test.tsx
+src/components/layout/Card/Card.loading.fill.native.test.tsx
+src/components/layout/Columns/Columns.native.test.tsx
+src/components/layout/ContentToolbar/MultiSelectDropdown.native.test.tsx
+src/components/layout/Drawer/Drawer.layers.native.test.tsx
+src/components/layout/Drawer/Drawer.native.test.tsx
+src/components/layout/Resizable/Resizable.native.test.tsx
+src/components/layout/SettingCard/SettingCard.native.test.tsx
+src/components/layout/SettingsLayout/SettingsLayout.native.test.tsx
+src/components/layout/SettingsLayout/SettingsSectionChips.native.test.tsx
+src/components/layout/Skeleton/Skeleton.native.test.tsx
+src/components/layout/fixed-element.native.test.tsx
+src/components/navigation/AppHeader/AppHeader.details.native.test.tsx
+src/components/navigation/Breadcrumbs/Breadcrumbs.native.test.tsx
+src/components/navigation/Breadcrumbs/Breadcrumbs.wires.native.test.tsx
+src/components/navigation/CommandPalette/CommandPalette.native.test.tsx
+src/components/navigation/ContextMenu/ContextMenu.native.test.tsx
+src/components/navigation/DropdownMenu/DropdownMenu.backdrop.fill.native.test.tsx
+src/components/navigation/DropdownMenu/DropdownMenu.native.test.tsx
+src/components/navigation/DropdownMenu/DropdownMenu.selected.native.test.tsx
+src/components/navigation/DropdownMenu/DropdownMenu.wires.native.test.tsx
+src/components/utility/AnimatedIcon/AnimatedIcon.fill.native.test.tsx
+src/components/utility/FixedLayer/FixedLayer.native.test.tsx
+src/components/utility/InfiniteScroll/InfiniteScroll.native.test.tsx
+src/components/utility/Portal/Portal.native.test.tsx
+src/components/utility/Portal/PortalHost.modals.native.test.tsx
+src/components/utility/PullRefresh/PullRefresh.native.test.tsx
+src/components/utility/TopLayer/TopLayer.native.test.tsx
+src/components/utility/TopLayer/TopLayer.wires.native.test.tsx
+src/platform/anchored-layer.native.test.tsx
+src/platform/backdrop.native.test.tsx
+src/platform/backdrop.press.native.test.tsx
+src/platform/modal-layer.native.test.tsx
+src/platform/placeholder-field.native.test.tsx
+src/platform/press-trigger.controls.native.test.tsx
+src/platform/press-trigger.fields.native.test.tsx
+src/platform/press-trigger.native.test.tsx
+src/platform/web-keys.modal.native.test.tsx
+src/provider/use-breakpoint.native.test.tsx
+src/components/data-display/Popover/__tests__/popover-non-modal.test.tsx
+src/components/data-display/Popover/__tests__/popover-notice-server.test.tsx
+src/components/data-display/Popover/__tests__/popover-paper-props.test.tsx
+src/components/data-display/Popover/__tests__/popover-wires.test.tsx
+
+## last run, head 7b4fca6a25785b00d9c59b807e663fb3582bb45b, 11:21Z, by the orchestrator
+src/components/data-display/Popover/Popover.modals.native.test.tsx src/components/data-display/Popover/Popover.native.test.tsx src/components/data-display/Popover/Popover.warning.native.test.tsx src/components/data-display/Popover/Popover.wires.native.test.tsx src/components/utility/Portal/Portal.native.test.tsx src/components/utility/Portal/PortalHost.modals.native.test.tsx src/platform/anchored-layer.native.test.tsx src/platform/backdrop.native.test.tsx src/platform/backdrop.press.native.test.tsx
+ ✓ src/components/data-display/Popover/Popover.warning.native.test.tsx (1 test) 66ms
+ ✓ src/platform/backdrop.press.native.test.tsx (4 tests) 32ms
+
+ Test Files  9 passed (9)
+      Tests  159 passed (159)
+   Start at  11:21:42
+   Duration  6.13s (transform 839ms, setup 1.02s, collect 2.82s, tests 3.82s, environment 2.32s, prepare 482ms)
+
+
+## Round 1 fixes, head 819253930
+### 54 native files, every one the changed components reach (library code as committed)
+ ✓ src/components/navigation/ContextMenu/ContextMenu.native.test.tsx (61 tests) 1646ms
+ ✓ src/components/data-display/MapPreview/MapPreview.native.test.tsx (84 tests) 4054ms
+ ✓ src/components/data-display/Lightbox/Lightbox.native.test.tsx (73 tests) 1739ms
+ ✓ src/components/data-display/Table/Table.native.test.tsx (35 tests) 793ms
+ ✓ src/components/form/PickerSheet/PickerSheet.native.test.tsx (33 tests) 1406ms
+ ✓ src/components/form/Menubar/Menubar.native.test.tsx (64 tests) 994ms
+ ✓ src/components/data-display/DataViews/__tests__/base-list-card.native.test.tsx (25 tests) 489ms
+ ✓ src/components/data-display/DataViews/data-views-foundation.native.test.tsx (26 tests) 296ms
+ ✓ src/components/data-display/DataViews/__tests__/data-views-display-panel.native.test.tsx (29 tests) 1733ms
+ ✓ src/platform/anchored-layer.native.test.tsx (5 tests) 275ms
+ ✓ src/components/form/PhoneInput/PhoneInput.native.test.tsx (38 tests) 1289ms
+ ✓ src/components/data-display/Popover/Popover.modals.native.test.tsx (24 tests) 911ms
+ ✓ src/components/data-display/HoverCard/HoverCard.native.test.tsx (42 tests) 1150ms
+ ✓ src/components/data-display/DataViews/__tests__/saved-view-dialogs.native.test.tsx (20 tests) 730ms
+ ✓ src/components/data-display/Popover/Popover.native.test.tsx (45 tests) 656ms
+ ✓ src/components/data-display/Table/Table.columns.native.test.tsx (15 tests) 693ms
+ ✓ src/components/data-display/Popover/Popover.wires.native.test.tsx (36 tests) 711ms
+ ✓ src/components/navigation/Breadcrumbs/Breadcrumbs.native.test.tsx (46 tests) 618ms
+ ✓ src/components/data-display/Lightbox/Lightbox.wiring.native.test.tsx (29 tests) 621ms
+ ✓ src/components/data-display/DataViews/__tests__/data-views-toolbar.native.test.tsx (10 tests) 462ms
+ ✓ src/components/data-display/DataViews/__tests__/data-views-search.native.test.tsx (17 tests) 519ms
+ ✓ src/components/data-display/Table/Table.virtual.native.test.tsx (22 tests) 769ms
+ ✓ src/components/navigation/DropdownMenu/DropdownMenu.native.test.tsx (18 tests) 548ms
+ ✓ src/components/navigation/DropdownMenu/DropdownMenu.wires.native.test.tsx (13 tests) 490ms
+ ✓ src/components/data-display/InteractiveTooltip/InteractiveTooltip.native.test.tsx (23 tests) 561ms
+ ✓ src/components/navigation/DropdownMenu/DropdownMenu.selected.native.test.tsx (15 tests) 496ms
+ ✓ src/components/form/HeaderActions/HeaderActions.native.test.tsx (21 tests) 371ms
+ ✓ src/components/data-display/DataViews/__tests__/base-card.native.test.tsx (18 tests) 211ms
+ ✓ src/components/utility/Portal/PortalHost.modals.native.test.tsx (31 tests) 348ms
+ ✓ src/components/data-display/DataViews/__tests__/data-views-quick-chip.native.test.tsx (9 tests) 307ms
+ ✓ src/components/data-display/DataViews/__tests__/use-data-views-state.native.test.tsx (5 tests) 23ms
+ ✓ src/components/navigation/Breadcrumbs/Breadcrumbs.wires.native.test.tsx (12 tests) 196ms
+ ✓ src/components/data-display/Table/Table.row-key.native.test.tsx (8 tests) 502ms
+ ✓ src/platform/hostless-modal.native.test.tsx (6 tests) 684ms
+ ✓ src/components/data-display/DataViews/__tests__/data-views-number-input.native.test.tsx (9 tests) 93ms
+ ✓ src/components/data-display/DataViews/__tests__/base-list-card.device.native.test.tsx (2 tests) 141ms
+ ✓ src/components/data-display/HoverCard/HoverCard.wires.native.test.tsx (12 tests) 279ms
+ ✓ src/platform/modal-layer.native.test.tsx (7 tests) 135ms
+ ✓ src/components/data-display/DataViews/data-views-day-input.native.test.tsx (18 tests) 122ms
+ ✓ src/components/data-display/Table/Table.variants.native.test.tsx (10 tests) 203ms
+ ✓ src/components/data-display/DataViews/__tests__/use-saved-views-controller.native.test.tsx (5 tests) 31ms
+ ✓ src/components/data-display/Lightbox/Lightbox.motion.native.test.tsx (5 tests) 292ms
+ ✓ src/components/data-display/DataViews/__tests__/data-views-drag.native.test.tsx (5 tests) 72ms
+ ✓ src/components/data-display/InteractiveTooltip/InteractiveTooltip.wires.native.test.tsx (4 tests) 135ms
+ ✓ src/components/data-display/MapPreview/MapControlBar.native.test.tsx (3 tests) 52ms
+ ✓ src/components/navigation/DropdownMenu/DropdownMenu.backdrop.fill.native.test.tsx (1 test) 119ms
+ ✓ src/components/utility/Portal/Portal.native.test.tsx (9 tests) 90ms
+ ✓ src/components/data-display/Lightbox/LightboxPhoto.native.test.tsx (1 test) 80ms
+ ✓ src/platform/backdrop.native.test.tsx (5 tests) 61ms
+ ✓ src/components/navigation/ContextMenu/ContextMenu.wires.native.test.tsx (2 tests) 32ms
+ ✓ src/platform/backdrop.press.native.test.tsx (4 tests) 31ms
+ ✓ src/components/data-display/Popover/Popover.warning.native.test.tsx (1 test) 61ms
+ ✓ src/components/data-display/Lightbox/Lightbox.contrast.native.test.ts (13 tests) 133ms
+ ✓ src/components/form/Menubar/Menubar.wires.native.test.tsx (1 test) 30ms
+ Test Files  54 passed (54)
+      Tests  1075 passed (1075)
+exit 0
+### touched files again, final head, native
+ Test Files  12 passed (12)
+      Tests  207 passed (207)
+exit 0
+src/components/data-display/HoverCard/HoverCard.native.test.tsx: 42 passed
+src/components/data-display/HoverCard/HoverCard.wires.native.test.tsx: 12 passed
+src/components/data-display/InteractiveTooltip/InteractiveTooltip.native.test.tsx: 23 passed
+src/components/data-display/InteractiveTooltip/InteractiveTooltip.wires.native.test.tsx: 4 passed
+src/components/data-display/Popover/Popover.modals.native.test.tsx: 24 passed
+src/components/data-display/Popover/Popover.native.test.tsx: 45 passed
+src/components/data-display/Popover/Popover.warning.native.test.tsx: 1 passed
+src/components/data-display/Popover/Popover.wires.native.test.tsx: 36 passed
+src/platform/anchored-layer.native.test.tsx: 5 passed
+src/platform/backdrop.native.test.tsx: 5 passed
+src/platform/backdrop.press.native.test.tsx: 4 passed
+src/platform/hostless-modal.native.test.tsx: 6 passed
+### web
+src/components/data-display/Popover/__tests__/popover-non-modal.test.tsx: 39 passed
+src/components/data-display/Popover/__tests__/popover-notice-server.test.tsx: 10 passed
+src/components/data-display/Popover/__tests__/popover-paper-props.test.tsx: 1 passed
+src/components/data-display/Popover/__tests__/popover-wires.test.tsx: 17 passed
+ Test Files  4 passed (4)
+      Tests  67 passed (67)
+exit 0
