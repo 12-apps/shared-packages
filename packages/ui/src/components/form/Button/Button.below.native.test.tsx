@@ -7,6 +7,7 @@ import type { ButtonBelow } from './Button.types.native';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Box } from '../../layout/Box/Box.native';
+import { Text } from '../../typography/Text/Text.native';
 
 /**
  * The native half of `below` (FUT-9156), through react-native-web: the button
@@ -77,6 +78,24 @@ describe('Button (native): below', () => {
     expect(Number.parseFloat(labelOf().style.lineHeight)).toBeCloseTo(21);
     // The label alone: the padding and the height are the size's.
     expect(button()).toHaveStyle(PLAIN);
+  });
+
+  it('a container of another name does not narrow the button', async () => {
+    render(
+      <UiProvider>
+        <Box container="mesa-card" dataTestId="card">
+          {pay({ width: 148, container: 'board', dense: true, labelSize: 12 })}
+          <Text size={16} below={{ width: 148, container: 'mesa-card', size: 12 }} dataTestId="witness">
+            Mesa 4
+          </Text>
+        </Box>
+      </UiProvider>,
+    );
+    layOut(screen.getByTestId('card'), 100);
+    // The width has landed (the witness names `mesa-card` and shrank); the button names another container.
+    await waitFor(() => expect(screen.getByTestId('witness').style.fontSize).toBe('12px'));
+    expect(button()).toHaveStyle(PLAIN);
+    expect(labelOf().style.fontSize).toBe('14px');
   });
 
   it('iconSize changes nothing', async () => {

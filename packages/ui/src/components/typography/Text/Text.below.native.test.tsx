@@ -41,31 +41,44 @@ afterAll(() => {
 });
 
 const label = (below: TextBelow | undefined) => (
-  <Text size={14} below={below} dataTestId="label">
+  <Text size={16} below={below} dataTestId="label">
     Fechar conta
+  </Text>
+);
+/** A second text that does shrink under `mesa-card`: it tells when the measured width has reached the texts. */
+const witness = (
+  <Text size={16} below={{ width: 148, container: 'mesa-card', size: 12 }} dataTestId="witness">
+    Mesa 4
   </Text>
 );
 const card = (below: TextBelow | undefined) => (
   <UiProvider>
     <Box container="mesa-card" dataTestId="card">
       {label(below)}
+      {witness}
     </Box>
   </UiProvider>
 );
 const text = () => screen.getByTestId('label');
-const OWN = { fontSize: '14px' };
+/**
+ * The inline size, never `toHaveStyle`: this jsdom answers a computed 14px
+ * whatever the inline style says, so the own size here is 16 and it is read
+ * from the style the renderer wrote.
+ */
+const drawsOwn = () => expect(text().style.fontSize).toBe('16px');
 /** The 12px size, at its own line height: 12 × 1.2. */
 const drawsSmaller = () => {
   expect(text().style.fontSize).toBe('12px');
   expect(Number.parseFloat(text().style.lineHeight)).toBeCloseTo(14.4);
 };
+const witnessShrank = () => expect(screen.getByTestId('witness').style.fontSize).toBe('12px');
 
 describe('Text (native): below', () => {
   it.each([['the container it names', 'mesa-card'], ['the nearest container', undefined]])(
     'draws the smaller size when the container measures under the width (%s)',
     async (_, container) => {
       render(card({ width: 148, container, size: 12 }));
-      expect(text()).toHaveStyle(OWN);
+      drawsOwn();
       layOut(screen.getByTestId('card'), 140);
       await waitFor(drawsSmaller);
     },
@@ -76,19 +89,20 @@ describe('Text (native): below', () => {
     layOut(screen.getByTestId('card'), 147);
     await waitFor(drawsSmaller);
     layOut(screen.getByTestId('card'), 148);
-    await waitFor(() => expect(text()).toHaveStyle(OWN));
+    await waitFor(drawsOwn);
   });
 
   it('keeps the size under a container of another name', async () => {
     render(card({ width: 148, container: 'board', size: 12 }));
     layOut(screen.getByTestId('card'), 100);
-    await waitFor(() => expect(screen.getByTestId('card')).toBeInTheDocument());
-    expect(text()).toHaveStyle(OWN);
+    // The width has landed (the witness names `mesa-card` and shrank); this text names another container.
+    await waitFor(witnessShrank);
+    drawsOwn();
   });
 
   it('no container, no change', () => {
     render(<UiProvider>{label({ width: 148, size: 12 })}</UiProvider>);
-    expect(text()).toHaveStyle(OWN);
+    drawsOwn();
     expect(text()).not.toHaveAttribute('below');
   });
 });
