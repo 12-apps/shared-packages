@@ -50,7 +50,8 @@ export type PlanOption =
 export interface ChangeTerms {
   title: string;
   body: readonly string[];
-  confirm: string;
+  /** The button of the change; null draws none, for a change the host knows it cannot make. */
+  confirm: string | null;
 }
 
 /** Every word on the screen. Functions receive figures already formatted. */
@@ -66,6 +67,12 @@ export interface PlanBillingWords {
   paymentTitle(payment: PaymentSummary): string;
   paymentDetail: string;
   changeCard: string;
+  /**
+   * The Pix row's add-card action, worded by the host: it opens the same card
+   * panel "change card" opens. Left out, an account paid by Pix is offered no
+   * card from the row (a change to the month still asks for one first).
+   */
+  addCard?: string;
   changeRowTitle: string;
   changeRowDetail: string;
   change: string;
