@@ -3,6 +3,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { RowButton } from './RowButton';
+import { rowIsUnnamed } from './RowButton.name';
 
 describe('RowButton (web)', () => {
   it('is one button named by its label, laid out by the box props, its own chrome reset', () => {
@@ -69,3 +70,47 @@ describe('RowButton (web)', () => {
   });
 });
 
+describe('RowButton (web): its name (FUT-7256)', () => {
+  it('is named by its content when it has no aria-label, and writes no attribute', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <RowButton onClick={() => {}} dataTestId="table">
+        <span>Mesa 4</span> <span>Livre</span>
+      </RowButton>,
+    );
+    const row = screen.getByRole('button', { name: 'Mesa 4 Livre' });
+    expect(row).toBe(screen.getByTestId('table'));
+    expect(row).not.toHaveAttribute('aria-label');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('keeps an aria-label over its content', () => {
+    render(<RowButton aria-label="Open Mesa 4" onClick={() => {}}><span>Mesa 4</span></RowButton>);
+    expect(screen.getByRole('button', { name: 'Open Mesa 4' })).toHaveAttribute('aria-label', 'Open Mesa 4');
+  });
+
+  it('warns in development for a row with neither a label nor content, once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { rerender } = render(<RowButton onClick={() => {}} dataTestId="empty" />);
+    rerender(<RowButton onClick={() => {}} dataTestId="empty">{'  '}</RowButton>);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain('leaves the button unnamed');
+    warn.mockRestore();
+  });
+
+  it('says nothing for a labelled row with no content', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<RowButton aria-label="Open" onClick={() => {}} />);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('tells an unnamed row from a named one', () => {
+    expect(rowIsUnnamed(undefined, null)).toBe(true);
+    expect(rowIsUnnamed('', [false, ' '])).toBe(true);
+    expect(rowIsUnnamed('Open', null)).toBe(false);
+    expect(rowIsUnnamed(undefined, 'Mesa 4')).toBe(false);
+    expect(rowIsUnnamed(undefined, <span />)).toBe(false);
+  });
+});

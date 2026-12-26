@@ -29,8 +29,12 @@ const RINGED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient', 'outl
  */
 const UNPULSED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient']);
 
-export const focusRippleFor = (variant: string | undefined): boolean =>
-  !UNPULSED_VARIANTS.has(variant ?? 'solid');
+/**
+ * Nor on a ringed button told its `ground` (FUT-7256): the pulsate is a wash
+ * of the label's own ink, over a ground the label was only just held on.
+ */
+export const focusRippleFor = (variant: string | undefined, grounded = false): boolean =>
+  !UNPULSED_VARIANTS.has(variant ?? 'solid') && !(grounded && RINGED_VARIANTS.has(variant ?? 'solid'));
 
 /** The keyboard ring a variant draws, or nothing for one that keeps its own look. */
 export const focusRingStyles = (theme: Theme, variant: string | undefined): CSSObject =>

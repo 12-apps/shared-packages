@@ -29,6 +29,7 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
+import { paintOnSoftGround } from './Button.native.ground';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
@@ -253,13 +254,14 @@ function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, wait
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, tapSize, dense, style } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, tapSize, dense, style, ground } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  const paint = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
+  // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
+  const paint = greyed ? disabledPaint(theme, variant) : paintOnSoftGround(theme, variant, color === 'neutral', palette, paintFor(theme, variant, color, palette, active), ground);
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
@@ -325,7 +327,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, below: _b, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {

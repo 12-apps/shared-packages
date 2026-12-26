@@ -16,13 +16,14 @@ export function heldButtonStyle(theme: Theme): React.CSSProperties {
  * The keyboard ring of a focusable button that will not act: MUI draws none
  * but its ripple, which is no cue at all on a button that does nothing. Two
  * tones, so it reads on any page, light or dark: an ink ring 2 px out, in a
- * halo of the page surface.
+ * halo of the page surface, or of `halo`: the ground the button is told it
+ * sits on (`ground`, FUT-7256).
  */
-export function heldFocusRing(theme: Theme): CSSObject {
+export function heldFocusRing(theme: Theme, halo: string = theme.palette.background.paper): CSSObject {
   const ring: CSSObject = {
     outline: `${rem(theme, 2)} solid ${theme.palette.text.primary}`,
     outlineOffset: rem(theme, 2),
-    boxShadow: `0 0 0 ${rem(theme, 6)} ${theme.palette.background.paper}`,
+    boxShadow: `0 0 0 ${rem(theme, 6)} ${halo}`,
     // The button eases `all` its properties; a focus ring that fades in reads
     // as late, so the ring appears at once.
     transition: 'none',

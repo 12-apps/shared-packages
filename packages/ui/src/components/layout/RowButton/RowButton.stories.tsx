@@ -40,6 +40,20 @@ export const InAList: Story = {
   ),
 };
 
+/** No `aria-label`: the row is named by its content, every word inside it in order (FUT-7256). */
+export const NamedByContent: Story = {
+  render: () => (
+    <Box width={360} bordered radius="md" bg="paper">
+      {[['Mesa 4', 'Livre'], ['Varanda 2', 'Ocupada']].map(([name, state], index) => (
+        <RowButton key={name} onClick={fn()} direction="row" justify="between" gap={1} px={2} py={1.25} bordered={index === 0 ? undefined : 'top'} dataTestId={`table-${index}`}>
+          <Text weight="semibold">{name}</Text>
+          <Text size="sm" color="secondary">{state}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  ),
+};
+
 /** `pressed` and `plain`: cards that toggle and keep their own radius and ground, ringed 2px when on and 3px under the keyboard. */
 export const ToggleCards: Story = {
   render: () => <ToggleCardsDemo />,

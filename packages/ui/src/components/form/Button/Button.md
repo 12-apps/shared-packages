@@ -65,6 +65,7 @@ import { Button } from '@procurement/ui';
 | `pulse`      | `boolean`                                                                     | `false`     | Adds pulse animation effect               |
 | `ripple`     | `boolean`                                                                     | `true`      | Enables/disables ripple effect on click (web only; a native press shows the pressed paint) |
 | `active`     | `boolean`                                                                     | `false`     | Indicates active state (used with text) |
+| `ground`     | `'soft-success' \| 'soft-warning' \| 'soft-danger' \| 'soft-info'`          | -           | The soft ground the button is drawn on (a `Box bg` of the same name). An `outline`, `text`, `ghost` or `glass` button then holds its label at 4.5:1 and an outline's edge at 3:1 on that ground, at rest and under the pointer or the press, and its focus ring's halo is the ground. `solid` and `gradient` ignore it. See [On a soft ground](#on-a-soft-ground) |
 | `keepFocus`  | `boolean`                                                                     | `false`     | A press leaves the keyboard focus where it was (web: the `mousedown` default is cancelled). The click still fires; Tab and Enter still reach the button. Does nothing on React Native. See [Keeping the focus where it is](#keeping-the-focus-where-it-is) |
 | `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
@@ -141,6 +142,39 @@ keyboard still reaches the button with Tab and presses it with Enter or Space.
 On React Native the prop does nothing: a press on a device does not take the
 focus from a text input (`NATIVE-NOTES.md`). Story: `Form/Button/Tests` ›
 "keepFocus leaves the focus in the field".
+
+## On a soft ground
+
+A button reads its inks against the paper. On a soft signal ground (`Box
+bg="soft-success"`, a card that says "free", "late", "refused") the same inks
+fall short: an outline `primary` label measures 4.34:1 on the light soft
+success, a `warning` or `neutral` edge under 3:1, and the hover wash lowers
+both again. `ground` names the ground, and the button holds its own inks on it:
+
+```tsx
+<Box bg="soft-success" p={2} radius="md" direction="row" gap={1}>
+  <Button variant="outline" ground="soft-success">Atendido</Button>
+  <Button variant="text" ground="soft-success">Detalhes</Button>
+</Box>
+```
+
+- The label makes 4.5:1 on the ground and on the hover (web) or pressed
+  (native) wash over it; an outline's edge makes 3:1 on both. An ink that
+  already holds is not changed, and each one moves only toward the theme's own
+  black or white, by the least that passes: no colour is added.
+- The hover is drawn only where a pointer hovers (`@media (hover: hover)`), so a
+  touch screen keeps the rest look after a tap.
+- The keyboard focus is the 2px ring with a halo of the ground, in place of the
+  pulsing ripple; a `glass` button keeps its own.
+- `solid` and `gradient` paint their own ground and ignore the prop. With no
+  `ground` nothing changes. A disabled button keeps the disabled look.
+- The ground is the theme's (`softSignal`, a host's `uiSoftSignal` included). A
+  host whose soft ground is a CSS variable cannot be measured: the button is
+  then drawn as with no `ground`.
+
+The value is the name of the `Box` ground, so the two are written the same.
+Measured in `Button.ground.contrast.test.ts` (web) and
+`Button.ground.native.test.tsx`. Story: `Form/Button` › "On Soft Ground".
 
 ## Underlined label
 

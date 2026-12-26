@@ -17,8 +17,13 @@ type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */
   onClick: () => void;
-  /** The button's accessible name ("Open Kitchen printer"): the row's words are what it shows, not what it says. */
-  'aria-label': string;
+  /**
+   * The button's accessible name, when it must say more than the row shows
+   * ("Open Kitchen printer"). Unset, the row is named by its content, as any
+   * button is: every word inside it, in order. A row with neither has no name
+   * (a development warning says so).
+   */
+  'aria-label'?: string;
   disabled?: boolean;
   position?: Exclude<BoxPosition, 'sticky'>;
   /**

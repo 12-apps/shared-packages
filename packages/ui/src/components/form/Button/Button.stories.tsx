@@ -561,3 +561,42 @@ export const BelowContainer: Story = {
     </Box>
   ),
 };
+
+/**
+ * `ground` (FUT-7256): the soft ground the button is drawn on. A button reads
+ * its inks against the paper; on a soft signal ground the same ink falls under
+ * 4.5:1 (an outline `primary` label on soft success, a `warning` edge). The
+ * left column is the button as it is, the right one names its ground: the
+ * label and the outline's edge are held at rest and under the pointer, and the
+ * focus ring's halo is the ground. A solid button paints its own ground and
+ * ignores the prop.
+ */
+export const OnSoftGround: Story = {
+  render: () => (
+    <Box gap={2} dataTestId="story-ground">
+      {(['soft-success', 'soft-warning', 'soft-danger', 'soft-info'] as const).map((ground) => (
+        <Box key={ground} direction="row" gap={2}>
+          {([undefined, ground] as const).map((held) => (
+            <Box key={held ?? 'paper'} direction="row" gap={1} p={2} bg={ground} radius="md" align="center" wrap dataTestId={`${ground}-${held ? 'held' : 'plain'}`}>
+              <Button variant="outline" ground={held}>
+                Atendido
+              </Button>
+              <Button variant="outline" color="warning" ground={held}>
+                Conta
+              </Button>
+              <Button variant="text" ground={held}>
+                Detalhes
+              </Button>
+              <Button variant="ghost" color="neutral" ground={held}>
+                Mais
+              </Button>
+              <Button variant="solid" color="success" ground={held}>
+                Estou indo
+              </Button>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};

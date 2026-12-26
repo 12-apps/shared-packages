@@ -59,3 +59,32 @@ describe('RowButton (native)', () => {
     expect(screen.getByTestId('row')).not.toHaveAttribute('aria-selected');
   });
 });
+
+describe('RowButton (native): its name (FUT-7256)', () => {
+  it('is named by its content when it has no aria-label, and writes no attribute', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(
+      <RowButton onClick={() => {}} testID="table">
+        <span>Mesa 4</span> <span>Livre</span>
+      </RowButton>,
+    );
+    const row = screen.getByRole('button', { name: 'Mesa 4 Livre' });
+    expect(row).toBe(screen.getByTestId('table'));
+    expect(row).not.toHaveAttribute('aria-label');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('keeps an aria-label over its content', () => {
+    render(<RowButton aria-label="Open Mesa 4" onClick={() => {}}><span>Mesa 4</span></RowButton>);
+    expect(screen.getByRole('button', { name: 'Open Mesa 4' })).toHaveAttribute('aria-label', 'Open Mesa 4');
+  });
+
+  it('warns in development for a row with neither a label nor content', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<RowButton onClick={() => {}} testID="empty" />);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain('leaves the button unnamed');
+    warn.mockRestore();
+  });
+});

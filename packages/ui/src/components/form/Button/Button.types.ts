@@ -4,7 +4,7 @@ import type * as React from 'react';
 
 import type { ButtonBaseProps, ButtonProgress } from './Button.base';
 
-export type { ButtonBaseProps, ButtonBelow, ButtonProgress, ButtonVariant, ButtonWeight } from './Button.base';
+export type { ButtonBaseProps, ButtonBelow, ButtonGround, ButtonProgress, ButtonVariant, ButtonWeight } from './Button.base';
 
 /**
  * Everything this Button adds, WITHOUT the element it renders as.

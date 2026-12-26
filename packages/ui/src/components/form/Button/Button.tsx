@@ -28,11 +28,13 @@ import {
   buttonShape,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
+import { buttonGroundRing, buttonGroundStyles } from './Button.ground.styles';
+import { readsGround } from './Button.ground';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
 const StyledButton = styled(MuiButton, {
   shouldForwardProp: (prop) =>
-    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline', 'labelAlign'].indexOf(
+    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline', 'labelAlign', 'ground'].indexOf(
       prop as string,
     ) === -1,
 })<{
@@ -46,7 +48,8 @@ const StyledButton = styled(MuiButton, {
   busy?: boolean;
   underline?: boolean;
   labelAlign?: ButtonProps['labelAlign'];
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign }) => {
+  ground?: ButtonProps['ground'];
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign, ground }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
@@ -61,6 +64,8 @@ const StyledButton = styled(MuiButton, {
     ...pressRippleStyles(theme, pulse ? undefined : customVariant, buttonInk(theme, customVariant, colorPalette, customColor), colorPalette.main),
     ...iconAlignmentStyles(theme),
     ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
+    // On a soft ground (FUT-7256): the variant's inks and edges held on it, its hover only under a pointer.
+    ...buttonGroundStyles(theme, customVariant, colorPalette, customColor, ground),
     ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
     ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
@@ -69,6 +74,8 @@ const StyledButton = styled(MuiButton, {
     ...(busy ? heldFocusRing(theme) : {}),
     ...(underline ? buttonUnderlineStyles : {}),
     ...(labelAlign === 'start' ? buttonLabelStartStyles : {}),
+    // Last: the ring's halo is the ground's, over the held and the busy ring too.
+    ...buttonGroundRing(theme, customVariant, ground),
   };
 });
 
@@ -288,7 +295,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
-      tapSize, dense, noWrap, below,
+      tapSize, dense, noWrap, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
       children,
@@ -327,7 +334,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         progressing={progress != null}
         held={press.held}
         busy={press.busy}
-        underline={underline} labelAlign={labelAlign}
+        underline={underline} labelAlign={labelAlign} ground={ground}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the
         // aria-disabled MUI sets on a disabled link (href), which has no `disabled`.
@@ -335,7 +342,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={press.ariaBusy}
         disableRipple={!ripple || press.busy}
         // A solid button's focus cue is its ring, never the pulsate that lightens its fill (FUT-6374).
-        focusRipple={focusRippleFor(variant)}
+        focusRipple={focusRippleFor(variant, ground !== undefined && readsGround(variant))}
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
