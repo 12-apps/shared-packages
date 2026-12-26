@@ -24,9 +24,18 @@ type PaperGround = keyof typeof SURFACE_SLOT | keyof typeof SOFT_ROLE;
 const isSoft = (bg: PaperGround): bg is keyof typeof SOFT_ROLE => bg in SOFT_ROLE;
 const isPaperGround = (bg: string): bg is PaperGround => bg in SURFACE_SLOT || bg in SOFT_ROLE;
 
+/** `softSignal`'s default. A palette the tokens cannot decompose (a named colour) draws the paper: the web Box writes `softSignal`'s own answer over it. */
+function softGround(paper: string, main: string): string {
+  try {
+    return blend(paper, main, SOFT_SIGNAL_OPACITY);
+  } catch {
+    return paper;
+  }
+}
+
 /** A surface, or `softSignal`'s default: the web Box paints the host's `uiSoftSignal` over it when one is stated. */
 const paperGround = (theme: UiTheme, bg: PaperGround): string =>
-  isSoft(bg) ? blend(theme.palette.background.paper, theme.palette[SOFT_ROLE[bg]].main, SOFT_SIGNAL_OPACITY) : theme.palette.background[SURFACE_SLOT[bg]];
+  isSoft(bg) ? softGround(theme.palette.background.paper, theme.palette[SOFT_ROLE[bg]].main) : theme.palette.background[SURFACE_SLOT[bg]];
 
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;

@@ -1,10 +1,27 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { BoxButton } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+
+/** Every props object a `Pressable` was given: react-native-web drops an unknown prop without a trace, so the DOM cannot tell. */
+const pressableSpy = vi.hoisted(() => vi.fn<(props: Record<string, unknown>) => void>());
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  const Pressable = React.forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+    pressableSpy(props);
+    return React.createElement(actual.Pressable as React.ElementType, { ...props, ref });
+  });
+  return { ...actual, Pressable };
+});
+
+const { BoxButton } = await import('./index.native');
+
+afterEach(() => {
+  pressableSpy.mockClear();
+});
 
 /** What the element draws with: its classes and its inline style. */
 const drawn = (element: HTMLElement): string => `${element.className}|${element.getAttribute('style') ?? ''}`;
@@ -38,5 +55,8 @@ describe.each(['light', 'dark'] as const)('BoxButton (native, %s): hover="shade"
       </UiProvider>,
     );
     expect(screen.getByTestId('shaded').getAttributeNames()).not.toContain('hover');
+    const given = pressableSpy.mock.calls.map(([props]) => props).filter((props) => props.testID === 'shaded');
+    expect(given.length).toBeGreaterThan(0);
+    for (const props of given) expect(Object.keys(props)).not.toContain('hover');
   });
 });

@@ -38,3 +38,12 @@ describe.each(['light', 'dark'] as const)('box-colors: soft grounds and edge rol
     expect(borderColorOf(theme, 'text-secondary')).toBe(palette.text.secondary);
   });
 });
+
+describe('box-colors: a soft ground on a paper the blend cannot read', () => {
+  it('draws the paper and does not throw', () => {
+    const base = createUiTheme({ mode: 'light' });
+    const theme = { ...base, palette: { ...base.palette, background: { ...base.palette.background, paper: 'white' } } };
+    expect(background(theme, 'soft-success')).toBe('white');
+    expect(background(theme, 'paper')).toBe('white');
+  });
+});

@@ -79,3 +79,31 @@ describe.each(['light', 'dark'] as const)('Box soft grounds (web, %s)', (mode) =
     expect(getComputedStyle(screen.getByTestId('role')).backgroundColor).toBe(asComputed(host.palette.success.main));
   });
 });
+
+/** A palette the tokens cannot decompose (a named colour): `softSignal` answers it without throwing, and so does a Box. */
+describe('Box soft grounds (web) on a paper the blend cannot read', () => {
+  const named = { palette: { background: { paper: 'white' } } };
+
+  it.each(SOFT)('draws softSignal of the theme and does not throw: %s', (bg, signal) => {
+    const theme = createTheme(named);
+    const { unmount } = render(
+      <ThemeProvider theme={theme}>
+        <Box bg={bg} dataTestId="box" />
+      </ThemeProvider>,
+    );
+    const rules = [...document.querySelectorAll('style')].map((style) => style.textContent).join('');
+    expect(rules).toContain(`background-color:${softSignal(theme, signal)}`);
+    unmount();
+  });
+
+  it('a host uiSoftSignal is drawn, with no blend at all', () => {
+    const host = createTheme({ ...named, uiSoftSignal: { success: 'rgb(1, 2, 3)' } });
+    expect(groundOf(host, { bg: 'soft-success' })).toBe('rgb(1, 2, 3)');
+  });
+
+  it('the other grounds draw as before', () => {
+    const theme = createTheme(named);
+    expect(groundOf(theme, { bg: 'paper' })).toBe('rgb(255, 255, 255)');
+    expect(groundOf(theme, { bg: 'raised', bordered: true })).toBe('rgb(255, 255, 255)');
+  });
+});
