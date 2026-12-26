@@ -164,6 +164,53 @@ describe('ToggleGroup look="framed": frame="raised" and partMinWidth="content"',
   });
 });
 
+describe('ToggleGroup: the other looks ignore the framed values', () => {
+  type Props = Partial<Omit<ToggleGroupProps, 'ref'>>;
+
+  /** What one drawing resolves to, read and unmounted, to compare two drawings. */
+  const read = (props: Props, pick: (canvas: ReturnType<typeof draw>) => string[]): string[] => {
+    const drawn = draw(props);
+    const found = pick(drawn);
+    drawn.unmount();
+    return found;
+  };
+
+  /** The row holding the first option's icon and label: its direction and its gap. */
+  const rowOf = (): string[] => {
+    const row = screen.getByTestId('glyph').parentElement!;
+    return [getComputedStyle(row).flexDirection, ruleStyle(row).gap ?? '', getComputedStyle(row).display];
+  };
+
+  for (const look of ['grouped', 'segmented', 'fit'] as const) {
+    it(`${look} keeps the label row a row under top`, () => {
+      const own = read({ look }, rowOf);
+      expect(own[2]).toBe('flex');
+      expect(own[0]).not.toBe('column');
+      expect(read({ look, iconPosition: 'top' }, rowOf)).toEqual(own);
+    });
+
+    it(`${look} keeps its frame and its unchosen ground under raised`, () => {
+      const grounds = (sheet: ReturnType<typeof draw>): string[] => {
+        const frame = getComputedStyle(sheet.group);
+        const busy = getComputedStyle(sheet.part('busy'));
+        const hover = ruleStyle(sheet.part('busy'), ':hover');
+        return [frame.backgroundColor, frame.borderTopColor, busy.backgroundColor, busy.color, hover['background-color'] ?? '', hover.color ?? ''];
+      };
+      const raised = read({ look, frame: 'raised' }, grounds);
+      expect(raised).toEqual(read({ look }, grounds));
+      expect(raised).not.toContain(css(SURFACES.light.raised));
+      expect(raised).not.toContain(css(SURFACES.light.borderOnSunken));
+    });
+  }
+
+  it('grouped draws regular as 400 and the segmented looks keep 500', () => {
+    const weight = (sample: ReturnType<typeof draw>): string[] => [getComputedStyle(sample.part('busy')).fontWeight];
+    expect(read({ look: 'grouped', labelWeight: 'regular' }, weight)).toEqual(['400']);
+    expect(read({ look: 'segmented', labelWeight: 'regular' }, weight)).toEqual(['500']);
+    expect(read({ look: 'fit', labelWeight: 'regular' }, weight)).toEqual(['500']);
+  });
+});
+
 describe('ToggleGroup look="framed": what the new props leave alone', () => {
   it('no new prop reaches a DOM attribute', () => {
     const { group, part } = draw({ iconPosition: 'top', selection: 'inverse', frame: 'raised', labelWeight: 'regular', partMinWidth: 'content' });

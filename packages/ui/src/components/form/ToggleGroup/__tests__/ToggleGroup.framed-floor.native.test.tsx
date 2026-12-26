@@ -101,7 +101,8 @@ describe('ToggleGroup look="framed" (native): iconPosition, selection, frame and
     expect(rows).toHaveLength(2);
     for (const stack of rows) {
       const style = getComputedStyle(stack);
-      expect([style.flexDirection, style.alignItems, stack.style.gap]).toEqual(['column', 'center', '1px']);
+      // The row's own cap is a StyleSheet class, so the computed read is the one that sees it.
+      expect([style.flexDirection, style.alignItems, stack.style.gap, style.maxWidth]).toEqual(['column', 'center', '1px', '100%']);
     }
   });
 
@@ -242,6 +243,47 @@ describe('ToggleGroup (native): the other looks ignore the framed look\'s values
       expect(inverse[1]).toBe(css(palette.primary.contrastText));
     });
   }
+});
+
+describe('ToggleGroup (native): the other looks under top, raised and regular', () => {
+  /** The frame, the unchosen part and its label, and the first row holding a label, as one look draws them. */
+  const lookOf = (props: Partial<ToggleGroupProps>): string[] => {
+    const staged = draw(props);
+    const busy = staged.part('busy');
+    const label = screen.getByText('Ocupadas');
+    const row = label.parentElement!;
+    const frame = getComputedStyle(staged.group);
+    const found = [
+      frame.backgroundColor, frame.borderTopColor, busy.style.backgroundColor || getComputedStyle(busy).backgroundColor,
+      label.style.color, label.style.maxWidth, getComputedStyle(row).flexDirection, row.style.gap,
+    ];
+    staged.unmount();
+    return found;
+  };
+
+  for (const look of ['grouped', 'segmented', 'fit'] as const) {
+    it(`${look} draws the same row under top`, () => {
+      const own = lookOf({ look });
+      expect(own.slice(4)).toEqual(['', 'row', '']);
+      expect(lookOf({ look, iconPosition: 'top' })).toEqual(own);
+    });
+
+    it(`${look} draws the same frame and ground under raised`, () => {
+      expect(lookOf({ look, frame: 'raised' })).toEqual(lookOf({ look }));
+    });
+  }
+
+  it('grouped draws regular as 400 and the segmented looks keep 500', () => {
+    const weightOf = (props: Partial<ToggleGroupProps>): string => {
+      const mounted = draw(props);
+      const found = screen.getByText('Ocupadas').style.fontWeight;
+      mounted.unmount();
+      return found;
+    };
+    expect(weightOf({ look: 'grouped', labelWeight: 'regular' })).toBe('400');
+    expect(weightOf({ look: 'segmented', labelWeight: 'regular' })).toBe('500');
+    expect(weightOf({ look: 'fit', labelWeight: 'regular' })).toBe('500');
+  });
 });
 
 describe('ToggleGroup look="framed" (native): what the new props leave alone', () => {
