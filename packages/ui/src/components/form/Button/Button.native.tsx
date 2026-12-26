@@ -368,8 +368,8 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
-// A `tapSize` square is never a full line: it wins over `fullWidth`.
-(Button as FillsRow).inlineLevel = ({ fullWidth, tapSize }) => fullWidth !== true || tapSize !== undefined;
+// A `tapSize` square is never a full line: it wins over `fullWidth`. An `inline` button ignores `tapSize`.
+(Button as FillsRow).inlineLevel = ({ fullWidth, tapSize, inline }) => fullWidth !== true || (tapSize !== undefined && inline !== true);
 
 const styles = StyleSheet.create({
   base: {

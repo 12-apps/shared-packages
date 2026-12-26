@@ -211,7 +211,9 @@ Three props for a button in a tight row, so no call site reaches for `sx` or
   `dense`. A text label or an icon is centred in it. An icon-only button is
   already square at its size's field height (32, 40, 40, 48, 56): `tapSize` is
   for another square, or for a text label. `CardKebab`'s `tapSize` is this
-  prop. An `inline` button ignores it.
+  prop; its web glyph is the `sm` size's own 14px, as on the plain kebab and
+  on native (it was 13px while the kebab drew its own square; the box is
+  unchanged). An `inline` button ignores it.
 - **`dense`:** the size's inline padding one step down (`BUTTON_DENSE_PADDING`
   in `Button.metrics.ts`, read by both renderers). The height does not change:
   pair it with `minTapHeight` for a touch target.

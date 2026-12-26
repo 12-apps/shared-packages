@@ -42,6 +42,27 @@ describe('Button tapSize (web)', () => {
     expect(buttonShape('sm', { tapSize: 44 })(large)).toMatchObject({ width: '5.5rem', height: '5.5rem' });
   });
 
+  it('is ignored, with dense, by a rendered inline button', () => {
+    render(
+      <>
+        <Button variant="text" inline tapSize={44} dense dataTestId="inline-shaped">
+          Copiar
+        </Button>
+        <Button variant="text" inline dataTestId="inline-plain">
+          Copiar
+        </Button>
+      </>,
+    );
+    const shaped = getComputedStyle(screen.getByTestId('inline-shaped'));
+    const plain = getComputedStyle(screen.getByTestId('inline-plain'));
+    expect(screen.getByTestId('inline-shaped')).not.toHaveStyle({ width: '2.75rem' });
+    expect(screen.getByTestId('inline-shaped')).not.toHaveStyle({ height: '2.75rem' });
+    for (const key of ['width', 'height', 'minWidth', 'minHeight', 'paddingLeft', 'paddingRight', 'paddingTop'] as const) {
+      expect([key, shaped[key]]).toEqual([key, plain[key]]);
+    }
+    expect(plain.paddingLeft).toBe('0px');
+  });
+
   it('leaves a button without it as it was', () => {
     render(<Button size="sm" dataTestId="plain">+</Button>);
     expect(screen.getByTestId('plain')).toHaveStyle({ minHeight: '2.5rem', padding: '0px 0.75rem' });

@@ -43,7 +43,7 @@ export function tapFloors(theme: UiTheme, size: FieldSize, minTapHeight: number 
 }
 
 /** What `shapeStyles` reads: `tapSize` and `dense`, and the two states that switch them off. */
-export interface ButtonShape {
+interface ButtonShape {
   tapSize?: number;
   dense?: boolean;
   inline?: boolean;

@@ -50,6 +50,8 @@ describe('Button tapSize (native)', () => {
     const { inlineLevel } = Button as FillsRow;
     if (typeof inlineLevel !== 'function') throw new Error('Button.inlineLevel is a function of its props');
     expect(inlineLevel({ fullWidth: true, tapSize: 44 })).toBe(true);
+    expect(inlineLevel({ fullWidth: true, inline: true, tapSize: 44 })).toBe(false);
+    expect(inlineLevel({ fullWidth: true, inline: true })).toBe(false);
     expect(inlineLevel({ fullWidth: true })).toBe(false);
     expect(inlineLevel({})).toBe(true);
   });

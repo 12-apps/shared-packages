@@ -307,7 +307,7 @@ export const buttonInline = (theme: Theme): CSSObject => ({
 });
 
 /** What `buttonShape` reads: the three shape props, and the two states that switch them off. */
-export interface ButtonShape {
+interface ButtonShape {
   tapSize?: number;
   dense?: boolean;
   noWrap?: boolean;
