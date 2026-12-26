@@ -1,7 +1,7 @@
 'use client';
 
 import { Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
-import { alpha, type Theme } from '@mui/material/styles';
+import { alpha } from '@mui/material/styles';
 import { useEffect, useRef, type RefObject } from 'react';
 
 import type { TenderSplitCopy } from './copy';
@@ -152,11 +152,13 @@ const PINNED_FOOT_SX = {
 
 /**
  * The foot also covers the scroller's bottom padding under it, where a cut
- * strip of the content would show. A shadow, because it adds no height to scroll.
+ * strip of the content would show. The cover is a part of the foot, so it takes
+ * the tap too: a shadow would hide a card and still let a tap reach it. Out of
+ * the flow, it changes neither the foot's height nor what there is to scroll.
  */
 const pinnedFootSx = ({ below }: PinnedFootRoom) => ({
   ...PINNED_FOOT_SX,
-  boxShadow: (theme: Theme) => `0 ${below}px 0 0 ${theme.palette.background.paper}`,
+  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${below}px`, bgcolor: 'inherit' },
 });
 
 /**
@@ -165,9 +167,10 @@ const pinnedFootSx = ({ below }: PinnedFootRoom) => ({
  * child, asks for nothing. The host's own controls after the panel count too:
  * in a flattened panel they scroll under the same foot.
  *
- * The vertical clip ends the foot's shadow where the panel ends, so it never
- * covers what a host draws after the panel. `clip` makes no scroller, so the
- * foot still sticks to the host's.
+ * The vertical clip ends the foot's cover where the panel ends, so it never
+ * hides what a host draws after the panel, nor takes its taps. `clip` makes no
+ * scroller, so the foot still sticks to the host's. A flattened panel has no box
+ * to clip: its host keeps the foot last.
  */
 const clearOfFootSx = ({ height, below }: PinnedFootRoom) => ({
   overflowY: 'clip',

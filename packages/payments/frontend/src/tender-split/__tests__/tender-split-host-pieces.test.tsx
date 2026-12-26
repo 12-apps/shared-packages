@@ -75,26 +75,34 @@ describe('TenderSplit beforeActions', () => {
 });
 
 describe('TenderSplit pinned foot over the content', () => {
-  /** The foot as the browser would measure it, since jsdom lays nothing out; the answer resizes it. */
-  function measuredFoot(first: number): (height: number) => void {
+  /** The foot as the browser would measure it, since jsdom lays nothing out. Like the browser's, an observer hears only of what it observes. */
+  function measuredFoot(first: number): { resize: (height: number) => void; observed: () => Element[] } {
     const size = { height: first };
-    const watching: (() => void)[] = [];
+    const observers = new Map<() => void, Set<Element>>();
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       return { height: declaredFor(this).includes('position: sticky') ? size.height : 0 } as DOMRect;
     });
     vi.stubGlobal(
       'ResizeObserver',
       class {
+        private readonly elements = new Set<Element>();
         constructor(measure: () => void) {
-          watching.push(measure);
+          observers.set(measure, this.elements);
         }
-        observe(): void {}
-        disconnect(): void {}
+        observe(element: Element): void {
+          this.elements.add(element);
+        }
+        disconnect(): void {
+          this.elements.clear();
+        }
       },
     );
-    return (height) => {
-      size.height = height;
-      act(() => watching.forEach((measure) => measure()));
+    return {
+      resize: (height) => {
+        size.height = height;
+        act(() => observers.forEach((elements, measure) => (elements.size > 0 ? measure() : undefined)));
+      },
+      observed: () => [...observers.values()].flatMap((elements) => [...elements]),
     };
   }
 
@@ -107,6 +115,8 @@ describe('TenderSplit pinned foot over the content', () => {
     <div style={{ overflowY: 'auto', paddingBottom: 20 }}>{split(props)}</div>
   );
   const foot = (): Element => root().lastElementChild!;
+  /** The foot's own generated box, under it. */
+  const cover = (): string => /::after \{[^}]*\}/u.exec(declaredFor(foot()))?.[0] ?? '';
   const room = (element: Element): string => getComputedStyle(element).getPropertyValue('scroll-margin-bottom');
 
   it('scrolls a focused control clear of the foot and of the scroller padding under it', () => {
@@ -120,23 +130,57 @@ describe('TenderSplit pinned foot over the content', () => {
   });
 
   it('follows the foot when its actions stack or wrap', () => {
-    const resizeFoot = measuredFoot(97);
+    const { resize, observed } = measuredFoot(97);
     render(inScroller({ pinActions: true }));
-    resizeFoot(140);
+    expect(observed()).toEqual([foot()]);
+    resize(140);
     expect(room(at('option-CASH'))).toBe('160px');
   });
 
-  it('covers the scroller padding under the foot, and ends with the panel', () => {
+  it('stops watching the foot when the panel goes away', () => {
+    const { observed } = measuredFoot(97);
+    const view = render(<StrictMode>{inScroller({ pinActions: true })}</StrictMode>);
+    expect(observed()).toEqual([foot()]);
+    view.unmount();
+    expect(observed()).toEqual([]);
+  });
+
+  it('stops watching the foot when the host stops pinning the actions', () => {
+    const { observed } = measuredFoot(97);
+    const view = render(inScroller({ pinActions: true }));
+    expect(observed()).toEqual([foot()]);
+    view.rerender(inScroller({ pinActions: false }));
+    expect(observed()).toEqual([]);
+  });
+
+  it('scrolls the host controls drawn after the panel clear of the foot too', () => {
+    measuredFoot(97);
+    render(
+      <div style={{ overflowY: 'auto', paddingBottom: 20 }}>
+        {split({ pinActions: true })}
+        <button type="button" data-testid="after">Gaveta 1</button>
+        <div>
+          <input data-testid="inside-after" />
+        </div>
+      </div>,
+    );
+    expect(room(screen.getByTestId('after'))).toBe('117px');
+    expect(room(screen.getByTestId('inside-after'))).toBe('117px');
+  });
+
+  it('covers the scroller padding under the foot with a part of the foot, which takes the tap, and ends with the panel', () => {
     measuredFoot(97);
     render(inScroller({ pinActions: true }));
-    expect(declaredFor(foot())).toContain('box-shadow: 0 20px 0 0 #fff');
+    expect(cover()).toMatch(/content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 20px; background-color: inherit;/u);
+    // A shadow, or a cover that lets the pointer through, hides a card and leaves it open to a tap.
+    expect(declaredFor(foot())).not.toMatch(/box-shadow|pointer-events/u);
     expect(declaredFor(root())).toContain('overflow-y: clip');
   });
 
   it('covers nothing under the foot when no scroller of the host is around it', () => {
     measuredFoot(97);
     render(split({ pinActions: true }));
-    expect(declaredFor(foot())).toContain('box-shadow: 0 0px 0 0 #fff');
+    expect(declaredFor(foot())).toMatch(/::after \{[^}]*height: 0px;/u);
     expect(room(at('option-CASH'))).toBe('97px');
   });
 
@@ -144,7 +188,7 @@ describe('TenderSplit pinned foot over the content', () => {
     measuredFoot(97);
     render(inScroller({}));
     expect(declaredFor(root())).not.toMatch(/scroll-margin|overflow/u);
-    expect(declaredFor(foot())).not.toMatch(/box-shadow|sticky/u);
+    expect(declaredFor(foot())).not.toMatch(/::after|sticky/u);
     expect(room(at('option-CASH'))).not.toMatch(/[1-9]/u);
   });
 });
