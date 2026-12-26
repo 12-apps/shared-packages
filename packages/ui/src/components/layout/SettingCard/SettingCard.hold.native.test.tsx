@@ -1,3 +1,4 @@
+/* eslint-disable test-flakiness/no-focus-check -- the clock is stopped and the focus moves in the same task: a wait would hang. */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

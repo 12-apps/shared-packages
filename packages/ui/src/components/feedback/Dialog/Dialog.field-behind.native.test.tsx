@@ -95,7 +95,7 @@ describe.each(OVERLAYS)('%s (native) as the keyboard takes its room', (_name, ov
     vi.spyOn(TextInput.State, 'currentlyFocusedField').mockReturnValue(behind as never);
     act(() => HTMLElement.prototype.focus.call(screen.getByLabelText('Motivo')));
     act(() => HTMLElement.prototype.focus.call(save()));
-    expect(save()).toHaveFocus();
+    await waitFor(() => expect(save()).toHaveFocus());
     await roomIs(150);
     expect(scrolls).not.toHaveBeenCalled();
   });

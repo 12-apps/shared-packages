@@ -35,7 +35,7 @@ describe('AlertDialog (native) with a field behind it that took the focus after 
     await waitFor(() => expect(part('confirm-button')).toHaveFocus());
     focusBehind();
     act(() => HTMLElement.prototype.focus.call(part('cancel-button')));
-    expect(part('cancel-button')).toHaveFocus();
+    await waitFor(() => expect(part('cancel-button')).toHaveFocus());
     rerender(tree({ loading: true }));
     await waitFor(() => expect(paper()).toHaveFocus());
   });
