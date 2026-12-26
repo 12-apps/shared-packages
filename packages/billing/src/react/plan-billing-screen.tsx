@@ -60,6 +60,33 @@ const needsCard = (account: BillingAccount, target: PlanTarget): boolean =>
 
 type CardStep = { kind: "replace" } | { kind: "before-change"; target: PlanTarget };
 
+/** The card panel of one card step: a saved card closes it, and a change waiting on the card is then committed. */
+function CardStepPanel({
+  step,
+  words,
+  cardForm,
+  onClose,
+  onCommit,
+}: {
+  step: CardStep;
+  words: PlanBillingScreenProps["words"]["cardPanel"];
+  cardForm: PlanBillingScreenProps["slots"]["cardForm"];
+  onClose: () => void;
+  onCommit: (target: PlanTarget) => void;
+}) {
+  return (
+    <CardPanel
+      words={words}
+      cardForm={cardForm}
+      onCancel={onClose}
+      onSaved={() => {
+        onClose();
+        if (step.kind === "before-change") onCommit(step.target);
+      }}
+    />
+  );
+}
+
 function ReadyView({
   account,
   options,
@@ -125,17 +152,13 @@ function ReadyView({
         />
       ) : null}
       {cardStep ? (
-        <CardPanel
+        <CardStepPanel
+          step={cardStep}
           words={words.cardPanel}
           cardForm={slots.cardForm}
-          onCancel={() => setCardStep(null)}
-          onSaved={() => {
-            setCardStep(null);
-            // No dialog is left to show a rejection, so the card under the change row does.
-            if (cardStep.kind === "before-change") {
-              void commit(cardStep.target).then((marked) => setCardChangeFailed(!marked));
-            }
-          }}
+          onClose={() => setCardStep(null)}
+          // No dialog is left to show a rejection, so the card under the change row does.
+          onCommit={(target) => void commit(target).then((marked) => setCardChangeFailed(!marked))}
         />
       ) : null}
     </Stack>
