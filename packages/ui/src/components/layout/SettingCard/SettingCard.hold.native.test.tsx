@@ -1,5 +1,5 @@
 /* eslint-disable test-flakiness/no-focus-check -- the clock is stopped and the focus moves in the same task: a wait would hang. */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -43,14 +43,15 @@ beforeEach(() => {
   layout = layOut({ width: 320, height: 568 }, { width: 200, height: 40 });
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   layout.undo();
   vi.useRealTimers();
 });
 
 /** The button goes down, and the browser then focuses what it is on. */
-const pressDown = (surface: HTMLElement): void => {
+const pressDown = (surface: HTMLElement, button = 0): void => {
   act(() => {
-    fireEvent.mouseDown(surface, { button: 0 });
+    fireEvent.mouseDown(surface, { button });
     HTMLElement.prototype.focus.call(surface);
   });
 };
@@ -105,13 +106,18 @@ describe.each(SURFACES)('%s under a Tooltip', (_name, make, surface) => {
     expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true, focusVisible: false });
   });
 
-  it('takes no key while the mouse is down on it', () => {
+  it.each([
+    ['main', 0],
+    ['middle', 1],
+  ])('takes no key while the %s button of the mouse is down on it', async (_button, button) => {
     const onChange = draw();
-    pressDown(surface());
+    pressDown(surface(), button);
     hold(600);
     const focused = document.activeElement as HTMLElement;
-    fireEvent.keyDown(focused, { key: 'Enter' });
-    fireEvent.keyUp(focused, { key: 'Enter' });
+    await act(async () => {
+      fireEvent.keyDown(focused, { key: 'Enter' });
+      fireEvent.keyUp(focused, { key: 'Enter' });
+    });
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -123,6 +129,19 @@ describe.each(SURFACES)('%s under a Tooltip', (_name, make, surface) => {
       document.dispatchEvent(new Event(end, { bubbles: true }));
     });
     expect(toggle()).toHaveFocus();
+  });
+
+  it('listens for no end of a press once it is gone', () => {
+    const added = vi.spyOn(globalThis, 'addEventListener');
+    const removed = vi.spyOn(globalThis, 'removeEventListener');
+    draw();
+    added.mockClear();
+    removed.mockClear();
+    pressDown(surface());
+    const waiting = added.mock.calls.filter(([type]) => ['mouseup', 'contextmenu', 'dragend', 'blur'].includes(type));
+    expect(waiting).toHaveLength(4);
+    cleanup();
+    for (const [type, listener] of waiting) expect(removed).toHaveBeenCalledWith(type, listener);
   });
 
   it('leaves a focus that has moved on during the press where it went', async () => {
