@@ -65,6 +65,10 @@ const metricsTop = (): number | null => (Keyboard as Partial<typeof Keyboard>).m
  * its own, `keyboardDidHide` clears it. After that the will events alone decide,
  * so a late `keyboardDidHide` never drops a keyboard already announced again.
  *
+ * The other way round, a caller that mounts between `keyboardWillShow` and
+ * `keyboardDidShow` reads no keyboard and has missed the one event that announced
+ * it: until it hears a will event of its own, `keyboardDidShow` gives it the top.
+ *
  * With `listen` false it hears nothing and answers `null`, for a caller that
  * reads the keyboard only while it needs to (a panel while it is open). The
  * render where `listen` turns on reads `Keyboard.metrics()` there and then, so
@@ -92,17 +96,19 @@ export function useKeyboardTop(listen = true): number | null {
       heard = true;
       hear(null);
     });
-    const gone =
+    // For a caller that mounted after the will event: what the keyboard has done by then.
+    const missed =
       KEYBOARD_EVENTS.hide === 'keyboardDidHide'
-        ? null
-        : Keyboard.addListener('keyboardDidHide', () => {
-            if (!heard) hear(null);
-          });
-    return () => {
-      shown.remove();
-      hidden.remove();
-      gone?.remove();
-    };
+        ? []
+        : [
+            Keyboard.addListener('keyboardDidShow', (event: KeyboardEvent) => {
+              if (!heard) hear(event.endCoordinates.screenY);
+            }),
+            Keyboard.addListener('keyboardDidHide', () => {
+              if (!heard) hear(null);
+            }),
+          ];
+    return () => [shown, hidden, ...missed].forEach((listener) => listener.remove());
   }, [listen]);
 
   return listen ? now.top : null;
