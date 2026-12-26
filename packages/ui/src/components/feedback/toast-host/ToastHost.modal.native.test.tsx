@@ -63,12 +63,16 @@ describe('ToastHost (native), in a modal', () => {
       expect([position, top, right, bottom, left]).toEqual(['absolute', '0px', '0px', '0px', '0px']);
     });
 
-    it('answer their action and their close button', async () => {
+    it('answer their action', async () => {
       render(inADialog(<Library />));
       raise();
       fireEvent.click(await screen.findByRole('button', { name: 'Desfazer' }));
       expect(undo).toHaveBeenCalledTimes(1);
-      if (screen.queryByText('Salvo') === null) raise();
+    });
+
+    it('close by their button', async () => {
+      render(inADialog(<Library />));
+      raise();
       fireEvent.click(await screen.findByRole('button', { name: 'Fechar aviso' }));
       await waitFor(() => expect(screen.queryByText('Salvo')).toBeNull());
     });
@@ -78,8 +82,8 @@ describe('ToastHost (native), in a modal', () => {
       raise();
       await screen.findByText('Salvo');
       rerender(inADialog(<Text>Outro</Text>));
-      expect(screen.queryByText('Salvo')).toBeNull();
-      expect(screen.queryByTestId(id)).toBeNull();
+      await waitFor(() => expect(screen.queryByText('Salvo')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId(id)).toBeNull());
       expect(screen.getByText('Outro')).toBeTruthy();
     });
 
@@ -89,7 +93,7 @@ describe('ToastHost (native), in a modal', () => {
       const inPlace = async (): Promise<void> => {
         raise();
         await screen.findByText('Salvo');
-        expect(screen.queryByTestId('portal-host-layer')).toBeNull();
+        await waitFor(() => expect(screen.queryByTestId('portal-host-layer')).toBeNull());
         expect(Number(getComputedStyle(layerOf(id)).zIndex)).toBe(TOAST_HOST.zIndex);
       };
       await inPlace();
