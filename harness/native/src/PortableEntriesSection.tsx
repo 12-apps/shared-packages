@@ -12,6 +12,7 @@ import {
 } from '@12-apps/payments-frontend/hosted-return';
 import { EN_US_PAYMENT_LIST_COPY } from '@12-apps/payments-frontend/locales';
 import { createRbacLabels } from '@12-apps/rbac/react/labels';
+import { createWebTenantNetwork } from '@12-apps/tenant/network/react';
 import { Button } from '@12-apps/ui/form/Button';
 import { useUiTheme } from '@12-apps/ui/provider';
 import { stackedOverlayZIndex } from '@12-apps/ui/tokens/layers';
@@ -78,6 +79,7 @@ export function PortableEntriesSection(): React.JSX.Element {
     <Section title="Portable entries" testID="section-portable-entries">
       <Text testID="entries-role-label">{labels.roleLabel('OPERATOR')}</Text>
       <Text testID="entries-role-fallback">{labels.roleLabel('CUSTOM')}</Text>
+      <Text testID="entries-tenant-network">{typeof createWebTenantNetwork}</Text>
       <Button testID="entries-report" onPress={() => reportError(new ApiError(503, null), { operation: 'GET reports' })}>
         Report
       </Button>

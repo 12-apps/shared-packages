@@ -18,7 +18,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
 
 import type { TenantNetworkTreePlace } from '../client-types';
-import type { TenantNetworkWebConfig } from '../react';
+import type { TenantNetworkWebConfig } from '../react-config';
 import type { TenantNetworkCopy } from './copy';
 import {
   applyCreate,
