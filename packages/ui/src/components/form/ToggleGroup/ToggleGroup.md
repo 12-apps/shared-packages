@@ -43,7 +43,7 @@ The ToggleGroup component is ideal for:
 
 | Prop        | Type                | Default  | Description                                                                                                                                                                                                         |
 | ----------- | ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `selection` | `'fill' \| 'quiet'` | `'fill'` | How the chosen option is drawn. `'quiet'` is neutral: the text ink on a faint neutral wash, ringed by a hairline in the secondary ink, with no brand colour (`color` and `gradient` are ignored). Use it where a choice is not an alert: a period, a grouping, a filter on a staff screen whose primary is red. |
+| `selection` | `'fill' \| 'quiet' \| 'inverse'` | `'fill'` | How the chosen option is drawn. `'inverse'` is the `framed` look's ink choice (see Framed); another look draws it as `'fill'`. `'quiet'` is neutral: the text ink on a faint neutral wash, ringed by a hairline in the secondary ink, with no brand colour (`color` and `gradient` are ignored). Use it where a choice is not an alert: a period, a grouping, a filter on a staff screen whose primary is red. |
 
 ### Grouped sizing
 
@@ -57,7 +57,7 @@ each keeps it. `segmented` and `fit` take their type and frame from the look
 | `partMinHeight` | `number` (design px)                  | field height   | A part's least height |
 | `partPaddingX`  | `number` (spacing units)              | the size's own | A part's side padding (`1.75` is 14px) |
 | `labelSize`     | `number` (design px)                  | the size's own | The label's type size |
-| `labelWeight`   | `'medium' \| 'semibold' \| 'bold'`    | `'medium'`     | The label's weight (500, 600, 700) |
+| `labelWeight`   | `'regular' \| 'medium' \| 'semibold' \| 'bold'` | `'medium'` | The label's weight (400, 500, 600, 700) |
 
 ```tsx
 <ToggleGroup variant="exclusive" options={filters} value={filter} onChange={pick}
@@ -77,6 +77,23 @@ each keeps it. `segmented` and `fit` take their type and frame from the look
 ```tsx
 <ToggleGroup look="framed" variant="exclusive" color="primary" labelWeight="semibold" options={systems} value={system} />
 ```
+
+Four props change the framed look only; another look ignores them, and each one unset leaves the frame above as it is.
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `iconPosition` | `'left' \| 'top'` | `'left'` | `'top'` stacks each option's `icon` over its label, centred, 1px apart. The label is still one line and still ends in an ellipsis when its part is too narrow. |
+| `selection` | `'inverse'` | `'fill'` | The chosen part takes `text.primary` as its ground and `background.default` as its ink, under the pointer too, with no brand colour (`color` and `gradient` are ignored). A focused part is outlined in `text.primary`, 2px wide and 2px off, and draws no focus ripple. A disabled part keeps the disabled pair. |
+| `frame` | `'paper' \| 'raised'` | `'paper'` | `'raised'` draws the frame and its unchosen parts on the host's raised surface (`surfaces(theme).raised`) inside a border in `surfaces(theme).borderOnSunken`, for a control that sits on a sunken page. A host with no `uiSurfaces` draws paper and `divider`. |
+| `partMinWidth` | `'content'` | - | No part is narrower than its own label, and the frame is at least its content wide. In a box too narrow for it the frame overflows, so put it in a box that scrolls sideways. The parts are equal while there is room for the widest in each. A number is the `segmented` and `fit` looks' and is ignored here. |
+
+```tsx
+<ToggleGroup look="framed" variant="exclusive" frame="raised" selection="inverse" iconPosition="top"
+  labelWeight="regular" labelSize={12} partMinHeight={46} partPaddingX={0.75}
+  partMinWidth={options.length > 3 ? 'content' : undefined} options={options} value={filter} onChange={pick} />
+```
+
+An `icon` drawn in the part's own ink (`currentColor`) follows the chosen ink on the web. On native say its ink (see NATIVE-NOTES.md).
 
 ### ToggleOption Interface
 
@@ -381,7 +398,7 @@ among fields; labels stay on one line).
 | `look` | `'grouped' \| 'segmented' \| 'fit' \| 'framed'` | `'grouped'` | How the parts are drawn. |
 | `tone` | `'surface' \| 'field'` | `'surface'` | The ground of a `segmented` or `fit` control. |
 | `fullWidth` | `boolean` | `true` for `segmented` | Span the row; `false` keeps equal parts as wide as the widest needs. |
-| `partMinWidth` / `partMinHeight` | `number` | the look's | A part's least size, in design px (48 for a touch target). |
+| `partMinWidth` / `partMinHeight` | `number` | the look's | A part's least size, in design px (48 for a touch target). `partMinWidth` is a number here; `'content'` is the `framed` look's. |
 | `partPaddingX` | `number` | the look's | A part's side padding, in spacing units. |
 | `busy` | `boolean` | `false` | A save is in flight: the look stays, taps are ignored, `aria-busy` is set. |
 

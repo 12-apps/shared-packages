@@ -11,7 +11,8 @@ import {
 
 import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGroup.base';
 import { FramedContent, LabelRuler, useWidestLabel } from './ToggleGroup.framed-label.native';
-import { FRAMED_FRAME, groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
+import { contentWidths, holdsContent, withInverseChoice } from './ToggleGroup.framed-variants.native';
+import { FRAMED_FRAME, groupedSizing, leastWidthPx, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
@@ -228,10 +229,10 @@ function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
   if (look === 'grouped' || look === 'framed') {
     const args = { quiet: props.selection === 'quiet', sizing: groupedSizing(props) };
     return look === 'framed'
-      ? framedPaint(theme, fill, size, { ...args, fullWidth: fullWidth ?? true })
+      ? withInverseChoice(framedPaint(theme, fill, size, { ...args, fullWidth: fullWidth ?? true }), theme, props.selection)
       : groupedPaint(theme, fill, size, { ...args, fullWidth: fullWidth === true });
   }
-  const part = segmentPart(look, tone, props.partMinWidth, props.partMinHeight, props.partPaddingX);
+  const part = segmentPart(look, tone, leastWidthPx(props.partMinWidth), props.partMinHeight, props.partPaddingX);
   return segmentedPaint(theme, fill, size, look, tone, part, fullWidth ?? true);
 }
 
@@ -261,6 +262,9 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const labels = useWidestLabel(options);
   const keepOption = useOptionFocus(props);
   const hugs = props.look === 'framed' && props.fullWidth === false;
+  const holds = holdsContent(props);
+  const stacked = props.iconPosition === 'top';
+  const least = contentWidths(theme, paint.frame, { holds, widest: labels.widest, sidePadding: paint.sidePadding, count: options.length });
   // A `Tooltip` writes these two on the group it is given; the options take the touch.
   const { onPressIn, onLongPress } = props as TooltipHold;
 
@@ -277,7 +281,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
       aria-label={props['aria-label']}
       aria-busy={busy || undefined}
       {...fieldAria(props)}
-      style={[paint.frame, style]}
+      style={[least.frame, style]}
     >
       {options.map((option, index) => {
         const chosen = isChosen(value, option.value);
@@ -297,7 +301,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             onPress={press(option)}
             onPressIn={onPressIn}
             onLongPress={onLongPress}
-            style={paint.part(chosen, off, index === 0, previousChosen)}
+            style={[paint.part(chosen, off, index === 0, previousChosen), least.part]}
           >
             {paint.sidePadding === undefined ? (
               <View style={styles.content}>
@@ -310,13 +314,14 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
                 sidePadding={paint.sidePadding}
                 labelStyle={paint.label(chosen, off)}
                 width={hugs ? labels.widest : 0}
+                stacked={stacked}
               />
             )}
           </Pressable>
         );
       })}
-      {hugs ? (
-        <LabelRuler options={options} labelStyle={paint.label(false, false)} report={labels.report} testID={`${dataTestId}-ruler`} />
+      {hugs || holds ? (
+        <LabelRuler options={options} labelStyle={paint.label(false, false)} report={labels.report} testID={`${dataTestId}-ruler`} stacked={stacked} />
       ) : null}
     </View>
   );
