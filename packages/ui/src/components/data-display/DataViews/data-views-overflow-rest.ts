@@ -33,6 +33,26 @@ export interface DrawnFurniture {
    * width, un-collapsing the bar for a frame (FUT-9118).
    */
   openSearch?: number;
+  /**
+   * The controls after the box ("Mais", "Limpar" and the filters kept) as
+   * drawn, in real px, keyed by {@link controlsKey}: what the open box's
+   * counter rung is asked with, since the estimate's slack shed a counter
+   * that fitted beside the box (FUT-9170).
+   */
+  controls?: DrawnControls;
+}
+
+/** What the controls after the box drew, per set of controls — see {@link controlsKey}. */
+export type DrawnControls = Readonly<Record<string, number>>;
+
+/**
+ * The key of {@link DrawnControls}: the controls on the bar, each at its
+ * estimated width (a pill that reads a value is wider, and keys apart), whether
+ * "Mais" and "Limpar" are drawn, and at which label rung. A width is read back
+ * only for the very controls it was drawn with.
+ */
+export function controlsKey(compact: boolean, clear: boolean, fields: string): string {
+  return `${compact ? "compact" : "labelled"}|${clear ? "clear" : "no-clear"}|${fields}`;
 }
 
 /** The key of {@link DrawnRest} for a rung state. */
@@ -50,6 +70,8 @@ export interface RestContext {
   searchApplied: boolean;
   /** The keyword box is open, so `price.searchIcon` is the box's — see `computeSplit`. */
   searchOpen: boolean;
+  /** What the controls after the box drew — see {@link DrawnControls}. Absent on the web. */
+  controls?: DrawnControls;
 }
 
 /**

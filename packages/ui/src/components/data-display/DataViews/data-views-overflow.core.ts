@@ -14,7 +14,7 @@ import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
 import { fieldWidth, pricesFor, type Prices } from "./data-views-overflow-costs";
 import { anyApplied, isActiveField, keepChipsInOrder } from "./data-views-overflow-fields";
 import { chipsToHold, holdChips, withChipsReleased } from "./data-views-overflow-hold";
-import { furniture, lessRest, type DrawnFurniture, type RestContext } from "./data-views-overflow-rest";
+import { controlsKey, furniture, lessRest, type DrawnFurniture, type RestContext } from "./data-views-overflow-rest";
 import type { RangeValue } from "./data-views-types";
 
 /** Chips held on the bar through a press, and the furniture at the bar's floor. */
@@ -28,6 +28,10 @@ type Split<T extends Record<string, unknown>> = {
   used: number;
   /** `used` with "Mais" at its LABELLED price, whatever rung it was split at. */
   usedLabelled: number;
+  /** "Limpar" is priced: something is applied, or a keyword committed. */
+  clear: boolean;
+  /** The controls kept, each at its estimate, and whether "Mais" is drawn — see `controlsKey`. */
+  fields: string;
 };
 
 /** Step 1 — shed filter controls into the overflow. Pure. */
@@ -104,7 +108,8 @@ function splitFilters<T extends Record<string, unknown>>(
   // A compact split priced "Mais" without its label; rung 2 asks about the
   // bar WITH the labels, so it reads the labelled one (see `ladderFlags`).
   const relabel = compact && overflow.length > 0 ? price.overflowButton - price.overflowButtonCompact : 0;
-  return { inline: split.inline, overflow, used, usedLabelled: used + relabel };
+  const fields = `${split.inline.map((field) => `${field.id}:${Math.round(slotOf(field))}`).join(",")}|${overflow.length > 0 ? "more" : "no-more"}`;
+  return { inline: split.inline, overflow, used, usedLabelled: used + relabel, clear: clearCost > 0, fields };
 }
 
 /** The layout of a bar not measured yet: nothing degrades, only the pinned fields sit in "Mais". */
@@ -134,7 +139,7 @@ function unmeasuredLayout<T extends Record<string, unknown>>(all: OverflowField<
 function restContext(measure: Omit<OverflowMeasure, "frozen">): RestContext {
   const { hasExport, scale, showCounter, drawn, searchApplied = false, searchOpen = false } = measure;
   const price = searchPrices(pricesFor(scale, showCounter), drawn, searchOpen);
-  return { price, hasExport, drawn: drawn?.rest, searchApplied, searchOpen };
+  return { price, hasExport, drawn: drawn?.rest, searchApplied, searchOpen, controls: drawn?.controls };
 }
 
 /** The estimate with the keyword box at its drawn width, and the box's own price while open — see {@link restContext}. */
@@ -181,7 +186,22 @@ function computeSplit<T extends Record<string, unknown>>(
   const free = settle(all, pills, ranges, width, ctx, scale, { chips: [], floor });
   const chips = before === null ? [] : chipsToHold(all, before.split.inline, pills, { onScreen, free: free.split });
   const { split, flags } = chips.length === 0 ? free : settle(all, pills, ranges, width, ctx, scale, { chips, floor });
-  return { inline: split.inline, overflow: split.overflow, ...flags };
+  const drawnKey = controlsKey(flags.compactControls, split.clear && !flags.clearAllHidden, split.fields);
+  return { inline: split.inline, overflow: split.overflow, ...flags, controlsKey: drawnKey };
+}
+
+/**
+ * What the controls after an OPEN box take, for rung 5: as the strip DREW
+ * them where it has drawn these very controls, else the estimate. The
+ * estimate is generous on purpose, and its slack ("Mais" priced at 80 against
+ * the 69 it draws) shed a counter that fitted beside the open box with room
+ * to spare (FUT-9170). With the counter on the bar "Limpar" is too, so the
+ * controls are looked up with it wherever it is priced.
+ */
+function counterUsed<T extends Record<string, unknown>>(split: Split<T>, compactControls: boolean, ctx: RestContext): number {
+  if (!ctx.searchOpen) return split.used;
+  const seen = ctx.controls?.[controlsKey(compactControls, split.clear, split.fields)];
+  return seen === undefined ? split.used : seen + ctx.price.betweenControls;
 }
 
 /** Steps 1 and 2 until the ladder stops moving — see "re-spend" below. */
@@ -223,7 +243,7 @@ const UNCOLLAPSED = { searchCollapsed: false, counterHidden: false, compactContr
 /** The narrowest — every rung taken. */
 const FLOOR = { searchCollapsed: true, counterHidden: true, compactControls: true };
 
-export { restKey, type DrawnFurniture, type DrawnRest, type RestState } from "./data-views-overflow-rest";
+export { restKey, type DrawnControls, type DrawnFurniture, type DrawnRest, type RestState } from "./data-views-overflow-rest";
 
 /** Rungs 2 and 4-6, priced against what the filters actually took. */
 function ladderFlags<T extends Record<string, unknown>>(
@@ -250,7 +270,9 @@ function ladderFlags<T extends Record<string, unknown>>(
   // shrink further — they are `flexShrink: 0` precisely so an over-packed row
   // sheds rather than squeezes — so without this last rung they simply paint
   // outside the toolbar, which is what a narrow phone was doing.
-  const counterHidden = searchCollapsed && left < price.searchIcon;
+  // With the box open, asked of what the controls beside it DREW (`counterUsed`).
+  const counterLeft = lessRest(width - counterUsed(split, compactControls, ctx), 0, { compactControls, counterHidden: false }, ctx);
+  const counterHidden = searchCollapsed && counterLeft < price.searchIcon;
   // Step 6 — below even that, "Limpar" leaves the bar. It is the ONLY control
   // here with a second home: the overflow panel's footer carries "Limpar todos
   // os filtros", so nothing is lost, which is exactly why it goes before the

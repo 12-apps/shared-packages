@@ -5,7 +5,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject
 import { useUiTheme } from "../../../provider/use-ui-theme.native";
 import { useMeasuredWidth } from "../../utility/Overflow/overflow.native";
 import type { OverflowField, OverflowLayout } from "./data-views-overflow.base";
-import { restKey, useOverflowArrangement, type DrawnRest } from "./data-views-overflow.core";
+import { restKey, useOverflowArrangement, type DrawnControls, type DrawnRest } from "./data-views-overflow.core";
 import { isSearchOpen, type SearchOpenState } from "./data-views-search-open";
 import type { RangeValue } from "./data-views-types";
 
@@ -49,6 +49,13 @@ export interface OverflowSplit<T extends Record<string, unknown>> extends Overfl
    * old reading is priced at the new one (`useDrawnRest`).
    */
   counterMeasureProps: MeasureProps;
+  /**
+   * For the controls after the box (the filters kept, "Mais", "Limpar"): their
+   * drawn width is filed under the split's `controlsKey`, and the open box's
+   * counter rung is asked with it (`DrawnFurniture.controls`). Optional: a
+   * split built by hand carries none, and the estimate stands.
+   */
+  controlsMeasureProps?: MeasureProps;
 }
 
 /** A layout measure to spread on one view. */
@@ -166,6 +173,29 @@ function noted(measure: MeasureProps, view: MeasuredView, note: (view: MeasuredV
 }
 
 /**
+ * What the controls after the box drew, filed under the controls ON SCREEN as
+ * the layout event came (`OverflowLayout.controlsKey`), read in the event as
+ * `useDrawnRest` reads its rung, so a width is never filed under controls it
+ * was not drawn with.
+ */
+function useDrawnControls(onScreen: RefObject<string | undefined>): {
+  controls: DrawnControls;
+  onLayout: (event: LayoutChangeEvent) => void;
+} {
+  const [controls, setControls] = useState<DrawnControls>({});
+  const onLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const key = onScreen.current;
+      const width = event.nativeEvent.layout.width;
+      if (key === undefined || width === 0) return;
+      setControls((map) => (map[key] === width ? map : { ...map, [key]: width }));
+    },
+    [onScreen],
+  );
+  return { controls, onLayout };
+}
+
+/**
  * The native `useFilterOverflow`: the same ladder as the web hook
  * (`useOverflowArrangement`, `data-views-overflow.core`), measured against the
  * bar's laid-out width and priced at the native type scale.
@@ -200,6 +230,10 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
   // The rung the last commit drew: a layout event files its width under it.
   const onScreen = useRef(restKey({ compactControls: false, counterHidden: false }));
   const { drawn: drawnRest, note } = useDrawnRest(onScreen);
+  // The controls the last commit drew: their layout event files its width under them.
+  const controlsOnScreen = useRef<string | undefined>(undefined);
+  const controlsView = useRef<View | null>(null);
+  const drawnControls = useDrawnControls(controlsOnScreen);
   // Owned here, not by the bar: the ladder prices an open box (`SearchOpenState`).
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -212,15 +246,26 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     showCounter,
     searchApplied,
     searchOpen: open,
-    drawn: { rest: drawnRest, search: drawnWidth(restingBox.width), openSearch: drawnWidth(openBox.width) },
+    drawn: {
+      rest: drawnRest,
+      search: drawnWidth(restingBox.width),
+      openSearch: drawnWidth(openBox.width),
+      controls: drawnControls.controls,
+    },
   });
   // The box the bar draws now: an open one (opened or focused) on the collapsed rung is the `fill` box.
   const searchBox = layout.searchCollapsed && open ? openBox : restingBox;
   // The rung the bar is drawn at, so its strip's next width is filed under it.
   const drawnKey = restKey(layout);
+  const { controlsKey } = layout;
   useLayoutEffect(() => {
     onScreen.current = drawnKey;
-  }, [drawnKey]);
+    controlsOnScreen.current = controlsKey;
+  }, [drawnKey, controlsKey]);
+  const controlsProps = useMemo(
+    () => ({ ref: controlsView, onLayout: drawnControls.onLayout }),
+    [drawnControls.onLayout],
+  );
   const rowProps = useMemo(() => noted(measureProps, "row", note), [measureProps, note]);
   const stripProps = useMemo(() => noted(strip.measureProps, "strip", note), [strip.measureProps, note]);
   const counterProps = useMemo(() => noted(counterText.measureProps, "counter", note), [counterText.measureProps, note]);
@@ -235,5 +280,6 @@ export function useFilterOverflow<T extends Record<string, unknown>>(
     stripWidth: strip.width,
     searchMeasureProps: searchBox.measureProps,
     counterMeasureProps: counterProps,
+    controlsMeasureProps: controlsProps,
   };
 }

@@ -1,0 +1,158 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { Text, View, type LayoutChangeEvent } from "react-native";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { UiProvider } from "../../../../provider/UiProvider.native";
+import { toOverflowFields, useFilterOverflow, type OverflowSplit } from "../data-views-overflow.native";
+import type { FilterFieldConfig } from "../data-views-types";
+import type { RangeFieldConfig } from "../data-views-range-types";
+import type { QuickFilterConfig } from "../data-views-quick-types";
+
+/**
+ * FUT-9170: with the box opened from the magnifier, the "N de N" counter left
+ * the bar though it fit beside the open box. The widths below are the ones the
+ * native story (`quick-filters-sticky`) drew at 652 px and 700 px: the row, the
+ * open box (300 px empty, 326 px with its clear ✕), what sits beside the strip
+ * at each rung, and each control the strip draws.
+ */
+type Row = { data: string; valor: number };
+const PILLS: FilterFieldConfig<Row>[] = [
+  { id: "pagamento", label: "Pagamento", options: [{ value: "pendente", label: "Pendente" }] },
+  ...["Situação", "Método", "Cliente"].map((label, index) => ({
+    id: `pill${index}`,
+    label,
+    options: [{ value: "a", label: "A" }],
+    inMore: true,
+  })),
+];
+const RANGES: RangeFieldConfig<Row>[] = [
+  { id: "data", label: "Data", kind: "day", accessor: (row) => row.data },
+  { id: "valor", label: "Valor", kind: "number", accessor: (row) => row.valor },
+];
+const QUICK: QuickFilterConfig[] = [
+  { id: "pendente", label: "Pagamento pendente", fieldId: "pagamento", value: "pendente", count: 4, tone: "warning" },
+];
+const ALL = toOverflowFields<Row>(PILLS, RANGES, QUICK);
+
+/** The open (`fill`) box as drawn: empty, and with a keyword (its clear ✕ widens it). */
+const OPEN_BOX = { empty: 300, typed: 326 };
+/** Each control as the strip drew it, and the gap between two of them. */
+const DRAWN: Record<string, number> = { "quick:pendente": 173.1, data: 75, valor: 75 };
+const MORE = 69.1;
+const CLEAR = 40;
+const GAP = 8;
+
+function layoutEvent(width: number): LayoutChangeEvent {
+  return { nativeEvent: { layout: { x: 0, y: 0, width, height: 40 } } } as unknown as LayoutChangeEvent;
+}
+
+/** What the bar draws beside its strip at a rung: the right cluster, and the counter with its gap. */
+function restAt(split: OverflowSplit<Row>): number {
+  return (split.compactControls ? 149 : 279) + (split.counterHidden ? 0 : 71.8);
+}
+
+/** What the controls after the box draw ("Mais", "Limpar", the filters kept), with a gap between two. */
+function controlsWidth(split: OverflowSplit<Row>, applied: boolean, clearHidden = split.clearAllHidden): number {
+  const controls = split.inline.map((field) => DRAWN[field.id] ?? 100);
+  if (split.overflow.length > 0) controls.push(MORE);
+  if (applied && !clearHidden) controls.push(CLEAR);
+  return controls.reduce((sum, width) => sum + width, 0) + GAP * Math.max(0, controls.length - 1);
+}
+
+/** What the strip's content draws: the box, then the controls after a gap. */
+function contentWidth(split: OverflowSplit<Row>, box: number, applied: boolean): number {
+  return box + GAP + controlsWidth(split, applied);
+}
+
+/** Would these controls and the box fit whole with the counter on the bar ("Limpar" with it)? */
+function fitsWithCounter(split: OverflowSplit<Row>, row: number, box: number, applied: boolean): boolean {
+  const strip = row - restAt({ ...split, counterHidden: false });
+  return box + GAP + controlsWidth(split, applied, false) <= strip;
+}
+
+interface Probe {
+  split?: OverflowSplit<Row>;
+}
+
+function Bar({ probe, applied }: { probe: Probe; applied: boolean }): React.JSX.Element {
+  const split = useFilterOverflow(ALL, {}, {}, false, true, true, applied);
+  probe.split = split;
+  return <Text testID="rung">{restAt(split)}</Text>;
+}
+
+/** Lay the strip out at what the rung on screen leaves it, until the ladder settles. */
+async function settle(probe: Probe, row: number, box: number, applied: boolean): Promise<void> {
+  for (let pass = 0; pass < 6; pass += 1) {
+    const split = probe.split as OverflowSplit<Row>;
+    // The box the bar draws: opened from the magnifier it is the `fill` box.
+    act(() => split.searchMeasureProps.onLayout(layoutEvent(box)));
+    // The controls after it, as the strip drew them (Limpar only for a keyword here).
+    act(() => probe.split?.controlsMeasureProps?.onLayout(layoutEvent(controlsWidth(probe.split, applied))));
+    const rest = Number(screen.getByTestId("rung").textContent);
+    act(() => probe.split?.stripMeasureProps.onLayout(layoutEvent(row - rest)));
+    await act(async () => undefined);
+  }
+}
+
+/** Open the box at `row`, then type into it, reading the bar after each. */
+async function openThenType(row: number): Promise<{ opened: OverflowSplit<Row>; typed: OverflowSplit<Row> }> {
+  const probe: Probe = {};
+  const view = render(
+    <UiProvider>
+      <View>
+        <Bar probe={probe} applied={false} />
+      </View>
+    </UiProvider>,
+  );
+  act(() => probe.split?.searchMeasureProps.onLayout(layoutEvent(OPEN_BOX.empty)));
+  act(() => probe.split?.measureProps.onLayout(layoutEvent(row)));
+  await act(async () => undefined);
+  await settle(probe, row, OPEN_BOX.empty, false);
+  expect(probe.split?.searchCollapsed).toBe(true);
+
+  act(() => probe.split?.onSearchOpenChange?.(true));
+  await settle(probe, row, OPEN_BOX.empty, false);
+  const opened = probe.split as OverflowSplit<Row>;
+
+  view.rerender(
+    <UiProvider>
+      <View>
+        <Bar probe={probe} applied />
+      </View>
+    </UiProvider>,
+  );
+  await settle(probe, row, OPEN_BOX.typed, true);
+  return { opened, typed: probe.split as OverflowSplit<Row> };
+}
+
+/** The strip is the row less what the rung draws beside it; its content must fit in it. */
+function expectNothingClipped(split: OverflowSplit<Row>, row: number, box: number, applied: boolean): void {
+  expect(contentWidth(split, box, applied)).toBeLessThanOrEqual(row - restAt(split));
+}
+
+describe("useFilterOverflow (native): the counter stays beside an open search where it fits (FUT-9170)", () => {
+  afterEach(cleanup);
+
+  // The toolbar rows the story drew at a 652 px and a 700 px window.
+  it.each([
+    { window: 652, row: 604 },
+    { window: 700, row: 652 },
+  ])("keeps the counter beside the box opened at $window px, nothing clipped", async ({ row }) => {
+    const { opened } = await openThenType(row);
+    expect(opened.searchOpen).toBe(true);
+    expect(opened.counterHidden).toBe(false);
+    expectNothingClipped(opened, row, OPEN_BOX.empty, false);
+  });
+
+  // Typed, the box draws its clear ✕ (326) and "Limpar" joins "Mais": at both
+  // rows the counter no longer fits whole beside them, so it goes and "Limpar"
+  // stays (rung 5 before rung 6, FUT-9118). Shown only where it fits whole.
+  it.each([
+    { window: 652, row: 604 },
+    { window: 700, row: 652 },
+  ])("shows the counter after typing at $window px only where it fits whole, nothing clipped", async ({ row }) => {
+    const { typed } = await openThenType(row);
+    expect(typed.counterHidden).toBe(!fitsWithCounter(typed, row, OPEN_BOX.typed, true));
+    expectNothingClipped(typed, row, OPEN_BOX.typed, true);
+  });
+});

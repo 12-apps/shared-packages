@@ -295,13 +295,16 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
       {takesOver ? (
         <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />
       ) : (
-        <FilterSlots
-          {...slots}
-          inline={inline}
-          overflow={overflow}
-          compactControls={compactControls}
-          clearAllHidden={clearAllHidden}
-        />
+        // One measured group, so the ladder reads what the controls drew (`OverflowSplit.controlsMeasureProps`).
+        <Box direction="row" align="center" wrap={false} gap={1} shrink={0} {...split.controlsMeasureProps}>
+          <FilterSlots
+            {...slots}
+            inline={inline}
+            overflow={overflow}
+            compactControls={compactControls}
+            clearAllHidden={clearAllHidden}
+          />
+        </Box>
       )}
     </Box>
   );
