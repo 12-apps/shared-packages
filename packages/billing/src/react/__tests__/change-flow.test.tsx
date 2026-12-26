@@ -64,6 +64,15 @@ describe("the change dialog", () => {
     expect(screen.getByTestId("billing-confirm-change")).toBeDefined();
   });
 
+  it("draws no Confirm for terms the host words with a null confirm, leaving only Back", () => {
+    const dialog = { ...words.dialog, terms: () => ({ title: "Max YEAR is not sold.", body: ["Choose another."], confirm: null }) };
+    renderScreen({ words: { ...words, dialog } });
+    open();
+    expect(screen.getByText("Max YEAR is not sold.")).toBeDefined();
+    expect(screen.queryAllByTestId("billing-confirm-change")).toHaveLength(0);
+    expect(screen.getByTestId("billing-back")).toBeDefined();
+  });
+
   it("starts over on each opening", async () => {
     renderScreen();
     open();

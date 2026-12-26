@@ -271,7 +271,8 @@ current plan with `words.dialog.currentMark` on the interval it pays, and there
 offers only the way back. Include the account's plan in `options` for that: when
 its `id` is not among them, nothing is preselected and no terms or confirm button
 show until the person picks one. `words.dialog.terms(target)` words the terms and the
-button of each change.
+button of each change; a `confirm` of null draws no button, for a change the host
+knows it cannot make (a period with no price on sale), so only the way back is left.
 
 **Callbacks** return a promise. While it is pending its button is busy and
 ignores a second press. A rejection leaves the screen as it was and enables the

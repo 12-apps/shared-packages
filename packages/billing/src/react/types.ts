@@ -50,7 +50,8 @@ export type PlanOption =
 export interface ChangeTerms {
   title: string;
   body: readonly string[];
-  confirm: string;
+  /** The button of the change; null draws none, for a change the host knows it cannot make. */
+  confirm: string | null;
 }
 
 /** Every word on the screen. Functions receive figures already formatted. */

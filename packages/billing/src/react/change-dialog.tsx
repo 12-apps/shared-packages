@@ -57,6 +57,13 @@ function Terms({ target, words }: { target: PlanTarget | null; words: PlanBillin
   );
 }
 
+/** The change the chosen option and period make: none for nothing chosen, or for the plan and period paid today. */
+function targetOf(option: PlanOption | undefined, plan: ChangeDialogProps["plan"], interval: BillingInterval): PlanTarget | null {
+  if (option?.kind === "FREE") return { kind: "FREE" };
+  if (!option || (option.id === plan.id && interval === plan.interval)) return null;
+  return { kind: "PLAN", plan: option.id, interval };
+}
+
 /**
  * The change of plan or period. Mounted on each opening, so it always starts on
  * the period NOT paid today with the plan the account is on chosen. When that
@@ -69,11 +76,8 @@ export function ChangeDialog(props: ChangeDialogProps) {
   const [chosen, setChosen] = useState(`plan:${plan.id}`);
 
   const option = options.find((candidate) => valueOf(candidate) === chosen);
-  let target: PlanTarget | null = null;
-  if (option?.kind === "FREE") target = { kind: "FREE" };
-  else if (option && !(option.id === plan.id && interval === plan.interval)) {
-    target = { kind: "PLAN", plan: option.id, interval };
-  }
+  const target = targetOf(option, plan, interval);
+  const confirm = target ? words.terms(target).confirm : null;
 
   return (
     <Dialog
@@ -116,14 +120,14 @@ export function ChangeDialog(props: ChangeDialogProps) {
         </Stack>
       </DialogContent>
       <DialogActions alignment="left">
-        {target ? (
+        {confirm !== null && target ? (
           <Button
             loading={pending}
             disabled={pending}
             onClick={() => onConfirm(target)}
             dataTestId="billing-confirm-change"
           >
-            {words.terms(target).confirm}
+            {confirm}
           </Button>
         ) : null}
         <Button variant="outline" onClick={onClose} dataTestId="billing-back">
