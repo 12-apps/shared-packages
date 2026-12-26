@@ -230,11 +230,12 @@ export interface ButtonBaseProps {
   below?: ButtonBelow;
 
   /**
-   * The label stays on one line, and ends in an ellipsis when the button is
-   * too narrow for it; the icon and the spinner keep their size. The web label
-   * otherwise breaks. Native: nothing to add, a label is already so there. An
-   * element child is not cut: give a `Text` its own `truncate`. It wins over
-   * `wrapLabel` on both renderers.
+   * The label stays on one line. In a button too narrow for it, it first uses
+   * the side padding, then ends in an ellipsis; the icon and the spinner keep
+   * their size. The web label otherwise breaks. Native: nothing to add, a
+   * label is already one line, cut at the padding. An element child is not
+   * cut: give a `Text` its own `truncate`. It wins over `wrapLabel` on both
+   * renderers.
    */
   noWrap?: boolean;
 

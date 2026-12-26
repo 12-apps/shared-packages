@@ -30,6 +30,12 @@ describe('Button (web): below', () => {
     expect(button()).toHaveStyle({ paddingLeft: '0.75rem', paddingRight: '0.75rem' });
   });
 
+  it('tells a noWrap label the dense padding too, under the width only', () => {
+    draw({ noWrap: true, below: { ...MESA, dense: true } });
+    expect(containerRulesOf(button())).toContain('--button-label-padding:0.5rem;');
+    expect(getComputedStyle(button()).getPropertyValue('--button-label-padding')).toBe('0.75rem');
+  });
+
   it('asks the nearest container when it names none', () => {
     draw({ below: { width: 200, dense: true } });
     expect(containerRulesOf(button())).toMatch(/^@container \(width < 12\.5rem\)\{/u);

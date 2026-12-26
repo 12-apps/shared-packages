@@ -162,6 +162,47 @@ describe('Button noWrap label giving way (web)', () => {
   it('leaves a button without it with the same DOM: the text is the button\'s own', () => {
     render(<Button>Atendido</Button>);
     expect(screen.getByText('Atendido')).toBe(screen.getByRole('button'));
+    expect(screen.getByRole('button').querySelector('[aria-hidden]')).toBeNull();
+  });
+
+  /** The empty items beside the label: what an over-long one gains of the padding. */
+  const roomsOf = (id: string) => Array.from(screen.getByTestId(id).children).filter((part): part is HTMLElement => part instanceof HTMLElement && part.style.order !== '');
+
+  it('gives an over-long label the side padding before the ellipsis, and a fitting one nothing', () => {
+    render(
+      <Button variant="outline" size="sm" noWrap icon={icon} dataTestId="room">
+        Entregar
+      </Button>,
+    );
+    expect(getComputedStyle(screen.getByTestId('room')).getPropertyValue('--button-label-padding')).toBe('0.75rem');
+    const rooms = roomsOf('room');
+    expect(rooms.map((room) => room.style.order)).toEqual(['-1', '1']);
+    for (const room of rooms) {
+      expect(room.style.width).toBe('max(0px, var(--button-label-padding, 0px) - 1.5px)');
+      // Taken back by the margin, so the natural width and a fitting label do not move.
+      expect(room.style.marginInlineEnd).toBe(`calc(-1 * ${room.style.width})`);
+      expect(room).toHaveStyle({ minWidth: '0', flexShrink: '1000000' });
+      expect(room).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
+  it('leaves the same few px at the edge of a button with no line of its own', () => {
+    render(<Button variant="solid" noWrap dataTestId="solid">Entregar</Button>);
+    expect(roomsOf('solid')[0]?.style.width).toContain('- 2.5px');
+  });
+
+  it('keeps a start-aligned label at the start: only the end has room to give', () => {
+    render(<Button noWrap labelAlign="start" dataTestId="start">Entregar</Button>);
+    expect(roomsOf('start').map((room) => room.style.order)).toEqual(['1']);
+  });
+
+  it('says the padding the label may use wherever the padding is said, and none where there is none', () => {
+    const theme = createTheme();
+    const padding = (shape: Parameters<typeof buttonShape>[1]) => (buttonShape('sm', shape)(theme) as Record<string, unknown>)['--button-label-padding'];
+    expect(padding({ noWrap: true })).toBe('0.75rem');
+    expect(padding({ noWrap: true, dense: true })).toBe('0.5rem');
+    expect(padding({ dense: true })).toBeUndefined();
+    for (const none of [{ inline: true }, { iconOnly: true }, { tapSize: 44 }]) expect(padding({ noWrap: true, ...none })).toBeUndefined();
   });
 
   it.each(['left', 'right'] as const)('keeps the icon at its size on the %s', (iconPosition) => {

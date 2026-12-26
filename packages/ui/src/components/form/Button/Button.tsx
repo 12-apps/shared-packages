@@ -9,7 +9,7 @@ import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
-import { oneLineLabel, ONE_LINE_LABEL_STYLE } from './Button.label';
+import { LabelRoom, oneLineLabel, ONE_LINE_LABEL_STYLE } from './Button.label';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -194,12 +194,17 @@ function ButtonLabel({
 /** What the button holds: its progress while one runs, else its label. */
 function ButtonContent({
   progress,
+  variant,
+  labelAlign,
   ...label
-}: React.ComponentProps<typeof ButtonLabel> & {
-  progress: ButtonProps['progress'];
-}): React.ReactElement {
-  if (progress) return <ButtonProgressContent progress={progress} noWrap={label.noWrap} testId={label.testId} />;
-  return <ButtonLabel {...label} />;
+}: React.ComponentProps<typeof ButtonLabel> & Pick<ButtonProps, 'progress' | 'variant' | 'labelAlign'>): React.ReactElement {
+  const { noWrap, testId } = label;
+  return (
+    <>
+      {progress ? <ButtonProgressContent progress={progress} noWrap={noWrap} testId={testId} /> : <ButtonLabel {...label} />}
+      {noWrap && <LabelRoom variant={variant} labelAlign={labelAlign} />}
+    </>
+  );
 }
 
 interface KeepFocusProps {
@@ -353,13 +358,13 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         onClick={press.onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, { tapSize, dense, noWrap, inline, iconOnly }), ...buttonBelow(size, below, { tapSize, inline, iconOnly })]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, { tapSize, dense, noWrap, inline, iconOnly }), ...buttonBelow(size, below, { tapSize, inline, iconOnly, noWrap })]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}
         className={mergedClassName}
       >
-        <ButtonContent progress={progress} loading={loading} noWrap={noWrap} theme={theme} testId={testId}>
+        <ButtonContent progress={progress} variant={variant} labelAlign={labelAlign} loading={loading} noWrap={noWrap} theme={theme} testId={testId}>
           {children}
         </ButtonContent>
       </StyledButton>

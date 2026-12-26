@@ -529,6 +529,17 @@ export const Shape: Story = {
           Trocar de faixa do rodízio
         </Button>
       </Box>
+      <Box direction="row" width={88}>
+        <Button
+          variant="outline"
+          size="sm"
+          noWrap
+          icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
+          dataTestId="story-nowrap-word"
+        >
+          Entregar
+        </Button>
+      </Box>
       <Box direction="row" width={120}>
         <Button variant="outline" size="sm" dataTestId="story-nowrap-plain">
           Trocar de faixa do rodízio
