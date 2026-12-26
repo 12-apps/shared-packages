@@ -9,7 +9,9 @@ import { SettingToggle } from './SettingToggle.native';
 import { EN_US_SETTING_SWITCH_COPY } from '../../../en-US';
 import { Icon } from '../../../icons/Icon.native';
 import { PT_BR_SETTING_SWITCH_COPY } from '../../../pt-BR';
+import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { Text } from '../../typography/Text/Text.native';
+import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
 
@@ -154,5 +156,34 @@ export const LongText: Story = {
     await expect(await canvas.findByRole('alert')).toBeVisible();
     const box = canvas.getByTestId('dark').getBoundingClientRect();
     await expect(canvas.getByRole('switch').getBoundingClientRect().right).toBeLessThanOrEqual(box.right);
+  },
+};
+
+/** A mouse held on the row opens the hint of a `Tooltip` round it, and its release flips nothing. */
+export const HeldRow: Story = {
+  args: { onChange: fn() },
+  render: (args) => (
+    <PortalHost>
+      <Tooltip title="Only on this device" dataTestId="hold">
+        <SettingToggle {...args} />
+      </Tooltip>
+    </PortalHost>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    // One `setup` for the whole press: a second one does not know the button is down.
+    const user = userEvent.setup();
+    const words = canvas.getByText('Use the dark palette on this device.');
+    const control = canvas.getByRole('switch', { name: 'Dark mode' });
+    await user.pointer({ keys: '[MouseLeft>]', target: words });
+    const hint = await within(document.body).findByTestId('hold-content');
+    await user.pointer({ keys: '[/MouseLeft]', target: words });
+    await waitFor(() => expect(control).toHaveFocus());
+    await expect(hint).toBeVisible();
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    await user.click(words);
+    await waitFor(() => expect(args.onChange).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(control).toHaveFocus());
   },
 };

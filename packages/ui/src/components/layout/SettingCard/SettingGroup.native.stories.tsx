@@ -1,12 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { StoryGround } from './__tests__/story-ground.native';
 import type { SettingGroupProps } from './SettingCard.types.native';
 import { SettingGroup } from './SettingGroup.native';
 import { SettingToggle } from './SettingToggle.native';
 import { EN_US_SETTING_SWITCH_COPY as COPY } from '../../../en-US';
+import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
+import { PortalHost } from '../../utility/Portal/PortalHost.native';
 
 const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
 
@@ -119,5 +121,34 @@ export const LongText: Story = {
     title: 'Receber pedidos fora do horário de funcionamento da loja',
     summary: 'Os pedidos entram na fila e são confirmados quando a loja abre, na ordem em que chegaram.',
     inactiveHint: 'Ative os pedidos fora do horário para escolher como cada um deles chega até você e até a sua equipe.',
+  },
+};
+
+/** A mouse held on the title opens the hint of a `Tooltip` round the group, and its release flips nothing. */
+export const HeldTitle: Story = {
+  args: { onChange: fn() },
+  render: (args) => (
+    <PortalHost>
+      <Tooltip title="For everyone who works here" dataTestId="hold">
+        <SettingGroup {...args}>Weekly digest</SettingGroup>
+      </Tooltip>
+    </PortalHost>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    // One `setup` for the whole press: a second one does not know the button is down.
+    const user = userEvent.setup();
+    const words = canvas.getByText('Notifications');
+    const control = canvas.getByRole('switch', { name: 'Notifications' });
+    await user.pointer({ keys: '[MouseLeft>]', target: words });
+    const hint = await within(document.body).findByTestId('hold-content');
+    await user.pointer({ keys: '[/MouseLeft]', target: words });
+    await waitFor(() => expect(control).toHaveFocus());
+    await expect(hint).toBeVisible();
+    await expect(args.onChange).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+    await user.click(words);
+    await waitFor(() => expect(args.onChange).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(control).toHaveFocus());
   },
 };
