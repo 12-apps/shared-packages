@@ -138,6 +138,77 @@ describe('Button noWrap (web)', () => {
   });
 });
 
+describe('Button noWrap label giving way (web)', () => {
+  /** What lets a label shrink and end in an ellipsis. */
+  const cut = { minWidth: '0', textOverflow: 'ellipsis' };
+  const icon = <svg data-testid="glyph" />;
+
+  it('puts the label in a span that ends in an ellipsis, and never cuts its height', () => {
+    render(
+      <Button noWrap icon={icon}>
+        Atendido
+      </Button>,
+    );
+    const label = screen.getByText('Atendido');
+    expect(label.tagName).toBe('SPAN');
+    expect(label).toHaveStyle(cut);
+    expect(label.style.overflowX).toBe('clip');
+    expect(label.style.overflowY).toBe('visible');
+    expect(screen.getByRole('button', { name: 'Atendido' })).toContainElement(label);
+  });
+
+  it('leaves a button without it with the same DOM: the text is the button\'s own', () => {
+    render(<Button>Atendido</Button>);
+    expect(screen.getByText('Atendido')).toBe(screen.getByRole('button'));
+  });
+
+  it.each(['left', 'right'] as const)('keeps the icon at its size on the %s', (iconPosition) => {
+    render(
+      <Button noWrap icon={icon} iconPosition={iconPosition}>
+        Atendido
+      </Button>,
+    );
+    const slot = screen.getByTestId('glyph').closest('.MuiButton-startIcon, .MuiButton-endIcon');
+    expect(slot).toHaveStyle({ flexShrink: '0' });
+  });
+
+  it('reads text, numbers and fragments as one label', () => {
+    render(
+      <Button noWrap>
+        <>Mesa {12}</>
+      </Button>,
+    );
+    expect(screen.getByText('Mesa 12')).toHaveStyle(cut);
+  });
+
+  it('draws an element child as given, and adds no span for the space beside it', () => {
+    render(
+      <Button noWrap dataTestId="mixed">
+        <b>Mesa</b> <i>12</i>
+      </Button>,
+    );
+    const parts = Array.from(screen.getByTestId('mixed').children, (part) => part.tagName);
+    expect(parts.slice(0, 2)).toEqual(['B', 'I']);
+    expect(screen.getByText('Mesa')).not.toHaveStyle({ textOverflow: 'ellipsis' });
+  });
+
+  it('cuts the label of a loading button too, so the button keeps its width', () => {
+    render(
+      <Button noWrap loading dataTestId="busy">
+        Atendido
+      </Button>,
+    );
+    expect(screen.getByTestId('busy-busy-label')).toHaveStyle({ ...cut, opacity: '0' });
+  });
+
+  it('cuts the progress label and keeps its spinner', () => {
+    render(<Button noWrap dataTestId="sending" progress={{ fraction: null, label: 'Enviando foto' }} />);
+    expect(screen.getByText('Enviando foto')).toHaveStyle(cut);
+    expect(screen.getByTestId('sending-progress-label')).toHaveStyle({ minWidth: '0' });
+    expect(screen.getByTestId('sending-progress-spinner')).toHaveStyle({ flexShrink: '0' });
+  });
+});
+
 describe('Button shape props (web)', () => {
   it('never reach the element', () => {
     const consoleError = vi.spyOn(console, 'error');

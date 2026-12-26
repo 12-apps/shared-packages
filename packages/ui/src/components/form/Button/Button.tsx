@@ -9,6 +9,7 @@ import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
+import { oneLineLabel, ONE_LINE_LABEL_STYLE } from './Button.label';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -166,19 +167,21 @@ const iconSlotStyle = (theme: Theme, loading: boolean | undefined): React.CSSPro
 /** The children, or — while loading — the children made transparent under a spinner. */
 function ButtonLabel({
   loading,
+  noWrap,
   theme,
   testId,
   children,
 }: {
   loading: boolean;
+  noWrap: boolean | undefined;
   theme: Theme;
   testId: (suffix: string) => string | undefined;
   children: React.ReactNode;
 }): React.ReactElement {
-  if (!loading) return <>{children}</>;
+  if (!loading) return <>{noWrap ? oneLineLabel(children) : children}</>;
   return (
     <>
-      <span style={LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
+      <span style={noWrap ? { ...ONE_LINE_LABEL_STYLE, ...LOADING_LABEL_STYLE } : LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
         {children}
       </span>
       <span style={LOADING_SPINNER_STYLE}>
@@ -195,7 +198,7 @@ function ButtonContent({
 }: React.ComponentProps<typeof ButtonLabel> & {
   progress: ButtonProps['progress'];
 }): React.ReactElement {
-  if (progress) return <ButtonProgressContent progress={progress} testId={label.testId} />;
+  if (progress) return <ButtonProgressContent progress={progress} noWrap={label.noWrap} testId={label.testId} />;
   return <ButtonLabel {...label} />;
 }
 
@@ -356,7 +359,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
         className={mergedClassName}
       >
-        <ButtonContent progress={progress} loading={loading} theme={theme} testId={testId}>
+        <ButtonContent progress={progress} loading={loading} noWrap={noWrap} theme={theme} testId={testId}>
           {children}
         </ButtonContent>
       </StyledButton>

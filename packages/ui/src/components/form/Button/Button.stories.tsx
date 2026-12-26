@@ -484,9 +484,10 @@ export const FullWidthRowAndColumn: Story = {
  * `tapSize`, `dense` and `noWrap` (FUT-9132). `tapSize={44}`: a stepper's "−"
  * and "+" as 44px squares, where an `sm` button is 40 tall and at least 64
  * wide. `dense`: the size's inline padding one step down (8px on `sm`), beside
- * the same button without it. `noWrap`: the label on one line in a 120px row
- * (inside a `Box shrink={0}`, so the row does not squeeze the button and clip
- * the label), above the same button breaking its label.
+ * the same button without it. `noWrap`: the label on one line in a 120px row,
+ * whole inside a `Box shrink={0}`, then ending in an ellipsis where the row
+ * squeezes the button (its icon keeps its size), above the same button breaking
+ * its label.
  */
 export const Shape: Story = {
   render: () => (
@@ -516,6 +517,17 @@ export const Shape: Story = {
             Trocar de faixa do rodízio
           </Button>
         </Box>
+      </Box>
+      <Box direction="row" width={120}>
+        <Button
+          variant="outline"
+          size="sm"
+          noWrap
+          icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
+          dataTestId="story-nowrap-squeezed"
+        >
+          Trocar de faixa do rodízio
+        </Button>
       </Box>
       <Box direction="row" width={120}>
         <Button variant="outline" size="sm" dataTestId="story-nowrap-plain">

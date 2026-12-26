@@ -76,7 +76,7 @@ import { Button } from '@procurement/ui';
 | `tapSize` | `number` | - | The button as a square of that many design px (`44`), with no padding and no minimum width, its label or icon centred: a stepper's "+", an icon whose square is not the size's own. Wins over `minTapHeight`, `fullWidth` and `dense`; ignored on an `inline` button. Web: through the type scale; native: the number. See [Square, dense and one-line](#square-dense-and-one-line) |
 | `dense` | `boolean` | `false` | The size's inline padding one step down: 4 / 8 / 12 / 16 / 20px for `xs` to `xl` (`sm` draws 8 where it draws 12). Height, type and minimum width stay the size's. Nothing on an icon-only or `inline` button, nor with `tapSize`. Both renderers |
 | `below` | `{ width, container?, dense?, iconSize?, labelSize? }` | - | What the button changes while a container is narrower than `width` design px (strictly): `dense`, the icon slot's `iconSize` (`'xs'` is 16px) and the label's `labelSize` (a `Text` size, `12`). `container` names a `Box container`; unset asks the nearest one. No container: no change. See [Below a container width](#below-a-container-width). |
-| `noWrap` | `boolean` | `false` | The label stays on one line. Web: `white-space: nowrap`; native: nothing to add, a label is one line there. Wins over `wrapLabel` on both renderers |
+| `noWrap` | `boolean` | `false` | The label stays on one line, and ends in an ellipsis when the button is too narrow for it; the icon and the spinner keep their size. Text children only. Native: nothing to add, a label is already so there. Wins over `wrapLabel` on both renderers |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Fills the container's width (web: MUI `fullWidth`; native: stretches in a column; as a direct child of a row `Box` or `Stack` it also takes the room its siblings leave, and two share it; not an `inline` one). Native keeps the label's width in a row where a sibling has `flex` or `grow` or is anything but `Box`, `Stack`, `Text`, `Button` or React Native's `View`, `Text`, `Image`, `Pressable` and `TextInput`, in a row holding a generator, a `Set` or a context, where the button has its own `width`, and in a row drawn by anything else (a bare `View`) |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
@@ -259,11 +259,13 @@ Three props for a button in a tight row, so no call site reaches for `sx` or
   in `Button.metrics.ts`, read by both renderers). The height does not change:
   pair it with `minTapHeight` for a touch target.
 - **`noWrap`:** the web label breaks when its button is squeezed; with
-  `noWrap` it stays on one line. A row can still squeeze the button itself,
-  which then clips the label at both ends: wrap it in a `Box shrink={0}` so
-  it keeps its label's width, as the story does. Native labels
-  are one line with an ellipsis already; `noWrap` there only wins over
-  `wrapLabel`.
+  `noWrap` it stays on one line and ends in an ellipsis, while the icon and
+  the spinner keep their size. The button needs a capped width to cut its
+  label: a row, `fullWidth`, a `maxWidth`. In a `Box shrink={0}` the row does
+  not squeeze it, so it keeps its label's width. Only text children are cut: an
+  element is drawn as given (`<Text truncate>` cuts itself), and so is the text
+  a component returns. Native labels are one line with an ellipsis already;
+  `noWrap` there only wins over `wrapLabel`.
 
 Stories: `Form/Button` › "Shape".
 

@@ -352,5 +352,6 @@ export const buttonShape =
   (size: string, shape: ButtonShape) =>
   (theme: Theme): CSSObject => ({
     ...shapeBox(theme, size, shape),
-    ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
+    // The label gives way (`Button.label.tsx`), the icon never does.
+    ...(shape.noWrap ? { whiteSpace: 'nowrap', '& .MuiButton-startIcon, & .MuiButton-endIcon': { flexShrink: 0 } } : {}),
   });
