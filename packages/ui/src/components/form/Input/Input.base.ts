@@ -106,6 +106,15 @@ export interface InputBaseProps {
    */
   focusOnMount?: boolean;
 
+  /**
+   * What the person's Enter means: on the web, an Enter keydown in the field
+   * (not while an input method is composing a word); on a device, the
+   * keyboard's return key (`onSubmitEditing`). The field keeps the focus, and
+   * on the web the Enter does not also submit a form around it. With
+   * `type="search"` a device's keyboard labels that key "search".
+   */
+  onSubmit?: () => void;
+
   maxLength?: number;
 
   testID?: string;

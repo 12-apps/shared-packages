@@ -61,6 +61,28 @@ export function typeProps(type: string | undefined): {
   return mode === undefined ? {} : { inputMode: mode };
 }
 
+type SubmitEditing = RNTextInputProps['onSubmitEditing'];
+
+/**
+ * What the person types (`onChange`, as the web's event) and the keyboard's
+ * return key: the caller's own `onSubmitEditing` first, then its `onSubmit`.
+ */
+function typedAndSubmitted(
+  onChange: InputProps['onChange'],
+  onSubmit: (() => void) | undefined,
+  own: SubmitEditing,
+): Pick<RNTextInputProps, 'onChange' | 'onSubmitEditing'> {
+  const typed = textChangeHandler(onChange);
+  if (onSubmit === undefined) return { onChange: typed, onSubmitEditing: own };
+  return {
+    onChange: typed,
+    onSubmitEditing: (event) => {
+      own?.(event);
+      onSubmit();
+    },
+  };
+}
+
 /** MUI's `0 0 15px` halo, 20px and stronger once the field is focused. */
 function glowStyle(color: string, focused: boolean): ViewStyle {
   const glow = focused ? INPUT_GLOW.focused : INPUT_GLOW.rest;
@@ -263,7 +285,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     align, weight, tabularNums, fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
-    style, inputStyle, inputRef: _inputRef, focusOnMount, onClick, onPress, onFocus, onBlur, onChange, ...others
+    style, inputStyle, inputRef: _inputRef, focusOnMount, onSubmit, onSubmitEditing, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
@@ -329,7 +351,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // After the caller's props: an `aria-label` of `undefined` among them must not erase the name.
           aria-label={name}
           accessibilityHint={hint}
-          onChange={textChangeHandler(onChange)}
+          {...typedAndSubmitted(onChange, onSubmit, onSubmitEditing)}
         />
         <Slot side="end" ink={adornmentInk}>
           {loading ? <Spinner color={theme.palette.primary.main} testID={idFor('loading')} label={loadingLabel} /> : endAdornment}
