@@ -48,9 +48,10 @@
       "from": "2027-01-01",
       "to": "2027-02-28",
       "status": "LAW",
-      "source": "Comunicado Conjunto CGIBS/RFB of 23 Dec 2026 (STF ADIs 8.053 and 8.071 agreement): CBS and IBS are due from 1 Mar 2027; until 28 Feb 2027 they stay a test with nothing due, documents show the real 2027 rates (CBS 10.4%: the 10.5% reference of Resolução do Senado Federal nº 61/2026 less 0.1 point; IBS 0.05% state + 0.05% municipal, LC 214/2025 art. 344), and pure Simples Nacional optants need not show them; NT 2025.002 v1.62 (23 Dec 2026): until 28 Feb 2027 IBS and CBS must not compose the amount to pay, so the tax is not part of vProd",
+      "source": "Comunicado Conjunto CGIBS/RFB of 23 Dec 2026 (STF ADIs 8.053 and 8.071 agreement): CBS and IBS are due from 1 Mar 2027; until 28 Feb 2027 they stay a test with nothing due, documents show the real 2027 rates (CBS 10.4%: the 10.5% reference of Resolução do Senado Federal nº 61/2026 less 0.1 point; IBS 0.05% state + 0.05% municipal, LC 214/2025 art. 344), and pure Simples Nacional optants need not show them (a Simples optant on the regular IBS/CBS regime shows them: appliesToSimplesIbsCbsRegular); NT 2025.002 v1.62 (23 Dec 2026): until 28 Feb 2027 IBS and CBS must not compose the amount to pay, so the tax is not part of vProd",
       "informative": true,
       "appliesToSimplesNacional": false,
+      "appliesToSimplesIbsCbsRegular": true,
       "taxInsidePrice": false,
       "cbsBp": 1040,
       "ibsUf": {

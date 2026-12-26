@@ -58,7 +58,7 @@ Always **the price the buyer pays for the line** (all units, after the line's
 share of an unconditional discount). The engine decides from the rate table
 whether the tax is inside it:
 
-- **A period with `taxInsidePrice: false` (2026).** The value is the base:
+- **A period with `taxInsidePrice: false` (2026, January and February 2027).** The value is the base:
   `vBC = value`, each tax is `vBC × rate`, and `netValueCents` /
   `netUnitValue` are `null` — the tax is not part of `vProd` yet.
 - **A period with `taxInsidePrice: true` (2027 on, where the IBS/CBS compose
@@ -82,8 +82,10 @@ whether the tax is inside it:
 - **Regimes** (art. 41): regime regular and the Simples híbrido → `FULL`;
   Simples inside the DAS → `INFORMATIVE`, carrying the figures a regime store
   would show and no amount "por fora"; MEI and não contribuinte → `NONE`, zero
-  and not informative. In 2026 the test rates are not applied to Simples
-  optants (art. 348 III "c"), read from the period's `appliesToSimplesNacional`.
+  and not informative. In 2026 and in January and February 2027 the rates are
+  not applied to Simples optants (art. 348 III "c"; joint notice CGIBS/RFB of
+  23 Dec 2026), read from the period's `appliesToSimplesNacional`; the Simples
+  híbrido follows `appliesToSimplesIbsCbsRegular` when the period sets it.
 - **Bares e restaurantes**: in a store with `restaurantRegime`, a line whose
   class is `BARES_RESTAURANTES` (prepared food, non-alcoholic drinks prepared
   on the premises — art. 273; official class 200047) takes the table's 40%

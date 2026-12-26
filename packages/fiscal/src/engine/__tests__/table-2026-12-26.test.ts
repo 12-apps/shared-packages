@@ -45,6 +45,8 @@ function figures(input: TaxInput): Record<string, unknown> {
 }
 
 const SIMPLES_SELLER: SellerProfile = { ...RESTAURANT_SELLER, regime: "SIMPLES", restaurantRegime: false };
+/** A Simples optant on the regular IBS/CBS regime (the "Simples híbrido"). */
+const HYBRID_SELLER: SellerProfile = { ...RESTAURANT_SELLER, regime: "SIMPLES_IBS_CBS_REGULAR", restaurantRegime: false };
 
 function line(supplyDate: string, seller: SellerProfile = { ...RESTAURANT_SELLER, restaurantRegime: false }): TaxInput {
   return {
@@ -74,6 +76,7 @@ describe("ibs-cbs/2026-12-26: the table against the joint notice of 23 Dec 2026"
       informative: true,
       taxInsidePrice: false,
       appliesToSimplesNacional: false,
+      appliesToSimplesIbsCbsRegular: true,
       cbsBp: 1040,
       ibsUf: { referenceBp: 5, byUf: {} },
       ibsMun: { referenceBp: 5, byMunicipality: {} },
@@ -84,7 +87,7 @@ describe("ibs-cbs/2026-12-26: the table against the joint notice of 23 Dec 2026"
   });
 
   it("the rates of January and February are the old table's 2027 rates; only the three flags differ", () => {
-    const flags = ["informative", "taxInsidePrice", "appliesToSimplesNacional", "from", "to", "source"] as const;
+    const flags = ["informative", "taxInsidePrice", "appliesToSimplesNacional", "appliesToSimplesIbsCbsRegular", "from", "to", "source"] as const;
     expect(omit(periodAt(NEW, "2027-01-15"), flags)).toEqual(omit(periodAt(OLD, "2027-01-15"), flags));
   });
 
@@ -125,6 +128,28 @@ describe("computeTax on ibs-cbs/2026-12-26", () => {
     expect(january).toMatchObject({ totalTaxCents: 0, taxInsidePrice: false });
     expect(january.lines[0]).toMatchObject({ cbsCents: 0, ibsUfCents: 0, ibsMunCents: 0 });
     expect(computeTax(line("2027-03-01", SIMPLES_SELLER)).totalTaxCents).toBeGreaterThan(0);
+  });
+
+  it("a Simples optant on the regular IBS/CBS regime in January and February: the rates, informative, as a regular seller (R1-A1)", () => {
+    const hybrid = computeTax(line("2027-01-15", HYBRID_SELLER));
+    expect(hybrid.lines).toEqual([expect.objectContaining({ taxBaseCents: 4590, cbsCents: 477, ibsUfCents: 2, ibsMunCents: 2, netValueCents: null })]);
+    expect(hybrid).toMatchObject({ informative: true, taxInsidePrice: false });
+    expect(omit(hybrid, ["tablesVersion", "regime"])).toEqual(omit(computeTax(line("2027-01-15")), ["tablesVersion", "regime"]));
+    expect(hybrid.regime).toBe("SIMPLES_IBS_CBS_REGULAR");
+  });
+
+  it("guard: the hybrid optant prices as on ibs-cbs/2026-12-11 in 2026 (no rates) and from 1 March 2027", () => {
+    expect(computeTax(line("2026-12-31", HYBRID_SELLER)).totalTaxCents).toBe(0);
+    for (const date of ["2026-12-31", "2027-03-01", "2027-06-15"]) {
+      expect(figures(line(date, HYBRID_SELLER))).toEqual(figures(on(OLD, line(date, HYBRID_SELLER))));
+    }
+  });
+
+  it("the hybrid flag is optional; a non-boolean one is refused", () => {
+    const withFlag = (value: unknown) => ({ ...NEW, periods: NEW.periods.map((p, i) => (i === 0 ? { ...p, appliesToSimplesIbsCbsRegular: value } : p)) });
+    expect(() => assertRateTables(OLD)).not.toThrow();
+    expect(() => assertRateTables(withFlag("yes"))).toThrow(/appliesToSimplesIbsCbsRegular/);
+    expect(() => assertRateTables(withFlag(false))).not.toThrow();
   });
 
   it("guard: every basket prices the same on both tables in 2026 and from 1 March 2027, apart from the version", () => {

@@ -61,8 +61,11 @@ const TREATMENT: Readonly<Record<TaxRegime, TaxTreatment>> = {
   NAO_CONTRIBUINTE: "NONE",
 };
 
-function isSimplesOptant(regime: TaxRegime): boolean {
-  return regime === "SIMPLES" || regime === "SIMPLES_IBS_CBS_REGULAR";
+/** Whether the period's rates reach the regime: every regime but a Simples optant's, which the period's flags decide. */
+function periodAppliesTo(period: RatePeriod, regime: TaxRegime): boolean {
+  if (regime === "SIMPLES") return period.appliesToSimplesNacional;
+  if (regime === "SIMPLES_IBS_CBS_REGULAR") return period.appliesToSimplesIbsCbsRegular ?? period.appliesToSimplesNacional;
+  return true;
 }
 
 /** The destination's own rate where the table lists one, the reference rate everywhere else. */
@@ -182,7 +185,7 @@ export function planTax(input: TaxInput): TaxPlan {
   const period = periodAt(input.tables, input.supplyDate);
   const rates = ratesAt(period, input.destinationIbge);
   const treatment = TREATMENT[regime];
-  const ratesApply = treatment !== "NONE" && (!isSimplesOptant(regime) || period.appliesToSimplesNacional);
+  const ratesApply = treatment !== "NONE" && periodAppliesTo(period, regime);
   const gorjetaExcluded = gorjetaIsExcluded(input);
   const drafts: LineDraft[] = [
     ...input.lines.map((line) => ({
