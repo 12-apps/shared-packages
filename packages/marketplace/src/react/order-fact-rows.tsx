@@ -1,10 +1,10 @@
 import type { JSX } from 'react';
 
 import { Box } from '@12-apps/ui/layout/Box';
-import { Text } from '@12-apps/ui/typography/Text';
 
 import type { MarketplaceFactRowsCopy } from './order-copy';
 import type { MarketplaceFactsWire, MarketplaceOrderRowsWire } from './order-types';
+import { Line, NoteBlock } from './platform';
 import type { MarketplaceOrderTestIds, MarketplaceWebConfig } from './web-config';
 
 /** A text with words in it, or null: absent, null and blank are all "nothing to show". */
@@ -43,9 +43,9 @@ export function BoundOrderFacts({ config, facts }: { config: MarketplaceWebConfi
     <Box direction="column" gap={0.5} minWidth={0} dataTestId={testIds.facts}>
       {note === null ? null : <NoteRow heading={copy.note} note={note} testId={testIds.note} />}
       {lines.map((line) => (
-        <Text key={line.testId} variant="body" size="sm" color="secondary" as="p" wrapAnywhere dataTestId={line.testId}>
+        <Line key={line.testId} variant="body" size="sm" color="secondary" as="p" wrapAnywhere dataTestId={line.testId}>
           {line.text}
-        </Text>
+        </Line>
       ))}
     </Box>
   );
@@ -53,28 +53,13 @@ export function BoundOrderFacts({ config, facts }: { config: MarketplaceWebConfi
 
 function NoteRow({ heading, note, testId }: { heading: string; note: string; testId: string }): JSX.Element {
   return (
-    <Box
-      component="section"
-      aria-label={heading}
-      direction="column"
-      gap={0.25}
-      px={1.5}
-      py={1}
-      minWidth={0}
-      radius={1}
-      bordered="left"
-      borderColor="warning"
-      borderWidth={3}
-      tint={{ color: 'warning', alpha: 0.1 }}
-      whiteSpace="pre-line"
-      dataTestId={testId}
-    >
-      <Text variant="body" size="sm" weight="bold" as="h3">
+    <NoteBlock label={heading} testId={testId}>
+      <Line variant="body" size="sm" weight="bold" as="h3">
         {heading}
-      </Text>
-      <Text variant="body" size="sm" as="p" wrapAnywhere dataTestId={`${testId}-text`}>
+      </Line>
+      <Line variant="body" size="sm" as="p" wrapAnywhere dataTestId={`${testId}-text`}>
         {note}
-      </Text>
-    </Box>
+      </Line>
+    </NoteBlock>
   );
 }
