@@ -167,7 +167,9 @@
         "src/manifest/*.ts",
         "// `./e2e` named as SOURCE (its `exports` target is built output); the",
         "// steps are reached by playwright-bdd's glob, never by an import.",
-        "src/e2e/steps/**/*.ts"
+        "src/e2e/steps/**/*.ts",
+        "// The device lane's config, run by the `test` script with --config.",
+        "vitest.native.config.ts"
       ],
       "ignoreDependencies": [
         "playwright-bdd"
