@@ -23,8 +23,8 @@ type AnyIconProps = NamedProps | IconGlyphProps;
 /** `text` stays in em, so the browser follows the text; `px(N)` is that px; every other size is its px, in rem. */
 const sizeSx = (size: AnyIconProps['size']) => {
   if (size === 'text') return { fontSize: `${ICON_TEXT_SCALE}em`, verticalAlign: `-${ICON_TEXT_DROP}em` };
-  const px = iconSize(pxAsDp(size));
-  return { fontSize: parsePx(size) === null ? sxRem(px) : `${px}px` };
+  const fixed = parsePx(size);
+  return { fontSize: fixed === null ? sxRem(iconSize(pxAsDp(size))) : `${fixed}px` };
 };
 
 type IconRef = React.RefAttributes<SVGSVGElement>;

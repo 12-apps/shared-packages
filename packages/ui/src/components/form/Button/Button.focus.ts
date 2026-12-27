@@ -29,11 +29,11 @@ const RINGED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient', 'outl
  * `gradient`) button: the pulsate lightens the fill under its label (above), and
  * the ring is the cue there.
  *
- * Nor on a button told its `ground` (FUT-7256), which `Button` asks for itself:
+ * Nor on a button told its `ground` (FUT-7256):
  * the pulsate is a wash of the label's own ink, over a ground the label was only
  * just held on. It rings instead, a `glass` one included (`buttonGroundRing`).
  */
-export const focusRippleFor = (variant: string | undefined): boolean => !FILLED_VARIANTS.has(variant ?? 'solid');
+export const focusRippleFor = (variant: string | undefined, onGround?: object): boolean => !onGround && !FILLED_VARIANTS.has(variant ?? 'solid');
 
 /** The keyboard ring a variant draws, or nothing for one that keeps its own look. */
 export const focusRingStyles = (theme: Theme, variant: string | undefined): CSSObject =>

@@ -28,7 +28,7 @@ import {
   buttonShape,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
-import type { ButtonComponent, ButtonProps } from './Button.types';
+import type { ButtonComponent, ButtonOneLine, ButtonProps } from './Button.types';
 
 /** What the button draws with; one prop, so the DOM never sees any of it. */
 interface ButtonLook extends Pick<ButtonProps, 'glow' | 'pulse' | 'underline' | 'labelAlign'> {
@@ -161,6 +161,9 @@ function keepingFocus<P extends KeepFocusProps>({ keepFocus, ...props }: P): Omi
   };
 }
 
+/** The label drawn as it is, with or without a plain `noWrap`. */
+const PLAIN_LABEL: ButtonOneLine = { Content: ButtonContent, styles: () => () => ({}) };
+
 /** The icon, wrapped in its test-id slot; none while the button shows progress. */
 function iconSlot({
   icon,
@@ -250,8 +253,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const props = keepingFocus(withoutTestIdProps(others));
     const theme = useTheme();
     const onGround = ground?.(theme, variant, color);
-    const oneLine = typeof noWrap === 'object' && noWrap;
-    const Content = oneLine ? oneLine.Content : ButtonContent;
+    const { Content, styles: labelStyles } = noWrap instanceof Object ? noWrap : PLAIN_LABEL;
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
     const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
@@ -280,11 +282,11 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={press.ariaBusy}
         disableRipple={!ripple || press.busy}
         // A solid button's focus cue is its ring, never the pulsate that lightens its fill (FUT-6374).
-        focusRipple={!onGround && focusRippleFor(variant)}
+        focusRipple={focusRippleFor(variant, onGround)}
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
-        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, shape), ...buttonBelow(size, below, shape), oneLine && oneLine.styles(size, shape)]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape)]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}
