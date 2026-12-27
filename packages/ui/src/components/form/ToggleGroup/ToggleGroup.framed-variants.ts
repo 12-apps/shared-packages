@@ -35,7 +35,7 @@ export function framedFrameVariantSx(
   };
 }
 
-/** An unchosen part on the raised surface, under the pointer too. */
+/** An unchosen part on the raised surface; `framedRestSx`'s wash under a hovering pointer stays over it. */
 function raisedRestSx(theme: Theme): Sx {
   const rest = { backgroundColor: surfaces(theme).raised, color: theme.palette.text.primary };
   return { ...rest, '&:hover': rest };
