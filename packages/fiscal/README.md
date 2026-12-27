@@ -337,6 +337,13 @@ without them answers `NOT_SUPPORTED` from these methods only.
   wrong, no signature, a number outside every block of that holder, a key
   recorded for another subject, a number recorded under another key.
   Idempotent on the key. A subject with a live NFC-e is `SUBJECT_HAS_DOCUMENT`.
+  `sale` is a `SaleDraft` or a function returning one (FUT-7112): the function
+  is called at most once, after the checks that need no sale (the XML, the
+  profile, the replay, the holder's block, a number recorded under another
+  key), so a note those refuse or replay never builds its sale
+  (`sale: () => readTheSale(subjectId)` for a host whose sale costs reads).
+  The total and buyer checks come after it, as do the insert's own refusals
+  (`SUBJECT_HAS_DOCUMENT`, a concurrent upload under another key).
 - The note is transmitted by `transmitContingency` from its stored XML,
   never rebuilt from the sale; rejected, it stays live with its number for
   `resendContingency`, like every contingency NFC-e.
