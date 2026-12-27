@@ -9,6 +9,7 @@
  * Each failure state says its sentence once, never the transport's raw text,
  * and offers "Tentar de novo" (FUT-9297).
  */
+import { StrictMode } from 'react';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -271,6 +272,29 @@ describe('a read the screen moved past reports nothing (FUT-9297)', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it('team: a read still pending when the screen unmounts', async () => {
+    const pending = deferred<never>();
+    const api = clientWith({ listTeam: () => pending.promise });
+    const onError = vi.fn<NetworkErrorReporter>();
+    const { unmount } = renderHook(() => useTeamData(api, 'page=1', 'failed', onError));
+    unmount();
+    pending.reject(new Error('late'));
+    await act(async () => {});
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('roles: a read still pending when the screen unmounts', async () => {
+    const pending = deferred<never>();
+    const api = clientWith({ listRoles: () => pending.promise });
+    const onError = vi.fn<NetworkErrorReporter>();
+    const seeds = new Map();
+    const { unmount } = renderHook(() => useRolesData(api, 'page=1', seeds, 'failed', true, onError));
+    unmount();
+    pending.reject(new Error('late'));
+    await act(async () => {});
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('member: a read still pending when the screen unmounts', async () => {
     const read = deferred<never>();
     const api = clientWith({ getMember: () => read.promise });
@@ -295,6 +319,17 @@ describe('a read the screen moved past reports nothing (FUT-9297)', () => {
 });
 
 describe('a failed read reaches the newest reporter only (FUT-9297)', () => {
+  it('team: under StrictMode the remounted read still reports', async () => {
+    const pending = deferred<never>();
+    const api = clientWith({ listTeam: () => pending.promise });
+    const onError = vi.fn<NetworkErrorReporter>();
+    renderHook(() => useTeamData(api, 'page=1', 'failed', onError), { wrapper: StrictMode });
+    const failure = new Error('500');
+    pending.reject(failure);
+    await act(async () => {});
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure, 'team-load');
+  });
+
   it('team', async () => {
     const read = deferred<never>();
     const api = clientWith({ listTeam: () => read.promise });
