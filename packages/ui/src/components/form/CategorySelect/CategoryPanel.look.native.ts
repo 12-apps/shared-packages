@@ -1,6 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TOUCH, type PressState, accent, capsStyle, focusOutline, px, reachPast, ring, type } from './CategorySelect.look.native';
+import { accentInk } from './accent-ink';
 import { ACCENT_ALPHA, CHIP, EMPTY, FOOTER, METRICS, PANEL_HEAD, PANEL_SHADOW, PINNED, SHEET } from './CategorySelect.metrics';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
@@ -235,7 +236,7 @@ export const chipWrapStyle = (theme: UiTheme): ViewStyle => ({
   gap: px(theme, PINNED.chipGap),
 });
 
-export const chipInk = (theme: UiTheme): string => theme.palette.primary.dark;
+export const chipInk = (theme: UiTheme): string => accentInk(theme.palette);
 
 export const chipStyle = (theme: UiTheme): ViewStyle => ({
   flexDirection: 'row',

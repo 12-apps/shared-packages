@@ -213,6 +213,7 @@ import { Input } from '@12-apps/ui/form/Input/outlined';
 - Mobile browsers (iOS Safari, Chrome Mobile)
 - Responsive design for all screen sizes
 - Touch-friendly interaction areas
+- The browser's own controls inside the field (the `type="search"` clear ×, date and number pickers) are drawn for the theme's mode: the web input declares `color-scheme` from `palette.mode`, so a dark theme gets the light × (18.7:1 on the dark field, where the light-scheme × read 3.7:1, FUT-9251). The native renderer draws no ×: TextInput shows none without `clearButtonMode`, and react-native-web's reset hides the browser's.
 
 ## Testing
 

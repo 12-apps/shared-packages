@@ -181,6 +181,18 @@ const gradientStyles = (theme: Theme): CSSObject => ({
   },
 });
 
+/**
+ * The browser's own controls inside the field (the `type="search"` clear ×, the date and number
+ * pickers) drawn for the theme's mode. With no `color-scheme` Chromium draws the light-scheme ×,
+ * a dark blue that reads 3.7:1 at most on the dark field (FUT-9251); `dark` makes it draw its light
+ * glyph. Set in light too, so a page that declares `color-scheme: dark` cannot flip a light field.
+ */
+export const browserControlSchemeStyles = (theme: Theme): CSSObject => ({
+  '& .MuiInputBase-input': {
+    colorScheme: theme.palette.mode,
+  },
+});
+
 export const outlinedStyles = (theme: Theme): CSSObject => ({
   '& fieldset': {
     borderColor: fieldEdge(theme),
