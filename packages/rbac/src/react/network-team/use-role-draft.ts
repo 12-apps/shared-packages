@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { reportError } from './report-error';
+
 import type { RoleFormValue } from '../role-form';
 
 import type { NetworkRolesCopy } from './roles-copy';
@@ -62,9 +64,10 @@ function useWrite(options: RoleDraftOptions) {
       } else {
         setFailure(result);
       }
-    } catch {
+    } catch (error) {
       setFailure({ message: options.copy.panel.lostAnswer });
       options.onLost();
+      reportError(options.port.onError, error, 'network-role-write');
     } finally {
       setBusy(false);
     }

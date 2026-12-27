@@ -75,6 +75,30 @@ function membershipWhereSql(where: MembershipWhere, params: Params): string {
   return conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 }
 
+type MembershipOrder = Parameters<MembershipDelegate['findMany']>[0]['orderBy'];
+
+function membershipOrderSql(orderBy: MembershipOrder): string {
+  if (!orderBy) return 'ORDER BY created_at ASC';
+  return 'role' in orderBy
+    ? `ORDER BY role ${orderBy.role === 'desc' ? 'DESC' : 'ASC'}`
+    : `ORDER BY created_at ${orderBy.createdAt === 'desc' ? 'DESC' : 'ASC'}`;
+}
+
+type MembershipBulkWhere = Parameters<MembershipDelegate['updateMany']>[0]['where'];
+
+function updateManyConditions(where: MembershipBulkWhere, params: Params): string[] {
+  const conditions = [
+    `user_id = ${params.add(where.userId)}`,
+    `client_id = ${params.add(where.clientId)}`,
+  ];
+  if (where.role !== undefined && where.role.notIn.length > 0) {
+    conditions.push(
+      `role NOT IN (${where.role.notIn.map((value) => params.add(value)).join(', ')})`,
+    );
+  }
+  return conditions;
+}
+
 export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
   return {
     async findUnique({ where }) {
@@ -90,11 +114,7 @@ export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
     },
     async findMany({ where, orderBy, skip, take }) {
       const params = new Params();
-      const order = orderBy
-        ? 'role' in orderBy
-          ? `ORDER BY role ${orderBy.role === 'desc' ? 'DESC' : 'ASC'}`
-          : `ORDER BY created_at ${orderBy.createdAt === 'desc' ? 'DESC' : 'ASC'}`
-        : 'ORDER BY created_at ASC';
+      const order = membershipOrderSql(orderBy);
       const limit = take !== undefined ? `LIMIT ${params.add(take)}` : '';
       const offset = skip !== undefined ? `OFFSET ${params.add(skip)}` : '';
       const { rows } = await sql.query<MembershipSqlRow>(
@@ -125,15 +145,7 @@ export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
     },
     async updateMany({ where, data }) {
       const params = new Params();
-      const conditions = [
-        `user_id = ${params.add(where.userId)}`,
-        `client_id = ${params.add(where.clientId)}`,
-      ];
-      if (where.role !== undefined && where.role.notIn.length > 0) {
-        conditions.push(
-          `role NOT IN (${where.role.notIn.map((value) => params.add(value)).join(', ')})`,
-        );
-      }
+      const conditions = updateManyConditions(where, params);
       const { affectedRows } = await sql.query(
         `UPDATE memberships SET active = ${params.add(data.active)}, updated_at = NOW()
          WHERE ${conditions.join(' AND ')}`,
@@ -150,7 +162,39 @@ export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
       );
       return { count: affectedRows ?? 0 };
     },
+    // The network save's enrolment (FUT-8305, FUT-8306): a pair already
+    // enrolled is skipped, and the answer holds only the rows created.
+    async createMany({ data }) {
+      return { count: (await insertMemberships(sql, data)).length };
+    },
+    async createManyAndReturn({ data }) {
+      return insertMemberships(sql, data);
+    },
   };
+}
+
+type MembershipInsert = Parameters<MembershipDelegate['createMany']>[0]['data'][number];
+
+/** One statement for every pair; `ON CONFLICT DO NOTHING` is `skipDuplicates`. */
+async function insertMemberships(
+  sql: SqlRunner,
+  data: readonly MembershipInsert[],
+): Promise<MembershipRow[]> {
+  if (data.length === 0) return [];
+  const params = new Params();
+  const values = data
+    .map(
+      (item) =>
+        `(${params.add(randomUUID())}, ${params.add(item.userId)}, ${params.add(item.clientId)},
+          ${params.add(item.role)}, ${params.add(item.active)}, NOW(), NOW())`,
+    )
+    .join(', ');
+  const { rows } = await sql.query<MembershipSqlRow>(
+    `INSERT INTO memberships (id, user_id, client_id, role, active, created_at, updated_at)
+     VALUES ${values} ON CONFLICT DO NOTHING RETURNING ${MEMBERSHIP_COLUMNS}`,
+    params.values,
+  );
+  return rows.map(membershipRow);
 }
 
 function membershipRoleWhereSql(where: MembershipRoleWhere, params: Params): string {

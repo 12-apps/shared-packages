@@ -215,8 +215,10 @@ function reachesAll(record: NetworkInviteRecord, granters: ReadonlyMap<string, C
 
 /**
  * The trail says WHAT each invite gives, not merely that it moved (as the
- * store invite's `team.invite`): a send and a resend carry the e-mail and the
- * accesses after, an edit the accesses before and after; a cancel its id.
+ * store invite's `team.invite`): a send and a resend carry the accesses after,
+ * an edit the accesses before and after; a cancel its id. Never the invitee's
+ * e-mail: the trail is read by every manager of the place, and the invite row
+ * already holds it (FUT-9248).
  */
 function auditEntries(plan: NetworkInvitePlan, sent: readonly string[], records: ReadonlyMap<string, NetworkInviteRecord>): RbacAuditEntry[] {
   const at = (id: string): string => records.get(id)?.clientId ?? plan.actor.tenantId;
@@ -228,18 +230,18 @@ function auditEntries(plan: NetworkInvitePlan, sent: readonly string[], records:
   ): RbacAuditEntry => ({ clientId, action, resourceType: 'membership', resourceId, ...trail });
   const held = (id: string) => {
     const record = records.get(id);
-    return { email: record?.email ?? '', accesses: record ? inviteAccesses(record) : [] };
+    return { accesses: record ? inviteAccesses(record) : [] };
   };
   return [
     ...sent.map((id, i) =>
       entry(plan.actor.tenantId, 'team.invite', id, {
-        after: { email: plan.send[i]?.email ?? '', accesses: plan.send[i]?.accesses ?? [] },
+        after: { accesses: plan.send[i]?.accesses ?? [] },
       }),
     ),
     ...plan.edit.map(({ inviteId, accesses }) =>
       entry(at(inviteId), 'team.invite', inviteId, {
         before: held(inviteId),
-        after: { email: held(inviteId).email, accesses },
+        after: { accesses },
       }),
     ),
     ...plan.resend.map(({ inviteId }) => entry(at(inviteId), 'team.invite_resend', inviteId, { after: held(inviteId) })),

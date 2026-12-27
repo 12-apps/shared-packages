@@ -206,7 +206,6 @@ describe('send — an invite over several places', () => {
         resourceType: 'membership',
         resourceId: 'inv-1',
         after: {
-          email: 'nina@example.com',
           accesses: [
             { scope: 'org:G', roles: ['Gerente regional'] },
             { scope: 'S3', roles: ['Gerente'] },
@@ -349,8 +348,8 @@ describe('edit, resend and cancel — only a pending invite, only within reach',
         action: 'team.invite',
         resourceType: 'membership',
         resourceId: id,
-        before: { email: 'nina@example.com', accesses: [{ scope: 'org:G', roles: ['Gerente regional'] }] },
-        after: { email: 'nina@example.com', accesses: [{ scope: 'S1', roles: ['Gerente'] }] },
+        before: { accesses: [{ scope: 'org:G', roles: ['Gerente regional'] }] },
+        after: { accesses: [{ scope: 'S1', roles: ['Gerente'] }] },
       },
     ]);
     const refused = await w.upsert([{ op: 'edit', inviteId: id, accesses: [{ scope: 'S1', role: 'Gerente regional' }] }]);
@@ -368,7 +367,7 @@ describe('edit, resend and cancel — only a pending invite, only within reach',
         action: 'team.invite_resend',
         resourceType: 'membership',
         resourceId: id,
-        after: { email: 'nina@example.com', accesses: [{ scope: 'org:G', roles: ['Gerente regional'] }] },
+        after: { accesses: [{ scope: 'org:G', roles: ['Gerente regional'] }] },
       },
     ]);
   });

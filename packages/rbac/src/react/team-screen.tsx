@@ -34,6 +34,7 @@ import {
   useTeamActions,
 } from './use-team-actions';
 import { useTeamData } from './use-team-data';
+import type { NetworkErrorReporter } from './network-team/types';
 
 /**
  * Equipe — the staff roster, on the shared server-driven grid: the URL params
@@ -48,6 +49,11 @@ import { useTeamData } from './use-team-data';
 
 export interface TeamScreenProps {
   api: RbacApiClient;
+  /**
+   * The host's reporter for an unexpected error (ADR 0440): a failed read
+   * reaches it after the screen has worded it. Absent, nothing is reported.
+   */
+  onError?: NetworkErrorReporter | undefined;
   labels: RbacLabels;
   /** Columns this package cannot build. See {@link TeamExtraColumn}. */
   extraColumns?: readonly TeamExtraColumn[];
@@ -264,7 +270,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
   const canManage = useCan()(props.managePermission);
   const [searchParams] = useSearchParams();
   const search = teamSearch(searchParams);
-  const data = useTeamData(api, search, copy.teamScreen.loadFailed);
+  const data = useTeamData(api, search, copy.teamScreen.loadFailed, props.onError);
   const actions = useTeamActions(api, copy, data.refresh);
   useInviteRequest(props, canManage, actions);
   const [visibleRows, setVisibleRows] = useState<TeamRow[]>([]);

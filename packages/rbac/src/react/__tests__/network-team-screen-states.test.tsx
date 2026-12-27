@@ -412,3 +412,18 @@ describe('Equipe da rede screen: when a write goes wrong', () => {
     expect(port.current().invites.filter((sent) => sent.email === 'nova@sabor.com')).toHaveLength(1);
   });
 });
+
+describe('FUT-9248 a lost write answer reaches the host’s reporter', () => {
+  it('hands the lost save’s error to onError after the panel words it', async () => {
+    const onError = vi.fn<(error: unknown, context: string) => void>();
+    const { port } = mount({ port: (base) => ({ ...base, onError }) });
+    const panel = await openPerson('u-marina');
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Garçom' }));
+    port.loseNextAnswer();
+    fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
+    expect((await within(panel).findByTestId('network-team-panel-failure')).textContent).toContain(
+      copy.panel.lostAnswer,
+    );
+    expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(Error), 'network-team-write');
+  });
+});

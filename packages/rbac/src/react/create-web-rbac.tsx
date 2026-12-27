@@ -18,6 +18,7 @@ import { createRbacLabels, type RbacLabels } from './labels';
 import { MemberScreen } from './member-screen';
 import type { RoleSeedDefault } from './role-grid-config';
 import { RolesScreen, type RolesScreenProps } from './roles-screen';
+import { reportError } from './network-team/report-error';
 import { StoreRolesScreen } from './store-chain/store-roles-screen';
 import { TeamScreen, type TeamScreenProps } from './team-screen';
 import { httpRbacTransport } from './transport';
@@ -160,8 +161,9 @@ function WithPermissions({
       .then((list) => {
         if (!cancelled) setPermissions(list);
       })
-      .catch(() => {
+      .catch((failure: unknown) => {
         if (!cancelled) setError(parts.copy.permissionsLoadFailed);
+        reportError(parts.config.onError, failure, 'permissions-load');
       });
     return () => {
       cancelled = true;
@@ -189,6 +191,7 @@ function BoundRolesScreen({ parts }: { parts: SurfaceParts }): JSX.Element {
     onOpenMembers: parts.config.navigate?.roleMembers,
     renderVersionHistory: parts.config.renderVersionHistory,
     bulkSlot: parts.config.rolesBulkSlot,
+    onError: parts.config.onError,
   };
   const chain = parts.config.storeChain;
   return chain ? <StoreRolesScreen {...props} chain={chain} /> : <RolesScreen {...props} />;
@@ -205,6 +208,7 @@ function BoundTeamScreen({
   return (
     <TeamScreen
       api={parts.api}
+      onError={parts.config.onError}
       labels={labels}
       systemRoles={parts.systemRoles}
       ownerRoles={parts.ownerRoles}

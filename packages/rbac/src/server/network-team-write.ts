@@ -89,6 +89,26 @@ async function assertStoreOwnersMayMove(ctx: NetworkTeamCtx, tx: RbacChainTx, pl
 }
 
 /**
+ * Whether the plan takes an owner role off somewhere: the save then runs the
+ * owner rules (R-Q7 at the root, the store's own at a store) under their
+ * locks, and so does a check of it (FUT-9248), or the check would answer 200
+ * for the save's 409.
+ */
+function takesAnOwnerRole(ctx: NetworkTeamCtx, plan: NetworkSavePlan): boolean {
+  const ownerRoles = new Set(ownerRolesOf(ctx.config));
+  return plan.revokes.some((change) => change.changes && ownerRoles.has(change.roleName));
+}
+
+/**
+ * Whether a check (`validateOnly`) runs the save's write, rolled back: for a
+ * newcomer (the write is the check that they exist), the host's condition, or
+ * an owner role taken off. Any other check writes nothing, as without the field.
+ */
+function checkRunsTheWrite(ctx: NetworkTeamCtx, plan: NetworkSavePlan, check: RbacRoleGrantsCheck | undefined): boolean {
+  return plan.unverified.length > 0 || check !== undefined || takesAnOwnerRole(ctx, plan);
+}
+
+/**
  * The memberships the links go on: the ones the plan read, and the ones the
  * enrolment creates, answered by its own statement. A pair enrolled by another
  * save since the plan read is skipped there and read here, active only; that
@@ -239,10 +259,11 @@ async function applyNetworkSave(
   if (!input.validateOnly) {
     await writeCheckingPeople(ctx, plan, { dryRun: false, check });
     await auditOneByOne(ctx, plan);
-  } else if (plan.unverified.length > 0 || check) {
-    // A dry run checks the newcomers, and the host's condition, the way the
-    // save would: the same write, rolled back, so a check never answers ok for
-    // a person who does not exist nor for a save the host refuses.
+  } else if (checkRunsTheWrite(ctx, plan, check)) {
+    // A dry run checks the newcomers, the host's condition and the owner rules
+    // the way the save would: the same write, rolled back, so a check never
+    // answers ok for a person who does not exist, a save the host refuses, or
+    // a save that would leave a place without its owner.
     await writeCheckingPeople(ctx, plan, { dryRun: true, check });
   }
   return resultOf(plan, input.validateOnly, input.userIds);
@@ -289,8 +310,8 @@ async function planCheckAndWrite(
     const plan = await planNetworkSaveIn(ctx, actor, input, { view, tx });
     planned.plan = plan;
     const check = await grantsCheckOf(ctx, plan);
-    // A dry run with no newcomer and no condition writes nothing, as without the field.
-    if (!validateOnly || plan.unverified.length > 0 || check) await writeInTransaction(ctx, tx, plan, { dryRun: validateOnly, check });
+    // A dry run with no newcomer, no condition and no owner role taken off writes nothing.
+    if (!validateOnly || checkRunsTheWrite(ctx, plan, check)) await writeInTransaction(ctx, tx, plan, { dryRun: validateOnly, check });
     return plan;
   };
   try {
