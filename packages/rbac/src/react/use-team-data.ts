@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, TeamContextWire } from './api';
 import { reportError, type RbacErrorReporter } from './network-team/report-error';
@@ -150,6 +150,12 @@ export function useTeamData(
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const reads = useLatestRead();
+  // The newest reporter, kept out of the read's dependencies: a host that
+  // passes an inline arrow must not set off a read on every render.
+  const reporter = useRef(onError);
+  useEffect(() => {
+    reporter.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     const ticket = reads.claim();
@@ -164,9 +170,9 @@ export function useTeamData(
         // A read the screen moved past is no failure it shows, nor one it reports.
         if (!reads.isCurrent(ticket)) return;
         setError(loadFailed);
-        reportError(onError, failure, 'team-load');
+        reportError(reporter.current, failure, 'team-load');
       });
-  }, [api, search, nonce, loadFailed, onError]);
+  }, [api, search, nonce, loadFailed]);
 
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const rows = useMemo(

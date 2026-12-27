@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, RoleListRowWire } from './api';
 import { reportError, type RbacErrorReporter } from './network-team/report-error';
@@ -37,6 +37,12 @@ export function useRolesData(
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const reads = useLatestRead();
+  // The newest reporter, kept out of the read's dependencies: a host that
+  // passes an inline arrow must not set off a read on every render.
+  const reporter = useRef(onError);
+  useEffect(() => {
+    reporter.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     // The endpoint refuses an actor without the gate — don't fetch just to fail.
@@ -53,9 +59,9 @@ export function useRolesData(
         // A read the screen moved past is no failure it shows, nor one it reports.
         if (!reads.isCurrent(ticket)) return;
         setError(loadFailed);
-        reportError(onError, failure, 'roles-load');
+        reportError(reporter.current, failure, 'roles-load');
       });
-  }, [api, search, nonce, loadFailed, enabled, onError]);
+  }, [api, search, nonce, loadFailed, enabled]);
 
   const rows = useMemo(
     () => (page ? page.data.map((record) => toRoleRow(record, seeds)) : []),
