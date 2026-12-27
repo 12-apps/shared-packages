@@ -210,4 +210,19 @@ describe('FUT-9248 the effective-grants store recomputes through the chain', () 
     expect(kept.assignments).toEqual(expect.arrayContaining([...direct.assignments]));
     expect(kept.assignments).toHaveLength(direct.assignments.length);
   });
+
+  it("warms the subject's scopes through the host's warmScope, as the engine does", async () => {
+    const warmed: string[] = [];
+    const warmScope = async (scope: string): Promise<void> => {
+      warmed.push(scope);
+    };
+    const w = world([role({ id: 'r-root', clientId: 'R', name: 'Caixa' })], { warmScope });
+    w.member('u1', 'S1', 'r-root');
+    const table = createFakeEffectiveGrants();
+    table.mark('u1', 'S1');
+    const store = createEffectiveGrantsStore({ ...w.config, table: async () => table.delegate, listen: async () => undefined });
+
+    await store.grantsOf('u1');
+    expect(warmed).toContain('S1');
+  });
 });
