@@ -45,7 +45,7 @@ type Story = StoryObj<typeof meta>;
 export const FullWidthStates: Story = {
   render: () => (
     <FormContainer initialValues={{ empty: '', short: 'lan', long: 'beb.refri.zero' }} onSubmit={() => undefined} dataTestId="category-field-form">
-      <Stack spacing={2}>
+      <Stack gap={2}>
         <CategoryField copy={PT_BR_CATEGORY_SELECT_COPY} name="empty" label="Categoria" placeholder="Escolha a categoria" options={OPTIONS} />
         <CategoryField copy={PT_BR_CATEGORY_SELECT_COPY} name="short" label="Categoria" placeholder="Escolha a categoria" options={OPTIONS} />
         <CategoryField copy={PT_BR_CATEGORY_SELECT_COPY} name="long" label="Categoria" placeholder="Escolha a categoria" options={OPTIONS} />
