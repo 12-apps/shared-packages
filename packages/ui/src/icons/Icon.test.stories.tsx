@@ -68,6 +68,29 @@ export const SizesOnTheScale: Story = {
   },
 };
 
+export const FixedPxAtAnyTextSize: Story = {
+  name: '📌 Fixed Px At Any Text Size',
+  render: () => (
+    <Box direction="row" gap={1} align="end">
+      <Icon name="Search" size="px(20)" dataTestId="fixed" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const glyph = within(canvasElement).getByTestId('fixed');
+    const root = document.documentElement;
+    const textSize = root.style.fontSize;
+    try {
+      for (const scale of ['100%', '150%', '200%']) {
+        root.style.fontSize = scale;
+        await expect(glyph.getBoundingClientRect().width, scale).toBe(20);
+        await expect(glyph.getBoundingClientRect().height, scale).toBe(20);
+      }
+    } finally {
+      root.style.fontSize = textSize;
+    }
+  },
+};
+
 export const PaletteFill: Story = {
   name: '🎨 Palette Fill',
   render: () => (

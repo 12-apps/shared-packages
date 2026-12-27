@@ -4,6 +4,7 @@ import * as React from 'react';
 import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
 import { ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { parsePx, pxAsDp } from '../components/layout/Box/box-px';
 import { resolveTestId } from '../platform/test-id';
 import { sxRem } from '../tokens/relative';
 import { useUiTheme } from '../provider/use-ui-theme';
@@ -19,11 +20,12 @@ export interface IconGlyphProps extends IconGlyphBaseProps, IconWebProps {}
 
 type NamedProps = IconByName<IconProps>;
 type AnyIconProps = NamedProps | IconGlyphProps;
-/** `text` stays in em, so the browser follows the text; every other size is its px, in rem. */
-const sizeSx = (size: AnyIconProps['size']) =>
-  size === 'text'
-    ? { fontSize: `${ICON_TEXT_SCALE}em`, verticalAlign: `-${ICON_TEXT_DROP}em` }
-    : { fontSize: sxRem(iconSize(size)) };
+/** `text` stays in em, so the browser follows the text; `px(N)` is that px; every other size is its px, in rem. */
+const sizeSx = (size: AnyIconProps['size']) => {
+  if (size === 'text') return { fontSize: `${ICON_TEXT_SCALE}em`, verticalAlign: `-${ICON_TEXT_DROP}em` };
+  const px = iconSize(pxAsDp(size));
+  return { fontSize: parsePx(size) === null ? sxRem(px) : `${px}px` };
+};
 
 type IconRef = React.RefAttributes<SVGSVGElement>;
 type IconStatics = React.ForwardRefExoticComponent<AnyIconProps & IconRef>;
