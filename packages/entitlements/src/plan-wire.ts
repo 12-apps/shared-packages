@@ -43,6 +43,16 @@ export interface TenantFeatureView {
   requiredPlanLabel: string | null;
 }
 
+/**
+ * The plan-holder whose plan covers this tenant — a store network's root, for
+ * a unit that runs on the network's plan rather than one of its own. Named by
+ * its display name only: the package draws the sentence, the host decides who
+ * covers whom.
+ */
+export interface CoveringPlanHolder {
+  name: string;
+}
+
 /** The whole answer to "what am I on, and what do I get". */
 export interface TenantPlanView {
   planKey: string;
@@ -50,6 +60,13 @@ export interface TenantPlanView {
   priceCents: number | null;
   /** Already formatted by the host's `formatPrice`, or null when unpriced. */
   price: string | null;
+  /**
+   * Who pays for this plan when the tenant does not — absent or null when the
+   * tenant holds its plan itself. Optional, so a host that predates it keeps
+   * compiling and its screen reads exactly as before. A covered tenant pays no
+   * price of its own, so the plan line words none even if one arrives.
+   */
+  coveredBy?: CoveringPlanHolder | null;
   features: TenantFeatureView[];
 }
 
