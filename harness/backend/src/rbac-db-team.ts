@@ -150,7 +150,39 @@ export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
       );
       return { count: affectedRows ?? 0 };
     },
+    // The network save's enrolment (FUT-8305, FUT-8306): a pair already
+    // enrolled is skipped, and the answer holds only the rows created.
+    async createMany({ data }) {
+      return { count: (await insertMemberships(sql, data)).length };
+    },
+    async createManyAndReturn({ data }) {
+      return insertMemberships(sql, data);
+    },
   };
+}
+
+type MembershipInsert = Parameters<MembershipDelegate['createMany']>[0]['data'][number];
+
+/** One statement for every pair; `ON CONFLICT DO NOTHING` is `skipDuplicates`. */
+async function insertMemberships(
+  sql: SqlRunner,
+  data: readonly MembershipInsert[],
+): Promise<MembershipRow[]> {
+  if (data.length === 0) return [];
+  const params = new Params();
+  const values = data
+    .map(
+      (item) =>
+        `(${params.add(randomUUID())}, ${params.add(item.userId)}, ${params.add(item.clientId)},
+          ${params.add(item.role)}, ${params.add(item.active)}, NOW(), NOW())`,
+    )
+    .join(', ');
+  const { rows } = await sql.query<MembershipSqlRow>(
+    `INSERT INTO memberships (id, user_id, client_id, role, active, created_at, updated_at)
+     VALUES ${values} ON CONFLICT DO NOTHING RETURNING ${MEMBERSHIP_COLUMNS}`,
+    params.values,
+  );
+  return rows.map(membershipRow);
 }
 
 function membershipRoleWhereSql(where: MembershipRoleWhere, params: Params): string {
