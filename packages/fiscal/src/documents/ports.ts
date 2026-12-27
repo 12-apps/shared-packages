@@ -348,15 +348,15 @@ export interface ContingencyBlockSource {
   /**
    * Record an XML the holder signed offline as the subject's `CONTINGENCY`
    * document, owed a transmission now. Idempotent on the access key.
-   * `sale`: the sale as the host knows it; absent, the host's `SaleSource`
-   * answers it.
+   * `sale`: the host's sale, or a function called at most once, after the
+   * checks that need no sale (FUT-7112, README); absent, `SaleSource` answers.
    */
   recordSigned(input: {
     readonly ownerId: string;
     readonly subjectId: string;
     readonly signedXml: string;
     readonly holder: string;
-    readonly sale?: SaleDraft;
+    readonly sale?: SaleDraft | (() => Promise<SaleDraft>);
   }): Promise<FiscalDocument>;
   /**
    * The holder is done with the block: `sequenceUsed` is the highest number
