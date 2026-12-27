@@ -263,7 +263,8 @@ Three props for a button in a tight row, so no call site reaches for `sx` or
   the spinner keep their size. The ellipsis is the last resort: an over-long
   label first reaches into the side padding, up to 2.5px (at 100%
   text) from the button's edge (only the end's padding with `labelAlign="start"`). A label that fits
-  does not move. The button needs a capped width to cut its label: a row,
+  does not move, except that beside an icon a centred one puts its text on the
+  baseline of the row it is in. The button needs a capped width to cut its label: a row,
   `fullWidth`, a `maxWidth`. In a `Box shrink={0}` the row does not squeeze it,
   so it keeps its label's width. Only text children are cut: an element is
   drawn as given (`<Text truncate>` cuts itself), and so is the text a

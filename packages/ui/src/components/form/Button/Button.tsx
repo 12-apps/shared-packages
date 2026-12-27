@@ -202,7 +202,7 @@ function ButtonContent({
   return (
     <>
       {progress ? <ButtonProgressContent progress={progress} noWrap={noWrap} testId={testId} /> : <ButtonLabel {...label} />}
-      {noWrap && <LabelRoom variant={variant} labelAlign={labelAlign} />}
+      {noWrap && <LabelRoom variant={variant} labelAlign={labelAlign} spinnerSize={progress?.fraction === null ? rem(label.theme, 16) : undefined} />}
     </>
   );
 }

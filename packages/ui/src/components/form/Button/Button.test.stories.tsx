@@ -886,7 +886,7 @@ const roomIcon = (
 export const NoWrapLabelRoom: Story = {
   name: '↔️ No-wrap Label Room',
   // Reads the web label's own box; a native label is one line of `Text`.
-  tags: ['no-native'],
+  tags: ['native-skip'],
   render: () => (
     <div style={{ display: 'flex', gap: '1rem', flexDirection: 'column', alignItems: 'flex-start' }}>
       <div style={{ display: 'flex', width: 92 }}>
@@ -933,5 +933,53 @@ export const NoWrapLabelRoom: Story = {
       await expect(fits.start).toBeCloseTo(13, 1);
       await expect(fits.end).toBeCloseTo(13, 1);
     });
+  },
+};
+
+const BASELINE_CASES = {
+  inline: { variant: 'text', inline: true },
+  sm: { variant: 'outline', size: 'sm' },
+  md: { variant: 'solid', size: 'md' },
+} as const;
+
+/** A centred `noWrap` label sits on the baseline of the text beside it, where the same button without `noWrap` has it. */
+export const NoWrapBaseline: Story = {
+  name: '↔️ No-wrap Baseline',
+  // Reads the web label's own text; native text has no DOM range.
+  tags: ['native-skip'],
+  render: () => (
+    <div>
+      {Object.entries(BASELINE_CASES).flatMap(([name, props]) =>
+        [false, true].map((noWrap) => (
+          <div
+            key={`${name}-${noWrap}`}
+            data-testid={`${name}-${noWrap ? 'nowrap' : 'plain'}`}
+            style={name === 'inline' ? undefined : { display: 'flex', gap: '0.5rem', alignItems: 'baseline' }}
+          >
+            <span>Mesa 4</span>{' '}
+            <Button {...props} noWrap={noWrap}>
+              Trocar
+            </Button>
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const topOf = (id: string, text: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(within(canvas.getByTestId(id)).getByText(text));
+      return range.getBoundingClientRect().top;
+    };
+    const labelOf = (id: string) => topOf(id, 'Trocar') - topOf(id, 'Mesa 4');
+    const heightOf = (id: string) => canvas.getByTestId(id).getBoundingClientRect().height;
+
+    for (const name of Object.keys(BASELINE_CASES)) {
+      await step(`${name}: the label and its line are where they are without noWrap`, async () => {
+        await expect(labelOf(`${name}-nowrap`)).toBeCloseTo(labelOf(`${name}-plain`), 0);
+        await expect(heightOf(`${name}-nowrap`)).toBeCloseTo(heightOf(`${name}-plain`), 0);
+      });
+    }
   },
 };

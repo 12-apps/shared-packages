@@ -191,6 +191,19 @@ describe('Button noWrap label giving way (web)', () => {
     expect(roomsOf('solid')[0]?.style.width).toBe('max(0px, var(--button-label-room, -1 * 0px) + 0px)');
   });
 
+  it('gives the start\'s room a line of its own for the baseline, a spinner\'s height before one, and the text no character', () => {
+    render(
+      <>
+        <Button noWrap dataTestId="words">Entregar</Button>
+        <Button noWrap dataTestId="spinning" progress={{ fraction: null, label: 'Enviando' }} />
+      </>,
+    );
+    expect(roomsOf('words')[0]?.firstElementChild).toHaveStyle({ display: 'inline-block' });
+    expect(screen.getByTestId('words').textContent).toBe('Entregar');
+    expect(roomsOf('spinning')[0]).toHaveStyle({ height: '1rem' });
+    expect(roomsOf('spinning')[0]?.childElementCount).toBe(0);
+  });
+
   it('keeps a start-aligned label at the start: only the end has room to give', () => {
     render(<Button noWrap labelAlign="start" dataTestId="start">Entregar</Button>);
     expect(roomsOf('start').map((room) => room.style.order)).toEqual(['1']);

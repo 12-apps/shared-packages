@@ -43,15 +43,30 @@ const roomStyle = (order: -1 | 1, variant: string | undefined): React.CSSPropert
   return { order, width: room, minWidth: 0, flexShrink: 1000000, marginInlineEnd: `calc(-1 * ${room})` };
 };
 
+const BASELINE_STYLE: React.CSSProperties = { display: 'inline-block' };
+
 /**
  * The room beside a `noWrap` label: both paddings of a centred one, and the
  * end's alone when the label starts at the button's start, which it keeps.
  * After the children, so theirs keep their place in the DOM.
+ *
+ * The start's room is the first item of the line, which the button takes its
+ * text baseline from: the empty inline block gives it a line of text to have
+ * one, with no character added to the button's text. Before a spinner of
+ * progress, `spinnerSize` high instead: that line stands on the spinner's edge.
  */
-export function LabelRoom({ variant, labelAlign }: Pick<ButtonProps, 'variant' | 'labelAlign'>): React.ReactElement {
+export function LabelRoom({
+  variant,
+  labelAlign,
+  spinnerSize,
+}: Pick<ButtonProps, 'variant' | 'labelAlign'> & { spinnerSize: string | undefined }): React.ReactElement {
   return (
     <>
-      {labelAlign !== 'start' && <span aria-hidden style={roomStyle(-1, variant)} />}
+      {labelAlign !== 'start' && (
+        <span aria-hidden style={{ ...roomStyle(-1, variant), height: spinnerSize }}>
+          {spinnerSize === undefined && <span style={BASELINE_STYLE} />}
+        </span>
+      )}
       <span aria-hidden style={roomStyle(1, variant)} />
     </>
   );
