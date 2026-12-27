@@ -6,7 +6,7 @@
  * never a second one.
  */
 import type { TenantNetworkTreePlace } from '../client-types';
-import { buildTree, findNode, walk, type TenantNetworkNode } from '../screen/model';
+import { buildTree, findNode, opensRow, walk, type TenantNetworkNode } from '../screen/model';
 
 /** The numbers a unit has, by figure key, as the host gives them. */
 export type TenantOverviewValues = Readonly<Record<string, Readonly<Record<string, number>>>>;
@@ -99,14 +99,6 @@ export function sumUnder(
     }
   }
   return { total, units: ids.length, given };
-}
-
-/**
- * Whether a row opens onto rows of its own: a network or a group, or a unit
- * with units under it (FUT-9154), at any depth.
- */
-export function opensRow(node: TenantNetworkNode): boolean {
-  return node.place.kind !== 'unit' || node.children.length > 0;
 }
 
 /**

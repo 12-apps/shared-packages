@@ -482,14 +482,17 @@ describe('the sections', () => {
       place('hotel', 'net', 'unit', 'Hotel'),
       place('r1', 'hotel', 'unit', 'Maré'),
       place('r2', 'hotel', 'unit', 'Coral'),
+      place('g0', 'net', 'group', 'Empty'),
     ];
     mount(fakeClient({ places: hotel, truncated: false }));
     const dialog = await openSwitcher();
-    expect(within(dialog).getByTestId('switcher-row-hotel').textContent).toContain('«3 units»');
+    expect(within(dialog).getByTestId('switcher-row-hotel').textContent).not.toContain('units»');
     expect(within(dialog).getByTestId('switcher-row-x').textContent).not.toContain('units»');
     const toggled = () => within(dialog).getAllByTestId(/^switcher-toggle-/).map((b) => b.dataset.testid);
     expect(toggled()).toContain('switcher-toggle-hotel');
     expect(toggled()).not.toContain('switcher-toggle-x');
+    expect(toggled()).not.toContain('switcher-toggle-net');
+    expect(toggled()).not.toContain('switcher-toggle-g0');
     await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-r1')).toBeNull());
     const toggle = within(dialog).getByRole('button', { name: '«toggle Hotel»' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -523,6 +526,13 @@ describe('the sections', () => {
     expect(within(dialog).getByTestId('switcher-row-u2')).toBeTruthy();
     await waitFor(() => expect(within(dialog).queryByRole('button', { name: '«toggle North»' })).toBeNull());
     expect(within(dialog).getByLabelText('«search»')).toBeTruthy();
+  });
+
+  it('with three units or fewer draws no toggle on any row, the network included (FUT-9270)', async () => {
+    mount(fakeClient());
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByTestId('switcher-row-u2')).toBeTruthy();
+    await waitFor(() => expect(within(dialog).queryAllByTestId(/^switcher-toggle-/)).toHaveLength(0));
   });
 
   it('lists the places outside any network, and hands one chosen to the host as outside', async () => {

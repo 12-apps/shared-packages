@@ -5,12 +5,11 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { findNode, buildTree } from '../network/screen/model';
+import { findNode, buildTree, foldsRow, opensRow } from '../network/screen/model';
 import {
   firstOpen,
   noticeGroups,
   openPlace,
-  opensRow,
   rowFigure,
   shownGroups,
   sumUnder,
@@ -124,6 +123,14 @@ describe('a unit under a unit (FUT-9154)', () => {
     expect(opensRow(nested('rest-b'))).toBe(false);
     expect(opensRow(nested('south'))).toBe(true);
     expect(opensRow(node('hollow'))).toBe(true);
+  });
+
+  it('folds in the switcher only a row holding rows that is not the network (FUT-9270)', () => {
+    expect(foldsRow(nested('hotel'))).toBe(true);
+    expect(foldsRow(nested('rest-a'))).toBe(true);
+    expect(foldsRow(nested('bar'))).toBe(false);
+    expect(foldsRow(node('hollow'))).toBe(false);
+    expect(foldsRow(node('net'))).toBe(false);
   });
 
   it('shows a unit row its own numbers only, never its units summed in, as its own screen does', () => {

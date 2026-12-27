@@ -16,7 +16,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import { useMemo, useState, type JSX, type ReactNode } from 'react';
 
 import type { TenantNetworkCopy } from './copy';
-import type { TenantNetworkNode } from './model';
+import { foldsRow, type TenantNetworkNode } from './model';
 import type { TenantNetworkReadOutcome } from './read';
 import type { TenantNetworkSwitcherCopy } from './switcher-copy';
 import {
@@ -168,7 +168,7 @@ function TreeRow({ at, node, entry, depth, open, onToggle }: TreeRowProps): JSX.
       <PlaceRow
         at={at}
         entry={{ ...entry, path: [] }}
-        count={place.kind !== 'unit' || node.children.length > 0 ? node.units : undefined}
+        count={place.kind === 'unit' ? undefined : node.units}
         indent={depth}
         testId={`switcher-row-${place.id}`}
       />
@@ -210,7 +210,8 @@ function SwitcherTree({ at, tree, byId, openAll }: TreeProps): JSX.Element {
     const { place } = node;
     const entry = byId.get(place.id);
     if (!entry) return;
-    const toggles = node.children.length > 0 && !openAll;
+    const folds = foldsRow(node);
+    const toggles = folds && !openAll;
     rows.push(
       <TreeRow
         key={place.id}
@@ -222,7 +223,7 @@ function SwitcherTree({ at, tree, byId, openAll }: TreeProps): JSX.Element {
         onToggle={() => toggle(place.id)}
       />,
     );
-    const shows = place.kind === 'network' || openAll || opened.has(place.id);
+    const shows = !folds || openAll || opened.has(place.id);
     if (shows) for (const child of node.children) visit(child, depth + 1);
   };
   for (const top of tree) visit(top, 0);

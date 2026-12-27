@@ -16,10 +16,9 @@ import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
 import { Fragment, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
 
-import type { TenantNetworkNode } from '../screen/model';
+import { opensRow, type TenantNetworkNode } from '../screen/model';
 import type { TenantOverviewCopy } from './copy';
 import {
-  opensRow,
   rowFigure,
   shownGroups,
   sumUnder,
