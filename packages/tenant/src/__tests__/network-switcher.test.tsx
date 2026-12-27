@@ -476,6 +476,30 @@ describe('the sections', () => {
     expect(within(dialog).getByTestId('switcher-row-x').getAttribute('aria-current')).toBe('true');
   });
 
+  it('opens a unit with units under it like a group, and gives a unit with none no toggle (FUT-9270)', async () => {
+    const hotel = [
+      ...WIDE,
+      place('hotel', 'net', 'unit', 'Hotel'),
+      place('r1', 'hotel', 'unit', 'Maré'),
+      place('r2', 'hotel', 'unit', 'Coral'),
+    ];
+    mount(fakeClient({ places: hotel, truncated: false }));
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByTestId('switcher-row-hotel').textContent).toContain('«3 units»');
+    expect(within(dialog).getByTestId('switcher-row-x').textContent).not.toContain('units»');
+    expect(within(dialog).queryByRole('button', { name: '«toggle Extra»' })).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-r1')).toBeNull());
+    const toggle = within(dialog).getByRole('button', { name: '«toggle Hotel»' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(within(dialog).getByTestId('switcher-row-r1')).toBeTruthy();
+    expect(within(dialog).getByTestId('switcher-row-r2')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: '«toggle Maré»' })).toBeNull();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-r2')).toBeNull());
+  });
+
   it('draws the current place in the body ink with a check', async () => {
     mount();
     const dialog = await openSwitcher();

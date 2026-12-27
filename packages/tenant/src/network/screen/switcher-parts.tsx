@@ -168,7 +168,7 @@ function TreeRow({ at, node, entry, depth, open, onToggle }: TreeRowProps): JSX.
       <PlaceRow
         at={at}
         entry={{ ...entry, path: [] }}
-        count={place.kind === 'unit' ? undefined : node.units}
+        count={place.kind !== 'unit' || node.children.length > 0 ? node.units : undefined}
         indent={depth}
         testId={`switcher-row-${place.id}`}
       />
@@ -210,7 +210,7 @@ function SwitcherTree({ at, tree, byId, openAll }: TreeProps): JSX.Element {
     const { place } = node;
     const entry = byId.get(place.id);
     if (!entry) return;
-    const toggles = place.kind === 'group' && node.children.length > 0 && !openAll;
+    const toggles = node.children.length > 0 && !openAll;
     rows.push(
       <TreeRow
         key={place.id}
