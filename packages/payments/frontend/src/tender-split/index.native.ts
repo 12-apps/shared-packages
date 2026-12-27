@@ -10,6 +10,7 @@
  * as the web entry's, drawn by `@12-apps/ui`, and no web file in its graph.
  */
 export { TenderSplit, type TenderSplitProps } from './tender-split.native';
+export type { InitialTenderPick } from './tender-split.base';
 export type { TenderOption } from './tender-split.base';
 export type { TenderSplitCopy } from './copy';
 export {

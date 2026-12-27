@@ -2,11 +2,13 @@
 
 import { Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
+import { useEffect, useRef, type RefObject } from 'react';
 
 import type { TenderSplitCopy } from './copy';
 import type { TenderSplitState } from './math';
 import { PickedTender, TenderChoice } from './tender-card';
-import { confirmText, launchedPercent, type MoneyFormats, type TenderSplitProps } from './tender-split.base';
+import { confirmText, HEADING_STACKS_BELOW, launchedPercent, type MoneyFormats, type TenderSplitProps } from './tender-split.base';
+import { usePinnedFoot, type PinnedFootRoom } from './use-pinned-foot';
 import { useTenderSplit } from './use-tender-split';
 
 export type { TenderSplitProps };
@@ -38,11 +40,15 @@ export function TenderSplit<T extends string>({
   pinActions = false,
   picks,
   onPicks,
+  beforeActions,
+  headingStacksBelow = HEADING_STACKS_BELOW,
+  initialPick,
   dataTestId = 'tender-split',
 }: TenderSplitProps<T>) {
-  const { state, money, cards } = useTenderSplit({ tenders, totalCents, locale, currency, picks, onPicks });
+  const { state, money, cards, focusConfirm, onConfirmFocused } = useTenderSplit({ tenders, totalCents, locale, currency, picks, onPicks, initialPick });
+  const { foot, room } = usePinnedFoot(pinActions);
   return (
-    <Stack spacing={2} data-testid={dataTestId}>
+    <Stack spacing={2} data-testid={dataTestId} sx={pinActions ? clearOfFootSx(room) : undefined}>
       <Progress state={state} copy={copy} money={money} testId={dataTestId} />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
         {cards.map((card) =>
@@ -50,6 +56,7 @@ export function TenderSplit<T extends string>({
             <PickedTender
               key={card.tender.id}
               tender={card.tender}
+              headingStacksBelow={headingStacksBelow}
               value={card.value}
               shared={card.shared}
               currencySign={money.sign}
@@ -63,6 +70,7 @@ export function TenderSplit<T extends string>({
             <TenderChoice
               key={card.tender.id}
               tender={card.tender}
+              headingStacksBelow={headingStacksBelow}
               price={card.price}
               testId={`${dataTestId}-option-${card.tender.id}`}
               autoFocus={card.autoFocus}
@@ -74,12 +82,17 @@ export function TenderSplit<T extends string>({
       {state.changeCents > 0 ? (
         <ChangeLine cents={state.changeCents} copy={copy} money={money} testId={dataTestId} />
       ) : null}
+      {beforeActions}
       <Actions
         label={confirmText(state, state.dueCents, copy, money)}
         onConfirm={state.answer === null ? null : () => onConfirm(state.answer!)}
         onCancel={onCancel}
         copy={copy}
         pinned={pinActions}
+        foot={foot}
+        room={room}
+        focusConfirm={focusConfirm}
+        onConfirmFocused={onConfirmFocused}
         testId={dataTestId}
       />
     </Stack>
@@ -137,6 +150,34 @@ const PINNED_FOOT_SX = {
   container: 'tender-actions / inline-size',
 } as const;
 
+/**
+ * The foot also covers the scroller's bottom padding under it, where a cut
+ * strip of the content would show. The cover is a part of the foot, so it takes
+ * the tap too: a shadow would hide a card and still let a tap reach it. Out of
+ * the flow, it changes neither the foot's height nor what there is to scroll.
+ */
+const pinnedFootSx = ({ cover }: PinnedFootRoom) => ({
+  ...PINNED_FOOT_SX,
+  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${cover}px`, bgcolor: 'inherit' },
+});
+
+/**
+ * What a pinned foot asks of the content it covers: a control that takes the
+ * keyboard focus is scrolled clear of the foot. The foot itself, the last
+ * child, asks for nothing. The host's own controls after the panel count too:
+ * in a flattened panel they scroll under the same foot.
+ *
+ * The vertical clip ends the foot's cover where the panel ends, so it never
+ * hides what a host draws after the panel, nor takes its taps. `clip` makes no
+ * scroller, so the foot still sticks to the host's. A flattened panel has no box
+ * to clip: there the cover ends at the next thing the host draws after the foot
+ * (`./use-pinned-foot`).
+ */
+const clearOfFootSx = ({ height, below }: PinnedFootRoom) => ({
+  overflowY: 'clip',
+  '& > :not(:last-child), & > :not(:last-child) *, & ~ *, & ~ * *': { scrollMarginBottom: `${height + below}px` },
+});
+
 /** Under 400px of foot: one action per row, the confirm drawn on top. */
 const STACKED_WHEN_NARROW_SX = {
   '@container tender-actions (max-width: 399.98px)': { flexDirection: 'column-reverse', alignItems: 'stretch' },
@@ -149,6 +190,10 @@ function Actions({
   onCancel,
   copy,
   pinned,
+  foot,
+  room,
+  focusConfirm,
+  onConfirmFocused,
   testId,
 }: {
   label: string;
@@ -156,8 +201,21 @@ function Actions({
   onCancel: (() => void) | undefined;
   copy: TenderSplitCopy;
   pinned: boolean;
+  foot: RefObject<HTMLDivElement | null>;
+  room: PinnedFootRoom;
+  /** The confirm takes the focus now, when it can be pressed. */
+  focusConfirm: boolean;
+  onConfirmFocused: () => void;
   testId: string;
 }) {
+  const confirm = useRef<HTMLButtonElement>(null);
+  const ready = onConfirm !== null;
+  useEffect(() => {
+    if (!focusConfirm) return;
+    // One try, right after the pick: a confirm that only opens later takes no focus from what is being typed.
+    if (ready) confirm.current?.focus();
+    onConfirmFocused();
+  }, [focusConfirm, ready, onConfirmFocused]);
   const row = (
     <Box
       sx={{
@@ -179,6 +237,7 @@ function Actions({
         </Button>
       ) : null}
       <Button
+        ref={confirm}
         variant="contained"
         disabled={onConfirm === null}
         onClick={onConfirm ?? undefined}
@@ -191,7 +250,13 @@ function Actions({
       </Button>
     </Box>
   );
-  return pinned ? <Box sx={PINNED_FOOT_SX}>{row}</Box> : row;
+  return pinned ? (
+    <Box ref={foot} sx={pinnedFootSx(room)}>
+      {row}
+    </Box>
+  ) : (
+    row
+  );
 }
 
 function Progress<T extends string>({

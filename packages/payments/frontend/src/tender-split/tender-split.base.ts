@@ -52,7 +52,8 @@ export interface TenderSplitProps<T extends string> {
    * Keep cancel and confirm in view while the panel scrolls: they stick to the
    * foot of the nearest scroller, on the paper colour, and in a panel under
    * 400px wide each takes a full row, the confirm on top. Tab order does not
-   * change. Off by default: the actions follow the cards.
+   * change, and a control reached by Tab is scrolled clear of the actions. Off
+   * by default: the actions follow the cards.
    *
    * On native there is no sticking to a scroller of the host's: the cards
    * scroll inside the panel and the actions sit under them, so give the panel
@@ -74,9 +75,45 @@ export interface TenderSplitProps<T extends string> {
    * when a tender has its own `priceCents`, that price as `priceOf`.
    */
   readonly onPicks?: (picks: TenderPick<T>[]) => void;
+  /**
+   * Something of the host's own drawn in the panel, just above the actions:
+   * a question the answer needs before the confirm. It scrolls with the cards,
+   * never in the pinned foot, and comes before the actions in tab order.
+   */
+  readonly beforeActions?: ReactNode;
+  /**
+   * The card's inner width, in px (without its padding and border), under
+   * which the glyph goes over the name. 120 when omitted; a host with longer
+   * names raises it.
+   */
+  readonly headingStacksBelow?: number;
+  /**
+   * A tender picked as the panel mounts, the way one tap picks it: it takes
+   * the bill, and `onPicks` reports it, once. A tender not in `tenders` picks
+   * nothing. Read at the mount only.
+   *
+   * When the host holds `picks` and they are not empty at the mount, nothing
+   * is picked or reported and no focus moves: the panel comes back as it was.
+   * That counts every pick held, also one whose tender is not in `tenders` and
+   * so is not drawn. A host that mounts it again with `[]` gets the pick again.
+   */
+  readonly initialPick?: InitialTenderPick<T>;
   /** Prefix of every test id — `<id>-option-<tender>`, `<id>-confirm`, … */
   readonly dataTestId?: string;
 }
+
+export interface InitialTenderPick<T extends string> {
+  readonly tender: T;
+  /**
+   * Where the focus goes after the pick: the card's `amount`, as after a tap
+   * (the default), or the `confirm`, so a phone opens no keyboard over a
+   * question already answered.
+   */
+  readonly focus?: 'amount' | 'confirm';
+}
+
+/** The card's inner width under which the glyph goes over the name, when the host names none. */
+export const HEADING_STACKS_BELOW = 120;
 
 /** A tender's usable price — a positive whole number of cents — or `null`. */
 export function pricedCents<T extends string>(tender: TenderOption<T>): number | null {

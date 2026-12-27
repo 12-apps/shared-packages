@@ -663,6 +663,34 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     testIds: ["story-panel", "story-question", "tender-split-cancel", "tender-split-confirm"],
     text: ["Falta R$ 444,40", "Gaveta 3", "Escolha a forma"],
   },
+  // FUT-7247: the host's question drawn by the panel, the cards' heading at
+  // the host's width, and a tender picked as the panel opens.
+  "TenderSplit/QuestionBeforeActions": {
+    testIds: ["story-question", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Gaveta 3", "Escolha a forma"],
+  },
+  "TenderSplit/QuestionBeforePinnedActions": {
+    testIds: ["story-question", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Gaveta 3", "Escolha a forma"],
+  },
+  "TenderSplit/HeadingBesideByDefault": {
+    testIds: ["tender-split-option-CREDIT", "tender-split-confirm"],
+    text: ["Cartão de crédito", "Escolha a forma"],
+  },
+  "TenderSplit/HeadingStacksBelow160": {
+    testIds: ["tender-split-option-CREDIT", "tender-split-confirm"],
+    text: ["Cartão de crédito", "Escolha a forma"],
+  },
+  "TenderSplit/InitialPick": {
+    testIds: ["tender-split-picked-PIX-amount", "tender-split-confirm"],
+    text: ["Confirmar R$ 444,40"],
+    absentTestIds: ["tender-split-option-PIX"],
+  },
+  "TenderSplit/InitialPickFocusesConfirm": {
+    testIds: ["tender-split-picked-PIX-amount", "tender-split-confirm"],
+    text: ["Confirmar R$ 444,40"],
+    absentTestIds: ["tender-split-option-PIX"],
+  },
   "TenderSplit/UnpinnedNarrow": {
     testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
     text: ["Falta R$ 444,40", "Escolha a forma"],

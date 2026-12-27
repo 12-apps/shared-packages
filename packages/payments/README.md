@@ -143,8 +143,8 @@ server composes. See `src/tender-split/math.ts`.
 Pass `pinActions` when the split sits in something that scrolls, such as a
 dialog on a phone: cancel and confirm stick to the foot of the scroller, on the
 theme's `background.paper`. In a split under 400px wide they stack full width
-with the confirm on top. The Tab order stays cancel, confirm. It is off by
-default.
+with the confirm on top. The Tab order stays cancel, confirm, and a control
+reached by Tab scrolls clear of the pinned foot. It is off by default.
 
 The panel keeps what is picked and typed to itself. Pass `picks` and `onPicks`
 when the host needs it: to say which tender passed the bill, to put an amount
@@ -160,6 +160,28 @@ const [picks, setPicks] = useState<TenderPick<Tender>[]>([]);
 ```
 
 `onPicks` alone only reports. Without either, nothing changes.
+
+Three more props are for a host that puts the split in its own screen. All are
+optional, and without them the panel is what it was:
+
+- `beforeActions` is a node the panel draws just above cancel and confirm: a
+  question the host asks before it confirms. It scrolls with the cards and
+  never sits in the pinned foot.
+- `headingStacksBelow` is the card's inner width, in px (without its padding and
+  border), under which a tender's glyph goes over its name instead of beside it.
+  It is 120 when omitted. A host with names of two words passes more, such as
+  160.
+- `initialPick` is `{ tender, focus? }`: the panel opens with that tender
+  picked for the whole bill, as one tap leaves it, and `onPicks` reports it
+  once. The focus goes to its amount, or to the confirm with
+  `focus: 'confirm'`. It is read at the mount only, and a tender that is not in
+  `tenders` picks nothing. When the host holds `picks` and they are not empty at
+  the mount, it does nothing at all: no pick, no `onPicks`, no focus, so the
+  panel comes back as it was. What counts is what the host holds: a held pick
+  whose tender is no longer in `tenders` is not drawn, and still stops the
+  initial pick, so the panel opens with nothing picked. Drop it from `picks` to
+  get the initial pick. A host that mounts the panel again with `[]`, also after
+  the person removed every pick, gets the initial pick again.
 
 The same import draws the panel in a React Native app: the `react-native`
 condition takes a build made of `@12-apps/ui`, with the same props, answers,
