@@ -19,10 +19,13 @@ const context = { customRolesByMember: [], assignableRoles: [], pendingInvites: 
 
 /** The first read waits for `failFirst`; every later one answers at once. */
 function lateFailure() {
-  const first = Promise.withResolvers<never>();
+  const rejects: Array<(error: Error) => void> = [];
+  const first = new Promise<never>((_resolve, reject) => {
+    rejects.push(reject);
+  });
   let calls = 0;
-  const next = () => (calls++ === 0 ? first.promise : Promise.resolve(empty));
-  return { next, failFirst: (error: Error) => first.reject(error) };
+  const next = () => (calls++ === 0 ? first : Promise.resolve(empty));
+  return { next, failFirst: (error: Error) => rejects.forEach((reject) => reject(error)) };
 }
 
 describe('FUT-9248 a superseded read that fails late', () => {
