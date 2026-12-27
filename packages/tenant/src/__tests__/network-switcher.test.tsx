@@ -476,6 +476,35 @@ describe('the sections', () => {
     expect(within(dialog).getByTestId('switcher-row-x').getAttribute('aria-current')).toBe('true');
   });
 
+  it('opens a unit with units under it like a group, and gives a unit with none no toggle (FUT-9270)', async () => {
+    const hotel = [
+      ...WIDE,
+      place('hotel', 'net', 'unit', 'Hotel'),
+      place('r1', 'hotel', 'unit', 'Maré'),
+      place('r2', 'hotel', 'unit', 'Coral'),
+      place('g0', 'net', 'group', 'Empty'),
+    ];
+    mount(fakeClient({ places: hotel, truncated: false }));
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByTestId('switcher-row-hotel').textContent).not.toContain('units»');
+    expect(within(dialog).getByTestId('switcher-row-x').textContent).not.toContain('units»');
+    const toggled = () => within(dialog).getAllByTestId(/^switcher-toggle-/).map((b) => b.dataset.testid);
+    expect(toggled()).toContain('switcher-toggle-hotel');
+    expect(toggled()).not.toContain('switcher-toggle-x');
+    expect(toggled()).not.toContain('switcher-toggle-net');
+    expect(toggled()).not.toContain('switcher-toggle-g0');
+    await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-r1')).toBeNull());
+    const toggle = within(dialog).getByRole('button', { name: '«toggle Hotel»' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(within(dialog).getByTestId('switcher-row-r1')).toBeTruthy();
+    expect(within(dialog).getByTestId('switcher-row-r2')).toBeTruthy();
+    expect(toggled()).not.toContain('switcher-toggle-r1');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-r2')).toBeNull());
+  });
+
   it('draws the current place in the body ink with a check', async () => {
     mount();
     const dialog = await openSwitcher();
@@ -497,6 +526,13 @@ describe('the sections', () => {
     expect(within(dialog).getByTestId('switcher-row-u2')).toBeTruthy();
     await waitFor(() => expect(within(dialog).queryByRole('button', { name: '«toggle North»' })).toBeNull());
     expect(within(dialog).getByLabelText('«search»')).toBeTruthy();
+  });
+
+  it('with three units or fewer draws no toggle on any row, the network included (FUT-9270)', async () => {
+    mount(fakeClient());
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByTestId('switcher-row-u2')).toBeTruthy();
+    await waitFor(() => expect(within(dialog).queryAllByTestId(/^switcher-toggle-/)).toHaveLength(0));
   });
 
   it('lists the places outside any network, and hands one chosen to the host as outside', async () => {
