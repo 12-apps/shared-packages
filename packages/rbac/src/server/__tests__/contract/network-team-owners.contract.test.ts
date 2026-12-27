@@ -155,3 +155,46 @@ describe('NT12 R1: the owner paths a preview and a batch cannot bend', () => {
     expect(writesOf(w)).toEqual(before);
   });
 });
+
+describe('FUT-9248 a check (validateOnly) runs the owner rules the save runs', () => {
+  for (const isolation of [undefined, 'Serializable'] as const) {
+    const label = isolation ?? 'no isolation';
+    const inWorld = () => world(isolation ? { roleGrantsCheck: () => Promise.resolve(undefined), roleGrantsCheckIsolation: isolation } : {});
+
+    it(`the network's last owner: the check answers the save's 409 and writes nothing (${label})`, async () => {
+      const w = await inWorld();
+      const before = writesOf(w);
+      const response = await save(w.h, 'own', [{ userId: 'own', revoke: [{ place: 'R', role: 'DIRECTOR' }] }], true);
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({ error: say('lastNetworkOwner') });
+      expect(writesOf(w)).toEqual(before);
+      await expect(w.holds('own', 'org:R')).resolves.toBe(true);
+    });
+
+    it(`with a second network owner, the check answers 200 and the first still holds (${label})`, async () => {
+      const w = await inWorld();
+      w.orgGrant('bia', 'DIRECTOR', 'R');
+      const response = await save(w.h, 'own', [{ userId: 'own', revoke: [{ place: 'R', role: 'DIRECTOR' }] }], true);
+      expect(response.status).toBe(200);
+      await expect(w.holds('own', 'org:R')).resolves.toBe(true);
+      expect(w.h.audits).toEqual([]);
+    });
+  }
+
+  it('a store’s last owner: the check answers the store’s 409 and writes nothing', async () => {
+    const w = await withStoreOwner();
+    const before = writesOf(w);
+    const response = await save(w.h, 'sd', [{ userId: 'sd', revoke: [{ place: 'S1', role: 'DIRECTOR' }] }], true);
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({ error: COPY.lastOwner });
+    expect(writesOf(w)).toEqual(before);
+  });
+
+  it('a writer not counted as the store’s owner: the check answers the store’s 403', async () => {
+    const w = await withStoreOwner();
+    const response = await save(w.h, 'own', [{ userId: 'sd', revoke: [{ place: 'S1', role: 'DIRECTOR' }] }], true);
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({ error: COPY.onlyOwnerRemovesOwner });
+    await expect(w.holds('sd', 'S1', 'budget:manage')).resolves.toBe(true);
+  });
+});
