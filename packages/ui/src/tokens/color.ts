@@ -92,19 +92,22 @@ export function hslToRgb(color: string): string {
   return recomposeColor({ type: 'rgb', values: rgb });
 }
 
-/** Relative luminance (WCAG 2.0), to three decimals like MUI. */
-export function getLuminance(color: string): number {
-  const decomposed = decomposeColor(color);
-  const channels = decomposed.type.startsWith('hsl')
-    ? decomposeColor(hslToRgb(color)).values
-    : decomposed.values;
+/** A colour's red, green, blue and (when given) alpha; an `hsl()` is converted first. */
+export const rgbValues = (color: string): number[] =>
+  decomposeColor(color.startsWith('hsl') ? hslToRgb(color) : color).values;
 
-  const [r, g, b] = channels.slice(0, 3).map((value) => {
+/** WCAG 2.1 relative luminance of r, g, b (0-255), unrounded: {@link getLuminance} rounds to 3 decimals. */
+export function exactLuminance(rgb: readonly number[]): number {
+  const [r = 0, g = 0, b = 0] = rgb.slice(0, 3).map((value) => {
     const c = value / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
-  return Number((0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0)).toFixed(3));
+/** Relative luminance (WCAG 2.0), to three decimals like MUI. */
+export function getLuminance(color: string): number {
+  return Number(exactLuminance(rgbValues(color)).toFixed(3));
 }
 
 /** WCAG contrast ratio between two colours, 1 to 21. */
@@ -168,10 +171,8 @@ export function lighten(color: string, coefficient: number): string {
  * blue. Any alpha on either input is ignored, as in MUI.
  */
 export function blend(background: string, overlay: string, opacity: number): string {
-  const rgbOf = (color: string): number[] =>
-    decomposeColor(color.startsWith('hsl') ? hslToRgb(color) : color).values;
-  const base = rgbOf(background);
-  const top = rgbOf(overlay);
+  const base = rgbValues(background);
+  const top = rgbValues(overlay);
   const amount = clamp(opacity);
   const channel = (index: number): number =>
     Math.round((base[index] ?? 0) * (1 - amount) + (top[index] ?? 0) * amount);
@@ -190,8 +191,8 @@ export function blend(background: string, overlay: string, opacity: number): str
  */
 export function mix(a: string, b: string, t: number): string {
   const rgbaOf = (color: string): number[] => {
-    const { values } = decomposeColor(color.startsWith('hsl') ? hslToRgb(color) : color);
-    return [values[0] ?? 0, values[1] ?? 0, values[2] ?? 0, values[3] ?? 1];
+    const [red = 0, green = 0, blue = 0, opacity = 1] = rgbValues(color);
+    return [red, green, blue, opacity];
   };
   const from = rgbaOf(a);
   const to = rgbaOf(b);
