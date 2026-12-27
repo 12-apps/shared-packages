@@ -9,10 +9,12 @@ import { createRbac } from '../../core/engine';
 import { DEMO_CATALOG, type DemoPermission } from '../../__tests__/demo-catalog';
 import { loadSubjectGrants } from '../engine';
 import type { RbacChainDb } from '../chain-db';
+import { createEffectiveGrantsStore } from '../kept-grants';
 import type { RbacLevelsPort } from '../levels';
 import { PT_BR_RBAC_LEVEL_MESSAGES } from '../pt-BR';
 
 import { createFakeChainDb, type FakeChainRole } from './fake-chain-db';
+import { createFakeEffectiveGrants } from './fake-effective-grants';
 import { assignRole, createFakeRbacDb, enrolMember } from './fake-db';
 
 /** S1, S2 under group G, under root R; S9 alone. */
@@ -187,5 +189,25 @@ describe('what a grants read costs with the port bound (R1-code-3)', () => {
     w.member('u1', 'S2', 'r-root');
     await expect(w.rbac.can('u1', 'titles:write', null, { scope: 'S2' })).resolves.toBe(true);
     expect(inFlight.max).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('FUT-9248 the effective-grants store recomputes through the chain', () => {
+  it('keeps the permissions of a role the network owns, as the engine resolves them', async () => {
+    const w = world([
+      role({ id: 'r-root', clientId: 'R', name: 'Caixa' }),
+      role({ id: 'r-g', clientId: 'G', name: 'Supervisor', level: 'management' }),
+    ]);
+    w.member('u2', 'S1', 'r-root');
+    w.grantAt('u2', 'Supervisor', 'org:G', 'G');
+    const table = createFakeEffectiveGrants();
+    table.mark('u2', 'S1');
+    const store = createEffectiveGrantsStore({ ...w.config, table: async () => table.delegate, listen: async () => undefined });
+
+    const direct = await loadSubjectGrants(w.config, 'u2');
+    const kept = await store.grantsOf('u2');
+    expect(direct.assignments.some((a) => a.permissions !== undefined && a.permissions.length > 0)).toBe(true);
+    expect(kept.assignments).toEqual(expect.arrayContaining([...direct.assignments]));
+    expect(kept.assignments).toHaveLength(direct.assignments.length);
   });
 });
