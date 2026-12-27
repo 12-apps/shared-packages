@@ -209,4 +209,13 @@ describe('FUT-9248 a refusal names a seeded role by its label, a store role by i
       { path: 'people.0.revoke.0', message: say('grantAndRevoke', 'Atendente de balcão') },
     ]);
   });
+
+  it('a seeded role that is not at the place is named by its label too', async () => {
+    const w = await world();
+    const response = await save(w.h, 'own', [{ userId: 'ana', grant: [{ place: 'G', role: 'CLERK' }] }]);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([
+      { path: 'people.0.grant.0', message: say('roleMissingHere', 'Atendente de balcão') },
+    ]);
+  });
 });
