@@ -1237,6 +1237,13 @@ General-purpose utility components.
 **Location**: `src/provider/use-breakpoint.ts` (import path `@12-apps/ui/provider`); the table in `src/tokens/breakpoints.ts` (`@12-apps/ui/tokens`)
 **Native**: yes.
 
+### useUiColor
+**Purpose**: Read ONE colour of the theme around as a value, on both renderers (web AND React Native)
+**Use Cases**: A place that takes a colour string and no token — a browser `theme-color`, a canvas, an SVG attribute, a third-party widget — e.g. `useUiColor('background.default')`, `useUiColor('primary.main')`. A component's own colour prop still takes its token
+**Features**: typed keys, the path in `UiTheme.palette`: `primary`/`secondary`/`success`/`warning`/`info`/`danger` with `.main`/`.light`/`.dark`/`.contrastText`, `text.*`, `background.*`, `divider`; the same value `useUiTheme().palette` holds, without loading the theme reader or builder; follows `ThemeScope`
+**Location**: `src/provider/use-ui-color.ts` (import path `@12-apps/ui/provider`)
+**Native**: yes.
+
 ### useCoarsePointer
 **Purpose**: Ask whether the primary pointer is coarse (a finger), on both renderers (web AND React Native)
 **Use Cases**: A tap floor a width cannot decide, a touch screen as wide as a desktop — e.g. `useBreakpointDown('md') || useCoarsePointer()`

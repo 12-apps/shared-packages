@@ -26,6 +26,8 @@ for (const mode of ['light', 'dark'] as const) {
       // The breakpoint hooks read the window.
       await expect(page.getByTestId('pieces-down-sm')).toHaveText(width < 600 ? 'down sm: yes' : 'down sm: no');
       await expect(page.getByTestId('pieces-up-md')).toHaveText(width >= 900 ? 'up md: yes' : 'up md: no');
+      // useUiColor reads the mode's own primary off the theme around it.
+      await expect(page.getByTestId('pieces-ui-color')).toHaveText(mode === 'dark' ? 'primary: #818CF8' : 'primary: #6366F1');
       // A mouse-driven desktop Chromium, and Text's balanced wrapping as the browser computes it.
       await expect(page.getByTestId('pieces-coarse')).toHaveText('coarse pointer: no');
       await expect(page.getByTestId('pieces-balanced')).toHaveCSS('text-wrap', 'balance');

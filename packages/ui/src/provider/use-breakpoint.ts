@@ -1,6 +1,6 @@
+import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { useUiTheme } from './use-ui-theme';
 import type { UiBreakpoint } from '../tokens/breakpoints';
 
 /**
@@ -29,14 +29,23 @@ export function useMediaMatch(query: string): boolean {
   return React.useSyncExternalStore(subscribe, read, () => false);
 }
 
+/**
+ * The theme's breakpoint in px, read off MUI's theme and not through
+ * `useUiTheme`: that view derives the whole theme, and a first load that asks
+ * for one width would download it (FUT-8337). The number is the same one.
+ */
+function useBreakpointValue(key: UiBreakpoint): number {
+  return useTheme().breakpoints.values[key];
+}
+
 /** `true` while the window is narrower than the theme's `key` breakpoint (MUI's `down`). */
 export function useBreakpointDown(key: UiBreakpoint): boolean {
-  const { breakpoints } = useUiTheme();
-  return useMediaMatch(`(max-width:${breakpoints[key] - 0.05}px)`);
+  const value = useBreakpointValue(key);
+  return useMediaMatch(`(max-width:${value - 0.05}px)`);
 }
 
 /** `true` while the window is at least the theme's `key` breakpoint wide (MUI's `up`). */
 export function useBreakpointUp(key: UiBreakpoint): boolean {
-  const { breakpoints } = useUiTheme();
-  return useMediaMatch(`(min-width:${breakpoints[key]}px)`);
+  const value = useBreakpointValue(key);
+  return useMediaMatch(`(min-width:${value}px)`);
 }

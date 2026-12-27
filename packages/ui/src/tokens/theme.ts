@@ -297,7 +297,7 @@ const semantic = (
   seed: UiPaletteSeed | undefined,
 ): UiPaletteColor => (seed === undefined ? SEMANTIC_DEFAULTS[mode][key] : augmentColor(seed));
 
-/** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
+/** `neutral` as `accentFor` in `./accent` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {
   main: GREY[600],
   light: GREY[400],

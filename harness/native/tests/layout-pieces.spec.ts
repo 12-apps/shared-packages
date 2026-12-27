@@ -25,6 +25,8 @@ for (const mode of ['light', 'dark'] as const) {
       // The breakpoint hooks read the window.
       await expect(page.getByTestId('pieces-down-sm')).toHaveText(width < 600 ? 'down sm: yes' : 'down sm: no');
       await expect(page.getByTestId('pieces-up-md')).toHaveText(width >= 900 ? 'up md: yes' : 'up md: no');
+      // useUiColor reads the mode's own primary off the theme around it.
+      await expect(page.getByTestId('pieces-ui-color')).toHaveText(mode === 'dark' ? 'primary: #818CF8' : 'primary: #6366F1');
       // The native build always answers touch, whatever renders it; `balance` is a no-op there.
       await expect(page.getByTestId('pieces-coarse')).toHaveText('coarse pointer: yes');
       await expect(page.getByTestId('pieces-balanced')).toBeVisible();
