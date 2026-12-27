@@ -487,7 +487,9 @@ describe('the sections', () => {
     const dialog = await openSwitcher();
     expect(within(dialog).getByTestId('switcher-row-hotel').textContent).toContain('«3 units»');
     expect(within(dialog).getByTestId('switcher-row-x').textContent).not.toContain('units»');
-    expect(within(dialog).queryByRole('button', { name: '«toggle Extra»' })).toBeNull();
+    const toggled = () => within(dialog).getAllByTestId(/^switcher-toggle-/).map((b) => b.dataset.testid);
+    expect(toggled()).toContain('switcher-toggle-hotel');
+    expect(toggled()).not.toContain('switcher-toggle-x');
     await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-r1')).toBeNull());
     const toggle = within(dialog).getByRole('button', { name: '«toggle Hotel»' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -495,7 +497,7 @@ describe('the sections', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(within(dialog).getByTestId('switcher-row-r1')).toBeTruthy();
     expect(within(dialog).getByTestId('switcher-row-r2')).toBeTruthy();
-    expect(within(dialog).queryByRole('button', { name: '«toggle Maré»' })).toBeNull();
+    expect(toggled()).not.toContain('switcher-toggle-r1');
     fireEvent.click(toggle);
     await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-r2')).toBeNull());
   });
