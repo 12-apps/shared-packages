@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { oneLine } from '../../../button-extras';
 import { Button } from './Button';
 import type { ButtonProps } from './Button.types';
 
@@ -30,8 +31,8 @@ describe('Button (web): below', () => {
     expect(button()).toHaveStyle({ paddingLeft: '0.75rem', paddingRight: '0.75rem' });
   });
 
-  it('tells a noWrap label the dense padding too, under the width only', () => {
-    draw({ noWrap: true, below: { ...MESA, dense: true } });
+  it('tells a oneLine label the dense padding too, under the width only', () => {
+    draw({ noWrap: oneLine, below: { ...MESA, dense: true } });
     expect(containerRulesOf(button())).toContain('--button-label-room:0.34375rem;');
     expect(getComputedStyle(button()).getPropertyValue('--button-label-room')).toBe('0.59375rem');
   });

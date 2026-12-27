@@ -1,6 +1,6 @@
 import { alpha, decomposeColor } from '../../../tokens/color';
-import type { ButtonGround, ButtonVariant } from './Button.base';
-import { BOUNDARY_MIN_CONTRAST, LABEL_MIN_CONTRAST, paintedRatio, stepUntilHeld, type Absolutes } from './Button.hover';
+import type { ButtonVariant, SoftGroundName } from './Button.base';
+import { BOUNDARY_MIN_CONTRAST, LABEL_MIN_CONTRAST, exactRatio, litOver, stepUntilHeld, type Absolutes } from './Button.hover';
 
 /**
  * A BUTTON ON A SOFT GROUND KEEPS ITS PAIRS AT AA (FUT-7256).
@@ -17,7 +17,7 @@ import { BOUNDARY_MIN_CONTRAST, LABEL_MIN_CONTRAST, paintedRatio, stepUntilHeld,
  */
 
 /** The palette signal a soft ground is tinted with. */
-export const GROUND_SIGNAL: Record<ButtonGround, 'success' | 'warning' | 'error' | 'info'> = {
+export const GROUND_SIGNAL: Record<SoftGroundName, 'success' | 'warning' | 'error' | 'info'> = {
   'soft-success': 'success',
   'soft-warning': 'warning',
   'soft-danger': 'error',
@@ -83,6 +83,17 @@ export const isGround = (color: string): boolean => isReadable(color) && (decomp
 export function unmeasuredColor({ ground, ink, tint, pressTint, edge, litEdge }: Grounded): string | undefined {
   if (!isGround(ground)) return ground;
   return [ink, tint, pressTint, edge, litEdge].find((color) => color !== undefined && !isReadable(color));
+}
+
+/**
+ * The unrounded ratio `color` makes on `ground` under `layers` (the button's
+ * own translucent paint, bottom first), as the browser paints it with
+ * `brightness(factor)` over the button: the filter reaches the colour and the
+ * layers, never the ground. Every colour must be readable: it throws otherwise.
+ */
+export function paintedRatio(color: string, ground: string, layers: readonly string[], factor = 1): number {
+  const surface = layers.reduce((under, layer) => litOver(layer, factor, under), litOver(ground, 1, [0, 0, 0]));
+  return exactRatio(litOver(color, factor, surface), surface);
 }
 
 /**

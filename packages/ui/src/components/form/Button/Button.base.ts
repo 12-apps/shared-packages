@@ -48,17 +48,20 @@ export interface ButtonBelow {
 }
 
 /**
+ * A soft signal ground a button can be told it sits on: the names `Box`'s
+ * `bg` paints them by, as `softGround` takes them.
+ */
+export type SoftGroundName = 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info';
+
+/**
  * The contract both renderers honour. Handlers are NOT here: their names are
  * the same on both sides (`onClick`, `onFocus`, `onBlur`) but their event types
  * are the renderer's own, so each side declares them beside its own extras.
+ *
+ * `Ground` and `OneLine` are the values of `@12-apps/ui/button-extras`, each
+ * renderer's own: a button that uses neither does not ship what they do.
  */
-/**
- * A soft signal ground a button can be told it sits on: the names `Box`'s
- * `bg` paints them by.
- */
-export type ButtonGround = 'soft-success' | 'soft-warning' | 'soft-danger' | 'soft-info';
-
-export interface ButtonBaseProps {
+export interface ButtonBaseProps<Ground = never, OneLine = never> {
   /**
    * The variant of the button
    */
@@ -72,14 +75,15 @@ export interface ButtonBaseProps {
   /**
    * The soft ground the button sits on, when it is not the page or the paper:
    * the `bg` of the `Box` around it (`<Box bg="soft-success">` holds
-   * `<Button ground="soft-success">`). A button with no fill of its own
+   * `<Button ground={softGround('soft-success')}>`, from
+   * `@12-apps/ui/button-extras`). A button with no fill of its own
    * (`outline`, `text`, `ghost`, `glass`) then holds its label at 4.5:1 and
    * its edge at 3:1 on that ground, at rest and hovered or pressed, and its
    * keyboard ring takes the ground for its halo. A `solid` or `gradient`
    * button reads its own fill and is unchanged. No context carries a ground:
    * unset, the button is held against the page and the paper, as before.
    */
-  ground?: ButtonGround;
+  ground?: Ground;
 
   /**
    * The size of the button
@@ -136,6 +140,14 @@ export interface ButtonBaseProps {
    * a `width` of its own, and in a row drawn by anything else (a bare `View`).
    */
   fullWidth?: boolean;
+
+  /**
+   * The button's own share of a row's free room, a `Box`'s `flex`: `1` starts
+   * from nothing and takes what its neighbours leave, so none of them is
+   * squeezed, where `fullWidth` asks for the whole row. Without it the button
+   * is as wide as its label.
+   */
+  flex?: number;
 
   /**
    * A press leaves the keyboard focus where it was. On the web the button
@@ -230,14 +242,16 @@ export interface ButtonBaseProps {
   below?: ButtonBelow;
 
   /**
-   * The label stays on one line. In a button too narrow for it, it first uses
-   * the side padding, then ends in an ellipsis; the icon and the spinner keep
-   * their size. The web label otherwise breaks. Native: nothing to add, a
-   * label is already one line, cut at the padding. An element child is not
-   * cut: give a `Text` its own `truncate`. It wins over `wrapLabel` on both
-   * renderers.
+   * The label stays on one line. Web: `white-space: nowrap`, where a label
+   * otherwise breaks when its button is squeezed, and the button clips it.
+   * With `oneLine` (from `@12-apps/ui/button-extras`) in place of `true`, a
+   * label its button is too narrow for first uses the side padding, then ends
+   * in an ellipsis; the icon and the spinner keep their size. An element child
+   * is not cut: give a `Text` its own `truncate`. Native: nothing to add in
+   * either form, a label is already one line there, cut at the padding. It
+   * wins over `wrapLabel` on both renderers.
    */
-  noWrap?: boolean;
+  noWrap?: boolean | OneLine;
 
   children?: React.ReactNode;
 

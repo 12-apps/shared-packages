@@ -11,6 +11,7 @@ import { Box } from '../../layout/Box/Box';
 import { Input } from '../Input/Input';
 import { Stack as SharedStack } from '../../layout/Stack/Stack';
 import { Text } from '../../typography/Text/Text';
+import { oneLine, softGround } from '../../../button-extras';
 import { Icon } from '../../../icons/Icon';
 import ReceiptLongOutlinedIcon from '../../../icons/glyphs/ReceiptLongOutlined';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
@@ -484,7 +485,7 @@ export const FullWidthRowAndColumn: Story = {
  * `tapSize`, `dense` and `noWrap` (FUT-9132). `tapSize={44}`: a stepper's "−"
  * and "+" as 44px squares, where an `sm` button is 40 tall and at least 64
  * wide. `dense`: the size's inline padding one step down (8px on `sm`), beside
- * the same button without it. `noWrap`: the label on one line in a 120px row,
+ * the same button without it. `noWrap={oneLine}`: the label on one line in a 120px row,
  * whole inside a `Box shrink={0}`, then ending in an ellipsis where the row
  * squeezes the button (its icon keeps its size), above the same button breaking
  * its label.
@@ -513,7 +514,7 @@ export const Shape: Story = {
       </Box>
       <Box direction="row" width={120} dataTestId="story-nowrap-row">
         <Box shrink={0}>
-          <Button variant="outline" size="sm" noWrap dataTestId="story-nowrap">
+          <Button variant="outline" size="sm" noWrap={oneLine} dataTestId="story-nowrap">
             Trocar de faixa do rodízio
           </Button>
         </Box>
@@ -522,7 +523,7 @@ export const Shape: Story = {
         <Button
           variant="outline"
           size="sm"
-          noWrap
+          noWrap={oneLine}
           icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
           dataTestId="story-nowrap-squeezed"
         >
@@ -533,7 +534,7 @@ export const Shape: Story = {
         <Button
           variant="outline"
           size="sm"
-          noWrap
+          noWrap={oneLine}
           icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
           dataTestId="story-nowrap-word"
         >
@@ -544,6 +545,31 @@ export const Shape: Story = {
         <Button variant="outline" size="sm" dataTestId="story-nowrap-plain">
           Trocar de faixa do rodízio
         </Button>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `flex={1}`: the button takes the room its neighbour leaves in the row, and
+ * the neighbour keeps its whole label; under it, the same row without it.
+ */
+export const FlexInARow: Story = {
+  render: () => (
+    <Box direction="column" gap={2} width={320}>
+      <Box direction="row" gap={1} dataTestId="flex-row">
+        <Button variant="outline" dataTestId="flex-neighbour">
+          Fechar
+        </Button>
+        <Button flex={1} dataTestId="flex-grows">
+          Imprimir
+        </Button>
+      </Box>
+      <Box direction="row" gap={1}>
+        <Button variant="outline" dataTestId="flex-neighbour-plain">
+          Fechar
+        </Button>
+        <Button dataTestId="flex-plain">Imprimir</Button>
       </Box>
     </Box>
   ),
@@ -601,19 +627,19 @@ export const OnSoftGround: Story = {
         <Box key={ground} direction="row" gap={2}>
           {([undefined, ground] as const).map((held) => (
             <Box key={held ?? 'paper'} direction="row" gap={1} p={2} bg={ground} radius="md" align="center" wrap dataTestId={`${ground}-${held ? 'held' : 'plain'}`}>
-              <Button variant="outline" ground={held}>
+              <Button variant="outline" ground={held && softGround(held)}>
                 Atendido
               </Button>
-              <Button variant="outline" color="warning" ground={held}>
+              <Button variant="outline" color="warning" ground={held && softGround(held)}>
                 Conta
               </Button>
-              <Button variant="text" ground={held}>
+              <Button variant="text" ground={held && softGround(held)}>
                 Detalhes
               </Button>
-              <Button variant="ghost" color="neutral" ground={held}>
+              <Button variant="ghost" color="neutral" ground={held && softGround(held)}>
                 Mais
               </Button>
-              <Button variant="solid" color="success" ground={held}>
+              <Button variant="solid" color="success" ground={held && softGround(held)}>
                 Estou indo
               </Button>
             </Box>

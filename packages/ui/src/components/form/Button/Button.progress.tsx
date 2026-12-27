@@ -1,15 +1,13 @@
 import CircularProgress from '@mui/material/CircularProgress/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { rem } from '../../../tokens/relative';
 import { useFormBusy } from '../FormHold/FormHold';
 import { heldFocusRing } from './Button.held';
-import { oneLineLabel } from './Button.label';
 import { buttonProgressColors } from './Button.progress.colors';
-import { getColorFromTheme } from './Button.styles';
-import type { ButtonProgress } from './Button.types';
+import type { ColorPalette } from './Button.variants';
+import type { ButtonContentProps, ButtonProgress } from './Button.types';
 
 /**
  * The button AS the bar (FUT-4574's option C): while `progress` is set, the
@@ -63,14 +61,14 @@ interface PressInput {
  */
 export function useButtonPress({ progress, loading, disabled, type, onClick }: PressInput): ButtonPressState {
   const busy = useFormBusy();
-  if (progress) return { disabled: false, ariaDisabled: true, ariaBusy: true, onClick: swallowPress, held: false, busy: false };
   // Loading is the answer to this button's own press (FUT-5466): a native
   // `disabled` here moved keyboard focus to <body> the moment it began, so a
   // person who pressed Enter had to Tab again from the top of the page. It is
   // `aria-disabled` + `aria-busy` instead, keeps its place in the tab order and
   // ignores a press — and wins over the host's own `disabled`, which the usual
-  // `disabled={busy} loading={busy}` pair sets at the same moment.
-  if (loading) return { disabled: false, ariaDisabled: true, ariaBusy: true, onClick: swallowPress, held: false, busy: true };
+  // `disabled={busy} loading={busy}` pair sets at the same moment. `progress`
+  // is the same press with its own look, and wins over `loading`.
+  if (progress || loading) return { disabled: false, ariaDisabled: true, ariaBusy: true, onClick: swallowPress, held: false, busy: !progress };
   const nativelyDisabled = Boolean(disabled);
   const held = type === 'submit' && busy && !nativelyDisabled;
   return {
@@ -93,8 +91,7 @@ const FILL_ATTR = 'data-button-progress-fill';
  * second state. The fill grows with a short transition, none under reduced
  * motion.
  */
-export function buttonProgressStyles(theme: Theme, color: string): CSSObject {
-  const palette = getColorFromTheme(theme, color);
+export function buttonProgressStyles(theme: Theme, palette: ColorPalette): CSSObject {
   const { track, fill } = buttonProgressColors(palette.main, palette.contrastText);
   return {
     '&&': { backgroundColor: track, color: palette.contrastText, borderColor: 'transparent', cursor: 'progress' },
@@ -133,14 +130,10 @@ const fillStyle = (percent: number): React.CSSProperties => ({
  */
 export function ButtonProgressContent({
   progress,
-  noWrap,
+  labelStyle,
+  theme,
   testId,
-}: {
-  progress: ButtonProgress;
-  noWrap: boolean | undefined;
-  testId: (suffix: string) => string | undefined;
-}): React.ReactElement {
-  const theme = useTheme();
+}: Pick<ButtonContentProps, 'labelStyle' | 'theme' | 'testId'> & { progress: NonNullable<ButtonContentProps['progress']> }): React.ReactElement {
   const known = progress.fraction !== null;
   const percent = Math.round(Math.min(1, Math.max(0, progress.fraction ?? 0)) * 100);
   return (
@@ -152,7 +145,7 @@ export function ButtonProgressContent({
         </span>
       )}
       <span
-        style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: theme.spacing(1), ...(noWrap ? { minWidth: 0 } : {}) }}
+        style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: theme.spacing(1), ...labelStyle }}
         data-testid={testId('progress-label')}
       >
         {!known && (
@@ -161,11 +154,10 @@ export function ButtonProgressContent({
             color="inherit"
             disableShrink
             aria-hidden
-            style={noWrap ? { flexShrink: 0 } : undefined}
             data-testid={testId('progress-spinner')}
           />
         )}
-        {noWrap ? oneLineLabel(progress.label) : progress.label}
+        {progress.label}
       </span>
     </>
   );

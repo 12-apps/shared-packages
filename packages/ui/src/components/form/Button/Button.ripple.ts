@@ -23,7 +23,7 @@ import { absoluteInk } from '../../../tokens/ink';
  * (`.MuiTouchRipple-ripplePulsate`) keeps `currentColor` wherever it is drawn: a
  * `solid` or `gradient` button draws a ring instead (FUT-6374, `focusRippleFor`).
  */
-const FILLED_VARIANTS = new Set(['solid', 'gradient']);
+export const FILLED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient']);
 
 export const oppositeAbsolute = (theme: Theme, ink: string, fill: string): string => {
   const { black, white } = absoluteInk(theme);

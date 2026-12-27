@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
 import * as React from 'react';
 
+import { oneLine } from '../../../button-extras';
 import { must } from '../../../test-utils/must';
 
 import { Button } from './Button';
@@ -857,7 +858,7 @@ export const ComplexVariantTest: Story = {
   },
 };
 
-/** Where a `noWrap` button's text, its label's own box, and its icon are, from the button's left edge. */
+/** Where a `oneLine` button's text, its label's own box, and its icon are, from the button's left edge. */
 function labelBoxes(button: HTMLElement) {
   const edge = button.getBoundingClientRect();
   const label = Array.from(button.querySelectorAll('span')).find((span) => span.style.textOverflow === 'ellipsis');
@@ -882,7 +883,7 @@ const roomIcon = (
   </svg>
 );
 
-/** An over-long `noWrap` label uses the button's side padding before it is cut; one that fits is where it was. */
+/** An over-long `oneLine` label uses the button's side padding before it is cut; one that fits is where it was. */
 export const NoWrapLabelRoom: Story = {
   name: '↔️ No-wrap Label Room',
   // Reads the web label's own box; a native label is one line of `Text`.
@@ -890,16 +891,16 @@ export const NoWrapLabelRoom: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: '1rem', flexDirection: 'column', alignItems: 'flex-start' }}>
       <div style={{ display: 'flex', width: 92 }}>
-        <Button variant="outline" size="sm" noWrap icon={roomIcon} data-testid="room-word">
+        <Button variant="outline" size="sm" noWrap={oneLine} icon={roomIcon} data-testid="room-word">
           Entregar
         </Button>
       </div>
       <div style={{ display: 'flex', width: 120 }}>
-        <Button variant="outline" size="sm" noWrap data-testid="room-long">
+        <Button variant="outline" size="sm" noWrap={oneLine} data-testid="room-long">
           Trocar de faixa do rodízio
         </Button>
       </div>
-      <Button variant="outline" size="sm" noWrap data-testid="room-fits">
+      <Button variant="outline" size="sm" noWrap={oneLine} data-testid="room-fits">
         Entregar
       </Button>
       <Button variant="outline" size="sm" data-testid="room-plain">
@@ -942,7 +943,7 @@ const BASELINE_CASES = {
   md: { variant: 'solid', size: 'md' },
 } as const;
 
-/** A centred `noWrap` label sits on the baseline of the text beside it, where the same button without `noWrap` has it. */
+/** A centred `oneLine` label sits on the baseline of the text beside it, where the same button without `oneLine` has it. */
 export const NoWrapBaseline: Story = {
   name: '↔️ No-wrap Baseline',
   // Reads the web label's own text; native text has no DOM range.
@@ -950,9 +951,9 @@ export const NoWrapBaseline: Story = {
   render: () => (
     <div>
       {Object.entries(BASELINE_CASES).flatMap(([name, props]) =>
-        [false, true].map((noWrap) => (
+        [false, oneLine].map((noWrap) => (
           <div
-            key={`${name}-${noWrap}`}
+            key={`${name}-${noWrap ? 'nowrap' : 'plain'}`}
             data-testid={`${name}-${noWrap ? 'nowrap' : 'plain'}`}
             style={name === 'inline' ? undefined : { display: 'flex', gap: '0.5rem', alignItems: 'baseline' }}
           >
@@ -981,5 +982,31 @@ export const NoWrapBaseline: Story = {
         await expect(heightOf(`${name}-nowrap`)).toBeCloseTo(heightOf(`${name}-plain`), 0);
       });
     }
+  },
+};
+
+export const FlexKeepsItsNeighbour: Story = {
+  name: '🧪 flex takes the room its neighbour leaves',
+  render: () => (
+    <Box direction="column" align="start" gap={1}>
+      <Box direction="row" gap={1} width={320} dataTestId="flex-row">
+        <Button variant="outline" dataTestId="flex-neighbour">
+          Fechar
+        </Button>
+        <Button flex={1} dataTestId="flex-grows">
+          Imprimir
+        </Button>
+      </Box>
+      <Button variant="outline" dataTestId="flex-alone">
+        Fechar
+      </Button>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = (id: string) => canvas.getByTestId(id).getBoundingClientRect();
+    await expect(box('flex-neighbour').width).toBeCloseTo(box('flex-alone').width, 0);
+    await expect(box('flex-grows').right).toBeCloseTo(box('flex-row').right, 0);
+    await expect(box('flex-grows').left - box('flex-neighbour').right).toBeCloseTo(8, 0);
   },
 };

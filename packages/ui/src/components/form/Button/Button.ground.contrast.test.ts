@@ -16,8 +16,8 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { decomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import type { UiThemeOptions } from '../../../tokens/theme';
-import type { ButtonGround } from './Button.base';
-import { buttonGroundStyles, groundColor, groundedPaint, unmeasuredOnGround } from './Button.ground.styles';
+import type { SoftGroundName } from './Button.base';
+import { buttonGroundStyles, groundColor, groundedStyles, unmeasuredOnGround } from './Button.ground.styles';
 import { paintOnGround } from './Button.ground';
 import { inkOn } from './Button.hover';
 import { buttonEmphasisStyles, buttonVariantStyles, getColorFromTheme } from './Button.styles';
@@ -27,7 +27,7 @@ const EDGE = 3;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
 const VARIANTS = ['outline', 'text', 'ghost', 'glass'] as const;
 const PAIRS = VARIANTS.flatMap((variant) => COLORS.map((color) => [variant, color] as const));
-const GROUNDS: ButtonGround[] = ['soft-success', 'soft-warning', 'soft-danger', 'soft-info'];
+const GROUNDS: SoftGroundName[] = ['soft-success', 'soft-warning', 'soft-danger', 'soft-info'];
 /** A host that states its own soft fills, stronger than the default 8% mix, by day and by night. */
 const HOST_DAY = { success: '#d7ead9', warning: '#f6e3c2', error: '#f5d5d2', info: '#d3e4f5' };
 const HOST_NIGHT = { success: '#1f3a25', warning: '#40321a', error: '#45211f', info: '#1b3145' };
@@ -110,7 +110,7 @@ describe.each(THEMES)('a button on a soft ground, %s theme', (_name, options, so
     it.each(PAIRS)('%s %s with glow: the label and the edge hold under its filter, at rest, hovered and pressed', (variant, color) => {
       const { own, held } = rulesFor(variant, color);
       const palette = getColorFromTheme(theme, color);
-      const glow = buttonEmphasisStyles(theme, palette, true, false, variant, color, groundedPaint(theme, variant, palette, color, ground)) as Rule;
+      const glow = groundedStyles(theme, variant, palette, color, ground)(buttonEmphasisStyles(theme, palette, true, false, variant, color), {}) as Rule;
       const hover = (held[HOVER] as Rule)['&:hover'] as Rule;
       // On a touch screen the glow's own `:hover` filter lies over the rest look, so both filters are read on both looks.
       for (const factor of [brightness(glow), brightness(glow['&:hover'] as Rule)]) {

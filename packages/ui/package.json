@@ -24,6 +24,14 @@
       "types": "./dist/types/button/index.d.ts",
       "default": "./dist/button.js"
     },
+    "./button-extras": {
+      "react-native": {
+        "types": "./dist/types-native/button-extras/index.native.d.ts",
+        "default": "./dist/native/button-extras.js"
+      },
+      "types": "./dist/types/button-extras/index.d.ts",
+      "default": "./dist/button-extras.js"
+    },
     "./charts": {
       "react-native": {
         "types": "./dist/types-native/charts/index.native.d.ts",

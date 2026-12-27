@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { oneLine } from '../../../button-extras/index.native';
 import { Button } from './Button.native';
 import { BUTTON_DENSE_PADDING, BUTTON_SIZES } from './Button.metrics';
 import { shapeStyles } from './Button.native.tap';
@@ -109,9 +110,9 @@ describe('Button dense (native)', () => {
 });
 
 describe('Button noWrap (native)', () => {
-  it('is accepted and changes nothing: the label is one line already', () => {
+  it.each([['a flag', true], ['`oneLine`', oneLine]] as const)('as %s is accepted and changes nothing: the label is one line already', (_, noWrap) => {
     render(
-      <Button noWrap dataTestId="b">
+      <Button noWrap={noWrap} dataTestId="b">
         Trocar de faixa
       </Button>,
     );
@@ -131,11 +132,27 @@ describe('Button noWrap (native)', () => {
 describe('Button shape props (native)', () => {
   it('never reach the element', () => {
     render(
-      <Button tapSize={44} dense noWrap dataTestId="all">
+      <Button tapSize={44} dense noWrap={oneLine} dataTestId="all">
         +
       </Button>,
     );
     const html = screen.getByTestId('all').outerHTML.toLowerCase();
     for (const name of ['tapsize', 'dense', 'nowrap=']) expect(html, name).not.toContain(name);
+  });
+});
+
+describe('Button flex (native)', () => {
+  it('takes a share of the row from nothing, and writes no flex without it', () => {
+    render(
+      <>
+        <Button flex={1} dataTestId="grows">
+          Imprimir
+        </Button>
+        <Button dataTestId="plain">Imprimir</Button>
+      </>,
+    );
+    expect(screen.getByTestId('grows')).toHaveStyle({ flexGrow: '1', flexShrink: '1', flexBasis: '0%' });
+    expect(screen.getByTestId('grows')).not.toHaveAttribute('flex');
+    expect(getComputedStyle(screen.getByTestId('plain')).flexGrow).not.toBe('1');
   });
 });

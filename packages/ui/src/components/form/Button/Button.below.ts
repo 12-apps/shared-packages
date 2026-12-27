@@ -1,7 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { ButtonBelow } from './Button.base';
-import { densePadding } from './Button.styles';
+import { densePadding, takesDense } from './Button.styles';
 import { ICON_SIZES } from '../../../icons/Icon.types';
 import { rem } from '../../../tokens/relative';
 import { belowQuery } from '../../layout/Box/box-below-query';
@@ -12,18 +12,14 @@ interface ButtonBelowShape {
   tapSize?: number;
   inline?: boolean;
   iconOnly?: boolean;
-  noWrap?: boolean;
 }
 
 /**
  * The svg in the icon slot. The slot's wrapper keeps its inline 20px pin
- * (`iconGlyphStyle`), which no rule beats; the svg under it is reached from the
+ * (`iconSlotStyle`), which no rule beats; the svg under it is reached from the
  * root, so an svg sized in em (an MUI `SvgIcon`, the lib's `Icon`) follows.
  */
 const SLOT_SVG = '& .MuiButton-startIcon svg, & .MuiButton-endIcon svg';
-
-/** `dense` has no inline padding to step down on an `inline`, icon-only or `tapSize` button. */
-const takesDense = ({ tapSize, inline, iconOnly }: ButtonBelowShape): boolean => !inline && !iconOnly && tapSize === undefined;
 
 /**
  * `below` (FUT-9156): ONE container query, spread last into the button's
@@ -39,7 +35,7 @@ export const buttonBelow = (size: string, below: ButtonBelow | undefined, shape:
   return [
     (theme) => ({
       [belowQuery(theme, below)]: {
-        ...(dense && takesDense(shape) ? densePadding(theme, size, shape.noWrap) : {}),
+        ...(dense && takesDense(shape) ? densePadding(theme, size) : {}),
         ...(labelSize === undefined ? {} : { fontSize: rem(theme, textStepOf(labelSize).fontSize) }),
         ...(iconSize === undefined ? {} : { [SLOT_SVG]: { fontSize: rem(theme, ICON_SIZES[iconSize]) } }),
       },

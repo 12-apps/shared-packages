@@ -1,22 +1,16 @@
-import type { ButtonGround, ButtonVariant } from './Button.base';
+import type { ButtonVariant, SoftGroundName } from './Button.base';
 import { isGround, paintOnGround, readsGround, unmeasuredColor, type Grounded } from './Button.ground';
 import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED } from './Button.metrics';
+import type { GroundablePaint } from './Button.types.native';
 import { background } from '../../layout/Box/box-colors';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
-/** The three parts of a native button's paint this file reads and rewrites: its colours only. */
-interface GroundablePaint {
-  container: { borderColor?: unknown };
-  pressed: { borderColor?: unknown };
-  label: { color?: unknown };
-}
-
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
 /** What the variant paints before the ground is known, read from the paint `paintFor` chose. `null` where `ground` changes nothing. */
-function groundedParts(theme: UiTheme, variant: ButtonVariant, neutral: boolean, palette: UiPaletteColor, paint: GroundablePaint, named: ButtonGround | undefined): Grounded | null {
+function groundedParts(theme: UiTheme, variant: ButtonVariant, neutral: boolean, palette: UiPaletteColor, paint: GroundablePaint, named: SoftGroundName | undefined): Grounded | null {
   if (named === undefined || !readsGround(variant)) return null;
   const ink = text(paint.label.color);
   if (ink === undefined) return null;
@@ -34,7 +28,7 @@ function groundedParts(theme: UiTheme, variant: ButtonVariant, neutral: boolean,
 }
 
 /** The colour that keeps this button from being held on its `ground`, for `useUnmeasuredGroundWarning`. */
-export function unmeasuredOnSoftGround(theme: UiTheme, variant: ButtonVariant, neutral: boolean, palette: UiPaletteColor, paint: GroundablePaint, ground: ButtonGround | undefined): string | undefined {
+export function unmeasuredOnSoftGround(theme: UiTheme, variant: ButtonVariant, neutral: boolean, palette: UiPaletteColor, paint: GroundablePaint, ground: SoftGroundName | undefined): string | undefined {
   const parts = groundedParts(theme, variant, neutral, palette, paint, ground);
   return parts === null ? undefined : unmeasuredColor(parts);
 }
@@ -54,7 +48,7 @@ export function paintOnSoftGround<P extends GroundablePaint>(
   neutral: boolean,
   palette: UiPaletteColor,
   paint: P,
-  ground: ButtonGround | undefined,
+  ground: SoftGroundName | undefined,
 ): P {
   const parts = groundedParts(theme, variant, neutral, palette, paint, ground);
   if (parts === null || unmeasuredColor(parts) !== undefined) return paint;
