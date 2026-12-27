@@ -2,6 +2,7 @@ import { render, renderHook, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import * as provider from './index.native';
 import { ThemeScope } from './ThemeScope.native';
 import { UI_COLOR_KEYS, uiColorOf } from './ui-color';
 import { UiProvider } from './UiProvider.native';
@@ -15,6 +16,12 @@ const Probe = ({ id = 'probe' }: { id?: string }) => (
 const TV = { mode: 'dark', palette: { primary: '#00897b', background: { default: '#101418' } } } as const;
 
 describe('useUiColor (native)', () => {
+  it('is exported by @12-apps/ui/provider', () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => <UiProvider theme={TV}>{children}</UiProvider>;
+    const { result } = renderHook(() => provider.useUiColor('primary.main' satisfies provider.UiColorKey), { wrapper });
+    expect(result.current).toBe('#00897b');
+  });
+
   it('reads the package default theme with no provider', () => {
     render(<Probe />);
     const { palette } = DEFAULT_UI_THEME;

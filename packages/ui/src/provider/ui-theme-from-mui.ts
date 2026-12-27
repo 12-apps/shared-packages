@@ -23,8 +23,10 @@ import { HEADING_LEVELS, headingMetrics, type HeadingLevel } from '../tokens/typ
  * reads the host's MUI theme in the neutral shape the native renderer reads
  * natively. The reverse, which BUILDS a MUI theme, is `mui-bridge.ts`. It is
  * a module of its own because a bundler downloads whole modules: a screen that
- * reads a theme must not pay for the overrides that build one (FUT-8337, held
- * by `__tests__/theme-hooks.module-graph.test.ts`).
+ * reads a theme must not pay for the density overrides that build one
+ * (FUT-8337, held by `__tests__/theme-hooks.module-graph.test.ts`). It still
+ * loads `fieldRadiusOverrides`, which shares `tokens/field-radius.ts` with the
+ * `fieldRadius` read here.
  *
  * Field by field on purpose. A spread would carry MUI's extra keys across and
  * the native side would silently depend on one.

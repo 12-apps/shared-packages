@@ -9,7 +9,7 @@ import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
 import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
-import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
+import { useBreakpointDown, useBreakpointUp, useCoarsePointer, useUiColor } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import { useMemo, useState } from 'react';
 
@@ -44,6 +44,11 @@ function BreakpointReadout() {
       <Text dataTestId="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
   );
+}
+
+/** FUT-8337: one palette colour as a value, the mode's own primary. */
+function ColourReadout() {
+  return <Text dataTestId="pieces-ui-color">{`primary: ${useUiColor('primary.main')}`}</Text>;
 }
 
 /** FUT-7062: a press anywhere on the card is the heading's button's press. */
@@ -122,6 +127,7 @@ function Pieces() {
     <Box gap={3} p={2} bg="default" dataTestId="ui-layout-pieces-page">
       <Text variant="heading" size="lg">Layout pieces</Text>
       <BreakpointReadout />
+      <ColourReadout />
       <Box maxWidth={240}>
         <Text balance dataTestId="pieces-balanced">A heading long enough to wrap over two even lines</Text>
       </Box>

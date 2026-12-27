@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { createUiTheme, type UiThemeMode } from '../../tokens/theme';
+import * as provider from '../index';
 import { ThemeScope } from '../ThemeScope';
 import { UI_COLOR_KEYS, uiColorOf } from '../ui-color';
 import { UiProvider } from '../UiProvider';
@@ -20,6 +21,12 @@ const HOST = createTheme({
 });
 
 describe('useUiColor (web)', () => {
+  it('is exported by @12-apps/ui/provider', () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => <ThemeProvider theme={HOST}>{children}</ThemeProvider>;
+    const { result } = renderHook(() => provider.useUiColor('primary.main' satisfies provider.UiColorKey), { wrapper });
+    expect(result.current).toBe('#00897b');
+  });
+
   it("reads MUI's default theme with no provider at all", () => {
     render(<Probe />);
     const { palette } = createTheme();

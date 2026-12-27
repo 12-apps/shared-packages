@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
+import ENTRIES from '../../../entries.json';
+
 /**
  * WHAT A THEME-READING HOOK DOWNLOADS (FUT-8337).
  *
@@ -15,6 +17,12 @@ import { describe, expect, it } from 'vitest';
  */
 
 const PROVIDER = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PACKAGE = resolve(PROVIDER, '../..');
+
+/** This package's own published name, which its source could import itself by. */
+const SELF = /^@12-apps\/ui(?:\/|$)/;
+
+const isOwn = (specifier: string): boolean => specifier.startsWith('.') || SELF.test(specifier);
 
 /** The runtime imports of a source file, static and dynamic. */
 function runtimeImports(file: string): string[] {
@@ -28,8 +36,16 @@ function runtimeImports(file: string): string[] {
   return ts.preProcessFile(outputText).importedFiles.map((imported) => imported.fileName);
 }
 
-/** The file a relative specifier names. Throws rather than skip, so a walk never passes by losing an edge. */
+/**
+ * The file a relative specifier, or this package's own published path, names.
+ * Throws rather than skip, so a walk never passes by losing an edge.
+ */
 function sourceFile(from: string, specifier: string): string {
+  if (SELF.test(specifier)) {
+    const entry = (ENTRIES as Record<string, string>)[specifier.replace(SELF, '') || 'index'];
+    if (!entry) throw new Error(`${specifier}, imported by ${from}, is no entry of entries.json`);
+    return resolve(PACKAGE, entry);
+  }
   const base = resolve(dirname(from), specifier);
   const candidates = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`];
   // eslint-disable-next-line test-flakiness/no-unmocked-fs -- the same real files as above.
@@ -46,12 +62,16 @@ function reached(entry: string): string[] {
     if (seen.has(file)) continue;
     seen.add(file);
     const from = file;
-    queue.push(...runtimeImports(from).filter((name) => name.startsWith('.')).map((name) => sourceFile(from, name)));
+    queue.push(...runtimeImports(from).filter(isOwn).map((name) => sourceFile(from, name)));
   }
   return [...seen].map((file) => basename(file)).sort();
 }
 
-/** The modules that build a MUI theme, and what only they need. */
+/**
+ * The modules that build a MUI theme, and what only they need. Not
+ * `field-radius.ts`: `useUiTheme` reads the radius from it, and the
+ * `fieldRadiusOverrides` beside it come along.
+ */
 const BUILDER = [
   'density-overrides.navigation.ts',
   'density-overrides.selection.ts',
@@ -75,7 +95,7 @@ describe('the theme hooks do not load the theme builder', () => {
     expect(reached('use-ui-color.ts')).toEqual(['ui-color.ts', 'use-ui-color.ts']);
   });
 
-  it('useUiTheme reads the theme without the half that builds one', () => {
+  it('useUiTheme reads the theme without the density overrides or the bridge that builds one', () => {
     expect(reached('use-ui-theme.ts')).toContain('ui-theme-from-mui.ts');
     expect(builderModules('use-ui-theme.ts')).toEqual([]);
   });
