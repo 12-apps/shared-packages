@@ -1,6 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { TOUCH, type PressState, accent, focusOutline, px, reachPast, ring, tightLine, type } from './CategorySelect.look.native';
+import { accentInk } from './accent-ink';
 import { ACCENT_ALPHA, TRIGGER, TRIGGER_CHEVRON, TRIGGER_CLEAR, TRIGGER_COUNT } from './CategorySelect.metrics';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -26,7 +27,7 @@ export const triggerBoxStyle = ({ fullWidth, disabled }: TriggerState): ViewStyl
 });
 
 export const triggerInk = (theme: UiTheme, selected: boolean): string =>
-  selected ? theme.palette.primary.dark : theme.palette.text.primary;
+  selected ? accentInk(theme.palette) : theme.palette.text.primary;
 
 function triggerEdge(theme: UiTheme, { error, selected, open, focused, pressed }: TriggerState): string {
   const { primary, text, divider, background, danger } = theme.palette;

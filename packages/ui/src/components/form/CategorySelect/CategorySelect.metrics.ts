@@ -67,11 +67,14 @@ export const TRIGGER_COUNT = {
   minWidth: 18,
 } as const;
 
-/** The trigger's inline clear button. */
+/**
+ * The trigger's inline clear button. Its resting fade keeps the × at 3:1 or more on the selected
+ * trigger's tinted ground in both modes; at 0.6 the light × read 2.8:1 (FUT-9251).
+ */
 export const TRIGGER_CLEAR = {
   size: 20,
   radius: 5,
-  opacity: 0.6,
+  opacity: 0.8,
   hoverInkAlpha: 0.08,
 } as const;
 
