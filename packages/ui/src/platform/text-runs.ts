@@ -1,11 +1,9 @@
 import * as React from 'react';
 
 /**
- * CONSECUTIVE TEXT CHILDREN AS RUNS, with no renderer in it.
- *
- * Both renderers cut children the same way: native draws each run as a `Text`
- * (`text-children.tsx`), and the web's one-line button label wraps each run in
- * the span that ends it in an ellipsis (`Button.label.tsx`).
+ * CONSECUTIVE TEXT CHILDREN AS RUNS, with no renderer in it: native draws each
+ * run as a `Text` (`text-children.tsx`), and the web's one-line button label
+ * asks whether its children are only text (`Button.label.tsx`).
  */
 
 /** A string or a number: what a run is made of. */

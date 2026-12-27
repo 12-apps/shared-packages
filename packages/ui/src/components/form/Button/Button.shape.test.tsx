@@ -142,6 +142,7 @@ describe('Button noWrap label giving way (web)', () => {
   /** What lets a label shrink and end in an ellipsis. */
   const cut = { minWidth: '0', textOverflow: 'ellipsis' };
   const icon = <svg data-testid="glyph" />;
+  const Label = () => 'Mesa';
 
   it('puts the label in a span that ends in an ellipsis, and never cuts its height', () => {
     render(<Button noWrap icon={icon}>Atendido</Button>);
@@ -196,7 +197,7 @@ describe('Button noWrap label giving way (web)', () => {
     expect(roomsOf('spinning')[0]?.childElementCount).toBe(0);
   });
 
-  it('draws room only for text, and none at the start beside an element, whose line and height the button keeps', () => {
+  it('draws room only for a label that is all text, and any other as given, loading or not', () => {
     const roomsFor = (children: React.ReactNode, props: Partial<React.ComponentProps<typeof Button>> = {}) => {
       const { unmount } = render(<Button noWrap dataTestId="drawn" {...props}>{children}</Button>);
       const orders = roomsOf('drawn').map((room) => room.style.order);
@@ -204,14 +205,21 @@ describe('Button noWrap label giving way (web)', () => {
       return orders;
     };
     for (const loading of [false, true]) {
-      expect(roomsFor(<b>Mesa</b>, { loading }), 'element').toEqual([]);
-      expect(roomsFor(undefined, { loading, icon }), 'icon only').toEqual([]);
-      expect(roomsFor(<> <b>Mesa</b> 12</>, { loading }), 'an element too').toEqual(['1']);
-      expect(roomsFor(<>Mesa <b>12</b></>, { loading }), 'text first').toEqual(['1']);
+      for (const given of [<b>Mesa</b>, <><b>Mesa</b> 12</>, <>Mesa <b>12</b></>, <><Label /> 12</>, ' ', undefined]) expect(roomsFor(given, { loading, icon })).toEqual([]);
       expect(roomsFor(<>Mesa {12}</>, { loading }), 'text in a fragment').toEqual(['-1', '1']);
     }
-    render(<Button noWrap loading dataTestId="given"><b>Mesa</b></Button>);
-    expect(screen.getByTestId('given-busy-label')).not.toHaveStyle(cut);
+  });
+
+  it.each([
+    ['text first', <>Mesa <b>12</b></>, 'Mesa <b>12</b>'],
+    ['an element first', <><b>Mesa</b> 12</>, '<b>Mesa</b> 12'],
+    ['a component that returns text', <><Label /> 12</>, 'Mesa 12'],
+    ['an element alone', <b>Mesa</b>, '<b>Mesa</b>'],
+  ])('draws a label with an element in it with no span and no clip: %s', (_, label, html) => {
+    const { rerender } = render(<Button noWrap dataTestId="given">{label}</Button>);
+    expect(screen.getByTestId('given').innerHTML).toMatch(new RegExp(`^${html}(<span class="MuiTouchRipple|$)`));
+    rerender(<Button noWrap loading dataTestId="given">{label}</Button>);
+    expect(screen.getByTestId('given-busy-label')).toHaveAttribute('style', 'opacity: 0;');
   });
 
   it('keeps a start-aligned label at the start: only the end has room to give', () => {
@@ -237,13 +245,6 @@ describe('Button noWrap label giving way (web)', () => {
   it('reads text, numbers and fragments as one label', () => {
     render(<Button noWrap><>Mesa {12}</></Button>);
     expect(screen.getByText('Mesa 12')).toHaveStyle(cut);
-  });
-
-  it('draws an element child as given, and adds no span for the space beside it', () => {
-    render(<Button noWrap dataTestId="mixed"><b>Mesa</b> <i>12</i></Button>);
-    const parts = Array.from(screen.getByTestId('mixed').children, (part) => part.tagName);
-    expect(parts.slice(0, 2)).toEqual(['B', 'I']);
-    expect(screen.getByText('Mesa')).not.toHaveStyle({ textOverflow: 'ellipsis' });
   });
 
   it('cuts the label of a loading button too, so the button keeps its width', () => {
