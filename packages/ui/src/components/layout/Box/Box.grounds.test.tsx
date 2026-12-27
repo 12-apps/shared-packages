@@ -39,6 +39,10 @@ describe.each(['light', 'dark'] as const)('Box white ground, borderAlpha and tex
     expect(painted).toBe('rgb(255, 255, 255)');
   });
 
+  it('paints bg="always-light" the same white', () => {
+    expect(styleOf({ bg: 'always-light' }).backgroundColor).toBe('rgb(255, 255, 255)');
+  });
+
   it('washes a text-secondary tint in the secondary ink, not the secondary palette slot', () => {
     const painted = styleOf({ tint: { color: 'text-secondary', alpha: 0.08 } }).backgroundColor;
     expect(painted).toBe(asComputed(alpha(theme.palette.text.secondary, 0.08)));

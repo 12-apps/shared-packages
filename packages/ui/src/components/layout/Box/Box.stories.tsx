@@ -28,7 +28,7 @@ const meta: Meta<typeof Box> = {
     justify: { control: { type: 'select' }, options: ['start', 'center', 'end', 'between', 'around', 'evenly'] },
     bg: {
       control: { type: 'select' },
-      options: ['default', 'paper', 'transparent', 'white', 'soft-success', 'soft-warning', 'soft-danger', 'soft-info', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
+      options: ['default', 'paper', 'transparent', 'white', 'always-light', 'soft-success', 'soft-warning', 'soft-danger', 'soft-info', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
     },
     radius: { control: { type: 'select' }, options: ['sm', 'md', 'lg', 'xl', 'full'] },
     bordered: { control: 'boolean' },
