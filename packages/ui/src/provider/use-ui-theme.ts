@@ -1,7 +1,7 @@
 import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { uiThemeFromMui } from './mui-bridge';
+import { uiThemeFromMui } from './ui-theme-from-mui';
 import type { UiTheme } from '../tokens/theme';
 
 /**
