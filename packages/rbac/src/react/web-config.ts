@@ -22,7 +22,7 @@ import type { StoreChainOptions } from './store-chain/options';
 import type { TeamExtraColumn } from './team-grid-config';
 import type { TeamInviteOptions } from './team-invite-dialog';
 import type { RefusalAction } from './team-screen-parts';
-import type { RbacErrorReporter } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 import type { RbacTransport } from './transport';
 
 /** Which language the permission and role LABELS read in — the host's hook. */
@@ -53,7 +53,7 @@ export interface RbacWebConfig<P extends string = string> {
    * read, and the team and roles reads, reach it after the screen has worded
    * the failure. Absent, nothing is reported.
    */
-  onError?: RbacErrorReporter | undefined;
+  onError?: NetworkErrorReporter | undefined;
   /**
    * The host's multi-select surface for the roles grid.
    *

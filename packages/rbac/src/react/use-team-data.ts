@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, TeamContextWire } from './api';
-import { reportError, type RbacErrorReporter } from './network-team/report-error';
+import { reportError } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 import { heldRoles, ownRolesOf } from './held-roles';
 import { matchesSearch } from './network-team/roster';
 import type { MemberRowStatus, TeamRow } from './team-grid-config';
@@ -133,7 +134,7 @@ export function useTeamData(
   api: RbacApiClient,
   search: string,
   loadFailed: string,
-  onError?: RbacErrorReporter,
+  onError?: NetworkErrorReporter,
 ): TeamData {
   const [page, setPage] = useState<{
     data: {

@@ -44,7 +44,7 @@ import {
   type RoleSeedDefault,
 } from './role-grid-config';
 import { useRolesData } from './use-roles-data';
-import type { RbacErrorReporter } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 
 /**
  * Papéis — the tenant role catalog: the seeded system roles plus the tenant's
@@ -62,7 +62,7 @@ export interface RolesScreenProps {
    * The host's reporter for an unexpected error (ADR 0440): a failed read
    * reaches it after the screen has worded it. Absent, nothing is reported.
    */
-  onError?: RbacErrorReporter | undefined;
+  onError?: NetworkErrorReporter | undefined;
   /**
    * The tenant every action in this screen acts inside.
    *

@@ -13,7 +13,7 @@ import { DEMO_CATALOG } from '../../__tests__/demo-catalog';
 
 import { createWebRbac } from '../create-web-rbac';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
-import type { RbacErrorReporter } from '../network-team/report-error';
+import type { NetworkErrorReporter } from '../network-team/types';
 import type { RbacTransport } from '../transport';
 
 const copy = PT_BR_RBAC_WEB_COPY;
@@ -23,7 +23,7 @@ const context = {
 };
 
 /** A surface whose reads answer from `answer`; a path it throws for is a failed read. */
-function surfaceWith(answer: (path: string) => unknown, onError: RbacErrorReporter) {
+function surfaceWith(answer: (path: string) => unknown, onError: NetworkErrorReporter) {
   return createWebRbac({
     apiBase: '/x',
     tenantSlug: 'x',
@@ -43,7 +43,7 @@ const granted = (permissions: string[]) => ({ data: { permissions } });
 describe('a failed read reaches the host’s reporter', () => {
   it('the permissions read', async () => {
     const failure = new TypeError('transport bug');
-    const onError = vi.fn<RbacErrorReporter>();
+    const onError = vi.fn<NetworkErrorReporter>();
     const surface = surfaceWith(() => {
       throw failure;
     }, onError);
@@ -58,7 +58,7 @@ describe('a failed read reaches the host’s reporter', () => {
 
   it('the team read', async () => {
     const failure = new Error('500');
-    const onError = vi.fn<RbacErrorReporter>();
+    const onError = vi.fn<NetworkErrorReporter>();
     const surface = surfaceWith((path) => {
       if (path === '/x/permissions') return granted(['team:manage']);
       if (path === '/x/team/context') return context;
@@ -75,7 +75,7 @@ describe('a failed read reaches the host’s reporter', () => {
 
   it('the roles read', async () => {
     const failure = new Error('500');
-    const onError = vi.fn<RbacErrorReporter>();
+    const onError = vi.fn<NetworkErrorReporter>();
     const surface = surfaceWith((path) => {
       if (path === '/x/permissions') return granted(['roles:manage']);
       throw failure;
@@ -90,7 +90,7 @@ describe('a failed read reaches the host’s reporter', () => {
   });
 
   it('keeps the sentence when the reporter itself throws, and reports nothing on a read that answers', async () => {
-    const onError = vi.fn<RbacErrorReporter>(() => {
+    const onError = vi.fn<NetworkErrorReporter>(() => {
       throw new Error('reporter bug');
     });
     const failing = surfaceWith((path) => {
@@ -106,7 +106,7 @@ describe('a failed read reaches the host’s reporter', () => {
     expect((await screen.findAllByText(copy.teamScreen.loadFailed)).length).toBeGreaterThan(0);
     unmount();
 
-    const quiet = vi.fn<RbacErrorReporter>();
+    const quiet = vi.fn<NetworkErrorReporter>();
     const answering = surfaceWith((path) => {
       if (path === '/x/permissions') return granted(['team:manage']);
       if (path === '/x/team/context') return context;

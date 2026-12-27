@@ -10,7 +10,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { RbacApiClient } from '../api';
-import type { RbacErrorReporter } from '../network-team/report-error';
+import type { NetworkErrorReporter } from '../network-team/types';
 import { useRolesData } from '../use-roles-data';
 import { useTeamData } from '../use-team-data';
 
@@ -35,7 +35,7 @@ describe('FUT-9248 a superseded read that fails late', () => {
       listTeam: vi.fn(() => late.next()),
       teamContext: vi.fn(() => Promise.resolve(context)),
     } as unknown as RbacApiClient;
-    const onError = vi.fn<RbacErrorReporter>();
+    const onError = vi.fn<NetworkErrorReporter>();
     const { result, rerender } = renderHook(({ search }) => useTeamData(api, search, 'falhou', onError), {
       initialProps: { search: 'page=1' },
     });
@@ -52,7 +52,7 @@ describe('FUT-9248 a superseded read that fails late', () => {
   it('the roles read: no sentence, no report', async () => {
     const late = lateFailure();
     const api = { listRoles: vi.fn(() => late.next()) } as unknown as RbacApiClient;
-    const onError = vi.fn<RbacErrorReporter>();
+    const onError = vi.fn<NetworkErrorReporter>();
     const seeds = new Map();
     const { result, rerender } = renderHook(
       ({ search }) => useRolesData(api, search, seeds, 'falhou', true, onError),

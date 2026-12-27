@@ -34,7 +34,7 @@ import {
   useTeamActions,
 } from './use-team-actions';
 import { useTeamData } from './use-team-data';
-import type { RbacErrorReporter } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 
 /**
  * Equipe — the staff roster, on the shared server-driven grid: the URL params
@@ -53,7 +53,7 @@ export interface TeamScreenProps {
    * The host's reporter for an unexpected error (ADR 0440): a failed read
    * reaches it after the screen has worded it. Absent, nothing is reported.
    */
-  onError?: RbacErrorReporter | undefined;
+  onError?: NetworkErrorReporter | undefined;
   labels: RbacLabels;
   /** Columns this package cannot build. See {@link TeamExtraColumn}. */
   extraColumns?: readonly TeamExtraColumn[];

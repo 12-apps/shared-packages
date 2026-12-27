@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, RoleListRowWire } from './api';
-import { reportError, type RbacErrorReporter } from './network-team/report-error';
+import { reportError } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 import { useLatestRead } from './use-latest-read';
 import { toRoleRow, type RoleRow, type RoleSeedDefault } from './role-grid-config';
 
@@ -28,7 +29,7 @@ export function useRolesData(
   seeds: ReadonlyMap<string, RoleSeedDefault>,
   loadFailed: string,
   enabled: boolean,
-  onError?: RbacErrorReporter,
+  onError?: NetworkErrorReporter,
 ): RolesData {
   const [page, setPage] = useState<{
     data: RoleListRowWire[];
