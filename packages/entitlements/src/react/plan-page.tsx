@@ -153,6 +153,40 @@ function usePlanShell(config: ResolvedWebConfig): {
   return { plan: planRead.data.plan, fallback: null };
 }
 
+/**
+ * The one line under a plan heading: what this tenant is on, priced — or, when
+ * another holder's plan covers it, whose plan it is, with no price. Shared by
+ * every screen that names the plan, so the sentence cannot drift between them.
+ *
+ * The name slots are markup, so the sentence ships as fragments around them:
+ * each carries its own spacing and the detail carries the closing punctuation.
+ * A covering name is drawn only when the copy words the lead before it; a host
+ * copy without one reads exactly as it did.
+ */
+function CurrentPlanLine({
+  plan,
+  copy,
+}: {
+  plan: TenantPlanPayload;
+  copy: PlanPageCopy;
+}): JSX.Element {
+  const coveredBy = plan.coveredBy ?? null;
+  const lead = copy.currentPlanCoveredLead;
+  return (
+    <Text as="div" color="secondary" size="sm">
+      {copy.currentPlanPrefix}
+      <strong data-testid="plan-name">{plan.name}</strong>
+      {coveredBy !== null && lead !== undefined ? (
+        <>
+          {lead}
+          <strong data-testid="plan-covered-by">{coveredBy.name}</strong>
+        </>
+      ) : null}
+      {copy.currentPlanDetail({ price: plan.price, coveredBy })}
+    </Text>
+  );
+}
+
 /** The heading and the one line under it: what this tenant is on, priced. */
 function PlanHeader({
   title,
@@ -167,14 +201,7 @@ function PlanHeader({
     <Box>
       <Heading level="h2">{title}</Heading>
       <Box sx={{ mt: 0.5 }}>
-        {/* The name slot is markup, so the sentence ships as prefix + detail
-            around it — each half carries its own spacing and the detail
-            carries the closing punctuation. */}
-        <Text as="div" color="secondary" size="sm">
-          {copy.currentPlanPrefix}
-          <strong data-testid="plan-name">{plan.name}</strong>
-          {copy.currentPlanDetail({ price: plan.price })}
-        </Text>
+        <CurrentPlanLine plan={plan} copy={copy} />
       </Box>
     </Box>
   );
@@ -203,14 +230,7 @@ export function PlanScreen({ config }: { config: ResolvedWebConfig }): JSX.Eleme
       <Box>
         <Heading level="h2">{copy.title}</Heading>
         <Box sx={{ mt: 0.5 }}>
-          {/* The name slot is markup, so the sentence ships as prefix +
-              detail around it — each half carries its own spacing and the
-              detail carries the closing punctuation. */}
-          <Text as="div" color="secondary" size="sm">
-            {copy.currentPlanPrefix}
-            <strong data-testid="plan-name">{plan.name}</strong>
-            {copy.currentPlanDetail({ price: plan.price })}
-          </Text>
+          <CurrentPlanLine plan={plan} copy={copy} />
         </Box>
       </Box>
 

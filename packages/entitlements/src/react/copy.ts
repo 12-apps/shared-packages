@@ -14,7 +14,7 @@
  * pitches, section titles and prices are the host's billing display data,
  * printed as handed.
  */
-import type { UpsellReason } from '../plan-wire';
+import type { CoveringPlanHolder, UpsellReason } from '../plan-wire';
 
 /** A dialog's (or a lock's) two lines for one denial reason. */
 export interface ReasonCopy {
@@ -28,10 +28,24 @@ export interface PlanPageCopy {
   /** The lead-in — the plan's name renders right after it, emphasized. */
   currentPlanPrefix: string;
   /**
-   * Rendered right after the emphasized name; carries the sentence's closing
-   * punctuation and, when the host priced the tier, the price beside it.
+   * Rendered right after the emphasized name — or, for a covered tenant, after
+   * the emphasized covering name; carries the sentence's closing punctuation
+   * and, when the host priced the tier, the price beside it. `coveredBy` is
+   * the payload's own (null when the tenant holds its plan): a covered tenant
+   * pays no price of its own, so a pack words none for it.
    */
-  currentPlanDetail: (context: { price: string | null }) => string;
+  currentPlanDetail: (context: {
+    price: string | null;
+    coveredBy: CoveringPlanHolder | null;
+  }) => string;
+  /**
+   * For a tenant whose plan another holds (`coveredBy`): the words between the
+   * emphasized plan name and the emphasized covering name ("…, included in the
+   * network plan of "). Optional, so a host copy written before it keeps
+   * compiling — without it the line reads exactly as it did, with no covering
+   * name.
+   */
+  currentPlanCoveredLead?: string;
   loadFailedTitle: string;
   /** The banner over an OPEN ask — `plan` is the requested plan's key. */
   requestReceived: (context: { plan: string }) => string;
