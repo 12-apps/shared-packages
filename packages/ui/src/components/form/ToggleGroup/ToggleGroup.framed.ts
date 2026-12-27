@@ -60,10 +60,19 @@ export const FRAMED_CONTENT_SX = {
 /** The label's own box, so a label too long for its part ends in an ellipsis. */
 export const FRAMED_LABEL_SX = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
-/** An unchosen part keeps the paper ground and the text ink, under the pointer too. */
+/**
+ * An unchosen part: the paper ground and the text ink, washed in the theme's
+ * `action.hover` under a pointer that hovers. A tap leaves `:hover` on, so on
+ * a touch screen it repeats the resting paint. The wash is translucent over
+ * the frame, so it follows the raised ground too.
+ */
 export function framedRestSx(theme: Theme): Record<string, unknown> {
   const rest = { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary };
-  return { ...rest, '&:hover': rest };
+  return {
+    ...rest,
+    '&:hover': rest,
+    '@media (hover: hover)': { '&:hover': { backgroundColor: theme.palette.action.hover } },
+  };
 }
 
 /**

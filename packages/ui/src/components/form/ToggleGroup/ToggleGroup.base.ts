@@ -29,7 +29,7 @@ export interface ToggleOption {
  *   40px square; a long label wraps inside its part (FUT-5017, `.pseg`).
  * - `'framed'`: the grouped parts inside one hairline frame on the paper
  *   surface, equal and on one line; the chosen part keeps its fill under the
- *   pointer and the others keep their ground (FUT-8176). `tone`,
+ *   pointer and the others take the theme's `action.hover` (FUT-7256). `tone`,
  *   `groupHeight` and `glass` do not apply. `frame`, `iconPosition`,
  *   `selection="inverse"` and `partMinWidth="content"` are this look's alone.
  */

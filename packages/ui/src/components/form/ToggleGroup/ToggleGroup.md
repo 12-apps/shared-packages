@@ -70,7 +70,7 @@ each keeps it. `segmented` and `fit` take their type and frame from the look
 
 - The row fills its container; `fullWidth={false}` hugs the parts. The parts are equal either way, each as wide as the widest when hugged.
 - Each label is one line. A narrow part gives the label its side padding before it cuts it; a label that still does not fit ends in an ellipsis inside its part.
-- An unchosen part is paper with `text.primary` ink and does not change under the pointer; the chosen one keeps its `color` fill there, `gradient` included. `selection="quiet"` keeps its own chosen look.
+- An unchosen part is paper with `text.primary` ink and takes the theme's `action.hover` wash under the pointer, only where a pointer hovers (`@media (hover: hover)`), so a tap leaves no shade; the chosen one keeps its `color` fill there, `gradient` included. `selection="quiet"` keeps its own chosen look.
 - A disabled part, the chosen one included, takes the disabled ground and ink (`surfaceDisabledOf`).
 - `labelWeight`, `labelSize`, `partMinHeight`, `partPaddingX`, `busy` and the focus ring work as on the grouped look. `tone`, `groupHeight` and `glass` do not apply.
 

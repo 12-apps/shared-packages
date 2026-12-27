@@ -144,7 +144,7 @@ describe('ToggleGroup look="framed": frame="raised" and partMinWidth="content"',
     const busy = draw({ frame: 'raised' }).part('busy');
     expect([getComputedStyle(busy).backgroundColor, getComputedStyle(busy).color]).toEqual([css(SURFACES.light.raised), css(light.palette.text.primary)]);
     const hover = ruleStyle(busy, ':hover');
-    expect([css(hover['background-color']!), css(hover.color!)]).toEqual([css(SURFACES.light.raised), css(light.palette.text.primary)]);
+    expect([css(hover['background-color']!), css(hover.color!)]).toEqual([css(light.palette.action.hover), css(light.palette.text.primary)]);
   });
 
   it('content parts never shrink under their label', () => {
@@ -263,6 +263,42 @@ describe('ToggleGroup look="framed": the inverse choice reads, by day and by nig
         const ink = themeOf(mode).palette.text.primary;
         expect([focused.outline, focused.outlineOffset]).toEqual([`0.125rem solid ${ink}`, '0.125rem']);
         expect(contrastOf(ink, ground)).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
+});
+
+describe('ToggleGroup look="framed": the hovered part (FUT-7256)', () => {
+  // The least step between the resting and the hovered fill, by day and by night.
+  const STEP = { light: 1.08, dark: 1.2 } as const;
+
+  for (const mode of ['light', 'dark'] as const) {
+    for (const frame of ['paper', 'raised'] as const) {
+      it(`an unchosen part shades under the pointer and still reads on the ${frame} frame (${mode})`, () => {
+        const { group, part } = draw({ frame }, themeOf(mode));
+        const ground = getComputedStyle(group).backgroundColor;
+        const hover = ruleStyle(part('busy'), ':hover');
+        const fill = css(hover['background-color']!);
+        expect(contrastOf(fill, ground)).toBeGreaterThanOrEqual(STEP[mode]);
+        expect(contrastOf(css(hover.color!), fill, ground)).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it(`a tap leaves no shade on the ${frame} frame (${mode})`, () => {
+        const { group, part } = draw({ frame }, themeOf(mode));
+        const tapped = ruleStyle(part('busy'), ':hover', true);
+        expect(css(tapped['background-color']!)).toBe(getComputedStyle(group).backgroundColor);
+      });
+
+      it(`the chosen and the disabled parts keep their fill under the pointer on the ${frame} frame (${mode})`, () => {
+        for (const selection of ['fill', 'quiet', 'inverse'] as const) {
+          const shown = draw({ frame, selection }, themeOf(mode));
+          for (const value of ['all', 'free']) {
+            const rest = ruleStyle(shown.part(value));
+            const hover = ruleStyle(shown.part(value), ':hover');
+            expect([hover['background-color'], hover.color]).toEqual([rest['background-color'], rest.color]);
+          }
+          shown.unmount();
+        }
       });
     }
   }

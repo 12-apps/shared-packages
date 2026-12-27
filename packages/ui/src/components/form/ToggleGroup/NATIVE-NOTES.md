@@ -1,4 +1,4 @@
-- Hover has no touch equivalent: the `surface` tone's lighter part under the pointer is not drawn.
+- Hover has no touch equivalent: the web's shade on an unchosen part under the pointer, in the `surface` tone and in the `framed` look, is not drawn.
 - `glow`, `glass` and `gradient` are accepted and draw the plain look: React Native core has no backdrop blur and no gradient fill.
 - The web's 300ms colour transition between parts is not animated; the chosen part changes at once.
 - A `segmented` or `fit` label sets its line height in px (the size's type times the look's ratio), where the web sets the ratio itself.
