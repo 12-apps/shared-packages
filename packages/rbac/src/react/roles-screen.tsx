@@ -246,8 +246,7 @@ function rolesGate({
   if (data.error !== null) {
     return (
       <ErrorState
-        title={copy.rolesList.loadFailed}
-        message={data.error}
+        message={copy.rolesList.loadFailed}
         retryLabel={copy.rolesList.retryAction}
         onRetry={data.refresh}
       />

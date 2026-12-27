@@ -242,6 +242,7 @@ function BoundMemberScreen({
       labels={labels}
       copy={parts.copy}
       formatters={formatters}
+      onError={parts.config.onError}
       breadcrumb={parts.config.breadcrumbs?.member}
       renderExtra={parts.config.renderMemberExtra}
     />
