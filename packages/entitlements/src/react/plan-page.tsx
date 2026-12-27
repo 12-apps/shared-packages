@@ -179,7 +179,13 @@ function CurrentPlanLine({
       {coveredBy !== null && lead !== undefined ? (
         <>
           {lead}
-          <Text as="strong" weight="bold" dataTestId="plan-covered-by">
+          <Text
+            as="strong"
+            size="sm"
+            color="secondary"
+            weight="bold"
+            dataTestId="plan-covered-by"
+          >
             {coveredBy.name}
           </Text>
         </>

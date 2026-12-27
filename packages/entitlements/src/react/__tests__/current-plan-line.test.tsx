@@ -59,6 +59,21 @@ async function line(plan: TenantPlanPayload, copy?: EntitlementsWebCopy) {
   return out;
 }
 
+/**
+ * The covering name sits inside the line: same size and ink as the sentence
+ * around it, only bolder. `Text` draws its own size and colour rather than
+ * inheriting, so the tag alone proves nothing about how it reads.
+ */
+function expectDrawnInLine(covering: HTMLElement) {
+  const lineEl = screen.getByTestId('plan-name').parentElement;
+  if (lineEl === null) throw new Error('the plan name has no line');
+  const line = getComputedStyle(lineEl);
+  const name = getComputedStyle(covering);
+  expect(name.fontSize).toBe(line.fontSize);
+  expect(name.color).toBe(line.color);
+  expect(name.fontWeight).toBe('700');
+}
+
 const COVERED = { coveredBy: { name: 'Rede Exemplo' }, price: null, priceCents: null } as const;
 
 describe('the copy packs', () => {
@@ -128,6 +143,15 @@ describe('the plan line', () => {
   });
 });
 
+describe('the covering name on the summary', () => {
+  it('reads in the line\'s size and ink, in bold', async () => {
+    const Summary = summary(payload(COVERED));
+    render(<Summary />);
+    await waitFor(() => expect(screen.getByTestId('plan-covered-by')).toBeDefined());
+    expectDrawnInLine(screen.getByTestId('plan-covered-by'));
+  });
+});
+
 describe('the one-screen plan page', () => {
   it('names the covering network in bold, with no price', async () => {
     const { page: Page } = surfaces(payload(COVERED));
@@ -141,6 +165,7 @@ describe('the one-screen plan page', () => {
     expect(name.tagName).toBe('STRONG');
     expect(covering.tagName).toBe('STRONG');
     expect(covering.textContent).toBe('Rede Exemplo');
+    expectDrawnInLine(covering);
     expect(name.parentElement?.textContent).not.toContain('R$');
   });
 });
