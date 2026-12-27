@@ -209,8 +209,7 @@ function rosterGate(
   if (data.error !== null) {
     return (
       <ErrorState
-        title={copy.teamScreen.loadFailed}
-        message={data.error}
+        message={copy.teamScreen.loadFailed}
         retryLabel={copy.teamScreen.retryAction}
         onRetry={data.refresh}
       />

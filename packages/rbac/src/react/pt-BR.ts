@@ -32,7 +32,7 @@ export const PT_BR_RBAC_WEB_COPY: RbacWebCopy = {
     newRoleAction: 'Novo papel',
     searchPlaceholder: 'Buscar papel',
     loadFailed: 'Não foi possível carregar os papéis.',
-    retryAction: 'Tentar novamente',
+    retryAction: 'Tentar de novo',
     aboutTitle: 'Sobre os papéis',
     aboutBody:
       'Os papéis do sistema já vêm prontos — você pode ajustar as permissões de cada um para a sua loja (exceto Proprietário). Crie também papéis personalizados combinando permissões do catálogo e atribua-os à sua equipe.',
@@ -88,7 +88,7 @@ export const PT_BR_RBAC_WEB_COPY: RbacWebCopy = {
     title: 'Equipe',
     searchPlaceholder: 'Buscar membro',
     loadFailed: 'Não foi possível carregar a equipe.',
-    retryAction: 'Tentar novamente',
+    retryAction: 'Tentar de novo',
     aboutTitle: 'Sobre a equipe',
     aboutBody:
       'Gerencie os administradores desta loja. Você pode convidar por e-mail mesmo quem ainda não tem conta — o acesso é atribuído automaticamente quando a pessoa se cadastra.',
@@ -178,7 +178,7 @@ export const PT_BR_RBAC_WEB_COPY: RbacWebCopy = {
     notFoundTitle: 'Membro não encontrado',
     notFoundBody: 'Este usuário não faz parte da equipe desta loja.',
     loadFailed: 'Não foi possível carregar o perfil.',
-    retryAction: 'Tentar novamente',
+    retryAction: 'Tentar de novo',
     loading: 'Carregando…',
   },
 };

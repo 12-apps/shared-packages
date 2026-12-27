@@ -50,8 +50,9 @@ export interface RbacWebConfig<P extends string = string> {
   transport?: RbacTransport;
   /**
    * The host's reporter for an unexpected error (ADR 0440): the permissions
-   * read, and the team and roles reads, reach it after the screen has worded
-   * the failure. Absent, nothing is reported.
+   * read, and the team, roles and member reads, reach it after the screen has
+   * worded the failure (a member read's 404 is the not-found answer, never
+   * reported). Absent, nothing is reported.
    */
   onError?: NetworkErrorReporter | undefined;
   /**

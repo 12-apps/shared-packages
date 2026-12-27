@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
@@ -12,6 +12,8 @@ import type { RbacWebCopy } from './copy';
 import { heldRoleLabels, heldRoles } from './held-roles';
 import type { RbacLabels } from './labels';
 import { MemberProfile, resolveProfileTab, type MemberProfileView } from './member-profile';
+import { reportError } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 
 /**
  * The member profile's container: reads `GET /team/:userId` and hands the pure
@@ -53,6 +55,13 @@ export interface MemberScreenProps {
    * passes it in rather than being forced into that param name.
    */
   userId?: string;
+  /**
+   * The host's reporter for an unexpected error (ADR 0440): a failed member
+   * read reaches it after the screen has worded the failure. A 404 is the
+   * not-found answer, not a failure, and is never reported. Absent, nothing is
+   * reported.
+   */
+  onError?: NetworkErrorReporter | undefined;
 }
 
 /** Distinguishes "not a member" from every other failure. */
@@ -64,10 +73,15 @@ function isNotFound(error: unknown): boolean {
 interface MemberState {
   member: MemberDetailWire | null;
   notFound: boolean;
-  error: string | null;
+  /** The read failed; the view words it, the cause goes to the reporter only. */
+  failed: boolean;
 }
 
-function useMember(api: RbacApiClient, userId: string, loadFailed: string): {
+function useMember(
+  api: RbacApiClient,
+  userId: string,
+  onError: NetworkErrorReporter | undefined,
+): {
   state: MemberState;
   loading: boolean;
   refresh: () => void;
@@ -75,41 +89,44 @@ function useMember(api: RbacApiClient, userId: string, loadFailed: string): {
   const [state, setState] = useState<MemberState>({
     member: null,
     notFound: false,
-    error: null,
+    failed: false,
   });
   const [nonce, setNonce] = useState(0);
+  // The newest reporter, kept out of the read's dependencies: a host that
+  // passes an inline arrow must not set off a read on every render.
+  const reporter = useRef(onError);
+  useEffect(() => {
+    reporter.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     let live = true;
     if (!userId) {
-      setState({ member: null, notFound: true, error: null });
+      setState({ member: null, notFound: true, failed: false });
       return undefined;
     }
     api
       .getMember(userId)
       .then((member) => {
-        if (live) setState({ member, notFound: false, error: null });
+        if (live) setState({ member, notFound: false, failed: false });
       })
       .catch((cause: unknown) => {
         if (!live) return;
-        setState(
-          isNotFound(cause)
-            ? { member: null, notFound: true, error: null }
-            : {
-                member: null,
-                notFound: false,
-                error: cause instanceof Error ? cause.message : loadFailed,
-              },
-        );
+        if (isNotFound(cause)) {
+          setState({ member: null, notFound: true, failed: false });
+          return;
+        }
+        setState({ member: null, notFound: false, failed: true });
+        reportError(reporter.current, cause, 'member-load');
       });
     return () => {
       live = false;
     };
-  }, [api, userId, nonce, loadFailed]);
+  }, [api, userId, nonce]);
 
   return {
     state,
-    loading: state.member === null && !state.notFound && state.error === null,
+    loading: state.member === null && !state.notFound && !state.failed,
     refresh: () => setNonce((value) => value + 1),
   };
 }
@@ -141,7 +158,7 @@ export function MemberScreen(props: MemberScreenProps): JSX.Element {
   const routeParams = useParams();
   const [searchParams] = useSearchParams();
   const userId = props.userId ?? String(routeParams.userId ?? '');
-  const { state, loading, refresh } = useMember(api, userId, words.loadFailed);
+  const { state, loading, refresh } = useMember(api, userId, props.onError);
 
   if (loading) return <LoadingState dataTestId="member-profile-loading" />;
   if (state.notFound) {
@@ -154,11 +171,10 @@ export function MemberScreen(props: MemberScreenProps): JSX.Element {
       />
     );
   }
-  if (state.error !== null || state.member === null) {
+  if (state.failed || state.member === null) {
     return (
       <ErrorState
-        title={words.loadFailed}
-        message={state.error ?? words.loadFailed}
+        message={words.loadFailed}
         retryLabel={words.retryAction}
         onRetry={refresh}
       />
