@@ -117,8 +117,10 @@ describe('a failed read reaches the host’s reporter', () => {
         <answering.TeamScreen />
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.queryByText(copy.loading)).toBeNull());
-    expect(screen.queryByText(copy.teamScreen.loadFailed)).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByText(copy.loading)).toBeNull();
+      expect(screen.queryByText(copy.teamScreen.loadFailed)).toBeNull();
+    });
     expect(quiet).not.toHaveBeenCalled();
   });
 });

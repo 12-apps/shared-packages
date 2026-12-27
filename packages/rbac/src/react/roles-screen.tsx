@@ -58,10 +58,7 @@ import type { NetworkErrorReporter } from './network-team/types';
 
 export interface RolesScreenProps {
   api: RbacApiClient;
-  /**
-   * The host's reporter for an unexpected error (ADR 0440): a failed read
-   * reaches it after the screen has worded it. Absent, nothing is reported.
-   */
+  /** The host's reporter (ADR 0440) for a failed read, once worded; absent, none. */
   onError?: NetworkErrorReporter | undefined;
   /**
    * The tenant every action in this screen acts inside.

@@ -75,6 +75,30 @@ function membershipWhereSql(where: MembershipWhere, params: Params): string {
   return conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 }
 
+type MembershipOrder = Parameters<MembershipDelegate['findMany']>[0]['orderBy'];
+
+function membershipOrderSql(orderBy: MembershipOrder): string {
+  if (!orderBy) return 'ORDER BY created_at ASC';
+  return 'role' in orderBy
+    ? `ORDER BY role ${orderBy.role === 'desc' ? 'DESC' : 'ASC'}`
+    : `ORDER BY created_at ${orderBy.createdAt === 'desc' ? 'DESC' : 'ASC'}`;
+}
+
+type MembershipBulkWhere = Parameters<MembershipDelegate['updateMany']>[0]['where'];
+
+function updateManyConditions(where: MembershipBulkWhere, params: Params): string[] {
+  const conditions = [
+    `user_id = ${params.add(where.userId)}`,
+    `client_id = ${params.add(where.clientId)}`,
+  ];
+  if (where.role !== undefined && where.role.notIn.length > 0) {
+    conditions.push(
+      `role NOT IN (${where.role.notIn.map((value) => params.add(value)).join(', ')})`,
+    );
+  }
+  return conditions;
+}
+
 export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
   return {
     async findUnique({ where }) {
@@ -90,11 +114,7 @@ export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
     },
     async findMany({ where, orderBy, skip, take }) {
       const params = new Params();
-      const order = orderBy
-        ? 'role' in orderBy
-          ? `ORDER BY role ${orderBy.role === 'desc' ? 'DESC' : 'ASC'}`
-          : `ORDER BY created_at ${orderBy.createdAt === 'desc' ? 'DESC' : 'ASC'}`
-        : 'ORDER BY created_at ASC';
+      const order = membershipOrderSql(orderBy);
       const limit = take !== undefined ? `LIMIT ${params.add(take)}` : '';
       const offset = skip !== undefined ? `OFFSET ${params.add(skip)}` : '';
       const { rows } = await sql.query<MembershipSqlRow>(
@@ -125,15 +145,7 @@ export function membershipDelegate(sql: SqlRunner): MembershipDelegate {
     },
     async updateMany({ where, data }) {
       const params = new Params();
-      const conditions = [
-        `user_id = ${params.add(where.userId)}`,
-        `client_id = ${params.add(where.clientId)}`,
-      ];
-      if (where.role !== undefined && where.role.notIn.length > 0) {
-        conditions.push(
-          `role NOT IN (${where.role.notIn.map((value) => params.add(value)).join(', ')})`,
-        );
-      }
+      const conditions = updateManyConditions(where, params);
       const { affectedRows } = await sql.query(
         `UPDATE memberships SET active = ${params.add(data.active)}, updated_at = NOW()
          WHERE ${conditions.join(' AND ')}`,

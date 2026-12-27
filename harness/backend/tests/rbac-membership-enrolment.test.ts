@@ -60,9 +60,7 @@ describe('FUT-9248 the harness enrols a person the way the network save asks', (
     await expect(db.membership.createMany({ data: [], skipDuplicates: true })).resolves.toEqual({
       count: 0,
     });
-    const { rows } = await pg.query<{ client_id: string }>(
-      `SELECT client_id FROM memberships WHERE user_id = 'u-nina' ORDER BY client_id`,
-    );
-    expect(rows.map((row) => row.client_id)).toEqual(['store-a', 'store-b', 'store-c']);
+    const rows = await db.membership.findMany({ where: { userId: 'u-nina' } });
+    expect(rows.map((row) => row.clientId).sort()).toEqual(['store-a', 'store-b', 'store-c']);
   });
 });
