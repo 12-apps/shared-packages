@@ -6,12 +6,14 @@
  * rule, the level, then the permission ceiling). Nothing here is a second
  * resolution rule.
  */
+import { isCatalogTemplate } from '../governance';
 import type { ChainRoleRow } from './chain-db';
 import { messagesOf, type RbacActor } from './context';
 import type { NetworkHolding, NetworkTeamCtx, NetworkTree } from './network-team-tree';
 import { networkGates } from './network-team-tree';
 import type { RbacNetworkPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
+import { createRoleDisplay } from './role-display';
 import { judgePlacedGrant } from './role-chain';
 import { ownerRolesOf } from './roster-policy';
 
@@ -66,7 +68,8 @@ export function judgeAtPlace(
   const { place, roleName, role } = input;
   const words = ctx.words;
   const isStore = place.kind === 'store';
-  const missing = isStore ? words.roleMissingAtStores(roleName) : words.roleMissingHere(roleName);
+  const label = roleLabelOf(ctx, roleName);
+  const missing = isStore ? words.roleMissingAtStores(label) : words.roleMissingHere(label);
   if (role === null) return missing;
   if (ownerRolesOf(ctx.config).includes(roleName)) return judgeOwnerRole(ctx, tree, viewer, input);
   const refusal = judgePlacedGrant(
@@ -103,7 +106,7 @@ function judgeOwnerRole(
   if (input.kind === 'grant') return messagesOf(ctx.config, ctx.locale).governance.ownerProtected;
   if (!managesAt(ctx, viewer, input.place.id)) return ctx.words.placeNotReached;
   if (input.place.kind === 'store' || ownsAt(viewer, tree, input.place.id)) return null;
-  return ctx.words.ownerOnly(input.roleName);
+  return ctx.words.ownerOnly(roleLabelOf(ctx, input.roleName));
 }
 
 /** The host's words for a {@link judgePlacedGrant} reason code. */
@@ -113,7 +116,7 @@ function refusalWords(ctx: NetworkTeamCtx, reason: string, roleName: string, mis
   if (reason.startsWith('OWNER_PROTECTED')) return messagesOf(ctx.config, ctx.locale).governance.ownerProtected;
   // A level that does not fit the place is a role that is not there (E-Q4).
   if (reason.startsWith('SCOPE_CEILING')) return missing;
-  return ctx.words.roleNotHeld(roleName);
+  return ctx.words.roleNotHeld(roleLabelOf(ctx, roleName));
 }
 
 /**
@@ -132,4 +135,15 @@ export function heldFromAbove(
     (holding) =>
       holding.userId === change.userId && above.has(holding.placeId) && !managesAt(ctx, viewer, holding.placeId),
   );
+}
+
+/**
+ * The words a refusal names a role by: a seeded role's label in the reader's
+ * language (the one the roster shows), a store's own role by its own name.
+ */
+export function roleLabelOf(ctx: NetworkTeamCtx, roleName: string): string {
+  const catalog = ctx.config.catalog;
+  const kind = isCatalogTemplate({ roles: catalog.roleTemplates }, roleName) ? 'SYSTEM' : 'CUSTOM';
+  return createRoleDisplay(catalog, catalog.tenantRoleSeeds, ctx.locale)({ name: roleName, description: null, kind })
+    .displayName;
 }

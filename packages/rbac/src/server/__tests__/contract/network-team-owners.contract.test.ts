@@ -128,7 +128,7 @@ describe('NT12 R1: the owner paths a preview and a batch cannot bend', () => {
     w.orgGrant('gm', 'DIRECTOR', 'G');
     const response = await save(w.h, previewing('own'), [{ userId: 'gm', revoke: [{ place: 'G', role: 'DIRECTOR' }] }]);
     expect(response.status).toBe(422);
-    expect(problemsOf(response)).toEqual([{ path: 'people.0.revoke.0', message: say('ownerOnly', 'DIRECTOR') }]);
+    expect(problemsOf(response)).toEqual([{ path: 'people.0.revoke.0', message: say('ownerOnly', 'Direção') }]);
     await expect(w.holds('gm', 'org:G', 'budget:manage')).resolves.toBe(true);
   });
 
@@ -196,5 +196,17 @@ describe('FUT-9248 a check (validateOnly) runs the owner rules the save runs', (
     expect(response.status).toBe(403);
     expect(response.body).toEqual({ error: COPY.onlyOwnerRemovesOwner });
     await expect(w.holds('sd', 'S1', 'budget:manage')).resolves.toBe(true);
+  });
+});
+
+describe('FUT-9248 a refusal names a seeded role by its label, a store role by its name', () => {
+  it('a seeded role given and taken at once is named by the label the roster shows', async () => {
+    const w = await world();
+    const response = await save(w.h, 'own', [
+      { userId: 'ana', grant: [{ place: 'S1', role: 'CLERK' }], revoke: [{ place: 'S1', role: 'CLERK' }] },
+    ]);
+    expect(problemsOf(response)).toEqual([
+      { path: 'people.0.revoke.0', message: say('grantAndRevoke', 'Atendente de balcão') },
+    ]);
   });
 });

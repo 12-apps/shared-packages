@@ -8,7 +8,7 @@ import type { ChainRoleRow, RbacChainTx } from './chain-db';
 import { RbacApiError, type RbacActor } from './context';
 import type { MembershipRow } from './db';
 import type { InputProblem } from './problems';
-import { heldFromAbove, judgeAtPlace, networkViewer, type NetworkViewer } from './network-team-judge';
+import { heldFromAbove, judgeAtPlace, networkViewer, roleLabelOf, type NetworkViewer } from './network-team-judge';
 import {
   type NetworkAccessSaveInput,
   type NetworkRoleAtPlace,
@@ -137,7 +137,7 @@ function entryProblems(
     const { entry, place, role } = item;
     const message =
       (entry.kind === 'revoke' && granted.has(holdingKey(entry.userId, place.id, entry.role))
-        ? ctx.words.grantAndRevoke(entry.role)
+        ? ctx.words.grantAndRevoke(roleLabelOf(ctx, entry.role))
         : null) ??
       judgeAtPlace(ctx, tree, viewer, { kind: entry.kind, place, roleName: entry.role, role }) ??
       personProblem(ctx, tree, viewer, standing, item);
