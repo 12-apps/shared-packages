@@ -9,16 +9,21 @@
  * Each failure state says its sentence once, never the transport's raw text,
  * and offers "Tentar de novo" (FUT-9297).
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DEMO_CATALOG } from '../../__tests__/demo-catalog';
 
+import type { RbacApiClient } from '../api';
 import { createWebRbac } from '../create-web-rbac';
+import { createRbacLabels } from '../labels';
+import { MemberScreen } from '../member-screen';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
 import type { NetworkErrorReporter } from '../network-team/types';
 import { RbacHttpError, type RbacTransport } from '../transport';
+import { useRolesData } from '../use-roles-data';
+import { useTeamData } from '../use-team-data';
 
 const copy = PT_BR_RBAC_WEB_COPY;
 const roster = { data: [], pagination: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
@@ -203,5 +208,150 @@ describe('a failure state says its sentence once', () => {
     expect(await screen.findAllByText(copy.memberProfile.loadFailed)).toHaveLength(1);
     expect(screen.getByRole('button', { name: retry })).toBeTruthy();
     expect(document.body.textContent).not.toContain('HTTP 500');
+  });
+});
+
+/** A read the test settles by hand, after the screen has moved on. */
+function deferred<T>() {
+  const handle: { promise: Promise<T>; reject: (cause: unknown) => void } = {
+    promise: Promise.resolve() as Promise<T>,
+    reject: () => undefined,
+  };
+  handle.promise = new Promise<T>((_, fail) => {
+    handle.reject = fail;
+  });
+  return handle;
+}
+
+/**
+ * A client whose reads come from `reads`, one pending read per call; any other
+ * call is a test bug.
+ */
+function clientWith(reads: Partial<Record<'listTeam' | 'listRoles' | 'getMember', () => Promise<never>>>) {
+  return new Proxy({} as RbacApiClient, {
+    get: (_, name) => {
+      if (name === 'teamContext') return async () => context.data;
+      const stub = reads[name as keyof typeof reads];
+      if (stub) return stub;
+      throw new Error(`unexpected call ${String(name)}`);
+    },
+  });
+}
+
+describe('a read the screen moved past reports nothing (FUT-9297)', () => {
+  it('team: a read whose search changed before it rejected', async () => {
+    const first = deferred<never>();
+    const second = deferred<never>();
+    const queue = [first, second];
+    const api = clientWith({ listTeam: () => queue.shift()!.promise });
+    const onError = vi.fn<NetworkErrorReporter>();
+    const { rerender } = renderHook(({ search }) => useTeamData(api, search, 'failed', onError), {
+      initialProps: { search: 'page=1' },
+    });
+    rerender({ search: 'page=2' });
+    first.reject(new Error('stale'));
+    await act(async () => {});
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('roles: a read whose search changed before it rejected', async () => {
+    const first = deferred<never>();
+    const second = deferred<never>();
+    const queue = [first, second];
+    const api = clientWith({ listRoles: () => queue.shift()!.promise });
+    const onError = vi.fn<NetworkErrorReporter>();
+    const seeds = new Map();
+    const { rerender } = renderHook(
+      ({ search }) => useRolesData(api, search, seeds, 'failed', true, onError),
+      { initialProps: { search: 'page=1' } },
+    );
+    rerender({ search: 'page=2' });
+    first.reject(new Error('stale'));
+    await act(async () => {});
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('member: a read still pending when the screen unmounts', async () => {
+    const read = deferred<never>();
+    const api = clientWith({ getMember: () => read.promise });
+    const onError = vi.fn<NetworkErrorReporter>();
+    const { unmount } = render(
+      <MemoryRouter>
+        <MemberScreen
+          api={api}
+          labels={createRbacLabels()}
+          copy={copy}
+          formatters={{ date: String, dateTime: String }}
+          userId="u1"
+          onError={onError}
+        />
+      </MemoryRouter>,
+    );
+    unmount();
+    read.reject(new RbacHttpError(500, '/x/team/u1'));
+    await act(async () => {});
+    expect(onError).not.toHaveBeenCalled();
+  });
+});
+
+describe('a failed read reaches the newest reporter only (FUT-9297)', () => {
+  it('team', async () => {
+    const read = deferred<never>();
+    const api = clientWith({ listTeam: () => read.promise });
+    const old = vi.fn<NetworkErrorReporter>();
+    const newest = vi.fn<NetworkErrorReporter>();
+    const { rerender } = renderHook(({ onError }) => useTeamData(api, 'page=1', 'failed', onError), {
+      initialProps: { onError: old },
+    });
+    rerender({ onError: newest });
+    const failure = new Error('500');
+    read.reject(failure);
+    await act(async () => {});
+    expect(newest).toHaveBeenCalledExactlyOnceWith(failure, 'team-load');
+    expect(old).not.toHaveBeenCalled();
+  });
+
+  it('roles', async () => {
+    const read = deferred<never>();
+    const api = clientWith({ listRoles: () => read.promise });
+    const old = vi.fn<NetworkErrorReporter>();
+    const newest = vi.fn<NetworkErrorReporter>();
+    const seeds = new Map();
+    const { rerender } = renderHook(
+      ({ onError }) => useRolesData(api, 'page=1', seeds, 'failed', true, onError),
+      { initialProps: { onError: old } },
+    );
+    rerender({ onError: newest });
+    const failure = new Error('500');
+    read.reject(failure);
+    await act(async () => {});
+    expect(newest).toHaveBeenCalledExactlyOnceWith(failure, 'roles-load');
+    expect(old).not.toHaveBeenCalled();
+  });
+
+  it('member', async () => {
+    const read = deferred<never>();
+    const api = clientWith({ getMember: () => read.promise });
+    const old = vi.fn<NetworkErrorReporter>();
+    const newest = vi.fn<NetworkErrorReporter>();
+    const view = (onError: NetworkErrorReporter) => (
+      <MemoryRouter>
+        <MemberScreen
+          api={api}
+          labels={createRbacLabels()}
+          copy={copy}
+          formatters={{ date: String, dateTime: String }}
+          userId="u1"
+          onError={onError}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view(old));
+    rerender(view(newest));
+    const failure = new RbacHttpError(500, '/x/team/u1');
+    read.reject(failure);
+    await act(async () => {});
+    expect(newest).toHaveBeenCalledExactlyOnceWith(failure, 'member-load');
+    expect(old).not.toHaveBeenCalled();
   });
 });
