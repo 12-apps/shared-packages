@@ -12,6 +12,7 @@ interface ButtonBelowShape {
   tapSize?: number;
   inline?: boolean;
   iconOnly?: boolean;
+  noWrap?: boolean;
 }
 
 /**
@@ -38,7 +39,7 @@ export const buttonBelow = (size: string, below: ButtonBelow | undefined, shape:
   return [
     (theme) => ({
       [belowQuery(theme, below)]: {
-        ...(dense && takesDense(shape) ? densePadding(theme, size) : {}),
+        ...(dense && takesDense(shape) ? densePadding(theme, size, shape.noWrap) : {}),
         ...(labelSize === undefined ? {} : { fontSize: rem(theme, textStepOf(labelSize).fontSize) }),
         ...(iconSize === undefined ? {} : { [SLOT_SVG]: { fontSize: rem(theme, ICON_SIZES[iconSize]) } }),
       },

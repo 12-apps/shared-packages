@@ -9,6 +9,7 @@ import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
+import { isTextLabel, LabelRoom, oneLineLabel, ONE_LINE_LABEL_STYLE } from './Button.label';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -28,11 +29,14 @@ import {
   buttonShape,
 } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
+import { buttonGroundRing, buttonGroundStyles, groundedPaint, unmeasuredOnGround } from './Button.ground.styles';
+import { useUnmeasuredGroundWarning } from './Button.ground.warning';
+import { readsGround } from './Button.ground';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
 const StyledButton = styled(MuiButton, {
   shouldForwardProp: (prop) =>
-    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline', 'labelAlign'].indexOf(
+    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline', 'labelAlign', 'ground'].indexOf(
       prop as string,
     ) === -1,
 })<{
@@ -46,7 +50,8 @@ const StyledButton = styled(MuiButton, {
   busy?: boolean;
   underline?: boolean;
   labelAlign?: ButtonProps['labelAlign'];
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign }) => {
+  ground?: ButtonProps['ground'];
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign, ground }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
@@ -61,7 +66,9 @@ const StyledButton = styled(MuiButton, {
     ...pressRippleStyles(theme, pulse ? undefined : customVariant, buttonInk(theme, customVariant, colorPalette, customColor), colorPalette.main),
     ...iconAlignmentStyles(theme),
     ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
-    ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
+    // On a soft ground (FUT-7256): the variant's inks and edges held on it, its hover only under a pointer.
+    ...buttonGroundStyles(theme, customVariant, colorPalette, customColor, ground),
+    ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor, groundedPaint(theme, customVariant, colorPalette, customColor, ground)),
     ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
     // Loading keeps keyboard focus now (FUT-5466), so it needs a ring the
@@ -69,6 +76,8 @@ const StyledButton = styled(MuiButton, {
     ...(busy ? heldFocusRing(theme) : {}),
     ...(underline ? buttonUnderlineStyles : {}),
     ...(labelAlign === 'start' ? buttonLabelStartStyles : {}),
+    // Last: the ring's halo is the ground's, over the held and the busy ring too.
+    ...buttonGroundRing(theme, customVariant, ground),
   };
 });
 
@@ -158,19 +167,21 @@ const iconSlotStyle = (theme: Theme, loading: boolean | undefined): React.CSSPro
 /** The children, or — while loading — the children made transparent under a spinner. */
 function ButtonLabel({
   loading,
+  noWrap,
   theme,
   testId,
   children,
 }: {
   loading: boolean;
+  noWrap: boolean | undefined;
   theme: Theme;
   testId: (suffix: string) => string | undefined;
   children: React.ReactNode;
 }): React.ReactElement {
-  if (!loading) return <>{children}</>;
+  if (!loading) return <>{noWrap ? oneLineLabel(children) : children}</>;
   return (
     <>
-      <span style={LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
+      <span style={noWrap && isTextLabel(children) ? { ...ONE_LINE_LABEL_STYLE, ...LOADING_LABEL_STYLE } : LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
         {children}
       </span>
       <span style={LOADING_SPINNER_STYLE}>
@@ -183,12 +194,17 @@ function ButtonLabel({
 /** What the button holds: its progress while one runs, else its label. */
 function ButtonContent({
   progress,
+  variant,
+  labelAlign,
   ...label
-}: React.ComponentProps<typeof ButtonLabel> & {
-  progress: ButtonProps['progress'];
-}): React.ReactElement {
-  if (progress) return <ButtonProgressContent progress={progress} testId={label.testId} />;
-  return <ButtonLabel {...label} />;
+}: React.ComponentProps<typeof ButtonLabel> & Pick<ButtonProps, 'progress' | 'variant' | 'labelAlign'>): React.ReactElement {
+  const { noWrap, testId } = label;
+  return (
+    <>
+      {progress ? <ButtonProgressContent progress={progress} noWrap={noWrap} testId={testId} /> : <ButtonLabel {...label} />}
+      {noWrap && isTextLabel(progress ? progress.label : label.children) && <LabelRoom variant={variant} labelAlign={labelAlign} spinnerSize={progress?.fraction === null ? rem(label.theme, 16) : undefined} />}
+    </>
+  );
 }
 
 interface KeepFocusProps {
@@ -288,7 +304,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
-      tapSize, dense, noWrap, below,
+      tapSize, dense, noWrap, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
       children,
@@ -304,6 +320,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const testId = (suffix: string) => childTestId(others, suffix, 'button');
     const props = keepingFocus(withoutTestIdProps(others));
     const theme = useTheme();
+    useUnmeasuredGroundWarning(unmeasuredOnGround(theme, variant, getColorFromTheme(theme, color), color, ground));
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
     const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
@@ -327,7 +344,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         progressing={progress != null}
         held={press.held}
         busy={press.busy}
-        underline={underline} labelAlign={labelAlign}
+        underline={underline} labelAlign={labelAlign} ground={ground}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the
         // aria-disabled MUI sets on a disabled link (href), which has no `disabled`.
@@ -335,19 +352,19 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         aria-busy={press.ariaBusy}
         disableRipple={!ripple || press.busy}
         // A solid button's focus cue is its ring, never the pulsate that lightens its fill (FUT-6374).
-        focusRipple={focusRippleFor(variant)}
+        focusRipple={focusRippleFor(variant, ground !== undefined && readsGround(variant))}
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, { tapSize, dense, noWrap, inline, iconOnly }), ...buttonBelow(size, below, { tapSize, inline, iconOnly })]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, { tapSize, dense, noWrap, inline, iconOnly }), ...buttonBelow(size, below, { tapSize, inline, iconOnly, noWrap })]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}
         className={mergedClassName}
       >
-        <ButtonContent progress={progress} loading={loading} theme={theme} testId={testId}>
+        <ButtonContent progress={progress} variant={variant} labelAlign={labelAlign} loading={loading} noWrap={noWrap} theme={theme} testId={testId}>
           {children}
         </ButtonContent>
       </StyledButton>

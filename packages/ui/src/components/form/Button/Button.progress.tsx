@@ -6,6 +6,7 @@ import * as React from 'react';
 import { rem } from '../../../tokens/relative';
 import { useFormBusy } from '../FormHold/FormHold';
 import { heldFocusRing } from './Button.held';
+import { oneLineLabel } from './Button.label';
 import { buttonProgressColors } from './Button.progress.colors';
 import { getColorFromTheme } from './Button.styles';
 import type { ButtonProgress } from './Button.types';
@@ -132,9 +133,11 @@ const fillStyle = (percent: number): React.CSSProperties => ({
  */
 export function ButtonProgressContent({
   progress,
+  noWrap,
   testId,
 }: {
   progress: ButtonProgress;
+  noWrap: boolean | undefined;
   testId: (suffix: string) => string | undefined;
 }): React.ReactElement {
   const theme = useTheme();
@@ -149,7 +152,7 @@ export function ButtonProgressContent({
         </span>
       )}
       <span
-        style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: theme.spacing(1) }}
+        style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: theme.spacing(1), ...(noWrap ? { minWidth: 0 } : {}) }}
         data-testid={testId('progress-label')}
       >
         {!known && (
@@ -158,10 +161,11 @@ export function ButtonProgressContent({
             color="inherit"
             disableShrink
             aria-hidden
+            style={noWrap ? { flexShrink: 0 } : undefined}
             data-testid={testId('progress-spinner')}
           />
         )}
-        {progress.label}
+        {noWrap ? oneLineLabel(progress.label) : progress.label}
       </span>
     </>
   );

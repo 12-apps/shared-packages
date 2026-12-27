@@ -3,6 +3,7 @@ import React from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Box } from './Box';
+import { MinContentFloor } from './Box.stories';
 import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 
@@ -395,5 +396,28 @@ export const ViewportCap: Story = {
     await expect(height('long')).toBe(window.innerHeight - 200);
     await expect(height('short')).toBe(40);
     await expect(height('floor')).toBe(48);
+  },
+};
+
+/** `minWidth="min-content"` in a narrow row: the longest word stays whole and the sibling gives way, still seen. With `0` the word runs under the sibling. */
+export const MinContentRow: Story = {
+  name: '↔️ Min Content Row',
+  // Yoga has no content-sized floor: native draws the box as with no `minWidth`.
+  tags: ['native-skip'],
+  render: MinContentFloor.render,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rect = (id: string) => canvas.getByTestId(id).getBoundingClientRect();
+    /** Where the label's own words end, past its box or not. */
+    const wordsEnd = (floor: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(canvas.getByTestId(`label-${floor}`).firstElementChild as Element);
+      return range.getBoundingClientRect().right;
+    };
+    await expect(wordsEnd('0')).toBeGreaterThan(rect('sibling-0').left);
+    await expect(wordsEnd('min-content')).toBeLessThanOrEqual(rect('sibling-min-content').left);
+    await expect(rect('sibling-min-content').left).toBeGreaterThanOrEqual(rect('label-min-content').right);
+    await expect(rect('sibling-min-content').width).toBeGreaterThanOrEqual(24);
+    await expect(rect('sibling-min-content').right).toBeLessThanOrEqual(rect('row-min-content').right);
   },
 };

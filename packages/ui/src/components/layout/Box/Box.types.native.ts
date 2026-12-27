@@ -67,3 +67,4 @@ interface TypedBox {
 export type BoxComponent = TypedBox &
   LayoutFallbacks<BoxProps> &
   React.ForwardRefExoticComponent<React.PropsWithoutRef<BoxProps> & React.RefAttributes<View>>;
+export type { BoxMinWidth } from './box-layout';

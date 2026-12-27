@@ -29,6 +29,8 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
+import { paintOnSoftGround, unmeasuredOnSoftGround } from './Button.native.ground';
+import { useUnmeasuredGroundWarning } from './Button.ground.warning';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
@@ -193,6 +195,8 @@ interface ButtonLook {
   palette: UiPaletteColor;
   radius: number;
   label: TextStyle;
+  /** The colour that kept `ground` from being measured, if one did. */
+  unmeasured: string | undefined;
   container: (state: PressableStateCallbackType) => StyleProp<ViewStyle>;
 }
 
@@ -253,13 +257,15 @@ function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, wait
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, tapSize, dense, style } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, tapSize, dense, style, ground } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  const paint = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
+  // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
+  const own = paintFor(theme, variant, color, palette, active);
+  const paint = greyed ? disabledPaint(theme, variant) : paintOnSoftGround(theme, variant, color === 'neutral', palette, own, ground);
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
@@ -276,6 +282,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
     palette,
     radius,
     label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),
+    unmeasured: unmeasuredOnSoftGround(theme, variant, color === 'neutral', palette, own, ground),
     container: (state) => [
       styles.base,
       { borderRadius: radius, overflow },
@@ -318,6 +325,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const loading = activity === 'loading';
   const waits = useWaits(activity, ref, resolved);
   const look = buttonLook(theme, resolved, activity, labelFontSize);
+  useUnmeasuredGroundWarning(look.unmeasured);
   const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
@@ -325,7 +333,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, below: _b, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {

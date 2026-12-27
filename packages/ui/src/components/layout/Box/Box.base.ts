@@ -200,8 +200,8 @@ export interface BoxBaseProps extends BoxSpacingProps {
   basis?: BoxDimension;
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
   minHeight?: BoxDimension | BoxPx;
-  /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content. */
-  minWidth?: BoxDimension;
+  /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content, `min-content` stops it at its longest word (web only: `BoxMinWidth`). */
+  minWidth?: BoxDimension | 'min-content';
   /**
    * The named area of the parent's grid this box sits in (`grid-area` on the
    * web). Native has no grid: the parent lays its children out in flex there,

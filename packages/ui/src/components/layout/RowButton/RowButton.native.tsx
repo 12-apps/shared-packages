@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { type ViewStyle } from 'react-native';
 
+import { useUnnamedRowWarning } from './RowButton.name';
 import type { RowButtonProps } from './RowButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -18,10 +19,13 @@ export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | 
 
 /**
  * The native `RowButton`: a `Pressable` laid out with `Box`'s resolver, the
- * hover wash drawn while pressed (a touch screen has no hover).
+ * hover wash drawn while pressed (a touch screen has no hover). With no
+ * `aria-label` the pressable is named by its content, as React Native names
+ * any accessible view.
  */
 export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, plain, children, 'aria-label': label, ...props }) => {
   const theme = useUiTheme();
+  useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
   const { onPressIn, onLongPress } = props as TooltipHold;

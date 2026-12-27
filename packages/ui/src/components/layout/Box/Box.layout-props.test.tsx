@@ -295,3 +295,24 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
     expect(screen.getByTestId('foot')).toHaveStyle({ marginTop: 'auto' });
   });
 });
+
+describe('Box (web): a width floor at the content (FUT-7256)', () => {
+  it('resolves min-content as written, where a number stays design px', () => {
+    expect(resolveBoxLayout({ minWidth: 'min-content' }, ui)).toEqual({ minWidth: 'min-content' });
+    expect(resolveBoxLayout({ minWidth: 64 }, ui)).toEqual({ minWidth: 64 });
+  });
+
+  it('writes min-width: min-content on the element, beside a percentage cap', () => {
+    render(<Box minWidth="min-content" maxWidth="100%" shrink={1} dataTestId="label" />);
+    const className = screen.getByTestId('label').className.split(' ').find((name) => allCss().includes(`.${name}{`)) ?? '';
+    const rule = new RegExp(`\\.${className}\\{[^}]*\\}`, 'u').exec(allCss())?.[0] ?? '';
+    expect(rule).toContain('min-width:min-content');
+    expect(rule).toContain('max-width:100%');
+    expect(rule).toContain('flex-shrink:1');
+  });
+
+  it('keeps the numeric floor in rem, untouched by the new spelling', () => {
+    render(<Box minWidth={0} dataTestId="cell" />);
+    expect(screen.getByTestId('cell')).toHaveStyle({ minWidth: '0rem' });
+  });
+});

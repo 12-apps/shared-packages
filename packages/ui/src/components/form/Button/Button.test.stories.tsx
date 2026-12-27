@@ -856,3 +856,130 @@ export const ComplexVariantTest: Story = {
     });
   },
 };
+
+/** Where a `noWrap` button's text, its label's own box, and its icon are, from the button's left edge. */
+function labelBoxes(button: HTMLElement) {
+  const edge = button.getBoundingClientRect();
+  const label = Array.from(button.querySelectorAll('span')).find((span) => span.style.textOverflow === 'ellipsis');
+  if (label === undefined) throw new Error('the button has no one-line label');
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  const text = range.getBoundingClientRect();
+  const { paddingLeft, paddingRight } = window.getComputedStyle(label);
+  const box = label.getBoundingClientRect();
+  return {
+    width: edge.width,
+    text: text.width,
+    start: text.left - edge.left,
+    room: box.width - parseFloat(paddingLeft) - parseFloat(paddingRight),
+    end: edge.right - (box.right - parseFloat(paddingRight)),
+  };
+}
+
+const roomIcon = (
+  <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden data-testid="room-icon">
+    <rect width="20" height="20" fill="currentColor" />
+  </svg>
+);
+
+/** An over-long `noWrap` label uses the button's side padding before it is cut; one that fits is where it was. */
+export const NoWrapLabelRoom: Story = {
+  name: '↔️ No-wrap Label Room',
+  // Reads the web label's own box; a native label is one line of `Text`.
+  tags: ['native-skip'],
+  render: () => (
+    <div style={{ display: 'flex', gap: '1rem', flexDirection: 'column', alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', width: 92 }}>
+        <Button variant="outline" size="sm" noWrap icon={roomIcon} data-testid="room-word">
+          Entregar
+        </Button>
+      </div>
+      <div style={{ display: 'flex', width: 120 }}>
+        <Button variant="outline" size="sm" noWrap data-testid="room-long">
+          Trocar de faixa do rodízio
+        </Button>
+      </div>
+      <Button variant="outline" size="sm" noWrap data-testid="room-fits">
+        Entregar
+      </Button>
+      <Button variant="outline" size="sm" data-testid="room-plain">
+        Entregar
+      </Button>
+    </div>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+
+    await step('A word wider than the content box and narrower than the button is whole', async () => {
+      const word = labelBoxes(canvas.getByTestId('room-word'));
+      const contentBox = word.width - 2 * (12 + 1) - 24;
+      await expect(word.text).toBeGreaterThan(contentBox);
+      await expect(word.text).toBeLessThanOrEqual(word.room + 0.1);
+      await expect(word.end).toBeGreaterThanOrEqual(2.4);
+      await expect(canvas.getByTestId('room-icon').getBoundingClientRect().width).toBe(20);
+    });
+
+    await step('A longer label is cut a few px from both edges', async () => {
+      const long = labelBoxes(canvas.getByTestId('room-long'));
+      await expect(long.width).toBe(120);
+      await expect(long.text).toBeGreaterThan(long.room);
+      await expect(long.start).toBeCloseTo(2.5, 0);
+      await expect(long.end).toBeCloseTo(2.5, 0);
+    });
+
+    await step('A label that fits keeps the padding and the width', async () => {
+      const fits = labelBoxes(canvas.getByTestId('room-fits'));
+      await expect(fits.width).toBeCloseTo(canvas.getByTestId('room-plain').getBoundingClientRect().width, 1);
+      await expect(fits.start).toBeCloseTo(13, 1);
+      await expect(fits.end).toBeCloseTo(13, 1);
+    });
+  },
+};
+
+const BASELINE_CASES = {
+  inline: { variant: 'text', inline: true },
+  sm: { variant: 'outline', size: 'sm' },
+  md: { variant: 'solid', size: 'md' },
+} as const;
+
+/** A centred `noWrap` label sits on the baseline of the text beside it, where the same button without `noWrap` has it. */
+export const NoWrapBaseline: Story = {
+  name: '↔️ No-wrap Baseline',
+  // Reads the web label's own text; native text has no DOM range.
+  tags: ['native-skip'],
+  render: () => (
+    <div>
+      {Object.entries(BASELINE_CASES).flatMap(([name, props]) =>
+        [false, true].map((noWrap) => (
+          <div
+            key={`${name}-${noWrap}`}
+            data-testid={`${name}-${noWrap ? 'nowrap' : 'plain'}`}
+            style={name === 'inline' ? undefined : { display: 'flex', gap: '0.5rem', alignItems: 'baseline' }}
+          >
+            <span>Mesa 4</span>{' '}
+            <Button {...props} noWrap={noWrap}>
+              Trocar
+            </Button>
+          </div>
+        )),
+      )}
+    </div>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const topOf = (id: string, text: string) => {
+      const range = document.createRange();
+      range.selectNodeContents(within(canvas.getByTestId(id)).getByText(text));
+      return range.getBoundingClientRect().top;
+    };
+    const labelOf = (id: string) => topOf(id, 'Trocar') - topOf(id, 'Mesa 4');
+    const heightOf = (id: string) => canvas.getByTestId(id).getBoundingClientRect().height;
+
+    for (const name of Object.keys(BASELINE_CASES)) {
+      await step(`${name}: the label and its line are where they are without noWrap`, async () => {
+        await expect(labelOf(`${name}-nowrap`)).toBeCloseTo(labelOf(`${name}-plain`), 0);
+        await expect(heightOf(`${name}-nowrap`)).toBeCloseTo(heightOf(`${name}-plain`), 0);
+      });
+    }
+  },
+};

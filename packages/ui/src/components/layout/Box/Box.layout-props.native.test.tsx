@@ -570,3 +570,25 @@ describe('Box (native): inverse ground, wide and side borders, alignSelf, auto m
     expect(cellOf('item')).toHaveStyle({ alignSelf: 'stretch', justifyContent: 'flex-start' });
   });
 });
+
+describe('Box (native): a width floor at the content (FUT-7256)', () => {
+  it('drops min-content, which Yoga has no floor for, and keeps every other key', () => {
+    const resolved = resolveBoxLayout({ minWidth: 'min-content', maxWidth: '100%', shrink: 1 }, theme);
+    expect(resolved.minWidth).toBe('min-content');
+    const native = nativeBoxLayout(resolved);
+    expect(native).not.toHaveProperty('minWidth');
+    expect(native).toMatchObject({ maxWidth: '100%', flexShrink: 1 });
+  });
+
+  it('draws the box as with no minWidth', () => {
+    render(<Box minWidth="min-content" maxWidth="100%" dataTestId="label" />);
+    const label = screen.getByTestId('label');
+    expect(label.style.minWidth).not.toBe('min-content');
+    expect(label).toHaveStyle({ maxWidth: '100%' });
+  });
+
+  it('keeps a numeric and a percentage floor', () => {
+    expect(nativeBoxLayout(resolveBoxLayout({ minWidth: 0 }, theme))).toEqual({ minWidth: 0 });
+    expect(nativeBoxLayout(resolveBoxLayout({ minWidth: '50%' }, theme))).toEqual({ minWidth: '50%' });
+  });
+});
