@@ -9,6 +9,7 @@ import type { TextFieldSlimComponent } from './text-field-slim.factory';
 import { submitOnEnter } from './Input.submit';
 
 import {
+  browserControlSchemeStyles,
   filledStyles,
   floatingLabelStyles,
   glowStyles,
@@ -67,6 +68,7 @@ function styledField(TextField: TextFieldSlimComponent) {
       ...inputBaseStyles(theme, customVariant, warning),
     },
 
+    ...browserControlSchemeStyles(theme),
     '& .MuiOutlinedInput-root': outlinedStyles(theme),
     '& .MuiFilledInput-root': filledStyles(theme),
     ...(warning ? warningStyles(theme) : {}),
