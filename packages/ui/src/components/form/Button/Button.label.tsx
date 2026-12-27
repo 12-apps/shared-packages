@@ -1,18 +1,15 @@
 import type * as React from 'react';
 
-import { renderTextRuns } from '../../../platform/text-runs';
+import { flatten, isText, renderTextRuns } from '../../../platform/text-runs';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import type { ButtonProps } from './Button.types';
 
 /**
- * What lets a `noWrap` label give way inside its button (FUT-7256). Without it
- * the label is wider than a squeezed button, is painted past its edge, and the
- * parent cuts it.
- *
- * `clip` on the inline axis only, never `hidden`: `hidden` would also cut the
- * descenders and move the label's baseline. The padding is room for the ink a
- * glyph draws past its own advance (an "f", an italic), which the clip would
- * shave off; the margin gives it back, so nothing moves.
+ * What lets a `noWrap` label give way inside its button (FUT-7256): without it
+ * a squeezed button's label is painted past its edge. `clip` on the inline axis
+ * only: `hidden` would also cut the descenders and move the baseline. The
+ * padding is room for the ink a glyph draws past its own advance (an "f", an
+ * italic), which the clip would shave off; the margin gives it back.
  */
 export const ONE_LINE_LABEL_STYLE: React.CSSProperties = {
   minWidth: 0,
@@ -43,28 +40,37 @@ const roomStyle = (order: -1 | 1, variant: string | undefined): React.CSSPropert
   return { order, width: room, minWidth: 0, flexShrink: 1000000, marginInlineEnd: `calc(-1 * ${room})` };
 };
 
-const BASELINE_STYLE: React.CSSProperties = { display: 'inline-block' };
+/** A run of spaces is no flex item. */
+const isBlank = (child: React.ReactNode): boolean => isText(child) && String(child).trim() === '';
+
+/** Whether a label has text of its own to give way (`any`), and nothing else (`only`). */
+export function textOf(label: React.ReactNode): { any: boolean; only: boolean } {
+  const parts = flatten(label).filter((part) => !isBlank(part));
+  return { any: parts.some(isText), only: parts.every(isText) };
+}
 
 /**
- * The room beside a `noWrap` label: both paddings of a centred one, and the
- * end's alone when the label starts at the button's start, which it keeps.
- * After the children, so theirs keep their place in the DOM.
+ * The room beside a `noWrap` label's text, none for a label without any: both
+ * paddings of a centred one, the end's alone of one that starts at the button's
+ * start or holds an element too. After the children, which keep their DOM place.
  *
- * The start's room is the first item of the line, which the button takes its
- * text baseline from: the empty inline block gives it a line of text to have
- * one, with no character added to the button's text. Before a spinner of
- * progress, `spinnerSize` high instead: that line stands on the spinner's edge.
+ * The button takes its text baseline from its first item, here the start's
+ * room: the empty inline block gives it a line of text, with no character
+ * added. An element's own line is not known, so it gets none. Before a
+ * progress spinner it is `spinnerSize` high: that line stands on its edge.
  */
 export function LabelRoom({
   variant,
   labelAlign,
+  text,
   spinnerSize,
-}: Pick<ButtonProps, 'variant' | 'labelAlign'> & { spinnerSize: string | undefined }): React.ReactElement {
+}: Pick<ButtonProps, 'variant' | 'labelAlign'> & { text: ReturnType<typeof textOf>; spinnerSize: string | undefined }): React.ReactElement | null {
+  if (!text.any) return null;
   return (
     <>
-      {labelAlign !== 'start' && (
+      {labelAlign !== 'start' && text.only && (
         <span aria-hidden style={{ ...roomStyle(-1, variant), height: spinnerSize }}>
-          {spinnerSize === undefined && <span style={BASELINE_STYLE} />}
+          {spinnerSize === undefined && <span style={{ display: 'inline-block' }} />}
         </span>
       )}
       <span aria-hidden style={roomStyle(1, variant)} />
@@ -77,14 +83,13 @@ export function LabelRoom({
  * ellipsis when the button is too narrow for it. It is native's rule: an
  * element child is drawn as given, and cuts itself (`<Text truncate>`).
  *
- * The span takes the place of the anonymous flex item the run already was, so a
- * label that fits is drawn where it was. A run of spaces makes no flex item, so
- * it gets no span: an empty one would add a gap.
+ * The span takes the place of the flex item the run already was, so a label that
+ * fits does not move. A blank run gets none: it would add a gap.
  */
 export function oneLineLabel(children: React.ReactNode): React.ReactNode {
   return renderTextRuns(children, (run, key) => {
     const words = run.join('');
-    if (words.trim() === '') return words;
+    if (run.every(isBlank)) return words;
     return (
       <span key={key} style={ONE_LINE_LABEL_STYLE}>
         {words}

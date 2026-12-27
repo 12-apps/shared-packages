@@ -9,7 +9,7 @@ import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { buttonBelow } from './Button.below';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
-import { LabelRoom, oneLineLabel, ONE_LINE_LABEL_STYLE } from './Button.label';
+import { LabelRoom, oneLineLabel, ONE_LINE_LABEL_STYLE, textOf } from './Button.label';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { fieldRadius } from '../../../tokens/field-radius';
@@ -181,7 +181,7 @@ function ButtonLabel({
   if (!loading) return <>{noWrap ? oneLineLabel(children) : children}</>;
   return (
     <>
-      <span style={noWrap ? { ...ONE_LINE_LABEL_STYLE, ...LOADING_LABEL_STYLE } : LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
+      <span style={noWrap && textOf(children).any ? { ...ONE_LINE_LABEL_STYLE, ...LOADING_LABEL_STYLE } : LOADING_LABEL_STYLE} data-testid={testId('busy-label')}>
         {children}
       </span>
       <span style={LOADING_SPINNER_STYLE}>
@@ -202,7 +202,7 @@ function ButtonContent({
   return (
     <>
       {progress ? <ButtonProgressContent progress={progress} noWrap={noWrap} testId={testId} /> : <ButtonLabel {...label} />}
-      {noWrap && <LabelRoom variant={variant} labelAlign={labelAlign} spinnerSize={progress?.fraction === null ? rem(label.theme, 16) : undefined} />}
+      {noWrap && <LabelRoom variant={variant} labelAlign={labelAlign} text={textOf(progress ? progress.label : label.children)} spinnerSize={progress?.fraction === null ? rem(label.theme, 16) : undefined} />}
     </>
   );
 }
