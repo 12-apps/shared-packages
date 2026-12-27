@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { reportError } from './report-error';
+
 import { buildPlaceTree, type PlaceTree } from './tree';
 import type { NetworkErrorReporter, NetworkPlace } from './types';
 
@@ -47,7 +49,7 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
     } catch (error) {
       if (!mounted.current) return;
       setData((current) => (current.status === 'ready' ? current : { status: 'failed' }));
-      report(port.onError, error);
+      reportError(port.onError, error, 'network-load');
     }
   }, [port, enabled]);
 
@@ -62,15 +64,3 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
   return { data, reload, retrying: hasFailed && data.status === 'loading' };
 }
 
-/**
- * Hands a failed read to the host's reporter after the failed state is set. A
- * reporter that throws is the host's defect: it never keeps the screen loading,
- * the retry busy, or becomes an unhandled rejection.
- */
-function report(onError: NetworkErrorReporter | undefined, error: unknown): void {
-  try {
-    onError?.(error, 'network-load');
-  } catch {
-    // The reporter's own failure has nowhere safer to go than here.
-  }
-}

@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState, type RefObject } from 'react';
 
+import { reportError } from './report-error';
+
 import {
   blocksOf,
   diffAccesses,
@@ -120,9 +122,10 @@ function useWrite(options: AccessDraftOptions) {
       } else {
         setFailure({ kind: 'refused', message: result.message });
       }
-    } catch {
+    } catch (error) {
       setFailure({ kind: 'lost', message: options.copy.panel.lostAnswer });
       options.onLost();
+      reportError(options.port.onError, error, 'network-team-write');
     } finally {
       setBusy(false);
     }

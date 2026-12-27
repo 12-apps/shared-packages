@@ -44,6 +44,7 @@ import {
   type RoleSeedDefault,
 } from './role-grid-config';
 import { useRolesData } from './use-roles-data';
+import type { RbacErrorReporter } from './network-team/report-error';
 
 /**
  * Papéis — the tenant role catalog: the seeded system roles plus the tenant's
@@ -57,6 +58,11 @@ import { useRolesData } from './use-roles-data';
 
 export interface RolesScreenProps {
   api: RbacApiClient;
+  /**
+   * The host's reporter for an unexpected error (ADR 0440): a failed read
+   * reaches it after the screen has worded it. Absent, nothing is reported.
+   */
+  onError?: RbacErrorReporter | undefined;
   /**
    * The tenant every action in this screen acts inside.
    *
@@ -315,7 +321,7 @@ export function RolesScreen(props: RolesScreenProps): JSX.Element {
   // Keyed on VIEW, not on manage: the endpoint refuses an actor who may not
   // read, and a read-only caller may. Fetching on `canManage` would leave the
   // reader this tier exists for staring at an empty grid.
-  const data = useRolesData(api, search, props.seeds, copy.rolesList.loadFailed, canView);
+  const data = useRolesData(api, search, props.seeds, copy.rolesList.loadFailed, canView, props.onError);
   const create = useRoleWrite((value) => api.createRole(value), data.refresh);
 
   const syncState = useMemo(() => rolesSyncState(searchParams), [searchParams]);

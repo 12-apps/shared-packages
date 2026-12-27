@@ -22,6 +22,7 @@ import type { StoreChainOptions } from './store-chain/options';
 import type { TeamExtraColumn } from './team-grid-config';
 import type { TeamInviteOptions } from './team-invite-dialog';
 import type { RefusalAction } from './team-screen-parts';
+import type { RbacErrorReporter } from './network-team/report-error';
 import type { RbacTransport } from './transport';
 
 /** Which language the permission and role LABELS read in — the host's hook. */
@@ -47,6 +48,12 @@ export interface RbacWebConfig<P extends string = string> {
   copy: RbacWebCopy;
   /** How the surface reaches its data. Default: same-origin fetch. */
   transport?: RbacTransport;
+  /**
+   * The host's reporter for an unexpected error (ADR 0440): the permissions
+   * read, and the team and roles reads, reach it after the screen has worded
+   * the failure. Absent, nothing is reported.
+   */
+  onError?: RbacErrorReporter | undefined;
   /**
    * The host's multi-select surface for the roles grid.
    *

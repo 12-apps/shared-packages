@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, TeamContextWire } from './api';
+import { reportError, type RbacErrorReporter } from './network-team/report-error';
 import { heldRoles, ownRolesOf } from './held-roles';
 import { matchesSearch } from './network-team/roster';
 import type { MemberRowStatus, TeamRow } from './team-grid-config';
@@ -132,6 +133,7 @@ export function useTeamData(
   api: RbacApiClient,
   search: string,
   loadFailed: string,
+  onError?: RbacErrorReporter,
 ): TeamData {
   const [page, setPage] = useState<{
     data: {
@@ -158,10 +160,13 @@ export function useTeamData(
         setContext(nextContext);
         setError(null);
       })
-      .catch(() => {
-        if (reads.isCurrent(ticket)) setError(loadFailed);
+      .catch((failure: unknown) => {
+        // A read the screen moved past is no failure it shows, nor one it reports.
+        if (!reads.isCurrent(ticket)) return;
+        setError(loadFailed);
+        reportError(onError, failure, 'team-load');
       });
-  }, [api, search, nonce, loadFailed]);
+  }, [api, search, nonce, loadFailed, onError]);
 
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const rows = useMemo(

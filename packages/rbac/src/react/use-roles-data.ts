@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, RoleListRowWire } from './api';
+import { reportError, type RbacErrorReporter } from './network-team/report-error';
 import { useLatestRead } from './use-latest-read';
 import { toRoleRow, type RoleRow, type RoleSeedDefault } from './role-grid-config';
 
@@ -27,6 +28,7 @@ export function useRolesData(
   seeds: ReadonlyMap<string, RoleSeedDefault>,
   loadFailed: string,
   enabled: boolean,
+  onError?: RbacErrorReporter,
 ): RolesData {
   const [page, setPage] = useState<{
     data: RoleListRowWire[];
@@ -47,10 +49,13 @@ export function useRolesData(
         setPage(next);
         setError(null);
       })
-      .catch(() => {
-        if (reads.isCurrent(ticket)) setError(loadFailed);
+      .catch((failure: unknown) => {
+        // A read the screen moved past is no failure it shows, nor one it reports.
+        if (!reads.isCurrent(ticket)) return;
+        setError(loadFailed);
+        reportError(onError, failure, 'roles-load');
       });
-  }, [api, search, nonce, loadFailed, enabled]);
+  }, [api, search, nonce, loadFailed, enabled, onError]);
 
   const rows = useMemo(
     () => (page ? page.data.map((record) => toRoleRow(record, seeds)) : []),

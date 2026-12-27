@@ -483,3 +483,20 @@ describe('network Papéis tab: the root plan withholds it (FUT-8315)', () => {
     expect(onError).toHaveBeenCalledWith(failure, 'network-load');
   });
 });
+
+describe('FUT-9248 a lost role write reaches the host’s reporter', () => {
+  it('hands the lost answer’s error to onError after the panel words it', async () => {
+    const onError = vi.fn();
+    const failure = new Error('offline');
+    const port = { ...fakePort(), onError };
+    port.createRole.mockRejectedValueOnce(failure);
+    render(<Screen port={port} notify={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    await screen.findByTestId('network-roles-stores');
+    await openNew();
+    typeName('Supervisor');
+    fireEvent.click(submit());
+    expect(await screen.findByText(copy.panel.lostAnswer)).toBeTruthy();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure, 'network-role-write');
+  });
+});
