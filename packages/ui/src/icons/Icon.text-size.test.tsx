@@ -17,3 +17,16 @@ describe('Icon size="text" (web)', () => {
     expect(window.getComputedStyle(screen.getByTestId('glyph')).verticalAlign).toBe('');
   });
 });
+
+describe('Icon size="px(N)" (web)', () => {
+  it('is that very px, where the same number is a rem that grows with the text', () => {
+    render(
+      <>
+        <Icon name="Home" size="px(20)" testID="fixed" />
+        <Icon name="Home" size={20} testID="number" />
+      </>,
+    );
+    expect(window.getComputedStyle(screen.getByTestId('fixed')).fontSize).toBe('20px');
+    expect(window.getComputedStyle(screen.getByTestId('number')).fontSize).toBe('1.25rem');
+  });
+});

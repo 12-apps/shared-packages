@@ -13,17 +13,16 @@ import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
  * 16px of type exactly like the web one.
  */
 export interface ButtonSizeMetrics {
-  paddingVertical: number;
   paddingHorizontal: number;
   fontSize: number;
 }
 
 export const BUTTON_SIZES: Record<SizeValue, ButtonSizeMetrics> = {
-  xs: { paddingVertical: 2, paddingHorizontal: 8, fontSize: 12 },
-  sm: { paddingVertical: 6, paddingHorizontal: 12, fontSize: 14 },
-  md: { paddingVertical: 8, paddingHorizontal: 16, fontSize: 16 },
-  lg: { paddingVertical: 10, paddingHorizontal: 20, fontSize: 18 },
-  xl: { paddingVertical: 12, paddingHorizontal: 24, fontSize: 20 },
+  xs: { paddingHorizontal: 8, fontSize: 12 },
+  sm: { paddingHorizontal: 12, fontSize: 14 },
+  md: { paddingHorizontal: 16, fontSize: 16 },
+  lg: { paddingHorizontal: 20, fontSize: 18 },
+  xl: { paddingHorizontal: 24, fontSize: 20 },
 };
 
 /**
@@ -31,16 +30,14 @@ export const BUTTON_SIZES: Record<SizeValue, ButtonSizeMetrics> = {
  * takes the `xs` 8, `md` the `sm` 12…); `xs`, with no size under it, takes the
  * same 4px step.
  */
+export const DENSE_STEP = 4;
 export const BUTTON_DENSE_PADDING: Record<SizeValue, number> = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
+  xs: BUTTON_SIZES.xs.paddingHorizontal - DENSE_STEP,
+  sm: BUTTON_SIZES.sm.paddingHorizontal - DENSE_STEP,
+  md: BUTTON_SIZES.md.paddingHorizontal - DENSE_STEP,
+  lg: BUTTON_SIZES.lg.paddingHorizontal - DENSE_STEP,
+  xl: BUTTON_SIZES.xl.paddingHorizontal - DENSE_STEP,
 };
-
-/** What an over-long `noWrap` label leaves free at the button's edge, the button's own line included (web). */
-export const LABEL_EDGE = 2.5;
 
 /** A button that is only an icon is square: uniform padding, no min-width. */
 export const ICON_ONLY_PADDING: Record<SizeValue, number> = {

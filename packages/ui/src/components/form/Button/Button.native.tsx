@@ -29,8 +29,6 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { useButtonBelow } from './Button.native.below';
-import { paintOnSoftGround, unmeasuredOnSoftGround } from './Button.native.ground';
-import { useUnmeasuredGroundWarning } from './Button.ground.warning';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
@@ -195,8 +193,8 @@ interface ButtonLook {
   palette: UiPaletteColor;
   radius: number;
   label: TextStyle;
-  /** The colour that kept `ground` from being measured, if one did. */
-  unmeasured: string | undefined;
+  /** What `ground` renders beside the label: nothing drawn, its development warning. */
+  notice: React.ReactElement | undefined;
   container: (state: PressableStateCallbackType) => StyleProp<ViewStyle>;
 }
 
@@ -251,13 +249,19 @@ function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, wait
   };
 }
 
+/** The room the button takes: `fullWidth` across its column, `flex` its share of a row. */
+const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
+  if (flex === undefined) return fullWidth ? styles.fullWidth : null;
+  return { ...(fullWidth ? styles.fullWidth : null), flex };
+};
+
 /**
  * Everything the button paints, decided once per render from the resolved
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, tapSize, dense, style, ground } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, dense, style, ground } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -265,7 +269,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const greyed = activity === 'disabled' || activity === 'loading';
   // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
   const own = paintFor(theme, variant, color, palette, active);
-  const paint = greyed ? disabledPaint(theme, variant) : paintOnSoftGround(theme, variant, color === 'neutral', palette, own, ground);
+  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined };
+  const paint = greyed ? disabledPaint(theme, variant) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
@@ -282,7 +287,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
     palette,
     radius,
     label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),
-    unmeasured: unmeasuredOnSoftGround(theme, variant, color === 'neutral', palette, own, ground),
+    notice: live.notice,
     container: (state) => [
       styles.base,
       { borderRadius: radius, overflow },
@@ -293,7 +298,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       waiting?.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
-      fullWidth ? styles.fullWidth : null,
+      roomStyle(props),
       labelAlign === 'start' ? styles.start : null,
       typeof style === 'function' ? style(state) : style,
     ],
@@ -325,7 +330,6 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const loading = activity === 'loading';
   const waits = useWaits(activity, ref, resolved);
   const look = buttonLook(theme, resolved, activity, labelFontSize);
-  useUnmeasuredGroundWarning(look.unmeasured);
   const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
@@ -333,7 +337,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -366,6 +370,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     >
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
       {content}
+      {look.notice}
       {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
     </OptionPressable>
   );

@@ -85,6 +85,16 @@ export const Sizes: Story = {
   ),
 };
 
+/** `size="px(N)"` is that very px at any text size, for a glyph in a ring of a fixed size; the number beside it grows with the text on the web. */
+export const FixedPx: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="center">
+      <Icon name="Check" size="px(20)" dataTestId="fixed" />
+      <Icon name="Check" size={20} dataTestId="number" />
+    </Box>
+  ),
+};
+
 /** `size="text"`: a glyph inside a sentence follows the size of the words beside it. */
 export const InASentence: Story = {
   render: () => (

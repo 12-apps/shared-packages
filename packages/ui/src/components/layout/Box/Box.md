@@ -36,7 +36,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `minWidth` | `number` `'auto'` `'50%'` `'min-content'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content; `'min-content'` stops a wrapping label at its longest word, so it wraps between words and never inside one (web only: Yoga has no content-sized floor, so native draws the box as with no `minWidth`) |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
-| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `white` `soft-success` `soft-warning` `soft-danger` `soft-info` or a palette slot | a surface, or the slot's `main`; `soft-<signal>` is the host's soft ground for that signal (see [below](#a-soft-ground)); `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
+| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` `white` `always-light` `soft-success` `soft-warning` `soft-danger` `soft-info` or a palette slot | a surface, or the slot's `main`; `soft-<signal>` is the host's soft ground for that signal (see [below](#a-soft-ground)); `white` is white by day and by night (see [below](#a-white-ground)); `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
 | `component` | an element name | what the box is on the web; see [`component`](#component) |
 | `tint` | `{ color: palette slot, 'text' or 'text-secondary', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`, the secondary ink for `text-secondary`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
@@ -147,7 +147,8 @@ either with `Text`'s `ink="inverse"`.
 
 `bg="white"` is white in the light and the dark scheme alike: the tile behind a
 QR code, which a scanner reads dark on light. Theme inks do not read on it at
-night: it holds a code or an image, not `Text`.
+night: it holds a code or an image, not `Text`. `bg="always-light"` is the same
+ground by its role, for a screen that may not name a colour.
 
 ```tsx
 <Box bg="white" p={2} radius="lg">

@@ -16,3 +16,9 @@ export function useUnmeasuredGroundWarning(color: string | undefined): void {
     );
   }, [color]);
 }
+
+/** {@link useUnmeasuredGroundWarning} as an element, so a `ground` brings its warning with it and `Button` holds none. */
+export function UnmeasuredGround({ color }: { color: string | undefined }): null {
+  useUnmeasuredGroundWarning(color);
+  return null;
+}

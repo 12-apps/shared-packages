@@ -54,3 +54,15 @@ describe('Icon size="text" (native)', () => {
     expect(drawn().transform).toBe('');
   });
 });
+
+describe('Icon size="px(N)" (native)', () => {
+  it("is that number in dp, whatever the reader's text scale and the text around it", () => {
+    scaleText(2);
+    render(
+      <Text style={{ fontSize: 30 }}>
+        <Icon name="Home" size="px(20)" testID="glyph" />
+      </Text>,
+    );
+    expect(drawn()).toEqual({ width: 20, transform: '' });
+  });
+});

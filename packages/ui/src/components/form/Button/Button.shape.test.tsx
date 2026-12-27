@@ -3,9 +3,11 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { oneLine } from '../../../button-extras';
 import { Button } from './Button';
 import { BUTTON_DENSE_PADDING, BUTTON_SIZES } from './Button.metrics';
 import { buttonShape } from './Button.styles';
+import type { ButtonPaddingShape } from './Button.types';
 
 const SQUARE_44 = { width: '2.75rem', height: '2.75rem', minWidth: 0, minHeight: 0, padding: 0 };
 
@@ -138,14 +140,25 @@ describe('Button noWrap (web)', () => {
   });
 });
 
-describe('Button noWrap label giving way (web)', () => {
+describe('Button noWrap alone (web)', () => {
+  it('stops the wrapping and nothing else: no span, no room, no ellipsis', () => {
+    render(<Button variant="outline" size="sm" noWrap icon={<svg />} dataTestId="flag">Entregar</Button>);
+    const button = screen.getByTestId('flag');
+    expect(button).toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(screen.getByText('Entregar')).toBe(button);
+    expect(button.querySelectorAll('[aria-hidden]')).toHaveLength(0);
+    expect(getComputedStyle(button).getPropertyValue('--button-label-room')).toBe('');
+  });
+});
+
+describe('Button noWrap={oneLine} label giving way (web)', () => {
   /** What lets a label shrink and end in an ellipsis. */
   const cut = { minWidth: '0', textOverflow: 'ellipsis' };
   const icon = <svg data-testid="glyph" />;
   const Label = () => 'Mesa';
 
   it('puts the label in a span that ends in an ellipsis, and never cuts its height', () => {
-    render(<Button noWrap icon={icon}>Atendido</Button>);
+    render(<Button noWrap={oneLine} icon={icon}>Atendido</Button>);
     const label = screen.getByText('Atendido');
     expect(label.tagName).toBe('SPAN');
     expect(label).toHaveStyle(cut);
@@ -166,7 +179,7 @@ describe('Button noWrap label giving way (web)', () => {
   const roomsOf = (id: string) => Array.from(screen.getByTestId(id).children).filter((part): part is HTMLElement => part instanceof HTMLElement && part.style.order !== '');
 
   it('gives an over-long label the side padding before the ellipsis, and a fitting one nothing', () => {
-    render(<Button variant="outline" size="sm" noWrap icon={icon} dataTestId="room">Entregar</Button>);
+    render(<Button variant="outline" size="sm" noWrap={oneLine} icon={icon} dataTestId="room">Entregar</Button>);
     expect(getComputedStyle(screen.getByTestId('room')).getPropertyValue('--button-label-room')).toBe('0.59375rem');
     const rooms = roomsOf('room');
     expect(rooms.map((room) => room.style.order)).toEqual(['-1', '1']);
@@ -180,15 +193,15 @@ describe('Button noWrap label giving way (web)', () => {
   });
 
   it('leaves the same few px at the edge of a button with no line of its own', () => {
-    render(<Button variant="solid" noWrap dataTestId="solid">Entregar</Button>);
+    render(<Button variant="solid" noWrap={oneLine} dataTestId="solid">Entregar</Button>);
     expect(roomsOf('solid')[0]?.style.width).toBe('max(0px, var(--button-label-room, -1 * 0px) + 0px)');
   });
 
   it('gives the start\'s room a line of its own for the baseline, a spinner\'s height before one, and the text no character', () => {
     render(
       <>
-        <Button noWrap dataTestId="words">Entregar</Button>
-        <Button noWrap dataTestId="spinning" progress={{ fraction: null, label: 'Enviando' }} />
+        <Button noWrap={oneLine} dataTestId="words">Entregar</Button>
+        <Button noWrap={oneLine} dataTestId="spinning" progress={{ fraction: null, label: 'Enviando' }} />
       </>,
     );
     expect(roomsOf('words')[0]?.firstElementChild).toHaveStyle({ display: 'inline-block' });
@@ -199,7 +212,7 @@ describe('Button noWrap label giving way (web)', () => {
 
   it('draws room only for a label that is all text, and any other as given, loading or not', () => {
     const roomsFor = (children: React.ReactNode, props: Partial<React.ComponentProps<typeof Button>> = {}) => {
-      const { unmount } = render(<Button noWrap dataTestId="drawn" {...props}>{children}</Button>);
+      const { unmount } = render(<Button noWrap={oneLine} dataTestId="drawn" {...props}>{children}</Button>);
       const orders = roomsOf('drawn').map((room) => room.style.order);
       unmount();
       return orders;
@@ -216,44 +229,44 @@ describe('Button noWrap label giving way (web)', () => {
     ['a component that returns text', <><Label /> 12</>, 'Mesa 12'],
     ['an element alone', <b>Mesa</b>, '<b>Mesa</b>'],
   ])('draws a label with an element in it with no span and no clip: %s', (_, label, html) => {
-    const { rerender } = render(<Button noWrap dataTestId="given">{label}</Button>);
+    const { rerender } = render(<Button noWrap={oneLine} dataTestId="given">{label}</Button>);
     expect(screen.getByTestId('given').innerHTML).toMatch(new RegExp(`^${html}(<span class="MuiTouchRipple|$)`));
-    rerender(<Button noWrap loading dataTestId="given">{label}</Button>);
+    rerender(<Button noWrap={oneLine} loading dataTestId="given">{label}</Button>);
     expect(screen.getByTestId('given-busy-label')).toHaveAttribute('style', 'opacity: 0;');
   });
 
   it('keeps a start-aligned label at the start: only the end has room to give', () => {
-    render(<Button noWrap labelAlign="start" dataTestId="start">Entregar</Button>);
+    render(<Button noWrap={oneLine} labelAlign="start" dataTestId="start">Entregar</Button>);
     expect(roomsOf('start').map((room) => room.style.order)).toEqual(['1']);
   });
 
   it('says the padding the label may use wherever the padding is said, and none where there is none', () => {
     const theme = createTheme();
-    const padding = (shape: Parameters<typeof buttonShape>[1]) => (buttonShape('sm', shape)(theme) as Record<string, unknown>)['--button-label-room'];
-    expect(padding({ noWrap: true })).toBe('0.59375rem');
-    expect(padding({ noWrap: true, dense: true })).toBe('0.34375rem');
-    expect(padding({ dense: true })).toBeUndefined();
-    for (const none of [{ inline: true }, { iconOnly: true }, { tapSize: 44 }]) expect(padding({ noWrap: true, ...none })).toBeUndefined();
+    const padding = (shape: ButtonPaddingShape) => (oneLine.styles('sm', shape)(theme) as Record<string, unknown>)['--button-label-room'];
+    expect(padding({})).toBe('0.59375rem');
+    expect(padding({ dense: true })).toBe('0.34375rem');
+    expect(buttonShape('sm', { noWrap: true, dense: true })(theme)).not.toHaveProperty('--button-label-room');
+    for (const none of [{ inline: true }, { iconOnly: true }, { tapSize: 44 }]) expect(padding(none)).toBeUndefined();
   });
 
   it.each(['left', 'right'] as const)('keeps the icon at its size on the %s', (iconPosition) => {
-    render(<Button noWrap icon={icon} iconPosition={iconPosition}>Atendido</Button>);
+    render(<Button noWrap={oneLine} icon={icon} iconPosition={iconPosition}>Atendido</Button>);
     const slot = screen.getByTestId('glyph').closest('.MuiButton-startIcon, .MuiButton-endIcon');
     expect(slot).toHaveStyle({ flexShrink: '0' });
   });
 
   it('reads text, numbers and fragments as one label', () => {
-    render(<Button noWrap><>Mesa {12}</></Button>);
+    render(<Button noWrap={oneLine}><>Mesa {12}</></Button>);
     expect(screen.getByText('Mesa 12')).toHaveStyle(cut);
   });
 
   it('cuts the label of a loading button too, so the button keeps its width', () => {
-    render(<Button noWrap loading dataTestId="busy">Atendido</Button>);
+    render(<Button noWrap={oneLine} loading dataTestId="busy">Atendido</Button>);
     expect(screen.getByTestId('busy-busy-label')).toHaveStyle({ ...cut, opacity: '0' });
   });
 
   it('cuts the progress label and keeps its spinner', () => {
-    render(<Button noWrap dataTestId="sending" progress={{ fraction: null, label: 'Enviando foto' }} />);
+    render(<Button noWrap={oneLine} dataTestId="sending" progress={{ fraction: null, label: 'Enviando foto' }} />);
     expect(screen.getByText('Enviando foto')).toHaveStyle(cut);
     expect(screen.getByTestId('sending-progress-label')).toHaveStyle({ minWidth: '0' });
     expect(screen.getByTestId('sending-progress-spinner')).toHaveStyle({ flexShrink: '0' });
@@ -264,7 +277,7 @@ describe('Button shape props (web)', () => {
   it('never reach the element', () => {
     const consoleError = vi.spyOn(console, 'error');
     render(
-      <Button tapSize={44} dense noWrap dataTestId="all">
+      <Button tapSize={44} dense noWrap={oneLine} dataTestId="all">
         +
       </Button>,
     );
@@ -272,5 +285,21 @@ describe('Button shape props (web)', () => {
     for (const name of ['tapsize', 'dense', 'nowrap']) expect(element, name).not.toHaveAttribute(name);
     expect(consoleError).not.toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+});
+
+describe('Button flex (web)', () => {
+  it('takes a share of the row from nothing, and writes no flex without it', () => {
+    render(
+      <>
+        <Button flex={1} dataTestId="grows">
+          Imprimir
+        </Button>
+        <Button dataTestId="plain">Imprimir</Button>
+      </>,
+    );
+    expect(screen.getByTestId('grows')).toHaveStyle({ flexGrow: '1', flexShrink: '1', flexBasis: '0%' });
+    expect(screen.getByTestId('grows')).not.toHaveAttribute('flex');
+    expect(getComputedStyle(screen.getByTestId('plain')).flexGrow).not.toBe('1');
   });
 });

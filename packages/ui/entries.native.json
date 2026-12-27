@@ -1,4 +1,5 @@
 {
+  "button-extras": "src/button-extras/index.native.ts",
   "charts": "src/charts/index.native.ts",
   "data-display/Alert": "src/components/data-display/Alert/index.native.ts",
   "data-display/AlertDialog": "src/components/data-display/AlertDialog/index.native.ts",

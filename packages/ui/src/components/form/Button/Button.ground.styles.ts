@@ -1,9 +1,10 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import type { ButtonGround } from './Button.base';
-import { GROUND_SIGNAL, isGround, paintOnGround, readsGround, unmeasuredColor, type Grounded, type GroundedPaint } from './Button.ground';
+import type { SoftGroundName } from './Button.base';
+import { glowOnGround, GROUND_SIGNAL, isGround, paintOnGround, readsGround, unmeasuredColor, type Grounded, type GroundedPaint } from './Button.ground';
 import { heldFocusRing } from './Button.held';
+import { GLOW_BRIGHTNESS } from './Button.styles';
 import { buttonInk, type ColorPalette } from './Button.variants';
 import { BUTTON_WASH_ALPHA, GLASS_BACKGROUND_ALPHA, GLASS_BACKGROUND_ALPHA_PRESSED } from './Button.metrics';
 import { fieldEdge } from '../../../tokens/field-edge';
@@ -11,7 +12,7 @@ import { absoluteInk } from '../../../tokens/ink';
 import { softSignal } from '../../../tokens/surfaces';
 
 /** The soft ground as the web `Box` paints it: the host's `uiSoftSignal` over the default mix. */
-export const groundColor = (theme: Theme, ground: ButtonGround): string => softSignal(theme, GROUND_SIGNAL[ground]);
+export const groundColor = (theme: Theme, ground: SoftGroundName): string => softSignal(theme, GROUND_SIGNAL[ground]);
 
 /** MUI's own opacity of a full ripple: the press's tint is divided by it, so one press lays one wash. */
 const RIPPLE_OPACITY = 0.3;
@@ -23,7 +24,7 @@ const neutralEdge = (theme: Theme, ground: string): string | undefined => (isGro
  * What the variant paints before the ground is known: its own ink, its wash,
  * its press and (an outline) its edges. `null` where `ground` changes nothing.
  */
-function groundedParts(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, named: ButtonGround | undefined): Grounded | null {
+function groundedParts(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, named: SoftGroundName | undefined): Grounded | null {
   if (named === undefined || !readsGround(variant)) return null;
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return null;
@@ -48,13 +49,13 @@ function groundedParts(theme: Theme, variant: string | undefined, palette: Color
 }
 
 /** The colour that keeps this button from being held on its `ground`, for {@link useUnmeasuredGroundWarning}. */
-export function unmeasuredOnGround(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: ButtonGround | undefined): string | undefined {
+export function unmeasuredOnGround(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: SoftGroundName | undefined): string | undefined {
   const parts = groundedParts(theme, variant, palette, color, ground);
   return parts === null ? undefined : unmeasuredColor(parts);
 }
 
 /** The inks and edges of this button on `ground`, or `null` where the ground changes nothing or cannot be measured. */
-export function groundedPaint(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: ButtonGround | undefined): GroundedPaint | null {
+export function groundedPaint(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: SoftGroundName | undefined): GroundedPaint | null {
   const parts = groundedParts(theme, variant, palette, color, ground);
   return parts === null || unmeasuredColor(parts) !== undefined ? null : paintOnGround(parts, absoluteInk(theme));
 }
@@ -70,7 +71,7 @@ const edgeOf = (edge: string | undefined): CSSObject => (edge === undefined ? {}
  * which would win over it. The press is MUI's ripple laid as one more wash,
  * where MUI's own is the label's ink at 30%, more than a held label can bear.
  */
-export function buttonGroundStyles(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: ButtonGround | undefined): CSSObject {
+export function buttonGroundStyles(theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: SoftGroundName | undefined): CSSObject {
   const paint = groundedPaint(theme, variant, palette, color, ground);
   if (paint === null) return {};
   const glass = variant === 'glass';
@@ -97,7 +98,27 @@ export function buttonGroundStyles(theme: Theme, variant: string | undefined, pa
  * one here too, though it has none without a ground: its pulse would wash the
  * label's ground in the label's own ink.
  */
-export function buttonGroundRing(theme: Theme, variant: string | undefined, ground: ButtonGround | undefined): CSSObject {
+export function buttonGroundRing(theme: Theme, variant: string | undefined, ground: SoftGroundName | undefined): CSSObject {
   if (ground === undefined || !readsGround(variant)) return {};
   return heldFocusRing(theme, groundColor(theme, ground));
 }
+
+/** The glow of a grounded button: the look (`GLOW_BRIGHTNESS`), measured with the paint held on the ground instead of the page's. */
+function groundedGlow(own: CSSObject, paint: GroundedPaint | null): CSSObject {
+  if (paint === null || own.filter === undefined) return {};
+  const lit = (look: number): string => `brightness(${glowOnGround(look, paint)})`;
+  return { filter: lit(GLOW_BRIGHTNESS.rest), '&:hover': { ...(own['&:hover'] as CSSObject), filter: lit(GLOW_BRIGHTNESS.hover) } };
+}
+
+/**
+ * A whole button's styles held on a soft ground: over the button's `own`, under
+ * the progress, held and busy looks (`over`). The ring alone comes after those:
+ * its halo is the ground's, over theirs.
+ */
+export const groundedStyles = (theme: Theme, variant: string | undefined, palette: ColorPalette, color: string, ground: SoftGroundName) => (own: CSSObject, over: CSSObject): CSSObject => ({
+  ...own,
+  ...buttonGroundStyles(theme, variant, palette, color, ground),
+  ...groundedGlow(own, groundedPaint(theme, variant, palette, color, ground)),
+  ...over,
+  ...buttonGroundRing(theme, variant, ground),
+});

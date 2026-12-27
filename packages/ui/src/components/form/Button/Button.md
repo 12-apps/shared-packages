@@ -65,7 +65,7 @@ import { Button } from '@procurement/ui';
 | `pulse`      | `boolean`                                                                     | `false`     | Adds pulse animation effect               |
 | `ripple`     | `boolean`                                                                     | `true`      | Enables/disables ripple effect on click (web only; a native press shows the pressed paint) |
 | `active`     | `boolean`                                                                     | `false`     | Indicates active state (used with text) |
-| `ground`     | `'soft-success' \| 'soft-warning' \| 'soft-danger' \| 'soft-info'`          | -           | The soft ground the button is drawn on (a `Box bg` of the same name). An `outline`, `text`, `ghost` or `glass` button then holds its label at 4.5:1 and an outline's edge at 3:1 on that ground, at rest, under the pointer, pressed and with `glow` (`pulse` is not measured), and its focus ring's halo is the ground. `solid` and `gradient` ignore it. See [On a soft ground](#on-a-soft-ground) |
+| `ground`     | `softGround('soft-success' \| 'soft-warning' \| 'soft-danger' \| 'soft-info')` | -           | The soft ground the button is drawn on (a `Box bg` of the same name). An `outline`, `text`, `ghost` or `glass` button then holds its label at 4.5:1 and an outline's edge at 3:1 on that ground, at rest, under the pointer, pressed and with `glow` (`pulse` is not measured), and its focus ring's halo is the ground. `solid` and `gradient` ignore it. `softGround` comes from `@12-apps/ui/button-extras`. See [On a soft ground](#on-a-soft-ground) |
 | `keepFocus`  | `boolean`                                                                     | `false`     | A press leaves the keyboard focus where it was (web: the `mousedown` default is cancelled). The click still fires; Tab and Enter still reach the button. Does nothing on React Native. See [Keeping the focus where it is](#keeping-the-focus-where-it-is) |
 | `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
@@ -76,8 +76,9 @@ import { Button } from '@procurement/ui';
 | `tapSize` | `number` | - | The button as a square of that many design px (`44`), with no padding and no minimum width, its label or icon centred: a stepper's "+", an icon whose square is not the size's own. Wins over `minTapHeight`, `fullWidth` and `dense`; ignored on an `inline` button. Web: through the type scale; native: the number. See [Square, dense and one-line](#square-dense-and-one-line) |
 | `dense` | `boolean` | `false` | The size's inline padding one step down: 4 / 8 / 12 / 16 / 20px for `xs` to `xl` (`sm` draws 8 where it draws 12). Height, type and minimum width stay the size's. Nothing on an icon-only or `inline` button, nor with `tapSize`. Both renderers |
 | `below` | `{ width, container?, dense?, iconSize?, labelSize? }` | - | What the button changes while a container is narrower than `width` design px (strictly): `dense`, the icon slot's `iconSize` (`'xs'` is 16px) and the label's `labelSize` (a `Text` size, `12`). `container` names a `Box container`; unset asks the nearest one. No container: no change. See [Below a container width](#below-a-container-width). |
-| `noWrap` | `boolean` | `false` | The label stays on one line. In a button too narrow for it, it first uses the side padding, then ends in an ellipsis; the icon and the spinner keep their size. Only a label that is all text. Native: nothing to add, a label is already so there. Wins over `wrapLabel` on both renderers |
+| `noWrap` | `boolean \| oneLine` | `false` | The label stays on one line (web: `white-space: nowrap`). With the value `oneLine` of `@12-apps/ui/button-extras`, a label in a button too narrow for it first uses the side padding, then ends in an ellipsis; the icon and the spinner keep their size. Only a label that is all text. Native: nothing to add, a label is already so there. Wins over `wrapLabel` on both renderers |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Fills the container's width (web: MUI `fullWidth`; native: stretches in a column; as a direct child of a row `Box` or `Stack` it also takes the room its siblings leave, and two share it; not an `inline` one). Native keeps the label's width in a row where a sibling has `flex` or `grow` or is anything but `Box`, `Stack`, `Text`, `Button` or React Native's `View`, `Text`, `Image`, `Pressable` and `TextInput`, in a row holding a generator, a `Set` or a context, where the button has its own `width`, and in a row drawn by anything else (a bare `View`) |
+| `flex` | `number` | - | The button's share of its row's free room, as a `Box`'s `flex`: with `1` it takes what its neighbours leave and squeezes none of them, where `fullWidth` asks for the whole row |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
 | `onFocus`    | `(event: FocusEvent) => void`                                                 | -           | Focus event handler                       |
@@ -149,12 +150,15 @@ A button reads its inks against the paper. On a soft signal ground (`Box
 bg="soft-success"`, a card that says "free", "late", "refused") the same inks
 fall short: an outline `primary` label measures 4.34:1 on the light soft
 success, a `warning` or `neutral` edge under 3:1, and the hover wash lowers
-both again. `ground` names the ground, and the button holds its own inks on it:
+both again. `ground` takes the ground's value, and the button holds its own inks
+on it:
 
 ```tsx
+import { softGround } from '@12-apps/ui/button-extras';
+
 <Box bg="soft-success" p={2} radius="md" direction="row" gap={1}>
-  <Button variant="outline" ground="soft-success">Atendido</Button>
-  <Button variant="text" ground="soft-success">Detalhes</Button>
+  <Button variant="outline" ground={softGround('soft-success')}>Atendido</Button>
+  <Button variant="text" ground={softGround('soft-success')}>Detalhes</Button>
 </Box>
 ```
 
@@ -178,7 +182,10 @@ both again. `ground` names the ground, and the button holds its own inks on it:
   `color-mix()`) cannot be measured: the button then keeps the colours it has
   with no `ground`, and says so in the console in development.
 
-The value is the name of the `Box` ground, so the two are written the same.
+`softGround` takes the name of the `Box` ground, so the two are written the same.
+It is a value from its own sub-path because an app that uses neither `softGround`
+nor `oneLine` then ships none of their code; the bare name is a type error. The
+path is the same on React Native.
 Measured in `Button.ground.contrast.test.ts` (web) and
 `Button.ground.native.test.tsx`. Story: `Form/Button` › "On Soft Ground".
 
@@ -240,10 +247,12 @@ Three props for a button in a tight row, so no call site reaches for `sx` or
 `style` (FUT-9132):
 
 ```tsx
+import { oneLine } from '@12-apps/ui/button-extras';
+
 <Button variant="outline" size="sm" tapSize={44} aria-label="Aumentar">+</Button>
 <Button variant="text" size="sm" dense minTapHeight={40}>Relatar problema</Button>
 <Box shrink={0}>
-  <Button variant="outline" size="sm" noWrap minTapHeight={40}>Trocar de faixa</Button>
+  <Button variant="outline" size="sm" noWrap={oneLine} minTapHeight={40}>Trocar de faixa</Button>
 </Box>
 ```
 
@@ -259,8 +268,10 @@ Three props for a button in a tight row, so no call site reaches for `sx` or
   in `Button.metrics.ts`, read by both renderers). The height does not change:
   pair it with `minTapHeight` for a touch target.
 - **`noWrap`:** the web label breaks when its button is squeezed; with
-  `noWrap` it stays on one line and ends in an ellipsis, while the icon and
-  the spinner keep their size. The ellipsis is the last resort: an over-long
+  `noWrap` it stays on one line, painted past the edge of a button narrower
+  than it. `noWrap={oneLine}` ends it in an ellipsis instead, while the icon and
+  the spinner keep their size (a value from `@12-apps/ui/button-extras`, as
+  `softGround` is and for the same reason). The ellipsis is the last resort: an over-long
   label first reaches into the side padding, up to 2.5px (at 100% text) from
   the button's edge (only the end's padding with `labelAlign="start"`). A label
   that fits does not move, except that beside an icon a centred text label sits

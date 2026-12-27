@@ -15,7 +15,7 @@ type ButtonDefaultedKeys =
  * Generic over the renderer's own props: the web and the native `Button` pass
  * different handler types through, and both come back out untouched.
  */
-type ResolvedButtonProps<P extends ButtonBaseProps> = P &
+type ResolvedButtonProps<P extends ButtonBaseProps<unknown, unknown>> = P &
   Required<Pick<ButtonBaseProps, ButtonDefaultedKeys>>;
 
 const BUTTON_DEFAULTS: Required<Pick<ButtonBaseProps, ButtonDefaultedKeys>> = {
@@ -32,10 +32,10 @@ const BUTTON_DEFAULTS: Required<Pick<ButtonBaseProps, ButtonDefaultedKeys>> = {
 
 // Strips explicitly-undefined props before the merge, so `size={undefined}` still
 // falls back to the default exactly as a destructuring default would.
-const definedProps = <P extends ButtonBaseProps>(props: P): Partial<P> =>
+const definedProps = <P extends ButtonBaseProps<unknown, unknown>>(props: P): Partial<P> =>
   Object.fromEntries(
     Object.entries(props).filter(([, value]) => value !== undefined),
   ) as Partial<P>;
 
-export const resolveButtonProps = <P extends ButtonBaseProps>(props: P): ResolvedButtonProps<P> =>
+export const resolveButtonProps = <P extends ButtonBaseProps<unknown, unknown>>(props: P): ResolvedButtonProps<P> =>
   ({ ...BUTTON_DEFAULTS, ...definedProps(props) }) as ResolvedButtonProps<P>;

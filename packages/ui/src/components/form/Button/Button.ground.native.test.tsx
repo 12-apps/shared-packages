@@ -2,7 +2,8 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { ButtonGround } from './Button.base';
+import { softGround } from '../../../button-extras/index.native';
+import type { SoftGroundName } from './Button.base';
 import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
 import { Button, paintFor } from './Button.native';
@@ -17,7 +18,7 @@ import { useUnmeasuredGroundWarning } from './Button.ground.warning';
 
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
 const VARIANTS = ['outline', 'text', 'ghost', 'glass'] as const;
-const GROUNDS: ButtonGround[] = ['soft-success', 'soft-warning', 'soft-danger', 'soft-info'];
+const GROUNDS: SoftGroundName[] = ['soft-success', 'soft-warning', 'soft-danger', 'soft-info'];
 
 const luminance = (color: string): number => {
   const [r = 0, g = 0, b = 0] = decomposeColor(color).values.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
@@ -91,7 +92,7 @@ describe('Button on a soft ground (native), rendered', () => {
     expect(held.label.color).not.toBe(own.label.color);
     render(
       <UiProvider theme={theme}>
-        <Button variant="outline" color="warning" ground="soft-danger" dataTestId="b">
+        <Button variant="outline" color="warning" ground={softGround('soft-danger')} dataTestId="b">
           Atendido
         </Button>
       </UiProvider>,
@@ -137,15 +138,15 @@ describe('Button on a ground that cannot be measured (native)', () => {
 
   it('is said by the button itself, and by none it can measure', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const button = (ground: ButtonGround): React.ReactElement => (
+    const button = (name: SoftGroundName): React.ReactElement => (
       <UiProvider theme={named}>
-        <Button variant="text" ground={ground}>Iniciar</Button>
+        <Button variant="text" ground={softGround(name)}>Iniciar</Button>
       </UiProvider>
     );
     render(button('soft-success'));
     expect(warn.mock.calls.flat().filter((line) => String(line).startsWith('Button: `ground`'))).toHaveLength(1);
     warn.mockClear();
-    render(<Button variant="text" ground="soft-success">Iniciar</Button>);
+    render(<Button variant="text" ground={softGround('soft-success')}>Iniciar</Button>);
     expect(warn).not.toHaveBeenCalled();
   });
 });

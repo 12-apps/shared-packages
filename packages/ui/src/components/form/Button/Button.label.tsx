@@ -1,17 +1,22 @@
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type * as React from 'react';
 
+import { ButtonContent } from './Button.content';
+import { densePx, sizeOf } from './Button.styles';
+import type { ButtonContentProps, ButtonOneLine, ButtonPaddingShape } from './Button.types';
 import { plainText } from '../../../platform/text-runs';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
-import type { ButtonProps } from './Button.types';
+import { rem } from '../../../tokens/relative';
+import { belowQuery } from '../../layout/Box/box-below-query';
 
 /**
- * What lets a `noWrap` label give way inside its button (FUT-7256): without it
+ * What lets a `noWrap={oneLine}` label give way inside its button (FUT-7256): without it
  * a squeezed button's label is painted past its edge. `clip` on the inline axis
  * only: `hidden` would also cut the descenders and move the baseline. The
  * padding is room for the ink a glyph draws past its own advance (an "f", an
  * italic), which the clip would shave off; the margin gives it back.
  */
-export const ONE_LINE_LABEL_STYLE: React.CSSProperties = {
+const ONE_LINE_LABEL_STYLE: React.CSSProperties = {
   minWidth: 0,
   paddingInline: '0.25em',
   marginInline: '-0.25em',
@@ -20,8 +25,11 @@ export const ONE_LINE_LABEL_STYLE: React.CSSProperties = {
   textOverflow: 'ellipsis',
 };
 
-/** What of the button's inline padding the label may use, written by the root's styles next to the padding (all but `LABEL_EDGE`). */
-export const LABEL_ROOM_VAR = '--button-label-room';
+/** What of the button's inline padding the label may use, all but {@link LABEL_EDGE}. */
+const LABEL_ROOM_VAR = '--button-label-room';
+
+/** What an over-long label leaves free at the button's edge, the button's own line included. */
+const LABEL_EDGE = 2.5;
 
 /** These draw a line outside the padding, which is part of what the label leaves free. */
 const LINED_VARIANTS = ['outline', 'glass'];
@@ -41,10 +49,10 @@ const roomStyle = (order: -1 | 1, variant: string | undefined): React.CSSPropert
 };
 
 /** Whether a label is words and nothing else: one with an element in it, or with no words, is drawn as given. */
-export const isTextLabel = (label: React.ReactNode): boolean => Boolean(plainText(label)?.trim());
+const isTextLabel = (label: React.ReactNode): boolean => Boolean(plainText(label)?.trim());
 
 /**
- * The room beside a `noWrap` text label: both paddings of a centred one, the
+ * The room beside a `oneLine` text label: both paddings of a centred one, the
  * end's alone of one that starts at the button's start. After the children,
  * which keep their DOM place.
  *
@@ -53,11 +61,11 @@ export const isTextLabel = (label: React.ReactNode): boolean => Boolean(plainTex
  * added. Before a progress spinner it is `spinnerSize` high: that line stands
  * on its edge.
  */
-export function LabelRoom({
+function LabelRoom({
   variant,
   labelAlign,
   spinnerSize,
-}: Pick<ButtonProps, 'variant' | 'labelAlign'> & { spinnerSize: string | undefined }): React.ReactElement {
+}: Pick<ButtonContentProps, 'variant' | 'labelAlign'> & { spinnerSize: string | undefined }): React.ReactElement {
   return (
     <>
       {labelAlign !== 'start' && (
@@ -71,10 +79,52 @@ export function LabelRoom({
 }
 
 /**
- * A `noWrap` button's text label in a span that ends in an ellipsis when the
+ * A `oneLine` button's text label in a span that ends in an ellipsis when the
  * button is too narrow for it. The span takes the place of the flex item the
  * text already was, so a label that fits does not move.
  */
-export function oneLineLabel(label: React.ReactNode): React.ReactNode {
+function oneLineLabel(label: React.ReactNode): React.ReactNode {
   return isTextLabel(label) ? <span style={ONE_LINE_LABEL_STYLE}>{plainText(label)}</span> : label;
 }
+
+/** The style of the span a filling or a loading button holds its label in: it gives way with the label. */
+const labelStyleOf = ({ progress, loading }: ButtonContentProps, isText: boolean): React.CSSProperties | undefined => {
+  if (progress) return { minWidth: 0 };
+  return loading && isText ? ONE_LINE_LABEL_STYLE : undefined;
+};
+
+/** The button's own content, its label cut and the room beside it. */
+function OneLineContent(props: ButtonContentProps): React.ReactElement {
+  const { progress, loading, theme, variant, labelAlign, children } = props;
+  const isText = isTextLabel(progress ? progress.label : children);
+  return (
+    <>
+      <ButtonContent {...props} progress={progress && { ...progress, label: oneLineLabel(progress.label) }} labelStyle={labelStyleOf(props, isText)}>
+        {loading ? children : oneLineLabel(children)}
+      </ButtonContent>
+      {isText && <LabelRoom variant={variant} labelAlign={labelAlign} spinnerSize={progress?.fraction === null ? rem(theme, 16) : undefined} />}
+    </>
+  );
+}
+
+
+/** The label's room wherever the button's padding is said: the size's, `dense`'s, and `dense`'s under `below`; none where there is no such padding. */
+const oneLineStyles =
+  (size: string, { tapSize, dense, below, inline, iconOnly }: ButtonPaddingShape) =>
+  (theme: Theme): CSSObject => {
+    const room = (paddingPx: number): CSSObject => ({ [LABEL_ROOM_VAR]: rem(theme, paddingPx - LABEL_EDGE) });
+    const padded = !inline && !iconOnly && tapSize === undefined;
+    return {
+      // The label gives way, the icon and the bar's spinner never do (the loading spinner lies over the label, in no row).
+      '& .MuiButton-startIcon, & .MuiButton-endIcon, & .MuiCircularProgress-root[aria-hidden]': { flexShrink: 0 },
+      ...(padded ? room(dense ? densePx(size) : sizeOf(size).paddingHorizontal) : {}),
+      ...(padded && below?.dense ? { [belowQuery(theme, below)]: room(densePx(size)) } : {}),
+    };
+  };
+
+/**
+ * The value `Button`'s `noWrap` takes for an ellipsis (FUT-7256). A value and
+ * not a flag: what cuts the label comes in with this import, so an app that
+ * never passes it ships none of it. A plain `noWrap` only stops the wrapping.
+ */
+export const oneLine: ButtonOneLine = { Content: OneLineContent, styles: oneLineStyles };

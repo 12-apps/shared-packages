@@ -1,4 +1,5 @@
 import type { IconName } from './paths.generated';
+import type { BoxPx } from '../components/layout/Box/box-px';
 import type { ColorValue, SizeValue } from '../tokens/vocabulary';
 
 export type { IconName };
@@ -37,12 +38,14 @@ export type IconInk = 'main' | 'onWash';
 
 export interface IconSharedProps {
   /**
-   * A step of the house scale, an exact px size, or `text`: 1.1 times the size
+   * A step of the house scale or a px number, both of which grow with the
+   * reader's text size on the web; `px(N)`, that very px at any text size, for
+   * a glyph inside a ring of a fixed size; or `text`: 1.1 times the size
    * of the text it is written in, sitting on its line, for a glyph inside a
    * sentence. On a device that text is the nearest ui `Text`; outside one it is
    * the `md` body size.
    */
-  size?: SizeValue | number | 'text';
+  size?: SizeValue | number | BoxPx | 'text';
   /**
    * A house colour, `inherit` (the surrounding text's colour on the web, the
    * theme's primary text on native, which has no `currentColor`), or any CSS

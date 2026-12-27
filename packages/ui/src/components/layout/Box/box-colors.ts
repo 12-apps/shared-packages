@@ -40,10 +40,13 @@ const paperGround = (theme: UiTheme, bg: PaperGround): string =>
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
 
+/** `always-light` is `white` by its role, for a screen that may not name a colour. */
+const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
+
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
   // White by day and by night, from the tokens: the tile behind a QR code, which a scanner reads dark on light.
-  if (bg === 'white') return ABSOLUTE_INK.white;
+  if (isWhite(bg)) return ABSOLUTE_INK.white;
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
   // The same ink flattened onto the paper, so nothing shows through a floating layer.
