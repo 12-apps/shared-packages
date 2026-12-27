@@ -30,7 +30,7 @@ function payload(over: Partial<TenantPlanPayload> = {}): TenantPlanPayload {
   };
 }
 
-function summary(plan: TenantPlanPayload, copy: EntitlementsWebCopy = PT_BR_ENTITLEMENTS_WEB_COPY) {
+function surfaces(plan: TenantPlanPayload, copy: EntitlementsWebCopy = PT_BR_ENTITLEMENTS_WEB_COPY) {
   const fetchImpl: typeof fetch = async (input) => {
     if (String(input).endsWith('/plan')) return Response.json({ data: { plan } });
     return Response.json({ data: { request: null } });
@@ -40,7 +40,11 @@ function summary(plan: TenantPlanPayload, copy: EntitlementsWebCopy = PT_BR_ENTI
     fetchImpl,
     canRequestPlanChange: true,
     copy,
-  }).planSummary;
+  });
+}
+
+function summary(plan: TenantPlanPayload, copy?: EntitlementsWebCopy) {
+  return surfaces(plan, copy).planSummary;
 }
 
 /** The rendered line, read as one sentence and as markup. */
@@ -89,7 +93,7 @@ describe('the plan line', () => {
   it('names the covering network in bold, with no price', async () => {
     const out = await line(payload(COVERED));
     expect(out.text).toBe('Seu plano hoje é Basic, incluído no plano da rede Rede Exemplo.');
-    expect(out.html).toContain('<strong data-testid="plan-covered-by">Rede Exemplo</strong>');
+    expect(out.html).toMatch(/<strong [^>]*data-testid="plan-covered-by">Rede Exemplo<\/strong>/);
     expect(out.text).not.toContain('R$');
   });
 
@@ -121,5 +125,22 @@ describe('the plan line', () => {
     const covered = await line(payload(COVERED), old);
     expect(covered.html).toBe(before.html);
     expect(covered.text).toBe('Seu plano hoje é Basic.');
+  });
+});
+
+describe('the one-screen plan page', () => {
+  it('names the covering network in bold, with no price', async () => {
+    const { page: Page } = surfaces(payload(COVERED));
+    render(<Page />);
+    await waitFor(() => expect(screen.getByTestId('plan-covered-by')).toBeDefined());
+    const name = screen.getByTestId('plan-name');
+    const covering = screen.getByTestId('plan-covered-by');
+    expect(name.parentElement?.textContent).toBe(
+      'Seu plano hoje é Basic, incluído no plano da rede Rede Exemplo.',
+    );
+    expect(name.tagName).toBe('STRONG');
+    expect(covering.tagName).toBe('STRONG');
+    expect(covering.textContent).toBe('Rede Exemplo');
+    expect(name.parentElement?.textContent).not.toContain('R$');
   });
 });

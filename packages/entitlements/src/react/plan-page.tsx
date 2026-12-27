@@ -179,7 +179,9 @@ function CurrentPlanLine({
       {coveredBy !== null && lead !== undefined ? (
         <>
           {lead}
-          <strong data-testid="plan-covered-by">{coveredBy.name}</strong>
+          <Text as="strong" weight="bold" dataTestId="plan-covered-by">
+            {coveredBy.name}
+          </Text>
         </>
       ) : null}
       {copy.currentPlanDetail({ price: plan.price, coveredBy })}
