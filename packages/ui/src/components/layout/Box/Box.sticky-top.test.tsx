@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import { Box } from './Box';
 import { isLengthExpression } from './box-expression';
+import { RowButton } from '../RowButton/RowButton';
 import { Stack } from '../Stack/Stack';
+import { TargetCard } from '../TargetCard/TargetCard';
 
 /** `top` as a CSS length expression: a layer that sticks under a bar whose height is in a custom property (FUT-8509). */
 
@@ -20,6 +22,12 @@ export function typed(): React.ReactElement {
       <Box position="sticky" top="2rem" />
       {/* @ts-expect-error only `top`: a pane sticks under a bar, and nothing asks it of the other sides */}
       <Box position="sticky" bottom="var(--bar-height)" />
+      <RowButton onClick={() => undefined} position="relative" top="px(4)" />
+      {/* @ts-expect-error a row never sticks, so an expression could write nothing */}
+      <RowButton onClick={() => undefined} position="relative" top="var(--bar-height)" />
+      <TargetCard heading="a" onClick={() => undefined} top="px(4)" />
+      {/* @ts-expect-error a card never sticks */}
+      <TargetCard heading="a" onClick={() => undefined} top="var(--bar-height)" />
     </>
   );
 }

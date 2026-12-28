@@ -1,4 +1,4 @@
-import type { BoxPosition } from '../Box/Box.base';
+import type { BoxOffset, BoxPosition } from '../Box/Box.base';
 import type { BoxShadow } from '../Box/box-look';
 import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
@@ -27,6 +27,8 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
   'aria-label'?: string;
   disabled?: boolean;
   position?: Exclude<BoxPosition, 'sticky'>;
+  /** `Box`'s, without the CSS expression: only a sticky box reads one. */
+  top?: BoxOffset;
   /** `Box`'s shadow under the row: a card that is one button. */
   shadow?: BoxShadow;
   /**
