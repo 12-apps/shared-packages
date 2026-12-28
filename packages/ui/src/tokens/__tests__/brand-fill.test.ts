@@ -67,6 +67,14 @@ describe('the ink on a brand (FUT-8028)', () => {
     expect(paint('#fff').ink).toBe('rgba(0, 0, 0, 0.87)');
   });
 
+  it('is the light one first at a number under 3 too, where MUI derives the dark one', () => {
+    expect(brandPaint({ ...PAGE, contrast: { brand: 2 } }, { main: '#f59e0b', contrastText: 'rgba(0, 0, 0, 0.87)' }).ink).toBe('#fff');
+  });
+
+  it('stands on the `dark` step of a bare MUI role when it is hovered', () => {
+    expect(brandPaint(PAGE, { main: '#1d4ed8', contrastText: '#fff', dark: '#5b21b6' }).hover).toBe('#5b21b6');
+  });
+
   it('is asked again at `text` where a word on the fill wants more than a control does', () => {
     const { palette, contrast } = createUiTheme({ palette: { primary: MID }, contrast: { brand: 3 } });
     expect(brandPaint({ palette, contrast }, palette.primary).ink).toBe('#fff');
