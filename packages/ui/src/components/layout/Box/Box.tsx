@@ -204,7 +204,7 @@ function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
 }
 
 /** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
-const hasContent = (children: React.ReactNode): boolean => children !== undefined && children !== null;
+const inTheme = (theme: object, children: React.ReactNode): React.ReactNode => children === undefined || children === null ? children : <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
@@ -243,7 +243,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
     return (
       <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
-        {hasContent(children) ? <ThemeContext.Provider value={inside}>{children}</ThemeContext.Provider> : children}
+        {inTheme(inside, children)}
       </MuiBox>
     );
   },
