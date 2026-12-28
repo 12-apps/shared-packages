@@ -46,7 +46,9 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    * `radio`: the row is one choice of a group where one is chosen, and says
    * which with `checked`. Put the rows in a group that has the `radiogroup`
    * role and a name. Every row is its own tab stop, and the press is what
-   * chooses it. Unset, the row is a button.
+   * chooses it: the arrow keys do not move between the rows, and a group that
+   * is one tab stop with a roving focus is the caller's to build. Unset, the
+   * row is a button.
    */
   role?: 'radio';
   /**
