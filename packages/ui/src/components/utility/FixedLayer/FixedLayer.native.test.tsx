@@ -177,9 +177,13 @@ describe('FixedLayer margin (native)', () => {
   beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
   afterAll(() => vi.unstubAllGlobals());
 
-  const card = (margin: number | undefined, onHeightChange?: (height: number) => void): React.JSX.Element => (
+  const card = (
+    margin: number | undefined,
+    onHeightChange?: (height: number) => void,
+    edge?: 'bottom' | 'top',
+  ): React.JSX.Element => (
     <SafeAreaInsetsContext.Provider value={insets}>
-      <FixedLayer width="screen" margin={margin} onHeightChange={onHeightChange} dataTestId="card">
+      <FixedLayer edge={edge} width="screen" margin={margin} onHeightChange={onHeightChange} dataTestId="card">
         <Text>Instalar</Text>
       </FixedLayer>
     </SafeAreaInsetsContext.Provider>
@@ -191,6 +195,28 @@ describe('FixedLayer margin (native)', () => {
     expect([style.marginBottom, style.marginLeft, style.marginRight]).toEqual(['46px', '22px', '24px']);
     expect([style.paddingBottom, style.paddingLeft, style.paddingRight]).toEqual(['0px', '0px', '0px']);
     expect(style.marginTop).toBe('0px');
+  });
+
+  it('on the top edge the room and the inset are above it', () => {
+    render(card(1.5, undefined, 'top'));
+    const style = styleOf('card');
+    expect([style.marginTop, style.marginBottom]).toEqual(['59px', '0px']);
+    expect([style.paddingTop, style.paddingBottom]).toEqual(['0px', '0px']);
+  });
+
+  it.each(['bottom', 'top'] as const)('with none, the height over the %s inset is the box alone: the inset is in it', async (edge) => {
+    const onHeightChange = vi.fn();
+    render(card(undefined, onHeightChange, edge));
+    layOut(screen.getByTestId('card'), 90);
+    await waitFor(() => expect(onHeightChange).toHaveBeenCalled());
+    expect(onHeightChange.mock.calls).toEqual([[90]]);
+  });
+
+  it('on the top edge it reports the top inset with the room', async () => {
+    const onHeightChange = vi.fn();
+    render(card(1.5, onHeightChange, 'top'));
+    layOut(screen.getByTestId('card'), 56);
+    await waitFor(() => expect(onHeightChange).toHaveBeenLastCalledWith(56 + 59));
   });
 
   it('none keeps the insets inside, with no margin', () => {

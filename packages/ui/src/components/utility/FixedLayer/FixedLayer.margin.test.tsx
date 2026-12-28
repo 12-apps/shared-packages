@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fixedLayerStyle } from './FixedLayer';
+import { fixedLayerStyle, safeAreaRulerStyle } from './FixedLayer';
 import { FIXED_LAYER_ROOM_VAR, FixedLayer } from './index';
 
 /** `margin`: room OUTSIDE the box, where the page shows and takes the taps. The browser half is `FixedLayer.test.stories.tsx`. */
@@ -47,7 +47,10 @@ describe('FixedLayer margin (web)', () => {
     expect(none.paddingBottom).toBe('env(safe-area-inset-bottom, 0px)');
   });
 
-  it('is read in spacing units, and the height it reports includes the held edge', () => {
+  it.each([
+    { edge: 'bottom', heldMargin: 'marginBottom' },
+    { edge: 'top', heldMargin: 'marginTop' },
+  ] as const)('is read in spacing units, and the height it reports includes the held $edge', ({ edge, heldMargin }) => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 300, height: 80 }));
     const computed = window.getComputedStyle.bind(window);
     // jsdom drops `calc()` over `env()`: the layer answers the px a browser computes.
@@ -55,17 +58,81 @@ describe('FixedLayer margin (web)', () => {
       const style = computed(element);
       if (element.getAttribute('data-testid') !== 'card') return style;
       return new Proxy(style, {
-        get: (target, key) => (key === 'marginBottom' ? '12px' : (Reflect.get(target, key) as unknown)),
+        get: (target, key) => (key === heldMargin ? '12px' : (Reflect.get(target, key) as unknown)),
       });
     });
     const onHeightChange = vi.fn();
     render(
       <ThemeProvider theme={createTheme()}>
-        <div><FixedLayer margin={1.5} onHeightChange={onHeightChange} dataTestId="card">Instalar</FixedLayer></div>
+        <div><FixedLayer edge={edge} margin={1.5} onHeightChange={onHeightChange} dataTestId="card">Instalar</FixedLayer></div>
       </ThemeProvider>,
     );
     expect(screen.getByTestId('card').style.marginLeft).toBe('12px');
     expect(onHeightChange).toHaveBeenLastCalledWith(92);
-    expect(document.documentElement.style.getPropertyValue(FIXED_LAYER_ROOM_VAR.bottom)).toBe('92px');
+    expect(document.documentElement.style.getPropertyValue(FIXED_LAYER_ROOM_VAR[edge])).toBe('92px');
+  });
+});
+
+describe('the safe-area inset changing while the layer shows (web)', () => {
+  /** Every observer made, with what it watches; `FixedLayer.test.stories.tsx` changes a real inset in a browser. */
+  const observers: { notify: () => void; watched: Element[] }[] = [];
+
+  class WatchList {
+    private readonly entry: (typeof observers)[number];
+    constructor(notify: ResizeObserverCallback) {
+      this.entry = { notify: () => notify([], this as unknown as ResizeObserver), watched: [] };
+      observers.push(this.entry);
+    }
+    observe(element: Element): void {
+      this.entry.watched.push(element);
+    }
+    unobserve(): void {}
+    disconnect(): void {
+      this.entry.watched = [];
+    }
+  }
+
+  afterEach(() => {
+    observers.length = 0;
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['bottom', 'top'] as const)('the ruler is as tall as the %s inset, unseen and out of the flow', (edge) => {
+    expect(safeAreaRulerStyle(edge, '')).toEqual({
+      position: 'absolute',
+      [edge]: 0,
+      width: 0,
+      height: `env(safe-area-inset-${edge}, 0px)`,
+      visibility: 'hidden',
+    });
+    expect(safeAreaRulerStyle(edge, '60px').height).toBe(`max(0px, calc(env(safe-area-inset-${edge}, 0px) - 60px))`);
+  });
+
+  it('reports again when the ruler resizes, once per height, and draws nothing again', () => {
+    vi.stubGlobal('ResizeObserver', WatchList);
+    const box = { height: 80 };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => DOMRect.fromRect({ width: 300, height: box.height }));
+    const onHeightChange = vi.fn();
+    const drawn = vi.fn();
+    render(
+      <ThemeProvider theme={createTheme()}>
+        <React.Profiler id="layer" onRender={drawn}>
+          <FixedLayer width="screen" onHeightChange={onHeightChange} dataTestId="card">Instalar</FixedLayer>
+        </React.Profiler>
+      </ThemeProvider>,
+    );
+    const ruler = screen.getByTestId('card').querySelector('[data-fixed-layer-ruler]');
+    const onRuler = observers.filter(({ watched }) => ruler !== null && watched.includes(ruler));
+    expect(onRuler).toHaveLength(1);
+    const renders = drawn.mock.calls.length;
+
+    onRuler[0]?.notify();
+    expect(onHeightChange).toHaveBeenCalledTimes(1);
+    box.height = 114;
+    onRuler[0]?.notify();
+    expect(onHeightChange).toHaveBeenLastCalledWith(114);
+    expect(onHeightChange).toHaveBeenCalledTimes(2);
+    expect(document.documentElement.style.getPropertyValue(FIXED_LAYER_ROOM_VAR.bottom)).toBe('114px');
+    expect(drawn).toHaveBeenCalledTimes(renders);
   });
 });

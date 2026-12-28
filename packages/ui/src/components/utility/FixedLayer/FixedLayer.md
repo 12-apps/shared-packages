@@ -107,7 +107,9 @@ the anchor's first laid-out ancestor, skipping `display: contents`. It reads it
 again when the window or that element resizes. Until the first measurement,
 it spans the screen.
 
-Its height is measured after each render and on every resize of the layer.
+Its height is measured after each render, on every resize of the layer, and when
+the edge's safe-area inset changes while it shows (a hidden `<span>` as tall as
+the inset is watched for that).
 
 ## React Native
 

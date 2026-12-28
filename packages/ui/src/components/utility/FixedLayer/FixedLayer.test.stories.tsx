@@ -66,3 +66,38 @@ export const TapsInTheMarginReachThePage: Story = {
     await waitFor(() => expect(within(canvasElement).getByText(`Room ${String(80 + ROOM)}`)).toBeTruthy());
   },
 };
+
+const LAYERS = (['bottom', 'top'] as const).flatMap((edge) =>
+  (['column', 'screen'] as const).flatMap((width) =>
+    [0, 1.5].map((margin) => ({ edge, width, margin, name: `${edge}-${width}-${margin ? 'margin' : 'flush'}` })),
+  ),
+);
+
+/** Its own state: a layer told of its height draws itself again, never the others, which would measure them. */
+function ReportingLayer({ name, edge, width, margin }: (typeof LAYERS)[number]): React.JSX.Element {
+  const [height, setHeight] = React.useState(0);
+  return (
+    <FixedLayer edge={edge} width={width} margin={margin} surface="raised" onHeightChange={setHeight} dataTestId={name}>
+      <Box height={80}>
+        <Text dataTestId={`${name}-reported`}>{String(height)}</Text>
+      </Box>
+    </FixedLayer>
+  );
+}
+
+/**
+ * The safe area changing while the layers show. A story cannot change it, so
+ * `.storybook/safe-area-change.ts` does, and compares each reported height with
+ * what the layer covers; `parameters.safeAreaChange` names the layers.
+ */
+export const FollowsTheSafeAreaWhileShown: Story = {
+  args: { children: null },
+  parameters: { safeAreaChange: LAYERS.map(({ name, edge }) => ({ name, edge })) },
+  render: () => (
+    <Box minHeight={480}>
+      {LAYERS.map((layer) => (
+        <ReportingLayer key={layer.name} {...layer} />
+      ))}
+    </Box>
+  ),
+};

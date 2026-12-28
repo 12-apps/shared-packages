@@ -78,10 +78,13 @@ function useColumnBox(anchor: React.RefObject<HTMLSpanElement | null>, width: Fi
 /**
  * Publishes the layer's height: to `onHeightChange` and to its edge's room
  * variable, each time it changes, and 0 (the part removed) when the layer
- * goes. Read after every render and on every resize of the layer itself.
+ * goes. Read after every render and on every resize of the layer's content or
+ * of `ruler`, as tall as the edge's safe area: an inset that changes while the
+ * layer shows moves only its padding or margin, which resizes no content.
  */
 function useHeightReport(
   layer: HTMLDivElement | null,
+  ruler: React.RefObject<HTMLSpanElement | null>,
   edge: FixedLayerEdge,
   onHeightChange: ((height: number) => void) | undefined,
 ): void {
@@ -107,13 +110,14 @@ function useHeightReport(
     if (!layer) return undefined;
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(layer);
+    if (ruler.current) observer?.observe(ruler.current);
     return () => {
       observer?.disconnect();
       last.current = null;
       setFixedLayerRoom(edge, owner, null);
       report.current?.(0);
     };
-  }, [layer, edge, owner, measure]);
+  }, [layer, ruler, edge, owner, measure]);
 }
 
 /** The variable `AppFrame.Column` publishes: its docked bottom bar's height, safe area included. */
@@ -203,6 +207,15 @@ function heldEdge(edge: FixedLayerEdge, clearance: string, margin: string): Reac
   return { [edge === 'bottom' ? 'marginBottom' : 'marginTop']: outside(margin, safeArea) };
 }
 
+/**
+ * The ruler {@link useHeightReport} watches: as tall as the edge's safe area,
+ * unseen, and out of the flow, so it takes no room and no taps.
+ * Exported for its test, as {@link fixedLayerStyle} is.
+ */
+export function safeAreaRulerStyle(edge: FixedLayerEdge, clearance: string): React.CSSProperties {
+  return { position: 'absolute', [edge]: 0, width: 0, height: edgePadding(edge, clearance), visibility: 'hidden' };
+}
+
 /** Where and how the layer is drawn; see {@link fixedLayerStyle}. */
 export interface FixedLayerPlacement {
   edge: FixedLayerEdge;
@@ -288,6 +301,7 @@ export function FixedLayer({
   const theme = useUiTheme();
   const background = useSurfaceColour(surface);
   const anchor = React.useRef<HTMLSpanElement | null>(null);
+  const ruler = React.useRef<HTMLSpanElement | null>(null);
   const [layer, setLayer] = React.useState<HTMLDivElement | null>(null);
   // `document.body` once mounted, so the first paint already portals there and
   // no server render reaches for a `document`.
@@ -295,7 +309,7 @@ export function FixedLayer({
   React.useLayoutEffect(() => setContainer(document.body), []);
   const box = useColumnBox(anchor, width);
   const clearance = useAppBottomInset(anchor, edge);
-  useHeightReport(layer, edge, onHeightChange);
+  useHeightReport(layer, ruler, edge, onHeightChange);
 
   const outer = useMarginLength(margin);
   const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: outer });
@@ -311,6 +325,7 @@ export function FixedLayer({
       style={style}
     >
       {children}
+      <span ref={ruler} aria-hidden="true" style={safeAreaRulerStyle(edge, clearance)} data-fixed-layer-ruler="" />
     </div>
   );
 

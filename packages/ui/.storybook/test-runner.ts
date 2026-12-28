@@ -5,6 +5,7 @@ import type { TestRunnerConfig } from '@storybook/test-runner';
 import type { Page } from 'playwright';
 
 import { applyRealWindow } from './real-window';
+import { runSafeAreaChange } from './safe-area-change';
 import { runTrustedStepHover, runTrustedStepLabel, runTrustedStepPress } from './step-contrast';
 import { waitForSettled } from './wait-for-settled';
 
@@ -289,6 +290,11 @@ const config: TestRunnerConfig = {
     const storyContext = await getStoryContext(page, context);
     if (storyContext.parameters?.trustedPointerRegression) {
       await runTrustedPointerNestedSelectRegression(page);
+      return;
+    }
+
+    if (storyContext.parameters?.safeAreaChange) {
+      await runSafeAreaChange(page, storyContext.parameters.safeAreaChange);
       return;
     }
 
