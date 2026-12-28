@@ -17,7 +17,7 @@ import type {
   MultiSelectExtraOption,
   MultiSelectOption,
 } from './ContentToolbar.types';
-import { buildTriggerLabel, filterOptions, isClearDisabled } from './MultiSelectDropdown.base';
+import { buildTriggerLabel, filterOptions, isClearDisabled, pillNames, selectionNames } from './MultiSelectDropdown.base';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -72,6 +72,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
   searchPlaceholder = EN_US_UI_LABELS.contentToolbar.search,
   noResultsLabel = EN_US_UI_LABELS.contentToolbar.noResults,
   layout = 'inline',
+  namesSelection = false,
   'data-testid': testId,
   onOpenChange,
 }: MultiSelectDropdownProps<TValue>): React.JSX.Element {
@@ -85,7 +86,8 @@ export function MultiSelectDropdown<TValue extends string = string>({
     setQuery('');
     onOpenChange?.(false);
   };
-  const triggerLabel = buildTriggerLabel(selected, options, allLabel);
+  const naming = namesSelection && selected.size > 0;
+  const triggerLabel = naming ? selectionNames(selected, options) : buildTriggerLabel(selected, options, allLabel);
   // Auto-enable search for long lists (e.g. many categories) unless overridden.
   const showSearch = searchable ?? options.length > MULTI_SELECT.autoSearchAbove;
   const clearDisabled = isClearDisabled(selected, extraOptions);
@@ -104,6 +106,7 @@ export function MultiSelectDropdown<TValue extends string = string>({
           clearLabel={clearLabel}
           label={label}
           selectedCount={selected.size}
+          names={naming ? pillNames(label, selected, options) : undefined}
           onClear={onClear}
           {...triggerProps}
         />

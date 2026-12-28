@@ -98,6 +98,8 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, anchorRef, t
 
 export type PillTriggerProps = TriggerProps & {
   selectedCount: number;
+  /** The selection by name, in place of its count (see `pillNames`). */
+  names?: { text: string; fullName: string | undefined } | undefined;
   onClear: () => void;
   clearLabel: string;
 };
@@ -109,9 +111,10 @@ export type PillTriggerProps = TriggerProps & {
  * nothing.
  */
 export function PillTrigger(props: PillTriggerProps): React.JSX.Element {
-  const { label, open, onOpen, anchorRef, testId, selectedCount, onClear, clearLabel } = props;
+  const { label, open, onOpen, anchorRef, testId, selectedCount, names, onClear, clearLabel } = props;
   const theme = useUiTheme();
   const active = selectedCount > 0;
+  const counted = active ? `${label} (${selectedCount})` : label;
   const look = pillLook(theme, active);
   const { fontSize, fontWeight, chevron, clear, clearTarget } = MULTI_SELECT.pill;
   const inset = theme.spacing(1.5);
@@ -136,6 +139,7 @@ export function PillTrigger(props: PillTriggerProps): React.JSX.Element {
         color="neutral"
         data-testid={testId}
         {...menuState(open)}
+        {...(names?.fullName === undefined ? null : { 'aria-label': names.fullName })}
         onPress={onOpen}
         icon={<Icon name="KeyboardArrowDown" size={chevron} color={look.text} />}
         iconPosition="right"
@@ -150,7 +154,7 @@ export function PillTrigger(props: PillTriggerProps): React.JSX.Element {
           numberOfLines={1}
           style={[styles.shrink, fontOf(theme.typography.fontFamily, fontSize, fontWeight), { color: look.text }]}
         >
-          {active ? `${label} (${selectedCount})` : label}
+          {names ? names.text : counted}
         </Text>
       </Button>
     </View>

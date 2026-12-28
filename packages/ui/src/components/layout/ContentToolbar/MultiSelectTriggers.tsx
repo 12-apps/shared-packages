@@ -93,6 +93,8 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
 /** The pill's own props, above the component so the signature stays short. */
 export type PillTriggerProps = TriggerProps & {
   selectedCount: number;
+  /** The selection by name, in place of its count (see `pillNames`). */
+  names?: { text: string; fullName: string | undefined };
   onClear?: () => void;
   /**
    * The clear affordance's accessible name — the pill's own label is already
@@ -108,6 +110,7 @@ export function PillTrigger({
   onOpen,
   testId,
   selectedCount,
+  names,
   onClear,
   clearLabel,
 }: PillTriggerProps): React.JSX.Element {
@@ -120,6 +123,7 @@ export function PillTrigger({
       data-testid={testId}
       aria-haspopup="menu"
       aria-expanded={open}
+      aria-label={names?.fullName}
       onClick={onOpen}
       // Clearing lives ON the pill: the filter and the way to remove it are one
       // control, so removing one does not mean finding it again in a second
@@ -171,8 +175,8 @@ export function PillTrigger({
         '&:hover': { borderColor: active ? 'primary.main' : 'text.primary', bgcolor: active ? 'action.selected' : 'action.hover' },
       }}
     >
-      {label}
-      {active ? ` (${selectedCount})` : ''}
+      {names ? names.text : label}
+      {active && !names ? ` (${selectedCount})` : ''}
     </Button>
   );
 }
