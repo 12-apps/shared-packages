@@ -24,10 +24,10 @@ type AnyIconProps = NamedProps | IconGlyphProps;
 const sizeSx = (size: AnyIconProps['size'], inline: boolean) => {
   if (size === 'text') return { fontSize: `${ICON_TEXT_SCALE}em`, verticalAlign: `-${ICON_TEXT_DROP}em` };
   const fixed = parsePx(size);
-  const drawn = fixed === null ? sxRem(iconSize(pxAsDp(size))) : `${fixed}px`;
-  if (!inline) return { fontSize: drawn };
+  const drawn = { fontSize: fixed === null ? sxRem(iconSize(pxAsDp(size))) : `${fixed}px` };
+  if (!inline) return drawn;
   // The size is not the font size here: `em` stays the text's, so the drop is a part of it.
-  return { fontSize: 'inherit', width: drawn, height: drawn, verticalAlign: `-${ICON_INLINE_DROP}em` };
+  return { fontSize: 'inherit', width: drawn.fontSize, height: drawn.fontSize, verticalAlign: `-${ICON_INLINE_DROP}em` };
 };
 
 type IconRef = React.RefAttributes<SVGSVGElement>;
