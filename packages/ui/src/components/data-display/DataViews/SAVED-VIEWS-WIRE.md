@@ -19,7 +19,12 @@ ranges?: { field: string; min?: number | string; max?: number | string }[]
 ```
 
 Every other key of the state (`search`, `sortBy`, `visibleColumns`, `order`, `scope`,
-`layout`) is the same in both shapes.
+`scopes`, `layout`) is the same in both shapes.
+
+`scopes` is written only for TWO OR MORE active scopes, which only a table with a pill
+bound to its scopes can have (`bindsScopes`, FUT-8568). One is still `scope`. A host that
+validates a view with its OWN strict schema, not `dataViewStateWireSchema`, adds
+`scopes: string[]` (optional) before it binds a pill.
 
 ## The API
 
