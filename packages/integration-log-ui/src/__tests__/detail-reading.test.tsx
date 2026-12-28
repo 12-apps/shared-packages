@@ -39,8 +39,6 @@ describe('reading the detail', () => {
       expect(getComputedStyle(screen.getByText(tab.textContent ?? '')).whiteSpace).not.toBe('nowrap');
     }
     expect(getComputedStyle(screen.getByText('24 h')).whiteSpace).toBe('nowrap');
-    // A browser wraps the label between words, so the tabs keep one row.
-    expect(getComputedStyle(screen.getByRole('tablist')).flexWrap).not.toBe('wrap');
   });
 
   it("gives a timeline row's name a floor, so the chip wraps beside large text", async () => {

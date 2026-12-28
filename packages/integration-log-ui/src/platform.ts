@@ -21,9 +21,6 @@ export const PINS_DETAIL = true;
 /** Words share the row with the button or chip beside them and wrap there, between words. */
 export const WORDS_BASIS = 0;
 
-/** The tabs stay on one row and a long label wraps inside its tab, between words. */
-export const WRAPS_TABS = false;
-
 /** The browser clipboard; a page without one (plain http) rejects, and the screen says it could not copy. */
 export function clipboardWrite(text: string): Promise<void> {
   if (typeof navigator === 'undefined' || !navigator.clipboard) return Promise.reject(new Error('no clipboard'));

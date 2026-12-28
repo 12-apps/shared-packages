@@ -55,10 +55,11 @@ describe('reading the detail on a phone', () => {
     expect(screen.getAllByRole('heading').map((title) => title.textContent)).toEqual([PT.title, expect.stringContaining('charge.create')]);
   });
 
-  it('moves a tab under the other on a phone, so no word of its label is split', async () => {
+  it('keeps the tabs on one row on a phone', async () => {
     await openDetail();
-    expect(getComputedStyle(screen.getByRole('tablist')).flexWrap).toBe('wrap');
-    for (const tab of screen.getAllByRole('tab')) expect(getComputedStyle(tab).flexGrow).toBe('1');
+    const list = getComputedStyle(screen.getByRole('tablist'));
+    expect(list.flexDirection).toBe('row');
+    expect(list.flexWrap).not.toBe('wrap');
   });
 
   it("gives a list row's name and error their own width on a phone, so no word of it is split", async () => {
