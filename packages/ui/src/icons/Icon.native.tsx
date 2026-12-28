@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
-import { ICON_TEXT_DROP, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { ICON_INLINE_DROP, ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { pxAsDp } from '../components/layout/Box/box-px';
 import type { InlineLevel } from '../platform/inline-level';
 import { resolveTestId } from '../platform/test-id';
@@ -22,6 +22,12 @@ export interface IconGlyphProps extends IconGlyphBaseProps, IconNativeProps {}
 type NamedProps = IconByName<IconProps>;
 type AnyIconProps = NamedProps | IconGlyphProps;
 
+/** How far under the line of the text around it the glyph is drawn, in dp. */
+function underTheLine(size: AnyIconProps['size'], inline: boolean, textIcon: number): number {
+  if (size === 'text') return textIcon * ICON_TEXT_DROP;
+  return inline ? (textIcon / ICON_TEXT_SCALE) * ICON_INLINE_DROP : 0;
+}
+
 /**
  * The native `Icon`: `react-native-svg` drawing the same generated path the web
  * `SvgIcon` draws, in the same 24-unit box, at the same px size.
@@ -32,11 +38,12 @@ type AnyIconProps = NamedProps | IconGlyphProps;
  */
 export function Icon(props: AnyIconProps): React.JSX.Element;
 export function Icon(props: NamedProps): React.JSX.Element;
-export function Icon({ size, color, ink, label, style, ...rest }: AnyIconProps): React.JSX.Element {
+export function Icon({ size, inline = false, color, ink, label, style, ...rest }: AnyIconProps): React.JSX.Element {
   const theme = useUiTheme();
   const text = useTextIconSize();
   const px = size === 'text' ? text.px : iconSize(pxAsDp(size));
-  const onTheLine = size === 'text' && text.inText ? { transform: [{ translateY: px * ICON_TEXT_DROP }] } : null;
+  const drop = text.inText ? underTheLine(size, inline, text.px) : 0;
+  const onTheLine = drop ? { transform: [{ translateY: drop }] } : null;
   const fill = iconFill(theme, color, theme.palette.text.primary, ink);
   const { name, paths } = iconGlyph(rest);
   const testId = resolveTestId(rest, `icon-${name}`);

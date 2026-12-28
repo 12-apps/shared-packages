@@ -33,6 +33,9 @@ export const ICON_TEXT_SCALE = 1.1;
 /** `size="text"`: how far under the line the glyph sits, as a part of its own size, so it lines up with the letters. */
 export const ICON_TEXT_DROP = 0.15;
 
+/** `inline`: how far under the line a glyph of its own size sits, as a part of the size of the text around it. */
+export const ICON_INLINE_DROP = 0.15;
+
 /** The step of an `Icon`'s house colour that is drawn: see {@link IconSharedProps.ink}. */
 export type IconInk = 'main' | 'onWash';
 
@@ -46,6 +49,14 @@ export interface IconSharedProps {
    * the `md` body size.
    */
   size?: SizeValue | number | BoxPx | 'text';
+  /**
+   * For a glyph of its own `size` inside a sentence: it sits under the line by
+   * a part of the TEXT's size, wherever `size` leaves it, as the letters
+   * around it do. On a device that text is the nearest ui `Text`, and outside
+   * one it moves nothing. `size="text"` sits on its line without it.
+   * Defaults to `false`.
+   */
+  inline?: boolean;
   /**
    * A house colour, `inherit` (the surrounding text's colour on the web, the
    * theme's primary text on native, which has no `currentColor`), or any CSS

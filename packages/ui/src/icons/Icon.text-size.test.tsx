@@ -18,6 +18,26 @@ describe('Icon size="text" (web)', () => {
   });
 });
 
+describe('Icon inline (web)', () => {
+  it.each([
+    ['px(24)', '24px'],
+    [24, '1.5rem'],
+    ['sm', '1.25rem'],
+  ] as const)('size %s keeps its size and drops by the size of the text, not by its own', (size, drawn) => {
+    render(<Icon name="Home" size={size} inline testID="glyph" />);
+    const { width, height, fontSize, verticalAlign } = window.getComputedStyle(screen.getByTestId('glyph'));
+    expect({ width, height, fontSize, verticalAlign }).toEqual({
+      width: drawn, height: drawn, fontSize: 'inherit', verticalAlign: '-0.15em',
+    });
+  });
+
+  it('adds nothing to size="text"', () => {
+    render(<Icon name="Home" size="text" inline testID="glyph" />);
+    const style = window.getComputedStyle(screen.getByTestId('glyph'));
+    expect([style.fontSize, style.verticalAlign]).toEqual(['1.1em', '-0.15em']);
+  });
+});
+
 describe('Icon size="px(N)" (web)', () => {
   it('is that very px, where the same number is a rem that grows with the text', () => {
     render(

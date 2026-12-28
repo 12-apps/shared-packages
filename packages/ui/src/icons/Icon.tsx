@@ -3,7 +3,7 @@ import * as React from 'react';
 
 import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
-import { ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { ICON_INLINE_DROP, ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { parsePx, pxAsDp } from '../components/layout/Box/box-px';
 import { resolveTestId } from '../platform/test-id';
 import { sxRem } from '../tokens/relative';
@@ -21,10 +21,13 @@ export interface IconGlyphProps extends IconGlyphBaseProps, IconWebProps {}
 type NamedProps = IconByName<IconProps>;
 type AnyIconProps = NamedProps | IconGlyphProps;
 /** `text` stays in em, so the browser follows the text; `px(N)` is that px; every other size is its px, in rem. */
-const sizeSx = (size: AnyIconProps['size']) => {
+const sizeSx = (size: AnyIconProps['size'], inline: boolean) => {
   if (size === 'text') return { fontSize: `${ICON_TEXT_SCALE}em`, verticalAlign: `-${ICON_TEXT_DROP}em` };
   const fixed = parsePx(size);
-  return { fontSize: fixed === null ? sxRem(iconSize(pxAsDp(size))) : `${fixed}px` };
+  const drawn = fixed === null ? sxRem(iconSize(pxAsDp(size))) : `${fixed}px`;
+  if (!inline) return { fontSize: drawn };
+  // The size is not the font size here: `em` stays the text's, so the drop is a part of it.
+  return { fontSize: 'inherit', width: drawn, height: drawn, verticalAlign: `-${ICON_INLINE_DROP}em` };
 };
 
 type IconRef = React.RefAttributes<SVGSVGElement>;
@@ -46,7 +49,7 @@ interface IconComponent extends Pick<IconStatics, keyof IconStatics> {
  * the native `Icon` draws from the same path data.
  */
 export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>(
-  ({ size, color, ink, label, className, style, ...rest }, ref) => {
+  ({ size, inline = false, color, ink, label, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
     const fill = iconFill(theme, color, 'currentColor', ink);
     const { name, paths } = iconGlyph(rest);
@@ -58,7 +61,7 @@ export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>
         viewBox="0 0 24 24"
         className={className}
         style={style}
-        sx={{ ...sizeSx(size), color: fill }}
+        sx={{ ...sizeSx(size, inline), color: fill }}
         titleAccess={label}
         aria-hidden={label ? undefined : true}
         data-testid={testId}
