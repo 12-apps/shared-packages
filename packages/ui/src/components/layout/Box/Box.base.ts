@@ -1,5 +1,6 @@
 import type * as React from 'react';
 
+import type { BoxBelow } from './box-below-entry';
 import type { BoxLengthExpression } from './box-expression';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
@@ -118,67 +119,6 @@ export interface BoxRing {
   /** How far outside the border the ring starts; `0` touches it. */
   offset?: number;
 }
-
-/** What a `below` entry changes while it holds. */
-export interface BoxBelowChanges {
-  /** Let a flex row's children wrap onto more lines. */
-  wrap?: boolean;
-  /** Take the box out of the layout: a sentence that leaves whole rather than as "Qu…". */
-  hidden?: boolean;
-  direction?: BoxDirection;
-  /** A grid's columns there (`1`: one column on a phone). */
-  columns?: BoxColumns;
-  /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
-  rows?: readonly BoxTrack[];
-}
-
-/** A container width: design px through the type scale, or `px(N)`, that very px whatever the text size ({@link BoxPx}). */
-export type BoxContainerLine = number | BoxPx;
-
-interface BoxBelowContainer extends BoxBelowChanges {
-  /**
-   * Draw the box ONLY while this entry holds: the other side of `hidden`, for
-   * the twin that takes a hidden one's place. With several such entries, one
-   * that holds is enough; a `hidden` that holds still hides the box.
-   */
-  show?: boolean;
-  container?: string;
-  phoneOrTouch?: never;
-}
-
-/**
- * What a box changes while its CONTAINER is narrower than `width`: the space
- * it is given, never the viewport's. `container` names the
- * ancestor box (its `container` prop) to measure; unset, the nearest one.
- * With `from` too, the entry holds between the two: `from` in, `width` out.
- */
-export interface BoxBelowWidth extends BoxBelowContainer {
-  width: BoxContainerLine;
-  from?: BoxContainerLine;
-}
-
-/** The same, going up: while the container is at least `from` wide, and under `width` when there is one. */
-export interface BoxBelowFrom extends BoxBelowContainer {
-  from: BoxContainerLine;
-  width?: BoxContainerLine;
-}
-
-/**
- * What a box changes on a phone or a touch screen: a viewport under the
- * theme's `md` (900) or a coarse pointer, whatever the box's own width. For
- * the separator that belongs to an inline action (" · Copiar…") and leaves
- * once that action takes its own tap-sized line (`Button` `inline`, the same
- * rule). Native is always a phone or a touch screen, so it always holds there.
- */
-export interface BoxBelowPhoneOrTouch extends BoxBelowChanges {
-  phoneOrTouch: true;
-  width?: never;
-  from?: never;
-  show?: never;
-  container?: never;
-}
-
-export type BoxBelow = BoxBelowWidth | BoxBelowFrom | BoxBelowPhoneOrTouch;
 
 export interface BoxSpacingProps {
   p?: number;

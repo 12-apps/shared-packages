@@ -1,4 +1,5 @@
-import type { BoxBaseProps, BoxBelow, BoxContainerLine } from './Box.base';
+import type { BoxBaseProps } from './Box.base';
+import type { BoxBelow, BoxContainerLine } from './box-below-entry';
 import { pxAsDp } from './box-px';
 
 /**
