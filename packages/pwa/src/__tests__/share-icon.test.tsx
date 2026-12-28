@@ -12,7 +12,7 @@ const fontSizeOf = (size: ShareIconProps["size"]): string => {
 
 describe("ShareIcon", () => {
   it("follows the text it is written in when no size is given", () => {
-    expect(fontSizeOf(undefined)).toBe(fontSizeOf("1.1em"));
+    expect(fontSizeOf(undefined)).toBe("1.1em");
     expect(fontSizeOf(undefined)).not.toBe(fontSizeOf(24));
   });
 
@@ -20,8 +20,8 @@ describe("ShareIcon", () => {
     [24, "24px"],
     ["24", "24px"],
     ["24px", "24px"],
-    [" 18.5px ", "18.5px"],
-  ])("draws %o at %s", (size, drawn) => {
+    ["18.5px", "18.5px"],
+  ] as const)("draws %o at %s", (size, drawn) => {
     expect(fontSizeOf(size)).toBe(drawn);
   });
 
@@ -29,8 +29,13 @@ describe("ShareIcon", () => {
     expect(fontSizeOf("1.5rem")).toBe("1.5rem");
   });
 
-  it("follows the text when the size is no number", () => {
+  it("has a type that refuses a size it cannot draw", () => {
+    // @ts-expect-error an em has no neutral size: it would follow the text instead
+    expect(fontSizeOf("2em")).toBe(fontSizeOf(undefined));
+    // @ts-expect-error not a number
     expect(fontSizeOf("1.2.3px")).toBe(fontSizeOf(undefined));
+    // @ts-expect-error a string nobody checked may hold any unit
+    expect(fontSizeOf(String("wide"))).toBe(fontSizeOf(undefined));
   });
 
   it("takes the colour of the text around it", () => {

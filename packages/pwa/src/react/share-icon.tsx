@@ -23,10 +23,11 @@ import type { ComponentProps, JSX } from "react";
 export interface ShareIconProps {
   /**
    * A number, or a string of px or rem (`"24px"`, `"1.5rem"`), draws it at that
-   * size. Omitted, or in any other unit, it follows the text it is written in,
-   * at 1.1em. On a device that text is the nearest `@12-apps/ui` `Text`.
+   * size. Omitted, it follows the text it is written in, at 1.1em; on a device
+   * that text is the nearest `@12-apps/ui` `Text`. The type refuses every other
+   * unit (`"2em"`): the glyph could not be drawn at that size.
    */
-  size?: number | string;
+  size?: number | `${number}` | `${number}px` | `${number}rem`;
 }
 
 /**
@@ -52,9 +53,9 @@ const SHARE_GLYPH = { name: "IosShare", paths: [OUTLINE] };
 type IconSize = ComponentProps<typeof Icon>["size"];
 
 /** `size` as `Icon` takes it: a px stays that px, a rem grows with the reader's text. */
-function iconSize(size: number | string | undefined): IconSize {
+function iconSize(size: ShareIconProps["size"]): IconSize {
   if (typeof size === "number") return `px(${size})`;
-  const [, amount, unit] = /^(\d+(?:\.\d+)?|\.\d+)(px|rem)?$/.exec(size?.trim() ?? "") ?? [];
+  const [, amount, unit] = /^(\d+(?:\.\d+)?|\.\d+)(px|rem)?$/.exec(size ?? "") ?? [];
   if (amount === undefined) return "text";
   return unit === "rem" ? Number(amount) * 16 : `px(${Number(amount)})`;
 }
