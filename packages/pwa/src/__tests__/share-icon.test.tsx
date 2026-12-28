@@ -29,6 +29,16 @@ describe("ShareIcon", () => {
     expect(fontSizeOf("1.5rem")).toBe("1.5rem");
   });
 
+  it("takes the colour of the text around it", () => {
+    const { container } = render(
+      <p style={{ color: "rgb(1, 2, 3)" }}>
+        <ShareIcon />
+      </p>,
+    );
+    const svg = container.querySelector("svg");
+    expect(svg && getComputedStyle(svg).color).toBe("rgb(1, 2, 3)");
+  });
+
   it("is decorative: the sentence names the action", () => {
     const { container } = render(<ShareIcon />);
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");

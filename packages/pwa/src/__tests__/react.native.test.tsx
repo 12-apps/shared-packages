@@ -26,12 +26,13 @@ interface ControlProps {
   enabled?: boolean;
   refreshing: boolean;
   onRefresh?: () => void;
+  progressViewOffset?: number;
 }
 
 vi.mock("react-native", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  RefreshControl: ({ children, enabled = true, refreshing, onRefresh }: ControlProps) => (
-    <div data-testid="control" data-refreshing={String(refreshing)}>
+  RefreshControl: ({ children, enabled = true, refreshing, onRefresh, progressViewOffset }: ControlProps) => (
+    <div data-testid="control" data-refreshing={String(refreshing)} data-offset={progressViewOffset}>
       <button type="button" disabled={!enabled} onClick={onRefresh}>
         pull
       </button>
@@ -136,6 +137,27 @@ describe("PullToRefresh on a device", () => {
     expect(refreshing()).toBe("true");
     act(() => vi.advanceTimersByTime(1));
     expect(refreshing()).toBe("false");
+  });
+
+  it("does not let an old refresh's limit end the next one", async () => {
+    const onRefresh = vi.fn<() => Promise<void>>().mockResolvedValueOnce(undefined);
+    onRefresh.mockReturnValue(new Promise(() => undefined));
+    render(<Page onRefresh={onRefresh} />);
+    pull();
+    await act(async () => undefined);
+    expect(refreshing()).toBe("false");
+
+    act(() => vi.advanceTimersByTime(10_000));
+    pull();
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(refreshing()).toBe("true");
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(refreshing()).toBe("false");
+  });
+
+  it("draws the platform's spinner under the host's header", () => {
+    render(<Page onRefresh={() => undefined} offsetTop={56} />);
+    expect(screen.getByTestId("control").dataset.offset).toBe("56");
   });
 });
 
