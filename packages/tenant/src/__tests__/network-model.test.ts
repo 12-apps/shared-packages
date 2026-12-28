@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyCreate,
   applyDelete,
   applyPatch,
   buildTree,
@@ -120,5 +121,13 @@ describe('apply', () => {
     const after = applyPatch(PLACES, 'leaf', { name: 'Leaf 2', parentId: 'north' });
     expect(after.find((place) => place.id === 'leaf')).toMatchObject({ name: 'Leaf 2', parentId: 'north' });
     expect(after.find((place) => place.id === 'empty')?.name).toBe('Empty');
+  });
+
+  it('a create of a place already held replaces it, so its row is drawn once', () => {
+    const made = { id: 'g', parentId: 'leaf', kind: 'group' as const, name: 'G', address: 'g', code: null, canManage: true };
+    const once = applyCreate(PLACES, made);
+    const twice = applyCreate(once, { ...made, name: 'G 2' });
+    expect(twice.filter((place) => place.id === 'g')).toEqual([{ ...made, name: 'G 2' }]);
+    expect(twice).toHaveLength(PLACES.length + 1);
   });
 });

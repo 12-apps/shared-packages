@@ -1029,6 +1029,42 @@ reads sees the tree and no action.
 - **Focus.** Closing a panel returns focus to the control that opened it.
   After a delete (that control is gone), focus lands on the "edit" of the row
   the group sat in, else on "new group", else on the heading.
+- **Live (`live`, optional).** A host that hears other sessions' writes to
+  the network on its own channel gives
+  `live: { subscribe(apply) { …; return unsubscribe } }`. The screen
+  subscribes once, hands every `TenantNetworkLiveEvent` to the tree it holds
+  and never re-reads for one; panels, focus and folded rows are kept. With no
+  `live` the screen is as before. The events:
+  - `{ kind: 'place', place, created? }`: a place as it is now (no
+    `canManage`). What the event alone cannot tell is never guessed: the
+    screen applies what is certain and reads the tree again quietly. A held
+    place takes its name and code; a place whose parent did not change is
+    only renamed. Moved under a held parent that manages, it and everything
+    below it manage; under a held read-only parent, each keeps its own manage
+    (it may be the caller's own grant) and the screen reads again. Moved
+    under a parent the screen does not hold, a place whose old parent was
+    held leaves with everything below it and the screen reads again (a grant
+    of its own brings it back as a top); one whose old parent was not held
+    (a top the caller reads by its own grant) stays, and the screen reads
+    again. A place not held under a held parent is added with its parent's
+    manage: send `created: true` when the event is its creation; without it
+    the place came into reach by a move (with places below it that no event
+    carries), and the screen also reads again.
+  - `{ kind: 'deleted', ids }`: the places a delete removed; those below them
+    go too.
+  - `{ kind: 'resync' }`: the channel came back after a gap. The screen reads
+    once, quietly: the tree stays on screen and a failed read keeps it.
+
+  Every quiet read asked for is decided against the places the event was
+  applied to, and starts once no read is on its way: an event that lands
+  during the first read (or a retry) waits for its answer and is applied over
+  it.
+
+  Send the caller's own writes too: the echo of a write the screen already
+  applied changes nothing, and the echo of a create that lands before the
+  write's answer is drawn once. An event for a place the caller does not read
+  is dropped. An open panel whose place leaves closes; only when focus went
+  with it does focus go where a delete sends it.
 - **Delete.** A group with a unit anywhere inside it cannot be deleted: the
   panel says `copy.deleteBlocked`. Any other group, a leaf included, is deleted
   only after the in-panel dangerous-action confirmation

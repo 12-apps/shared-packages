@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Platform, Pressable, StyleSheet, Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { UploadFeedback } from './UploadButton.feedback.native';
-import { UPLOAD_DROPZONE, UPLOAD_TINT } from './UploadButton.metrics';
+import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_TINT } from './UploadButton.metrics';
 import { usePickerUpload } from './UploadButton.picker.native';
 import type { UploadButtonProps } from './UploadButton.types.native';
 import type { UploadButtonCopy } from '../../../copy';
@@ -90,13 +90,10 @@ UploadButton.displayName = 'UploadButton';
 const isUnavailable = (disabled: boolean, isUploading: boolean): boolean =>
   disabled || (isUploading && Platform.OS !== 'web');
 
-/** The library's variant for each of the web's. */
-const BUTTON_VARIANT = { default: 'solid', outline: 'outline', ghost: 'text' } as const;
-
-const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typeof BUTTON_VARIANT }>(
+const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typeof UPLOAD_BUTTON_VARIANT }>(
   function UploadTrigger({ copy, label, icon, disabled, isUploading, describedBy, hint, testID, style, onOpen, hold, variant }, ref) {
     const theme = useUiTheme();
-    const look = BUTTON_VARIANT[variant];
+    const look = UPLOAD_BUTTON_VARIANT[variant];
     const ink = disabled
       ? theme.palette.action.disabled
       : (paintFor(theme, look, 'primary', theme.palette.primary, false).label.color as string);
@@ -142,17 +139,18 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
       {...webAria({ 'aria-describedby': describedBy })}
       style={({ pressed }) => [
         dropzoneStyle(theme, { pressed: pressed && !isUploading, focused }),
-        dimmed ? styles.dimmed : null,
         style,
       ]}
     >
-      {icon ? renderTextChildren(icon, { color: theme.palette.text.primary }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
+      <View style={dimmed ? styles.dimmed : null}>
+        {icon ? renderTextChildren(icon, { color: theme.palette.text.primary }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
+      </View>
       <RNText
         style={[
           muiTypeStyle(theme, 'body1'),
           styles.centred,
           {
-            color: theme.palette.text.primary,
+            color: dimmed ? theme.palette.text.secondary : theme.palette.text.primary,
             marginTop: theme.spacing(UPLOAD_DROPZONE.iconGapUnits),
             marginBottom: theme.spacing(UPLOAD_DROPZONE.labelGapUnits),
           },
