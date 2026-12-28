@@ -49,10 +49,10 @@ describe('createUiTheme derives the palette MUI derives', () => {
         dark: slot.dark,
         contrastText: slot.contrastText,
       });
-      expect(ui.palette.success).toEqual(pick(mui.success));
-      expect(ui.palette.warning).toEqual(pick(mui.warning));
-      expect(ui.palette.info).toEqual(pick(mui.info));
-      expect(ui.palette.danger).toEqual(pick(mui.error));
+      expect(ui.palette.success).toEqual({ ...pick(mui.success), ink: expect.any(String) });
+      expect(ui.palette.warning).toEqual({ ...pick(mui.warning), ink: expect.any(String) });
+      expect(ui.palette.info).toEqual({ ...pick(mui.info), ink: expect.any(String) });
+      expect(ui.palette.danger).toEqual({ ...pick(mui.error), ink: expect.any(String) });
     });
 
     it('text, surfaces, divider and action tints', () => {

@@ -6,9 +6,10 @@ import { brandPaint, type FillRole, isBrand } from '../../../tokens/brand-fill';
 import { mix } from '../../../tokens/color';
 import type { UiContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver } from '../../../tokens/hold-contrast';
-import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
+import { inkFor, type InkLayer, type InkTheme, plainSurfaces, wordOf } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
 import { isAsTyped, pageAround } from '../../../tokens/page-around';
+import { rememberFor } from '../../../tokens/remember';
 import { WHITE } from '../../../tokens/shadow';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -66,6 +67,8 @@ export const QUIET_INK_SHARE = 0.3;
 export interface InkRole extends FillRole {
   light: string;
   dark: string;
+  /** `main` as a word on the page, as the theme calculated it. */
+  ink?: string;
 }
 
 export interface InkSource {
@@ -110,6 +113,8 @@ export const holdOnWash = (main: string, source: InkSource, as: keyof UiContrast
 /** The ink a text starts from, and what lies under it over the plain surfaces. */
 interface InkPlan {
   ink: string;
+  /** The theme's own answer for `ink` on the page. */
+  known?: string;
   on?: readonly InkLayer[];
   /** The ink is the answer already: a brand's own, which the host may have stated. */
   answered?: boolean;
@@ -143,7 +148,7 @@ function rolePlan(role: InkRole, color: ColorValue, ink: TextInk, source: InkSou
     case 'dark':
       return { ink: role[ink] };
     default:
-      return { ink: role.main };
+      return wordOf(role);
   }
 }
 
@@ -160,10 +165,17 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return { ink: color === 'secondary' ? mix(own, text.primary, QUIET_INK_SHARE) : own, on: [tintUnder(text.primary, source)] };
 }
 
-/** The ink for `color` at the step `ink` names, held at the theme's contrast. */
-export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
+const calculated = (color: ColorValue, ink: TextInk, source: InkSource): string => {
   const theme = themeOf(source);
-  const { ink: start, on = [], answered } = planOf(color, ink, source);
+  const { ink: start, known, on = [], answered } = planOf(color, ink, source);
   if (answered) return start;
-  return inkFor(ink === 'onPage' || ink === 'onWash' ? onThePage(theme) : theme, { ink: start, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
+  return inkFor(ink === 'onPage' || ink === 'onWash' ? onThePage(theme) : theme, { ink: start, known, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
+};
+
+const inks = rememberFor<string>(500);
+
+/** The ink for `color` at the step `ink` names, held at the theme's contrast. Calculated once for a theme, not for every text. */
+export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
+  const { theme, ...own } = source;
+  return theme ? inks(theme, JSON.stringify([color, ink, own]), () => calculated(color, ink, source)) : calculated(color, ink, source);
 }

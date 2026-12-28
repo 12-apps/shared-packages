@@ -1,4 +1,4 @@
-import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import React from 'react';
@@ -15,7 +15,7 @@ import {
 } from './Paragraph.metrics';
 import type { ParagraphProps } from './Paragraph.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
 
@@ -24,16 +24,16 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     return inkFor(theme, { ink: theme.palette.text.primary });
   }
 
-  const colorMap: Record<string, string> = {
-    primary: theme.palette.primary.main,
-    secondary: theme.palette.secondary.main,
-    success: theme.palette.success.main,
-    warning: theme.palette.warning.main,
-    info: theme.palette.info.main,
-    danger: theme.palette.error.main,
+  const colorMap: Record<string, PaletteColor> = {
+    primary: theme.palette.primary,
+    secondary: theme.palette.secondary,
+    success: theme.palette.success,
+    warning: theme.palette.warning,
+    info: theme.palette.info,
+    danger: theme.palette.error,
   };
 
-  return inkFor(theme, { ink: colorMap[color] || theme.palette.text.primary });
+  return inkFor(theme, colorMap[color] ? wordOf(colorMap[color]) : { ink: theme.palette.text.primary });
 };
 
 // Derived from the shared metrics, not restated: the native `Paragraph` reads

@@ -20,6 +20,7 @@ import { resolveFieldHeight } from './field-height.core';
 import { resolveContrast, type StatedContrast, type UiContrastOptions } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
+import { inkFor } from './ink-for';
 import type { HeadingLevel } from './heading-scale';
 import { FONT_WEIGHTS, HEADING_STEPS, TYPE_SIZES, type UiFontWeight, type UiHeadingStep, type UiTypeStep } from './type-tables';
 
@@ -69,7 +70,7 @@ export interface UiPaletteColor {
   contrastText: string;
   /** The fill of a hovered or pressed solid under `contrastText`; calculated by `./brand-fill` and `./palette-role`. */
   hover?: string;
-  /** This colour as a WORD or an icon on the theme's plain surfaces: `main` where it reads there, else its nearest shade that does. */
+  /** This colour as a WORD or an icon on the theme's plain surfaces: `main` where it reads there, else its nearest shade that does. A theme read from a bare MUI one has none: `inkFor` calculates it, once per theme. */
   ink?: string;
   /** The role as it was typed, where the theme's contrast calculated a colour of it. */
   declared?: DeclaredRole;
@@ -329,15 +330,18 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   const contrast = resolveContrast(options.contrast);
   const ground = { palette: { background: { ...defaults.background, ...seeds.background } }, contrast };
 
+  /** The role with its colour as a word beside it: what every text of this theme reads. */
+  const inked = (role: UiPaletteColor): UiPaletteColor => ({ ...role, ink: inkFor(ground, { ink: role.main }) });
+
   const palette: UiPalette = {
     mode,
-    primary: brandOf(ground, seeds.primary ?? brand.primary),
-    secondary: brandOf(ground, seeds.secondary ?? brand.secondary),
-    success: semantic(mode, 'success', seeds.success),
-    warning: semantic(mode, 'warning', seeds.warning),
-    info: semantic(mode, 'info', seeds.info),
-    danger: semantic(mode, 'danger', seeds.danger),
-    neutral: NEUTRAL,
+    primary: inked(brandOf(ground, seeds.primary ?? brand.primary)),
+    secondary: inked(brandOf(ground, seeds.secondary ?? brand.secondary)),
+    success: inked(semantic(mode, 'success', seeds.success)),
+    warning: inked(semantic(mode, 'warning', seeds.warning)),
+    info: inked(semantic(mode, 'info', seeds.info)),
+    danger: inked(semantic(mode, 'danger', seeds.danger)),
+    neutral: inked(NEUTRAL),
     text: defaults.text,
     background: ground.palette.background,
     divider: defaults.divider,

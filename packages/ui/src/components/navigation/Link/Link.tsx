@@ -8,7 +8,7 @@ import { EXTERNAL_ANCHOR } from './Link.safe';
 import type { LinkProps } from './Link.types';
 import { useExternalOpener, useNavigate } from './navigation-context';
 import { resolveTestId } from '../../../platform/test-id';
-import { inkFor } from '../../../tokens/ink-for';
+import { inkFor, wordOf } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import { Button } from '../../form/Button/Button';
 
@@ -140,7 +140,7 @@ export function Link({
       href={target}
       {...newTab}
       underline="hover"
-      color={disabled ? 'text.disabled' : inkFor(theme, { ink: theme.palette.primary.main })}
+      color={disabled ? 'text.disabled' : inkFor(theme, wordOf(theme.palette.primary))}
       aria-disabled={disabled || undefined}
       aria-label={ariaLabel}
       onClick={handleClick}
