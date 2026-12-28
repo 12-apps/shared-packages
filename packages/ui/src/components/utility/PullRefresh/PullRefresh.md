@@ -98,5 +98,9 @@ A list in a layer over the page never refreshes the page behind it: an open
 `Dialog`, `Drawer`, `Modal`, `Popover` or menu, a toast, a `FixedLayer`, a
 `Portal` with its host, a `floating` `Sidebar`, and a `TableFilter` panel while it
 covers the list. Put a `PullRefresh` inside the layer to refresh its list.
+This holds for a layer written beside the page's scroller. One written inside it
+(a `FixedLayer`, or a `Portal` with no host) gives its list no control, but a
+finger there is still on the page's scroller, which can take the pull: write the
+layer outside it.
 
 The gaps are listed in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
