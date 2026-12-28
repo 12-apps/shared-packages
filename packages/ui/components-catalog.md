@@ -689,7 +689,7 @@ Components for user input and form interactions.
 ### Switch
 **Purpose**: Toggle switch for boolean values
 **Use Cases**: Settings, feature toggles, on/off states
-**Features**: Labels, disabled state, controlled/uncontrolled
+**Features**: Labels, disabled state, controlled/uncontrolled; `tapSize` (the press area at least that many px each way, e.g. 44 for a switch alone in a list row; the drawing and the row stay as they are; web and native)
 **Location**: `src/components/form/Switch`
 **Docs**: `src/components/form/Switch/Switch.md`
 
