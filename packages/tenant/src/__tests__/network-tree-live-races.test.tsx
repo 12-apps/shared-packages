@@ -138,19 +138,19 @@ describe('a resync during the first read', () => {
 });
 
 describe('the echo of the screen’s own create before its answer', () => {
-  let live: Channel;
+  let feed: Channel;
   let client: FakeClient;
   let gate: { answer?: () => void };
   let panel: HTMLElement;
 
   // The first mount and the first open panel of the file draw every style the
-  // screen has. Drawn here, once for both cases, they are not part of the time
-  // of the case that looks at the echo (it passed 5 s on a loaded runner).
+  // screen has. Drawn here, before each case, they are not part of the time of
+  // the case that looks at the echo (it passed 5 s on a loaded runner).
   beforeEach(async () => {
-    live = channel();
+    feed = channel();
     client = fakeClient();
     gate = heldWrite(client);
-    mount(live, client);
+    mount(feed, client);
     await ready();
     fireEvent.click(screen.getByTestId('tenant-network-new-group-open'));
     panel = screen.getByTestId('tenant-network-new-group');
@@ -163,7 +163,7 @@ describe('the echo of the screen’s own create before its answer', () => {
     await waitFor(() => expect(gate.answer).toBeDefined());
     const { parentId, address } = client.writePlaces.mock.calls[0]?.[0].rows[0] as { parentId: string; address: string };
     const south = { id: 'new-1', parentId, kind: 'group' as const, name: 'South', address, code: null };
-    live.emit({ kind: 'place', place: south, created: true });
+    feed.emit({ kind: 'place', place: south, created: true });
     await act(async () => gate.answer?.());
     await waitFor(() => expect(screen.queryByTestId('tenant-network-new-group')).toBeNull());
     return parentId;
