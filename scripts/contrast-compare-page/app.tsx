@@ -34,7 +34,8 @@ const note = (error) => {
 window.addEventListener("error", (event) => note(event.error ?? event.message));
 window.addEventListener("unhandledrejection", (event) => note(event.reason));
 document.addEventListener("click", (event) => event.target.closest?.("a[href]") && event.preventDefault());
-document.addEventListener("submit", (event) => event.preventDefault());
+// On the way down: the browser stops the submit of a form inside a form before it comes back up.
+document.addEventListener("submit", (event) => event.preventDefault(), true);
 
 function themeOf({ mode, primary, secondary, text }) {
   const palette = { ...(primary && { primary }), ...(secondary && { secondary }) };

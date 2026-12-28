@@ -7,6 +7,16 @@ const real = { frame: window.requestAnimationFrame.bind(window), Date: window.Da
 let now = 0;
 let nextId = 1;
 const queue = new Map();
+const door = new MessageChannel();
+const knocks = [];
+door.port1.onmessage = () => knocks.shift()();
+const knock = () => new Promise((resolve) => void (knocks.push(resolve), door.port2.postMessage(0)));
+
+/** Lets React finish: it draws, then runs its effects, by messages the clock does not hold. */
+async function turn() {
+  await knock();
+  await knock();
+}
 
 function add(run, wait, every) {
   const id = nextId;
@@ -75,7 +85,7 @@ export async function tick(ms) {
     } catch (error) {
       window.dispatchEvent(new ErrorEvent("error", { error, message: String(error) }));
     }
-    await Promise.resolve();
+    await turn();
   }
   now = end;
 }
@@ -120,6 +130,7 @@ export async function quiet(prepare) {
     const before = changes;
     prepare();
     await realFrame();
+    await turn();
     if (now < end) await tick(FRAME);
     still = changes === before && !waiting() ? still + 1 : 0;
   }
