@@ -75,6 +75,7 @@ interface TextStyleArgs {
   noWrap?: boolean;
   wrapAnywhere?: boolean;
   preserveLines?: boolean;
+  customTransition?: 'none';
   customSize?: TextSize;
   customWeight?: string;
   customLineHeight?: number;
@@ -104,7 +105,7 @@ const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
   fontWeight: WEIGHT_MAP[a.customWeight ?? 'normal'],
   fontStyle: a.italic ? 'italic' : 'normal',
   textDecoration: decorationFor(a.underline, a.strikethrough),
-  transition: 'all 0.2s ease',
+  transition: a.customTransition ?? 'all 0.2s ease',
 });
 
 // Captions and code shrink relative to the body scale, but only at the default
@@ -257,6 +258,7 @@ const StyledText = styled(Typography, {
       'customTruncate',
       'customLines',
       'customBalance',
+      'customTransition',
       'customBelow',
     ].includes(prop as string),
 })<{
@@ -280,6 +282,7 @@ const StyledText = styled(Typography, {
   customTruncate?: boolean;
   customLines?: number;
   customBalance?: boolean;
+  customTransition?: 'none';
   customBelow?: TextBelow;
 }>((args) => {
   const { theme, customAlign } = args;
@@ -322,6 +325,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       truncate,
       lines,
       balance,
+      transition,
       children,
       ...others
     },
@@ -355,6 +359,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customTruncate={truncate}
         customLines={lines}
         customBalance={balance}
+        customTransition={transition}
         customBelow={below}
         {...(as && { as })}
         {...props}
