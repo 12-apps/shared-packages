@@ -26,7 +26,7 @@ export {
   type PaletteOverride,
   type ThemeMode,
 } from './theme-options';
-import type { AppThemeOptions, ModeSurfaces, ModeTokens, PaletteOverride, SemanticTokens, ThemeMode } from './theme-options';
+import type { AppThemeOptions, BrandRole, ModeSurfaces, ModeTokens, PaletteOverride, SemanticTokens, ThemeMode } from './theme-options';
 import { DEFAULT_THEME_TOKENS as DEFAULT_TOKENS } from './theme-options';
 
 /**
