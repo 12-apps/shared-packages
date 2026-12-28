@@ -246,6 +246,12 @@ function useSurfaceColour(surface: FixedLayerSurface | undefined): string | unde
   return surface ? muiTheme.palette.background[surface] : undefined;
 }
 
+/** `units` of the theme's spacing as a CSS length; `''` for none. */
+function useMarginLength(units: number): string {
+  const theme = useUiTheme();
+  return units ? `${theme.spacing(units)}px` : '';
+}
+
 /**
  * A layer held to an edge of the SCREEN (the viewport), not to the scroller
  * the caller sits in: a floating bar such as an undo receipt. Portalled to
@@ -291,7 +297,8 @@ export function FixedLayer({
   const clearance = useAppBottomInset(anchor, edge);
   useHeightReport(layer, edge, onHeightChange);
 
-  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: margin ? `${theme.spacing(margin)}px` : '' });
+  const outer = useMarginLength(margin);
+  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: outer });
 
   const drawn = (
     <div
