@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { BoxPx } from '../../layout/Box/box-px';
 import type { TextSize } from '../../typography/Text/Text.base';
 
 /**
@@ -180,8 +181,28 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
    * A floor under the button's height, in design px: `40` keeps a 40px touch
    * target where a compact density or a host theme would draw the size
    * shorter. It never lowers the size's own height.
+   *
+   * `'px(40)'` is not a floor under the size but the height itself: 40px at
+   * every density, type scale and size, taller only for a label that needs it.
+   * An icon-only button is that wide at least, too.
    */
-  minTapHeight?: number;
+  minTapHeight?: number | BoxPx;
+
+  /**
+   * The label's size in place of the size's own: a step of the type scale, or
+   * design px (`13`). It follows the type scale and the reader's text size, as
+   * the size's own does. `below.labelSize` wins under its width.
+   */
+  labelSize?: TextSize;
+
+  /**
+   * The inline padding on both sides in place of the size's own: design px
+   * (`8`), or `'px(8)'` for exactly 8px at every density and type scale. It
+   * wins over `dense` (`below.dense` wins under its width), and an icon-only
+   * button, which has none of its own, draws it. Nothing on an `inline` button
+   * nor with `tapSize`.
+   */
+  paddingX?: number | BoxPx;
 
   /**
    * A text action that sits inside a line of text ("Loja 123 · Copiar
@@ -219,9 +240,10 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
    * with no padding and no minimum width, its label or icon centred. For a
    * one-character label or an icon whose square is not the size's own height.
    * It wins over `minTapHeight`, `fullWidth` and `dense`; an `inline` button
-   * ignores it. Web: through the type scale; native: the number.
+   * ignores it. Web: through the type scale; native: the number. `'px(40)'`:
+   * exactly 40px on the web too, at every density and type scale.
    */
-  tapSize?: number;
+  tapSize?: number | BoxPx;
 
   /**
    * The size's inline padding one step down (`sm` draws 8px where it draws
