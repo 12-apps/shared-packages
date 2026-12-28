@@ -9,6 +9,7 @@ import React from 'react';
 import { absoluteInk, modeInk } from '../../../tokens/ink';
 
 import { AlertContent } from './Alert.content';
+import { gradientGround } from './Alert.gradient';
 import { pointerInkStyles } from './Alert.ink';
 import { resolveAlertProps, resolveAnnouncement, testIdFor } from './Alert.helpers';
 import { useDismiss } from './Alert.dismiss';
@@ -326,7 +327,7 @@ const AlertOnPaper = React.forwardRef<HTMLDivElement, AlertProps & { ringColor: 
       <StyledAlert
         ref={ref}
         data-testid={dataTestId}
-        {...(variant === 'glass' ? SEE_THROUGH : {})}
+        {...(variant === 'glass' || variant === 'gradient' ? SEE_THROUGH : {})}
         severity={severity}
         customVariant={variant}
         customColor={color}
@@ -343,9 +344,11 @@ const AlertOnPaper = React.forwardRef<HTMLDivElement, AlertProps & { ringColor: 
         action={dismissButton(alertProps, dataTestId, handleClose)}
         {...props}
       >
-        <AlertContent title={title} description={description} titleIcon={titleIcon} dataTestId={dataTestId}>
-          {children}
-        </AlertContent>
+        <OnPageTheme paper={false} fill={variant === 'gradient' ? gradientGround(theme, getColorFromTheme(theme, color || variant)) : null}>
+          <AlertContent title={title} description={description} titleIcon={titleIcon} dataTestId={dataTestId}>
+            {children}
+          </AlertContent>
+        </OnPageTheme>
       </StyledAlert>
     </Collapse>
   );

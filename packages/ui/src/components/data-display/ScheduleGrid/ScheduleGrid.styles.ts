@@ -184,8 +184,8 @@ export const groupTitleSx: SxProps<Theme> = {
 
 /** A person's line: one grid row, then the gap below it. */
 /**
- * A person's row. Its name cell is drawn for the page, which is its ground once it is pinned; where it is not, the
- * meta stands on what is round the grid (a gradient Card), so its ink is calculated there.
+ * A person's row, its meta's ink calculated on what is round the grid (a gradient Card); `frameSx` writes the page's
+ * once the names are pinned on a ground of their own.
  */
 export const personRowSx: SxPart = (theme: Theme) => ({ marginBottom: rem(theme, M.gap), ...metaInksSx(theme) });
 

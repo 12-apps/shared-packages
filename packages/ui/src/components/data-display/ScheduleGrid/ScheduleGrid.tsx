@@ -13,6 +13,7 @@ import type { ScheduleGridProps } from './ScheduleGrid.types';
 import { useAnnouncer } from './useAnnouncer';
 import { useFollowFocus } from './useFollowFocus';
 import { useGridDrag } from './useGridDrag';
+import { useNamesPinned } from './useNamesPinned';
 import { useScrollToDay } from './useScrollToDay';
 import { useSidewaysScroll } from './useSidewaysScroll';
 import { OnPageTheme } from '../../../provider/PageTheme';
@@ -46,6 +47,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   const hasTotal = props.totalLabel !== undefined || rows.some((row) => row.total !== undefined);
   const rowSx = rowGridSx(columns.length, hasTotal);
 
+  const namesOnPage = useNamesPinned(rootRef);
   const headRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const sideways = useSidewaysScroll(headRef, bodyRef);
@@ -80,7 +82,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
           onFocus={sideways.bringOut}
           onPointerDownCapture={sideways.press}
         >
-          <GridBody grid={props} rows={rows} rowSx={rowSx} hasTotal={hasTotal} can={can} dragApi={dragApi} labels={labels} testId={testId} />
+          <GridBody grid={props} rows={rows} rowSx={rowSx} hasTotal={hasTotal} can={can} dragApi={dragApi} namesOnPage={namesOnPage} labels={labels} testId={testId} />
         </Box>
       </Box>
       <Box sx={SR_ONLY_SX} aria-live="polite" role="status" data-testid={`${testId}-live`}>

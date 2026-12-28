@@ -11,7 +11,7 @@ import { worstRatio } from '../../../tokens/hold-contrast';
  * as the model, which keeps `Alert.metrics.ts` free to call it.
  *
  * What is judged, per end and across the sweep: the title (opacity 1) and the
- * description (its own opacity) over the stop painted at its alpha on the paper,
+ * description (its own opacity) over the stop painted at its alpha on the paper, or on the surface it lies on,
  * with and without the shimmer's white wash UNDER the words (the web paints the
  * words above the `::before`, see `gradientStyles`), at rest, hovered and
  * pressed, each at the theme's `contrast.text` ({@link GradientBasis.min}).
@@ -35,6 +35,8 @@ export interface GradientModel {
 /** The colours the arithmetic composites with. */
 export interface GradientBasis {
   paper: string;
+  /** What shows through the stops where that is not the paper: the fills of the surface the alert lies on. */
+  behind?: readonly string[];
   /** The shimmer's colour. */
   white: string;
   /** The ink, as the alert paints it at rest. */
@@ -65,6 +67,7 @@ export function gradientBasis(
   colours: { paper: string; textPrimary: string; white: string; black: string },
   min: number,
   stand?: GradientBasis['stand'],
+  behind?: GradientBasis['behind'],
 ): GradientBasis {
   const dark = mode === 'dark';
   return {
@@ -77,20 +80,23 @@ export function gradientBasis(
     toward: dark ? 'black' : 'white',
     min,
     ...(stand && { stand }),
+    ...(behind && { behind }),
   };
 }
 
 /**
  * The worst contrast over one painted surface colour `stop` (opaque; painted at
- * the model's alpha on the paper) in one state, with and without the shimmer.
+ * the model's alpha on each colour that shows through it) in one state, with and without the shimmer.
  * The tint sits under the shimmer and moves the surface toward `tint`; the ink
  * steps toward `absolute` as `color-mix()` does, alpha too.
  */
 export function gradientWorstContrast(stop: string, basis: GradientBasis, model: GradientModel, state: GradientState): number {
   const { tintAlpha, inkStep } = state === 'rest' ? { tintAlpha: 0, inkStep: { black: 0, white: 0 } } : model.states[state];
   const step = basis.side === null ? 0 : inkStep[basis.side];
-  const tinted = blend(blend(basis.paper, stop, model.stopAlpha), basis.tint, tintAlpha);
-  const surfaces = [tinted, blend(tinted, basis.white, model.shimmerAlpha)];
+  const surfaces = (basis.behind ?? [basis.paper]).flatMap((ground) => {
+    const tinted = blend(blend(ground, stop, model.stopAlpha), basis.tint, tintAlpha);
+    return [tinted, blend(tinted, basis.white, model.shimmerAlpha)];
+  });
   const inkRgb = blend(basis.ink, basis.absolute, step);
   const inkAlpha = channelAlpha(basis.ink) * (1 - step) + step;
   const ratios = surfaces.flatMap((surface) =>
@@ -101,7 +107,11 @@ export function gradientWorstContrast(stop: string, basis: GradientBasis, model:
 
 /** Whether `stop` holds in every state. */
 export function holdsInEveryState(stop: string, basis: GradientBasis, model: GradientModel): boolean {
-  return (['rest', 'hover', 'press'] as const).every((state) => gradientWorstContrast(stop, basis, model, state) >= basis.min);
+  const grounds = basis.behind ?? [basis.paper];
+  // One ground at a time, so that a stop that misses on the first is not judged on the rest.
+  return grounds.every((ground) =>
+    (['rest', 'hover', 'press'] as const).every((state) => gradientWorstContrast(stop, { ...basis, behind: [ground] }, model, state) >= basis.min),
+  );
 }
 
 /**
@@ -157,7 +167,7 @@ export const setGradientCacheLimit = (limit: number = DEFAULT_CACHE_LIMIT): void
 const keyOf = (basis: GradientBasis, model: GradientModel, light: string, dark: string): string =>
   [
     light, dark, basis.paper, basis.white, basis.ink, basis.tint, basis.absolute, basis.side, basis.toward, basis.min,
-    basis.stand?.min, basis.stand?.grounds.join(' '),
+    basis.stand?.min, basis.stand?.grounds.join(' '), basis.behind?.join(' '),
     model.stopAlpha, model.shimmerAlpha, model.descriptionOpacity,
     model.states.hover.tintAlpha, model.states.hover.inkStep.black, model.states.hover.inkStep.white,
     model.states.press.tintAlpha, model.states.press.inkStep.black, model.states.press.inkStep.white,

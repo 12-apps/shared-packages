@@ -3,10 +3,12 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
+import type { DeclaredRole } from '../../../tokens/declared-role';
 import { offEdge } from '../../../tokens/held-line';
 import type { HeldStops } from '../../../tokens/pair';
 import { stopsOf } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
+import { roleRun } from '../../../tokens/role-run';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
 
@@ -15,6 +17,8 @@ interface ColorPalette {
   dark?: string;
   light?: string;
   contrastText?: string;
+  /** The role as the host typed it, where its colours were calculated. */
+  declared?: DeclaredRole;
 }
 
 /** `neutral` is not a MUI palette entry, so it is built from the grey ramp. */
@@ -47,6 +51,7 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
     dark: palette.dark || palette.main || primary.dark,
     light: palette.light || palette.main || primary.light,
     contrastText: palette.contrastText || absoluteInk(theme).white,
+    declared: palette.declared,
   };
 };
 
@@ -79,11 +84,8 @@ const trackPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject =>
     overflow: 'hidden',
     ...(gradient && {
       background: isGradientVariant
-        ? `linear-gradient(90deg,
-              ${palette.light} 0%,
-              ${palette.main} 50%,
-              ${palette.dark} 100%)`
-        : `linear-gradient(90deg, ${palette.light}, ${palette.main})`,
+        ? `linear-gradient(90deg, ${roleRun(theme, palette, ['light', 'main', 'dark']).join(', ')})`
+        : `linear-gradient(90deg, ${roleRun(theme, palette, ['light', 'main']).join(', ')})`,
       backgroundSize: '200% 100%',
       animation: isGradientVariant ? `${gradientShiftAnimation} 3s ease infinite` : 'none',
       // A sheen that travels the filled portion while the gradient shifts.
@@ -167,7 +169,7 @@ const thumbPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject =>
       border: `${rem(theme, 2)} solid ${alpha(palette.main, 0.8)}`,
     }),
     ...(gradient && {
-      background: `linear-gradient(135deg, ${palette.light}, ${palette.main})`,
+      background: `linear-gradient(135deg, ${roleRun(theme, palette, ['light', 'main']).join(', ')})`,
       border: 'none',
       color: onMedia(theme),
     }),
@@ -236,7 +238,7 @@ const markPart = ({ theme, flags, palette, geometry }: PartInput): CSSObject => 
     borderRadius: rem(theme, 1),
     transition: 'all 0.3s ease',
     '&.MuiSlider-markActive': {
-      backgroundColor: gradient ? palette.light : palette.main,
+      backgroundColor: gradient ? roleRun(theme, palette, ['light', 'main'])[0] : palette.main,
       width: rem(theme, isMarksVariant ? 4 : 2),
       height: rem(theme, markHeightPx + 2),
       marginTop: rem(theme, -(markHeightPx + 2 - heightPx) / 2),

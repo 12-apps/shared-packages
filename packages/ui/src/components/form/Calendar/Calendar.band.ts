@@ -1,6 +1,9 @@
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { solidRole, type SolidTheme } from '../../../tokens/palette-role';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { absoluteAway, nearestToward, pageGrounds, paintedOver, worstRatio } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { solidRole, type SolidTheme, themeEnds } from '../../../tokens/palette-role';
 
 import { isSameDay } from './Calendar.dates';
 import type { DateRange, DayRenderArgs, SelectionMode } from './Calendar.types';
@@ -70,5 +73,22 @@ export const BAND_OPACITY = 0.25;
 
 export const bandColor = (theme: BandTheme): string => alpha(tintOf(theme.palette.primary), BAND_OPACITY);
 
-/** An endpoint's fill, its ink, and its fill under the pointer or a finger: the brand as a solid. */
-export const endpointPaint = (theme: BandTheme) => solidRole(theme, theme.palette.primary);
+/**
+ * An endpoint's fill, its ink, and its fill under the pointer or a finger: the brand as a solid.
+ *
+ * It lies half on the band, which a solid does not know: a hover that comes nearer to the band or to a ground of the
+ * calendar than the fill at rest, and under the theme's `nonText` there, goes as far the other way, away from the ink
+ * (FUT-8028). `grounds` is what the calendar can lie on.
+ */
+export const endpointPaint = (theme: BandTheme, grounds: readonly string[] = pageGrounds(theme)) => {
+  const solid = solidRole(theme, theme.palette.primary);
+  const { nonText } = resolveContrast(theme.contrast);
+  const around = [...grounds, ...paintedOver([bandColor(theme)], grounds)];
+  const sinks = (fill: string): boolean =>
+    around.some((ground) => worstRatio(fill, [ground], nonText) < Math.min(nonText, worstRatio(solid.main, [ground], nonText)));
+  if (!sinks(solid.hover)) return solid;
+  const apart = worstRatio(solid.hover, [solid.main], Infinity);
+  const away = absoluteAway(solid.contrastText, { ...ABSOLUTE_INK, ...themeEnds(theme) });
+  const hover = nearestToward(solid.main, away, (next) => worstRatio(next, [solid.main], Infinity) >= apart);
+  return sinks(hover) ? { ...solid, hover: solid.main } : { ...solid, hover };
+};

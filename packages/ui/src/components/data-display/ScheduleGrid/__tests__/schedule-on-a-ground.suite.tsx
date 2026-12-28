@@ -18,8 +18,11 @@ type Any = React.ComponentType<Record<string, unknown>>;
 export interface ScheduleParts {
   /** The colours the build's clickable gradient Card is painted in, at rest and under a press. */
   painted: (theme: UiTheme) => readonly string[];
+  /** The colours a break's hatch is written in: its ground and its stripes. */
+  hatch: (band: HTMLElement) => string;
   Box: Any;
   Card: Any;
+  Chip: Any;
   DayRuler: React.ComponentType<DayRulerProps>;
   ScheduleGrid: React.ComponentType<ScheduleGridProps>;
   Provider: React.ComponentType<{ theme: UiTheme; children: React.ReactNode }>;
@@ -44,7 +47,7 @@ function behind(element: Element, surface: readonly string[]): string[] {
   return surface.map((ground) => layers.reduceRight((under, layer) => inkOn(layer, under), ground));
 }
 
-export function describeScheduleOnAGround(name: string, { painted, Box, Card, DayRuler, ScheduleGrid, Provider }: ScheduleParts): void {
+export function describeScheduleOnAGround(name: string, { painted, hatch, Box, Card, Chip, DayRuler, ScheduleGrid, Provider }: ScheduleParts): void {
   const edge = (children: React.ReactNode): React.JSX.Element => <div data-testid={EDGE}>{children}</div>;
   const parts: Record<string, { words: string[]; element: React.JSX.Element }> = {
     ScheduleGrid: {
@@ -101,6 +104,60 @@ export function describeScheduleOnAGround(name: string, { painted, Box, Card, Da
     it.each(Object.entries(parts))('%s in a Box a role fills', (_part, { words, element }) => {
       render(<Provider theme={theme}><Box bg="primary">{edge(element)}</Box></Provider>);
       expect(low(words, [tintOf(theme.palette.primary)])).toEqual([]);
+    });
+
+    /** A break lays the page's own opaque ground, so its stripes are the page's whatever is round the schedule. */
+    it.each([
+      ['a clickable gradient Card', Card, { variant: 'gradient', interactive: true }],
+      ['a Box a role fills', Box, { bg: 'primary' }],
+    ] as const)('the stripes of a break in %s are the page ones', (_name, Surface, props) => {
+      const schedules = (
+        <>
+          <ScheduleGrid
+            columns={[{ label: 'Today' }]}
+            groups={[{ rows: [{ id: 'a', label: 'Ana' }] }]}
+            cell={() => ({ blocks: [{ id: 'b', label: 'shift', tone: 'plan', breakSpan: { start: 0.4, end: 0.6 } }] })}
+            dataTestId="grid"
+          />
+          <DayRuler
+            from={0}
+            to={10}
+            rows={[{ id: 'a', label: 'Ana', blocks: [{ id: 'b', label: 'shift', tone: 'plan', start: 0, end: 10, breakSpan: { start: 4, end: 6 } }] }]}
+            dataTestId="ruler"
+          />
+        </>
+      );
+      const hatches = (): string[] => [hatch(screen.getByTestId('grid-break-b')), hatch(screen.getByTestId('ruler-break-b'))];
+      render(<Provider theme={theme}>{schedules}</Provider>);
+      const page = hatches();
+      cleanup();
+      render(<Provider theme={theme}><Surface {...props}>{schedules}</Surface></Provider>);
+      expect(hatches()).toEqual(page);
+      expect(page.join()).toContain(theme.palette.action.disabled);
+    });
+
+    /** The host's Chips under a name lie on the surface itself, so they are the ones it draws beside the grid. */
+    it.each([
+      ['a clickable gradient Card', Card, { variant: 'gradient', interactive: true }],
+      ['a Box a role fills', Box, { bg: 'primary' }],
+    ] as const)('the Chips of a name in %s are the ones beside the grid', (_name, Surface, props) => {
+      const chips = (color?: 'warning'): React.JSX.Element => <Chip label={color ?? 'none'} size="sm" variant="outlined" color={color} />;
+      const both = <>{chips('warning')}{chips()}</>;
+      render(
+        <Provider theme={theme}>
+          <Surface {...props}>
+            {both}
+            <ScheduleGrid columns={[{ label: 'Today' }]} groups={[{ rows: [{ id: 'a', label: 'Ana', chips: both }] }]} cell={() => ({ blocks: [] })} />
+          </Surface>
+        </Provider>,
+      );
+      for (const label of ['warning', 'none']) {
+        const [beside, inGrid] = screen.getAllByText(label).map((word) => {
+          const { color } = getComputedStyle(word);
+          return [color, getComputedStyle(word.parentElement as Element).borderTopColor];
+        });
+        expect(inGrid).toEqual(beside);
+      }
     });
   });
 }

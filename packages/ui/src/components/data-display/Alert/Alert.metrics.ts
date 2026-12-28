@@ -2,6 +2,7 @@ import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { type DeclaredRole, tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
+import { surfaceAround } from '../../../tokens/page-around';
 import { onGrounds } from '../../../tokens/palette-role';
 import { type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
@@ -300,7 +301,7 @@ export function gradientSurface(palette: AlertPalette, theme: UiTheme): AlertSur
       textPrimary: theme.palette.text.primary,
       white: ABSOLUTE_INK.white,
       black: ABSOLUTE_INK.black,
-    }, theme.contrast.text, heldOn && { grounds: heldOn, min: theme.contrast.nonText }),
+    }, theme.contrast.text, heldOn && { grounds: heldOn, min: theme.contrast.nonText }, heldOn ?? surfaceAround(theme)?.grounds),
     GRADIENT_MODEL,
     palette.light || palette.main,
     palette.dark || palette.main,

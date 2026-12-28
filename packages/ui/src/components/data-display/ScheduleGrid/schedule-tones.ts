@@ -4,7 +4,7 @@ import type { CSSObject } from '@mui/material/styles/index.js';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { absoluteInk } from '../../../tokens/ink';
 import { softSignal, surfaces } from '../../../tokens/surfaces';
-import { blockTonePaint, type ScheduleToneGrounds } from './schedule-tones.base';
+import { blockTonePaint, breakInks, type ScheduleToneGrounds } from './schedule-tones.base';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
 export { actualBarColor, cellGround, dashedLabel, signalInk } from './schedule-tones.base';
@@ -39,7 +39,6 @@ export function blockToneStyles(theme: Theme, tone: ScheduleBlockTone, dashedPla
  * stripe plus its gap).
  */
 export function breakHatch(theme: Theme, stripe: string, period: string): string {
-  const ink = theme.palette.action.disabled;
-  const ground = theme.palette.background.default;
+  const { ink, ground } = breakInks(theme);
   return `repeating-linear-gradient(135deg, ${ink} 0, ${ink} ${stripe}, ${ground} ${stripe}, ${ground} ${period}), ${ground}`;
 }

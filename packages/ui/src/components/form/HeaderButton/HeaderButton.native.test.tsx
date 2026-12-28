@@ -350,6 +350,26 @@ describe('HeaderButton (native)', () => {
     expect(getContrastRatio(styleOf(screen.getByText('+')).color, grey)).toBeGreaterThanOrEqual(ui.contrast.text);
   });
 
+  it.each([
+    ['a gradient Card, light', 'light', 'card'],
+    ['a gradient Card, dark', 'dark', 'card'],
+    ['a filled Box, light', 'light', 'box'],
+    ['a filled Box, dark', 'dark', 'box'],
+  ] as const)("reads a glyph written for the fill on the button's own fill, on %s", (_name, mode, on) => {
+    atWidth(1200);
+    const ui = createUiTheme({ mode });
+    const glyph = (text: string): React.JSX.Element => <HouseText color="primary" ink="onFill">{text}</HouseText>;
+    const held = <HeaderButton text="Voltar" icon={glyph('+')} endIcon={glyph('v')} />;
+    render(
+      <UiThemeContext.Provider value={ui}>
+        {on === 'card' ? <Card variant="gradient">{held}</Card> : <Box bg="primary">{held}</Box>}
+      </UiThemeContext.Provider>,
+    );
+    const fill = styleOf(button()).backgroundColor;
+    expect(getContrastRatio(styleOf(screen.getByText('+')).color, fill)).toBeGreaterThanOrEqual(ui.contrast.text);
+    expect(getContrastRatio(styleOf(screen.getByText('v')).color, fill)).toBeGreaterThanOrEqual(ui.contrast.text);
+  });
+
   it('shares its line', () => {
     expect((HeaderButton as InlineLevel).inlineLevel).toBe(true);
   });

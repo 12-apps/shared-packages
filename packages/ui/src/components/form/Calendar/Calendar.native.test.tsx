@@ -7,7 +7,12 @@ import { DAY_SIZE } from './Calendar.metrics';
 import { Calendar } from './Calendar.native';
 import type { CalendarProps, DateRange } from './Calendar.types.native';
 import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
+import { UiProvider } from '../../../provider/UiProvider.native';
 import { must } from '../../../test-utils/must';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** THE NATIVE `Calendar`: the web's grids, on the react-native-web render. Every case pins its month. */
@@ -292,6 +297,21 @@ describe('Calendar (native): picking', () => {
     );
     expect(within(day(12)).getByText('12')).toHaveStyle({ color: theme.palette.text.secondary });
     expect(within(day(20)).getByText('20')).toHaveStyle({ color: theme.palette.text.disabled });
+  });
+
+  it('keeps a pressed end of a range apart from its band, in dark', async () => {
+    const dark = createUiTheme({ mode: 'dark', palette: { background: { default: '#2f2f2f', paper: '#2f2f2f' } } });
+    const { background, primary } = dark.palette;
+    render(
+      <UiProvider theme={dark}>
+        <Calendar ariaLabel="Período" selectionMode="range" numberOfMonths={1} range={{ start: new Date(2026, 2, 10), end: new Date(2026, 2, 15) }} />
+      </UiProvider>,
+    );
+    const face = (): string => getComputedStyle(must(within(day(10)).getByText('10').parentElement)).backgroundColor;
+    const atRest = face();
+    fireEvent.mouseDown(day(10));
+    await waitFor(() => expect(face()).not.toBe(atRest));
+    expect(exactSeen(face(), inkOn(alpha(tintOf(primary), 0.25), background.paper))).toBeGreaterThanOrEqual(dark.contrast.nonText);
   });
 
   it('builds a range over two months, one band from end to end', () => {

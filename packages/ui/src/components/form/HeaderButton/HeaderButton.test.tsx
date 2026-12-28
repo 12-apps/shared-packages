@@ -6,8 +6,11 @@ import { HeaderButton } from './HeaderButton';
 import { UiProvider } from '../../../provider/UiProvider';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn } from '../../../tokens/hold-contrast';
-import { createUiTheme } from '../../../tokens/theme';
+import { onGrounds, solidRole } from '../../../tokens/palette-role';
+import { createUiTheme, type UiThemeOptions } from '../../../tokens/theme';
+import { type Theme, useTheme } from '../../../mui/styles';
 import { Box } from '../../layout/Box/Box';
+import { Card } from '../../layout/Card/Card';
 import { Text } from '../../typography/Text/Text';
 
 const icon = <span data-testid="glyph">g</span>;
@@ -65,5 +68,46 @@ describe('a glyph in the fill ink, in a disabled button on a filled Box', () => 
     const wash = inkOn(action.disabledBackground, typed);
     const ink = getComputedStyle(screen.getByText('+')).color;
     expect(exactSeen(ink, wash)).toBeGreaterThanOrEqual(Math.min(theme.contrast.text, exactSeen('#ffffff', wash)));
+  });
+});
+
+const THEMES: [string, UiThemeOptions][] = [
+  ['light', {}],
+  ['dark', { mode: 'dark' }],
+  ['light at 7', { contrast: { text: 7 } }],
+  ['dark at 7', { mode: 'dark', contrast: { text: 7 } }],
+];
+const SURFACES: [string, (held: React.ReactNode) => React.JSX.Element][] = [
+  ['a gradient Card', (held) => <Card variant="gradient" interactive>{held}</Card>],
+  ['a Box filled with the brand', (held) => <Box bg="primary">{held}</Box>],
+];
+const MUI_ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'error'] as const;
+const HOUSE_ROLES = { primary: 'primary', secondary: 'primary', success: 'success', warning: 'warning', info: 'info', error: 'danger' } as const;
+
+describe.each(THEMES)('a glyph in the fill ink, in a filled button, %s', (_name, options) => {
+  const ui = createUiTheme(options);
+  const glyph = (role: (typeof MUI_ROLES)[number], text: string): React.JSX.Element => <Text color={HOUSE_ROLES[role]} ink="onFill">{text}</Text>;
+
+  it.each(SURFACES)("reads on the button's own fill, at rest and hovered, on %s", (_surface, on) => {
+    const seen: Theme[] = [];
+    const Read = (): null => {
+      seen.push(useTheme());
+      return null;
+    };
+    for (const role of MUI_ROLES) {
+      const { unmount } = render(
+        <UiProvider theme={ui}>
+          {on(<><Read /><HeaderButton text="New" color={role} icon={glyph(role, '+')} endIcon={glyph(role, 'v')} /></>)}
+        </UiProvider>,
+      );
+      const held = onGrounds(seen.at(-1)!);
+      const { main, hover } = solidRole(held, held.palette[role]);
+      expect(getComputedStyle(screen.getByRole('button')).getPropertyValue('--variant-containedBg')).toBe(main);
+      for (const mark of ['+', 'v']) {
+        const ink = getComputedStyle(screen.getByText(mark)).color;
+        expect(Math.min(exactSeen(ink, main), exactSeen(ink, hover)), `${role} ${mark}`).toBeGreaterThanOrEqual(ui.contrast.text);
+      }
+      unmount();
+    }
   });
 });

@@ -24,6 +24,7 @@ import type { ScheduleGridLabels } from './schedule-grid-words.native';
 import type { GridPlace } from './ScheduleGrid.keyboard';
 import { nativeBlockPaint } from './block-paint.native';
 import { ScheduleHatch } from './ScheduleHatch.native';
+import { breakInks } from './schedule-tones.base';
 import type { GridFocus } from './useGridFocus.native';
 import type { GridGestures } from './useGridGestures.native';
 import addGlyph from '../../../icons/glyphs/Add';
@@ -91,8 +92,8 @@ const PRESSED_OPACITY = 0.7;
 function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: GridLook; testId: string }): React.JSX.Element | null {
   const inside = breakInside(span);
   if (!inside) return null;
-  const { action, background } = look.theme.palette;
-  const { ink, gap } = M.breakStripe;
+  const { ink, ground } = breakInks(look.theme);
+  const stripe = M.breakStripe;
   return (
     <View
       aria-hidden
@@ -108,10 +109,10 @@ function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: Gri
       }}
     >
       <ScheduleHatch
-        ground={background.default}
+        ground={ground}
         stripes={[
-          { color: action.disabled, width: look.scale(ink) },
-          { color: background.default, width: look.scale(gap) },
+          { color: ink, width: look.scale(stripe.ink) },
+          { color: ground, width: look.scale(stripe.gap) },
         ]}
       />
     </View>

@@ -5,6 +5,7 @@ import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { LABEL_ALPHA, LABEL_GAP_UNITS, LABEL_GLOW_BLUR, LABEL_PULSE, LABEL_SIZES, LABEL_WEIGHTS } from './Label.metrics';
 import type { LabelProps } from './Label.types';
 import { tintOf } from '../../../tokens/declared-role';
+import { roleRun } from '../../../tokens/role-run';
 import { accentFor, rem } from '../../../tokens/scales';
 
 type Size = NonNullable<LabelProps['size']>;
@@ -123,11 +124,11 @@ const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
     };
 
     return {
-      background: `linear-gradient(135deg, ${accent.light}, ${accent.main})`,
+      background: `linear-gradient(135deg, ${roleRun(theme, accent, ['light', 'main'], { as: 'text' }).join(', ')})`,
       ...clip,
       '&:hover': flags.clickable
         ? {
-            background: `linear-gradient(135deg, ${accent.main}, ${accent.dark})`,
+            background: `linear-gradient(135deg, ${roleRun(theme, accent, ['main', 'dark'], { as: 'text' }).join(', ')})`,
             ...clip,
           }
         : {},
