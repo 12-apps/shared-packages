@@ -61,7 +61,11 @@ function SeverityMark({ severity }: { severity: ToastCardSeverity }): React.JSX.
       />
     );
   }
-  return <Icon name={ICONS[severity]} size={dp(theme, TOAST_GLYPH_SIZE)} color={signalOnInverse(theme, severity)} />;
+  return (
+    <View style={styles.mark}>
+      <Icon name={ICONS[severity]} size={dp(theme, TOAST_GLYPH_SIZE)} color={signalOnInverse(theme, severity)} />
+    </View>
+  );
 }
 
 /** The inverse card: its ground, corner, shadow and entrance. `style` places it and pads it, never paints it. */
@@ -211,6 +215,7 @@ const styles = StyleSheet.create({
   note: { alignSelf: 'center', pointerEvents: 'box-none' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   sentence: { flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  mark: { flexShrink: 0 },
   words: { flexShrink: 1, minWidth: 0 },
   // A device has no `nowrap` row to overflow into: more buttons than the card is wide wrap.
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flexShrink: 1, maxWidth: '100%' },

@@ -277,6 +277,8 @@ describe('ToastCard (native)', () => {
     rerender(card({ severity: 'error', dismissible: false }));
     expect(screen.queryByTestId('toast-spinner')).toBeNull();
     expect(container.querySelectorAll('path').length).toBeGreaterThan(0);
+    // A long sentence does not squeeze the glyph.
+    expect(styleOf(container.querySelector('svg')?.parentElement as HTMLElement).flexShrink).toBe('0');
   });
 
   it('is announced by its own layer once it stands, fully opaque', async () => {
