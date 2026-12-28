@@ -205,7 +205,10 @@ export function applyCreate(
   places: readonly TenantNetworkTreePlace[],
   created: TenantNetworkTreePlace,
 ): TenantNetworkTreePlace[] {
-  return [...places, created];
+  // Idempotent by id: the live echo of the caller's own create can land
+  // before the write's answer, and the row is drawn once (FUT-9278).
+  if (!places.some((place) => place.id === created.id)) return [...places, created];
+  return places.map((place) => (place.id === created.id ? created : place));
 }
 
 export function applyPatch(

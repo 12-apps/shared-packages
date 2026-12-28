@@ -39,7 +39,12 @@ export type * from './client-types';
 export type { TenantNetworkCopy, TenantNetworkDoneCopy, TenantNetworkRefusalCopy } from './screen/copy';
 export type { TenantNetworkUnitCopy } from './screen/unit-copy';
 export type { TenantNetworkSwitcherCopy } from './screen/switcher-copy';
-export type { TenantNetworkSwitcherConfig, TenantNetworkUnitsConfig, TenantNetworkWebConfig } from './react-config';
+export type {
+  TenantNetworkLiveConfig,
+  TenantNetworkSwitcherConfig,
+  TenantNetworkUnitsConfig,
+  TenantNetworkWebConfig,
+} from './react-config';
 export type { TenantNetworkSwitcherProps } from './screen/switcher';
 export type { TenantSwitcherChoice, TenantSwitcherPlace } from './screen/switcher-model';
 export type { TenantSwitcherTriggerShape, TenantSwitcherTriggerSize } from './screen/switcher-trigger';

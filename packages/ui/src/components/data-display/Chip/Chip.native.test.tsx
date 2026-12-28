@@ -1,12 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { chipPaint } from './Chip.look.native';
 import { Chip } from './Chip.native';
 import { CHIP_RADIUS, CHIP_SIZES, SOFT_WARNING_LIGHT_DARKEN } from './Chip.metrics';
+import { exactRatio, inkOn } from '../../form/Button/Button.hover';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, darken, hexToRgb } from '../../../tokens/color';
+import { alpha, darken, hexToRgb, rgbValues } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -269,5 +270,41 @@ describe('Chip (native)', () => {
     expect(chipPaint(theme, 'soft', 'success', false).label.color).toBe(theme.palette.success.dark);
     const dark = createUiTheme({ mode: 'dark' });
     expect(chipPaint(dark, 'soft', 'warning', false).label.color).toBe(dark.palette.warning.light);
+  });
+});
+
+describe('a soft chip in a host theme (FUT-7781)', () => {
+  const dark = createUiTheme({
+    mode: 'dark',
+    palette: { background: { default: '#1C231C', paper: '#283127' }, success: { main: '#45B466', light: '#6AC384' } },
+  });
+  const read = (ink: string, wash: string, page: string): number => {
+    const ground = inkOn(wash, page);
+    return exactRatio(rgbValues(inkOn(ink, ground)), rgbValues(ground));
+  };
+
+  it.each(['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'] as const)('holds %s at 4.5:1 at rest and pressed', (color) => {
+    for (const host of [theme, dark]) {
+      const { container, pressed, label, pressedInk } = chipPaint(host, 'soft', color, true);
+      const { default: page, paper } = host.palette.background;
+      for (const ground of [page, paper]) {
+        expect(read(String(label.color), String(container.backgroundColor), ground)).toBeGreaterThanOrEqual(4.5);
+        expect(read(String(pressedInk?.label.color), String(pressed.backgroundColor), ground)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('writes the label in the pressed ink while it is held down', async () => {
+    render(
+      <UiProvider theme={dark}>
+        <Chip label="Sempre" variant="soft" color="success" selected onPress={() => undefined} dataTestId="p" />
+      </UiProvider>,
+    );
+    const look = chipPaint(dark, 'soft', 'success', true);
+    const label = screen.getByTestId('p-label');
+    expect(label.style.color).toBe(paint(String(look.label.color)));
+    fireEvent.mouseDown(screen.getByTestId('p'), { button: 0 });
+    await waitFor(() => expect(label.style.color).toBe(paint(String(look.pressedInk?.label.color))));
+    expect(look.pressedInk?.label.color).not.toBe(look.label.color);
   });
 });
