@@ -22,8 +22,8 @@ const SEEDS = {
 const TEXTS = [1, 2, 3, 4.5, 7, 12, 21, 111];
 const NON_TEXTS = [1, 3, 4.5];
 const AA_ROLE = { text: 4.5, nonText: 3 };
-/** What a declared number asks for: 21 is black on white, and nothing reads higher. */
-const asked = (value: number): number => Math.min(value, 21);
+/** What a declared number asks for: 21 is black on white, and a number over it is no ratio, so the default holds. */
+const asked = (value: number): number => (value > 21 ? AA_ROLE.text : value);
 const near = 0.001;
 
 const typed = (main: string) => ({ main, dark: `rgb(${decomposeColor(main).values.map((value) => Math.trunc(value * 0.7)).join(', ')})`, contrastText: '#fff', inkStated: false });

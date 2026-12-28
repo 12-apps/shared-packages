@@ -13,6 +13,7 @@ import {
 import { getContrastRatio } from '../color';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx, fieldHeightRem, resolveFieldHeight } from '../field-height.core';
 import { DEFAULT_FIELD_RADIUS } from '../field-radius.core';
+import { exactSeen } from './measure';
 
 /**
  * The theme's whole purpose is to hand the native renderer the palette MUI
@@ -33,18 +34,12 @@ describe('createUiTheme derives the palette MUI derives', () => {
     }).palette;
 
     it('brand slots, with MUI shades derived from the seed', () => {
-      expect(ui.palette.primary).toEqual({
-        main: mui.primary.main,
-        light: mui.primary.light,
-        dark: mui.primary.dark,
-        contrastText: mui.primary.contrastText,
-      });
-      expect(ui.palette.secondary).toEqual({
-        main: mui.secondary.main,
-        light: mui.secondary.light,
-        dark: mui.secondary.dark,
-        contrastText: mui.secondary.contrastText,
-      });
+      for (const key of ['primary', 'secondary'] as const) {
+        const { main, light, dark, contrastText } = ui.palette[key];
+        expect({ main, light, dark }).toEqual({ main: mui[key].main, light: mui[key].light, dark: mui[key].dark });
+        // MUI keeps white from 3:1 on; the ink on a brand is the one that reads at the theme's number (FUT-8028).
+        expect(exactSeen(contrastText, main)).toBeGreaterThanOrEqual(4.5);
+      }
     });
 
     it('semantic slots, including danger as MUI error', () => {

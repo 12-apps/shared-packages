@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+
+import { brandFillCases, type Painted } from './brand-fill.cases';
+import { exactSeen } from './measure';
+import { brandAccent } from '../../components/data-display/Avatar/Avatar.metrics';
+import { background } from '../../components/layout/Box/box-colors';
+import { buttonVariantStyles, getColorFromTheme } from '../../components/form/Button/Button.styles';
+import { tabsRootStyles } from '../../components/navigation/Tabs/Tabs.styles';
+import { inkOf } from '../../components/typography/Text/Text.ink';
+import { createTheme } from '../../mui/styles';
+import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
+import { brandPaint, brandRole } from '../brand-fill';
+import { paletteRole, solidGround, solidOnFill, solidRole } from '../palette-role';
+import { createUiTheme } from '../theme';
+
+type Rule = Record<string, unknown> & { '&:hover'?: Record<string, unknown> };
+
+/** The first rule under `selector`, however deep the styles nest it. */
+const ruleAt = (styles: unknown, selector: string): Rule | undefined => {
+  if (typeof styles !== 'object' || styles === null) return undefined;
+  for (const [key, value] of Object.entries(styles)) {
+    const found = key === selector && 'backgroundColor' in (value as object) ? (value as Rule) : ruleAt(value, selector);
+    if (found) return found;
+  }
+  return undefined;
+};
+
+brandFillCases('web, after the provider round trip', (ui) => {
+  const theme = createTheme(muiThemeOptionsFrom(ui));
+  const back = uiThemeFromMui(theme);
+  const { primary, secondary, text, background: ground, action, mode } = theme.palette;
+  const source = { mode, text, paper: ground.paper, page: ground.default, role: primary, washes: [action.hover, action.selected], theme };
+  const button = buttonVariantStyles(theme, 'solid', getColorFromTheme(theme, 'primary'), 'primary') as Rule;
+  const pill = ruleAt(tabsRootStyles({ theme, customVariant: 'pills' } as Parameters<typeof tabsRootStyles>[0]), '&.Mui-selected');
+  const avatar = brandAccent(theme, secondary);
+  return [
+    { what: 'mui', fill: primary.main, ink: primary.contrastText, hover: primary.hover, as: 'brand' },
+    { what: 'back', fill: back.palette.secondary.main, ink: back.palette.secondary.contrastText, hover: back.palette.secondary.hover, as: 'brand' },
+    { what: 'Button', fill: button.backgroundColor, ink: button.color, hover: button['&:hover']?.backgroundColor, as: 'brand' },
+    { what: 'Tabs', fill: pill?.backgroundColor, ink: pill?.color, hover: pill?.['&:hover']?.backgroundColor, as: 'brand' },
+    { what: 'Avatar', fill: avatar.main, ink: avatar.contrastText, as: 'text' },
+    { what: 'Box and Text', fill: background(back, 'primary', 'solid'), ink: inkOf('primary', 'onSolid', source), as: 'text' },
+  ] satisfies Painted[];
+});
+
+const PAGE = { palette: { background: { default: '#ffffff', paper: '#ffffff' } } };
+/** White reads 3.68 on this invented blue, and black 5.71. */
+const MID = '#3b82f6';
+
+describe('the ink on a brand (FUT-8028)', () => {
+  it('is the light one from `brand` up, and the dark one where white falls short of it', () => {
+    expect(createUiTheme({ palette: { primary: MID } }).palette.primary.contrastText).toBe('rgba(0, 0, 0, 0.87)');
+    expect(createUiTheme({ palette: { primary: MID }, contrast: { brand: 3 } }).palette.primary.contrastText).toBe('#fff');
+  });
+
+  it('is kept where the host states it, on a fill that stays as typed', () => {
+    const { primary } = createUiTheme({ palette: { primary: { main: MID, contrastText: '#ffffff' } } }).palette;
+    expect([primary.main, primary.contrastText]).toEqual([MID, '#ffffff']);
+    expect(exactSeen('#ffffff', String(primary.hover))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('is kept on a bare MUI theme where it is not the one MUI derives', () => {
+    const paint = (contrastText: string) => brandPaint(PAGE, { main: MID, contrastText });
+    expect(paint('#fffbe6').ink).toBe('#fffbe6');
+    expect(paint('#fff').ink).toBe('rgba(0, 0, 0, 0.87)');
+  });
+
+  it('is asked again at `text` where a word on the fill wants more than a control does', () => {
+    const { palette, contrast } = createUiTheme({ palette: { primary: MID }, contrast: { brand: 3 } });
+    expect(brandPaint({ palette, contrast }, palette.primary).ink).toBe('#fff');
+    expect(brandPaint({ palette, contrast }, palette.primary, 'text').ink).toBe('rgba(0, 0, 0, 0.87)');
+  });
+
+  it('keeps the hover the host states where the ink reads on it, and walks its own where it does not', () => {
+    const hoverOf = (hover: string) => createUiTheme({ palette: { primary: { main: '#1d4ed8', hover } } }).palette.primary.hover;
+    expect(hoverOf('#123a9c')).toBe('#123a9c');
+    expect(exactSeen('#fff', String(hoverOf('#e0e7ff')))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('leaves a colour it cannot read as it is, under its own ink', () => {
+    expect(brandPaint(PAGE, { main: 'var(--brand)', contrastText: '#fff', dark: 'var(--brand-dark)' })).toEqual({ fill: 'var(--brand)', ink: '#fff', hover: 'var(--brand-dark)' });
+  });
+});
+
+describe('a role the theme resolved is not moved again (FUT-8028)', () => {
+  const role = createUiTheme({ palette: { primary: MID } }).palette.primary;
+  const theme = { ...PAGE, contrast: { nonText: 7 } };
+
+  it.each([
+    ['solidRole', () => solidRole(theme, role)],
+    ['solidGround', () => solidGround(theme, role)],
+    ['solidOnFill', () => solidOnFill(theme, role, { main: MID, contrastText: '#fff' })],
+    ['paletteRole', () => paletteRole(role, { nonText: 7 }, '#ffffff', '#ffffff', 'host')],
+  ])('%s keeps its `main` where a fill of its own would sink into the page', (_name, held) => {
+    expect(held().main).toBe(MID);
+  });
+
+  it('moves again once a host states another `main` over it', () => {
+    expect(brandRole(PAGE, { ...role, main: '#0f3d2e' }).main).toBe('#0f3d2e');
+    expect(brandRole(PAGE, { ...role, main: '#0f3d2e' }).hover).not.toBe(role.hover);
+  });
+});
+
+describe('a host that corrects `main` and keeps the typed one beside it (FUT-8028)', () => {
+  it('is painted in the typed colour, and its other readers keep the corrected one', () => {
+    const corrected = { main: '#8a7a00', contrastText: '#fff', light: '#f5e663', dark: '#605500', declared: { main: '#f5e663', inkStated: false, to: { main: '#8a7a00' } } };
+    const { fill, ink } = brandPaint(PAGE, corrected);
+    expect([fill, ink]).toEqual(['#f5e663', 'rgba(0, 0, 0, 0.87)']);
+    expect(corrected.main).toBe('#8a7a00');
+  });
+});

@@ -35,12 +35,16 @@ declare module '@mui/material/styles' {
   interface PaletteColor {
     /** The fill of a hovered solid under `contrastText`. Read it with `./palette-role`'s `solidRole`. */
     hover?: string;
+    /** The role's colour as a word or a mark on the plain page, at the theme's `text`. Read it with `./ink-for`'s `inkFor`. */
+    ink?: string;
     /** The role as it was typed, before the theme's contrast moved it. Read it with `./declared-role`'s `tintOf`. */
     declared?: DeclaredRole;
   }
   interface SimplePaletteColorOptions {
     /** The fill of a hovered solid under `contrastText`; computed from the theme's contrast when left out. */
     hover?: string;
+    /** The role's colour as a word or a mark on the plain page, at the theme's `text`. Read it with `./ink-for`'s `inkFor`. */
+    ink?: string;
     /** The role as it was typed, before the theme's contrast moved it. Read it with `./declared-role`'s `tintOf`. */
     declared?: DeclaredRole;
   }

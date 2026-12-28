@@ -23,7 +23,7 @@ const glassPadding = (theme: Theme): string => rem(theme, 4);
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
     const neutral = controlNeutral(theme);
-    return { ...neutral, contrastText: theme.palette.getContrastText(neutral.main) };
+    return { ...neutral, hover: neutral.dark, contrastText: theme.palette.getContrastText(neutral.main) };
   }
 
   const colorMap = {
@@ -41,6 +41,7 @@ const getColorFromTheme = (theme: Theme, color: string) => {
   return {
     main: palette.main,
     dark: palette.dark || palette.main,
+    hover: palette.hover ?? (palette.dark || palette.main),
     light: palette.light || palette.main,
     contrastText: palette.contrastText || theme.palette.getContrastText(palette.main),
   };
@@ -94,12 +95,12 @@ function selectedSx(theme: Theme, palette: Palette, gradient: boolean, steady: b
     '&.Mui-selected': {
       backgroundColor: palette.main,
       color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${palette.main}, ${palette.dark})` }),
+      ...(gradient && { background: `linear-gradient(135deg, ${palette.main}, ${palette.hover})` }),
     },
     '&.Mui-selected:hover': {
-      backgroundColor: steady ? palette.main : palette.dark,
+      backgroundColor: steady ? palette.main : palette.hover,
       color: palette.contrastText,
-      ...(gradient && { background: `linear-gradient(135deg, ${steady ? palette.main : palette.dark}, ${palette.dark})` }),
+      ...(gradient && { background: `linear-gradient(135deg, ${steady ? palette.main : palette.hover}, ${palette.hover})` }),
     },
     '&.Mui-selected.Mui-focusVisible': { backgroundColor: palette.main, color: palette.contrastText },
     '&.Mui-focusVisible': { outline: `${ring} solid ${palette.main}`, outlineOffset: ring },

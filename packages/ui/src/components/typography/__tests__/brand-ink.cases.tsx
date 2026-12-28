@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { HERE, hexOf, inkOfText, lowest, over, SCHEMES, style, type Brand, type Built, type Mode, type Part, type Renderer } from './family-ink.cases';
 import { alpha, darken, decomposeColor, lighten } from '../../../tokens/color';
+import type { UiTheme } from '../../../tokens/theme';
 import { ANY_SEED, heldForAnySeed, FEW_SEEDS, READS_FOR_SURE, type Drawn, type Setting } from '../../../tokens/__tests__/any-seed';
 import { solidFill } from '../../layout/Box/box-colors';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
@@ -87,7 +88,7 @@ export function brandInkCases({ parts, themed }: Renderer): void {
       { what: 'onWash', ink: inkOf('primary', 'onWash', source), on: flat },
       { what: 'onTint', ink: inkOf('primary', 'onTint', source), on: washed(primary.main, 0.08, 0.18) },
       { what: 'onFill', ink: inkOf('primary', 'onFill', source), on: [primary.main], typed: primary.contrastText },
-      { what: 'onSolid', ink: inkOf('primary', 'onSolid', source), on: [solidFill(primary)], typed: primary.contrastText },
+      { what: 'onSolid', ink: inkOf('primary', 'onSolid', source), on: [solidFill(theme as unknown as UiTheme, 'primary')] },
       { what: 'caption', ink: inkOf('primary', 'main', { ...source, quiet: true }), on: flat },
       { what: 'inline code', ink: codeInk(theme, 'inline'), on: inline, typed: setting.mode === 'dark' ? primary.main : primary.dark },
       { what: 'line number', ink: gutterInk(theme, 'inline'), on: inline },

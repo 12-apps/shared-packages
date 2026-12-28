@@ -1,5 +1,7 @@
 import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box.base';
 import { alpha, blend } from '../../../tokens/color';
+import { isBrand } from '../../../tokens/brand-fill';
+import { tintOf as typedMain } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
@@ -7,6 +9,7 @@ import { handedDown, isAsTyped, pageAround, type Surfaced } from '../../../token
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
+import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
  * EVERY COLOUR A BOX DRAWS, resolved once for both renderers: `box-layout.ts`
@@ -84,8 +87,8 @@ export function contentTheme<T extends Handing>(theme: T, { bg, tint }: Pick<Box
   return isAsTyped(theme) ? (pageAround(theme) as T) : theme;
 }
 
-/** What `bgStep="solid"` paints for a role: `Text`'s `ink="onSolid"` is calculated on it. */
-export const solidFill = (role: Pick<UiTheme['palette']['primary'], 'main' | 'contrastText'>): string => solidLook(role).ground;
+/** What `bgStep="solid"` paints: a brand's colour as typed, a signal's moved until its ink reads. `Text`'s `ink="onSolid"` is calculated on it. */
+export const solidFill = ({ palette }: UiTheme, bg: keyof typeof palette & ColorValue): string => (isBrand(bg) ? typedMain(palette[bg]) : solidLook(palette[bg]).ground);
 
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
@@ -98,7 +101,7 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
-  return step === 'solid' ? solidFill(theme.palette[bg]) : theme.palette[bg].main;
+  return step === 'solid' ? solidFill(theme, bg) : theme.palette[bg].main;
 }
 
 /** The theme inks a tint or a border may name: the body ink, the secondary one and (a border only) the disabled one. */

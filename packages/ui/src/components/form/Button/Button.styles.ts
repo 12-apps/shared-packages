@@ -42,6 +42,7 @@ export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => 
   const main = palette.main || fallback.main;
   // A host's palette can leave out all but `main`.
   return {
+    ...palette,
     main,
     dark: palette.dark || main,
     light: palette.light || main,

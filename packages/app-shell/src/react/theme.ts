@@ -65,6 +65,16 @@ type MergeableComponents = Parameters<typeof mergeMuiComponents>[number];
 export { DEFAULT_SURFACES } from '../core/brand-palette';
 
 /**
+ * One palette role: the tone every reader of `main` gets, and beside it the hex as
+ * the tenant typed it, in the shape `@12-apps/ui` keeps a declared role in.
+ */
+type BrandRole = {
+  main: string;
+  light?: string;
+  declared?: { main: string; inkStated: boolean; to: { main: string } };
+};
+
+/**
  * One palette role, from a tenant seed or the platform token.
  *
  * `main` is the seed CORRECTED to a legible tone, and that choice is what makes
@@ -76,9 +86,11 @@ export { DEFAULT_SURFACES } from '../core/brand-palette';
  * reintroduce an unreadable price by doing the ordinary thing.
  *
  * The cost is honest and worth naming: a tenant whose brand is a bright lime gets
- * buttons in a deeper lime than the swatch they picked, because one tone has to
- * serve both jobs. `light` keeps their exact hex for anything that is purely
- * decorative and wants the vivid original.
+ * words and outlines in a deeper lime than the swatch they picked. `light` keeps
+ * their exact hex, and `declared` carries it to the parts that paint a brand as
+ * typed and answer for the contrast with the ink on it: a filled button, a solid
+ * box, a pill tab, an avatar. The correction is temporary: it goes when the last
+ * component that writes a word in `main` reads the theme's `ink` (FUT-8028).
  *
  * Only OVERRIDES are corrected. The platform's own tokens are design decisions
  * already made, and re-deriving them here would quietly restyle every screen from
@@ -89,10 +101,11 @@ function brandRole(
   fallback: string,
   surface: string,
   min: number,
-): { main: string; light?: string } {
+): BrandRole {
   const hex = brandHex(seed);
   if (!hex) return { main: fallback };
-  return { main: readableInk(hex, surface, min), light: hex };
+  const main = readableInk(hex, surface, min);
+  return { main, light: hex, declared: { main: hex, inkStated: false, to: { main } } };
 }
 
 /** MUI's default semantic hexes, restated so they can be reasoned about. */
@@ -188,8 +201,8 @@ function readingSurface(
 
 /** One role pair, as {@link brandRole} resolves it. */
 type BrandRoles = {
-  primary: { main: string; light?: string };
-  secondary: { main: string; light?: string };
+  primary: BrandRole;
+  secondary: BrandRole;
 };
 
 /** The two roles a tenant can replace, both corrected against the same surface. */

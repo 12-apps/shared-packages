@@ -27,6 +27,7 @@ const floatAnimation = (theme: Theme) => keyframes`
 interface TogglePalette {
   main: string;
   dark: string;
+  hover?: string;
   light: string;
   contrastText: string;
 }
@@ -59,6 +60,7 @@ export const getColorFromTheme = (theme: Theme, color: string): TogglePalette =>
   return {
     main: palette?.main || fallback.main,
     dark: shade(palette, 'dark', fallback),
+    hover: palette?.hover,
     light: shade(palette, 'light', fallback),
     contrastText: palette?.contrastText || absoluteInk(theme).white,
   };
@@ -133,7 +135,7 @@ export const baseStyles = (
     },
 
     '&:hover': {
-      backgroundColor: colorPalette.dark,
+      backgroundColor: colorPalette.hover ?? colorPalette.dark,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(colorPalette.main, 0.4)}`,
     },
@@ -201,7 +203,7 @@ export const effectStyles = (
 
   ...(gradient && {
     '&.Mui-selected': {
-      background: `linear-gradient(135deg, ${colorPalette.light}, ${colorPalette.main}, ${colorPalette.dark})`,
+      background: `linear-gradient(135deg, ${colorPalette.light}, ${colorPalette.main}, ${colorPalette.hover ?? colorPalette.dark})`,
       backgroundSize: '200% 200%',
       animation: `${floatAnimation(theme)} 3s ease-in-out infinite`,
       border: 'none',

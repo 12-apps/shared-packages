@@ -15,9 +15,14 @@ interface Shades {
  * A host that spreads the role and states a colour of its own (`{ ...primary, main }`) carries this
  * along, so a colour is read from here only while the role still paints the one in `to`.
  */
-export interface DeclaredRole extends Pair, Shades {
+export interface DeclaredRole extends Shades {
+  main: string;
+  /** Left out where the host stated none and MUI derived it from `main`. */
+  contrastText?: string;
   /** Whether the host stated `contrastText`; the package's own default ink is not its word. */
   inkStated?: boolean;
+  /** A brand's: its `main` is painted as typed on every ground, and only the ink and the hover are calculated (`./brand-fill`). */
+  exact?: boolean;
   to?: Partial<Pair> & Shades & { hover?: string };
 }
 
@@ -37,9 +42,12 @@ export const declaredPair = (role: Carrying<'main' | 'contrastText'>): Pair => (
   contrastText: asTyped<'contrastText'>(role, 'contrastText'),
 });
 
-/** Whether the ink of `role` is the host's word: told when the role was calculated, or stated over a calculated one since. */
+/**
+ * Whether the ink of `role` is the host's word: told when the role was calculated, or stated over a calculated one since.
+ * A role that calculated its `main` alone left its ink to MUI, which is no one's word.
+ */
 export const statesInk = ({ contrastText, declared }: { contrastText?: string; declared?: DeclaredRole }): boolean =>
-  declared?.to !== undefined && declared.to.contrastText !== contrastText ? contrastText !== undefined : (declared?.inkStated ?? false);
+  declared?.to?.contrastText !== undefined && declared.to.contrastText !== contrastText ? contrastText !== undefined : (declared?.inkStated ?? false);
 
 /**
  * The colour a role's tints are painted from: the brand as the host typed it. A solid

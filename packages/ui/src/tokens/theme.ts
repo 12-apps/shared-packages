@@ -7,6 +7,7 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
   — a caller should not have to learn that.
 */
 export { contrastText, inkOver };
+import { brandRole } from './brand-fill';
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
 import {
   densityFieldHeight,
@@ -66,9 +67,11 @@ export interface UiPaletteColor {
   light: string;
   dark: string;
   contrastText: string;
-  /** The fill of a hovered or pressed solid under `contrastText`; calculated by `./palette-role`. */
+  /** The fill of a hovered or pressed solid under `contrastText`; calculated by `./brand-fill` and `./palette-role`. */
   hover?: string;
-  /** The role as it was typed, where `./palette-role` calculated it from the theme's contrast. */
+  /** This colour as a WORD or an icon on the theme's plain surfaces: `main` where it reads there, else its nearest shade that does. */
+  ink?: string;
+  /** The role as it was typed, where the theme's contrast calculated a colour of it. */
   declared?: DeclaredRole;
 }
 
@@ -286,6 +289,17 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
   };
 }
 
+/** A brand's role: its `main` as typed, and the ink the seed left out calculated for the theme ({@link brandRole}). */
+const brandOf = (theme: Parameters<typeof brandRole>[0], seed: UiPaletteSeed): UiPaletteColor => {
+  const role = augmentColor(seed);
+  const { hover, declared, contrastText: ink = undefined } = typeof seed === 'string' ? {} : seed;
+  return brandRole(theme, {
+    ...role,
+    ...(hover ? { hover } : {}),
+    declared: declared ?? { main: role.main, contrastText: role.contrastText, inkStated: ink !== undefined },
+  });
+};
+
 const semantic = (
   mode: UiThemeMode,
   key: 'success' | 'warning' | 'info' | 'danger',
@@ -312,17 +326,20 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   const density = resolveDensityFactor(options.density, options.densityFactors);
   const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
+  const contrast = resolveContrast(options.contrast);
+  const ground = { palette: { background: { ...defaults.background, ...seeds.background } }, contrast };
+
   const palette: UiPalette = {
     mode,
-    primary: augmentColor(seeds.primary ?? brand.primary),
-    secondary: augmentColor(seeds.secondary ?? brand.secondary),
+    primary: brandOf(ground, seeds.primary ?? brand.primary),
+    secondary: brandOf(ground, seeds.secondary ?? brand.secondary),
     success: semantic(mode, 'success', seeds.success),
     warning: semantic(mode, 'warning', seeds.warning),
     info: semantic(mode, 'info', seeds.info),
     danger: semantic(mode, 'danger', seeds.danger),
     neutral: NEUTRAL,
     text: defaults.text,
-    background: { ...defaults.background, ...seeds.background },
+    background: ground.palette.background,
     divider: defaults.divider,
     action: defaults.action,
     grey: GREY,
@@ -331,7 +348,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   return {
     mode,
     palette,
-    contrast: resolveContrast(options.contrast),
+    contrast,
     spacing: (units: number) => units * spacingUnit,
     spacingUnit,
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },

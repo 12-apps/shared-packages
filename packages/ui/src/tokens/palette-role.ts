@@ -1,3 +1,4 @@
+import { brandRole } from './brand-fill';
 import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, statesInk, tintStep } from './declared-role';
@@ -124,11 +125,15 @@ function solidOnPage<T extends SolidShades>(theme: SolidTheme, role: T): T & Hel
   return calculatedRole(role, { ...steps, ...held }) as T & HeldSolid;
 }
 
+/** Whether `role` is a brand's as its theme resolved it: its `main` is painted as typed on any ground (`./brand-fill`). */
+const isExact = (role: SolidShades): boolean => role.declared?.exact === true;
+
 /**
  * {@link solidOnPage}, held once more on a surface that hands the page's roles down (a Box filled with one): a fill or
  * a hover that sinks into it further than the typed one did takes the nearest pair that does not ({@link solidOver}).
  */
 export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
+  if (isExact(role)) return brandRole(theme, role);
   const onPage = solidOnPage(theme, role);
   const moved = theme.heldOn ? undefined : surfaceAround(theme);
   return moved ? overGrounds(theme, role, onPage, moved) : onPage;
@@ -151,6 +156,7 @@ const overGrounds = <T extends SolidShades>(theme: SolidTheme, role: T, held: T 
  * then stood on neither. The `hover` stays with the Buttons it is laid under.
  */
 export function solidGround<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
+  if (isExact(role)) return brandRole(theme, role);
   const onPage = solidOnPage(theme, role);
   const moved = surfaceAround(theme);
   if (!moved) return onPage;
@@ -168,7 +174,7 @@ const fillUnder = (theme: SolidTheme, fill: SolidShades): MovedGrounds => {
 
 /** {@link solidRole} for a disc drawn over the solid fill of another role (a count on a selected pill): held on that fill, at rest and hovered. */
 export const solidOnFill = <T extends SolidShades>(theme: SolidTheme, role: T, fill: SolidShades): T & HeldSolid =>
-  overGrounds(theme, role, solidRole(theme, role), fillUnder(theme, fill));
+  isExact(role) ? brandRole(theme, role) : overGrounds(theme, role, solidRole(theme, role), fillUnder(theme, fill));
 
 /**
  * A pale disc and its ink on the solid fill of a role: as they are, unless the fill moved and the disc is lost on it.
@@ -306,6 +312,7 @@ export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | u
   const { declared: before, ...own } = augmentColor(seed, resolved);
   const inkStated = before ? statesInk({ ...own, declared: before }) : typedBy === 'host' && typeof seed !== 'string' && seed.contrastText !== undefined;
   const typed = { ...own, declared: { ...(before ?? declaredPair(own)), inkStated } };
+  if (isExact(typed)) return brandRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
   const declared = declaredPair(typed);
   const held = solidRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
   if (isTranslucent(declared.main)) {

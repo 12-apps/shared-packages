@@ -125,7 +125,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
           ),
         },
         hover: {
-          backgroundColor: lifted ? theme.palette.primary.dark : theme.palette.primary.main,
+          backgroundColor: lifted ? (theme.palette.primary.hover ?? theme.palette.primary.dark) : theme.palette.primary.main,
         },
       };
     case 'neumorphic':

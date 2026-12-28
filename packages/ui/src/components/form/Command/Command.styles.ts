@@ -48,7 +48,7 @@ const surfaceStyles = (
       };
     case 'gradient':
       return {
-        background: `linear-gradient(${COMMAND_GRADIENT_ANGLE}deg, ${accentFor(theme, color).main}, ${accentFor(theme, color).dark})`,
+        background: `linear-gradient(${COMMAND_GRADIENT_ANGLE}deg, ${accentFor(theme, color).main}, ${accentFor(theme, color).hover ?? accentFor(theme, color).dark})`,
         color: accentFor(theme, color).contrastText,
       };
     case 'elevated':

@@ -2,6 +2,7 @@ import type { TextInk } from './Text.base';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 import { solidLook } from '../../form/Button/Button.hover';
+import { brandPaint, type FillRole, isBrand } from '../../../tokens/brand-fill';
 import { mix } from '../../../tokens/color';
 import type { UiContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver } from '../../../tokens/hold-contrast';
@@ -62,11 +63,9 @@ import type { ColorValue } from '../../../tokens/vocabulary';
 export const QUIET_INK_SHARE = 0.3;
 
 /** A palette role's three steps and the ink on its fill, as both renderers' palettes name them. */
-export interface InkRole {
-  main: string;
+export interface InkRole extends FillRole {
   light: string;
   dark: string;
-  contrastText: string;
 }
 
 export interface InkSource {
@@ -112,6 +111,8 @@ export const holdOnWash = (main: string, source: InkSource, as: keyof UiContrast
 interface InkPlan {
   ink: string;
   on?: readonly InkLayer[];
+  /** The ink is the answer already: a brand's own, which the host may have stated. */
+  answered?: boolean;
 }
 
 /** A role's own ink on `fill`, else the product's other ink where the role's does not read there. */
@@ -127,9 +128,10 @@ const TINT_ALPHAS = [SOFT_SIGNAL_OPACITY, 0.18];
 const tintUnder = (color: string, source: InkSource): InkLayer =>
   plainSurfaces(themeOf(source)).flatMap((ground) => TINT_ALPHAS.map((share) => laidOver(ground, color, share)));
 
-function rolePlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
+function rolePlan(role: InkRole, color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   switch (ink) {
     case 'onSolid':
+      if (isBrand(color)) return { ink: brandPaint(themeOf(source), role, 'text').ink, answered: true };
       return onFillPlan(role, solidLook(role).ground, source);
     case 'onFill':
       return onFillPlan(role, role.main, source);
@@ -150,7 +152,7 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   // On an ink ground every colour reads as the surface it is cut from.
   if (ink === 'inverse') return { ink: source.paper, on: [text.primary] };
   if (ink === 'inverseDefault') return { ink: source.page, on: [text.primary] };
-  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, ink, source);
+  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, color, ink, source);
   const own = color === 'secondary' ? text.secondary : text.primary;
   if (ink === 'onWash') return { ink: own, on: [washGrounds(source)] };
   if (ink !== 'onTint') return { ink: own };
@@ -161,6 +163,7 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
 /** The ink for `color` at the step `ink` names, held at the theme's contrast. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
   const theme = themeOf(source);
-  const { ink: start, on = [] } = planOf(color, ink, source);
+  const { ink: start, on = [], answered } = planOf(color, ink, source);
+  if (answered) return start;
   return inkFor(ink === 'onPage' || ink === 'onWash' ? onThePage(theme) : theme, { ink: start, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
 }

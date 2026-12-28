@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
+import { brandPaint } from '../../../tokens/brand-fill';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -25,6 +26,17 @@ const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
 
 });
 
+/** The selected pill: the brand as typed, and its hover under the same ink. */
+const selectedPill = (theme: Theme): CSSObject => {
+  const { fill, ink, hover } = brandPaint(theme, theme.palette.primary);
+  return {
+    backgroundColor: fill,
+    color: ink,
+    boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(fill, PILL_TAB.shadow.opacity)}`,
+    '&:hover': { backgroundColor: hover },
+  };
+};
+
 const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
     ...(customVariant === 'default' && {
       '& .MuiTabs-indicator': {
@@ -48,14 +60,7 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
           backgroundColor: alpha(theme.palette.primary.main, PILL_TAB.hoverWash),
           transform: `translateY(${rem(theme, -1)})`,
         },
-        '&.Mui-selected': {
-          backgroundColor: theme.palette.primary.main,
-          color: theme.palette.primary.contrastText,
-          boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(theme.palette.primary.main, PILL_TAB.shadow.opacity)}`,
-          '&:hover': {
-            backgroundColor: theme.palette.primary.dark,
-          },
-        },
+        '&.Mui-selected': selectedPill(theme),
       },
     }),
 

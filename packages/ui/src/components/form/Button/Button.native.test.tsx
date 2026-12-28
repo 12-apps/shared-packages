@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
 import { BUTTON_SIZES } from './Button.metrics';
-import { fillUnderInk } from './Button.hover';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -15,8 +14,6 @@ const theme = createUiTheme();
 /** The label text node inside the button with this test id. */
 const labelOf = (testId: string): HTMLElement =>
   screen.getByTestId(testId).querySelector('div, span') as HTMLElement;
-
-const held = (main: string): string => fillUnderInk(main, '#fff', { white: '#fff', black: '#000' });
 
 describe('Button (native)', () => {
   it('renders a button role with its label under the default test id', () => {
@@ -165,9 +162,10 @@ describe('Button (native)', () => {
         <Button dataTestId="neutral" color="neutral">x</Button>
       </>,
     );
-    // FUT-4894: white on #6366F1 is 4.47:1, so the rest fill is main stepped under its label to AA.
-    expect(screen.getByTestId('solid')).toHaveStyle({ backgroundColor: held('#6366F1') });
-    expect(labelOf('solid')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
+    // FUT-8028: a brand is painted as typed; white on #6366F1 is 4.47:1, so its label is dark.
+    expect(screen.getByTestId('solid')).toHaveStyle({ backgroundColor: '#6366F1' });
+    expect(labelOf('solid')).toHaveStyle({ color: theme.palette.primary.contrastText });
+    expect(theme.palette.primary.contrastText).toBe('#000');
     // react-native-web writes the longhands.
     expect(screen.getByTestId('outline')).toHaveStyle({ borderTopColor: 'rgb(99, 102, 241)', borderTopWidth: '1px' });
     // quietInk: darken(main, 0.3) -> rgb(69, 71, 168)
@@ -207,9 +205,8 @@ describe('Button (native)', () => {
         <Button dataTestId="t">x</Button>
       </UiProvider>,
     );
-    // FUT-4894: white on #00897b is under 4.5:1 and dark ink gains over half a point (inkOver),
-    // so the label turns dark and the fill steps one 4% under it, to AA.
-    expect(screen.getByTestId('t')).toHaveStyle({ backgroundColor: 'rgb(10, 141, 128)' });
+    // FUT-8028: white on #00897b is under 4.5:1, so the label turns dark and the fill stays as typed.
+    expect(screen.getByTestId('t')).toHaveStyle({ backgroundColor: '#00897b' });
   });
 
   it('renders a pulse ring only while pulsing and enabled', async () => {

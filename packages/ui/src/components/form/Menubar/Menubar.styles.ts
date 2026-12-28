@@ -61,7 +61,7 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
     const accent = accentFor(theme, color === 'neutral' ? 'primary' : color);
     return {
       background: gradient
-        ? `linear-gradient(135deg, ${accent.light}, ${accent.dark})`
+        ? `linear-gradient(135deg, ${accent.light}, ${accent.hover ?? accent.dark})`
         : accent.main,
       color: accent.contrastText,
     };

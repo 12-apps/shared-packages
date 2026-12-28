@@ -19,6 +19,7 @@ const segmentTrackPadding = (theme: Theme): string => rem(theme, 4);
 interface ColorPalette {
   main: string;
   dark?: string;
+  hover?: string;
   light?: string;
   contrastText?: string;
 }
@@ -59,6 +60,7 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
   return {
     main: palette.main || primary.main,
     dark: palette.dark || palette.main || primary.dark,
+    hover: palette.hover,
     light: palette.light || palette.main || primary.light,
     contrastText: palette.contrastText || absoluteInk(theme).white,
   };
@@ -241,7 +243,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     },
     '&:hover': {
       borderColor: palette.main,
-      backgroundColor: selected ? palette.dark : alpha(palette.main, 0.1),
+      backgroundColor: selected ? (palette.hover ?? palette.dark) : alpha(palette.main, 0.1),
       transform: `translateY(${rem(theme, -1)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(palette.main, 0.2)}`,
     },
@@ -269,7 +271,7 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
     }),
     ...(gradient &&
       selected && {
-        background: `linear-gradient(135deg, ${palette.main}, ${palette.dark})`,
+        background: `linear-gradient(135deg, ${palette.main}, ${palette.hover ?? palette.dark})`,
         border: 'none',
       }),
   };

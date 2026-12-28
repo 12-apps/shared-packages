@@ -47,7 +47,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         color: theme.palette.primary.contrastText,
         boxShadow: selectedShadow(theme, SELECTED_LIFT.default),
         '&:hover': {
-          backgroundColor: theme.palette.primary.dark,
+          backgroundColor: theme.palette.primary.hover ?? theme.palette.primary.dark,
           transform: `translateY(${rem(theme, -2)})` } } }),
   rounded: (theme, customSize) => ({
       borderRadius: '50%',
@@ -63,7 +63,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         transform: `scale(${SELECTED_LIFT.rounded.scale})`,
         boxShadow: selectedShadow(theme, SELECTED_LIFT.rounded),
         '&:hover': {
-          backgroundColor: theme.palette.primary.dark,
+          backgroundColor: theme.palette.primary.hover ?? theme.palette.primary.dark,
           transform: 'scale(1.15)' } } }),
   dots: (theme, customSize) => ({
       borderRadius: '50%',
@@ -79,7 +79,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         backgroundColor: theme.palette.primary.main,
         transform: `scale(${DOT_SELECTED_SCALE})`,
         '&:hover': {
-          backgroundColor: theme.palette.primary.dark,
+          backgroundColor: theme.palette.primary.hover ?? theme.palette.primary.dark,
           transform: 'scale(1.4)' } },
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),
