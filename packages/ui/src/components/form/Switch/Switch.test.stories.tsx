@@ -621,3 +621,60 @@ export const IntegrationTest: Story = {
     });
   },
 };
+
+// ===== TOUCH AREA =====
+
+const TAP_ROW = 30;
+
+/** Two rows closer together than the touch area is tall, then one that asks for none. */
+export const TapSizeTest: Story = {
+  // Real hit testing of the web's area; the native twin reaches through `hitSlop`, which react-native-web ignores.
+  tags: ['native-skip'],
+  name: '👆 Tap Size Test',
+  render: () => (
+    <div style={{ width: 240, padding: 24 }}>
+      {[44, 44, undefined].map((tapSize, index) => (
+        <div key={index} data-testid={`tap-row-${index}`} style={{ height: TAP_ROW, display: 'flex', alignItems: 'center' }}>
+          <Switch tapSize={tapSize} dataTestId={`tap-${index}`} inputProps={{ 'aria-label': `Row ${index}` }} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const input = (index: number) => canvas.getByRole('checkbox', { name: `Row ${index}` });
+    const drawn = (index: number) => canvas.getByTestId(`tap-${index}`).closest('.MuiSwitch-root') as HTMLElement;
+    /** A press where a finger lands: on whatever the browser finds there. */
+    const pressBelowMiddle = async (index: number, below: number) => {
+      const box = drawn(index).getBoundingClientRect();
+      const coords = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 + below };
+      const target = document.elementFromPoint(coords.clientX, coords.clientY) as Element;
+      await userEvent.pointer([{ keys: '[MouseLeft]', target, coords }]);
+    };
+
+    await step('The area is at least 44px and the drawing and the row are the same', async () => {
+      const area = canvas.getByTestId('tap-0-tap-area').getBoundingClientRect();
+      await expect(area.width).toBeGreaterThanOrEqual(44);
+      await expect(area.height).toBeGreaterThanOrEqual(44);
+      for (const side of ['width', 'height', 'left'] as const) {
+        await expect(drawn(0).getBoundingClientRect()[side]).toBe(drawn(2).getBoundingClientRect()[side]);
+      }
+      await expect(canvas.getByTestId('tap-row-0').getBoundingClientRect().height).toBe(TAP_ROW);
+    });
+
+    await step('A press beside the drawn switch toggles it', async () => {
+      await pressBelowMiddle(0, -20);
+      await expect(input(0)).toBeChecked();
+      await expect(input(1)).not.toBeChecked();
+    });
+
+    await step('Between two rows, the nearer switch answers', async () => {
+      await pressBelowMiddle(0, TAP_ROW / 2 - 1);
+      await expect(input(0)).not.toBeChecked();
+      await expect(input(1)).not.toBeChecked();
+      await pressBelowMiddle(0, TAP_ROW / 2 + 1);
+      await expect(input(0)).not.toBeChecked();
+      await expect(input(1)).toBeChecked();
+    });
+  },
+};

@@ -89,6 +89,7 @@ import { Switch } from '@procurement/ui';
 | `loadingLabel`  | `string`                                                                      | `loading`   | React Native only: the busy spinner's accessible name (`UI_LABELS[locale].common.loading`) |
 | `ripple`        | `boolean`                                                                     | `false`     | Enable ripple effect on interaction              |
 | `pulse`         | `boolean`                                                                     | `false`     | Enable pulse animation on thumb                  |
+| `tapSize`       | `number`                                                                      | -           | Least width and height a finger can press, in design px (`44`); the drawing and the row do not change |
 | `disabled`      | `boolean`                                                                     | `false`     | Disables switch interaction                      |
 | `dataTestId`    | `string`                                                                      | -           | Custom test ID for testing                       |
 | `onClick`       | `(event) => void`                                                             | -           | Click event handler                              |
@@ -294,8 +295,16 @@ import Close from '@mui/icons-material/Close';
   hand-setting the role without also handling `aria-checked`.
 - **The tap target is the LABEL.** `SWITCH_SIZES.xl`, the largest, is 34px tall
   against the 40px floor, so no `size` clears it. The label carries the floor
-  instead (`TAP_TARGET_MIN`), which is why an unlabelled `Switch` at a phone
-  width still wants a target around it drawn by the caller.
+  instead (`TAP_TARGET_MIN`). An unlabelled `Switch`, alone in a list row, asks
+  for its own with `tapSize={44}`.
+- **`tapSize` grows the touch area, never the drawing.** The area is at least
+  that wide and tall, centred on the control, takes no room in the row and is
+  invisible to assistive technology. A press on it toggles the switch once, and
+  does nothing while it is `disabled` or `loading`. It stays at the number under
+  a compact density. Where two rows sit closer than `tapSize`, a touch between
+  them goes to the nearer switch. It also covers whatever sits closer to the
+  control than the area reaches, so leave that gap before another control: 5px
+  on each side of an `xs` at `44`, nothing beside an `md`.
 
 ### Keyboard Shortcuts
 
@@ -322,6 +331,17 @@ import Close from '@mui/icons-material/Close';
 8. **Consider mobile**: Use appropriate sizes for touch targets (minimum 44x44px)
 
 ## Examples
+
+### Alone in a List Row
+
+```tsx
+<Switch
+  tapSize={44}
+  checked={active}
+  onChange={handleChange}
+  inputProps={{ 'aria-label': 'Show this message' }}
+/>
+```
 
 ### Settings Toggle
 
