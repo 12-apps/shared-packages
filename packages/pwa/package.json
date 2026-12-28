@@ -9,9 +9,18 @@
       "react-native": "./src/index.native.ts",
       "default": "./src/index.ts"
     },
-    "./react": "./src/react/index.ts",
-    "./react/pull-to-refresh": "./src/react/pull-to-refresh.tsx",
-    "./react/install-invite": "./src/react/install-invite.tsx",
+    "./react": {
+      "react-native": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
+    "./react/pull-to-refresh": {
+      "react-native": "./src/react/pull-to-refresh.tsx",
+      "default": "./src/react/pull-to-refresh.tsx"
+    },
+    "./react/install-invite": {
+      "react-native": "./src/react/install-invite.tsx",
+      "default": "./src/react/install-invite.tsx"
+    },
     "./reload": {
       "react-native": "./src/reload.native.ts",
       "default": "./src/reload.ts"
@@ -35,16 +44,14 @@
   },
   "scripts": {
     "clean": "rm -rf node_modules coverage dist",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@12-apps/ui": "workspace:*"
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json"
   },
   "peerDependencies": {
+    "@12-apps/ui": ">=6.224.0 <6.240.0 || >=6.241.0",
     "@12-apps/wiring": ">=1.9.0",
     "hono": ">=4.0.0",
     "react": ">=19.0.0",
@@ -56,21 +63,30 @@
     },
     "hono": {
       "optional": true
+    },
+    "react-dom": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@12-apps/eslint-config": "workspace:*",
     "@12-apps/i18n": "workspace:*",
     "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/ui": "workspace:*",
     "@12-apps/wiring": "workspace:*",
     "@testing-library/react": "^16.1.0",
     "@types/react": "^19.2.0",
+    "@vitejs/plugin-react": "^4.5.2",
     "eslint": "^9.39.1",
     "eslint-plugin-test-flakiness": "^1.4.0",
     "hono": "^4.6.0",
     "jsdom": "^26.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-native": "0.83.1",
+    "react-native-safe-area-context": "5.7.0",
+    "react-native-svg": "15.15.5",
+    "react-native-web": "0.20.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"
   },

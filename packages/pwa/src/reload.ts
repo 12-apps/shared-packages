@@ -25,7 +25,7 @@
  *
  *   Note this is a preference, not a hazard. Turning ours on there does NOT
  *   stack two gestures, because mounting sets exactly the `overscroll-behavior`
- *   that switches Chromium's off (see `useOverscrollLock`); ours takes over
+ *   that switches Chromium's off (`@12-apps/ui`'s `PullRefresh` does it); ours takes over
  *   rather than doubling up. Hosts that want one consistent gesture on every
  *   installed phone pass {@link isInstalledHandheld} and get precisely that.
  * - **iOS home-screen web apps have no reload at all.** No chrome, and the pull

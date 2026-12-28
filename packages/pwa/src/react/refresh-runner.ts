@@ -1,35 +1,9 @@
 /**
- * Painting a frame, and running a refresh to its end (12-61).
+ * Running a refresh to its end (12-61).
  *
- * Split out of `pull-to-refresh.tsx` so the touch handlers stay about WHICH
- * touches belong to us, and this stays about what happens once one does. The
- * two halves fail differently and are easier to reason about apart.
+ * Split out of `pull-to-refresh.tsx`, which decides WHETHER a pull is ours;
+ * this is what happens once one is let go.
  */
-import type { PullGeometry } from "../pull-gesture";
-import { reloadApp } from "../reload";
-import type { PullIndicatorPhase } from "./pull-indicator";
-
-/**
- * Writes the frame. One imperative call drives translate, opacity and rotation.
- *
- * `dragging` suppresses the chip's own transition: while the finger is down the
- * position IS the finger, and easing towards it puts the chip a frame behind.
- * Between gestures the transition is what animates the chip away, or down to
- * the spinner’s resting place.
- */
-export function paint(
-  node: HTMLElement | null,
-  distance: number,
-  thresholdPx: number,
-  dragging: boolean,
-): void {
-  if (node === null) return;
-  const progress = Math.min(1, distance / thresholdPx);
-  node.dataset.dragging = String(dragging);
-  node.style.setProperty("--pwa-ptr-y", `${distance}px`);
-  node.style.setProperty("--pwa-ptr-opacity", String(progress));
-  node.style.setProperty("--pwa-ptr-progress", String(progress));
-}
 
 /**
  * The longest a refresh may hold the spinner before the gesture takes itself
@@ -37,49 +11,40 @@ export function paint(
  */
 const STUCK_REFRESH_MS = 15_000;
 
-/** What {@link startRefresh} needs from the mount that owns the gesture. */
+/** What {@link startRefresh} reads from the mount, at the moment it needs it. */
 export interface RefreshDeps {
-  chip: () => HTMLElement | null;
-  latest: {
-    current: {
-      geometry: PullGeometry;
-      phase: PullIndicatorPhase;
-      onRefresh?: () => void | Promise<unknown>;
-      onDiagnostic?: (message: string, context?: Record<string, unknown>) => void;
-    };
+  current: {
+    refresh: (() => void | Promise<unknown>) | undefined;
+    onDiagnostic?: (message: string, context?: Record<string, unknown>) => void;
   };
-  setPhase: (phase: PullIndicatorPhase) => void;
-  /** The mount's own settle. `force` bypasses the refresh latch. */
-  settle: (force?: boolean) => void;
 }
 
-/** Show the spinner, run the host's refresh, and always give the chip back. */
-export function startRefresh({ chip, latest, setPhase, settle }: RefreshDeps): void {
-  const { thresholdPx } = latest.current.geometry;
-  setPhase("refreshing");
-  paint(chip(), thresholdPx, thresholdPx, false);
-  const handler = latest.current.onRefresh ?? ((): Promise<void> => reloadApp());
-  // The async wrapper is load-bearing: `Promise.resolve(handler())` evaluates
-  // `handler()` FIRST, so a host whose callback throws synchronously escapes
+/** Show the spinner, run the refresh, and always give the chip back. */
+export function startRefresh(latest: RefreshDeps, setRefreshing: (on: boolean) => void): void {
+  const { refresh } = latest.current;
+  if (!refresh) return;
+  setRefreshing(true);
+  // The async wrapper is load-bearing: `Promise.resolve(refresh())` evaluates
+  // `refresh()` FIRST, so a host whose callback throws synchronously escapes
   // before `.finally` is attached — and the "refreshing" latch then refuses
   // every later gesture for the life of the mount. Inside an async function the
   // same throw becomes a rejection this chain can see.
-  const running = (async () => handler())();
+  const running = (async () => refresh())();
   // A promise that never settles would latch just as permanently, so the
-  // spinner has an outside edge. Generous on purpose: the default path is
+  // spinner has an outside edge. Generous on purpose: the web's default is
   // replacing the document and will never reach it.
-  const bail = setTimeout(() => settle(true), STUCK_REFRESH_MS);
+  const bail = setTimeout(() => setRefreshing(false), STUCK_REFRESH_MS);
   running
     .catch((error: unknown) => {
       latest.current.onDiagnostic?.("pwa: pull-to-refresh failed", {
         reason: error instanceof Error ? error.message : String(error),
       });
     })
-    // On the default path the document is already being replaced and this never
+    // On the web's default the document is already being replaced and this never
     // runs, which is exactly right: the spinner must not blink off a frame
     // before the new page paints.
     .finally(() => {
       clearTimeout(bail);
-      settle(true);
+      setRefreshing(false);
     });
 }
