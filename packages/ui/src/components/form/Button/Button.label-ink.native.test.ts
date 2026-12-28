@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { exactRatio } from './Button.hover';
-import { buttonPalette } from './Button.metrics';
+import { BUTTON_WASH_ALPHA, buttonPalette } from './Button.metrics';
 import { paintFor } from './Button.native';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
-import { rgbValues } from '../../../tokens/color';
+import { alpha, blend, rgbValues } from '../../../tokens/color';
 import { inverseUiTheme } from '../../feedback/ToastLayer/toast-inverse.native';
 
 /** What each button was painted in before `palette.labelInk` existed: ghost and text, outline, glass, and the pressed wash. */
@@ -58,6 +58,20 @@ describe('Button on a theme with one ink for every label (native)', () => {
     const card = inverseUiTheme(createUiTheme({ mode }));
     const ground = rgbValues(card.palette.background.paper);
     COLOURED.forEach((color) => expect(exactRatio(rgbValues(edgeOf(card, color)), ground), color).toBeGreaterThanOrEqual(3));
+  });
+
+  it.each(['light', 'dark'] as const)('a card turned over on a %s screen keeps the edge at 3:1 against the wash it is pressed in', (mode) => {
+    const card = inverseUiTheme(createUiTheme({ mode }));
+    const { paper } = card.palette.background;
+    COLOURED.forEach((color) => {
+      const { pressed } = paintFor(card, 'outline', color, buttonPalette(card, color), false);
+      // The wash the press really paints is the card's ink, not the button's colour.
+      expect(pressed.backgroundColor, color).toBe(alpha(String(card.palette.labelInk), BUTTON_WASH_ALPHA));
+      const fill = blend(paper, String(card.palette.labelInk), BUTTON_WASH_ALPHA);
+      for (const ground of [fill, paper]) {
+        expect(exactRatio(rgbValues(String(pressed.borderColor)), rgbValues(ground)), `${color} on ${ground}`).toBeGreaterThanOrEqual(3);
+      }
+    });
   });
 
   it.each(['primary', 'warning'] as const)('a theme with it writes %s labels in it', (color) => {

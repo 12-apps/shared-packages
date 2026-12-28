@@ -103,7 +103,7 @@ export function paintedRatio(color: string, ground: string, layers: readonly str
  */
 const MARGIN = 0.08;
 const LABEL_FLOOR = LABEL_MIN_CONTRAST + MARGIN;
-const EDGE_FLOOR = BOUNDARY_MIN_CONTRAST + MARGIN;
+export const EDGE_FLOOR = BOUNDARY_MIN_CONTRAST + MARGIN;
 
 /** The layers a button can have over its ground, bottom first. */
 type Layers = readonly string[];
