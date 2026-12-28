@@ -22,7 +22,13 @@ import { ToastCard } from './toast-card';
 import { useToastViewport } from './toast-host';
 import { useToastClock } from './use-toast-clock';
 
-/** Render `children` in the toast column: the host's slot, or a column of their own. */
+/**
+ * Render `children` in the toast column: the host's slot, or a column of their own.
+ *
+ * On a device the children read the contexts of the HOST, except the theme,
+ * which is the one where the portal is written: put a provider they need inside
+ * the portal. On the web they keep every context of where they are written.
+ */
 export function ToastPortal({ children }: { children: ReactNode }): JSX.Element | null {
   const viewport = useToastViewport();
   if (viewport === null) return <ToastLayer testId="toast-viewport-standalone">{children}</ToastLayer>;
