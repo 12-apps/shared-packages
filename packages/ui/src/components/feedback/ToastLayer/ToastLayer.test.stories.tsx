@@ -82,7 +82,7 @@ export const ButtonsStayInTheCardAtAnyTextSize: Story = {
       {WIDTHS.flatMap((width) =>
         CARDS.map(({ message, actions }) => (
           // The column's own width on that screen: the edge gap grows with the text.
-          <Box key={`${width}-${message}-${actions.length}`} width={`calc(${width}px - 1.5rem)`}>
+          <Box key={`${width}-${message}-${actions.length}`} sx={{ width: `calc(${width}px - 1.5rem)` }}>
             <ToastCard testId={`card-${width}`} message={message} severity="error" actions={actions.map((label) => ({ label }))} dismissible dismissLabel="Fechar aviso" onAction={onAction} onClose={onClose} />
           </Box>
         )),
