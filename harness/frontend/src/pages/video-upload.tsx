@@ -20,7 +20,8 @@ import { useMemo, useState, type JSX } from 'react';
  * - `empty` (default),
  * - `converting`, `ready`, `failed`: the asset a host saved, so the screen reopens on it,
  * - `reason=<failure reason>` and `cause=<cause>` for `failed`,
- * - `mode=dark` for the night palette, as a host's own theme switch would.
+ * - `mode=dark` for the night palette, as a host's own theme switch would,
+ * - `scoped=1` for a host that scopes its uploads with the factory's `query`.
  * Two controls stand for what a host does around the tile: "Descartar alterações" puts the
  * opening video back with `reset`, and "Mesmo vídeo, outro produto" saves under a new id with the
  * same video, so `subject` changes while `initialAsset` stays.
@@ -32,11 +33,10 @@ const core = createVideoUploadCore({
   keyPrefix: 'videos',
 });
 
-const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUpload({
-  apiBase: '/api',
-  core,
-  mediaUrl: () => '/video-upload/poster.png',
-});
+const config = { apiBase: '/api', core, mediaUrl: () => '/video-upload/poster.png' };
+const plainUpload = createWebVideoUpload(config);
+/** The same host, scoping every request; the value holds characters a URL must encode. */
+const scopedUpload = createWebVideoUpload({ ...config, query: { tenant: 'loja & café' } });
 
 const TILE_LABELS = {
   add: 'Vídeo',
@@ -79,6 +79,10 @@ export function VideoUploadPage(): JSX.Element {
 }
 
 function VideoUploadScreen({ params }: { params: URLSearchParams }): JSX.Element {
+  // Read once: the hook of one factory must not be swapped for the other's while mounted.
+  const [{ useVideoUpload, VideoUploadTile, VideoUploadActions }] = useState(() =>
+    params.get('scoped') === '1' ? scopedUpload : plainUpload,
+  );
   const [opening] = useState<VideoAsset | null>(() => assetOf(params));
   const [saved, setSaved] = useState<VideoAsset | null>(opening);
   const [subject, setSubject] = useState('harness');

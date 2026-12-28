@@ -10,6 +10,7 @@ the host once if a source cannot be shown, so the host can fall back.
 | import | what it holds |
 |---|---|
 | `@12-apps/media-player` | `guardVideo`, the framework-free failure guard, `parseYouTubeUrl`, and the types. No React, no DOM access at import. |
+| `@12-apps/media-player/youtube-url` | `parseYouTubeUrl` alone. Nothing it loads names `document`, `window` or `navigator`, so a module that also runs outside a browser (a native app, a server) can import it. |
 | `@12-apps/media-player/react` | `MediaSlot`, the component, and its prop types. `react` is an optional peer. |
 
 ## Use
@@ -120,7 +121,7 @@ only), uses no container queries, no `cq*` units, no `aspect-ratio` and no
 ## YouTube
 
 ```tsx
-import { parseYouTubeUrl } from '@12-apps/media-player';
+import { parseYouTubeUrl } from '@12-apps/media-player/youtube-url';
 
 const videoId = parseYouTubeUrl(pastedUrl); // the id, or null
 {videoId !== null && <MediaSlot kind="youtube" videoId={videoId} fit="cover" stallSeconds={10} onFail={fallBack} />}
@@ -193,6 +194,8 @@ The package calls these URLs, and a host with a Content-Security-Policy must all
   request.
 
 ### `parseYouTubeUrl(input)`
+
+Exported by `@12-apps/media-player/youtube-url` and by the main entry: the same function.
 
 Returns the video id or `null`. Accepts `https` URLs on `youtube.com`,
 `www.youtube.com`, `m.youtube.com` (`/watch?v=<id>`, `/shorts/<id>`, `/embed/<id>`,

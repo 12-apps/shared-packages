@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { VideoUploadState } from '../use-video-upload';
 
 import { createWebVideoUpload } from '../create-web-video-upload';
-import { core } from './harness';
+import { core, FakeXhr, fakeFetch, KEY_A, mp4File, processing } from './harness';
 
 describe('createWebVideoUpload', () => {
   it('binds the language and the limits of the core it is given', () => {
@@ -27,6 +27,28 @@ describe('createWebVideoUpload', () => {
     expect(result.current.phase).toBe('empty');
     expect(result.current.accept).toContain('video/mp4');
     expect(result.current.accept).toContain('.mov');
+  });
+
+  it.each([
+    ['the host\'s `query` on both', { tenant: 'my store', next: 'a&b=c' }, '?tenant=my%20store&next=a%26b%3Dc'],
+    ['no query string when there is no `query`', undefined, ''],
+  ])('sends the upload and the status read with %s', async (_what, query, suffix) => {
+    FakeXhr.reset();
+    const net = fakeFetch();
+    const { useVideoUpload } = createWebVideoUpload({
+      apiBase: '/api',
+      query,
+      core,
+      fetchImpl: net.fetchImpl,
+      xhrFactory: () => new FakeXhr() as unknown as XMLHttpRequest,
+    });
+    const { result } = renderHook(() => useVideoUpload({ subject: 'p1' }));
+    act(() => result.current.pick(mp4File()));
+    await waitFor(() => expect(FakeXhr.all).toHaveLength(1));
+    expect(FakeXhr.last().url).toBe(`/api/uploads/video${suffix}`);
+    act(() => FakeXhr.last().respond(202, processing(KEY_A)));
+    await waitFor(() => expect(net.calls).toHaveLength(1));
+    expect(net.calls[0]?.url).toBe(`/api/uploads/video/${encodeURIComponent(KEY_A)}/status${suffix}`);
   });
 
   it('words the remove and cancel buttons in the package language, and lets the host replace them', () => {
