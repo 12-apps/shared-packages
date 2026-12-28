@@ -90,7 +90,7 @@ export interface InkSource {
 
 const themeOf = ({ theme, page, paper }: InkSource): InkTheme => theme ?? { palette: { background: { default: page, paper } } };
 
-/** `source` for an ink named for the page (`onPage`, `onWash`): on a band in the body ink it is held on the page still. */
+/** `source` for an ink named for the page (`onPage`, `onWash`): on a Box that is no page it is held on the page still. */
 function onThePage(source: InkSource): InkSource {
   const theme = themeOf(source);
   return isAsTyped(theme) ? { ...source, theme: pageAround(theme) as InkTheme } : source;

@@ -14,7 +14,6 @@ type CodeTheme = InkTheme &
       success: { main: string };
       text: { primary: string; secondary: string };
       action: { active: string };
-      common?: { white: string };
     };
   };
 
@@ -51,7 +50,7 @@ const groundOf = (theme: CodeTheme, variant: string): string | [string, string] 
 const inkOfCode = ({ palette }: CodeTheme, variant: string): string => {
   const dark = palette.mode === 'dark';
   if (variant === 'highlight') return palette.text.primary;
-  if (variant === 'block') return dark ? (palette.common?.white ?? ABSOLUTE_INK.white) : palette.text.primary;
+  if (variant === 'block') return dark ? ABSOLUTE_INK.white : palette.text.primary;
   return dark ? palette.primary.main : palette.primary.dark;
 };
 

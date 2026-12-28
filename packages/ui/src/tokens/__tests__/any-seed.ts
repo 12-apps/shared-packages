@@ -37,7 +37,7 @@ export interface Setting {
   contrast: { text: number; nonText: number };
 }
 
-export const SETTINGS: readonly Setting[] = (['light', 'dark'] as const).flatMap((mode) =>
+const SETTINGS: readonly Setting[] = (['light', 'dark'] as const).flatMap((mode) =>
   [3, 4.5, 7].map((text) => ({ mode, ...GROUNDS[mode], contrast: { text, nonText: 3 } })),
 );
 
