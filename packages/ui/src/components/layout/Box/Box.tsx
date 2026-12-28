@@ -7,7 +7,7 @@ import { belowList, belowOverrides, containerIdent } from './box-below';
 import { belowQuery } from './box-below-query';
 import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
-import { roleSx } from './box-roles';
+import { roleSx, shadowCssOf } from './box-roles';
 import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
@@ -124,16 +124,19 @@ const MOTION = '@media (prefers-reduced-motion: no-preference)';
  * `doneRing`: a box-shadow spread in the theme's `success` that grows to its
  * width and alpha at the peak and shrinks to nothing as it fades. Both ends
  * draw no ring (`both`), so the prop left `true` is harmless; the browser plays
- * it again each time the animation is written anew (`false` to `true`).
+ * it again each time the animation is written anew (`false` to `true`). The
+ * animation holds `box-shadow`, so a box's own `shadow` is kept under each frame.
  */
-export function doneRingSx(doneRing: boolean | undefined, theme: Theme): SxProps<Theme>[] {
+export function doneRingSx(doneRing: boolean | undefined, theme: Theme, shadow?: string): SxProps<Theme>[] {
   if (!doneRing) return [];
   const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
   const ink = theme.palette.success.main;
+  const under = shadow === undefined ? '' : `, ${shadow}`;
+  const still = shadow === undefined ? 'none' : `0 0 0 0 ${alpha(ink, 0)}${under}`;
   const ring = keyframes`
-    0% { box-shadow: none; }
-    ${peakAt * 100}% { box-shadow: 0 0 0 ${rem(theme, width)} ${alpha(ink, peakAlpha)}; }
-    100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}; }
+    0% { box-shadow: ${still}; }
+    ${peakAt * 100}% { box-shadow: 0 0 0 ${rem(theme, width)} ${alpha(ink, peakAlpha)}${under}; }
+    100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}${under}; }
   `;
   return [{ [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } }];
 }
@@ -163,10 +166,10 @@ const KEEPS_END = { scrollBehavior: 'auto' } as const;
 
 /**
  * `inert`'s look: text that cannot be selected, dimmed to the host theme's
- * disabled opacity unless the box sets an `opacity` of its own (that one is drawn).
+ * disabled opacity unless the box sets an `opacity` of its own or is `grayscale="faded"` (that one is drawn).
  */
-const inertLook = (theme: Theme, ownOpacity: boolean) =>
-  ownOpacity ? ({ userSelect: 'none' } as const) : ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' } as const);
+const inertLook = (theme: Theme, ownLook: boolean) =>
+  ownLook ? ({ userSelect: 'none' } as const) : ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' } as const);
 
 /**
  * The `inert` attribute as this React spells it: React 19 takes the boolean,
@@ -221,11 +224,11 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...roleSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
       ...(layout.scroll === 'end' ? [KEEPS_END] : []),
-      ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined)] : []),
+      ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined || layout.grayscale === 'faded')] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...focusRingSx(layout, muiTheme, theme),
-      ...doneRingSx(layout.doneRing, muiTheme),
+      ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
       ...belowSx(layout.below, muiTheme, gapsOf),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
