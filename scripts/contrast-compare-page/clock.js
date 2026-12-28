@@ -100,6 +100,13 @@ new MutationObserver((list) => void (changes += list.length)).observe(document, 
 const ROUNDS = 30;
 const PATIENCE = 2000;
 
+async function finish(end, prepare) {
+  const before = changes;
+  if (now < end) await tick(end - now);
+  prepare();
+  if (changes !== before || waiting()) await realFrame();
+}
+
 /**
  * Real frames until nothing changes in two of them: a size observer or a picture
  * answers in the browser's time, not the clock's. The clock moves the same
@@ -116,8 +123,5 @@ export async function quiet(prepare) {
     if (now < end) await tick(FRAME);
     still = changes === before && !waiting() ? still + 1 : 0;
   }
-  const before = changes;
-  if (now < end) await tick(end - now);
-  prepare();
-  if (changes !== before || waiting()) await realFrame();
+  await finish(end, prepare);
 }
