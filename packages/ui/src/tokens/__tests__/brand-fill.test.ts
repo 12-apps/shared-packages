@@ -71,6 +71,14 @@ describe('the ink on a brand (FUT-8028)', () => {
     expect(brandPaint({ ...PAGE, contrast: { brand: 2 } }, { main: '#f59e0b', contrastText: 'rgba(0, 0, 0, 0.87)' }).ink).toBe('#fff');
   });
 
+  it('reads the dark one off the theme: the ink the role came with, then the black of the theme, then the full one', () => {
+    const night = { palette: { ...PAGE.palette, common: { black: '#1c1917' } } };
+    const inkOn = (main: string, contrastText: string) => brandPaint(night, { main, contrastText }).ink;
+    expect(inkOn('#f5e663', 'rgba(0, 0, 0, 0.87)')).toBe('rgba(0, 0, 0, 0.87)');
+    expect(inkOn('#868686', '#fff')).toBe('#1c1917');
+    expect(inkOn('#808080', '#fff')).toBe('#000');
+  });
+
   it('stands on the `dark` step of a bare MUI role when it is hovered', () => {
     expect(brandPaint(PAGE, { main: '#1d4ed8', contrastText: '#fff', dark: '#5b21b6' }).hover).toBe('#5b21b6');
   });
