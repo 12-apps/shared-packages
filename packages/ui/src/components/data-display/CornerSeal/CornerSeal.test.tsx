@@ -7,6 +7,19 @@ import { CornerSeal } from './CornerSeal';
 import { cornerSealMotion, cornerSealOrigin } from './CornerSeal.metrics';
 import type { CornerSealProps } from './CornerSeal.types';
 
+/** Compiled, never rendered: `pnpm check-types` fails when a marked line starts to compile. */
+export function typed(): React.ReactElement {
+  return (
+    <>
+      <CornerSeal top="px(-22)" left="px(-14)" narrow={{ width: 148, left: 'px(-8)' }}>x</CornerSeal>
+      {/* @ts-expect-error not a number */}
+      <CornerSeal top="px(high)" left={0}>x</CornerSeal>
+      {/* @ts-expect-error an offset from the corner is a length, never a share of the parent */}
+      <CornerSeal top={0} left="50%">x</CornerSeal>
+    </>
+  );
+}
+
 const theme = createTheme();
 const draw = (props: Partial<CornerSealProps> = {}) =>
   render(
@@ -157,6 +170,25 @@ describe('CornerSeal (web)', () => {
   it('asks the nearest container when it names none', () => {
     draw({ narrow: { width: 200, left: -4 } });
     expect(rulesOf(seal())).toMatch(/@container \(width < 12\.5rem\)\{\.[\w-]+\{left:-0\.25rem;\}\}/u);
+  });
+
+  it('writes px(N) offsets as those very px under any type scale, while a plain number follows it', () => {
+    const large = createTheme({ typography: { fontSize: 28 } });
+    render(
+      <ThemeProvider theme={large}>
+        <CornerSeal top="px(-22)" left="px(-14.5)" dataTestId="seal">x</CornerSeal>
+        <CornerSeal top={-22} left={-14} dataTestId="design">x</CornerSeal>
+      </ThemeProvider>,
+    );
+    const { top, left } = getComputedStyle(seal());
+    expect([top, left]).toEqual(['-22px', '-14.5px']);
+    const design = getComputedStyle(screen.getByTestId('design'));
+    expect([design.top, design.left]).toEqual(['-2.75rem', '-1.75rem']);
+  });
+
+  it('writes a px(N) narrow offset as that very px, the container line still design px', () => {
+    draw({ narrow: { width: 148, container: 'mesa-card', left: 'px(-8)' } });
+    expect(rulesOf(seal())).toMatch(/@container box-mesa-card \(width < 9\.25rem\)\{\.[\w-]+\{left:-8px;\}\}/u);
   });
 });
 
