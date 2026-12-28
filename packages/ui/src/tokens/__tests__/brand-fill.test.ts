@@ -198,6 +198,15 @@ describe('a resolved brand is read off its role (FUT-8028)', () => {
     expect(brandPaint(both, seen).ink).toBe('#000');
   });
 
+  it.each([
+    ['fill', { main: 'rgba(29, 78, 216, 0.9)', contrastText: '#ffffff', dark: '#1e3a8a' }],
+    ['hover', { main: '#1d4ed8', contrastText: '#ffffff', dark: 'rgba(30, 58, 138, 0.9)' }],
+  ])('a role see-through in its %s alone says no number it was solved at', (_part, role) => {
+    const solved = brandRole(PAGE, role);
+    expect([solved.main, solved.hover]).toEqual([role.main, role.dark]);
+    expect(solved.declared.solvedAt).toBeUndefined();
+  });
+
   it('a held role keeps the `dark` step it was typed with', () => {
     const typed = { main: '#1d4ed8', contrastText: '#ffffff', dark: '#5b21b6' };
     const held = { main: '#1a46c2', contrastText: '#ffffff', dark: '#4c1d95', declared: { ...typed, inkStated: true, to: { main: '#1a46c2', contrastText: '#ffffff', dark: '#4c1d95' } } };

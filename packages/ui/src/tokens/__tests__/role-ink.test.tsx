@@ -13,6 +13,7 @@ import { Text } from '../../components/typography/Text/Text';
 import { inkOf } from '../../components/typography/Text/Text.ink';
 import { createTheme, ThemeProvider, type Theme } from '../../mui/styles';
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
+import { inkFor } from '../ink-for';
 import { createUiTheme } from '../theme';
 
 afterEach(cleanup);
@@ -74,5 +75,17 @@ describe('the ink of a role crosses the bridges (FUT-8028)', () => {
     const back = uiThemeFromMui(theme);
     for (const name of ['primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const) expect(back.palette[name].ink, name).toBe(ui.palette[name].ink);
     expect(theme.palette.error.ink).toBe(ui.palette.danger.ink);
+  });
+});
+
+describe('the ink a role carries is for the page of its theme (FUT-8028)', () => {
+  const ui = createUiTheme({ palette: { primary: '#f59e0b' } });
+  const request = { ink: '#f59e0b', known: '#000000' };
+
+  it('is drawn there, and a word on a stated ground is calculated on it', () => {
+    expect(inkFor(ui, request)).toBe('#000000');
+    const inside = { ...ui, grounds: ['#ffffff'] };
+    expect(inkFor(inside, request)).toBe(inkFor({ ...inside }, { ink: request.ink }));
+    expect(inkFor(inside, request)).not.toBe('#000000');
   });
 });

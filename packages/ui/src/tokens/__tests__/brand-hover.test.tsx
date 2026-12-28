@@ -38,6 +38,10 @@ describe('a solid under the ink of the theme hovers on the fill the theme states
     expect(paintsHover(styles())).toEqual([true, false]);
   });
 
+  it('a selected RadioGroup button writes in the ink of its fill', () => {
+    expect(buttonRadioSx(theme, { selected: true, customColor: 'primary' })).toMatchObject({ backgroundColor: HOVERED.main, color: HOVERED.contrastText });
+  });
+
   it.each([false, true])('ToggleGroup, gradient %s', (gradient) => {
     render(
       <ThemeProvider theme={theme}>
