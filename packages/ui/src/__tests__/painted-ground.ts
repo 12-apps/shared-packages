@@ -27,17 +27,15 @@ const statedIn = (css: string, names: readonly string[]): string | undefined =>
 
 /** The value of the winning declaration of the first property of `names` a rule states, in cascade order. */
 function winning(element: Element, names: readonly string[]): string {
-  let best = { weight: -1, value: '' };
   const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
-  for (const rule of rules) {
-    if (!(rule instanceof CSSStyleRule)) continue;
+  const stated = rules.flatMap((rule) => {
+    if (!(rule instanceof CSSStyleRule)) return [];
     const matched = rule.selectorText.split(',').filter((selector) => answers(element, selector));
-    if (matched.length === 0) continue;
-    const stated = statedIn(rule.cssText, names);
-    const weight = Math.max(...matched.map(weightOf));
-    if (stated !== undefined && weight >= best.weight) best = { weight, value: stated };
-  }
-  return best.value;
+    const value = matched.length === 0 ? undefined : statedIn(rule.cssText, names);
+    return value === undefined ? [] : [{ value, weight: Math.max(...matched.map(weightOf)) }];
+  });
+  // The sort is stable: of two rules as heavy, the later one stays last and wins.
+  return stated.sort((one, other) => one.weight - other.weight).at(-1)?.value ?? '';
 }
 
 /** `background-image` as the cascade leaves it: `none`, a gradient, or MUI's overlay variable. */

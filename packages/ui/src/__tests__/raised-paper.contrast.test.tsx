@@ -8,8 +8,6 @@
  */
 import { getOverlayAlpha, ThemeProvider } from '@mui/material/styles/index.js';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -121,7 +119,7 @@ const SURFACES: Array<[string, ReactElement, (() => void)?]> = [
   ['Select with a caller menu', <Select options={options} MenuProps={{ sx: { zIndex: 9 } }} />, openCombobox],
   ['searchable Select', <Select searchable noOptionsText="None" options={options} />, openCombobox],
   ['CreatableSelect', <CreatableSelect value="" options={options} noOptionsText="None" createOptionLabel={String} onChange={noop} onCreate={noop} />, openCombobox],
-  ['Autocomplete', <Autocomplete copy={PT_BR_AUTOCOMPLETE_COPY} value="a" suggestions={items} onChange={noop} />, () => void fireEvent.focus(screen.getByRole('combobox'))],
+  ['Autocomplete', <Autocomplete copy={PT_BR_AUTOCOMPLETE_COPY} value="a" suggestions={items} onChange={noop} />, () => void fireEvent.focusIn(screen.getByRole('combobox'))],
   ['SearchPalette', <SearchPalette value="a" items={items} getKey={String} getPrimary={String} submitAllLabel={String} submitKeyLabel="Enter" placeholder="Search" noResultsLabel="None" onChange={noop} onSelect={noop} />],
   ['Pagination', <Pagination page={1} count={3} showItemsPerPage onItemsPerPageChange={noop} pageSizeLabel="Rows" onChange={noop} />, openCombobox],
   ['Menubar', <Menubar ariaLabel="Main" items={[{ id: 'f', label: 'File', children: items }]} />, () => void fireEvent.click(screen.getByText('File'))],
@@ -200,7 +198,7 @@ describe('what the plain paper leaves alone', () => {
 });
 
 /** Files that open a MUI overlay and need no reset, and why. */
-const NO_WASH = [
+const NO_WASH = new Set([
   'data-display/Lightbox/Lightbox.tsx', // its own scrim, through the `background` shorthand
   'data-display/Popover/Popover.notice.tsx', // the paper comes from Popover.tsx
   'form/CategorySelect/CategoryPanelSurface.tsx', // a transparent paper around the panel's own
@@ -209,23 +207,23 @@ const NO_WASH = [
   'form/PickerSheet/PickerSheet.tsx', // reset in its styles
   'navigation/CommandPalette/CommandPalette.tsx', // its own gradient
   'navigation/NavigationMenu/NavigationMenuItem.tsx', // its own gradient
-];
+]);
 
-describe('a new surface cannot bring the wash back', () => {
-  const root = join(__dirname, '../components');
-  const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter(
-    (file) => /\.tsx$/.test(file) && !/(test|stories|native)\.tsx$/.test(file) && !file.includes('__tests__'),
-  );
-  const raises = /from ['"]@mui\/material\/(Dialog|Drawer|Menu|Popover|Select|SwipeableDrawer)\/index\.js['"]/;
+/* eslint-disable test-flakiness/no-unmocked-fs -- the bundler inlines the sources; no file is read, and the real tree is the subject */
+/** Every module under `components`, by path, as its own source text. */
+const SOURCES = import.meta.glob<string>('../components/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
 
-  it('every file that opens a MUI overlay states a plain paper', () => {
-    const missing = files.filter((file) => {
-      const path = join(root, file);
-      const styles = path.replace(/\.tsx$/, '.styles.ts');
-      const source = readFileSync(path, 'utf8');
-      const all = existsSync(styles) ? source + readFileSync(styles, 'utf8') : source;
-      return raises.test(source) && !/PLAIN_(PAPER|POPUP)/.test(all);
-    });
-    expect(missing.map((file) => relative(root, join(root, file))).filter((file) => !NO_WASH.includes(file))).toEqual([]);
-  });
+/** A drawn web component: no test, no story, no native half. */
+const isWebComponent = (path: string): boolean =>
+  path.endsWith('.tsx') && !/(test|stories|native)\.tsx$/.test(path) && !path.includes('__tests__');
+
+const RAISES = /from ['"]@mui\/material\/(Dialog|Drawer|Menu|Popover|Select|SwipeableDrawer)\/index\.js['"]/;
+
+it('a new surface cannot bring the wash back: every file that opens a MUI overlay states a plain paper', () => {
+  const opening = Object.entries(SOURCES).filter(([path, source]) => isWebComponent(path) && RAISES.test(source));
+  const washed = opening
+    .filter(([path, source]) => !/PLAIN_(PAPER|POPUP)/.test(source + (SOURCES[path.replace(/\.tsx$/, '.styles.ts')] ?? '')))
+    .map(([path]) => path.replace('../components/', ''));
+  expect(opening.length).toBeGreaterThan(NO_WASH.size);
+  expect(washed.filter((path) => !NO_WASH.has(path))).toEqual([]);
 });

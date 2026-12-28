@@ -113,7 +113,6 @@ const StyledDialog = styled(Dialog, {
 
     // Pulse animation
     ...(pulse && !glow && {
-      position: 'relative',
       '&::after': {
         content: '""',
         position: 'absolute',

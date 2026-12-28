@@ -234,9 +234,9 @@ describe('a refused sandbox on an OAuth grant', () => {
     vi.stubGlobal('matchMedia', (media: string) => ({ matches: phone, media, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     mount(world());
     fireEvent.click(await screen.findByRole('button', { name: live().bandAction }));
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog.classList.contains('MuiDrawer-paper')).toBe(phone);
-    expect(getComputedStyle(dialog).backgroundImage).toBe('none');
+    const paper = await screen.findByRole('dialog');
+    expect(paper.classList.contains('MuiDrawer-paper')).toBe(phone);
+    expect(getComputedStyle(paper).backgroundImage).toBe('none');
   });
 
   it('closes with nothing changed on Cancelar', async () => {

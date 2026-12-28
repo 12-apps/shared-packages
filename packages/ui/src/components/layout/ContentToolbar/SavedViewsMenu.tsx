@@ -309,8 +309,7 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
       </Button>
       <Popover
         sx={PLAIN_POPUP}
-        open={Boolean(anchorEl)}
-        anchorEl={anchorEl}
+        open={Boolean(anchorEl)} anchorEl={anchorEl}
         onClose={close}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
