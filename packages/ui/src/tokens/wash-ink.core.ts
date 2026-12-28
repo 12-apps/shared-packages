@@ -1,5 +1,4 @@
-import { blend } from './color';
-import { holdContrast, inkOn, pageGrounds, worstRatio } from './hold-contrast';
+import { holdContrast, inkOn, laidOver, pageGrounds, worstRatio } from './hold-contrast';
 
 /** The part of either theme a wash is read on; `text` is the theme's own ratio for words. */
 interface WashPage {
@@ -17,7 +16,7 @@ interface WashPage {
 export function inkOnWashes({ page, paper, text, ends }: WashPage, ink: string, washes: readonly (readonly number[])[], tint: string): string {
   const behind = pageGrounds(page);
   const grounds = washes.flatMap((layers) =>
-    behind.map((under) => layers.reduce((ground, alpha) => blend(ground, tint, alpha), under)),
+    behind.map((under) => layers.reduce((ground, alpha) => laidOver(ground, tint, alpha), under)),
   );
   const shown = worstRatio(ink, grounds, text) >= text ? ink : inkOn(ink, paper);
   return holdContrast(shown, grounds, text, ends);

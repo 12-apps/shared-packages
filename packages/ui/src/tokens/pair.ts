@@ -3,7 +3,7 @@ import type { UiContrast } from './contrast.core';
 import { type MovedGrounds, rgbaValues, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { LIGHT_TEXT_PRIMARY } from './ink-over';
-import { allShades, firstAnswer, WALKS } from './lightness';
+import { allShades, firstAnswer } from './lightness';
 import { remember } from './remember';
 
 /**
@@ -56,7 +56,16 @@ const distance = (one: string, other: string): number => {
   const [a, b] = [oklab(one), oklab(other)];
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 };
-const shows = (rest: string, other: string): boolean => distance(rest, other) >= VISIBLE_SHIFT;
+
+/** Near black a cube root is steep: one channel up from it is over {@link VISIBLE_SHIFT} away, and nobody sees it. So a channel moves by this much too. */
+const VISIBLE_CHANNELS = 10;
+
+/** Whether `other` is seen as a change of state from `rest`. */
+const shows = (rest: string, other: string): boolean => {
+  if (distance(rest, other) < VISIBLE_SHIFT) return false;
+  const [from, to] = [rgbaValues(rest), rgbaValues(other)];
+  return [0, 1, 2].some((i) => Math.abs((from[i] ?? 0) - (to[i] ?? 0)) >= VISIBLE_CHANNELS);
+};
 
 /** The one of `shades` nearest to `from`; the first of two as near. */
 const nearestIn = (shades: readonly string[], from: string): string | undefined => {
@@ -65,11 +74,9 @@ const nearestIn = (shades: readonly string[], from: string): string | undefined 
 };
 
 type Holds = (shade: string) => boolean;
-type Walk = (typeof WALKS)[number];
 
-/** `typed` where it holds, else the nearer of the first shades that do on the way to black and to white. */
-const nearestShade = (typed: string, walk: Walk, holds: Holds): string | undefined =>
-  holds(typed) ? typed : nearestIn((['darker', 'lighter'] as const).flatMap((toward) => walk(typed, toward, holds) ?? []), typed);
+/** `typed` where it holds, else the nearest shade of it that does. */
+const nearestShade = (typed: string, holds: Holds): string | undefined => allShades(typed).find(holds);
 
 /** What a shade reads on the ground it stands on worst. */
 const standOn = (grounds: readonly string[], shade: string): number => worstRatio(shade, grounds, Infinity);
@@ -79,7 +86,7 @@ const readsAt = (ink: string, shade: string, text: number): boolean => worstRati
 interface Choice {
   ink: string;
   /** A shade for each of the colours typed, one for one. */
-  shades: string[];
+  shades: readonly string[];
 }
 
 const farthest = ({ shades }: Choice, typed: readonly string[]): number => Math.max(...shades.map((shade, i) => distance(shade, typed[i] ?? shade)));
@@ -134,31 +141,51 @@ const turnsOf = ({ contrastText, inkStated }: TypedInk, ends?: Ends): string[][]
   return inkStated ? [[contrastText], all] : [all];
 };
 
-const results = remember<unknown>(2000);
-const remembered = <T>(key: readonly unknown[], calculate: () => T): T => results(JSON.stringify(key), calculate) as T;
+/** An answer is handed to every caller that asks the same, so none of them can change it. */
+const frozen = <T>(answer: T): T => {
+  Object.values(answer ?? {}).forEach(Object.freeze);
+  return Object.freeze(answer);
+};
 
-/** The first answer of `ask`, over the inks in their turns and, for each, the two walks. */
-const firstTurn = (turns: readonly string[][], ask: (inks: string[], walk: Walk) => Choice | undefined): Choice | undefined =>
-  firstAnswer(turns, (inks) => firstAnswer(WALKS, (walk) => ask(inks, walk)));
+const results = remember<unknown>(2000);
+const remembered = <T>(key: readonly unknown[], calculate: () => T): T => results(JSON.stringify(key), () => frozen(calculate())) as T;
+
+const holdsUnder = (ink: string, grounds: readonly string[], { text, nonText }: PairContrast): Holds => (shade) =>
+  standOn(grounds, shade) >= nonText && readsAt(ink, shade, text);
+
+/**
+ * The one ink of `typed` and each of them in the shade that holds under it: as typed where they hold, however little
+ * room a hover is left (a neutral on a dark page keeps its ink). A solid is one colour and a gradient its stops, by the
+ * same rule, so a role drawn both ways carries one ink. Nothing where no pair holds both numbers.
+ */
+const pairOf = (typed: readonly string[], incumbent: TypedInk, grounds: readonly string[], ratios: PairContrast, ends?: Ends): Choice | undefined => {
+  if (typed.every(holdsUnder(incumbent.contrastText, grounds, ratios))) return { ink: incumbent.contrastText, shades: [...typed] };
+  /** Every shade of a colour that holds under an ink, the nearest first: the room its hover has. */
+  const rooms = remember<string[]>(Infinity);
+  const roomUnder = (ink: string, color: string): string[] => rooms(`${ink} ${color}`, () => allShades(color).filter(holdsUnder(ink, grounds, ratios)));
+  // First an ink that holds rest and a hover that shows, then one that holds the rest alone.
+  const turns = turnsOf(incumbent, ends);
+  // Under a stated ink alone a fill never reads less on the page than it did: another ink answers first.
+  const asks = turns.flatMap((inks, i) =>
+    [true, false].flatMap((withHover) => (i < turns.length - 1 ? [ratios.text] : [ratios.text, 0]).map((most) => ({ inks, withHover, most }))));
+  return firstAnswer(asks, ({ inks, withHover, most }) =>
+    nearestOf(choicesOf(inks, typed, (ink, color) => {
+      const [room, stand] = [roomUnder(ink, color), Math.min(most, standOn(grounds, color))];
+      return room.find((shade) => standOn(grounds, shade) >= stand && (!withHover || room.some((hover) => shows(shade, hover))));
+    }), typed));
+};
 
 export interface HeldStops {
-  ink: string;
-  fills: string[];
+  readonly ink: string;
+  readonly fills: readonly string[];
 }
 
-/** The one ink of `typed` (a gradient's stops) and each stop in the shade that holds under it. */
+/** The one ink of `typed` (a gradient's stops) and each stop in the shade that holds under it ({@link pairOf}). */
 export const heldStops = (typed: readonly string[], incumbent: TypedInk, grounds: readonly string[], ratios: PairContrast, ends?: Ends): HeldStops =>
   remembered(['stops', typed, incumbent, grounds, ratios, ends], () => {
     const { contrastText } = incumbent;
     if (!typed.every(isReadable)) return { ink: contrastText, fills: [...typed] };
-    const { text, nonText } = ratios;
-    const chosen = firstTurn(turnsOf(incumbent, ends), (inks, walk) => {
-      const choices = choicesOf(inks, typed, (ink, stop) => nearestShade(stop, walk, (shade) => standOn(grounds, shade) >= nonText && readsAt(ink, shade, text)));
-      // The ink as typed wins a difference nobody sees; among the others the nearest is taken as it is, so a stop that holds stays as typed.
-      const near = nearestOf(choices, typed);
-      return near?.ink === contrastText ? near : [...choices].sort((a, b) => farthest(a, typed) - farthest(b, typed))[0];
-    });
-    const { ink, shades } = chosen ?? bestOf(inksFrom(contrastText, ends), typed, grounds, text);
+    const { ink, shades } = pairOf(typed, incumbent, grounds, ratios, ends) ?? bestOf(inksFrom(contrastText, ends), typed, grounds, ratios.text);
     return { ink, fills: shades };
   });
 
@@ -170,55 +197,35 @@ export interface TypedRole extends TypedInk {
 }
 
 export interface HeldSolid {
-  main: string;
-  contrastText: string;
-  hover: string;
+  readonly main: string;
+  readonly contrastText: string;
+  readonly hover: string;
 }
 
-const solid = (role: TypedRole, grounds: readonly string[], { text, nonText }: PairContrast, ends?: Ends): HeldSolid => {
-  const holdsUnder = (ink: string): Holds => (shade) => standOn(grounds, shade) >= nonText && readsAt(ink, shade, text);
-  /** Every shade of the fill that holds under an ink: the room its hover has. */
-  const rooms = remember<string[]>(Infinity);
-  const roomUnder = (ink: string): string[] => rooms(ink, () => allShades(role.main).filter(holdsUnder(ink)));
-  const typedHovers = [role.hover, role.dark].filter((shade): shade is string => shade !== undefined && isReadable(shade));
-  const hasHover = (ink: string, rest: string): boolean => typedHovers.some((shade) => holdsUnder(ink)(shade) && shows(rest, shade)) || roomUnder(ink).some((shade) => shows(rest, shade));
-
+const solid = (role: TypedRole, grounds: readonly string[], ratios: PairContrast, ends?: Ends): HeldSolid => {
   /**
    * The hovered fill: the one stated, else `dark`, else the nearest shade to it, else the nearest to `rest`;
    * each holds both numbers and shows. Under a rest that moved, `dark` is taken as typed or not at all, and a step
    * of the rest is its own hover. Where nothing shows, the farthest one.
    */
   const hoverOf = (ink: string, rest: string): string => {
-    const fits: Holds = (shade) => holdsUnder(ink)(shade) && shows(rest, shade);
-    const asTyped = typedHovers.find(fits);
+    const holds = holdsUnder(ink, grounds, ratios);
+    const fits: Holds = (shade) => holds(shade) && shows(rest, shade);
+    const asTyped = [role.hover, role.dark].find((shade) => shade !== undefined && isReadable(shade) && fits(shade));
     if (asTyped) return asTyped;
-    if (rest === role.main && isReadable(role.dark)) {
-      const darker = firstAnswer(WALKS, (walk) => nearestShade(role.dark, walk, fits));
-      if (darker) return darker;
-    }
-    const room = roomUnder(ink);
+    const darker = rest === role.main && isReadable(role.dark) ? nearestShade(role.dark, fits) : undefined;
+    if (darker) return darker;
+    const room = allShades(role.main).filter(holds);
     return nearestIn(room.filter((shade) => shows(rest, shade)), rest) ?? room.reduce((a, b) => (distance(b, rest) > distance(a, rest) ? b : a), rest);
   };
-  const paint = (ink: string, rest: string, hover = hoverOf(ink, rest)): HeldSolid => ({ main: rest, contrastText: ink, hover });
-
-  // As typed where it holds, however little room its hover is left: a neutral on a dark page keeps its ink.
-  if (holdsUnder(role.contrastText)(role.main)) return paint(role.contrastText, role.main);
-  // First an ink that holds rest and a hover that shows, then one that holds the rest alone.
-  const [asText, turns] = [Math.min(text, standOn(grounds, role.main)), turnsOf(role, ends)];
-  // Under a stated ink alone the fill never reads less on the page than it did: another ink answers first.
-  const asks = turns.flatMap((inks, i) => {
-    const stands = i < turns.length - 1 ? [asText] : [asText, 0];
-    return [true, false].flatMap((withHover) => stands.map((stand) => ({ inks, withHover, stand })));
-  });
-  const chosen = firstAnswer(asks, ({ inks, withHover, stand }) =>
-    firstTurn([inks], (under, walk) =>
-      nearestOf(choicesOf(under, [role.main], (ink, main) =>
-        nearestShade(main, walk, (shade) => holdsUnder(ink)(shade) && standOn(grounds, shade) >= stand && (!withHover || hasHover(ink, shade)))), [role.main])));
-  if (chosen) return paint(chosen.ink, chosen.shades[0] ?? role.main);
-  const { ink, shades: [rest = role.main] } = bestOf(inksFrom(role.contrastText, ends), [role.main], grounds, text);
-  // With no pair that holds: a hover that shows and stands no worse than the rest does, or the rest itself.
-  const stood = standOn(grounds, rest);
-  return paint(ink, rest, nearestIn(allShades(role.main).filter((shade) => standOn(grounds, shade) >= stood && readsAt(ink, shade, text) && shows(rest, shade)), rest) ?? rest);
+  const chosen = pairOf([role.main], role, grounds, ratios, ends);
+  if (chosen) {
+    const [main = role.main] = chosen.shades;
+    return { main, contrastText: chosen.ink, hover: hoverOf(chosen.ink, main) };
+  }
+  const { ink, shades: [rest = role.main] } = bestOf(inksFrom(role.contrastText, ends), [role.main], grounds, ratios.text);
+  // With no pair that holds there is no shade for a hover either: the rest stands best already.
+  return { main: rest, contrastText: ink, hover: rest };
 };
 
 /** The three states of a solid typed as `role`: its fill, the ink on it, and the fill a hover or a press paints. */
@@ -244,33 +251,34 @@ const sinksUnder = (typed: string, { grounds, typedOn }: MovedGrounds, nonText: 
  * sinks under the typed rest too: a violet that stands on an inverse Box is not to go down into it when pointed at.
  */
 export const solidOver = (role: TypedRole, held: HeldSolid, moved: MovedGrounds, { text, nonText }: PairContrast, ends?: Ends): HeldSolid =>
-  remembered(['over', role.main, role.dark, role.contrastText, role.inkStated, held, moved.grounds, moved.typedOn, text, nonText, ends], () => {
+  remembered<HeldSolid | null>(['over', role.main, role.dark, role.contrastText, role.inkStated, held, moved.grounds, moved.typedOn, text, nonText, ends], () => {
     const typed = [role.main, role.dark];
-    if (![...typed, held.main, held.hover, ...moved.grounds, ...moved.typedOn].every(isReadable)) return held;
+    if (![...typed, held.main, held.hover, ...moved.grounds, ...moved.typedOn].every(isReadable)) return null;
     const [restSinks, darkSinks] = [sinksUnder(role.main, moved, nonText), sinksUnder(role.dark, moved, nonText)];
     const hoverSinks: Holds = (fill) => restSinks(fill) || darkSinks(fill);
-    if (!restSinks(held.main) && !hoverSinks(held.hover)) return held;
-    const near = firstTurn(turnsOf(role, ends), (inks, walk) =>
+    if (!restSinks(held.main) && !hoverSinks(held.hover)) return null;
+    const near = firstAnswer(turnsOf(role, ends), (inks) =>
       nearestOf(inks.flatMap((ink) => {
-        const rest = nearestShade(role.main, walk, (shade) => readsAt(ink, shade, text) && !restSinks(shade));
+        const rest = nearestShade(role.main, (shade) => readsAt(ink, shade, text) && !restSinks(shade));
         const fits: Holds = (shade) => rest !== undefined && readsAt(ink, shade, text) && !hoverSinks(shade) && shows(rest, shade);
-        const hover = fits(held.hover) ? held.hover : nearestShade(role.dark, walk, fits);
+        const hover = fits(held.hover) ? held.hover : nearestShade(role.dark, fits);
         return rest && hover ? [{ ink, shades: [rest, hover] }] : [];
       }), typed));
     const [rest, hover] = near?.shades ?? [];
-    return near && rest && hover ? { main: rest, contrastText: near.ink, hover } : held;
-  });
+    return near && rest && hover ? { main: rest, contrastText: near.ink, hover } : null;
+  }) ?? held;
 
 /**
  * {@link solidOver} for the stops of a gradient: `held`, the page's answer for `typed`, unless one of its stops sinks into
  * the surface it lies on under the typed one. Then one ink again, over the nearest shade of each stop that does not.
+ * Stops have no hover to judge, and a solid is judged with its own: on such a surface the two may take different inks.
  */
 export const stopsOver = (typed: readonly string[], incumbent: TypedInk, held: HeldStops, moved: MovedGrounds, ratios: PairContrast, ends?: Ends): HeldStops =>
-  remembered(['stops over', typed, incumbent, held, moved.grounds, moved.typedOn, ratios, ends], () => {
-    if (![...typed, ...held.fills, ...moved.grounds, ...moved.typedOn].every(isReadable)) return held;
+  remembered<HeldStops | null>(['stops over', typed, incumbent, held, moved.grounds, moved.typedOn, ratios, ends], () => {
+    if (![...typed, ...held.fills, ...moved.grounds, ...moved.typedOn].every(isReadable)) return null;
     const sinks = typed.map((stop) => sinksUnder(stop, moved, ratios.nonText));
-    if (!held.fills.some((fill, i) => sinks[i]?.(fill))) return held;
-    const near = firstTurn(turnsOf(incumbent, ends), (inks, walk) =>
-      nearestOf(choicesOf(inks, typed, (ink, stop, i) => nearestShade(stop, walk, (shade) => readsAt(ink, shade, ratios.text) && !sinks[i]?.(shade))), typed));
-    return near ? { ink: near.ink, fills: near.shades } : held;
-  });
+    if (!held.fills.some((fill, i) => sinks[i]?.(fill))) return null;
+    const near = firstAnswer(turnsOf(incumbent, ends), (inks) =>
+      nearestOf(choicesOf(inks, typed, (ink, stop, i) => nearestShade(stop, (shade) => readsAt(ink, shade, ratios.text) && !sinks[i]?.(shade))), typed));
+    return near ? { ink: near.ink, fills: near.shades } : null;
+  }) ?? held;

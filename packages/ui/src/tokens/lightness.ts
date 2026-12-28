@@ -10,8 +10,6 @@ export type Toward = 'lighter' | 'darker';
 
 /** The scale from black to white, in steps of about one channel. */
 const SCALE = 510;
-/** A coarse step, in fine ones: 4% of the scale. */
-const COARSE = 20;
 
 /** Hue (degrees), saturation and lightness (0 to 1) of r, g, b (0-255). */
 const hslOf = ([r = 0, g = 0, b = 0]: readonly number[]): [number, number, number] => {
@@ -40,35 +38,24 @@ const scaleOf = (color: string): { from: number; at: (lightness: number) => stri
 };
 
 /** The steps of `color` to one end of the scale, the first one nearest; the last is white or black. */
-const stepsOf = (color: string, toward: Toward): { last: number; at: (step: number) => string } => {
+const stepsOf = (color: string, toward: Toward): string[] => {
   const { from, at } = scaleOf(color);
   const [way, room] = toward === 'lighter' ? [1, 1 - from] : [-1, from];
-  return { last: Math.ceil(room * SCALE), at: (step) => at(Math.min(1, Math.max(0, from + (way * step) / SCALE))) };
+  return Array.from({ length: Math.ceil(room * SCALE) }, (_, i) => at(Math.min(1, Math.max(0, from + (way * (i + 1)) / SCALE))));
 };
 
-const firstIn = (from: number, to: number, at: (step: number) => string, holds: (shade: string) => boolean): string | undefined => {
-  for (let step = from; step <= to; step += 1) {
-    const shade = at(step);
-    if (holds(shade)) return shade;
-  }
-  return undefined;
-};
+const ladders = remember<readonly string[]>(200);
 
-/** The first shade that holds: coarse steps find the interval, fine ones the shade inside it. */
-export const locatedShade = (color: string, toward: Toward, holds: (shade: string) => boolean): string | undefined => {
-  const { last, at } = stepsOf(color, toward);
-  for (let from = 0; from < last; from += COARSE) {
-    const to = Math.min(from + COARSE, last);
-    if (holds(at(to))) return firstIn(from + 1, to, at, holds);
-  }
-  return undefined;
-};
-
-/** {@link locatedShade} where what holds is narrower than a coarse step: every fine step is asked. */
-export const combedShade = (color: string, toward: Toward, holds: (shade: string) => boolean): string | undefined => {
-  const { last, at } = stepsOf(color, toward);
-  return firstIn(1, last, at, holds);
-};
+/**
+ * Every shade of `color` in the order of its distance from it: itself, then one step to each side, `first` before the
+ * other, then two, to white and to black. The first of them that holds is the nearest there is.
+ */
+export const allShades = (color: string, first: Toward = 'darker'): readonly string[] =>
+  ladders(`${first} ${color}`, () => {
+    const [near, far] = [stepsOf(color, first), stepsOf(color, first === 'darker' ? 'lighter' : 'darker')];
+    const [short, long] = near.length < far.length ? [near, far] : [far, near];
+    return [color, ...short.flatMap((_, i) => [near[i] as string, far[i] as string]), ...long.slice(short.length)];
+  });
 
 /** The first of `each` that `ask` has an answer for, and that answer. */
 export const firstAnswer = <T, A>(each: readonly T[], ask: (one: T) => A | undefined): A | undefined => {
@@ -78,18 +65,3 @@ export const firstAnswer = <T, A>(each: readonly T[], ask: (one: T) => A | undef
   }
   return undefined;
 };
-
-/** The two walks, the cheap one first. */
-export const WALKS = [locatedShade, combedShade] as const;
-
-const ladders = remember<string[]>(100);
-
-/** Every fine shade of `color`, itself first, then to white and to black. */
-export const allShades = (color: string): readonly string[] =>
-  ladders(color, () => [
-    color,
-    ...(['lighter', 'darker'] as const).flatMap((toward) => {
-      const { last, at } = stepsOf(color, toward);
-      return Array.from({ length: last }, (_, i) => at(i + 1));
-    }),
-  ]);

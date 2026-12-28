@@ -1,7 +1,7 @@
-import { alpha, blend, darken, inFormOf, isReadable, lighten } from './color';
+import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, statesInk, tintOf, tintStep } from './declared-role';
-import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, type MovedGrounds, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, losesOn, absoluteOver } from './hold-contrast';
+import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';
@@ -59,8 +59,9 @@ interface SolidShades {
   declared?: DeclaredRole;
 }
 
-/** The two ends of the scale as this theme re-tints them, where it does. */
-const themeEnds = (theme: SolidTheme): Ends | undefined => theme.palette.common;
+/** The two ends of the scale as this theme re-tints them, where it does in a colour the package can read. */
+const themeEnds = ({ palette: { common } }: SolidTheme): Ends =>
+  Object.fromEntries((['white', 'black'] as const).flatMap((end) => (common?.[end] && isReadable(common[end]) ? [[end, common[end]]] : [])));
 
 /**
  * `ink`, a role's own for its fill, on the surface around: it stays where it holds the theme's number there, else the
@@ -77,22 +78,20 @@ export const inkOnFill = (theme: SolidTheme, ink: string): string => {
 
 /**
  * `ink`, the one a word of ours was handed, on the surface around: it stays where it holds the theme's number for
- * text there, else it walks to the first shade that does. Where no shade does, whichever of the two reads better.
+ * text there, else it walks to the nearest shade that does, or to the one that reads best.
  */
 export const wordInk = (theme: SolidTheme, ink: string): string => {
   const grounds = wordGrounds(theme);
   const { text } = resolveContrast(theme.contrast);
-  const reads = (each: string): number => worstRatio(each, grounds ?? [], text);
-  if (!grounds || reads(ink) >= text) return ink;
-  const walked = holdContrast(inkOn(ink, theme.palette.background.paper), grounds, text, { ...ABSOLUTE_INK, ...themeEnds(theme) });
-  return reads(walked) > reads(ink) ? walked : ink;
+  if (!grounds || worstRatio(ink, grounds, text) >= text) return ink;
+  return holdContrast(inkOn(ink, theme.palette.background.paper), grounds, text, { ...ABSOLUTE_INK, ...themeEnds(theme) });
 };
 
 /** A mark's typed colour on the surface around: as typed unless the surface's moved grounds leave it under the theme's number and worse than it was. */
 export const markInk = (theme: SolidTheme, ink: string): string => {
   const moved = surfaceAround(theme);
   const { nonText } = resolveContrast(theme.contrast);
-  return moved && losesOn(ink, moved, nonText) ? keptOn(ink, absoluteOver(moved.grounds, { ...ABSOLUTE_INK, ...themeEnds(theme) }), moved, nonText) : ink;
+  return moved ? keptOn(ink, absoluteOver(moved.grounds, { ...ABSOLUTE_INK, ...themeEnds(theme) }), moved, nonText) : ink;
 };
 
 /**
@@ -151,12 +150,12 @@ const overGrounds = <T extends SolidShades>(theme: SolidTheme, role: T, held: T 
  */
 export function solidGround<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
   const onPage = solidOnPage(theme, role);
-  const moved = theme.heldOn ? undefined : surfaceAround(theme);
+  const moved = surfaceAround(theme);
   if (!moved) return onPage;
   const typed = typedSteps(role);
   const rest = { main: onPage.main, contrastText: onPage.contrastText, hover: onPage.main };
   const over = solidOver({ ...typed, dark: typed.main }, rest, moved, resolveContrast(theme.contrast), themeEnds(theme));
-  return over.main === rest.main && over.contrastText === rest.contrastText ? onPage : solidRole(theme, role);
+  return over === rest ? onPage : solidRole(theme, role);
 }
 
 /** The solid fill of `fill`, at rest and hovered, as painted and as typed: what a mark on a selected pill stands on. */
@@ -195,7 +194,7 @@ export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: TypedI
 };
 
 /** `from`, then its steps to each of `to`, the nearest first. */
-const stepsOf = (from: string, to: readonly string[]): string[] => [from, ...Array.from({ length: 25 }, (_, i) => to.map((end) => blend(from, end, (i + 1) / 25))).flat()];
+const stepsOf = (from: string, to: readonly string[]): string[] => [from, ...Array.from({ length: 25 }, (_, i) => to.map((end) => laidOver(from, end, (i + 1) / 25))).flat()];
 
 /** A hover for `ink`: the first of `shades` it reads on at `text`, else the nearest step of the last one that does. */
 const hoverUnder = (ink: string, shades: readonly string[], text: number, ends: Absolutes): string => {
@@ -235,6 +234,7 @@ const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unk
   const primary = held(inks.primary, grounds, text);
   const seen = inkOn(primary, grounds[0] ?? primary);
   const washOf = (typed: string): string => {
+    if (!isReadable(typed)) return typed;
     const { color, share } = washAway(seen, { color: typed, share: rgbaValues(typed)[3] ?? 1 }, theme, ends);
     return alpha(color, share);
   };
@@ -297,7 +297,7 @@ function seeThroughInk(painted: readonly string[], incumbent: string, min: numbe
  * it is painted by {@link solidRole}. One the package cannot read stays as typed.
  *
  * `typedBy` says whose word the seed is. A `contrastText` the host states is kept, and the fill moves
- * under it; the package's own seeds state one too, and there the fill stays and the ink changes.
+ * under it; the package's own seeds state one too, and there the ink changes, unless a shift of the fill that nobody sees keeps it.
  */
 export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | undefined, page: string, paper: string, typedBy: 'host' | 'package'): UiPaletteColor {
   const resolved = resolveContrast(contrast);

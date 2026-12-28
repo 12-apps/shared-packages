@@ -142,7 +142,7 @@ describe('an ink held on what is behind it', () => {
   });
 
   it('gives back the best it saw where nothing reads', () => {
-    expect(holdContrast('#6366F1', ['#777777'], 7, ABSOLUTE_INK)).toBe('rgb(0, 0, 0)');
+    expect(exactSeen(holdContrast('#6366F1', ['#777777'], 7, ABSOLUTE_INK), '#777777')).toBeGreaterThan(exactSeen('#000', '#777777') - 0.01);
   });
 
   it.each(['rgba(255, 255, 255, 0.1)', 'rgba(255, 255, 255, 0.05)', 'rgba(0, 0, 0, 0.02)'])('%s over a wash on a mid grey reads', (ink) => {
@@ -162,6 +162,10 @@ describe('a colour the package cannot read', () => {
     expect(contrastText).toBe('#fff');
     expect(heldSolid({ ...typed('#6366F1'), main: seed }, ['#fff'], AA_ROLE).main).toBe(seed);
     expect(heldStops([seed], { contrastText: '#fff', inkStated: false }, ['#fff'], AA_ROLE).fills).toEqual([seed]);
+  });
+
+  it('leaves the readable stop beside it as typed, though it does not hold', () => {
+    expect(heldStops(['#6366F1', 'var(--brand)'], { contrastText: '#fff', inkStated: false }, ['#fff'], { text: 7, nonText: 3 })).toEqual({ ink: '#fff', fills: ['#6366F1', 'var(--brand)'] });
   });
 
   it.each(UNREAD)('%s as a stated hover, a page or a common black is passed over', (other) => {

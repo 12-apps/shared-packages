@@ -39,6 +39,12 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
     expect(exactSeen(inkOnPrimaryWash(theme, dark, [[0.03, 0.08, 0.16]]), stacked)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('leaves the ink as typed over a tint that cannot be read', () => {
+    const theme = themeOf({ primary: '#6366F1' });
+    const unread = { ...theme, palette: { ...theme.palette, primary: { ...theme.palette.primary, main: 'var(--brand)', declared: undefined } } };
+    expect(inkOnPrimaryWash(unread, '#6366F1', [[0.1]])).toBe('#6366F1');
+  });
+
   it.each([0.12, 0.16, 0.2])('keeps a red that holds 3 on a dark box over the wash it lies on, share %s', (share) => {
     const box = 'rgb(35, 35, 35)';
     const { ink, washes } = softOnGrounds('#d32f2f', '#d32f2f', [share], { ...themeOn({ default: '#fff', paper: '#fff' }), heldOn: [box], typedOn: ['#ffffff'], contrast: { text: 3 } }, 3, ABSOLUTE_INK);

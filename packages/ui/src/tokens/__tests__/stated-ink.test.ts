@@ -1,6 +1,6 @@
 /**
  * WHOSE WORD THE INK IS (FUT-8028). An ink the host states is kept and the fill moves under it; the package's own
- * default ink gives way, and the fill stays. The two are told apart by an argument, never by their colours.
+ * default ink gives way, unless a shift of the fill that nobody sees keeps it. The two are told apart by an argument, never by their colours.
  */
 import { createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';

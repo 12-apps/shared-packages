@@ -7,7 +7,7 @@
  */
 import { blend, decomposeColor, exactLuminance, hslToRgb, isReadable, ratioOf, recomposeColor } from './color';
 import { resolveContrast, type UiContrastOptions } from './contrast.core';
-import { firstAnswer, WALKS } from './lightness';
+import { allShades } from './lightness';
 import { remember } from './remember';
 
 /** How far one step toward a colour goes ({@link nearestToward}); a lightness walks in the steps of `./lightness`. */
@@ -43,6 +43,10 @@ export const inkOn = (ink: string, surface: string): string => {
     return ink;
   }
 };
+
+/** `wash` laid over `ground` at `share`; the one of the two that cannot be read stays as typed, and counts as passing in {@link worstRatio}. */
+export const laidOver = (ground: string, wash: string, share: number): string =>
+  [ground, wash].find((color) => !isReadable(color)) ?? blend(ground, wash, share);
 
 /**
  * Whether `color` lets what is under it through. Such a FILL has no ratio of its
@@ -132,11 +136,10 @@ export const holdsAt = (fill: string, ink: string, min: number): boolean => wors
  * AN INK OR AN EDGE KEEPS ITS RATIO WITH EVERY COLOUR BEHIND IT (FUT-6356).
  *
  * `holdContrast` returns `color` when it already makes `min` with every colour
- * in `against`. Otherwise it moves `color`'s lightness toward the absolute (white
- * or black) that separates it better from `against` and takes the FIRST step that
- * passes, so it stays as near to the colour as the ratio allows; then toward the
- * other one, for two grounds that only a middle tone reads on, and there the room
- * can be narrower than a coarse step ({@link WALKS}). When no step passes (a
+ * in `against`. Otherwise it moves `color`'s lightness to the nearest step that
+ * passes, lighter or darker, so it stays as near to the colour as the ratio
+ * allows; of two as near, the one toward the absolute (white or black) that
+ * separates better from `against`. When no step passes (a
  * mid-grey `against`, where neither absolute clears `min`) it returns the step
  * with the best ratio it saw rather than throwing inside a style function or
  * returning the failing start.
@@ -156,9 +159,7 @@ export function holdContrast(
     return ratio >= min;
   };
   const towardsLight = worstRatio(white, against, min) > worstRatio(black, against, min);
-  const ways = towardsLight ? (['lighter', 'darker'] as const) : (['darker', 'lighter'] as const);
-  const held = firstAnswer(WALKS, (walk) => firstAnswer(ways, (toward) => walk(color, toward, holds)));
-  return held ?? best;
+  return allShades(color, towardsLight ? 'lighter' : 'darker').find(holds) ?? best;
 }
 
 /** The absolute away from `ink`: a wash of it under a label only adds to what the label reads. */
@@ -215,16 +216,17 @@ type WashOf = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolu
 const washesOf = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolutes) => {
   const away = absoluteAway(ink, absolutes);
   const grounds = pageGrounds(theme);
-  const shows = (wash: Wash, on: readonly string[] = grounds): number[] => on.map((ground) => worstRatio(blend(ground, wash.color, wash.share), [ground], 1));
+  const shows = (wash: Wash, on: readonly string[] = grounds): number[] => on.map((ground) => worstRatio(laidOver(ground, wash.color, wash.share), [ground], 1));
   const wanted = shows(typed, theme.typedOn);
   const isFaint = (wash: Wash): boolean => shows(wash).some((ratio, i) => ratio < (wanted[i] ?? 1));
   const laid = (color: string): Wash => {
+    if (!isReadable(typed.color)) return typed;
     let share = typed.share;
     while (share < 1 && isFaint({ color, share })) share = Math.min(1, share + 0.01);
     return { color, share: Number(share.toFixed(2)) };
   };
   const { text } = resolveContrast(theme.contrast);
-  const reads = ({ color, share }: Wash): boolean => worstRatio(ink, grounds.map((ground) => blend(ground, color, share)), text) >= text;
+  const reads = ({ color, share }: Wash): boolean => worstRatio(ink, grounds.map((ground) => laidOver(ground, color, share)), text) >= text;
   return { wash: laid(away), other: laid(absoluteAway(away, absolutes)), isFaint, reads };
 };
 
@@ -265,7 +267,7 @@ export const inkOverWash = (
   absolutes: Absolutes,
   min: number,
 ): string => {
-  const grounds = [surfaces].flat().map((surface) => blend(surface, wash, washAlpha));
+  const grounds = [surfaces].flat().map((surface) => laidOver(surface, wash, washAlpha));
   if (!isTranslucent(ink)) return holdContrast(ink, grounds, min, absolutes);
   let held = holdContrast(ink, grounds, min - 0.01, absolutes);
   const [r = 0, g = 0, b = 0, opacity = 1] = rgbaValues(held);
