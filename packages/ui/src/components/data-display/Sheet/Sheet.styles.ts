@@ -15,7 +15,7 @@ import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
-import { PLAIN_PAPER } from '../../../utils/raised-paper';
+import { PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 type Position = NonNullable<SheetProps['position']>;
 type Variant = NonNullable<SheetProps['variant']>;
@@ -242,11 +242,13 @@ const shimmerOverlay = (theme: Theme) => ({
  * pulse keyframes read.
  */
 const baseSurface = (input: VariantStyleInput, accent: string) => {
-  const { theme, disabled, isDragging, isAnimating, isDraggableVariant, isVerticalSheet } = input;
+  const { theme, variant, disabled, isDragging, isAnimating, isDraggableVariant, isVerticalSheet } = input;
   const colorRgb = toRgbTriplet(accent);
 
   return {
     ...PLAIN_PAPER,
+    // A glass panel has its own edge, and a gradient one never had the wash.
+    ...(variant === 'gradient' ? {} : raisedEdge(theme, input.elevation, { drawn: variant !== 'glass' })),
     backgroundColor: theme.palette.background.paper,
     // A transition would fight the per-frame height writes while a drag or a
     // snap animation is driving the panel.

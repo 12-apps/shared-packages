@@ -6,6 +6,7 @@ import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import { raisedEdgeColor } from '../../../utils/raised-paper.core';
 import { selectedWashAlpha } from '../Select/Select.metrics';
 
 /** What MUI's `List` and dense `ListItem` are drawn with. */
@@ -13,12 +14,14 @@ const LIST_PADDING = 8;
 const ROW_PADDING = { vertical: 4, horizontal: 16 } as const;
 const DISABLED_OPACITY = 0.38;
 
-/** The paper: MUI's own at elevation 8, on the theme's plain paper. */
+/** The paper: MUI's own at elevation 8, on the theme's plain paper, with its edge by night drawn as a ring: it takes no room. */
 export function paperStyle(theme: UiTheme): ViewStyle {
+  const { paper } = theme.palette.background;
+  const edge = theme.mode === 'dark' ? `0px 0px 0px 1px ${raisedEdgeColor(paper, FIELD_LIST.elevation)},` : '';
   return {
-    backgroundColor: theme.palette.background.paper,
+    backgroundColor: paper,
     borderRadius: theme.radius.md,
-    boxShadow: ELEVATION_SHADOWS[FIELD_LIST.elevation],
+    boxShadow: edge + ELEVATION_SHADOWS[FIELD_LIST.elevation],
   };
 }
 

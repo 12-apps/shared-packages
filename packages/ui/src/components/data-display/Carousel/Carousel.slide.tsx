@@ -7,7 +7,7 @@ import React from 'react';
 import type { CarouselItem, CarouselProps } from './Carousel.types';
 import { onMedia, shadowInk } from '../../../tokens/ink';
 import { rems } from '../../../tokens/relative';
-import { PLAIN_PAPER } from '../../../utils/raised-paper';
+import { PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 export interface CarouselSlideProps {
   item: CarouselItem;
@@ -111,11 +111,14 @@ export const CarouselSlide: React.FC<CarouselSlideProps> = ({
   // The cards variant gives each slide its own raised surface, and lifts the
   // active one further so the stack reads as a deck rather than a strip.
   if (variant === 'cards') {
+    const elevation = isActive ? 8 : 2;
     return (
       <Paper
-        elevation={isActive ? 8 : 2}
+        elevation={elevation}
         sx={{
           ...PLAIN_PAPER,
+          // Inside: the carousel clips what a slide draws around itself.
+          ...raisedEdge(theme, elevation, { inset: true }),
           width: '100%',
           height: '100%',
           overflow: 'hidden',

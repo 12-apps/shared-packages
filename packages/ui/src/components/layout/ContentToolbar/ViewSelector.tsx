@@ -22,7 +22,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
-import { PLAIN_POPUP } from '../../../utils/raised-paper';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 interface ViewOption {
   value: ViewMode;
@@ -86,7 +86,7 @@ export function ViewSelector({
         <ChevronDownIcon sx={{ fontSize: sxRem(14) }} />
       </Button>
       <Menu
-        sx={PLAIN_POPUP}
+        sx={RAISED_POPUP}
         anchorEl={anchorEl}
         open={open}
         onClose={() => setAnchorEl(null)}

@@ -15,7 +15,7 @@ import type {
 
 import type { GooglePayApi } from '../checkout/google-pay-button';
 import type { ApplePaySdkLoader } from '../checkout/apple-pay-sdk';
-import { PLAIN_PAPER } from '../panel-tokens';
+import { DIALOG_ELEVATION, raisedPaperSx } from '../panel-tokens';
 import { CARD_SX, TAP_SX } from './ConnectEnvironmentCard';
 import type { HomologacaoProductionEvidenceCopy, PlatformHomologacaoCopy } from './copy';
 import { PlatformCopyProvider } from './copy-context';
@@ -203,7 +203,7 @@ export function ConfirmDialog({
     if (!open) setTyped('');
   }, [open]);
   return (
-    <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth PaperProps={{ sx: PLAIN_PAPER }}>
+    <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth PaperProps={{ sx: raisedPaperSx(DIALOG_ELEVATION) }}>
       <DialogTitle>{copy.title}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 0.5 }}>

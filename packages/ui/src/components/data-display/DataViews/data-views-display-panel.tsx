@@ -20,7 +20,7 @@ import type { SavedViewSummary } from "./data-views-types";
 import { DisplayTab, SortTab } from "./data-views-display-tabs";
 import type { DataViewsController } from "./use-data-views-state";
 import { rem, sxRem } from "../../../tokens/relative";
-import { PLAIN_POPUP } from "../../../utils/raised-paper";
+import { RAISED_POPUP } from "../../../utils/raised-paper";
 
 /**
  * "EXIBIR" — one panel for every question about how the list is READ.
@@ -296,7 +296,7 @@ export function DataViewsDisplayPanel<T extends Record<string, unknown>>({
         testIdPrefix={testIdPrefix}
       />
       <Popover
-        sx={PLAIN_POPUP}
+        sx={RAISED_POPUP}
         open={Boolean(anchor)}
         anchorEl={anchor}
         onClose={close}

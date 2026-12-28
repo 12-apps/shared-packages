@@ -4,7 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { COMMAND_GLASS, COMMAND_GLOW, COMMAND_GRADIENT_ANGLE, COMMAND_PULSE, COMMAND_SIZE } from './Command.metrics';
 import type { CommandProps } from './Command.types';
 import { accentFor, rem } from '../../../tokens/scales';
-import { PLAIN_PAPER } from '../../../utils/raised-paper';
+import { DIALOG_ELEVATION, PLAIN_PAPER, raisedEdge } from '../../../utils/raised-paper';
 
 type CommandVariant = NonNullable<CommandProps['variant']>;
 type CommandColor = NonNullable<CommandProps['color']>;
@@ -75,6 +75,8 @@ export const commandPaperStyles = (
   },
 ): CSSObject => ({
   ...PLAIN_PAPER,
+  // A gradient palette never had the wash.
+  ...(variant === 'gradient' ? {} : raisedEdge(theme, DIALOG_ELEVATION)),
   transition: theme.transitions.create(['all'], {
     duration: theme.transitions.duration.standard,
   }),

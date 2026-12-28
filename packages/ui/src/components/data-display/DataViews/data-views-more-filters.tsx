@@ -21,7 +21,7 @@ import { fieldClearing, MORE_SPACING, MoreGroup, MoreQuick, type MoreFieldProps 
 import { useStillAnchor } from "./data-views-still-anchor";
 import type { OverflowField } from "./data-views-overflow";
 import { rem, remPx, sxRem } from "../../../tokens/relative";
-import { PLAIN_POPUP } from "../../../utils/raised-paper";
+import { RAISED_POPUP } from "../../../utils/raised-paper";
 
 /**
  * "MAIS" — the filter overflow: its trigger, its panel and its footer. What
@@ -308,7 +308,7 @@ export function MoreFilters<T extends Record<string, unknown>>({
         testIdPrefix={rest.testIdPrefix}
       />
       <Popover
-        sx={PLAIN_POPUP}
+        sx={RAISED_POPUP}
         {...still.popoverProps}
         onClose={() => {
           still.close();

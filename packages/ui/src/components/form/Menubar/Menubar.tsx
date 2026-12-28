@@ -22,7 +22,7 @@ import type {
   MenubarItem,
   MenubarProps,
 } from './Menubar.types';
-import { PLAIN_POPUP } from '../../../utils/raised-paper';
+import { RAISED_POPUP } from '../../../utils/raised-paper';
 
 const DEFAULTS = {
   variant: 'default',
@@ -161,7 +161,7 @@ export const MenubarGroup: React.FC<MenubarGroupProps> = ({
       >
         {label}
       </Button>
-      <Menu sx={PLAIN_POPUP} anchorEl={anchorEl} open={isOpen} onClose={handleClose}>
+      <Menu sx={RAISED_POPUP} anchorEl={anchorEl} open={isOpen} onClose={handleClose}>
         {items.map((item) =>
           item.divider ? (
             <Divider key={item.id} />
