@@ -58,6 +58,7 @@ const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected
   ["percents that are half a character", "https://shop.example%ff/a", "[unparseable-url]"],
   ["a bracket inside a host", "https://a[b/x", "[unparseable-url]"],
   ["brackets around what is no IP", "https://[::1？token=fake]/a", "[unparseable-url]"],
+  ["a < with a letter before the long stroke", "https://a<b\u0338.example/a", "[unparseable-url]"],
   ["marks a host may hold", 'https://a"b`c{d}e.example/a?token=fake', 'https://a"b`c{d}e.example/a'],
 ];
 
@@ -72,6 +73,10 @@ const READ_BY_EACH: ReadonlyArray<readonly [address: string, browser: string, na
   ["https://ｅｘａｍｐｌｅ.com/a?t=1", "https://example.com/a", "https://ｅｘａｍｐｌｅ.com/a"],
   ["https://[::1]/a?t=1", "https://[::1]/a", "https://[::1]/a"],
   ["https://[::FFFF:1.2.3.4]/a?t=1", "https://[::ffff:102:304]/a", "https://[::ffff:1.2.3.4]/a"],
+  // `<` or `>` and a long stroke are one letter, also with a character the standard ignores between them.
+  ["https://a<\u0338b.example/a?t=1", "https://xn--ab-tjv.example/a", "https://a<\u0338b.example/a"],
+  ["https://a<\u00ad\u0338b.example/a?t=1", "https://xn--ab-tjv.example/a", "https://a<\u00ad\u0338b.example/a"],
+  ["https://a\uff1e\u200b\u0338b.example/a?t=1", "https://xn--ab-wjv.example/a", "https://a\uff1e\u200b\u0338b.example/a"],
   // Node refuses a blank in a host, where Chromium keeps it.
   ["https://ab%20cd.example/a?t=1", "[unparseable-url]", "https://ab%20cd.example/a"],
   ["https://ab\u00a0cd.example/a?t=1", "[unparseable-url]", "https://ab\u00a0cd.example/a"],
@@ -112,6 +117,21 @@ describe("scrubUrl with a runtime that keeps a blank at the end of a host, as Ch
   });
 });
 
+describe("scrubUrl with a runtime that decodes percents in an IPv6 address, as Chromium does", () => {
+  /** Node refuses those, so this stands in for Chromium. */
+  class Ipv6DecodingUrl {
+    readonly host: string;
+    constructor(address: string) {
+      this.host = decodeURIComponent(address.split("/")[2] ?? "").replace("[0::", "[::");
+    }
+  }
+
+  it.each(["https://[%30::1]/a?token=fake", "https://[::%31]/a?token=fake"])("%j", (address) => {
+    vi.stubGlobal("URL", Ipv6DecodingUrl);
+    expect(scrubUrl(address)).toBe("https://[::1]/a");
+  });
+});
+
 describe("scrubUrl with React Native's URL", () => {
   const NativeUrl = reactNativeUrl();
 
@@ -132,6 +152,22 @@ describe("scrubUrl with React Native's URL", () => {
   it.each(READ_BY_EACH)("%j reads as before", (address, _browser, native) => {
     vi.stubGlobal("URL", NativeUrl);
     expect(scrubUrl(address)).toBe(native);
+  });
+
+  it("reads the longest host it accepts, and refuses a longer one", () => {
+    vi.stubGlobal("URL", NativeUrl);
+    const longest = "é".repeat(4_096);
+    expect(scrubUrl(`https://${longest}/a?token=fake`)).toBe(`https://${longest}/a`);
+    expect(scrubUrl(`https://${longest}é/a?token=fake`)).toBe("[unparseable-url]");
+  });
+
+  it("refuses a very long host without normalizing it, whose time grows with the square of the length", () => {
+    vi.stubGlobal("URL", NativeUrl);
+    const normalize = vi.spyOn(String.prototype, "normalize");
+    const answer = scrubUrl(`https://a${"\u0301\u0323".repeat(50_000)}.example/a`);
+    const calls = normalize.mock.calls.length;
+    normalize.mockRestore();
+    expect({ answer, calls }).toEqual({ answer: "[unparseable-url]", calls: 0 });
   });
 
   it.each(["https://[::1]:3000/a?token=fake", "https://ana:fake@café.example/a?token=fake"])(

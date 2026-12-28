@@ -105,29 +105,38 @@ const IPV6_HOST = /^\[[\da-f:.]+\]$/;
 /** What the standard and Chromium both refuse in a host; the second half is the control characters. */
 const REFUSED_IN_HOST = /[#%/:<>?@[\\\]^|]|[^ -~\u0080-\uffff]/;
 
+/** Far above any real host: a DNS name has 253 characters, and one written in percents at most 12 for each. */
+const LONGEST_HOST = 4_096;
+
+/** `<` or `>` and a long stroke are one letter (`≮`), also with characters the standard ignores between them. */
+const STRUCK_LETTER = /[<>][\u0080-\uffff]*\u0338/g;
+
 /**
  * Whether a separator hides in the host: in percents, full width (`？`), or both.
- * The standard decodes and maps those, then refuses the host; React Native's
- * class keeps them, with the private text behind. Bad percents throw, which
- * refuses the host too. A blank is left alone: Chromium keeps it.
+ * React Native's class keeps those, with the private text behind. Bad percents
+ * throw, which refuses the host too. A blank is left alone: Chromium keeps it.
  */
 function holdsSeparator(host: string): boolean {
-  return REFUSED_IN_HOST.test(decodeURIComponent(host).normalize("NFKC"));
+  const plain = decodeURIComponent(host).normalize("NFKC");
+  return REFUSED_IN_HOST.test(plain.replace(STRUCK_LETTER, ""));
 }
 
 /**
  * An accented name, an IP in an unusual spelling: rewriting those takes the
- * standard's own tables, so the runtime is asked, with the HOST alone. Nothing
- * private is left in what it is handed, whatever it answers.
+ * standard's own tables, so the runtime is asked, with the HOST alone. Its
+ * ANSWER is checked, not what it is handed: a browser has already decoded and
+ * mapped it, or refused it, while React Native's class answers it as typed.
  */
 function cleanHost(host: string): string {
   const lower = host.toLowerCase();
   if (PLAIN_HOST.test(lower)) return lower;
-  if (lower === "" || (!IPV6_HOST.test(lower) && holdsSeparator(lower))) refuse();
+  if (lower === "" || lower.length > LONGEST_HOST) refuse();
   // The slash keeps a blank at the end of the host, which is part of it.
   const read = new URL(`https://${lower}/`).host;
   // React Native's class cuts an IPv6 address at its first colon.
-  return read === "" || (lower.startsWith("[") && !read.endsWith("]")) ? lower : read;
+  const name = read === "" || (lower.startsWith("[") && !read.endsWith("]")) ? lower : read;
+  if (!IPV6_HOST.test(name) && holdsSeparator(name)) refuse();
+  return name;
 }
 
 /** What Chromium percent-encodes in a path (measured on 158): the standard's set, and `|`. */
