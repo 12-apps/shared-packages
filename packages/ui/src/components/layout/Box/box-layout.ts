@@ -14,7 +14,8 @@ import {
 import { background, borderColorOf, tintOf } from './box-colors';
 import { isLengthExpression, type BoxLengthExpression } from './box-expression';
 import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
-import { writePx, type BoxPx, type WithoutPx } from './box-px';
+import type { BoxPx, WithoutPx } from './box-px';
+import { writePx } from './box-px-write';
 import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import { BLACK } from '../../../tokens/shadow';

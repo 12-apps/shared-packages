@@ -202,9 +202,13 @@ async function addFirstBlock(): Promise<void> {
   // ones are filtered against entity starters, and this stub has one entity.
   const template = await screen.findByTestId('block-template-picker-blank');
   fireEvent.click(template);
-  await waitFor(() => {
-    expect(screen.queryByTestId('block-template-picker')).toBeNull();
-  });
+  // The dialog leaves with a transition over a full canvas render: under a second here, over one on a loaded runner.
+  await waitFor(
+    () => {
+      expect(screen.queryByTestId('block-template-picker')).toBeNull();
+    },
+    { timeout: 5000 },
+  );
 }
 
 describe('a new report starts private', () => {

@@ -2,13 +2,13 @@ import type { TextInk } from './Text.base';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { solidLook } from '../../form/Button/Button.hover';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
+import { WHITE } from '../../../tokens/absolutes';
 import { isReadable, mix } from '../../../tokens/color';
 import { resolveContrast, type UiContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver, worstRatio } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, quieter } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
 import { backOnPage, isAsTyped } from '../../../tokens/page-around';
-import { WHITE } from '../../../tokens/shadow';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
