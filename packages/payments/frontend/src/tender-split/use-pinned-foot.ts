@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useTheme } from '@mui/material/styles';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
-/** What the pinned foot takes of its scroller, in px. */
+/** What the pinned foot reads off its host: what it takes of the scroller, in px, and the paint it sits on. */
 export interface PinnedFootRoom {
   /** The foot's own height: one row of actions, or two when they stack or a label wraps. */
   readonly height: number;
@@ -8,9 +9,11 @@ export interface PinnedFootRoom {
   readonly below: number;
   /** How much of `below` the foot covers: all of it, or up to the next thing the host draws after the foot. */
   readonly cover: number;
+  /** The paint around the foot, as background layers, topmost first; empty when nothing around it paints. */
+  readonly surface: string;
 }
 
-const NO_ROOM: PinnedFootRoom = { height: 0, below: 0, cover: 0 };
+const NO_ROOM: PinnedFootRoom = { height: 0, below: 0, cover: 0, surface: '' };
 
 /** The nearest scroller around `element`; `null` when the page itself scrolls. */
 function scrollerOf(element: HTMLElement): HTMLElement | null {
@@ -70,6 +73,47 @@ function distanceToNext(foot: HTMLElement, boxes: readonly HTMLElement[]): numbe
   return Math.min(...distances, Number.POSITIVE_INFINITY);
 }
 
+/** A colour nothing shows through, as a computed style spells it: `rgb(…)`, or a colour function with no alpha. */
+const isOpaque = (color: string): boolean => !color.startsWith('rgba(') && !color.includes('/');
+
+const isPainted = (color: string): boolean => color !== '' && color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)';
+
+/**
+ * What the nodes around `element` really paint behind it: each one's image and
+ * colour, from the inside out, down to the first opaque colour. Read rather
+ * than inferred from a theme or a class name, so a host that restyles its
+ * surface is followed. A colour is repeated as a flat gradient, so a
+ * translucent one lies over what is under it, as it does on screen.
+ */
+function surfaceUnder(element: HTMLElement): string {
+  const layers: string[] = [];
+  for (let box = element.parentElement; box !== null; box = box.parentElement) {
+    if (isFlattened(box)) continue;
+    const { backgroundColor: color, backgroundImage: image } = getComputedStyle(box);
+    if (image !== '' && image !== 'none') layers.push(image);
+    if (!isPainted(color)) continue;
+    layers.push(`linear-gradient(${color}, ${color})`);
+    if (isOpaque(color)) break;
+  }
+  return layers.join(', ');
+}
+
+/**
+ * Calls `repaint` when the paint around `element` may have changed with no
+ * render of the panel: a node around it restyled, or the system's colour scheme
+ * switched under a theme that follows it in CSS. Returns what stops watching.
+ */
+function watchSurface(element: HTMLElement, repaint: () => void): () => void {
+  const restyles = new MutationObserver(repaint);
+  for (let box = element.parentElement; box !== null; box = box.parentElement) restyles.observe(box, { attributes: true });
+  const scheme = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  scheme?.addEventListener('change', repaint);
+  return () => {
+    restyles.disconnect();
+    scheme?.removeEventListener('change', repaint);
+  };
+}
+
 /**
  * Measures the pinned foot in the host's scroller, which the panel does not
  * own: read, never written. Measured again when the foot changes size, and
@@ -77,12 +121,15 @@ function distanceToNext(foot: HTMLElement, boxes: readonly HTMLElement[]): numbe
  * host's next node nearer to a foot that is stuck.
  * A panel with a box of its own clips the cover at its end. A flattened one
  * (`display: contents`) cannot, so there the next node is looked for.
+ * The paint around the foot is read with it, before the first frame is drawn,
+ * and again when the theme changes.
  * While nothing is pinned the ref stays empty and nothing is measured.
  */
 export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement | null>; room: PinnedFootRoom } {
   const foot = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(NO_ROOM);
-  useEffect(() => {
+  const theme = useTheme();
+  useLayoutEffect(() => {
     const element = foot.current;
     if (!pinned || element === null) return;
     const scroller = scrollerOf(element);
@@ -102,12 +149,18 @@ export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement
       const height = Math.ceil(element.getBoundingClientRect().height);
       const below = scroller === null ? 0 : Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
       const cover = coverOf(below);
-      setRoom((now) => (now.height === height && now.below === below && now.cover === cover ? now : { height, below, cover }));
+      const surface = surfaceUnder(element);
+      setRoom((now) =>
+        now.height === height && now.below === below && now.cover === cover && now.surface === surface
+          ? now
+          : { height, below, cover, surface },
+      );
     };
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     const changes = new MutationObserver(measure);
     watch(element);
     measure();
+    const unwatchSurface = watchSurface(element, measure);
     if (scroller !== null) {
       scroller.addEventListener('scroll', measure, { passive: true });
       changes.observe(scroller, { childList: true, subtree: true, attributeFilter: ['class', 'style', 'hidden'] });
@@ -115,8 +168,9 @@ export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement
     return () => {
       sizes?.disconnect();
       changes.disconnect();
+      unwatchSurface();
       scroller?.removeEventListener('scroll', measure);
     };
-  }, [pinned]);
+  }, [pinned, theme]);
   return { foot, room };
 }

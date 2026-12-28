@@ -141,9 +141,10 @@ function ChangeLine({
  * z-index the later in the DOM takes the tap. Dialogs, menus and tooltips sit
  * at 1000 and up, so the foot stays under them.
  *
- * It paints what the surface around it paints: in dark mode MUI draws a raised
- * Paper as its colour plus `--Paper-overlay`, so the colour alone would be a
- * darker band on a dialog. Outside a Paper the variable is unset.
+ * It paints what the surface around it paints, as `./use-pinned-foot` reads it
+ * into the foot's `background-image`, over the theme's paper, which keeps it
+ * opaque. Before that read (a server render) it guesses MUI's dark surface:
+ * the paper plus `--Paper-overlay`, unset outside a Paper.
  */
 const PINNED_FOOT_SX = {
   position: 'sticky',
@@ -151,9 +152,6 @@ const PINNED_FOOT_SX = {
   zIndex: 2,
   bgcolor: 'background.paper',
   backgroundImage: 'var(--Paper-overlay, none)',
-  // An outlined Paper has no lift of its own, and leaves the one of a raised Paper around it to be inherited.
-  '.MuiPaper-outlined &': { backgroundImage: 'none' },
-  '.MuiPaper-outlined .MuiPaper-elevation &': { backgroundImage: 'var(--Paper-overlay, none)' },
   py: 1,
   container: 'tender-actions / inline-size',
 } as const;
@@ -259,7 +257,7 @@ function Actions({
     </Box>
   );
   return pinned ? (
-    <Box ref={foot} sx={pinnedFootSx(room)}>
+    <Box ref={foot} sx={pinnedFootSx(room)} style={{ backgroundImage: room.surface || undefined }}>
       {row}
     </Box>
   ) : (

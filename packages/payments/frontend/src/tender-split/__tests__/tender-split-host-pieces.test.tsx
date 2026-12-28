@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import Paper from '@mui/material/Paper';
+import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Fragment, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -343,37 +344,70 @@ describe('TenderSplit pinned foot over the content', () => {
 });
 
 describe('TenderSplit pinned foot surface', () => {
-  /** MUI draws a dark Paper as its colour plus a lift, `--Paper-overlay`: the foot and its cover paint both. */
-  const foot = (): Element => root().lastElementChild!;
+  /** The foot wears, as layers, what the nodes around it really paint, over its own opaque paper. */
+  const foot = (): HTMLElement => root().lastElementChild as HTMLElement;
+  const worn = (): string => foot().style.backgroundImage;
   const own = (suffix = ''): string =>
     new RegExp(`(?:^|\\n| )\\.${[...foot().classList].at(-1)!}${suffix} \\{[^}]*\\}`, 'u').exec(declaredFor(foot()))?.[0] ?? '';
-  /** What the foot's rules say of the lift where it is drawn: the most specific selector that matches it wins. */
-  const lift = (): string => {
-    const rules = [...document.styleSheets]
-      .flatMap((sheet) => [...sheet.cssRules])
-      .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
-      .filter((rule) => rule.style.getPropertyValue('background-image') !== '' && foot().matches(rule.selectorText));
-    const weight = (rule: CSSStyleRule): number => rule.selectorText.split('.').length;
-    return rules.sort((a, b) => weight(a) - weight(b)).at(-1)!.style.getPropertyValue('background-image');
-  };
-  const LIFTED = 'var(--Paper-overlay, none)';
+  const solid = (color: string): string => `linear-gradient(${color}, ${color})`;
+  const LIFT = 'linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16))';
+  const RAISED = 'rgb(18, 18, 18)';
+  const INNER = 'rgb(30, 30, 30)';
+  const raised = { backgroundColor: RAISED, backgroundImage: LIFT };
+  const flat = { backgroundColor: INNER, backgroundImage: 'none' };
   const pinned = split({ pinActions: true });
   const inScroller = (inside: React.ReactNode): React.JSX.Element => <div style={{ overflowY: 'auto', paddingBottom: 20 }}>{inside}</div>;
 
-  it('paints the lift of the surface around it, on the foot and on its cover', () => {
+  it('with nothing painted around it, keeps the paper of the theme, and its cover paints what it paints', () => {
     render(inScroller(pinned));
-    expect(own()).toContain(`background-image: ${LIFTED}`);
+    expect(worn()).toBe('');
+    expect(own()).toContain('background-image: var(--Paper-overlay, none)');
     expect(own('::after')).toContain('background-image: inherit');
+    expect(own('::after')).toContain('background-color: inherit');
   });
 
   it.each([
-    ['no Paper around it', inScroller(pinned), LIFTED],
-    ['a raised Paper', <Paper key="a" elevation={24}>{inScroller(pinned)}</Paper>, LIFTED],
-    ['an outlined Paper, which has no lift, inside a raised one', <Paper key="b" elevation={24}><Paper variant="outlined">{inScroller(pinned)}</Paper></Paper>, 'none'],
-    ['a raised Paper inside an outlined one', <Paper key="c" variant="outlined"><Paper elevation={2}>{inScroller(pinned)}</Paper></Paper>, LIFTED],
-  ])('takes the lift of %s', (_where, tree, expected) => {
+    ['a raised Paper', <Paper key="a" style={raised}>{inScroller(pinned)}</Paper>, `${LIFT}, ${solid(RAISED)}`],
+    ['a raised Paper whose lift is turned off', <Paper key="b" elevation={24} style={flat}>{inScroller(pinned)}</Paper>, solid(INNER)],
+    ['an outlined Paper inside a raised one', <Paper key="c" style={raised}><Paper variant="outlined" style={flat}>{inScroller(pinned)}</Paper></Paper>, solid(INNER)],
+    ['a raised Paper inside an outlined one', <Paper key="d" variant="outlined" style={flat}><Paper style={raised}>{inScroller(pinned)}</Paper></Paper>, `${LIFT}, ${solid(RAISED)}`],
+    [
+      'an outlined Paper inside a raised one inside an outlined one',
+      <Paper key="e" variant="outlined" style={flat}><Paper style={raised}><Paper variant="outlined" style={flat}>{inScroller(pinned)}</Paper></Paper></Paper>,
+      solid(INNER),
+    ],
+    [
+      'a translucent box over a raised Paper',
+      <Paper key="f" style={raised}><div style={{ backgroundColor: 'rgba(255, 0, 0, 0.1)' }}>{inScroller(pinned)}</div></Paper>,
+      `${solid('rgba(255, 0, 0, 0.1)')}, ${LIFT}, ${solid(RAISED)}`,
+    ],
+  ])('wears the paint of %s', (_where, tree, expected) => {
     render(tree);
-    expect(lift()).toBe(expected);
+    expect(worn()).toBe(expected);
+  });
+
+  it('reads the surface again when the theme changes', () => {
+    const themed = (paper: string): React.JSX.Element => (
+      <ThemeProvider theme={createTheme({ palette: { background: { paper } } })}>
+        <Paper variant="outlined">{inScroller(pinned)}</Paper>
+      </ThemeProvider>
+    );
+    const { rerender } = render(themed('#ffffff'));
+    expect(worn()).toBe(solid('rgb(255, 255, 255)'));
+    rerender(themed('#101010'));
+    expect(worn()).toBe(solid('rgb(16, 16, 16)'));
+  });
+
+  it('reads the surface again when a node around it is restyled with no render of the panel', async () => {
+    render(
+      <div data-testid="surface" style={raised}>
+        {inScroller(pinned)}
+      </div>,
+    );
+    act(() => {
+      screen.getByTestId('surface').setAttribute('style', `background-color: ${INNER}`);
+    });
+    await waitFor(() => expect(worn()).toBe(solid(INNER)));
   });
 });
 
