@@ -119,9 +119,9 @@ describe('B-R2: card context in text', () => {
     ['closed card objects', (n: number) => '"card":{"id":"x"},'.repeat(13_750 * n)],
     ['card objects that never close', (n: number) => '"card":{"id":"x",'.repeat(15_000 * n)],
     ['quotes inside one card', (n: number) => `"card":{${'"\\"'.repeat(62_500 * n)}`],
-  ])('scans up to 512 KB of %s in linear time', (_name, build) => {
+  ])('scans up to 512 KB of %s in linear time', async (_name, build) => {
     const scan = createRedactor();
-    expectLinearTime(build, (text) => scan.text(text));
+    await expectLinearTime(build, (text) => scan.text(text));
   }, LINEAR_TIME_TIMEOUT_MS);
 });
 
