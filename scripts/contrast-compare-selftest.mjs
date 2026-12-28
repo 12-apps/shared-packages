@@ -126,6 +126,7 @@ const threw = { ...place, list: "unread", why: "threw on B: no" };
 same("nothing found passes", run([]).failed, false);
 same("a contrast that rose passes", run([contrast(GREY, [70, 70, 70])]).failed, false);
 same("a contrast that fell fails", run([contrast([70, 70, 70], GREY)]).failed, true);
+same("a contrast that fell under the number fails", run([contrast(GREY, [130, 130, 130])]).failed, true);
 same("another way of painting fails until its reason is stated", [run([opacity]).failed, run([opacity], [{ what: "*opacity*", reason: "a dimmed row reads" }]).failed], [true, false]);
 same("a story that threw fails until its reason is stated", [run([threw]).failed, run([threw], [{ story: "*Solid", reason: "needs a map" }]).failed], [true, false]);
 same("a reason cannot excuse a contrast that fell", run([contrast([70, 70, 70], GREY)], [{ story: "*", reason: "no" }]).failed, true);

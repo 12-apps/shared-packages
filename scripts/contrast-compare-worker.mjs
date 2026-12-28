@@ -41,7 +41,7 @@ async function readFile(job) {
     painted: (finding) => label({ list: "painted", ...finding }),
     contrast: (finding) => label({ list: "contrast", ...finding }),
   };
-  const contexts = await Promise.all(["A", "B"].map(() => browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })));
+  const contexts = await Promise.all(["A", "B"].map(() => browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference", permissions: ["clipboard-read", "clipboard-write"] })));
   try {
     const sides = await Promise.all(contexts.map((context, i) => openSide(context, `${options.url}/${"AB"[i]}/${platform}/`)));
     const [a, b] = await Promise.all(sides.map((side) => side.call("names", file)));

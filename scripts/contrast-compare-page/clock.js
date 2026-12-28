@@ -116,7 +116,8 @@ export async function quiet(prepare) {
     if (now < end) await tick(FRAME);
     still = changes === before && !waiting() ? still + 1 : 0;
   }
+  const before = changes;
   if (now < end) await tick(end - now);
   prepare();
-  await realFrame();
+  if (changes !== before || waiting()) await realFrame();
 }

@@ -41,6 +41,12 @@ function themeOf({ mode, primary, secondary, text }) {
   return createUiTheme({ mode, palette, ...(text && { contrast: { text } }) });
 }
 
+/** First what the browser answers in its own time: an animation can start from there. */
+async function arrive(ms) {
+  await quiet(prepare);
+  await settle(ms);
+}
+
 async function settle(ms) {
   await tick(ms);
   await quiet(prepare);
@@ -89,7 +95,7 @@ export function boot(Frame, files) {
       try {
         await Story.load();
         draw();
-        await settle(3000);
+        await arrive(3000);
       } catch (error) {
         note(error);
       }
@@ -120,7 +126,7 @@ export function boot(Frame, files) {
     controls: () => controls(looks),
     act: async (kind, at) => {
       const done = act(kind, at);
-      await settle(kind === "click" ? 1500 : 600);
+      await (kind === "click" ? arrive(2000) : settle(600));
       return { done, errors: live.errors.slice() };
     },
   };

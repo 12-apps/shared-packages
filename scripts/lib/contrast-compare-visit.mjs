@@ -25,14 +25,14 @@ export async function openSide(context, url) {
   const page = await context.newPage();
   await page.goto(url);
   const cdp = await context.newCDPSession(page);
-  await cdp.send("DOM.enable");
-  await cdp.send("CSS.enable");
   const call = (name, ...args) => within(page.evaluate(([method, given]) => window.contrastPage[method](...given), [name, args]), name);
   return { page, cdp, call };
 }
 
 /** Force the browser's pseudo-classes on every marked control; says how many did not take. */
 async function force(side, state) {
+  await side.cdp.send("DOM.enable");
+  await side.cdp.send("CSS.enable");
   const { root } = await side.cdp.send("DOM.getDocument", { depth: 0 });
   const { nodeIds } = await side.cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "[data-cc-control]" });
   await Promise.all(nodeIds.map((nodeId) => side.cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: FORCED[state] })));
@@ -90,6 +90,8 @@ export class Visit {
   }
 
   async mount(state) {
+    // Ends what was forced. Left on, the CSS domain also reads the whole sheet again at each rule a story adds.
+    await this.both((side) => side.cdp.send("CSS.disable"));
     return this.sound(state, await this.both((side) => side.call("mount", this.file, this.name, this.themes[0])));
   }
 
