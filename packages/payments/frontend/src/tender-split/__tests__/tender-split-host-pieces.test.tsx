@@ -409,6 +409,133 @@ describe('TenderSplit pinned foot surface', () => {
     });
     await waitFor(() => expect(worn()).toBe(solid(INNER)));
   });
+
+  /** A surface painted by a stylesheet, repainted in it: no DOM node changes, as at the end of a transition. */
+  const sheeted = (): ((color: string) => void) => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = `.sheeted { background-color: ${RAISED}; }`;
+    return (color) => {
+      (style.sheet!.cssRules[0] as CSSStyleRule).style.setProperty('background-color', color);
+      forgetStyles();
+    };
+  };
+  /** jsdom keeps a computed style until a node changes: change one nothing watches, out of the surface's line. */
+  const forgetStyles = (): void => void document.body.appendChild(document.createElement('i')).remove();
+  const dialogLike = (inside: React.ReactNode): React.JSX.Element => (
+    <div data-testid="surface" className="sheeted">
+      {inside}
+    </div>
+  );
+  const fire = (on: Element, type: string, propertyName = 'background-color'): void => {
+    const event = Object.assign(new Event(type, { bubbles: true }), { propertyName });
+    act(() => void on.dispatchEvent(event));
+  };
+  const ENDINGS = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'];
+
+  afterEach(() => {
+    document.head.querySelectorAll('style:not([data-emotion]), link').forEach((node) => node.remove());
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(ENDINGS)('reads the surface again on %s of a node around it, with the page as the scroller', (type) => {
+    const repaint = sheeted();
+    render(dialogLike(pinned));
+    repaint(INNER);
+    expect(worn()).toBe(solid(RAISED));
+    fire(screen.getByTestId('surface'), type);
+    expect(worn()).toBe(solid(INNER));
+  });
+
+  it('reads it again when the surface is outside the scroller the foot sticks in', () => {
+    const repaint = sheeted();
+    render(dialogLike(inScroller(pinned)));
+    repaint(INNER);
+    fire(screen.getByTestId('surface'), 'transitionend');
+    expect(worn()).toBe(solid(INNER));
+  });
+
+  it('reads nothing when what ends is not around the foot, or after the panel is gone', () => {
+    const view = render(
+      <>
+        {dialogLike(pinned)}
+        <p data-testid="aside">fora</p>
+      </>,
+    );
+    const surface = screen.getByTestId('surface');
+    const reads = vi.spyOn(window, 'getComputedStyle');
+    for (const type of ENDINGS) fire(screen.getByTestId('aside'), type);
+    expect(reads).not.toHaveBeenCalled();
+    fire(surface, 'transitionend');
+    expect(reads).toHaveBeenCalled();
+    const removed = vi.spyOn(document, 'removeEventListener');
+    view.unmount();
+    for (const type of [...ENDINGS, 'transitionrun', 'load']) expect(removed).toHaveBeenCalledWith(type, expect.any(Function), true);
+  });
+
+  it('follows a background that is transitioning, frame by frame, and stops with it', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    try {
+      const repaint = sheeted();
+      render(dialogLike(pinned));
+      const surface = screen.getByTestId('surface');
+      let running = true;
+      Object.assign(surface, {
+        getAnimations: () => (running ? [{ transitionProperty: 'background-color', playState: 'running' }] : []),
+      });
+      fire(surface, 'transitionrun');
+      repaint(INNER);
+      act(() => void vi.advanceTimersToNextFrame());
+      expect(worn()).toBe(solid(INNER));
+      expect(vi.getTimerCount()).toBe(1);
+      running = false;
+      act(() => void vi.advanceTimersToNextFrame());
+      expect(vi.getTimerCount()).toBe(0);
+      fire(surface, 'transitionrun', 'opacity');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reads the surface again when a stylesheet is added, or a linked one arrives', async () => {
+    render(dialogLike(pinned));
+    const style = document.createElement('style');
+    style.textContent = `.sheeted { background-color: ${INNER} !important; }`;
+    act(() => void document.head.appendChild(style));
+    await waitFor(() => expect(worn()).toBe(solid(INNER)));
+    const link = document.head.appendChild(document.createElement('link'));
+    await act(async () => undefined);
+    (style.sheet!.cssRules[0] as CSSStyleRule).style.setProperty('background-color', RAISED, 'important');
+    forgetStyles();
+    act(() => void link.dispatchEvent(new Event('load')));
+    expect(worn()).toBe(solid(RAISED));
+  });
+
+  it('reads the surface again when the window is resized', () => {
+    const repaint = sheeted();
+    render(dialogLike(pinned));
+    repaint(INNER);
+    act(() => void window.dispatchEvent(new Event('resize')));
+    expect(worn()).toBe(solid(INNER));
+  });
+
+  it('reads the surface again when the system colour scheme changes, until the panel is gone', () => {
+    const listeners = new Set<() => void>();
+    const matchMedia = vi.fn(() => ({
+      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+    }));
+    vi.stubGlobal('matchMedia', matchMedia);
+    const repaint = sheeted();
+    const view = render(dialogLike(pinned));
+    expect(matchMedia).toHaveBeenCalledWith('(prefers-color-scheme: dark)');
+    repaint(INNER);
+    act(() => listeners.forEach((listener) => listener()));
+    expect(worn()).toBe(solid(INNER));
+    view.unmount();
+    expect(listeners.size).toBe(0);
+  });
 });
 
 describe('TenderSplit headingStacksBelow', () => {

@@ -98,19 +98,86 @@ function surfaceUnder(element: HTMLElement): string {
   return layers.join(', ');
 }
 
+/** A transition or an animation that stopped: what it painted last is what stays. */
+const SETTLED = ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'] as const;
+
+const isBackgroundMoving = (animation: Animation): boolean =>
+  (animation as CSSTransition).transitionProperty?.startsWith('background') === true && animation.playState === 'running';
+
+/**
+ * Calls `repaint` when a transition or an animation around `element` stops, and
+ * once a frame while a background around it is transitioning, so the foot moves
+ * with its surface. Heard on the document: one listener for every ancestor, and
+ * no frame is asked for once nothing around is moving.
+ */
+function watchMotion(element: HTMLElement, repaint: () => void): () => void {
+  const owner = element.ownerDocument;
+  let frame = 0;
+  const around = (event: Event): boolean => event.target instanceof Node && event.target.contains(element);
+  const isMoving = (): boolean => {
+    for (let box = element.parentElement; box !== null; box = box.parentElement) {
+      if (box.getAnimations?.().some(isBackgroundMoving)) return true;
+    }
+    return false;
+  };
+  const follow = (): void => {
+    repaint();
+    frame = isMoving() ? requestAnimationFrame(follow) : 0;
+  };
+  const started = (event: Event): void => {
+    if (frame === 0 && around(event) && (event as TransitionEvent).propertyName.startsWith('background')) {
+      frame = requestAnimationFrame(follow);
+    }
+  };
+  const settled = (event: Event): void => {
+    if (around(event)) repaint();
+  };
+  owner.addEventListener('transitionrun', started, true);
+  for (const type of SETTLED) owner.addEventListener(type, settled, true);
+  return () => {
+    owner.removeEventListener('transitionrun', started, true);
+    for (const type of SETTLED) owner.removeEventListener(type, settled, true);
+    cancelAnimationFrame(frame);
+  };
+}
+
+/**
+ * Calls `repaint` when a stylesheet is added, removed, rewritten or finishes
+ * loading: the paint around a node can change with no node around it touched.
+ */
+function watchStylesheets(owner: Document, repaint: () => void): () => void {
+  const sheets = new MutationObserver(repaint);
+  sheets.observe(owner.head, { childList: true, subtree: true, characterData: true, attributes: true });
+  const loaded = (event: Event): void => {
+    if (event.target instanceof HTMLLinkElement) repaint();
+  };
+  owner.addEventListener('load', loaded, true);
+  return () => {
+    sheets.disconnect();
+    owner.removeEventListener('load', loaded, true);
+  };
+}
+
 /**
  * Calls `repaint` when the paint around `element` may have changed with no
- * render of the panel: a node around it restyled, or the system's colour scheme
- * switched under a theme that follows it in CSS. Returns what stops watching.
+ * render of the panel: a node around it restyled or done moving, a stylesheet
+ * swapped, the window resized, or the system's colour scheme switched under a
+ * theme that follows it in CSS. Returns what stops watching.
  */
 function watchSurface(element: HTMLElement, repaint: () => void): () => void {
   const restyles = new MutationObserver(repaint);
   for (let box = element.parentElement; box !== null; box = box.parentElement) restyles.observe(box, { attributes: true });
+  const unwatchMotion = watchMotion(element, repaint);
+  const unwatchStylesheets = watchStylesheets(element.ownerDocument, repaint);
   const scheme = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   scheme?.addEventListener('change', repaint);
+  window.addEventListener('resize', repaint);
   return () => {
     restyles.disconnect();
+    unwatchMotion();
+    unwatchStylesheets();
     scheme?.removeEventListener('change', repaint);
+    window.removeEventListener('resize', repaint);
   };
 }
 
@@ -122,7 +189,7 @@ function watchSurface(element: HTMLElement, repaint: () => void): () => void {
  * A panel with a box of its own clips the cover at its end. A flattened one
  * (`display: contents`) cannot, so there the next node is looked for.
  * The paint around the foot is read with it, before the first frame is drawn,
- * and again when the theme changes.
+ * and again when the theme changes or `watchSurface` says it may have.
  * While nothing is pinned the ref stays empty and nothing is measured.
  */
 export function usePinnedFoot(pinned: boolean): { foot: RefObject<HTMLDivElement | null>; room: PinnedFootRoom } {
