@@ -85,7 +85,7 @@ export async function tick(ms) {
     } catch (error) {
       window.dispatchEvent(new ErrorEvent("error", { error, message: String(error) }));
     }
-    await turn();
+    await Promise.resolve();
   }
   now = end;
 }
@@ -113,6 +113,7 @@ const PATIENCE = 2000;
 async function finish(end, prepare) {
   const before = changes;
   if (now < end) await tick(end - now);
+  await turn();
   prepare();
   if (changes !== before || waiting()) await realFrame();
 }
