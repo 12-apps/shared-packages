@@ -40,6 +40,19 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    */
   pressed?: boolean;
   /**
+   * `radio`: the row is one choice of a group where one is chosen, and says
+   * which with `checked`. Put the rows in a group that has the `radiogroup`
+   * role and a name. Every row is its own tab stop, and the press is what
+   * chooses it. Unset, the row is a button.
+   */
+  role?: 'radio';
+  /**
+   * Whether this `role="radio"` row is the chosen one: "checked" to a screen
+   * reader on both renderers, and unset is not chosen. Only a radio reads it; a
+   * radio reads no `pressed`. The look of it is the caller's (`outline`, `bg`).
+   */
+  checked?: boolean;
+  /**
    * Keeps the caller's look in every state: no hover wash (no pressed wash on
    * native), and no row ring or corner of its own under the keyboard focus, so
    * a card keeps its radius and ground. Give it a `focusRing` (Box's) to show

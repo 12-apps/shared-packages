@@ -104,3 +104,20 @@ function CurrentRowDemo() {
 
 /** `current`: the row whose detail is open beside the list, told to a screen reader; the ground is the caller's. */
 export const CurrentRow: Story = { render: () => <CurrentRowDemo /> };
+
+function RadioRowsDemo() {
+  const [chosen, setChosen] = React.useState('Medium');
+  return (
+    <Box role="radiogroup" aria-label="Size" width={320} gap={1}>
+      {['Small', 'Medium', 'Large'].map((name) => (
+        <RowButton key={name} role="radio" checked={chosen === name} onClick={() => setChosen(name)} plain bg="paper" bordered radius={14} p={2}
+          outline={chosen === name ? { width: 2 } : undefined} focusRing={{ width: 3 }} dataTestId={`size-${name}`}>
+          <Text weight={chosen === name ? 'bold' : 'normal'}>{name}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  );
+}
+
+/** `role="radio"` with `checked`: one choice of a named group; the ring is the caller's. */
+export const RadioRows: Story = { render: () => <RadioRowsDemo /> };
