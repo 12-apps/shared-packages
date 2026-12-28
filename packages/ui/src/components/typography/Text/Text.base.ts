@@ -130,6 +130,13 @@ export interface TextBaseProps {
    * Other variants never fade.
    */
   fade?: boolean;
+  /**
+   * `'none'` lets every change of the text land at once: a colour that turns
+   * with the header behind it, a size that steps at a width. Unset, the web
+   * fades a change over 0.2s, as it always did. React Native fades nothing,
+   * so there it is accepted and changes nothing.
+   */
+  transition?: 'none';
   /** The step of `color` to draw (see {@link TextInk}). Defaults to `main`. */
   ink?: TextInk;
   /**

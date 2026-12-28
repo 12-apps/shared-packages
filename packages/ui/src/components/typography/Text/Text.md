@@ -60,6 +60,7 @@ import { Text } from '@procurement/ui';
 | `truncate`      | `boolean`                                                                     | `false`     | One line, cut with an ellipsis where the box ends (a flex child also needs `minWidth={0}` on its box); native: `numberOfLines={1}`, tail ellipsis |
 | `lines`         | `number`                                                                      | -           | At most this many lines, the last cut with an ellipsis. Web: a line clamp (`-webkit-line-clamp`, a block of its own); native: `numberOfLines`, tail ellipsis. A whole number from 1, or nothing is clamped; `truncate` wins |
 | `balance`       | `boolean`                                                                     | `false`     | Even out the lines of a wrapping text, so no lone word ends it. Web: `text-wrap: balance` on a block of its own (a browser balances only a block container, so the default `<span>` and `as="span"` become one); `noWrap` and `truncate` win (one line). Native: a no-op, React Native has no equivalent |
+| `transition`    | `'none'`                                                                      | -           | Every change of the text lands at once. Unset, the web fades a change over 0.2s; native: accepted, React Native fades nothing |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors
