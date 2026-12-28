@@ -500,8 +500,7 @@ describe('TenderSplit pinned foot surface', () => {
 
   it('reads the surface again when a stylesheet is added, or a linked one arrives', async () => {
     render(dialogLike(pinned));
-    const style = document.createElement('style');
-    style.textContent = `.sheeted { background-color: ${INNER} !important; }`;
+    const style = Object.assign(document.createElement('style'), { textContent: `.sheeted { background-color: ${INNER} !important; }` });
     act(() => void document.head.appendChild(style));
     await waitFor(() => expect(worn()).toBe(solid(INNER)));
     const link = document.head.appendChild(document.createElement('link'));
