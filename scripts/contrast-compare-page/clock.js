@@ -1,0 +1,81 @@
+// The page's time, stopped. Every timer and frame a story asks for waits until
+// the reader moves the clock, so the two trees are read at the same instant of
+// the same animation. Import it before anything else.
+const START = Date.UTC(2026, 0, 14, 12, 0, 0);
+const FRAME = 16;
+const real = { frame: window.requestAnimationFrame.bind(window), Date: window.Date };
+let now = 0;
+let nextId = 1;
+const queue = new Map();
+
+function add(run, wait, every) {
+  const id = nextId;
+  nextId += 1;
+  queue.set(id, { run, at: now + Math.max(1, Number(wait) || 1), every });
+  return id;
+}
+
+const drop = (id) => void queue.delete(id);
+
+window.setTimeout = (run, wait, ...args) => add(() => (typeof run === "function" ? run(...args) : undefined), wait);
+window.setInterval = (run, wait, ...args) => add(() => run(...args), wait, Math.max(1, Number(wait) || 1));
+window.requestAnimationFrame = (run) => add(() => run(now), FRAME);
+window.requestIdleCallback = (run) => add(() => run({ didTimeout: false, timeRemaining: () => 10 }), 1);
+window.clearTimeout = drop;
+window.clearInterval = drop;
+window.cancelAnimationFrame = drop;
+window.cancelIdleCallback = drop;
+window.performance.now = () => now;
+
+class StoppedDate extends real.Date {
+  constructor(...args) {
+    if (args.length === 0) super(START + now);
+    else super(...args);
+  }
+  static now() {
+    return START + now;
+  }
+}
+window.Date = StoppedDate;
+
+/** A seeded `Math.random`, started again for each story. */
+export function reseed() {
+  let state = 0x2f6e2b1;
+  Math.random = () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+reseed();
+
+/** Forget what the last story still had waiting. */
+export const clearQueue = () => queue.clear();
+
+function due(limit) {
+  let first = null;
+  for (const [id, entry] of queue) if (entry.at <= limit && (!first || entry.at < first.entry.at)) first = { id, entry };
+  return first;
+}
+
+/** One real frame of the browser: layout, observers and paint happen here. */
+export const realFrame = () => new Promise((resolve) => real.frame(() => resolve()));
+
+/** Move the clock, running what falls due in order. */
+export async function tick(ms) {
+  const end = now + ms;
+  for (let hit = due(end); hit; hit = due(end)) {
+    const { id, entry } = hit;
+    now = Math.max(now, entry.at);
+    if (entry.every) entry.at = now + entry.every;
+    else queue.delete(id);
+    try {
+      entry.run();
+    } catch (error) {
+      window.dispatchEvent(new ErrorEvent("error", { error, message: String(error) }));
+    }
+    await Promise.resolve();
+  }
+  now = end;
+}

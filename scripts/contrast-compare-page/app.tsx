@@ -1,0 +1,129 @@
+// The page both trees run in: it mounts one story, changes its theme in place
+// and puts its controls in a state. scripts/contrast-compare.mjs drives it.
+import { clearQueue, realFrame, reseed, tick } from "./clock.js";
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { composeStories } from "@storybook/react-vite";
+
+import { createUiTheme } from "@tree/tokens/theme";
+import { digest, extent, hide, items, looks, prepare, rows } from "./reader.js";
+import { act, controls, mark } from "./states.js";
+
+const live = { root: null, host: null, Story: null, theme: null, errors: [] };
+
+class Boundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error) {
+    live.errors.push(String(error?.message ?? error));
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+// A browser notice about a resize seen twice in one frame: no story is hurt by it.
+const HARMLESS = /ResizeObserver loop/;
+const note = (error) => {
+  const text = String(error?.message ?? error);
+  if (!HARMLESS.test(text)) live.errors.push(text);
+};
+window.addEventListener("error", (event) => note(event.error ?? event.message));
+window.addEventListener("unhandledrejection", (event) => note(event.reason));
+document.addEventListener("click", (event) => event.target.closest?.("a[href]") && event.preventDefault());
+document.addEventListener("submit", (event) => event.preventDefault());
+
+function themeOf({ mode, primary, secondary, text }) {
+  const palette = { ...(primary && { primary }), ...(secondary && { secondary }) };
+  return createUiTheme({ mode, palette, ...(text && { contrast: { text } }) });
+}
+
+async function settle(ms) {
+  await tick(ms);
+  prepare();
+  await realFrame();
+  await tick(50);
+  await realFrame();
+}
+
+export function boot(Frame, files) {
+  const draw = () => {
+    const { Story } = live;
+    flushSync(() =>
+      live.root.render(
+        <Frame theme={live.theme}>
+          <Boundary>
+            <Story />
+          </Boundary>
+        </Frame>,
+      ),
+    );
+  };
+
+  function unmount() {
+    try {
+      live.root?.unmount();
+    } catch (error) {
+      note(error);
+    }
+    live.host?.remove();
+    // What a story left behind (a portal's shell, a scroll lock) is not the next one's.
+    for (const child of [...document.body.children]) if (child.tagName !== "SCRIPT") child.remove();
+    document.body.removeAttribute("style");
+    document.documentElement.scrollTop = 0;
+    clearQueue();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  }
+
+  window.contrastPage = {
+    names: async (file) => Object.keys(composeStories(await files[file]())),
+    async mount(file, name, theme) {
+      unmount();
+      live.errors = [];
+      reseed();
+      const Story = composeStories(await files[file]())[name];
+      Object.assign(live, { Story, theme: themeOf(theme), host: document.createElement("div") });
+      document.body.append(live.host);
+      live.root = createRoot(live.host);
+      try {
+        await Story.load();
+        draw();
+        await settle(3000);
+      } catch (error) {
+        note(error);
+      }
+      return live.errors.slice();
+    },
+    async theme(theme) {
+      live.theme = themeOf(theme);
+      draw();
+      await settle(400);
+      return live.errors.slice();
+    },
+    async sweep(themes) {
+      const reads = [];
+      for (const theme of themes) {
+        const errors = await window.contrastPage.theme(theme);
+        reads.push({ ...digest(), errors });
+      }
+      return reads;
+    },
+    /** The numbers the theme declares, where the tree has them. */
+    minimum: () => live.theme.contrast ?? null,
+    rows,
+    items,
+    extent,
+    hide,
+    mark,
+    controls: () => controls(looks),
+    act: async (kind, at) => {
+      const done = act(kind, at);
+      await settle(kind === "click" ? 1500 : 600);
+      return { done, errors: live.errors.slice() };
+    },
+  };
+}
