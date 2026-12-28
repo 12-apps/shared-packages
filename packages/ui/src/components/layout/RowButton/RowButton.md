@@ -62,7 +62,7 @@ the arrows, is the caller's to build. The `offset` keeps the focus ring apart
 from the chosen one's:
 
 ```tsx
-<Box role="radiogroup" aria-label="Size">
+<Box role="radiogroup" aria-label="Size" gap={1.5}>
   {sizes.map((size) => (
     <RowButton key={size.id} role="radio" checked={size.id === chosen} onClick={() => choose(size.id)} plain
       bg="paper" radius={14} p={2} outline={size.id === chosen ? { width: 2 } : undefined} focusRing={{ width: 3, offset: 4 }}>
