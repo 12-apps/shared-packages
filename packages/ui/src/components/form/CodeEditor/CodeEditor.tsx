@@ -2,7 +2,7 @@ import Editor from '@monaco-editor/react';
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled, useTheme, type Theme } from '@mui/material/styles/index.js';
+import { styled, useTheme, type Theme } from '@mui/material/styles/index.js';
 import type { editor } from 'monaco-editor';
 import type { FC} from 'react';
 import React, {  } from 'react';

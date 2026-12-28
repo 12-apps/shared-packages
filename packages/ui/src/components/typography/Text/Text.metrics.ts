@@ -41,7 +41,7 @@ export const CAPTION_LETTER_SPACING_EM = 0.02;
 /**
  * The `overline` variant: a section title at the caption's size, in capitals,
  * tracked out so the capitals do not crowd, semibold unless a weight is given.
- * It keeps its full ink: a title faded like a caption falls under AA on a card.
+ * It keeps its full ink: only a caption is drawn quieter.
  */
 export const OVERLINE_FONT_SIZE = CAPTION_FONT_SIZE;
 export const OVERLINE_LETTER_SPACING_EM = 0.04;

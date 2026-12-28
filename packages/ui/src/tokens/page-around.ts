@@ -41,9 +41,34 @@ export interface SurfaceKeys {
 /** What a surface around `theme` puts behind its content; nothing where the page is what lies there. */
 export const surfaceAround = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): PaintedGrounds | undefined => {
   if (!pageAround(theme)) return undefined;
-  return theme.grounds ? { grounds: theme.grounds, typedOn: theme.typedOn ?? theme.grounds } : theme.paintedOn;
+  if (theme.grounds) return { grounds: theme.grounds, typedOn: theme.typedOn ?? theme.grounds };
+  return theme.paintedOn?.grounds.length ? theme.paintedOn : undefined;
 };
 
-/** What a word is held on: the surface around, or the paper of a part back on the page inside one. */
+/**
+ * Whether `theme` was handed down by {@link wordsAsTyped}: a word there is drawn as the theme typed it, and what
+ * is judged on the page whatever lies around reads {@link pageAround}.
+ */
+export const isAsTyped = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): boolean =>
+  !theme.grounds && theme.paintedOn?.grounds.length === 0 && pageAround(theme) !== undefined;
+
+const typedThemes = new WeakMap<object, object>();
+
+/**
+ * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): an ink
+ * moved to read on the page can move the wrong way there, so a word or an icon keeps the one the theme typed.
+ * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
+ * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
+ */
+export const wordsAsTyped = <T extends Surfaced & { pageTheme?: T }>(theme: T): T => {
+  const page = pageAround<T>(theme) ?? theme;
+  const known = typedThemes.get(page) as T | undefined;
+  if (known) return known;
+  const typed = { ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [] } };
+  typedThemes.set(page, typed);
+  return typed;
+};
+
+/** What a word is held on: the surface around, or the paper of a part back on the page inside one; nothing at all where it stays as typed. */
 export const wordGrounds = (theme: Surfaced & SurfaceKeys & { pageTheme?: Surfaced }): readonly string[] | undefined =>
-  surfaceAround(theme)?.grounds ?? theme.backOn;
+  isAsTyped(theme) ? [] : surfaceAround(theme)?.grounds ?? theme.backOn;

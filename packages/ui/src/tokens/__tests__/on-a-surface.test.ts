@@ -214,7 +214,7 @@ describe('the stops of a gradient that moved', () => {
 });
 
 describe('a role as text', () => {
-  it('is as typed on the page where its fill did not move', () => {
+  it('is as typed on the page where it reads there', () => {
     const { success } = palette;
     expect(success.declared?.main).toBe(success.main);
     expect(roleAsText(page, success)).toBe(success.main);
@@ -235,11 +235,11 @@ describe('a role as text', () => {
     expect(roleInk(lime, primary)).toBe(primary.main);
   });
 
-  it('whose fill did not move is as typed on the page, though it stands there without reading', () => {
+  it('whose fill did not move is held all the same where it stands on the page without reading', () => {
     const role = paletteRole({ main: '#0E9F6E', contrastText: '#000' }, NUMBERS, '#fff', '#fff', 'host');
     expect(role.main).toBe('#0E9F6E');
     expect(exactSeen(role.main, '#fff')).toBeLessThan(NUMBERS.text);
-    expect(roleAsText(page, role)).toBe('#0E9F6E');
+    expect(exactSeen(roleAsText(page, role), '#fff')).toBeGreaterThanOrEqual(NUMBERS.text);
   });
 
   it('is drawn on a painted surface as that one handed it down', () => {

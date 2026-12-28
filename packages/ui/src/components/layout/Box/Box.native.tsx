@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
+import { contentTheme } from './box-colors';
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
 import { BOX_INERT_OPACITY } from './Box.base';
@@ -21,6 +22,7 @@ import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { FieldScrollView } from '../../../platform/scroll-scope.native';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -326,7 +328,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, queryWidth);
   const corner = cornerStyle(layout.radius, theme);
-  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe };
+  return { layout, rest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents: contentTheme(theme, layout), layoutHandler, frameLayout, arrangedLayout, probe };
 }
 
 const onLayoutProp = (onLayout: BoxProps['onLayout']) => (onLayout === undefined ? {} : { onLayout });
@@ -342,7 +344,7 @@ function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: b
 
 /** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
 const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, ref) => {
-  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
+  const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, queryWidth, inside, contents, layoutHandler, frameLayout, arrangedLayout, probe } = useNativeBox(props, style, onLayout);
   const { rest, heading } = nativeElement(component, ownRest);
   const testID = resolveTestId(layout);
   const { a11y, extraStyle } = boxStates(layout, hidden, resolved);
@@ -352,7 +354,9 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const direction = layout.scroll ? resolved.flexDirection : StyleSheet.flatten([resolved, style])?.flexDirection;
   const inner = (
     <ContainerScope name={layout.container} width={queryWidth}>
-      {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
+      <UiThemeContext.Provider value={contents}>
+        {grid === null ? fillRow(children, direction) : gridChildren(children, grid, cells, inside, layout.align)}
+      </UiThemeContext.Provider>
     </ContainerScope>
   );
   const ring = doneRingOf(layout.doneRing, corner, resolved, testID);

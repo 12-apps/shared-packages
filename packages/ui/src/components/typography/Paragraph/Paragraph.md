@@ -18,7 +18,7 @@ A semantic paragraph component with multiple visual variants for different conte
 - **Description:** Text style variant
   - `default`: Standard paragraph styling
   - `lead`: Emphasized intro text with larger font and enhanced spacing
-  - `muted`: Secondary text with reduced opacity
+  - `muted`: Secondary text, drawn quieter as far as the contrast the theme declares allows
   - `small`: Smaller text for captions and fine print
 
 ### `color?: string`
@@ -76,7 +76,7 @@ native, so the element carries no paragraph semantics. See
 ## Accessibility Notes
 
 - Uses semantic `<p>` element for proper document structure
-- Maintains appropriate color contrast ratios
+- Holds the contrast the theme declares (`theme.contrast`) on the page and on its surfaces
 - Supports screen readers with proper text semantics
 - Line height optimized for readability across all sizes
 - Respects user font size preferences

@@ -177,20 +177,18 @@ blended 8% toward the signal's `main`; `soft-danger` reads the `error` signal.
 It is opaque, so nothing shows through it. A `tint` still wins, and `bgStep`
 does nothing.
 
-A `Text` cannot see the box it sits in, so the text states its ink:
+A `Text` is not held on the box it sits in, so the text states its ink:
 
 | ground | ink for text on it |
 |---|---|
 | `soft-success` | `Text color="success" ink="onTint"`, or `color="neutral"` |
 | `soft-danger` | `Text color="danger" ink="onTint"`, or `color="neutral"` |
 | `soft-info` | `Text color="info" ink="onTint"`, or `color="neutral"` |
-| `soft-warning` | `Text color="neutral"` alone |
+| `soft-warning` | `Text color="warning" ink="onTint"`, or `color="neutral"` |
 
-Each pair holds 4.5:1 in the default theme, light and dark
-(`Box.soft-ground.contrast.test.ts`). On `soft-warning` the `onTint` ink is
-3.47:1 by day: a warning-coloured word there needs the host's own scoped ink
-(`ThemeScope`). The signal's plain `main` ink is under 4.5:1 on three of the
-four grounds by day, so it is not the ink to use either.
+Each pair holds the contrast the theme declares (4.5:1 unless it says
+otherwise), light and dark (`Box.soft-ground.contrast.test.ts`). The signal's
+plain `main` ink is held on the page and the surfaces, not on a soft ground.
 
 ```tsx
 <Box bg="soft-success" bordered borderStyle="dashed" borderColor="success" radius="md" p={1.5}>

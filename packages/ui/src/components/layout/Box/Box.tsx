@@ -1,3 +1,4 @@
+import { ThemeContext } from '@emotion/react';
 import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
 import { alpha, keyframes, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
@@ -7,6 +8,7 @@ import { belowList, belowOverrides, containerIdent } from './box-below';
 import { belowQuery } from './box-below-query';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
+import { contentTheme } from './box-colors';
 import { roleSx } from './box-roles';
 import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
@@ -198,6 +200,9 @@ function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
   return minus === undefined ? (value as MuiBoxProps['maxHeight']) : `calc(100dvh - ${minus}px)`;
 }
 
+/** An `<img>`, an `<input>` or a box of raw HTML takes no child, not even a provider with nothing in it. */
+const hasContent = (children: React.ReactNode): boolean => children !== undefined && children !== null;
+
 /**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
@@ -210,6 +215,10 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const boxLayout = resolveBoxLayout(layout, theme);
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
+    // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
+    const outer = React.useContext(ThemeContext);
+    const contents = contentTheme(muiTheme, layout);
+    const inside = contents === muiTheme ? outer : contents;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
       resolved,
@@ -231,7 +240,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
 
     return (
       <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
-        {children}
+        {hasContent(children) ? <ThemeContext.Provider value={inside}>{children}</ThemeContext.Provider> : children}
       </MuiBox>
     );
   },

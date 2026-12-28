@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { Text } from './Text';
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { expectHeldFrom, expectQuieter } from '../../../tokens/__tests__/held-from';
-import { blend } from '../../../tokens/color';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 
 /**

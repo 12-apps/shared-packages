@@ -1,7 +1,9 @@
 import type { BoxBaseProps, BoxBorderColor, BoxBorderStep, BoxTint } from './Box.base';
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { absoluteOver } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { isAsTyped, pageAround, wordsAsTyped } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -42,6 +44,28 @@ const INVERSE_OPAQUE_STRENGTH = 0.9;
 
 /** `always-light` is `white` by its role, for a screen that may not name a colour. */
 const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
+
+type Handing = Parameters<typeof wordsAsTyped>[0] & { palette: { background: { paper: string } } };
+
+/** Grounds that let what lies around show through: they put nothing of their own behind a word. */
+const SEE_THROUGH: readonly string[] = ['transparent', 'selected', 'hover'];
+
+/**
+ * Whether an opaque `bg` is no page: the body ink (dark by day, light by night), a role's fill, and the white of a
+ * QR code's tile by night. The surfaces and the soft grounds are the page's own paper.
+ */
+const leavesThePage = (bg: string, { palette }: Handing): boolean =>
+  !isPaperGround(bg) && (!isWhite(bg) || absoluteOver([palette.background.paper], ABSOLUTE_INK) === ABSOLUTE_INK.white);
+
+/**
+ * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
+ * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page.
+ */
+export function contentTheme<T extends Handing>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): T {
+  if (bg === undefined || tint !== undefined || SEE_THROUGH.includes(bg)) return theme;
+  if (leavesThePage(bg, theme)) return wordsAsTyped(theme) as T;
+  return isAsTyped(theme) ? (pageAround(theme) as T) : theme;
+}
 
 /** What `bgStep="solid"` paints for a role: `Text`'s `ink="onSolid"` is calculated on it. */
 export const solidFill = (role: Pick<UiTheme['palette']['primary'], 'main' | 'contrastText'>): string => solidLook(role).ground;
