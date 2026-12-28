@@ -1,0 +1,105 @@
+/**
+ * The dialog's words read at 4.5:1 and its X at 3:1 on the paper each variant
+ * paints (FUT-7781). The destructive tint and MUI's dark elevation overlay move
+ * the paper away from `background.paper`, and the muted ink and the light grey X
+ * were chosen for neither: a host's light theme read 4.40:1 and 2.28:1.
+ */
+import { ThemeProvider, createTheme, getOverlayAlpha, type Theme } from '@mui/material/styles';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { alpha, blend, rgbValues } from '../../../../tokens/color';
+import { exactRatio, inkOn } from '../../../form/Button/Button.hover';
+import { PT_BR_CONFIRM_ACTION_COPY } from '../../../../pt-BR';
+import { ConfirmAction } from '../../../feedback/ConfirmAction';
+import { AlertDialog } from '../AlertDialog';
+
+const THEMES: Record<string, Theme> = {
+  'the default light theme': createTheme(),
+  'the default dark theme': createTheme({ palette: { mode: 'dark' } }),
+  'a host light theme': createTheme({
+    palette: {
+      background: { default: '#F4F6F3', paper: '#F4F6F3' },
+      text: { primary: '#1C231C', secondary: '#667065' },
+      error: { main: '#A83A2A' },
+    },
+  }),
+  'a host dark theme': createTheme({
+    palette: {
+      mode: 'dark',
+      background: { default: '#1C231C', paper: '#283127' },
+      text: { primary: '#F4F6F3', secondary: '#A5AEA3' },
+      error: { main: '#DF8D81' },
+    },
+  }),
+};
+
+/** The paper as the eye sees it: the error's 5% tint, or MUI's white overlay at a dialog's elevation by night. */
+const paperOf = (theme: Theme, variant: 'default' | 'destructive'): string => {
+  const { background, error, mode } = theme.palette;
+  if (variant === 'destructive') return blend(background.paper, error.main, 0.05);
+  return mode === 'dark' ? blend(background.paper, '#ffffff', Number(getOverlayAlpha(24))) : background.paper;
+};
+
+const ratio = (ink: string, ground: string): number => exactRatio(rgbValues(inkOn(ink, ground)), rgbValues(ground));
+const inkOf = (part: string): string => getComputedStyle(screen.getByTestId(`dlg-${part}`)).color;
+
+afterEach(cleanup);
+
+describe.each(Object.entries(THEMES))('AlertDialog in %s', (_name, theme) => {
+  describe.each(['default', 'destructive'] as const)('%s', (variant) => {
+    const open = (): void => {
+      render(
+        <ThemeProvider theme={theme}>
+          <AlertDialog open variant={variant} title="Arquivar?" description="Sai das TVs agora." data-testid="dlg" />
+        </ThemeProvider>,
+      );
+    };
+
+    it('writes the description at 4.5:1 on its own paper', () => {
+      open();
+      expect(ratio(inkOf('description'), paperOf(theme, variant))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('draws the X at 3:1 at rest, hovered, and under the focus ripple', () => {
+      open();
+      const x = inkOf('close-button');
+      const rest = paperOf(theme, variant);
+      const hovered = inkOn(alpha(theme.palette.action.active, theme.palette.action.hoverOpacity), rest);
+      // MUI's focus ripple is a wash of the X's own ink at 0.3.
+      for (const ground of [rest, hovered, blend(hovered, x, 0.3)]) expect(ratio(x, ground)).toBeGreaterThanOrEqual(3);
+    });
+  });
+});
+
+it('writes the type-to-confirm label of a ConfirmAction at 4.5:1 on the same paper', () => {
+  const theme = THEMES['a host light theme'] as Theme;
+  render(
+    <ThemeProvider theme={theme}>
+      <ConfirmAction
+        title="Excluir a categoria?"
+        confirmText="Excluir"
+        errorText="Não foi possível excluir."
+        copy={PT_BR_CONFIRM_ACTION_COPY}
+        typeToConfirm="Bebidas"
+        typeToConfirmLabel="Digite Bebidas"
+        onConfirm={() => undefined}
+      >
+        {(open) => <button type="button" onClick={open}>abrir</button>}
+      </ConfirmAction>
+    </ThemeProvider>,
+  );
+  fireEvent.click(screen.getByText('abrir'));
+  const { color } = getComputedStyle(screen.getByText('Digite Bebidas'));
+  expect(ratio(color, paperOf(theme, 'destructive'))).toBeGreaterThanOrEqual(4.5);
+});
+
+it('keeps the muted ink where it already reads', () => {
+  const theme = createTheme();
+  render(
+    <ThemeProvider theme={theme}>
+      <AlertDialog open variant="destructive" title="Arquivar?" description="Sai das TVs agora." data-testid="dlg" />
+    </ThemeProvider>,
+  );
+  expect(inkOf('description')).toBe('rgba(0, 0, 0, 0.6)');
+});

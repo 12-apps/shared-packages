@@ -47,12 +47,14 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `borderAlpha` | `number`, 0 to 1 | the alpha `borderColor` is drawn at, on the step `borderStep` names: `borderColor="info" borderAlpha={0.25}` is a quarter of `info.main`. It applies to a palette slot, `text`, `text-secondary` and `text-disabled`; ignored on `divider`, `field`, `on-sunken` (a host's value may carry its own alpha) and `transparent`, without `bordered`, and on `outline` and `focusRing` |
 | `borderWidth` | `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`) |
 | `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
-| `transition` | `'colors'` `'spacing'` | one named 200ms ease on the web: `colors` eases the border and ground colours, `spacing` the padding; written only under `prefers-reduced-motion: no-preference`, so a person who asked for less motion gets the end state at once, as native always does |
+| `transition` | `'colors'` `'spacing'` `'filter'` | one named 200ms ease on the web: `colors` eases the border and ground colours, `spacing` the padding, `filter` the `grayscale`; written only under `prefers-reduced-motion: no-preference`, so a person who asked for less motion gets the end state at once, as native always does |
 | `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
-| `grayscale` | `boolean` | the box and its content in greys (`filter: grayscale(1)`), for a screen whose live data has stopped; never faded. Native draws it unchanged (NATIVE-NOTES) |
+| `grayscale` | `boolean` `'faded'` | `true`: the box and its content in greys (`filter: grayscale(1)`), for a screen whose live data has stopped; never faded, and native draws it unchanged. `'faded'`: 0.6 grey at 0.4 opacity in one filter, for what is out of reach for now; it takes the place of `inert`'s dim, and native draws the opacity alone (NATIVE-NOTES) |
+| `shadow` | `xs` `sm` `md-faint` `md-soft` `md` `md-strong` | a shadow straight down in the theme's black, following the `radius`: `xs` 0 1px 2px at 0.05, `sm` 0 1px 4px at 0.2, and 0 2px 8px at 0.08, 0.2, 0.22 and 0.25. A `doneRing` plays over it. None by default |
+| `bgFade` | `boolean` | fades the ground in from the top: clear at the top edge, 0.93 of it at 40% of the height, solid from 78%, for words over the foot of a photo (give it some `pt`, so no line sits on the clear part). Only on `default`, `paper`, `raised` and `sunken`, with no `tint`; ignored elsewhere. Native draws the ground solid |
 | `scale` | number | draws the box this many times its size without moving anything around it |
 | `transformOrigin` | `'center'` `'top left'` … | the point `scale` grows from; the centre by default |
-| `columns` | `number` or a list of tracks | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track. `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
+| `columns` | `number`, a list of tracks, or `{ min, atLeast? }` | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track; `{ min }` is as many equal columns as fit (see [Columns that fill](#columns-that-fill)). `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
@@ -61,7 +63,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `doneRing` | `boolean` | a brief `success` halo that confirms something done on the box, played once each time it goes from `false` to `true` (and on a mount with it `true`): 4px out of the edge at 35%, gone in 750 ms. It takes no room, leaves `outline` alone and draws nothing for a person who asked for less motion |
 | `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
 | `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
-| `cursor` | `pointer` `default` | the pointer over the box: `pointer` on what a click acts on |
+| `cursor` | `pointer` `zoom-in` `default` | the pointer over the box: `pointer` on what a click acts on, `zoom-in` on what a click enlarges |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
 | `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
 | `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
@@ -259,6 +261,22 @@ box's height) or handed over in px by the host. The web writes that very px,
 native the same number in dp. A design length stays a plain number: the web
 writes it in rem, so it follows the type scale, and at a 20 px root a measured
 56 written `top={56}` would leave a gap. No other prop takes it.
+
+## Columns that fill
+
+`columns={{ min: 160 }}` draws as many equal columns of at least 160px as fit,
+the leftover shared (`repeat(auto-fill, minmax(…, 1fr))`). `atLeast` is how many
+columns stay on a box too narrow for them: `{ min: '11em', atLeast: 2 }` keeps
+two on a phone, each half of the box less its share of the gap. Unset, one.
+
+`min` is a number (px) or `'Nem'`, of the box's own font size: a column that
+grows with the reader's text. `below.columns` takes the same shape.
+
+```tsx
+<Box columns={{ min: '11em', atLeast: 2 }} gap={1}>{cards}</Box>
+```
+
+Stories: `Layout/Box` › "GridFill".
 
 ## What differs between renderers
 

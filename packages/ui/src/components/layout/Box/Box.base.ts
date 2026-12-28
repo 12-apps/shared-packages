@@ -1,6 +1,8 @@
 import type * as React from 'react';
 
+import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
+import type { BoxColumns, BoxTrack } from './box-track';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -94,16 +96,6 @@ export type BoxTransformOrigin =
 export type BoxBorderStyle = 'solid' | 'dashed';
 
 /**
- * One grid track: design px (`104`), the content's size (`auto`,
- * `min-content`, `max-content`), a share of the free room (`'1fr'`).
- */
-export type BoxTrackSize = number | 'auto' | 'min-content' | 'max-content' | `${number}fr`;
-/** A track, or a range a track stays between (`{ min: 'min-content', max: 104 }`: CSS's `minmax`). */
-export type BoxTrack = BoxTrackSize | { min: BoxTrackSize; max: BoxTrackSize };
-/** A number of equal columns (`2`: each `minmax(0, 1fr)`, so long content never widens one), or each column's track. */
-export type BoxColumns = number | readonly BoxTrack[];
-
-/**
  * A ring drawn OUTSIDE the box's border, taking no room: a selected card, a
  * keyboard focus. `width` and `offset` in px; the colour as `borderColor`
  * reads it, `primary` by default.
@@ -177,7 +169,7 @@ export interface BoxSpacingProps {
   columnGap?: number;
 }
 
-export interface BoxBaseProps extends BoxSpacingProps {
+export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   children?: React.ReactNode;
   /** Setting any of these four makes the box a flex container. */
   direction?: BoxDirection;
@@ -261,8 +253,6 @@ export interface BoxBaseProps extends BoxSpacingProps {
   borderWidth?: BoxBorderWidth;
   /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
   borderStyle?: BoxBorderStyle;
-  /** One named 200ms change (web): `colors` eases the border and ground colours, `spacing` the padding. None for a person who asked for less motion; native draws the end state at once. */
-  transition?: 'colors' | 'spacing';
   /**
    * A grid of these columns (see {@link BoxColumns}). Setting `columns` or
    * `rows` makes the box a grid: `gap`, `rowGap` and `columnGap` space its
@@ -295,17 +285,8 @@ export interface BoxBaseProps extends BoxSpacingProps {
   doneRing?: boolean;
   /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
   focusRing?: BoxRing;
-  /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
-  cursor?: 'pointer' | 'default';
   /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default); it wins over `inert`'s dim. */
   opacity?: number;
-  /**
-   * Draws the box and everything in it in greys (web `filter: grayscale(1)`):
-   * a screen whose live data has stopped, still readable at full strength.
-   * Native draws it unchanged, never faded (NATIVE-NOTES): React Native has no
-   * filter, and fading would read as disabled, which this state is not.
-   */
-  grayscale?: boolean;
   /**
    * Draws the box this many times its size (`0.5` is half) without moving
    * anything around it: the layout keeps the unscaled box. About
@@ -392,7 +373,7 @@ export const BOX_BASE_KEYS = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'shadow', 'bgFade', 'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 

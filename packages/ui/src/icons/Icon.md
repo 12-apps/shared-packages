@@ -42,10 +42,29 @@ exist only as `glyphs/<Name>.ts`. **A new glyph is one line in
 when a generated file drifts, and `pnpm icons:bundle` when, in the built
 package, one glyph brings another or `Icon` brings any of them.
 
+## A line glyph
+
+A glyph whose data has a `strokeWidth` is a line drawing: its paths are stroked
+that wide, with round caps and joins and no fill, on both renderers. The width is
+in units of the 24 box, so it grows with `size`. `<Icon strokeWidth>` draws the
+same glyph thinner or heavier; on a filled glyph it does nothing.
+
+```tsx
+import { Icon, type IconGlyph } from '@12-apps/ui/icons';
+
+const LINE_CHECK: IconGlyph = { name: 'LineCheck', paths: ['M5 12l5 5 9-10'], strokeWidth: 2 };
+
+<Icon glyph={LINE_CHECK} />
+<Icon glyph={LINE_CHECK} strokeWidth={3} />
+```
+
+## Props
+
 | prop | type | notes |
 |---|---|---|
 | `name` | `IconName` | one of `glyphs.json`; this or `glyph`, never both |
 | `glyph` | `IconGlyph` | the default export of `@12-apps/ui/icons/glyphs/<Name>` |
+| `strokeWidth` | `number` | only with a line `glyph` (below): its stroke, in units of the 24 box; omit for the glyph's own |
 | `size` | `xs` `sm` `md` `lg` `xl`, a px number, `px(N)`, or `text` | 16, 20, 24 (MUI's default), 32, 40; steps and numbers grow with the reader's text size on the web, `size="px(20)"` stays 20 px (a glyph in a ring of a fixed size) and is 20 dp on a device; `text` is a glyph inside a sentence: 1.1 times the size of the text around it, sitting on its line; on a device, only inside a ui `Text` (below) |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
 | `ink` | `main` `onWash` | `main` (the default) draws a house colour's `main`. `onWash` holds that `main` at 3:1, the non-text floor (WCAG 1.4.11), on the page, the paper and a popover's raised paper, bare and under the hover, selected and pressed washes, through `Text ink="onWash"`'s solver: the glyph of a checked chip or a pressed row. `neutral`, `inherit` and a CSS colour are drawn as they are. The same fill on both renderers |

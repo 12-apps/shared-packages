@@ -4,7 +4,7 @@
  * (`react.native.tsx`) take the same config and refuse the same mistakes.
  */
 import { TenantConfigError } from '../validate';
-import type { TenantNetworkClient, TenantNetworkTreePlace } from './client-types';
+import type { TenantNetworkClient, TenantNetworkLiveEvent, TenantNetworkTreePlace } from './client-types';
 import { assertNetworkCopy, type TenantNetworkCopy } from './screen/copy';
 import { assertUnitCopy, type TenantNetworkUnitCopy } from './screen/unit-copy';
 import { assertSwitcherConfig, type TenantNetworkSwitcherCopy } from './screen/switcher-copy';
@@ -53,6 +53,19 @@ export interface TenantNetworkWebConfig {
    * `readTree`; where to go is the host's (`onChoose`).
    */
   switcher?: TenantNetworkSwitcherConfig;
+  /**
+   * The writes other sessions make, as the host hears them (its own realtime
+   * channel, and only where the caller may hear it). Given, the screen applies
+   * each event to the tree it holds, with no read and no remount, so an open
+   * panel and the folded rows stay. Absent, the tree changes only by its own acts.
+   */
+  live?: TenantNetworkLiveConfig;
+}
+
+/** The live half of the config: one subscription per mounted screen. */
+export interface TenantNetworkLiveConfig {
+  /** Start handing events to `apply`; the answer stops it (called on unmount). */
+  subscribe(apply: (event: TenantNetworkLiveEvent) => void): () => void;
 }
 
 /** The switcher's half of the config: its words (the counts, the toggle and "close" are the network copy's). */
@@ -72,6 +85,9 @@ export function assertWebConfig(config: TenantNetworkWebConfig): void {
   const client = assertClient(config.client);
   if (config.units !== undefined) assertUnitsConfig(config.units, client);
   if (config.switcher !== undefined) assertSwitcherConfig(config.switcher);
+  if (config.live !== undefined && typeof config.live?.subscribe !== 'function') {
+    throw new TenantConfigError('network.live.subscribe', 'must be a function when live is given');
+  }
 }
 
 function assertClient(client: unknown): Record<string, unknown> {
