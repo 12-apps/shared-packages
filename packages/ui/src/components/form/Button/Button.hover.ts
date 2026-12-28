@@ -1,4 +1,5 @@
-import { blend, darken, decomposeColor, exactLuminance, getContrastRatio, lighten, recomposeColor, rgbValues } from '../../../tokens/color';
+import { blend, exactLuminance, getContrastRatio, ratioOf, rgbValues } from '../../../tokens/color';
+import { type Absolutes, firstHeld, inkOn, rgbaValues, stepUntilHeld } from '../../../tokens/hold-contrast';
 import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import type { InkChoices } from '../../../tokens/ink-over';
 
@@ -6,37 +7,12 @@ import type { InkChoices } from '../../../tokens/ink-over';
 export const LABEL_MIN_CONTRAST = 4.5;
 /** WCAG 2.1 1.4.11: what the boundary of a control needs from what it sits on. */
 export const BOUNDARY_MIN_CONTRAST = 3;
-const STEP = 0.04;
-/** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
-const MAX_STEPS = 25;
-const STEPS = Array.from({ length: MAX_STEPS }, (_, index) => index + 1);
 
 /** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds; no change (1) last. */
 const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6, 1];
 
-export interface Absolutes {
-  white: string;
-  black: string;
-}
-
-/** A colour's red, green, blue and (when given) alpha, the alpha an `hsl()` states kept. */
-const rgbaValues = (color: string): number[] => [...rgbValues(color).slice(0, 3), ...decomposeColor(color).values.slice(3)];
-
-/**
- * `ink` as the eye sees it over `surface`. `getContrastRatio` reads only the rgb
- * of a colour, so a translucent ink (`rgba(0,0,0,.87)`) was measured as opaque
- * black. An opaque or unreadable colour is returned as it is.
- */
-export const inkOn = (ink: string, surface: string): string => {
-  try {
-    const values = rgbaValues(ink);
-    const alpha = values[3] ?? 1;
-    if (alpha >= 1) return ink;
-    return blend(surface, recomposeColor({ type: 'rgb', values: values.slice(0, 3) }), alpha);
-  } catch {
-    return ink;
-  }
-};
+export { inkOn, stepUntilHeld };
+export type { Absolutes };
 
 /** WCAG ratio of two colours, a translucent one composited over the other (the ink sits on the fill). */
 const seenRatio = (a: string, b: string): number => getContrastRatio(inkOn(a, b), inkOn(b, a));
@@ -63,32 +39,13 @@ const worstRatio = (color: string, against: readonly string[], min: number): num
  * in `against`. Otherwise it steps `color` toward the absolute (white or black)
  * that separates it better from `against`, 4% at a time, and takes the FIRST
  * step that passes, so the visible shift is kept for as long as AA allows. The
- * loop is capped at {@link MAX_STEPS}. When no step passes (a mid-grey
+ * loop is capped at 25 steps. When no step passes (a mid-grey
  * `against`, where neither absolute clears `min`) it returns the step with the
  * best ratio it saw rather than throwing inside a style function or returning
  * the failing start.
  */
 export const holdContrast = (color: string, against: readonly string[], min: number, absolutes: Absolutes): string =>
   stepUntilHeld(color, (candidate) => worstRatio(candidate, against, min), min, absolutes);
-
-/** The first of `ladder` whose `ratio` makes `min`, else the best one seen; `best`, at `bestRatio`, is what they have to beat. */
-function firstHeld(ladder: readonly number[], ratio: (step: number) => number, min: number, best: number, bestRatio = -1): number {
-  for (const step of ladder) {
-    const own = ratio(step);
-    if (own >= min) return step;
-    if (own > bestRatio) [best, bestRatio] = [step, own];
-  }
-  return best;
-}
-
-/** The walk of {@link holdContrast}, over any measure: `worst` is the lowest ratio a colour makes where it is painted. */
-export function stepUntilHeld(color: string, worst: (candidate: string) => number, min: number, { white, black }: Absolutes): string {
-  const own = worst(color);
-  if (own >= min) return color;
-  const shift = worst(white) > worst(black) ? lighten : darken;
-  const at = (step: number): string => (step ? shift(color, step * STEP) : color);
-  return at(firstHeld(STEPS, (step) => worst(at(step)), min, 0, own));
-}
 
 /** The fill a hovered or pressed button paints under its label: `fill`, stepped until `ink` reads on it at AA. */
 export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes): string =>
@@ -173,10 +130,7 @@ export const edgeOnSurfaces = (edge: string, surfaces: readonly string[], absolu
 type Rgb = readonly number[];
 
 /** The WCAG ratio of two painted colours, unrounded, so a pair at 4.49 is not read as 4.5. */
-export const exactRatio = (a: Rgb, b: Rgb): number => {
-  const [light, dark] = [exactLuminance(a), exactLuminance(b)].sort((x, y) => y - x);
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-};
+export const exactRatio = (a: Rgb, b: Rgb): number => ratioOf(exactLuminance(a), exactLuminance(b));
 
 /**
  * `color` as CSS `brightness(factor)` paints it: r, g and b multiplied, capped

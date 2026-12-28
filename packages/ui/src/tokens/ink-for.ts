@@ -1,6 +1,6 @@
-import { alpha, darken, isReadable, lighten } from './color';
+import { alpha, isReadable } from './color';
 import { resolveContrast, type UiContrast } from './contrast.core';
-import { absoluteOver, isTranslucent, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
+import { absoluteOver, paintedOver, rgbaValues, stepUntilHeld, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { type Surfaced, type SurfaceKeys, wordGrounds } from './page-around';
 import { flatGrounds, type GroundedTheme } from './page-grounds.core';
@@ -44,24 +44,11 @@ const QUIET_SHARE = 0.8;
 /** Rounded UP to a hundredth, the finest alpha a renderer keeps: cut down to one, the word would read lower than asked. */
 const quietShare = (share: number): number => Math.ceil(Number((share * QUIET_SHARE * 100).toFixed(4))) / 100;
 
-/** One step of lightness, and the steps from a colour to white or black. */
-const STEP = 0.04;
-const STEPS = Array.from({ length: 1 / STEP }, (_, index) => (index + 1) * STEP);
-
 const reported = new Set<string>();
-
-/** Written out as `process.env.NODE_ENV`, which a bundler replaces: a browser has no `process` to ask. */
-const isDevelopment = (): boolean => {
-  try {
-    return process.env.NODE_ENV !== 'production';
-  } catch {
-    return false;
-  }
-};
 
 /** Says once, in development, that no ratio can be read from `color`. */
 function report(color: string): void {
-  if (reported.has(color) || !isDevelopment()) return;
+  if (reported.has(color)) return;
   reported.add(color);
   // eslint-disable-next-line no-console -- a dev warning about the colour given has no other channel.
   console.warn(`@12-apps/ui: no contrast can be read from the colour "${color}", so it is drawn as given. Use #nnn, #nnnnnn, rgb(), rgba(), hsl() or hsla().`);
@@ -78,8 +65,8 @@ export const plainSurfaces = (theme: InkTheme): readonly string[] => {
   if (own) return own.filter(isReadable);
   const flat = flatGrounds(theme).filter(isReadable);
   const side = absoluteOver(flat, ABSOLUTE_INK);
-  const stated = [theme.uiSurfaces?.raised, theme.uiSurfaces?.sunken].filter((surface) => surface !== undefined).filter(isReadable);
-  return [...flat, ...paintedOver(stated, flat).filter((surface) => absoluteOver([surface], ABSOLUTE_INK) === side)];
+  const { raised = '', sunken = '' } = theme.uiSurfaces ?? {};
+  return [...flat, ...paintedOver([raised, sunken].filter(isReadable), flat).filter((surface) => absoluteOver([surface], ABSOLUTE_INK) === side)];
 };
 
 /** Every colour that may lie right under the ink. A layer no ratio can be read from is left out. */
@@ -90,7 +77,7 @@ const groundsUnder = (theme: InkTheme, on: readonly InkLayer[]): string[] => [
   }, plainSurfaces(theme))),
 ];
 
-/** `color` at more and more of its own opacity, up to all of it. */
+/** `color` at more and more of its own opacity, up to all of it; nothing for an opaque one. */
 const thicker = (color: string): string[] => {
   const share = rgbaValues(color)[3] ?? 1;
   const from = Math.floor(share * 100);
@@ -110,11 +97,8 @@ const nearestHeld = (ink: string, grounds: readonly string[], min: number): stri
   const reads = (shade: string): number => worstRatio(shade, grounds, min);
   if (reads(ink) >= min) return ink;
   return held([ink, min, ...grounds].join('|'), () => {
-    const shift = absoluteOver(grounds, ABSOLUTE_INK) === ABSOLUTE_INK.white ? lighten : darken;
-    const solid = isTranslucent(ink) ? thicker(ink) : [];
-    const opaque = solid[solid.length - 1] ?? ink;
-    const shades = [ink, ...solid, ...STEPS.map((step) => shift(opaque, step))];
-    return shades.find((shade) => reads(shade) >= min) ?? shades.reduce((best, shade) => (reads(shade) > reads(best) ? shade : best));
+    const solid = thicker(ink);
+    return solid.find((shade) => reads(shade) >= min) ?? stepUntilHeld(solid[solid.length - 1] ?? ink, reads, min, ABSOLUTE_INK);
   });
 };
 
@@ -124,7 +108,8 @@ const nearestHeld = (ink: string, grounds: readonly string[], min: number): stri
  */
 export function inkFor(theme: InkTheme, { ink, on = [], as = 'text', quiet = false }: InkRequest): string {
   if (!isReadable(ink)) {
-    report(ink);
+    // `process.env.NODE_ENV` written out, which a bundler replaces and then drops the warning whole; a browser has no `process` to ask.
+    if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') report(ink);
     return ink;
   }
   const start = quiet ? alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1)) : ink;

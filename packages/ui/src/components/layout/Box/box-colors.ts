@@ -3,7 +3,7 @@ import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { absoluteOver } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { isAsTyped, pageAround, wordsAsTyped } from '../../../tokens/page-around';
+import { handedDown, isAsTyped, pageAround, type Surfaced } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { solidLook } from '../../form/Button/Button.hover';
 import type { UiTheme } from '../../../tokens/theme';
@@ -45,7 +45,24 @@ const INVERSE_OPAQUE_STRENGTH = 0.9;
 /** `always-light` is `white` by its role, for a screen that may not name a colour. */
 const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
 
-type Handing = Parameters<typeof wordsAsTyped>[0] & { palette: { background: { paper: string } } };
+const typedThemes = new WeakMap<object, object>();
+
+/**
+ * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): an ink
+ * moved to read on the page can move the wrong way there, so a word or an icon keeps the one the theme typed.
+ * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
+ * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
+ */
+export const wordsAsTyped = <T extends Surfaced & { pageTheme?: Surfaced }>(theme: T): T => {
+  const page = (pageAround(theme) ?? theme) as T;
+  const known = typedThemes.get(page) as T | undefined;
+  if (known) return known;
+  const typed = { ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [] } };
+  typedThemes.set(page, typed);
+  return typed;
+};
+
+type Handing = Surfaced & { pageTheme?: Surfaced } & { palette: { background: { paper: string } } };
 
 /** Grounds that let what lies around show through: they put nothing of their own behind a word. */
 const SEE_THROUGH: readonly string[] = ['transparent', 'selected', 'hover'];
@@ -63,7 +80,7 @@ const leavesThePage = (bg: string, { palette }: Handing): boolean =>
  */
 export function contentTheme<T extends Handing>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): T {
   if (bg === undefined || tint !== undefined || SEE_THROUGH.includes(bg)) return theme;
-  if (leavesThePage(bg, theme)) return wordsAsTyped(theme) as T;
+  if (leavesThePage(bg, theme)) return wordsAsTyped(theme);
   return isAsTyped(theme) ? (pageAround(theme) as T) : theme;
 }
 

@@ -1,7 +1,7 @@
 import type { TextInk } from './Text.base';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
-import { solidFill } from '../../layout/Box/box-colors';
+import { solidLook } from '../../form/Button/Button.hover';
 import { mix } from '../../../tokens/color';
 import type { UiContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver } from '../../../tokens/hold-contrast';
@@ -90,17 +90,13 @@ export interface InkSource {
 
 const themeOf = ({ theme, page, paper }: InkSource): InkTheme => theme ?? { palette: { background: { default: page, paper } } };
 
-/** `source` for an ink named for the page (`onPage`, `onWash`): on a Box that is no page it is held on the page still. */
-function onThePage(source: InkSource): InkSource {
-  const theme = themeOf(source);
-  return isAsTyped(theme) ? { ...source, theme: pageAround(theme) as InkTheme } : source;
-}
+/** The theme for an ink named for the page (`onPage`, `onWash`): on a Box that is no page it is held on the page still. */
+const onThePage = (theme: InkTheme): InkTheme => (isAsTyped(theme) ? (pageAround(theme) as InkTheme) : theme);
 
 /** Every ground a pressable row draws: the plain surfaces and the raised paper, bare and under each wash. */
-export function washGrounds(from: InkSource): string[] {
-  const source = onThePage(from);
+export function washGrounds(source: InkSource): string[] {
   const raised = source.mode === 'dark' ? laidOver(source.paper, WHITE, POPOVER_DARK_LIFT) : source.paper;
-  const surfaces = [...new Set([...plainSurfaces(themeOf(source)), raised])];
+  const surfaces = [...new Set([...plainSurfaces(onThePage(themeOf(source))), raised])];
   const washed = surfaces.flatMap((ground) => [
     ...(source.washes ?? []).map((wash) => inkOn(wash, ground)),
     laidOver(ground, source.text.primary, BUTTON_WASH_ALPHA),
@@ -110,7 +106,7 @@ export function washGrounds(from: InkSource): string[] {
 
 /** `main` held on every ground of {@link washGrounds}, at the theme's number for what it draws: a label's, or an icon's (`nonText`). */
 export const holdOnWash = (main: string, source: InkSource, as: keyof UiContrast = 'text'): string =>
-  inkFor(themeOf(onThePage(source)), { ink: main, on: [washGrounds(source)], as });
+  inkFor(onThePage(themeOf(source)), { ink: main, on: [washGrounds(source)], as });
 
 /** The ink a text starts from, and what lies under it over the plain surfaces. */
 interface InkPlan {
@@ -134,7 +130,7 @@ const tintUnder = (color: string, source: InkSource): InkLayer =>
 function rolePlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
   switch (ink) {
     case 'onSolid':
-      return onFillPlan(role, solidFill(role), source);
+      return onFillPlan(role, solidLook(role).ground, source);
     case 'onFill':
       return onFillPlan(role, role.main, source);
     case 'onWash':
@@ -163,8 +159,8 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
 }
 
 /** The ink for `color` at the step `ink` names, held at the theme's contrast. */
-export function inkOf(color: ColorValue, ink: TextInk, from: InkSource): string {
-  const source = ink === 'onPage' || ink === 'onWash' ? onThePage(from) : from;
+export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
+  const theme = themeOf(source);
   const { ink: start, on = [] } = planOf(color, ink, source);
-  return inkFor(themeOf(source), { ink: start, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
+  return inkFor(ink === 'onPage' || ink === 'onWash' ? onThePage(theme) : theme, { ink: start, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
 }
