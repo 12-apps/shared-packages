@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FeatureFlagsError, type FlagSummary, type GrantView } from "../../index";
 import { EN_US_FEATURE_FLAGS_COPY as COPY } from "../en-US";
+import { formatCopy } from "../copy";
 import { createWebFeatureFlags, type FeatureFlagsApiClient } from "../index";
 
 /**
@@ -84,8 +85,8 @@ export function describeSharedPage(platform: "web" | "native"): void {
     it("lists the flags with their tally and prompts for a selection", async () => {
       const api = open();
       const row = await screen.findByTestId("ff-flag-beta");
-      expect(row.textContent).toContain("Beta area");
-      expect(row.textContent).toContain("Under test");
+      const tally = formatCopy(COPY.tally, { enabled: 2, total: 3 });
+      expect(row.textContent).toBe(["Beta area", "beta", tally, "Under test"].join(""));
       expect(row.getAttribute("aria-label")).toMatch(/^Beta area, beta, .*2.*3.*, Under test$/);
       expect(screen.getByTestId("ff-select-prompt").textContent).toBe(COPY.selectPrompt);
       expect(screen.queryAllByTestId("ff-orphans")).toHaveLength(0);
@@ -102,10 +103,29 @@ export function describeSharedPage(platform: "web" | "native"): void {
       open({ listFlags: () => Promise.resolve({ flags: FLAGS, orphans }) });
       const section = await screen.findByTestId("ff-orphans");
       expect(section.textContent).toContain(COPY.orphansTitle);
+      expect(section.textContent).toContain(COPY.orphansHint);
       expect(section.textContent).toContain("gone — 4");
       // A key is set in monospace, as in the catalog above it: inline on native, by a class on the web.
       const line = screen.getByText("gone — 4");
       expect(line.style.fontFamily || getComputedStyle(line).fontFamily).toMatch(/mono/i);
+    });
+
+    it("heads the page, then the add form and the orphans under it", async () => {
+      const orphans = [{ flagKey: "gone", grantCount: 4 }];
+      await openFlag({ listFlags: () => Promise.resolve({ flags: FLAGS, orphans }) });
+      expect(screen.getByRole("heading", { level: 2, name: COPY.title })).toBeTruthy();
+      expect(screen.getByText(COPY.subtitle)).toBeTruthy();
+      for (const name of [COPY.addSubmit, COPY.orphansTitle]) {
+        expect(screen.getByRole("heading", { level: 3, name }), name).toBeTruthy();
+      }
+    });
+
+    it("draws the selected flag with a border of its own", async () => {
+      await openFlag();
+      const selected = getComputedStyle(screen.getByTestId("ff-flag-beta"));
+      const other = getComputedStyle(screen.getByTestId("ff-flag-charts"));
+      expect([selected.borderTopWidth, other.borderTopWidth]).toEqual(["2px", "1px"]);
+      expect(selected.borderTopColor).not.toBe(other.borderTopColor);
     });
 
     it("selecting a flag marks it and loads its grants", async () => {
@@ -322,6 +342,51 @@ export function describeSharedPage(platform: "web" | "native"): void {
       await waitFor(() => expect(api.listGrants).toHaveBeenLastCalledWith("charts", 1));
       expect(screen.queryByTestId("ff-error")).toBeNull();
       await screen.findByTestId("ff-page-of");
+    });
+
+    it("shows why a flag's people could not be read", async () => {
+      open({ listGrants: () => Promise.reject(new Error("People out of reach")) });
+      fireEvent.click(await screen.findByTestId("ff-flag-beta"));
+      expect((await screen.findByTestId("ff-error")).textContent).toContain("People out of reach");
+      expect(screen.queryByTestId("ff-page-of")).toBeNull();
+    });
+
+    it("takes the last flag's people away while the next one's are read", async () => {
+      const late: Array<() => void> = [];
+      const page = { items: [GRANT], page: 1, perPage: 20, total: 1 };
+      await openFlag({
+        listGrants: (key) =>
+          key === "beta" ? Promise.resolve(page) : new Promise((done) => void late.push(() => done(page))),
+      });
+      fireEvent.click(screen.getByTestId("ff-flag-charts"));
+      await waitFor(() => expect(late).toHaveLength(1));
+      expect(screen.queryByTestId("ff-grant-u1")).toBeNull();
+      late.forEach((land) => land());
+      await screen.findByTestId("ff-grant-u1");
+    });
+
+    it("keeps the newest catalog when an older read lands after it", async () => {
+      const late: Array<() => void> = [];
+      const read = (enabledCount: number) => ({ flags: [{ ...FLAGS[0]!, enabledCount }], orphans: [] });
+      const listFlags = vi
+        .fn<FeatureFlagsApiClient["listFlags"]>()
+        .mockResolvedValueOnce(read(2))
+        .mockImplementationOnce(() => new Promise((done) => void late.push(() => done(read(0)))))
+        .mockResolvedValue(read(1));
+      await openFlag({ listFlags });
+      const shown = (enabled: number): void =>
+        expect(screen.getByTestId("ff-flag-beta").textContent).toContain(
+          formatCopy(COPY.tally, { enabled, total: 3 }),
+        );
+      for (const reads of [2, 3]) {
+        fireEvent.click(await screen.findByTestId("ff-toggle-u1"));
+        await waitFor(() => expect(listFlags).toHaveBeenCalledTimes(reads));
+        await screen.findByTestId("ff-grant-u1");
+        await waitFor(() => expect(isDisabled("ff-toggle-u1")).toBe(false));
+      }
+      await waitFor(() => shown(1));
+      await act(async () => late.forEach((land) => land()));
+      shown(1);
     });
 
     it("never shows the people of a flag that was left before they arrived", async () => {

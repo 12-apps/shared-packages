@@ -54,6 +54,8 @@ describe('Panel (web)', () => {
     const body = getComputedStyle(screen.getByTestId('p-body'));
     expect(body.overflowY).toBe('auto');
     expect(body.paddingTop).toBe('8px');
+    // The header gives up as much as the body takes, so the gap between them stays 16 px.
+    expect(getComputedStyle(screen.getByTestId('p').firstElementChild as Element).paddingBottom).toBe('8px');
   });
 
   it('holds a submit that has no onSubmit to run', () => {
