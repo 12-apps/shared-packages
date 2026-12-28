@@ -67,10 +67,14 @@ const fontSizeFor = (theme: Theme, size: TextSize | undefined): string | undefin
 
 const WEIGHT_MAP: Record<string, number> = TEXT_WEIGHTS;
 
-/** What the styles read: the props of `Text` that draw, by their own names. */
-type TextLook = Pick<
+/**
+ * What the styles read: the props of `Text` that draw, by their own names but
+ * for `size`. It travels as `textStep`: a type step, or a design px, which the
+ * styles turn into rem, never a length they write as it came.
+ */
+type TextLook = { textStep?: TextSize } & Pick<
   TextProps,
-  | 'variant' | 'color' | 'ink' | 'noWrap' | 'wrapAnywhere' | 'preserveLines' | 'size' | 'weight' | 'italic' | 'underline'
+  | 'variant' | 'color' | 'ink' | 'noWrap' | 'wrapAnywhere' | 'preserveLines' | 'weight' | 'italic' | 'underline'
   | 'strikethrough' | 'fade' | 'align' | 'family' | 'tabularNums' | 'tracking' | 'lineHeight' | 'truncate' | 'lines'
   | 'balance' | 'transition' | 'below'
 >;
@@ -86,12 +90,15 @@ const whiteSpaceOf = ({ noWrap, preserveLines }: TextLook): CSSObject => {
   return preserveLines ? { whiteSpace: 'pre-wrap' } : {};
 };
 
-const baseTextStyles = (theme: Theme, a: TextLook): CSSObject => ({
+/** A variant's styles: the font size is always the rem string, never a number. */
+type VariantStyles = CSSObject & { fontSize?: string };
+
+const baseTextStyles = (theme: Theme, a: TextLook): VariantStyles => ({
   color: getColorFromTheme(theme, a.color ?? 'neutral', a.ink),
   ...whiteSpaceOf(a),
   ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
-  fontSize: fontSizeFor(theme, a.size),
-  lineHeight: a.lineHeight ?? stepFor(a.size)?.lineHeight,
+  fontSize: fontSizeFor(theme, a.textStep),
+  lineHeight: a.lineHeight ?? stepFor(a.textStep)?.lineHeight,
   fontWeight: WEIGHT_MAP[a.weight ?? 'normal'],
   fontStyle: a.italic ? 'italic' : 'normal',
   textDecoration: decorationFor(a.underline, a.strikethrough),
@@ -111,7 +118,7 @@ const sizeOverride = (
 const weightOver = (weight: string | undefined, atDefault: number): number | undefined =>
   (weight ?? 'normal') === 'normal' ? atDefault : WEIGHT_MAP[weight ?? 'normal'];
 
-const textVariantStyles = (theme: Theme, a: TextLook, base: CSSObject): CSSObject => {
+const textVariantStyles = (theme: Theme, a: TextLook, base: VariantStyles): VariantStyles => {
   switch (a.variant) {
     case 'heading':
       return {
@@ -123,14 +130,14 @@ const textVariantStyles = (theme: Theme, a: TextLook, base: CSSObject): CSSObjec
     case 'caption':
       return {
         ...base,
-        fontSize: sizeOverride(theme, a.size, CAPTION_FONT_SIZE),
+        fontSize: sizeOverride(theme, a.textStep, CAPTION_FONT_SIZE),
         opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: `${CAPTION_LETTER_SPACING_EM}em`,
       };
     case 'overline':
       return {
         ...base,
-        fontSize: sizeOverride(theme, a.size, OVERLINE_FONT_SIZE),
+        fontSize: sizeOverride(theme, a.textStep, OVERLINE_FONT_SIZE),
         fontWeight: weightOver(a.weight, OVERLINE_DEFAULT_WEIGHT),
         textTransform: 'uppercase',
         letterSpacing: `${OVERLINE_LETTER_SPACING_EM}em`,
@@ -139,7 +146,7 @@ const textVariantStyles = (theme: Theme, a: TextLook, base: CSSObject): CSSObjec
       return {
         ...base,
         fontFamily: theme.typography.body1.fontFamily,
-        fontSize: sizeOverride(theme, a.size, FIGURE_FONT_SIZE),
+        fontSize: sizeOverride(theme, a.textStep, FIGURE_FONT_SIZE),
         lineHeight: a.lineHeight ?? FIGURE_LINE_HEIGHT,
         fontWeight: weightOver(a.weight, FIGURE_DEFAULT_WEIGHT),
       };
@@ -147,7 +154,7 @@ const textVariantStyles = (theme: Theme, a: TextLook, base: CSSObject): CSSObjec
       return {
         ...base,
         fontFamily: 'Monaco, Menlo, "Ubuntu Mono", "Courier New", monospace',
-        fontSize: sizeOverride(theme, a.size, CODE_FONT_SIZE),
+        fontSize: sizeOverride(theme, a.textStep, CODE_FONT_SIZE),
         backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
         padding: rems(theme, CODE_PADDING.vertical, CODE_PADDING.horizontal),
         borderRadius: theme.shape.borderRadius * CODE_RADIUS_FACTOR,
@@ -165,7 +172,7 @@ const textVariantStyles = (theme: Theme, a: TextLook, base: CSSObject): CSSObjec
  */
 const belowStyles = (theme: Theme, a: TextLook, below: TextBelow | undefined): CSSObject => {
   if (below === undefined) return {};
-  const narrow = { ...a, size: below.size };
+  const narrow = { ...a, textStep: below.size };
   const { fontSize, lineHeight } = textVariantStyles(theme, narrow, baseTextStyles(theme, narrow));
   return { [belowQuery(theme, below)]: { fontSize, lineHeight } };
 };
@@ -273,7 +280,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         ref={ref}
         data-testid={testId}
         look={{
-          variant, color, ink, noWrap, wrapAnywhere, preserveLines, size, weight, italic, underline, strikethrough, fade,
+          variant, color, ink, noWrap, wrapAnywhere, preserveLines, textStep: size, weight, italic, underline, strikethrough, fade,
           align, family, tabularNums, tracking, lineHeight, truncate, lines, balance, transition, below,
         }}
         {...(as && { as })}
