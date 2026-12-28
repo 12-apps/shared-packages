@@ -114,6 +114,30 @@ function focusAfterDelete(root: HTMLElement | null, heading: HTMLElement | null,
   target?.focus();
 }
 
+/**
+ * A place's panel whose place left the tree (a live delete, or moved out of
+ * what the caller reads) closes, and focus goes where a delete sends it, from
+ * the parent the place last had (FUT-9278).
+ */
+function useCloseWhenGone(
+  tree: readonly TenantNetworkNode[],
+  panel: Panel | null,
+  setPanel: (panel: Panel | null) => void,
+  deletedFrom: RefObject<string | null | undefined>,
+): void {
+  const lastParent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!panel || !('id' in panel)) return;
+    const node = findNode(tree, panel.id);
+    if (node) {
+      lastParent.current = node.place.parentId;
+      return;
+    }
+    deletedFrom.current = lastParent.current;
+    setPanel(null);
+  }, [tree, panel, setPanel, deletedFrom]);
+}
+
 function applyResult(read: Ready, result: TenantNetworkPanelResult): Ready {
   if (result.kind === 'created') return { ...read, places: applyCreate(read.places, result.place) };
   if (result.kind === 'patched') return { ...read, places: applyPatch(read.places, result.id, result.patch) };
@@ -188,6 +212,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
   const root = useRef<HTMLDivElement | null>(null);
   const deletedFrom = useRef<string | null | undefined>(undefined);
   const tree = useMemo(() => buildTree(read.places), [read.places]);
+  useCloseWhenGone(tree, panel, setPanel, deletedFrom);
 
   useEffect(() => {
     if (deletedFrom.current === undefined) return;

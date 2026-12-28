@@ -45,7 +45,17 @@ export type TenantNetworkLivePlace = Omit<TenantNetworkTreePlace, 'canManage'>;
  *    the tree once, quietly, keeping its open panel and folded rows.
  */
 export type TenantNetworkLiveEvent =
-  | { readonly kind: 'place'; readonly place: TenantNetworkLivePlace }
+  | {
+      readonly kind: 'place';
+      readonly place: TenantNetworkLivePlace;
+      /**
+       * True when the event is the place's creation. Absent or false, a place
+       * the screen does not hold came into reach some other way (moved in, or
+       * back), with places below it no event carries, so the screen reads the
+       * tree again quietly.
+       */
+      readonly created?: boolean;
+    }
   | { readonly kind: 'deleted'; readonly ids: readonly string[] }
   | { readonly kind: 'resync' };
 

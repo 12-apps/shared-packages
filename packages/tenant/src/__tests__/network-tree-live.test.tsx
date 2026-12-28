@@ -47,6 +47,7 @@ const held = (id: string): TenantNetworkLivePlace => {
   return { id, parentId, kind, name, address, code };
 };
 const placeEvent = (place: TenantNetworkLivePlace): TenantNetworkLiveEvent => ({ kind: 'place', place });
+const createdEvent = (place: TenantNetworkLivePlace): TenantNetworkLiveEvent => ({ kind: 'place', place, created: true });
 const fold = (name: string): void => {
   fireEvent.click(screen.getByRole('button', { name: `«toggle ${name}»` }));
 };
@@ -57,11 +58,11 @@ describe('a live place event', () => {
     const client = fakeClient();
     mount(live, client);
     const tree = await ready();
-    live.emit(placeEvent({ id: 'u9', parentId: 'leaf', kind: 'unit', name: 'Unit nine', address: 'addr-u9', code: null }));
+    live.emit(createdEvent({ id: 'u9', parentId: 'leaf', kind: 'unit', name: 'Unit nine', address: 'addr-u9', code: null }));
     expect(row('u9').textContent).toContain('Unit nine');
     expect(row('leaf').textContent).toContain('«1 units»');
     expect(screen.getByTestId('tenant-network-units').textContent).toBe('«4 units»');
-    live.emit(placeEvent({ id: 'g9', parentId: 'net', kind: 'group', name: 'Group nine', address: 'addr-g9', code: null }));
+    live.emit(createdEvent({ id: 'g9', parentId: 'net', kind: 'group', name: 'Group nine', address: 'addr-g9', code: null }));
     expect(within(row('g9')).getByRole('button', { name: '«edit Group nine»' })).toBeTruthy();
     expect(screen.getByTestId('tenant-network-tree')).toBe(tree);
     expect(client.readTree).toHaveBeenCalledTimes(1);
@@ -161,7 +162,7 @@ describe('the open panel', () => {
     const name = within(panel).getByRole('textbox', { name: '«name»' });
     fireEvent.change(name, { target: { value: 'Leaf typed' } });
     live.emit(placeEvent({ ...held('north'), name: 'North renamed' }));
-    live.emit(placeEvent({ id: 'u9', parentId: 'net', kind: 'unit', name: 'Unit nine', address: 'addr-u9', code: null }));
+    live.emit(createdEvent({ id: 'u9', parentId: 'net', kind: 'unit', name: 'Unit nine', address: 'addr-u9', code: null }));
     expect(row('north').textContent).toContain('North renamed');
     expect(screen.getByTestId('tenant-network-edit-group')).toBe(panel);
     expect((within(panel).getByRole('textbox', { name: '«name»' }) as HTMLInputElement).value).toBe('Leaf typed');

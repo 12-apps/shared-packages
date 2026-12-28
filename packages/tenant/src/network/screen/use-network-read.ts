@@ -5,13 +5,15 @@
  * is on its way waits for the answer and is applied over it. A `resync` (the
  * host's channel came back after a gap) reads again quietly: the tree stays on
  * screen, with its panel and what is folded, and only the places change; a
- * quiet read that fails keeps the tree as it is.
+ * quiet read that fails keeps the tree as it is. A place that comes into reach
+ * not created (moved in, with what is below it) is added and read again for
+ * quietly the same way.
  */
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
 import type { TenantNetworkLiveEvent, TenantNetworkTreePlace } from '../client-types';
 import type { TenantNetworkWebConfig } from '../react-config';
-import { applyLiveEvent } from './live';
+import { applyLiveEvent, comesIntoReach } from './live';
 import { readNetworkTree } from './read';
 
 export type Read =
@@ -36,14 +38,26 @@ export function useNetworkRead(config: TenantNetworkWebConfig): [Read, Dispatch<
   const { copy, live } = config;
   const [read, setRead] = useState<Read>({ state: 'loading' });
   const reading = useRef(0);
+  const answered = useRef<((current: Read) => Read)[]>([]);
   const waiting = useRef<TenantNetworkLiveEvent[]>([]);
+  const latest = useRef(read);
 
+  useEffect(() => {
+    latest.current = read;
+  }, [read]);
+
+  // Each read's answer waits for the reads still on their way, then all are
+  // applied in the order they came, and the events after them: no answer is
+  // dropped, so a resync during the first read cannot leave it loading.
   const settle = useCallback((next: (current: Read) => Read): void => {
+    answered.current.push(next);
     reading.current -= 1;
     if (reading.current > 0) return;
+    const steps = answered.current;
     const events = waiting.current;
+    answered.current = [];
     waiting.current = [];
-    setRead((current) => withEvents(next(current), events));
+    setRead((current) => withEvents(steps.reduce((each, step) => step(each), current), events));
   }, []);
 
   const load = useCallback(async (): Promise<void> => {
@@ -68,9 +82,11 @@ export function useNetworkRead(config: TenantNetworkWebConfig): [Read, Dispatch<
   useEffect(() => {
     if (!live) return undefined;
     return live.subscribe((event) => {
-      if (event.kind === 'resync') void resync();
-      else if (reading.current > 0) waiting.current.push(event);
+      if (event.kind === 'resync') return void resync();
+      const held = latest.current;
+      if (reading.current > 0) waiting.current.push(event);
       else setRead((current) => withEvents(current, [event]));
+      if (held.state === 'ready' && comesIntoReach(held.places, event)) void resync();
     });
   }, [live, resync]);
 

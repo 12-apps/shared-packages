@@ -1029,6 +1029,32 @@ reads sees the tree and no action.
 - **Focus.** Closing a panel returns focus to the control that opened it.
   After a delete (that control is gone), focus lands on the "edit" of the row
   the group sat in, else on "new group", else on the heading.
+- **Live (`live`, optional).** A host that hears other sessions' writes to
+  the network on its own channel gives
+  `live: { subscribe(apply) { …; return unsubscribe } }`. The screen
+  subscribes once, hands every `TenantNetworkLiveEvent` to the tree it holds
+  and never re-reads for one; panels, focus and folded rows are kept. With no
+  `live` the screen is as before. The events:
+  - `{ kind: 'place', place, created? }`: a place as it is now (no
+    `canManage`). A held place takes its name and code; moved under a held
+    parent, it and everything below it take that parent's manage; moved under
+    a parent the screen does not hold, it leaves with everything below it. A
+    place whose parent is not held and did not change (a granted group) is
+    only renamed. A place not held under a held parent is added with its
+    parent's manage: send `created: true` when the event is its creation;
+    without it the place came into reach by a move (with places below it that
+    no event carries), and the screen also reads the tree again quietly.
+  - `{ kind: 'deleted', ids }`: the places a delete removed; those below them
+    go too.
+  - `{ kind: 'resync' }`: the channel came back after a gap. The screen reads
+    once, quietly: the tree stays on screen and a failed read keeps it. A
+    resync during the first read never leaves the screen loading.
+
+  Send the caller's own writes too: the echo of a write the screen already
+  applied changes nothing, and the echo of a create that lands before the
+  write's answer is drawn once. An event for a place the caller does not read
+  is dropped. An open panel whose place leaves closes, and focus goes where a
+  delete sends it.
 - **Delete.** A group with a unit anywhere inside it cannot be deleted: the
   panel says `copy.deleteBlocked`. Any other group, a leaf included, is deleted
   only after the in-panel dangerous-action confirmation
