@@ -127,6 +127,31 @@ describe('a live delete', () => {
 });
 
 describe('the open panel', () => {
+  it('keeps an event that came while its save was on its way', async () => {
+    const live = channel();
+    const client = fakeClient();
+    const gate: { answer?: () => void } = {};
+    client.writePlaces.mockImplementationOnce(
+      (body) =>
+        new Promise((resolve) => {
+          gate.answer = () =>
+            resolve({ ok: true, data: { validateOnly: false, results: [{ index: 0, id: 'leaf', action: 'updated' }] } });
+          expect(body.rows).toEqual([{ id: 'leaf', name: 'Leaf two' }]);
+        }),
+    );
+    mount(live, client);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: '«edit Leaf»' }));
+    const panel = screen.getByTestId('tenant-network-edit-group');
+    fireEvent.change(within(panel).getByRole('textbox', { name: '«name»' }), { target: { value: 'Leaf two' } });
+    fireEvent.click(within(panel).getByTestId('tenant-network-save'));
+    await waitFor(() => expect(gate.answer).toBeDefined());
+    live.emit(placeEvent({ ...held('u3'), name: 'Unit three renamed' }));
+    await act(async () => gate.answer?.());
+    await waitFor(() => expect(row('leaf').textContent).toContain('Leaf two'));
+    expect(row('u3').textContent).toContain('Unit three renamed');
+  });
+
   it('stays open, with what was typed, while an event changes the tree', async () => {
     const live = channel();
     mount(live);
