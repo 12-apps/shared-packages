@@ -309,6 +309,31 @@ for (const mode of MODES) {
     expect(posted).toBe(2);
   });
 }
+test('a host that scopes its uploads gets its query on the upload and on every status read', async ({ page }) => {
+  const posted: string[] = [];
+  const asked: string[] = [];
+  await page.route(/\/api\/uploads\/video(\?|$)/, (route) => {
+    posted.push(new URL(route.request().url()).search);
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { videoKey: 'videos/store/33333333-3333-4333-8333-333333333333/video.mp4', status: 'processing' } }),
+    });
+  });
+  await page.route(/\/api\/uploads\/video\/[^/]+\/status(\?|$)/, (route) => {
+    asked.push(new URL(route.request().url()).search);
+    return asked.length < 2
+      ? statusAnswer(route, { status: 'processing' })
+      : statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 });
+  });
+  await open(page, 'scoped=1');
+  await page.locator('input[type="file"]').setInputFiles({ name: 'cardapio.mp4', mimeType: 'video/mp4', buffer: mp4(4096) });
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: ready', { timeout: 20_000 });
+  const scope = '?tenant=loja%20%26%20caf%C3%A9';
+  expect(posted).toEqual([scope]);
+  expect(asked).toEqual([scope, scope]);
+});
+
 test('Close on a failed video the host holds clears it for the host as well', async ({ page }) => {
   await open(page, 'state=failed&reason=too_long');
   await expect(page.getByRole('alert')).toBeVisible();

@@ -281,6 +281,7 @@ import { createWebVideoUpload } from '@12-apps/video-upload/react';
 const core = createVideoUploadCore({ limits, keyPrefix: 'videos' });
 export const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUpload({
   apiBase: '/api',
+  query: { tenant: 'my-store' }, // appended to the upload and the status read, URL-encoded; absent: nothing is appended
   core,
   mediaUrl: (key) => `/media/${key}`, // where the poster is served; absent: a neutral ground
 });

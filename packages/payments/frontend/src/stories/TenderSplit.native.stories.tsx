@@ -17,6 +17,7 @@ import {
   type TenderSplitCopy,
   type TenderSplitProps,
 } from '../tender-split/index.native';
+import { playAmountTarget } from './tender-amount-target';
 
 /** The web stories' panel, bills and prices (`TenderSplit.stories.tsx`), drawn by the native build. */
 const meta: Meta = {
@@ -220,4 +221,20 @@ function HeldPicks(): JSX.Element {
 export const PicksHeldByTheHost: StoryObj = {
   name: 'Picks held by the host',
   render: () => <HeldPicks />,
+};
+
+/** Past its edge the remove control answers 8dp more, on a device: the amount's target starts under that. */
+const REMOVE_REACH = 8;
+
+/** The amount takes a fingertip, two cards across a 320px phone and a 390px one. */
+export const AmountTarget320: StoryObj = {
+  name: 'Amount target, 320px',
+  render: () => <Host width={320} />,
+  play: ({ canvasElement }) => playAmountTarget(canvasElement, { width: 320, removeReach: REMOVE_REACH }),
+};
+
+export const AmountTarget390: StoryObj = {
+  name: 'Amount target, 390px',
+  render: () => <Host width={390} />,
+  play: ({ canvasElement }) => playAmountTarget(canvasElement, { width: 390, removeReach: REMOVE_REACH }),
 };
