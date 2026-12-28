@@ -8,7 +8,8 @@ import React, { forwardRef, useMemo } from 'react';
 import type { Theme } from '@mui/material/styles/index.js';
 import { useRichTextEditor } from './RichTextEditor.hooks';
 import { DEFAULT_TOOLBAR_FORMATS, limitWordsOf } from './RichTextEditor.base';
-import { CODE_BACKGROUND_ALPHA, QUOTE_BACKGROUND_ALPHA, RICH_TEXT_FOCUS_RING, RICH_TEXT_HEIGHT_PX } from './RichTextEditor.metrics';
+import { codeGround, hintInk, linkInk, quoteGround, textInk } from './RichTextEditor.inks';
+import { RICH_TEXT_FOCUS_RING, RICH_TEXT_HEIGHT_PX } from './RichTextEditor.metrics';
 import type { RichTextEditorProps, ToolbarConfig } from './RichTextEditor.types';
 import { RichTextEditorToolbar } from './RichTextEditorToolbar';
 
@@ -60,7 +61,7 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
     // A hint is text the person reads, so it takes the muted text ink, which
     // clears 4.5:1 on the paper; `text.disabled` is for inactive controls and
     // was 2.68:1 on white (FUT-6541).
-    color: theme.palette.text.secondary,
+    color: hintInk(theme),
     pointerEvents: 'none' },
   // Two empty lines or more (Enter, Shift+Enter) are lines the person made: the
   // hint goes and the lines stack as they do once there is text.
@@ -76,19 +77,20 @@ const editorContentSx = (theme: Theme, disabled: boolean, placeholder?: string, 
     paddingLeft: theme.spacing(2),
     margin: `${theme.spacing(1)} 0`,
     fontStyle: 'italic',
-    backgroundColor: alpha(theme.palette.primary.main, QUOTE_BACKGROUND_ALPHA) },
+    backgroundColor: quoteGround(theme) },
   '& pre': {
-    backgroundColor: alpha(theme.palette.text.primary, CODE_BACKGROUND_ALPHA),
+    backgroundColor: codeGround(theme),
     padding: theme.spacing(1),
     borderRadius: 1,
     fontFamily: 'Monaco, Menlo, "Ubuntu Mono", monospace',
     fontSize: rem(theme, 14),
     overflow: 'auto' },
-  '& a': { color: theme.palette.primary.main, textDecoration: 'underline' } });
+  '& a': { color: linkInk(theme), textDecoration: 'underline' } });
 
 const shellSx = (theme: Theme, isFocused: boolean, disabled: boolean) => ({
   border: `1px solid ${fieldEdge(theme)}`,
   borderRadius: fieldRadiusPx(theme),
+  color: textInk(theme),
   // `clip` rounds the corners like `hidden` but makes no scroll container, so
   // the toolbar can stay stuck to the page's scroll (FUT-6451); a browser
   // without it keeps `hidden` and a toolbar that scrolls with the text.

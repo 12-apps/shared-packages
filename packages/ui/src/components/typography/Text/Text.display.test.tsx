@@ -8,6 +8,8 @@ import { inkOf } from './Text.ink';
 import { TEXT_NUMERIC_LINE_HEIGHT, textStepOf } from './Text.metrics';
 import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { expectHeldFrom } from '../../../tokens/__tests__/held-from';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 
 /**
  * The web half of the display props (FUT-7042): a size in px past the scale's
@@ -106,11 +108,11 @@ describe('Text (web): lines and the inverse ink (FUT-7083)', () => {
       };
       expect(inkOf('danger', 'inverse', source)).toBe(theme.palette.background.paper);
       expect(inkOf('neutral', 'inverse', source)).toBe(theme.palette.background.paper);
-      expect(inkOf('danger', 'main', source)).toBe(theme.palette.danger.main);
+      expectHeldFrom(inkOf('danger', 'main', source), theme.palette.danger.main, [source.paper, source.page]);
       expect(inkOf('danger', 'inverseDefault', source)).toBe(theme.palette.background.default);
     }
     // A host whose page ground and surface differ gets each where it asks.
-    const split = { mode: 'dark' as const, text: light.palette.text, paper: '#1e1e1e', page: '#121212' };
+    const split = { mode: 'dark' as const, text: dark.palette.text, paper: '#1e1e1e', page: '#121212' };
     expect([inkOf('neutral', 'inverse', split), inkOf('neutral', 'inverseDefault', split)]).toEqual(['#1e1e1e', '#121212']);
     render(<Text ink="inverse" color="secondary" dataTestId="on-ink">Agora</Text>);
     expect(screen.getByTestId('on-ink')).toHaveStyle({ color: light.palette.background.paper });
@@ -127,19 +129,24 @@ describe('Text (web): a fixed step of a role (FUT-7083)', () => {
         page: theme.palette.background.default,
         role: theme.palette.warning,
       };
-      expect(inkOf('warning', 'dark', source)).toBe(theme.palette.warning.dark);
-      expect(inkOf('warning', 'light', source)).toBe(theme.palette.warning.light);
+      expectHeldFrom(inkOf('warning', 'dark', source), theme.palette.warning.dark, [source.paper, source.page]);
+      expectHeldFrom(inkOf('warning', 'light', source), theme.palette.warning.light, [source.paper, source.page]);
       expect(inkOf('neutral', 'dark', source)).toBe(theme.palette.text.primary);
       expect(inkOf('secondary', 'light', source)).toBe(theme.palette.text.secondary);
     }
     render(<Text color="warning" ink="dark" dataTestId="late">Atrasado</Text>);
-    expect(screen.getByTestId('late')).toHaveStyle({ color: createUiTheme().palette.warning.dark });
+    expectHeldFrom(getComputedStyle(screen.getByTestId('late')).color, createUiTheme().palette.warning.dark, ['#fff']);
   });
 });
 
 
+const expectOnFill = (ink: string, role: { main: string; contrastText: string }): void => {
+  if (exactSeen(role.contrastText, role.main) >= 4.5) expect(ink).toBe(role.contrastText);
+  else expect(exactSeen(ink, role.main)).toBeGreaterThanOrEqual(4.5);
+};
+
 describe('Text (web): the ink on a role\'s fill (FUT-7441)', () => {
-  it('draws the role\'s contrastText in both modes, and the text inks as they are', () => {
+  it('draws the role\'s contrastText in both modes where it reads, else the other ink, and the text inks as they are', () => {
     for (const theme of [createUiTheme(), createUiTheme({ mode: 'dark' })]) {
       const source = {
         mode: theme.palette.mode,
@@ -148,8 +155,8 @@ describe('Text (web): the ink on a role\'s fill (FUT-7441)', () => {
         page: theme.palette.background.default,
         role: theme.palette.primary,
       };
-      expect(inkOf('primary', 'onFill', source)).toBe(theme.palette.primary.contrastText);
-      expect(inkOf('danger', 'onFill', { ...source, role: theme.palette.danger })).toBe(theme.palette.danger.contrastText);
+      expectOnFill(inkOf('primary', 'onFill', source), theme.palette.primary);
+      expectOnFill(inkOf('danger', 'onFill', { ...source, role: theme.palette.danger }), theme.palette.danger);
       expect(inkOf('neutral', 'onFill', source)).toBe(theme.palette.text.primary);
       expect(inkOf('secondary', 'onFill', source)).toBe(theme.palette.text.secondary);
     }

@@ -5,7 +5,6 @@ import {
   LEAD_FONT_SIZE,
   LEAD_LETTER_SPACING_EM,
   LEAD_LINE_HEIGHT,
-  MUTED_OPACITY,
   PARAGRAPH_FONT_WEIGHT,
   PARAGRAPH_MARGIN_BOTTOM_EM,
   PARAGRAPH_SIZES,
@@ -15,13 +14,14 @@ import {
 import type { ParagraphProps, ParagraphVariant } from './Paragraph.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { inkFor } from '../../../tokens/ink-for';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
-const inkFor = (theme: UiTheme, color: ColorValue): string =>
-  color === 'neutral' ? theme.palette.text.primary : theme.palette[color].main;
+const colorOf = (theme: UiTheme, color: ColorValue): string =>
+  inkFor(theme, { ink: color === 'neutral' ? theme.palette.text.primary : theme.palette[color].main });
 
 /** `lead` and `small` step up or down relative to the scale, but only at the default size. */
 const sizeOverride = (size: SizeValue, atDefault: number): number =>
@@ -57,23 +57,23 @@ export function paragraphStyle(theme: UiTheme, a: ParagraphStyleArgs): TextStyle
       const fontSize = sizeOverride(a.size, LEAD_FONT_SIZE);
       return {
         ...metrics(fontSize, LEAD_LINE_HEIGHT),
-        color: inkFor(theme, a.color),
+        color: colorOf(theme, a.color),
         letterSpacing: LEAD_LETTER_SPACING_EM * fontSize,
       };
     }
     case 'muted':
       return {
         ...metrics(step.fontSize, step.lineHeight),
-        color: theme.palette.text.secondary,
-        opacity: MUTED_OPACITY,
+        // The secondary ink, quieter as far as the theme's contrast allows.
+        color: inkFor(theme, { ink: theme.palette.text.secondary, quiet: true }),
       };
     case 'small':
       return {
         ...metrics(sizeOverride(a.size, SMALL_FONT_SIZE), SMALL_LINE_HEIGHT),
-        color: theme.palette.text.secondary,
+        color: inkFor(theme, { ink: theme.palette.text.secondary }),
       };
     default:
-      return { ...metrics(step.fontSize, step.lineHeight), color: inkFor(theme, a.color) };
+      return { ...metrics(step.fontSize, step.lineHeight), color: colorOf(theme, a.color) };
   }
 }
 

@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import { Text } from './Text';
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { expectHeldFrom, expectQuieter } from '../../../tokens/__tests__/held-from';
+import { blend } from '../../../tokens/color';
+import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 
 /**
  * The muted ink on a tint must sit BETWEEN the muted and the body ink (its
@@ -64,8 +67,10 @@ describe('Text (web)', () => {
         <Text color="warning" dataTestId="main">x</Text>
       </>,
     );
-    expect(screen.getByTestId('day')).toHaveStyle({ color: day.palette.warning.dark });
-    expect(screen.getByTestId('main')).toHaveStyle({ color: day.palette.warning.main });
+    const paint = (id: string): string => getComputedStyle(screen.getByTestId(id)).color;
+    const tint = blend('#fff', day.palette.warning.main, SOFT_SIGNAL_OPACITY);
+    expectHeldFrom(paint('day'), day.palette.warning.dark, [tint]);
+    expectHeldFrom(paint('main'), day.palette.warning.main, ['#fff']);
     render(
       <ThemeProvider theme={night}>
         <Text color="danger" ink="onTint" dataTestId="night">x</Text>
@@ -142,15 +147,16 @@ describe('Text (web)', () => {
     expect(screen.getByTestId('bold')).toHaveStyle({ fontWeight: '700' });
   });
 
-  it('fades a caption unless told not to, and never sees fade as an attribute', () => {
+  it('draws a caption quieter with no opacity unless told not to, and never sees fade as an attribute', () => {
     render(
       <>
         <Text variant="caption" dataTestId="faded">x</Text>
         <Text variant="caption" fade={false} dataTestId="full">x</Text>
       </>,
     );
-    expect(screen.getByTestId('faded')).toHaveStyle({ opacity: '0.8' });
-    expect(screen.getByTestId('full')).toHaveStyle({ opacity: '1' });
+    const [faded, full] = ['faded', 'full'].map((id) => getComputedStyle(screen.getByTestId(id)));
+    expect([faded?.opacity, full?.opacity]).toEqual(['', '']);
+    expectQuieter(faded?.color ?? '', full?.color ?? '', '#fff');
     expect(screen.getByTestId('full')).not.toHaveAttribute('fade');
   });
 

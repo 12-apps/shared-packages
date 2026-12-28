@@ -7,7 +7,6 @@ import {
   LEAD_FONT_SIZE,
   LEAD_LETTER_SPACING_EM,
   LEAD_LINE_HEIGHT,
-  MUTED_OPACITY,
   PARAGRAPH_FONT_WEIGHT,
   PARAGRAPH_MARGIN_BOTTOM_EM,
   PARAGRAPH_SIZES,
@@ -16,12 +15,13 @@ import {
 } from './Paragraph.metrics';
 import type { ParagraphProps } from './Paragraph.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { inkFor } from '../../../tokens/ink-for';
 import { rem } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
 
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
-    return theme.palette.text.primary;
+    return inkFor(theme, { ink: theme.palette.text.primary });
   }
 
   const colorMap: Record<string, string> = {
@@ -33,7 +33,7 @@ const getColorFromTheme = (theme: Theme, color: string) => {
     danger: theme.palette.error.main,
   };
 
-  return colorMap[color] || theme.palette.text.primary;
+  return inkFor(theme, { ink: colorMap[color] || theme.palette.text.primary });
 };
 
 // Derived from the shared metrics, not restated: the native `Paragraph` reads
@@ -87,13 +87,13 @@ const StyledParagraph = styled(Typography, {
     },
     muted: {
       ...baseStyles,
-      color: theme.palette.text.secondary,
+      // The secondary ink, quieter as far as the theme's contrast allows.
+      color: inkFor(theme, { ink: theme.palette.text.secondary, quiet: true }),
       fontWeight: PARAGRAPH_FONT_WEIGHT,
-      opacity: MUTED_OPACITY,
     },
     small: {
       ...baseStyles,
-      color: theme.palette.text.secondary,
+      color: inkFor(theme, { ink: theme.palette.text.secondary }),
       fontSize: sizeOverride(theme, customSize, SMALL_FONT_SIZE),
       fontWeight: PARAGRAPH_FONT_WEIGHT,
       lineHeight: SMALL_LINE_HEIGHT,

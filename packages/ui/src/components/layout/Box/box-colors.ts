@@ -43,6 +43,9 @@ const INVERSE_OPAQUE_STRENGTH = 0.9;
 /** `always-light` is `white` by its role, for a screen that may not name a colour. */
 const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
 
+/** What `bgStep="solid"` paints for a role: `Text`'s `ink="onSolid"` is calculated on it. */
+export const solidFill = (role: Pick<UiTheme['palette']['primary'], 'main' | 'contrastText'>): string => solidLook(role).ground;
+
 export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, step: BoxBaseProps['bgStep'] = 'main'): string {
   if (bg === 'transparent') return 'transparent';
   // White by day and by night, from the tokens: the tile behind a QR code, which a scanner reads dark on light.
@@ -54,7 +57,7 @@ export function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>, 
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isPaperGround(bg)) return paperGround(theme, bg);
-  return step === 'solid' ? solidLook(theme.palette[bg]).ground : theme.palette[bg].main;
+  return step === 'solid' ? solidFill(theme.palette[bg]) : theme.palette[bg].main;
 }
 
 /** The theme inks a tint or a border may name: the body ink, the secondary one and (a border only) the disabled one. */

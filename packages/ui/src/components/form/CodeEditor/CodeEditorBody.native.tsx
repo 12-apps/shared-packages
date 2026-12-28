@@ -19,7 +19,6 @@ import {
   contentPadding,
   gutterStyle,
   lineNumberStyle,
-  placeholderStyle,
   type EditorChrome,
 } from './CodeEditor.look.native';
 import { CODE_EDITOR_BODY_PADDING, CODE_EDITOR_GUTTER_PADDING, editorLines, gutterWidth } from './CodeEditor.metrics';
@@ -34,6 +33,8 @@ export interface EditorBodyProps {
   wrapped: boolean;
   placeholder?: string;
   chrome: EditorChrome;
+  /** The placeholder's ink, held on the editor's ground. */
+  placeholderColor: string;
   /** A height in dp, or `undefined` to fill the fullscreen layer. */
   height: number | undefined;
   testId: (suffix: string) => string;
@@ -170,7 +171,7 @@ function UnwrappedLines({ lines, text, numbers, gutter, active, chrome, field, s
  * as tall as the field draws it, and the gutter reads its rows from them.
  */
 export function EditorBody(props: EditorBodyProps): React.JSX.Element {
-  const { value, lineNumbers, fontSize, wrapped, placeholder, chrome, height, testId } = props;
+  const { value, lineNumbers, fontSize, wrapped, placeholder, placeholderColor, chrome, height, testId } = props;
   const theme = useUiTheme();
   const text = codeTextStyle(theme, fontSize);
   const lines = editorLines(value);
@@ -201,7 +202,7 @@ export function EditorBody(props: EditorBodyProps): React.JSX.Element {
         <Lines lines={lines} text={text} numbers={lineNumbers ? lineNumberStyle(chrome) : null} gutter={gutter} active={active} chrome={chrome} field={field} scrollerId={testId('code-scroller')} />
       </ScrollView>
       {placeholder && value === '' ? (
-        <Text testID={testId('placeholder')} style={[text, placeholderStyle(theme, chrome), styles.placeholder, { left: gutter + CODE_EDITOR_GUTTER_PADDING }]}>
+        <Text testID={testId('placeholder')} style={[text, { color: placeholderColor }, styles.placeholder, { left: gutter + CODE_EDITOR_GUTTER_PADDING }]}>
           {placeholder}
         </Text>
       ) : null}

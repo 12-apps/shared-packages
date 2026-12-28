@@ -8,7 +8,6 @@ import React from 'react';
 import {
   CAPTION_FONT_SIZE,
   CAPTION_LETTER_SPACING_EM,
-  CAPTION_OPACITY,
   CODE_BACKGROUND_ALPHA,
   CODE_BORDER_ALPHA,
   CODE_FONT_SIZE,
@@ -47,10 +46,19 @@ const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' |
 // — rendered as ordinary body text. Typing the key means a colour added to
 // the vocabulary cannot reach here without a home. The step is `Text.ink.ts`'s,
 // which the native Text reads too.
-const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main'): string => {
+const getColorFromTheme = (theme: Theme, a: TextStyleArgs): string => {
+  const { mode, text, background, action } = theme.palette;
+  const color = a.customColor ?? 'neutral';
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role, washes: [theme.palette.action.hover, theme.palette.action.selected] });
+  return inkOf(color, a.customInk ?? 'main', {
+    mode, text, paper: background.paper, page: background.default, role, washes: [action.hover, action.selected], theme,
+    quiet: a.customVariant === 'caption' && a.fade !== false,
+    under: a.customVariant === 'code' ? codeGround(theme) : undefined,
+  });
 };
+
+/** The wash a `code` text paints under itself. */
+const codeGround = (theme: Theme): string => alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA);
 
 // Derived from the shared metrics, not restated: the native `Text` reads the
 // same table, so the two renderers cannot disagree on a size. A px size is
@@ -96,7 +104,7 @@ const whiteSpaceOf = ({ noWrap, preserveLines }: TextStyleArgs): CSSObject => {
 };
 
 const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
-  color: getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
+  color: getColorFromTheme(theme, a),
   ...whiteSpaceOf(a),
   ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
@@ -133,7 +141,6 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
       return {
         ...base,
         fontSize: sizeOverride(theme, a.customSize, CAPTION_FONT_SIZE),
-        opacity: a.fade === false ? 1 : CAPTION_OPACITY,
         letterSpacing: `${CAPTION_LETTER_SPACING_EM}em`,
       };
     case 'overline':
@@ -157,7 +164,7 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
         ...base,
         fontFamily: 'Monaco, Menlo, "Ubuntu Mono", "Courier New", monospace',
         fontSize: sizeOverride(theme, a.customSize, CODE_FONT_SIZE),
-        backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
+        backgroundColor: codeGround(theme),
         padding: rems(theme, CODE_PADDING.vertical, CODE_PADDING.horizontal),
         borderRadius: theme.shape.borderRadius * CODE_RADIUS_FACTOR,
         border: `1px solid ${alpha(theme.palette.primary.main, CODE_BORDER_ALPHA)}`,

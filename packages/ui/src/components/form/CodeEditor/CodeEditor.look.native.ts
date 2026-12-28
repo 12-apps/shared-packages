@@ -6,12 +6,13 @@ import {
   CODE_EDITOR_GUTTER_PADDING,
   CODE_EDITOR_LINE_HEIGHT,
 } from './CodeEditor.metrics';
+import { badgeGround, badgeInk, captionInk, toolbarGround } from './CodeEditor.inks';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { CODE_EDITOR_CHROME, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 
-export type EditorChrome = (typeof CODE_EDITOR_CHROME)['light' | 'dark'];
+export type EditorChrome = Record<keyof (typeof CODE_EDITOR_CHROME)['light'], string>;
 
 /** The theme's monospace family, else each platform's own, as `Text` does. */
 export const monospaceFamily = (theme: UiTheme): string | undefined =>
@@ -36,7 +37,7 @@ export const toolbarStyle = (theme: UiTheme): ViewStyle => ({
   paddingHorizontal: theme.spacing(2),
   borderBottomWidth: 1,
   borderBottomColor: alpha(theme.palette.divider, 0.12),
-  backgroundColor: alpha(theme.palette.background.default, 0.4),
+  backgroundColor: toolbarGround(theme),
 });
 
 export const badgeStyle = (theme: UiTheme): ViewStyle => ({
@@ -46,11 +47,11 @@ export const badgeStyle = (theme: UiTheme): ViewStyle => ({
   paddingVertical: theme.spacing(0.5),
   paddingHorizontal: theme.spacing(1),
   borderRadius: theme.radius.md,
-  backgroundColor: alpha(theme.palette.primary.main, 0.1),
+  backgroundColor: badgeGround(theme),
 });
 
 export const badgeTextStyle = (theme: UiTheme): TextStyle => ({
-  color: theme.palette.primary.main,
+  color: badgeInk(theme),
   fontFamily: theme.typography.fontFamily,
   fontSize: CODE_EDITOR_BADGE.fontSize,
   fontWeight: '600',
@@ -60,15 +61,11 @@ export const badgeTextStyle = (theme: UiTheme): TextStyle => ({
 
 /** MUI's `caption` in `text.secondary`. */
 export const captionStyle = (theme: UiTheme): TextStyle => ({
-  color: theme.palette.text.secondary,
+  color: captionInk(theme),
   fontFamily: theme.typography.fontFamily,
   fontSize: 12,
   lineHeight: 12 * 1.66,
 });
-
-/** An action's glyph: `primary` while wrapped, `success` once copied, else the resting icon colour. */
-export const actionInk = (theme: UiTheme, tone: 'default' | 'primary' | 'success'): string =>
-  tone === 'default' ? theme.palette.action.active : theme.palette[tone].main;
 
 /** The text a line is drawn with, in the gutter and the code alike. */
 export const codeTextStyle = (theme: UiTheme, fontSize: number): TextStyle => ({
@@ -94,13 +91,3 @@ export const contentPadding: ViewStyle = { paddingVertical: CODE_EDITOR_BODY_PAD
 
 /** The code column's inset from the gutter (or from the edge, without line numbers). */
 export const codeInset: ViewStyle = { paddingLeft: CODE_EDITOR_GUTTER_PADDING, paddingRight: CODE_EDITOR_GUTTER_PADDING };
-
-/**
- * The placeholder: the theme's secondary text, as the other native fields draw
- * theirs, while the editor follows the theme's mode. An editor forced to the
- * other scheme sits on a background the theme's ink was not made for, so it
- * takes the editor's own muted ink, its line numbers' (4.5:1 or more on both).
- */
-export const placeholderStyle = (theme: UiTheme, chrome: EditorChrome): TextStyle => ({
-  color: chrome === CODE_EDITOR_CHROME[theme.mode] ? theme.palette.text.secondary : chrome.lineNumber,
-});

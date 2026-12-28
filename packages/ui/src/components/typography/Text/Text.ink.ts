@@ -1,21 +1,33 @@
 import type { TextInk } from './Text.base';
-import { holdContrast, INK_ENDS, LABEL_MIN_CONTRAST, solidLook } from '../../form/Button/Button.hover';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
-import { alpha, blend, decomposeColor, mix } from '../../../tokens/color';
+import { solidFill } from '../../layout/Box/box-colors';
+import { mix } from '../../../tokens/color';
+import type { UiContrast } from '../../../tokens/contrast.core';
+import { inkOn, laidOver } from '../../../tokens/hold-contrast';
+import { inkFor, type InkLayer, type InkTheme, plainSurfaces } from '../../../tokens/ink-for';
+import { inkOver } from '../../../tokens/ink-over';
 import { WHITE } from '../../../tokens/shadow';
+import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
  * THE INK A `Text` DRAWS, for both renderers.
  *
+ * Each `ink` names the colour a text starts from and what lies under it. `inkFor`
+ * (`tokens/ink-for.ts`) then holds it there at the contrast the theme declares: a
+ * colour that already reads is drawn as the theme states it, any other takes the
+ * nearest shade that does. No ratio is written here (FUT-8230).
+ *
  * `main` is the colour's own ink: a role's `main`, the body ink for `neutral`
- * and the muted ink for `secondary`. `onTint` is the same colour drawn on a
- * box tinted with it (`Box`'s `tint`): a role's `main` on its own wash falls
- * under 4.5:1, so it takes the role's dark step by day and its light step by
- * night; the muted ink moves {@link QUIET_INK_SHARE} of the way to the body
- * ink, alpha included (`mix`, CSS's `color-mix`: MUI's inks are translucent),
- * which holds 4.5:1 on a washed card in both modes (FUT-5662, FUT-6981).
+ * and the muted ink for `secondary`, held on every plain surface of the theme
+ * (the page, the paper, and the raised and sunken ones it states). `light` and
+ * `dark` are a role's steps, held on the same surfaces. `onTint` is the same
+ * colour drawn on a box tinted with it (`Box`'s `tint`, or a soft ground): it
+ * starts from the role's dark step by day and its light step by night; the
+ * muted ink moves {@link QUIET_INK_SHARE} of the way to the body ink, alpha
+ * included (`mix`, CSS's `color-mix`: MUI's inks are translucent) (FUT-5662,
+ * FUT-6981).
  *
  * `inverse` is the page's surface colour (`background.paper`) whatever the
  * colour: text on an ink ground, a `Box` with `bg="inverse"` or a `text` tint
@@ -26,26 +38,23 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  *
  * `onFill` is the role's `contrastText`: text on a `Box` filled with the
  * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
- * dark where `inverse` would draw it near-white (FUT-7441). The theme solves
- * `contrastText` against the role's `main`, which is what `bg` fills with.
+ * dark where `inverse` would draw it near-white (FUT-7441). `onSolid` is the
+ * same ink on what `Box`'s `bgStep="solid"` paints, a fill stepped to hold it
+ * (FUT-9036). Where `contrastText` does not read on its fill, the
+ * other of the product's two inks takes its place.
  *
- * `onPage` and `onSolid` are the two that HOLD 4.5:1 (FUT-9036): MUI's
- * `contrastText` takes white wherever white clears 3:1, and a brand `main` is
- * not solved against the page at all. `onPage` steps the role's `main` with
- * `holdContrast` until it reads on both page grounds; `onSolid` is the ink of
- * `solidLook`, the pair `Box`'s `bgStep="solid"` fills under it. Both are the
- * shared AA helpers native `Button` and `Tabs` already draw with.
+ * `onPage` is a role's `main` on the plain surfaces, by the name that says so.
  *
  * `onWash` is `onPage` solved on more grounds (FUT-9056): the raised paper a
  * popover draws (`background.paper` lifted by {@link POPOVER_DARK_LIFT} of
  * white by night), and the theme's hover and selected washes and a neutral
- * outline button's pressed wash, each flattened over the page, the paper and
+ * outline button's pressed wash, each flattened over every plain surface and
  * that raised paper. A checked chip in the "Mais"
  * panel sits on the selected wash over the raised paper, which by night is
  * rgb(79,79,79), not the paper's rgb(56,56,56) the wash makes alone.
  *
  * This file imports no MUI and no react-native: each renderer hands it the
- * three colours it reads, so the web and native cannot pick different inks.
+ * colours it reads, so the web and native cannot pick different inks.
  */
 
 /** How far the muted ink moves toward the body ink on a tint, 0 to 1. */
@@ -70,50 +79,79 @@ export interface InkSource {
   role?: InkRole;
   /** The translucent washes a row lays under its text (`action.hover`, `action.selected`), which `onWash` holds on. */
   washes?: readonly string[];
+  /** The theme the ink is held for: its contrast and the surfaces it states. Left out, the defaults on `page` and `paper`. */
+  theme?: InkTheme;
+  /** What the text paints under itself (the wash of the `code` variant). */
+  under?: string;
+  /** Draws the colour quieter, as far as the theme's contrast allows: a `caption` that fades. */
+  quiet?: boolean;
 }
 
-/** A translucent `wash` as the eye sees it over the opaque `ground`. */
-const washOver = (ground: string, wash: string): string => blend(ground, wash, decomposeColor(wash).values[3] ?? 1);
+const themeOf = ({ theme, page, paper }: InkSource): InkTheme => theme ?? { palette: { background: { default: page, paper } } };
 
-/**
- * Every ground `onWash` holds on: page, paper and raised paper, bare and under
- * each wash: the source's row washes and the body-ink wash a neutral outline
- * `Button` paints while pressed.
- */
+/** Every ground a pressable row draws: the plain surfaces and the raised paper, bare and under each wash. */
 export function washGrounds(source: InkSource): string[] {
-  const raised = source.mode === 'dark' ? blend(source.paper, WHITE, POPOVER_DARK_LIFT) : source.paper;
-  const surfaces = [source.page, source.paper, raised];
-  const washes = [...(source.washes ?? []), alpha(source.text.primary, BUTTON_WASH_ALPHA)];
-  return [...surfaces, ...surfaces.flatMap((ground) => washes.map((wash) => washOver(ground, wash)))];
+  const raised = source.mode === 'dark' ? laidOver(source.paper, WHITE, POPOVER_DARK_LIFT) : source.paper;
+  const surfaces = [...new Set([...plainSurfaces(themeOf(source)), raised])];
+  const washed = surfaces.flatMap((ground) => [
+    ...(source.washes ?? []).map((wash) => inkOn(wash, ground)),
+    laidOver(ground, source.text.primary, BUTTON_WASH_ALPHA),
+  ]);
+  return [...surfaces, ...washed];
 }
 
-/**
- * The wash ink: `main` held at `min` on every one of {@link washGrounds}.
- * Text holds a label at {@link LABEL_MIN_CONTRAST}; `Icon ink="onWash"` holds
- * a glyph at the 3:1 non-text floor (WCAG 1.4.11) through this same solver.
- */
-export const holdOnWash = (main: string, source: InkSource, min: number = LABEL_MIN_CONTRAST): string =>
-  holdContrast(main, washGrounds(source), min, INK_ENDS);
+/** `main` held on every ground of {@link washGrounds}, at the theme's number for what it draws: a label's, or an icon's (`nonText`). */
+export const holdOnWash = (main: string, source: InkSource, as: keyof UiContrast = 'text'): string =>
+  inkFor(themeOf(source), { ink: main, on: [washGrounds(source)], as });
 
-export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  // On an ink ground every colour reads as the surface it is cut from.
-  if (ink === 'inverse') return source.paper;
-  if (ink === 'inverseDefault') return source.page;
-  if (color === 'neutral') return source.text.primary;
-  if (color === 'secondary') {
-    return ink === 'onTint' ? mix(source.text.secondary, source.text.primary, QUIET_INK_SHARE) : source.text.secondary;
+/** The ink a text starts from, and what lies under it over the plain surfaces. */
+interface InkPlan {
+  ink: string;
+  on?: readonly InkLayer[];
+}
+
+/** A role's own ink on `fill`, else the product's other ink where the role's does not read there. */
+function onFillPlan({ contrastText }: InkRole, fill: string, source: InkSource): InkPlan {
+  const reads = inkFor(themeOf(source), { ink: contrastText, on: [fill] }) === contrastText;
+  return { ink: reads ? contrastText : inkOver([fill], contrastText), on: [fill] };
+}
+
+/** The soft wash of `color` a text named `onTint` stands on. */
+const tintUnder = (color: string, source: InkSource): InkLayer => plainSurfaces(themeOf(source)).map((ground) => laidOver(ground, color, SOFT_SIGNAL_OPACITY));
+
+function rolePlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
+  switch (ink) {
+    case 'onSolid':
+      return onFillPlan(role, solidFill(role), source);
+    case 'onFill':
+      return onFillPlan(role, role.main, source);
+    case 'onWash':
+      return { ink: role.main, on: [washGrounds(source)] };
+    case 'onTint':
+      return { ink: source.mode === 'dark' ? role.light : role.dark, on: [tintUnder(role.main, source)] };
+    case 'light':
+    case 'dark':
+      return { ink: role[ink] };
+    default:
+      return { ink: role.main };
   }
-  if (source.role === undefined) return source.text.primary;
-  if (ink === 'onPage') return holdContrast(source.role.main, [source.page, source.paper], LABEL_MIN_CONTRAST, INK_ENDS);
-  if (ink === 'onWash') return holdOnWash(source.role.main, source);
-  return roleInk(source.role, ink, source.mode);
 }
 
-/** A role's step: `main`, a fixed `light`/`dark` in both modes, the ink on its fill, or `onTint`'s dark by day and light by night. */
-function roleInk(role: InkRole, ink: TextInk, mode: InkSource['mode']): string {
-  if (ink === 'main') return role.main;
-  if (ink === 'onSolid') return solidLook(role).ink;
-  if (ink === 'onFill') return role.contrastText;
-  if (ink === 'light' || ink === 'dark') return role[ink];
-  return mode === 'dark' ? role.light : role.dark;
+function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
+  const { text, role } = source;
+  // On an ink ground every colour reads as the surface it is cut from.
+  if (ink === 'inverse') return { ink: source.paper, on: [text.primary] };
+  if (ink === 'inverseDefault') return { ink: source.page, on: [text.primary] };
+  if (color === 'secondary') {
+    return ink === 'onTint'
+      ? { ink: mix(text.secondary, text.primary, QUIET_INK_SHARE), on: [tintUnder(text.primary, source)] }
+      : { ink: text.secondary };
+  }
+  return color === 'neutral' || role === undefined ? { ink: text.primary } : rolePlan(role, ink, source);
+}
+
+/** The ink for `color` at the step `ink` names, held at the theme's contrast. */
+export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
+  const { ink: from, on = [] } = planOf(color, ink, source);
+  return inkFor(themeOf(source), { ink: from, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
 }

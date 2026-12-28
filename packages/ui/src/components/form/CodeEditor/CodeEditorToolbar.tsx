@@ -8,9 +8,10 @@ import IconButton from '@mui/material/IconButton/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
+import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { actionInk, badgeGround, badgeInk, captionInk, toolbarGround } from './CodeEditor.inks';
 import type { CodeEditorCopy } from '../../../copy';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -26,7 +27,7 @@ const Toolbar = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   padding: theme.spacing(1, 2),
   borderBottom: `1px solid ${alpha(theme.palette.divider, 0.12)}`,
-  background: alpha(theme.palette.background.default, 0.4),
+  background: toolbarGround(theme),
 }));
 
 const LanguageBadge = styled(Box)(({ theme }) => ({
@@ -35,12 +36,17 @@ const LanguageBadge = styled(Box)(({ theme }) => ({
   gap: theme.spacing(0.5),
   padding: theme.spacing(0.5, 1),
   borderRadius: theme.shape.borderRadius,
-  background: alpha(theme.palette.primary.main, 0.1),
-  color: theme.palette.primary.main,
+  background: badgeGround(theme),
+  color: badgeInk(theme),
   fontSize: rem(theme, 12),
   fontWeight: 600,
   textTransform: 'uppercase',
   letterSpacing: '0.05em',
+}));
+
+/** The glyph's ink is held on the toolbar (FUT-8230); MUI's `color` still gives the hover its hue. */
+const ToolButton = styled(IconButton)(({ theme, color }) => ({
+  color: actionInk(theme, color === 'primary' || color === 'success' ? color : 'default'),
 }));
 
 const EditorActions: React.FC<{
@@ -72,40 +78,40 @@ const EditorActions: React.FC<{
     <Stack direction="row" spacing={1}>
     {!readOnly && (
       <Tooltip title={copy.formatCode}>
-        <IconButton
+        <ToolButton
           size="small"
           onClick={onFormat}
           data-testid={testId('format-btn')}
         >
           <CodeIcon fontSize="small" />
-        </IconButton>
+        </ToolButton>
       </Tooltip>
     )}
 
     <Tooltip title={isWrapped ? copy.disableWrap : copy.enableWrap}>
-      <IconButton
+      <ToolButton
         size="small"
         onClick={onWrapToggle}
         color={isWrapped ? 'primary' : 'default'}
         data-testid={testId('wrap-btn')}
       >
         <WrapIcon fontSize="small" />
-      </IconButton>
+      </ToolButton>
     </Tooltip>
 
     <Tooltip title={isCopied ? copy.copied : copy.copyToClipboard}>
-      <IconButton
+      <ToolButton
         size="small"
         onClick={onCopy}
         color={isCopied ? 'success' : 'default'}
         data-testid={testId('copy-btn')}
       >
         <CopyIcon fontSize="small" />
-      </IconButton>
+      </ToolButton>
     </Tooltip>
 
     <Tooltip title={isFullscreen ? copy.exitFullscreen : copy.enterFullscreen}>
-      <IconButton
+      <ToolButton
         size="small"
         onClick={onFullscreenToggle}
         data-testid={testId('fullscreen-btn')}
@@ -115,7 +121,7 @@ const EditorActions: React.FC<{
         ) : (
           <FullscreenIcon fontSize="small" />
         )}
-      </IconButton>
+      </ToolButton>
       </Tooltip>
     </Stack>
   );
@@ -148,6 +154,7 @@ export const EditorToolbar: React.FC<{
   onFullscreenToggle,
 }) => {
   const testId = makeTestId(dataTestId);
+  const theme = useTheme();
 
   return (
   <Toolbar data-testid={testId('toolbar')}>
@@ -157,7 +164,7 @@ export const EditorToolbar: React.FC<{
         {language}
       </LanguageBadge>
       {readOnly && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color={captionInk(theme)}>
           {copy.readOnly}
         </Typography>
       )}

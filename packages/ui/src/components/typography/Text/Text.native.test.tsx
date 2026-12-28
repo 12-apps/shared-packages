@@ -6,6 +6,9 @@ import { Text, textStyle } from './Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { expectHeldFrom, expectQuieter } from '../../../tokens/__tests__/held-from';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and the
@@ -34,15 +37,16 @@ function expectQuietInkOnWash(ink: string, text: { primary: string; secondary: s
 }
 
 describe('Text (native)', () => {
-  it('draws a caption faded, and at full ink with fade={false}', () => {
+  it('draws a caption quieter with no opacity, and at full ink with fade={false}', () => {
     render(
       <>
         <Text variant="caption" testID="faded">a</Text>
         <Text variant="caption" fade={false} testID="full">b</Text>
       </>,
     );
-    expect(screen.getByTestId('faded').style.opacity).toBe('0.8');
-    expect(screen.getByTestId('full').style.opacity).toBe('1');
+    const { faded, full } = { faded: screen.getByTestId('faded').style, full: screen.getByTestId('full').style };
+    expect([faded.opacity, full.opacity]).toEqual(['', '']);
+    expectQuieter(faded.color, full.color, theme.palette.background.paper);
   });
 
   it('renders its children under the test id', () => {
@@ -73,13 +77,14 @@ describe('Text (native)', () => {
   it('maps colours the way the web does', () => {
     expect(textStyle(theme, base({ color: 'neutral' })).color).toBe(theme.palette.text.primary);
     expect(textStyle(theme, base({ color: 'secondary' })).color).toBe(theme.palette.text.secondary);
-    expect(textStyle(theme, base({ color: 'danger' })).color).toBe(theme.palette.danger.main);
-    expect(textStyle(theme, base({ color: 'info' })).color).toBe(theme.palette.info.main);
+    expectHeldFrom(textStyle(theme, base({ color: 'danger' })).color, theme.palette.danger.main, [theme.palette.background.paper]);
+    expectHeldFrom(textStyle(theme, base({ color: 'info' })).color, theme.palette.info.main, [theme.palette.background.paper]);
   });
 
   it('draws the step that reads on a tint with ink="onTint"', () => {
     const dark = createUiTheme({ mode: 'dark' });
-    expect(textStyle(theme, base({ color: 'warning', ink: 'onTint' })).color).toBe(theme.palette.warning.dark);
+    const tint = blend(theme.palette.background.paper, theme.palette.warning.main, SOFT_SIGNAL_OPACITY);
+    expectHeldFrom(textStyle(theme, base({ color: 'warning', ink: 'onTint' })).color, theme.palette.warning.dark, [tint]);
     expect(textStyle(dark, base({ color: 'danger', ink: 'onTint' })).color).toBe(dark.palette.danger.light);
     for (const mode of [theme, dark]) {
       expectQuietInkOnWash(
@@ -89,7 +94,7 @@ describe('Text (native)', () => {
       );
     }
     expect(textStyle(theme, base({ color: 'neutral', ink: 'onTint' })).color).toBe(theme.palette.text.primary);
-    expect(textStyle(theme, base({ color: 'warning', ink: 'main' })).color).toBe(theme.palette.warning.main);
+    expectHeldFrom(textStyle(theme, base({ color: 'warning', ink: 'main' })).color, theme.palette.warning.main, [theme.palette.background.paper]);
   });
 
   it('keeps a noWrap text on one line', () => {
@@ -114,8 +119,6 @@ describe('Text (native)', () => {
 
   it('caption shrinks only at the default size', () => {
     expect(textStyle(theme, base({ variant: 'caption' })).fontSize).toBe(12);
-    expect(textStyle(theme, base({ variant: 'caption' })).opacity).toBe(0.8);
-    expect(textStyle(theme, base({ variant: 'caption', fade: false })).opacity).toBe(1);
     expect(textStyle(theme, base({ variant: 'caption', size: 'lg' })).fontSize).toBe(18);
   });
 
@@ -198,12 +201,17 @@ function base(over: Partial<Parameters<typeof textStyle>[1]>): Parameters<typeof
   };
 }
 
+const expectOnFill = (ink: unknown, role: { main: string; contrastText: string }): void => {
+  if (exactSeen(role.contrastText, role.main) >= 4.5) expect(ink).toBe(role.contrastText);
+  else expect(exactSeen(String(ink), role.main)).toBeGreaterThanOrEqual(4.5);
+};
+
 describe('Text (native): the ink on a role\'s fill (FUT-7441)', () => {
 
-  it('draws the role\'s contrastText in both modes', () => {
+  it('draws the role\'s contrastText in both modes where it reads, else the other ink', () => {
     for (const mode of [createUiTheme(), createUiTheme({ mode: 'dark' })]) {
-      expect(textStyle(mode, base({ color: 'primary', ink: 'onFill' })).color).toBe(mode.palette.primary.contrastText);
-      expect(textStyle(mode, base({ color: 'warning', ink: 'onFill' })).color).toBe(mode.palette.warning.contrastText);
+      expectOnFill(textStyle(mode, base({ color: 'primary', ink: 'onFill' })).color, mode.palette.primary);
+      expectOnFill(textStyle(mode, base({ color: 'warning', ink: 'onFill' })).color, mode.palette.warning);
       expect(textStyle(mode, base({ color: 'neutral', ink: 'onFill' })).color).toBe(mode.palette.text.primary);
     }
   });

@@ -12,6 +12,8 @@ import { useCodeEditor } from './CodeEditor.hooks';
 import type { CodeEditorProps } from './CodeEditor.types';
 import { EditorToolbar } from './CodeEditorToolbar';
 
+import { frameStops, loadingInk, placeholderInk } from './CodeEditor.inks';
+import { uiInk } from '../../../tokens/ink';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem, remPx } from '../../../tokens/relative';
@@ -20,7 +22,7 @@ import { rem, remPx } from '../../../tokens/relative';
 const EditorContainer = styled(Paper)(({ theme }) => ({
   display: 'flex',
   flexDirection: 'column',
-  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 100%)`,
+  background: `linear-gradient(135deg, ${frameStops(theme)[0]} 0%, ${frameStops(theme)[1]} 100%)`,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
   border: `1px solid ${fieldEdge(theme)}`,
@@ -41,11 +43,13 @@ const EditorWrapper = styled(Box, {
     zIndex: theme.zIndex.modal,
     background: theme.palette.background.paper }) }));
 
-const PlaceholderOverlay = styled(Box)(({ theme }) => ({
+const PlaceholderOverlay = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'scheme' })<{ scheme: 'light' | 'dark' }>(({ theme, scheme }) => ({
   position: 'absolute',
   top: theme.spacing(2),
   left: theme.spacing(8),
-  color: theme.palette.text.disabled,
+  // Text the person reads, so the muted ink, held on the editor's own ground (FUT-8230).
+  color: placeholderInk(theme, scheme, uiInk(theme).codeEditor[scheme]),
   fontFamily: 'Monaco, Menlo, "Ubuntu Mono", Consolas, source-code-pro, monospace',
   fontSize: rem(theme, 14),
   pointerEvents: 'none',
@@ -59,7 +63,7 @@ const EditorLoading: FC<{ label: string }> = ({ label }) => (
       alignItems: 'center',
       justifyContent: 'center',
       height: '100%',
-      color: 'text.secondary' }}
+      color: loadingInk }}
   >
     <Typography variant="body2">{label}</Typography>
   </Box>
@@ -157,7 +161,7 @@ export const CodeEditor: FC<CodeEditorProps> = (componentProps) => {
 
       <EditorWrapper fullscreen={editor.isFullscreen} data-testid={testId('editor-wrapper')}>
         {placeholder && !value && (
-          <PlaceholderOverlay data-testid={testId('placeholder')}>{placeholder}</PlaceholderOverlay>
+          <PlaceholderOverlay scheme={editor.editorTheme === 'custom-dark' ? 'dark' : 'light'} data-testid={testId('placeholder')}>{placeholder}</PlaceholderOverlay>
         )}
 
         <Editor

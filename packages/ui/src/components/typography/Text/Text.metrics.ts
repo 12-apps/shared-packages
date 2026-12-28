@@ -34,9 +34,8 @@ export const textStepOf = (size: TextSize): UiTypeStep =>
 export const HEADING_DEFAULT_WEIGHT = 600;
 export const HEADING_LETTER_SPACING_EM = -0.01;
 
-/** The `caption` variant: a step down at the default size, faded and looser. */
+/** The `caption` variant: a step down at the default size, quieter and looser. */
 export const CAPTION_FONT_SIZE = 12;
-export const CAPTION_OPACITY = 0.8;
 export const CAPTION_LETTER_SPACING_EM = 0.02;
 
 /**

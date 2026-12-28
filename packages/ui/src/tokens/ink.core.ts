@@ -64,6 +64,12 @@ export const CODE_EDITOR_CHROME = {
   },
 } as const;
 
+/** The words `CodeEditor` highlights, per mode: GitHub's own light and dark, as the chrome above. */
+export const CODE_EDITOR_SYNTAX = {
+  light: { comment: '#6A737D', keyword: '#D73A49', string: '#032F62', number: '#005CC5' },
+  dark: { comment: '#6A737D', keyword: '#F97583', string: '#9ECBFF', number: '#79B8FF' },
+} as const;
+
 /**
  * The social-login providers' OWN colours. Brand rules fix these — a host may
  * not "theme" Google's button — so the override exists only for a provider that
