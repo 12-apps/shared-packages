@@ -573,6 +573,10 @@
       "default": "./dist/feedback/Toast.js"
     },
     "./feedback/ToastLayer": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/ToastLayer/index.native.d.ts",
+        "default": "./dist/native/feedback/ToastLayer.js"
+      },
       "types": "./dist/types/components/feedback/ToastLayer/index.d.ts",
       "default": "./dist/feedback/ToastLayer.js"
     },

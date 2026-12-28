@@ -76,6 +76,12 @@ export interface UiPalette {
   neutral: UiPaletteColor;
   text: { primary: string; secondary: string; disabled: string };
   background: { default: string; paper: string };
+  /**
+   * The one ink every unfilled button is labelled in, whatever its colour: set
+   * by a surface that turns the palette over (`InverseTheme`), where a brand
+   * colour is the low-contrast case. Unset, each button has its colour's own.
+   */
+  labelInk?: string;
   divider: string;
   action: {
     active: string;

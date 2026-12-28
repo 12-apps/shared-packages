@@ -66,7 +66,7 @@ const ABSOLUTES = { white: '#fff', black: '#000' };
 
 /** A coloured label held at AA on the page and the paper (outline and glass, as on the web). */
 const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
+  theme.palette.labelInk ?? holdContrast(palette.main, [theme.palette.background.default, theme.palette.background.paper], LABEL_MIN_CONTRAST, ABSOLUTES);
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
 function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor): Paint {
@@ -126,7 +126,7 @@ export function paintFor(
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
-  const wash = alpha(palette.main, BUTTON_WASH_ALPHA);
+  const wash = alpha(theme.palette.labelInk ?? palette.main, BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
       return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);

@@ -12,43 +12,26 @@
 import { ThemeProvider, alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { TOAST_INVERSE_ALPHA, TOAST_SURFACE } from './ToastLayer.metrics';
-import { neutralTones, shadowInk } from '../../../tokens/ink';
-import { contrastText } from '../../../tokens/ink-over';
+import { inverseColors, inverseInks, turnedMode } from './toast-inverse.core';
+import { TOAST_SURFACE } from './ToastLayer.metrics';
+import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
-/** The card's ground and its ink, for the screen's mode. */
-export function inverseColors(theme: Theme): { ground: string; ink: string } {
-  const tones = neutralTones(theme);
-  const ground = theme.palette.mode === 'dark' ? tones.surface : tones.inverseSurface;
-  return { ground, ink: contrastText(ground) };
-}
+export { inverseColors };
 
 /** The outer theme with its palette turned over for the inverse ground. */
 export function inverseTheme(outer: Theme): Theme {
   const { ground, ink } = inverseColors(outer);
+  const inks = inverseInks(ink);
   return {
     ...outer,
     palette: {
       ...outer.palette,
-      mode: outer.palette.mode === 'dark' ? 'light' : 'dark',
-      text: {
-        ...outer.palette.text,
-        primary: ink,
-        secondary: alpha(ink, TOAST_INVERSE_ALPHA.secondary),
-        disabled: alpha(ink, TOAST_INVERSE_ALPHA.disabledText),
-      },
+      mode: turnedMode(outer),
+      text: { ...outer.palette.text, ...inks.text },
       background: { ...outer.palette.background, default: ground, paper: ground },
-      divider: alpha(ink, TOAST_INVERSE_ALPHA.divider),
-      action: {
-        ...outer.palette.action,
-        active: ink,
-        hover: alpha(ink, TOAST_INVERSE_ALPHA.hover),
-        selected: alpha(ink, TOAST_INVERSE_ALPHA.selected),
-        focus: alpha(ink, TOAST_INVERSE_ALPHA.focus),
-        disabled: alpha(ink, TOAST_INVERSE_ALPHA.disabled),
-        disabledBackground: alpha(ink, TOAST_INVERSE_ALPHA.disabledBackground),
-      },
+      divider: inks.divider,
+      action: { ...outer.palette.action, ...inks.action },
     },
   };
 }
