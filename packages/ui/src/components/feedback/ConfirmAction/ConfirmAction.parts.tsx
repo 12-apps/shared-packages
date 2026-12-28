@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography/index.js';
 import React, { type ReactNode } from 'react';
 
 import { AlertDialog } from '../../data-display/AlertDialog';
+import { dialogWordsInk } from '../../data-display/AlertDialog/AlertDialog.look';
 import { OutlinedTextFieldSlim } from '../../form/Input/outlined/text-field-slim-outlined';
 
 import { typedMatches } from './ConfirmAction.match';
@@ -45,6 +46,9 @@ function confirmBody(
   );
 }
 
+/** The dialog's skin for a tone. */
+const variantOf = (tone: ConfirmTone): 'destructive' | 'default' => (tone === 'destructive' ? 'destructive' : 'default');
+
 /** Destructive dialogs open on Cancel; anything else opens on the confirm. */
 function resolveInitialFocus(
   tone: ConfirmTone,
@@ -62,6 +66,7 @@ function resolveInitialFocus(
  * "Confirmar" must unlock what "confirmar" does (FUT-3905).
  */
 function TypeToConfirmField({
+  tone,
   expected,
   label,
   value,
@@ -70,6 +75,7 @@ function TypeToConfirmField({
   dataTestId,
   copy,
 }: {
+  tone: ConfirmTone;
   expected: string;
   label?: string;
   /** The words this prompt renders. REQUIRED — no default copy. */
@@ -81,7 +87,7 @@ function TypeToConfirmField({
 }): React.ReactElement {
   return (
     <Stack spacing={1} sx={{ mt: 2 }}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" sx={{ color: (theme) => dialogWordsInk(theme, variantOf(tone)) }}>
         {label ?? copy.typeToConfirm(expected)}
       </Typography>
       {/*
@@ -149,7 +155,7 @@ export function ConfirmActionDialog({
   return (
     <AlertDialog
       open={state.open}
-      variant={tone === 'destructive' ? 'destructive' : 'default'}
+      variant={variantOf(tone)}
       title={title}
       description={confirmBody(description, copy, entityName)}
       confirmText={confirmText}
@@ -176,6 +182,7 @@ export function ConfirmActionDialog({
       )}
       {typeToConfirm !== undefined && (
         <TypeToConfirmField
+          tone={tone}
           expected={typeToConfirm}
           label={typeToConfirmLabel}
           value={typed}

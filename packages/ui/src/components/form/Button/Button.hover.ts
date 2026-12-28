@@ -146,6 +146,26 @@ export const stopsUnderInk = (stops: readonly string[], ink: string, absolutes: 
 export const inkOverWash = (ink: string, wash: string, surface: string, washAlpha: number, absolutes: Absolutes): string =>
   holdContrast(ink, [blend(surface, wash, washAlpha)], LABEL_MIN_CONTRAST, absolutes);
 
+/** The lowest ratio `ink` makes on `grounds`, its own alpha counted, unrounded. */
+const worstOn = (ink: string, grounds: readonly string[]): number =>
+  Math.min(...grounds.map((ground) => exactRatio(rgbValues(inkOn(ink, ground)), rgbValues(ground))));
+
+/**
+ * Text that is a palette colour on `grounds`: the colour itself where it reads
+ * at 4.5:1 as it is painted, else the nearest solid one that does (FUT-7781). A
+ * colour or a ground it cannot read (`var(--x)`) leaves the ink as it is, which
+ * is why the grounds are asked for here.
+ */
+export function heldText(ink: string, grounds: () => readonly string[], absolutes: Absolutes): string {
+  try {
+    const on = grounds();
+    if (worstOn(ink, on) >= LABEL_MIN_CONTRAST) return ink;
+    return stepUntilHeld(inkOn(ink, on[0] as string), (candidate) => worstOn(candidate, on), LABEL_MIN_CONTRAST, absolutes);
+  } catch {
+    return ink;
+  }
+}
+
 /** The border of a control, held at 3:1 from the surface and from the fill it encloses. */
 export const edgeOnSurfaces = (edge: string, surfaces: readonly string[], absolutes: Absolutes): string =>
   holdContrast(edge, surfaces, BOUNDARY_MIN_CONTRAST, absolutes);

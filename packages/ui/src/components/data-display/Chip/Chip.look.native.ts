@@ -1,6 +1,7 @@
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
 
 import type { ChipColor, ChipVariant, ChipWeight } from './Chip.base';
+import { inkOnWash } from './Chip.ink';
 import { tapReach } from '../../../platform/tap-reach';
 import {
   CHIP_INLINE,
@@ -20,6 +21,7 @@ import {
   type ChipSizeMetrics,
 } from './Chip.metrics';
 import { alpha, darken } from '../../../tokens/color';
+import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `action.selectedOpacity`; its hover wash adds `OUTLINED_HOVER_ALPHA` on top. */
@@ -31,6 +33,8 @@ export interface ChipPaint {
   pressed: ViewStyle;
   label: TextStyle;
   deleteColor: string;
+  /** The ink of a pressed `soft` chip, where its stronger ground needs another. */
+  pressedInk?: Pick<ChipPaint, 'label' | 'deleteColor'>;
 }
 
 /** `neutral` is MUI's `default`: no accent, the ink and the ramp instead. */
@@ -58,25 +62,37 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   };
 }
 
+/** The chip's ink on one of its soft washes, over the page and the paper. */
+const softInk = (theme: UiTheme, ink: string, wash: string): string =>
+  inkOnWash(theme, ink, wash, () => [theme.palette.background.default, theme.palette.background.paper], { white: WHITE, black: BLACK });
+
 function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   if (!isAccented(color)) {
+    const { selected, hover } = theme.palette.action;
+    const { secondary } = theme.palette.text;
+    const deleteColor = alpha(secondary, DELETE_ICON_ALPHA);
     return {
-      container: { backgroundColor: theme.palette.action.selected },
-      pressed: { backgroundColor: theme.palette.action.hover },
-      label: { color: theme.palette.text.secondary, fontWeight: '600' },
-      deleteColor: alpha(theme.palette.text.secondary, DELETE_ICON_ALPHA),
+      container: { backgroundColor: selected },
+      pressed: { backgroundColor: hover },
+      label: { color: softInk(theme, secondary, selected), fontWeight: '600' },
+      deleteColor,
+      pressedInk: { label: { color: softInk(theme, secondary, hover), fontWeight: '600' }, deleteColor },
     };
   }
   const accent = theme.palette[color];
   // The ink that reads on a 14% tint: `dark` over a light page, `light` over a dark
   // one; a light-mode warning darkens `dark` further, as the web does (FUT-4464).
   const lightInk = color === 'warning' ? darken(accent.dark, SOFT_WARNING_LIGHT_DARKEN) : accent.dark;
-  const ink = theme.mode === 'dark' ? accent.light : lightInk;
+  const step = theme.mode === 'dark' ? accent.light : lightInk;
+  const [rest, held] = [alpha(accent.main, SOFT_GROUND_ALPHA), alpha(accent.main, SOFT_HOVER_ALPHA)];
+  // Then held at 4.5:1 on the ground each state paints, as the web's is.
+  const [ink, pressedInk] = [softInk(theme, step, rest), softInk(theme, step, held)];
   return {
-    container: { backgroundColor: alpha(accent.main, SOFT_GROUND_ALPHA) },
-    pressed: { backgroundColor: alpha(accent.main, SOFT_HOVER_ALPHA) },
+    container: { backgroundColor: rest },
+    pressed: { backgroundColor: held },
     label: { color: ink, fontWeight: '600' },
     deleteColor: ink,
+    pressedInk: { label: { color: pressedInk, fontWeight: '600' }, deleteColor: pressedInk },
   };
 }
 
