@@ -54,4 +54,16 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
     for (const ground of grounds) expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(4.5);
     expect(inkOverWash('#000', wash, surfaces, share, ABSOLUTE_INK, 4.5)).toBe('#000');
   });
+
+  it('takes a see-through ink one hundredth thicker for a hair\'s miss, and to a darker shade for a real one', () => {
+    const [wash, share] = ['#6366F1', 0.12];
+    const ground = blend('#ffffff', wash, share);
+    const held = (ink: string): string => inkOverWash(ink, wash, '#ffffff', share, ABSOLUTE_INK, 4.5);
+    const [hair, real] = ['rgba(39, 39, 100, 0.67)', 'rgba(60, 60, 160, 0.75)'];
+    expect(4.5 - exactSeen(hair, ground)).toBeLessThan(0.01);
+    expect(held(hair)).toBe('rgba(39, 39, 100, 0.68)');
+    expect(4.5 - exactSeen(real, ground)).toBeGreaterThan(0.2);
+    expect(held(real)).toMatch(/, 0\.75\)$/);
+    expect(exactSeen(held(real), ground)).toBeGreaterThanOrEqual(4.5);
+  });
 });
