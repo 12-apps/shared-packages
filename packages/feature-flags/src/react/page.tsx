@@ -126,7 +126,9 @@ function Orphans(props: {
       <List gap={0.5}>
         {props.orphans.map((orphan) => (
           <List.Item key={orphan.flagKey}>
-            <Text wrapAnywhere>{`${orphan.flagKey} — ${orphan.grantCount}`}</Text>
+            <Text family="mono" wrapAnywhere>
+              {`${orphan.flagKey} — ${orphan.grantCount}`}
+            </Text>
           </List.Item>
         ))}
       </List>

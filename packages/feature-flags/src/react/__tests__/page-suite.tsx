@@ -103,6 +103,8 @@ export function describeSharedPage(platform: "web" | "native"): void {
       const section = await screen.findByTestId("ff-orphans");
       expect(section.textContent).toContain(COPY.orphansTitle);
       expect(section.textContent).toContain("gone — 4");
+      // A key is set as code, as in the catalog above it.
+      expect(getComputedStyle(screen.getByText("gone — 4")).fontFamily).toMatch(/mono/i);
     });
 
     it("selecting a flag marks it and loads its grants", async () => {
