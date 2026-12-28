@@ -1,4 +1,5 @@
 import type { BoxPosition } from '../Box/Box.base';
+import type { BoxShadow } from '../Box/box-look';
 import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
 /**
@@ -10,7 +11,7 @@ import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
  * A row lays its words out in flex: the grid, the container and its overrides
  * are a `Box`'s. Its keyboard ring is its own unless it names one
  * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's;
- * a soft ground, the `on-sunken` edge and `transition` are a `Box`'s.
+ * a soft ground, the `on-sunken` edge, `bgFade` and `transition` are a `Box`'s.
  */
 type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
 
@@ -26,6 +27,8 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
   'aria-label'?: string;
   disabled?: boolean;
   position?: Exclude<BoxPosition, 'sticky'>;
+  /** `Box`'s shadow under the row: a card that is one button. */
+  shadow?: BoxShadow;
   /**
    * This row is the one shown beside the list (the open message, the chosen
    * template): `aria-current` on the web, the selected state on native. Not a
@@ -39,6 +42,19 @@ export interface RowButtonBaseProps extends RowButtonLayoutProps {
    * `outline` ring, a `bg`): the row says only what it is.
    */
   pressed?: boolean;
+  /**
+   * `radio`: the row is one choice of a group where one is chosen, and says
+   * which with `checked`. Put the rows in a group that has the `radiogroup`
+   * role and a name. Every row is its own tab stop, and the press is what
+   * chooses it. Unset, the row is a button.
+   */
+  role?: 'radio';
+  /**
+   * Whether this `role="radio"` row is the chosen one: "checked" to a screen
+   * reader on both renderers, and unset is not chosen. Only a radio reads it; a
+   * radio reads no `pressed`. The look of it is the caller's (`outline`, `bg`).
+   */
+  checked?: boolean;
   /**
    * Keeps the caller's look in every state: no hover wash (no pressed wash on
    * native), and no row ring or corner of its own under the keyboard focus, so

@@ -12,8 +12,11 @@ import {
   type BoxTransformOrigin,
 } from './Box.base';
 import { background, borderColorOf, tintOf } from './box-colors';
+import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
 import { writePx, type BoxPx, type WithoutPx } from './box-px';
+import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
+import { BLACK } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -80,11 +83,13 @@ export interface BoxLayout {
   outlineStyle?: 'solid';
   outlineColor?: string;
   outlineOffset?: number;
-  /** `default` is native's `auto` (`nativeBoxLayout`). */
-  cursor?: 'pointer' | 'default';
+  /** `default` is native's `auto`, which has no `zoom-in` (`nativeBoxLayout`). */
+  cursor?: BoxBaseProps['cursor'];
+  /** `shadow` in the absolute black; the web draws the host's own black over it (`box-roles.ts`). */
+  boxShadow?: string;
   opacity?: number;
-  /** `grayscale`, as CSS writes it; web only (`nativeBoxLayout` drops it). */
-  filter?: 'grayscale(1)';
+  /** `grayscale`, as CSS writes it; native keeps only the opacity of `faded` (`nativeBoxLayout`). */
+  filter?: BoxFilter;
   /** A box's `scale`: the web writes it as `transform: scale(n)`, native as `transform: [{ scale }]`. */
   scale?: number;
   transformOrigin?: BoxTransformOrigin;
@@ -255,11 +260,12 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   return { ...layout, ...clipLayout(props), ...pointerLayout(props, theme), ...lookLayout(props) };
 }
 
-/** How see-through the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
-function lookLayout({ opacity, grayscale, scale, transformOrigin }: BoxBaseProps): BoxLayout {
+/** How see-through, how grey and how lifted the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
+function lookLayout({ opacity, grayscale, shadow, scale, transformOrigin }: BoxBaseProps): BoxLayout {
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
-    ...(grayscale ? { filter: 'grayscale(1)' } : {}),
+    ...(grayscale ? { filter: BOX_GREYS[grayscale === 'faded' ? 'faded' : 'greys'] } : {}),
+    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, (strength) => alpha(BLACK, strength)) }),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
     ...(transformOrigin === undefined ? {} : { transformOrigin }),
   };
@@ -313,6 +319,14 @@ export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 
   transform?: [{ scale: number }];
 }
 
+/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, and `default` is its `auto`. */
+function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
+  return {
+    ...(filter === BOX_GREYS.faded ? { opacity: opacity * BOX_FADED_OPACITY } : {}),
+    ...(cursor === undefined || cursor === 'zoom-in' ? {} : { cursor: cursor === 'default' ? 'auto' : cursor }),
+  };
+}
+
 const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
@@ -323,14 +337,13 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
  * Yoga sizes no floor from content: a `min-content` floor is not drawn.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
-  // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
-  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, position, ...rest } = layout;
+  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
   const native = writePx(rest, (px) => px) as NativeBoxLayout;
   if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
-  if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;
+  Object.assign(native, nativeLook(layout));
   if (rest.minWidth === 'min-content') delete native.minWidth;
   return native;
 }

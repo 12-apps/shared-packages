@@ -9,6 +9,7 @@ import React from 'react';
 import { Text } from './Text';
 import { TEXT_ALIGN_VALUES } from './Text.base';
 import { Box as LayoutBox } from '../../layout/Box/Box';
+import { RowButton } from '../../layout/RowButton/RowButton';
 import { COLOR_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Text> = {
@@ -193,6 +194,19 @@ export const Balance: Story = {
     </div>
   ),
 };
+
+/** `transition="none"`: press the row, and the first line changes colour at once where the second fades over 0.2s. */
+function TransitionRow() {
+  const [on, setOn] = React.useState(false);
+  return (
+    <RowButton onClick={() => setOn(!on)} direction="column" gap={1} p={2} radius="md" bordered>
+      <Text transition="none" color={on ? 'danger' : 'success'} dataTestId="transition-none">Muda na hora</Text>
+      <Text color={on ? 'danger' : 'success'} dataTestId="transition-unset">Muda em 0,2 s</Text>
+    </RowButton>
+  );
+}
+
+export const Transition: Story = { render: () => <TransitionRow /> };
 
 /**
  * A caption fades its ink by default; `fade={false}` keeps a secondary caption
