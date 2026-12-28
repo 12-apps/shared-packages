@@ -271,7 +271,8 @@ export const buttonInline = (theme: Theme): CSSObject => ({
 interface ButtonShape {
   tapSize?: number | BoxPx;
   labelSize?: TextSize;
-  paddingX?: number | BoxPx;
+  /** The `paddingX` prop. */
+  sides?: number | BoxPx;
   dense?: boolean;
   noWrap?: boolean;
   flex?: number;
@@ -303,8 +304,8 @@ export const takesDense = ({ tapSize, inline, iconOnly }: ButtonShape): boolean 
 const shapeBox = (theme: Theme, size: string, shape: ButtonShape): CSSObject => {
   if (shape.inline) return {};
   if (shape.tapSize !== undefined) return tapSquare(theme, shape.tapSize);
-  if (shape.paddingX !== undefined) {
-    const inline = lengthCss(theme, shape.paddingX);
+  if (shape.sides !== undefined) {
+    const inline = lengthCss(theme, shape.sides);
     return { paddingLeft: inline, paddingRight: inline };
   }
   return shape.dense && takesDense(shape) ? densePadding(theme, size) : {};

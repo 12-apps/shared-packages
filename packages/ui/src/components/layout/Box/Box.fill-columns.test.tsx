@@ -51,12 +51,14 @@ describe('Box columns={{ min }} (web)', () => {
     expect(css()).toContain('grid-template-columns:repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));');
   });
 
-  it('reads atLeast as a whole number, one or more', () => {
-    const { unmount } = draw({ columns: { min: 120, atLeast: 2.9 } });
-    expect(css()).toContain('minmax(min(calc((100% - 0px) / 2), 7.5rem), 1fr)');
-    unmount();
-    draw({ columns: { min: 120, atLeast: Number.NaN } });
+  it.each([0, -2, Number.NaN])('reads atLeast %s as one', (atLeast) => {
+    draw({ columns: { min: 120, atLeast } });
     expect(css()).toContain('minmax(min(100%, 7.5rem), 1fr)');
+  });
+
+  it('reads atLeast as a whole number', () => {
+    draw({ columns: { min: 120, atLeast: 2.9 } });
+    expect(css()).toContain('minmax(min(calc((100% - 0px) / 2), 7.5rem), 1fr)');
   });
 
   it('works under below, with the box\'s own gap', () => {

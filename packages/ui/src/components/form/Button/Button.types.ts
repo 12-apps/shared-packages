@@ -36,7 +36,8 @@ export interface ButtonContentProps {
 /** The shape props the inline padding depends on. */
 export interface ButtonPaddingShape {
   tapSize?: number | BoxPx;
-  paddingX?: number | BoxPx;
+  /** The `paddingX` prop. */
+  sides?: number | BoxPx;
   dense?: boolean;
   below?: ButtonBelow;
   inline?: boolean;

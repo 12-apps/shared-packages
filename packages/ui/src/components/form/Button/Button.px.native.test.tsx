@@ -8,6 +8,17 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 import { Box } from '../../layout/Box/Box.native';
 
+const pressable = vi.hoisted(() => vi.fn<(props: Record<string, unknown>) => void>());
+/** react-native-web drops an unknown prop before the DOM: only what the button hands `Pressable` shows a leak. */
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  const Pressable = React.forwardRef<unknown, Record<string, unknown>>(function Pressable(props, ref) {
+    pressable(props);
+    return React.createElement(actual.Pressable as React.ElementType, { ...props, ref });
+  });
+  return { ...actual, Pressable };
+});
+
 /** `labelSize`, `paddingX`, and `px(N)` on the two height props (FUT-7261), native half: dp, exactly. */
 
 const SM_HEIGHT = fieldHeightPx(DEFAULT_FIELD_HEIGHT, 'sm');
@@ -77,11 +88,10 @@ describe('Button px(N) heights (native)', () => {
   });
 
   it('none of the props reaches the element', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     draw({ labelSize: 13, paddingX: 'px(8)', minTapHeight: 'px(40)', tapSize: 'px(40)' });
-    expect(button().getAttributeNames().filter((name) => /label-?size|padding|tap/iu.test(name))).toEqual([]);
-    expect(error).not.toHaveBeenCalled();
-    error.mockRestore();
+    const handed = pressable.mock.lastCall?.[0] ?? {};
+    expect(handed).toHaveProperty('testID', 'act');
+    expect(Object.keys(handed).filter((name) => /^(labelSize|paddingX|minTapHeight|tapSize)$/u.test(name))).toEqual([]);
   });
 });
 
@@ -99,11 +109,13 @@ describe('Button labelSize and paddingX with below (native)', () => {
   beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
   afterAll(() => vi.unstubAllGlobals());
 
-  const card = (width: number, props: Partial<ButtonProps>) => {
+  /** Draws the button in a card of that width, and waits until a probe under its own line shows the width is known. */
+  const card = async (width: number, props: Partial<ButtonProps>) => {
     render(
       <UiProvider>
         <Box container="card" dataTestId="card">
           <Button size="sm" dataTestId="act" below={{ width: 148, dense: true, labelSize: 12 }} {...{ children: 'Relatar', ...props }} />
+          <Button size="sm" dataTestId="probe" below={{ width: width + 1, dense: true }}>Sonda</Button>
         </Box>
       </UiProvider>,
     );
@@ -111,22 +123,23 @@ describe('Button labelSize and paddingX with below (native)', () => {
     Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
     Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 120 });
     act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveStyle({ paddingLeft: '8px' }));
   };
 
   it('under the width, below\'s label size and dense padding win, as the web\'s query does', async () => {
-    card(140, { labelSize: 13, paddingX: 'px(20)' });
-    await waitFor(() => expect(button()).toHaveStyle({ paddingLeft: '8px', paddingRight: '8px' }));
+    await card(140, { labelSize: 13, paddingX: 'px(20)' });
+    expect(button()).toHaveStyle({ paddingLeft: '8px', paddingRight: '8px' });
     expect(labelStyle().fontSize).toBe('12px');
   });
 
-  it('at the width, the button keeps its own', () => {
-    card(148, { labelSize: 13, paddingX: 'px(20)' });
+  it('at the width, the button keeps its own', async () => {
+    await card(148, { labelSize: 13, paddingX: 'px(20)' });
     expect(button()).toHaveStyle({ paddingLeft: '20px' });
     expect(labelStyle().fontSize).toBe('13px');
   });
 
-  it('under the width, an icon-only button keeps its paddingX: dense is nothing there', () => {
-    card(140, { ...ICON, paddingX: 'px(8)' });
-    expect(button()).toHaveStyle({ paddingLeft: '8px', paddingRight: '8px' });
+  it('under the width, an icon-only button keeps its paddingX: dense is nothing there', async () => {
+    await card(140, { ...ICON, paddingX: 'px(6)' });
+    expect(button()).toHaveStyle({ paddingLeft: '6px', paddingRight: '6px' });
   });
 });

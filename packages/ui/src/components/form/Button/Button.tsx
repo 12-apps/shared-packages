@@ -261,7 +261,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
 
-    const shape = { tapSize, labelSize, paddingX, dense, noWrap: Boolean(noWrap), flex, below, inline, iconOnly };
+    const shape = { tapSize, labelSize, sides: paddingX, dense, noWrap: Boolean(noWrap), flex, below, inline, iconOnly };
 
     const mergedClassName = buttonClassName(active, press.busy, props.className);
 

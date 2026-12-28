@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type { BoxPx } from './box-px';
+import type { BoxColumns, BoxTrack } from './box-track';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -92,26 +93,6 @@ export type BoxTransformOrigin =
   | 'top left' | 'top right' | 'bottom left' | 'bottom right';
 /** How `bordered` draws its line: unbroken, or dashed (a faint frame round a placeholder or a paper-only card). */
 export type BoxBorderStyle = 'solid' | 'dashed';
-
-/**
- * One grid track: design px (`104`), the content's size (`auto`,
- * `min-content`, `max-content`), a share of the free room (`'1fr'`).
- */
-export type BoxTrackSize = number | 'auto' | 'min-content' | 'max-content' | `${number}fr`;
-/** A track, or a range a track stays between (`{ min: 'min-content', max: 104 }`: CSS's `minmax`). */
-export type BoxTrack = BoxTrackSize | { min: BoxTrackSize; max: BoxTrackSize };
-/**
- * As many equal columns as fit the box, each at least `min` wide: design px,
- * or an `em` of the box's own text (`'11em'`), so larger text means fewer
- * columns. A box too narrow for `atLeast` of them (1 when unset) still draws
- * that many, narrower than `min`.
- */
-export interface BoxFillColumns {
-  min: number | `${number}em`;
-  atLeast?: number;
-}
-/** A number of equal columns (`2`: each `minmax(0, 1fr)`, so long content never widens one), each column's track, or as many as fit ({@link BoxFillColumns}). */
-export type BoxColumns = number | readonly BoxTrack[] | BoxFillColumns;
 
 /**
  * A ring drawn OUTSIDE the box's border, taking no room: a selected card, a

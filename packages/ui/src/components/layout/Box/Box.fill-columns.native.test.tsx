@@ -90,9 +90,11 @@ describe('Box columns={{ min }} (native)', () => {
       listeners.add(changed);
       return { remove: () => void listeners.delete(changed) };
     }) as unknown as typeof Dimensions.addEventListener);
-    draw({ columns: { min: 176, atLeast: 2 } }).unmount();
-    draw({ columns: 2 }).unmount();
+    const px = draw({ columns: { min: 176, atLeast: 2 } });
+    const count = draw({ columns: 2 });
     expect(listeners.size).toBe(0);
+    px.unmount();
+    count.unmount();
     const drawn = draw({});
     expect(listeners.size).toBe(1);
     layOut(screen.getByTestId('grid'), 752);

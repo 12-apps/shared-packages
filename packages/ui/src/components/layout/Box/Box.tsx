@@ -5,7 +5,7 @@ import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
 import { belowQuery } from './box-below-query';
-import { columnsCss, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
+import { columnsCss, resolveBoxGrid, tracksCss, type GapsOf, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
 import { roleSx } from './box-roles';
 import { writePx } from './box-px';
@@ -69,13 +69,13 @@ export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, stri
  * through `rem`), its rows packed at the top as native's wrapping row packs
  * them — CSS would otherwise stretch `auto` rows over a tall grid's height.
  */
-function gridSx(props: BoxBaseProps, theme: Theme, gapPx: number): SxProps<Theme>[] {
+function gridSx(props: BoxBaseProps, theme: Theme, gapsOf: GapsOf): SxProps<Theme>[] {
   const grid = resolveBoxGrid(props);
   if (grid === null) return [];
   const lengthOf: LengthOf = (px) => rem(theme, px);
   return [{
     display: 'grid',
-    gridTemplateColumns: columnsCss(grid.columns, lengthOf, gapPx),
+    gridTemplateColumns: columnsCss(grid.columns, lengthOf, gapsOf),
     ...(grid.rows === undefined ? {} : { gridTemplateRows: tracksCss(grid.rows, lengthOf) }),
     ...(grid.autoRows === undefined ? {} : { gridAutoRows: tracksCss([grid.autoRows], lengthOf) }),
     alignContent: 'start',
@@ -87,12 +87,12 @@ const containerSx = (name: string | undefined): SxProps<Theme>[] =>
   name === undefined ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
 
 /** What one `below` entry writes, as CSS. */
-function belowDeclarations(entry: BoxBelow, theme: Theme, gapPx: number): Record<string, string> {
+function belowDeclarations(entry: BoxBelow, theme: Theme, gapsOf: GapsOf): Record<string, string> {
   const props = belowOverrides(entry);
   return {
     ...(props.wrap === undefined ? {} : { flexWrap: props.wrap ? 'wrap' : 'nowrap' }),
     ...(props.direction === undefined ? {} : { flexDirection: props.direction }),
-    ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapPx) }),
+    ...(props.columns === undefined ? {} : { gridTemplateColumns: columnsCss(props.columns, (px) => rem(theme, px), gapsOf) }),
     ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
     ...(entry.hidden ? { display: 'none' } : {}),
   };
@@ -105,10 +105,10 @@ function belowDeclarations(entry: BoxBelow, theme: Theme, gapPx: number): Record
  * `phoneOrTouch` entry is the viewport's media query instead
  * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
  */
-function belowSx(below: BoxBaseProps['below'], theme: Theme, gapPx: number): SxProps<Theme>[] {
+function belowSx(below: BoxBaseProps['below'], theme: Theme, gapsOf: GapsOf): SxProps<Theme>[] {
   return belowList(below).map((entry) => {
-    if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme, gapPx) };
-    return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme, gapPx) };
+    if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme, gapsOf) };
+    return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme, gapsOf) };
   });
 }
 
@@ -210,12 +210,12 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const boxLayout = resolveBoxLayout(layout, theme);
     const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
-    const columnGap = boxLayout.columnGap ?? boxLayout.gap ?? 0;
+    const gapsOf: GapsOf = (count) => `${theme.spacing((layout.columnGap ?? layout.gap ?? 0) * count)}px`;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
       resolved,
       ...cornerSx(layout.radius, muiTheme),
-      ...gridSx(layout, muiTheme, columnGap),
+      ...gridSx(layout, muiTheme, gapsOf),
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
       ...roleSx(layout, muiTheme),
@@ -226,7 +226,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme),
-      ...belowSx(layout.below, muiTheme, columnGap),
+      ...belowSx(layout.below, muiTheme, gapsOf),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 

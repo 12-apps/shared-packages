@@ -1,5 +1,6 @@
-import type { BoxBaseProps, BoxColumns, BoxFillColumns, BoxTrack, BoxTrackSize } from './Box.base';
+import type { BoxBaseProps } from './Box.base';
 import { isBoxGrid } from './box-layout';
+import type { BoxColumns, BoxFillColumns, BoxTrack, BoxTrackSize } from './box-track';
 import { columnCells, type ColumnCell } from '../Columns/Columns.metrics';
 
 /**
@@ -45,6 +46,8 @@ export function resolveBoxGrid(props: Pick<BoxBaseProps, 'columns' | 'rows' | 'a
 
 /** A design px length, as the renderer writes it (`rem` on the web). */
 export type LengthOf = (px: number) => string;
+/** So many of a box's own column gaps, side by side, as CSS. */
+export type GapsOf = (count: number) => string;
 
 const sizeCss = (size: BoxTrackSize, lengthOf: LengthOf): string => (typeof size === 'number' ? lengthOf(size) : size);
 
@@ -63,13 +66,13 @@ export const tracksCss = (tracks: readonly BoxTrack[], lengthOf: LengthOf): stri
 /**
  * A grid's columns in CSS. As many as fit is `auto-fill` over `min`, held to
  * the width `atLeast` columns leave each other in the box less the gaps
- * between them (`gapPx`, the theme's own px), so that many always fit.
+ * between them (`gapsOf`, that many gaps as CSS), so that many always fit.
  */
-export function columnsCss(columns: BoxColumns, lengthOf: LengthOf, gapPx: number): string {
+export function columnsCss(columns: BoxColumns, lengthOf: LengthOf, gapsOf: GapsOf): string {
   if (!isFill(columns)) return tracksCss(columnTracks(columns), lengthOf);
   const { min, atLeast = 1 } = columns;
   const count = wholeCount(atLeast);
-  const widest = count === 1 ? '100%' : `calc((100% - ${gapPx * (count - 1)}px) / ${count})`;
+  const widest = count === 1 ? '100%' : `calc((100% - ${gapsOf(count - 1)}) / ${count})`;
   return `repeat(auto-fill, minmax(min(${widest}, ${typeof min === 'number' ? lengthOf(min) : min}), 1fr))`;
 }
 
