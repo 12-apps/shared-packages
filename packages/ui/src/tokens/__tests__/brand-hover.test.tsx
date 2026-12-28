@@ -54,7 +54,7 @@ describe('a solid under the ink of the theme hovers on the fill the theme states
 });
 
 describe('a gradient Card runs over two brand colours and writes in one ink (FUT-8028)', () => {
-  const stops = (background: string): string[] => background.match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) ?? [];
+  const stops = (background = ''): string[] => background.match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) ?? [];
   const cardOf = (primary: string | { main: string; contrastText: string }, secondary: string) => {
     const own = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary, secondary } })));
     const { color, background, ...rest } = card(own, true);

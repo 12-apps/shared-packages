@@ -17,7 +17,7 @@ describe('each colour name draws its own role (FUT-8028)', () => {
   it.each(Object.keys(ROLES) as (keyof typeof ROLES)[])('%s, as a Heading and as a Paragraph', (color) => {
     render(
       <ThemeProvider theme={theme}>
-        <Heading level={2} color={color}>Heading</Heading>
+        <Heading color={color}>Heading</Heading>
         <Paragraph color={color}>Paragraph</Paragraph>
       </ThemeProvider>,
     );
