@@ -3,7 +3,7 @@
  *
  * A colour is a parameter of the theme and so is the contrast it is read at:
  * the host states both, and the fills and inks are computed from the pair. The
- * defaults are the 3:1 this package's roles have always been inked at.
+ * defaults are WCAG AA: 4.5:1 for text, 3:1 for large text and for what is not text.
  */
 export interface UiContrast {
   /** Normal-size text on the fill or ground under it (WCAG 1.4.3). */
@@ -18,7 +18,7 @@ export interface UiContrast {
 export type UiContrastOptions = Partial<UiContrast>;
 
 /** The default theme's numbers: the only place this package states a ratio. */
-const DEFAULT_CONTRAST: Readonly<UiContrast> = { text: 3, large: 3, nonText: 3 };
+const DEFAULT_CONTRAST: Readonly<UiContrast> = { text: 4.5, large: 3, nonText: 3 };
 
 /** The two ends of a WCAG ratio: a colour on itself, and black on white. */
 const MIN_RATIO = 1;

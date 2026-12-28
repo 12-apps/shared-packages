@@ -31,13 +31,13 @@ const SEEDS = {
 const seen = (ink: string, fill: string): number => getContrastRatio(inkOn(ink, fill), fill);
 
 describe('the contrast a theme declares', () => {
-  it('is 3 for each when the host states none, the threshold this package has always inked at', () => {
-    expect(resolveContrast()).toEqual({ text: 3, large: 3, nonText: 3 });
+  it('is 4.5 for text and 3 for the other two when the host states none', () => {
+    expect(resolveContrast()).toEqual({ text: 4.5, large: 3, nonText: 3 });
   });
 
   it('takes any subset, the rest keeping their default', () => {
     expect(resolveContrast({ text: 7 })).toEqual({ text: 7, large: 3, nonText: 3 });
-    expect(resolveContrast({ large: 4.5, nonText: 4 })).toEqual({ text: 3, large: 4.5, nonText: 4 });
+    expect(resolveContrast({ large: 4.5, nonText: 4 })).toEqual({ text: 4.5, large: 4.5, nonText: 4 });
     expect(resolveContrast({ text: 1, large: 21 })).toEqual({ text: 1, large: 21, nonText: 3 });
   });
 
@@ -54,7 +54,7 @@ describe('the contrast a theme declares', () => {
 
   it('only a number that is none takes the default', () => {
     const none = Number.NaN;
-    expect(resolveContrast({ text: none, large: none, nonText: none })).toEqual({ text: 3, large: 3, nonText: 3 });
+    expect(resolveContrast({ text: none, large: none, nonText: none })).toEqual({ text: 4.5, large: 3, nonText: 3 });
   });
 
   it('111 paints what 21 paints', () => {
