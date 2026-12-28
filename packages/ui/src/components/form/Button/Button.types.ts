@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type * as React from 'react';
 
 import type { ButtonBaseProps, ButtonBelow, ButtonProgress } from './Button.base';
+import type { BoxPx } from '../../layout/Box/box-px';
 
 export type { ButtonBaseProps, ButtonBelow, ButtonProgress, ButtonVariant, ButtonWeight, SoftGroundName } from './Button.base';
 
@@ -34,7 +35,9 @@ export interface ButtonContentProps {
 
 /** The shape props the inline padding depends on. */
 export interface ButtonPaddingShape {
-  tapSize?: number;
+  tapSize?: number | BoxPx;
+  /** The `paddingX` prop. */
+  sides?: number | BoxPx;
   dense?: boolean;
   below?: ButtonBelow;
   inline?: boolean;

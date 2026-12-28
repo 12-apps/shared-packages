@@ -54,7 +54,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `bgFade` | `boolean` | fades the ground in from the top: clear at the top edge, 0.93 of it at 40% of the height, solid from 78%, for words over the foot of a photo (give it some `pt`, so no line sits on the clear part). Only on `default`, `paper`, `raised` and `sunken`, with no `tint`; ignored elsewhere. Native draws the ground solid |
 | `scale` | number | draws the box this many times its size without moving anything around it |
 | `transformOrigin` | `'center'` `'top left'` … | the point `scale` grows from; the centre by default |
-| `columns` | `number` or a list of tracks | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track. `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
+| `columns` | `number`, a list of tracks, or `{ min, atLeast? }` | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track; `{ min }` is as many equal columns as fit (see [Columns that fill](#columns-that-fill)). `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
 | `rows` | a list of tracks | the grid's rows in order (web) |
 | `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
 | `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
@@ -261,6 +261,22 @@ box's height) or handed over in px by the host. The web writes that very px,
 native the same number in dp. A design length stays a plain number: the web
 writes it in rem, so it follows the type scale, and at a 20 px root a measured
 56 written `top={56}` would leave a gap. No other prop takes it.
+
+## Columns that fill
+
+`columns={{ min: 160 }}` draws as many equal columns of at least 160px as fit,
+the leftover shared (`repeat(auto-fill, minmax(…, 1fr))`). `atLeast` is how many
+columns stay on a box too narrow for them: `{ min: '11em', atLeast: 2 }` keeps
+two on a phone, each half of the box less its share of the gap. Unset, one.
+
+`min` is a number (px) or `'Nem'`, of the box's own font size: a column that
+grows with the reader's text. `below.columns` takes the same shape.
+
+```tsx
+<Box columns={{ min: '11em', atLeast: 2 }} gap={1}>{cards}</Box>
+```
+
+Stories: `Layout/Box` › "GridFill".
 
 ## What differs between renderers
 
