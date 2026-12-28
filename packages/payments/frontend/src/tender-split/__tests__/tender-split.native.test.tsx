@@ -1,3 +1,4 @@
+import { BoxForm } from '@12-apps/ui/layout/BoxForm';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -154,6 +155,14 @@ describe('TenderSplit on native', () => {
     await waitFor(() => expect(document.activeElement).toBe(amount('CASH')));
     const controls = at('picked-CASH').querySelectorAll('button, input, [role="button"], [tabindex="0"]');
     expect([...controls]).toEqual([at('picked-CASH-remove'), amount('CASH')]);
+  });
+
+  it('leaves the form around it unsent by a tap on the amount', () => {
+    const onSubmit = vi.fn();
+    render(<BoxForm onSubmit={onSubmit}>{split({}, undefined)}</BoxForm>);
+    pick('CASH');
+    fireEvent.click(screen.getByText('dividido'));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('moves the focus to the amount picked, and back to the choice removed', async () => {
