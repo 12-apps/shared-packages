@@ -12,7 +12,7 @@ updates with **no app changes**. Same contract `@12-apps/report-builder` and
 | Surface | Export | What the host does |
 |---|---|---|
 | **Core** | `@12-apps/pwa` | `useInstallPrompt()` + `isIosInstallable` / `isStandalone` / `isHandheld`, and `registerServiceWorker()` / `postToServiceWorker()`. React-free apart from the hook; no `hono`, no Node. |
-| **React** | `@12-apps/pwa/react` | `<InstallInvite …>` — the captured `beforeinstallprompt` button on Chromium, the share-sheet instruction on iOS, dismissal memory, every string overridable. And `<PullToRefresh …>` — the reload an installed app has no chrome for (rule 12). |
+| **React** | `@12-apps/pwa/react` | Needs the `@12-apps/ui` peer (6.224.0 or later, never 6.240.0). `<InstallInvite …>` — the captured `beforeinstallprompt` button on Chromium, the share-sheet instruction on iOS, dismissal memory, every string overridable. And `<PullToRefresh …>` — the reload an installed app has no chrome for (rule 12). |
 | **Server** | `@12-apps/pwa/server` | `createApiPwa({ resolveApp })` and mount the `routes` it returns: the manifest endpoint, and optionally the packaged worker. Also exports `buildWebAppManifest` and `pwaServiceWorkerSource` for a host that serves them its own way. |
 | **Hono** | `@12-apps/pwa/hono` | `const pwa = pwaRouter({ resolveApp }); app.route('/', pwa.router)`. Mounted at the **origin root** (see rule 2). `hono` is an OPTIONAL peer, so importing the root or `./react` never resolves it. |
 | **Prisma** | — | **None, deliberately.** This package owns no tables: the app's identity, its branding and its domain rules all live in the host's own models. A partial for tables nothing writes is worse than none, because every host then adopts migrations it does not need. |
@@ -114,6 +114,15 @@ updates with **no app changes**. Same contract `@12-apps/report-builder` and
     `reloadApp()` (the default) rather than `location.reload()`: it lets the
     worker update settle first, so a reload issued the moment a deploy lands is
     not answered by the outgoing worker with the very shell the user is escaping.
+13. **On a device, pass `onRefresh`.** React Native has no page to reload, so
+    `<PullToRefresh>` with no `onRefresh` mounts no gesture there and tells
+    `onDiagnostic` why. Pass the host's restart, `() => reloadApp({ reload })`,
+    or a refetch, and put a `@12-apps/ui` scroller inside (`Screen`,
+    `ScrollArea`, `AppFrame.Main`, `InfiniteScroll`). `<InstallInvite>` draws
+    nothing: the app is installed. See "On a device" in the README.
+14. **Pad the page under the anchored invite.** On the web it is fixed over the
+    end of the page: `fixedLayerRoom()` from `@12-apps/ui/utility/FixedLayer`
+    is the room it takes, and 0 when it is not there.
 
 ## The config, field by field
 

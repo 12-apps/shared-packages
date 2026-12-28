@@ -102,9 +102,10 @@ export interface PullToRefreshProps {
   geometry?: PullGeometry;
   /**
    * Told once per mount whether the gesture is live, and told again if a
-   * refresh throws or `onRefresh` arrives after a mount that needed it. A gesture that declines to exist fails SILENTLY — the app
-   * looks perfectly healthy and simply never refreshes — so the decision has to
-   * be able to reach the host's own error reporting.
+   * refresh throws or `onRefresh` arrives after a mount that needed it. A
+   * gesture that declines to exist fails SILENTLY — the app looks perfectly
+   * healthy and simply never refreshes — so the decision has to be able to
+   * reach the host's own error reporting.
    */
   onDiagnostic?: (message: string, context?: Record<string, unknown>) => void;
 }
