@@ -1,10 +1,12 @@
 import { useTheme } from '@mui/material/styles/index.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { remPx } from '../../../tokens/relative';
 
 import { calculateTooltipPosition, getElementBounds } from './TutorialOverlay.geometry';
+import { TUTORIAL_METRICS } from './TutorialOverlay.metrics';
 import type { TutorialOverlayProps } from './TutorialOverlay.types';
+import { useTutorialSteps } from './useTutorialSteps';
 
 // Tracks the highlighted element's box, re-measuring on resize and scroll. Scroll
 // is captured (third argument true) so it fires for any scrolling ancestor, not
@@ -64,7 +66,7 @@ const useTooltipPlacement = ({
       targetBounds,
       tooltipRef.current.getBoundingClientRect(),
       preferredPosition || 'auto',
-      remPx(theme, 16),
+      remPx(theme, TUTORIAL_METRICS.edge),
     );
 
     setTooltipPosition(position);
@@ -125,10 +127,8 @@ export const useTutorialOverlay = ({
   onSkip?: () => void;
   onStepComplete?: (stepId: string) => void;
 }) => {
-  const [currentStep, setCurrentStep] = useState(initialStep);
-
-  const currentStepData = steps[currentStep];
-  const isLastStep = currentStep === steps.length - 1;
+  const { currentStep, currentStepData, isLastStep, progress, handleNext, handlePrev, handleSkip, handleRestart } =
+    useTutorialSteps({ steps, initialStep, onComplete, onSkip, onStepComplete });
 
   const { targetBounds, isVisible } = useTargetBounds({
     active,
@@ -140,30 +140,6 @@ export const useTutorialOverlay = ({
     isVisible,
     preferredPosition: currentStepData?.position,
   });
-
-  const handleNext = useCallback(() => {
-    const currentStepId = steps[currentStep]?.id;
-    if (currentStepId) onStepComplete?.(currentStepId);
-
-    if (currentStep < steps.length - 1) {
-      setCurrentStep(currentStep + 1);
-      return;
-    }
-
-    onComplete?.();
-  }, [currentStep, steps, onComplete, onStepComplete]);
-
-  const handlePrev = useCallback(() => {
-    setCurrentStep((step) => Math.max(step - 1, 0));
-  }, []);
-
-  const handleSkip = useCallback(() => {
-    onSkip?.();
-  }, [onSkip]);
-
-  const handleRestart = useCallback(() => {
-    setCurrentStep(0);
-  }, []);
 
   useTutorialKeyboard({
     enabled: allowKeyboardNavigation && active,
@@ -181,7 +157,7 @@ export const useTutorialOverlay = ({
     tooltipRef,
     tooltipPosition,
     actualPlacement,
-    progress: ((currentStep + 1) / steps.length) * 100,
+    progress,
     handleNext,
     handlePrev,
     handleSkip,

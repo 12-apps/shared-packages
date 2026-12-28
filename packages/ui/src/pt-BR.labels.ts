@@ -46,12 +46,17 @@ export const PT_BR_UI_LABELS: UiLabels = {
     linkPrompt: "Informe a URL:",
     imagePrompt: "Informe a URL da imagem:",
     limitReached: "Limite de caracteres atingido",
+    promptConfirm: "OK",
+    promptCancel: "Cancelar",
   },
   table: {
     sortBy: (header) => `Ordenar por ${header}`,
     selectRow: (rowNumber) => `Selecionar a linha ${rowNumber}`,
     selectAllRows: "Selecionar todas as linhas",
     columnMenu: "Mostrar ou ocultar colunas",
+    sortedAscending: "ordem crescente",
+    sortedDescending: "ordem decrescente",
+    notSorted: "sem ordenação",
   },
   code: {
     copy: "Copiar código",
@@ -153,5 +158,8 @@ export const PT_BR_UI_LABELS: UiLabels = {
     nextMonth: "Próximo mês",
     months: "Meses",
     years: "Anos",
+  },
+  cardGrid: {
+    scroll: "Itens",
   },
 };

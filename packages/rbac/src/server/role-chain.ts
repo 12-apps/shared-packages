@@ -13,7 +13,7 @@
  * gone keeps the owner it had, so it grants nothing; it never falls back to a
  * template.
  */
-import { validateGrant, type GovernanceCatalog } from '../governance';
+import { isCatalogTemplate, validateGrant, type GovernanceCatalog } from '../governance';
 import { isRoleLevel, validatePlaceGrant } from '../role-levels';
 
 import {
@@ -31,6 +31,23 @@ export interface ChainDeps {
   chainDb: RbacChainDbProvider;
   scopeParent?: (scope: string) => string | null;
   warmScope?: (scope: string) => Promise<void>;
+}
+
+/**
+ * The chain deps of a config, or null when the host bound no `levels` port:
+ * then every role resolves at its store alone, as before FUT-8301.
+ */
+export function chainDepsOf(config: {
+  levels?: { db: RbacChainDbProvider };
+  scopeParent?: (scope: string) => string | null;
+  warmScope?: (scope: string) => Promise<void>;
+}): ChainDeps | null {
+  if (!config.levels) return null;
+  return {
+    chainDb: config.levels.db,
+    ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
+    ...(config.warmScope ? { warmScope: config.warmScope } : {}),
+  };
 }
 
 const ORG_PREFIX = 'org:';
@@ -87,7 +104,12 @@ function ownersOf(scope: string, roots: ReadonlyMap<string, string>): { place: s
   return { place, root: chainPlace(roots.get(scope) ?? scope) ?? place };
 }
 
-function pick(rows: readonly ChainRoleRow[], name: string, owners: { place: string; root: string }): ChainRoleRow | null {
+/** R2-2 over rows already read: the role named at the place, else the one at its root. */
+export function pickChainRole(
+  rows: readonly ChainRoleRow[],
+  name: string,
+  owners: { place: string; root: string },
+): ChainRoleRow | null {
   const named = rows.filter((row) => row.name === name);
   return (
     named.find((row) => row.clientId === owners.place) ??
@@ -126,7 +148,7 @@ export async function resolveChainRoles(
     select: CHAIN_ROLE_SELECT,
   });
   for (const { request, owners } of owned) {
-    resolved.set(chainRoleKey(request), pick(rows, request.name, owners));
+    resolved.set(chainRoleKey(request), pickChainRole(rows, request.name, owners));
   }
   return resolved;
 }
@@ -162,27 +184,67 @@ export interface ChainGrantInput {
 
 export type ChainGrantResult = { ok: true; roleClientId: string | null } | { ok: false; reason: string };
 
-function judgeChainGrant(input: ChainGrantInput, role: ChainRoleRow): ChainGrantResult | null {
+/** Where a grant is judged: the place, who gives it, and the catalogue. */
+export interface PlacedGrant {
+  /** A store id, or an `org:` scope. */
+  scope: string;
+  granter: ChainGranter;
+  catalog: GovernanceCatalog;
+  /**
+   * The place is KNOWN to sit below a root. A grant there never confers the
+   * catalogue's root-only ids, so the granter need not hold them to give a
+   * role that lists them. Unknown counts as a root: the granter must hold them.
+   */
+  belowRoot?: boolean;
+}
+
+/**
+ * Is `scope` known to sit below a root? Only a parent the walk can name says
+ * so; a `null` (a root, or an edge not read) keeps the stricter judgement.
+ */
+export function belowRootOf(scope: string, scopeParent?: (scope: string) => string | null): boolean {
+  if (scope === GLOBAL_SCOPE || !scopeParent) return false;
+  return scopeParent(scope) !== null;
+}
+
+/** The role's permission list as a grant at this place would confer it. */
+function conferredAt(grant: PlacedGrant, role: ChainRoleRow): readonly string[] | '*' {
+  const permissions = parseRolePermissions(role.permissions);
+  const rootOnly = grant.catalog.rootGrantOnlyPermissions;
+  if (!grant.belowRoot || !rootOnly?.length || permissions === '*') return permissions;
+  return permissions.filter((permission) => !rootOnly.includes(permission));
+}
+
+/**
+ * The ONE judge of giving a resolved role at a place, a store or an `org:`
+ * scope: the place, owner and level rules ({@link validatePlaceGrant}), then
+ * the permission ceiling ({@link validateGrant}). Null when it may be given;
+ * the refusal's reason leads with its code (`PLACE_CEILING: …`). Chain grants,
+ * invites and their acceptance all judge through it.
+ */
+export function judgePlacedGrant(grant: PlacedGrant, role: ChainRoleRow): { ok: false; reason: string } | null {
   if (!isRoleLevel(role.level)) {
     return { ok: false, reason: `SCOPE_CEILING: the role "${role.name}" has no known level` };
   }
-  const place = { isLeaf: false, ownerIsPlace: role.clientId === chainPlace(input.scope) };
+  const place = { isLeaf: !grant.scope.startsWith(ORG_PREFIX), ownerIsPlace: role.clientId === chainPlace(grant.scope) };
   const placed = validatePlaceGrant({
     roleName: role.name,
     level: role.level,
     place,
-    granterReaches: input.granter.reaches,
-    granterIsOwner: input.granter.isOwner,
-    ownerRoles: input.catalog.ownerRoles,
+    granterReaches: grant.granter.reaches,
+    granterIsOwner: grant.granter.isOwner,
+    ownerRoles: grant.catalog.ownerRoles,
   });
   if (!placed.ok) return placed;
   const verdict = validateGrant({
-    granterPermissions: input.granter.permissions,
-    roleBeingGranted: { name: role.name, permissions: parseRolePermissions(role.permissions) },
+    granterPermissions: grant.granter.permissions,
+    roleBeingGranted: { name: role.name, permissions: conferredAt(grant, role) },
     targetScope: place,
     level: role.level,
-    catalog: input.catalog,
-    curatedTemplate: input.catalog.ownerRoles.includes(role.name),
+    catalog: grant.catalog,
+    // A seeded template is curated here as at a store (FUT-9012): its markers
+    // are judged against its seed, never as an inline custom role's.
+    curatedTemplate: isCatalogTemplate(grant.catalog, role.name),
   });
   return verdict.ok ? null : { ok: false, reason: verdict.reason };
 }
@@ -200,7 +262,7 @@ export async function grantChainRole(deps: ChainDeps, input: ChainGrantInput): P
   if (role === null) {
     return { ok: false, reason: `UNKNOWN_ROLE: no live role "${input.roleName}" at this place or its root` };
   }
-  const refusal = judgeChainGrant(input, role);
+  const refusal = judgePlacedGrant({ ...input, belowRoot: belowRootOf(input.scope, deps.scopeParent) }, role);
   if (refusal) return refusal;
 
   const key = { userId: input.userId, roleName: input.roleName, scope: input.scope };

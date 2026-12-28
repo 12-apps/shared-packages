@@ -19,6 +19,8 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
 import { Button, paintFor } from '../Button/Button.native';
+import { tooltipHint, tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
+import { renderTextChildren } from '../../../platform/text-children';
 
 interface TriggerProps {
   copy: UploadButtonCopy;
@@ -29,11 +31,13 @@ interface TriggerProps {
   dimmed: boolean;
   isUploading: boolean;
   describedBy?: string;
-  /** The helper or error line, spoken with the control on a device. */
+  /** The helper or error line, spoken with the control on a device, then what a Tooltip around it says. */
   hint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
   onOpen: () => void;
+  /** What a Tooltip around the control opens its hint with. */
+  hold: TooltipHold;
 }
 
 /**
@@ -56,10 +60,11 @@ export const UploadButton = React.forwardRef<View, UploadButtonProps>(function U
     dimmed: disabled,
     isUploading: derived.isUploading,
     describedBy: derived.describedBy,
-    hint: derived.error ?? helperText,
+    hint: [derived.error ?? helperText, tooltipHint(props)].filter(Boolean).join(' ') || undefined,
     testID: resolveTestId(props),
     style,
     onOpen: open,
+    hold: tooltipHold(props),
   };
   return (
     <View style={styles.block}>
@@ -74,6 +79,7 @@ export const UploadButton = React.forwardRef<View, UploadButtonProps>(function U
 });
 
 UploadButton.displayName = 'UploadButton';
+(UploadButton as TooltipHoldRuled).takesTooltipHold = true;
 (UploadButton as InlineLevel).inlineLevel = false;
 
 /**
@@ -88,7 +94,7 @@ const isUnavailable = (disabled: boolean, isUploading: boolean): boolean =>
 const BUTTON_VARIANT = { default: 'solid', outline: 'outline', ghost: 'text' } as const;
 
 const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typeof BUTTON_VARIANT }>(
-  function UploadTrigger({ copy, label, icon, disabled, isUploading, describedBy, hint, testID, style, onOpen, variant }, ref) {
+  function UploadTrigger({ copy, label, icon, disabled, isUploading, describedBy, hint, testID, style, onOpen, hold, variant }, ref) {
     const theme = useUiTheme();
     const look = BUTTON_VARIANT[variant];
     const ink = disabled
@@ -100,6 +106,7 @@ const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typ
         variant={look}
         disabled={disabled}
         onPress={onOpen}
+        {...hold}
         icon={icon || <Icon glyph={AttachFileOutlined} size={BUTTON_ICON_GLYPH_SIZE} color={ink} />}
         testID={testID}
         accessibilityHint={hint}
@@ -115,7 +122,7 @@ const UploadTrigger = React.forwardRef<View, TriggerProps & { variant: keyof typ
 
 /** The large pressable area. There is no drag on a device, so it opens the picker like the button. */
 const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropzone(
-  { copy, label, icon, disabled, dimmed, isUploading, describedBy, hint, testID, style, onOpen },
+  { copy, label, icon, disabled, dimmed, isUploading, describedBy, hint, testID, style, onOpen, hold },
   ref,
 ) {
   const theme = useUiTheme();
@@ -128,6 +135,7 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
       accessibilityHint={hint}
       disabled={disabled}
       onPress={onOpen}
+      {...hold}
       testID={testID}
       {...handlers}
       aria-busy={isUploading}
@@ -138,7 +146,7 @@ const UploadDropzone = React.forwardRef<View, TriggerProps>(function UploadDropz
         style,
       ]}
     >
-      {icon || <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
+      {icon ? renderTextChildren(icon, { color: theme.palette.text.primary }) : <Icon glyph={CloudUploadOutlined} size={UPLOAD_DROPZONE.iconSize} color="neutral" />}
       <RNText
         style={[
           muiTypeStyle(theme, 'body1'),

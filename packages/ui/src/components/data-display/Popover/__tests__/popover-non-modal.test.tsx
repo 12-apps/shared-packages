@@ -302,4 +302,83 @@ describe('Popover nonModal', () => {
       removed.mockRestore();
     });
   });
+
+  describe('held to an anchor', () => {
+    const box = { nodeType: 1 as const, getBoundingClientRect: () => new DOMRect(60, 200, 40, 20) };
+    const notice = (anchorEl: PopoverProps['anchorEl'], props: Partial<PopoverProps> = {}) => (
+      <Popover nonModal open anchorEl={anchorEl} {...props}>Aviso</Popover>
+    );
+
+    it.each([
+      ['an object', box],
+      ['a function that gives one', () => box],
+      ['a function that gives nothing yet', () => null],
+      ['a function whose ref was never set', () => undefined as unknown as null],
+    ])('is drawn in the body, or in the container given, when the anchor is %s', (_name, anchorEl) => {
+      const container = document.body.appendChild(document.createElement('section'));
+      const { unmount } = render(notice(anchorEl));
+      expect(screen.getByTestId('popover-content').parentElement).toBe(document.body);
+      unmount();
+      render(notice(anchorEl, { container }));
+      expect(screen.getByTestId('popover-content').parentElement).toBe(container);
+      container.remove();
+    });
+
+    it.each([
+      ['an element', (element: HTMLElement) => element],
+      ['a function that gives one', (element: HTMLElement) => () => element],
+    ])('is drawn in the document of its anchor when the anchor is %s', (_name, held) => {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const page = frame.contentDocument!;
+      const button = page.body.appendChild(page.createElement('button'));
+      const { unmount } = render(notice(held(button)));
+      expect(page.body.querySelector('[data-testid="popover-content"]')?.textContent).toBe('Aviso');
+      unmount();
+      frame.remove();
+    });
+
+    describe('that one function finds only later, in a frame', () => {
+      /** An anchor in a frame of its own, which `find` gives once `mount` has been called. */
+      const lateAnchor = () => {
+        const frame = document.body.appendChild(document.createElement('iframe'));
+        const page = frame.contentDocument!;
+        const held = new Set<HTMLElement>();
+        return {
+          mount: () => void held.add(page.body.appendChild(page.createElement('button'))),
+          lose: () => held.clear(),
+          find: () => [...held][0] ?? null,
+          drawn: () => page.body.querySelector<HTMLElement>('[data-testid="popover-content"]'),
+          remove: () => frame.remove(),
+        };
+      };
+
+      it.each([
+        ['when it opens, kept mounted', { open: false, keepMounted: true }],
+        ['at the next render, open from the start', { open: true }],
+      ])('is drawn in the document of its anchor %s', (_name, before) => {
+        const anchorEl = lateAnchor();
+        const { rerender, unmount } = render(notice(anchorEl.find, before));
+        expect(screen.getByText('Aviso').ownerDocument).toBe(document);
+        anchorEl.mount();
+        rerender(notice(anchorEl.find, { ...before, open: true }));
+        expect(anchorEl.drawn()?.textContent).toBe('Aviso');
+        expect(screen.queryAllByText('Aviso')).toHaveLength(0);
+        unmount();
+        anchorEl.remove();
+      });
+
+      it('stays there while the function gives nothing again', () => {
+        const lost = lateAnchor();
+        lost.mount();
+        const { rerender, unmount } = render(notice(lost.find));
+        const drawn = lost.drawn();
+        lost.lose();
+        rerender(notice(lost.find, { id: 'aviso' }));
+        expect(drawn?.id).toBe('aviso');
+        expect(lost.drawn()).toBe(drawn);
+        unmount();
+        lost.remove();
+      });
+    });
+  });
 });

@@ -5,3 +5,4 @@
 - Inside a `BoxForm`, any `type` but `button` runs the form's `onSubmit` after the press, unless the press was stopped with `event.preventDefault()`.
 - `aria-pressed` is also written as `aria-selected`, the state React Native reads. Web-only `aria-*` and `data-*` attributes are dropped on a device.
 - `focusRing` is not drawn: a native control takes no `:focus-visible`.
+- `hover="shade"` is accepted and draws nothing, at rest, pressed or under a pointer in react-native-web: it is taken off before the rest reaches the `Pressable`, which keeps no look of its own.

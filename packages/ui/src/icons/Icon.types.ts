@@ -1,4 +1,5 @@
 import type { IconName } from './paths.generated';
+import type { BoxPx } from '../components/layout/Box/box-px';
 import type { ColorValue, SizeValue } from '../tokens/vocabulary';
 
 export type { IconName };
@@ -26,15 +27,41 @@ export interface IconGlyph {
   readonly paths: readonly string[];
 }
 
+/** `size="text"`: how much larger than the surrounding text the glyph is drawn. */
+export const ICON_TEXT_SCALE = 1.1;
+
+/** `size="text"`: how far under the line the glyph sits, as a part of its own size, so it lines up with the letters. */
+export const ICON_TEXT_DROP = 0.15;
+
+/** The step of an `Icon`'s house colour that is drawn: see {@link IconSharedProps.ink}. */
+export type IconInk = 'main' | 'onWash';
+
 export interface IconSharedProps {
-  /** A step of the house scale, or an exact px size. */
-  size?: SizeValue | number;
+  /**
+   * A step of the house scale or a px number, both of which grow with the
+   * reader's text size on the web; `px(N)`, that very px at any text size, for
+   * a glyph inside a ring of a fixed size; or `text`: 1.1 times the size
+   * of the text it is written in, sitting on its line, for a glyph inside a
+   * sentence. On a device that text is the nearest ui `Text`; outside one it is
+   * the `md` body size.
+   */
+  size?: SizeValue | number | BoxPx | 'text';
   /**
    * A house colour, `inherit` (the surrounding text's colour on the web, the
    * theme's primary text on native, which has no `currentColor`), or any CSS
    * colour string.
    */
   color?: ColorValue | 'inherit' | string;
+  /**
+   * Which step of a house `color` is drawn. `main` (the default) is the
+   * role's `main`. `onWash` is that `main` held at the 3:1 non-text floor
+   * (WCAG 1.4.11) on the page, the paper and a popover's raised paper, bare
+   * and under the hover, selected and pressed washes: the glyph of a row that
+   * is checked or pressed (a checked chip's checkbox), solved like
+   * `Text ink="onWash"` and through the same grounds. `neutral`, `inherit`
+   * and a CSS colour string are drawn as they are.
+   */
+  ink?: IconInk;
   /**
    * The name a screen reader gives the glyph. Omit for a decorative icon: it
    * is then hidden from assistive technology on both renderers.
@@ -67,6 +94,6 @@ export type IconByName<Props extends IconBaseProps> = Props & { glyph?: undefine
 /** Which glyph to draw, in either form. */
 export type IconSource = IconByName<IconBaseProps> | IconGlyphBaseProps;
 
-/** The px size for either spelling of `size`. */
+/** The px size of a step or an exact size. `text` has none of its own: each `Icon` reads it from the text. */
 export const iconSize = (size: SizeValue | number | undefined): number =>
   typeof size === 'number' ? size : ICON_SIZES[size ?? 'md'];

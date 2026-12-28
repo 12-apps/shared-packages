@@ -486,6 +486,8 @@ export const DensityTest: Story = {
 
 // 12. Sticky Header Tests
 export const StickyHeaderTest: Story = {
+  // Asserts the header cells' computed CSS `position: sticky`; the native header stays put through `ScrollView`'s `stickyHeaderIndices`, checked in `DataGrid.native.test.tsx`.
+  tags: ['native-skip'],
   name: 'Test: Sticky Header',
   args: {
     rows: generateTestData(50),
@@ -698,6 +700,8 @@ const themeDensityColumns: GridColumn<ThemeDensityRow>[] = [
 // (the grid's normal density) no matter what the theme's level is — it is not
 // re-picked through the old alias table (`mapThemeToGridDensity`, removed).
 export const ThemeDensityDefaultTest: Story = {
+  // Wraps the grid in MUI's `ThemeProvider`, which the native grid does not read; `DataGrid.native.test.tsx` checks the default `comfortable` density.
+  tags: ['native-skip'],
   name: 'Test: Theme density no longer picks the grid density',
   render: () => (
     <ThemeProvider theme={createTheme({ density: resolveDensityFactor('compact') })}>
@@ -760,6 +764,8 @@ const scaleColumns: GridColumn<ThemeDensityRow>[] = [
 ];
 
 export const ThemeDensityScalesRowHeightOnce: Story = {
+  // Scales row height through MUI's `ThemeProvider`, which the native grid does not read; native rows scale by the `UiProvider` theme's factor, checked in `DataGrid.native.test.tsx`.
+  tags: ['native-skip'],
   name: 'Test: A theme density scales row height once',
   render: function ThemeDensityScalesRowHeightOnceGrid() {
     return (

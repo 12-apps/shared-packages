@@ -7,6 +7,7 @@
  * payments client, and a host asking only this question should not pull it.
  */
 export { TenderSplit, type TenderSplitProps } from './tender-split';
+export type { InitialTenderPick } from './tender-split.base';
 export type { TenderOption } from './tender-card';
 export type { TenderSplitCopy } from './copy';
 export {

@@ -1,6 +1,7 @@
 import { loadRouteChunk } from '@12-apps/app-shell';
 import { ApiError } from '@12-apps/app-shell/api';
 import { openPlanCompare, subscribeToUpsell } from '@12-apps/entitlements/react/plan-compare';
+import { reportWarning, setObservabilityContext } from '@12-apps/observability-frontend';
 import { bindErrorReporter, reportError } from '@12-apps/observability-frontend/report';
 import {
   basketSignature,
@@ -11,6 +12,7 @@ import {
 } from '@12-apps/payments-frontend/hosted-return';
 import { EN_US_PAYMENT_LIST_COPY } from '@12-apps/payments-frontend/locales';
 import { createRbacLabels } from '@12-apps/rbac/react/labels';
+import { createWebTenantNetwork } from '@12-apps/tenant/network/react';
 import { Button } from '@12-apps/ui/form/Button';
 import { useUiTheme } from '@12-apps/ui/provider';
 import { stackedOverlayZIndex } from '@12-apps/ui/tokens/layers';
@@ -28,7 +30,9 @@ import { Section } from './Section';
  * `@12-apps/observability-frontend/report` and the channel-bound opener of
  * `@12-apps/entitlements/react/plan-compare`, and `loadRouteChunk` from the
  * `@12-apps/app-shell` root, whose native build settles with the loader instead
- * of reloading a document. `@12-apps/ui/utils` (FUT-7868) answers the reveal
+ * of reloading a document. The `@12-apps/observability-frontend` root (FUT-7231)
+ * hands a warning to the same bound reporter, tagged and with its personal data
+ * redacted. `@12-apps/ui/utils` (FUT-7868) answers the reveal
  * arithmetic and `withDefaults`, and `@12-apps/ui/tokens/layers` lifts a
  * stacked overlay above the theme's modal layer. `@12-apps/payments-frontend`
  * (FUT-7155) answers its copy packs from `./locales` and, from
@@ -43,6 +47,7 @@ const basket = { signature: basketSignature([]), ready: true };
 
 export function PortableEntriesSection(): React.JSX.Element {
   const [reported, setReported] = React.useState('none');
+  const [warned, setWarned] = React.useState('none');
   const [opened, setOpened] = React.useState('none');
   const [chunk, setChunk] = React.useState('none');
   const [returning, setReturning] = React.useState(() => hostedCheckoutReturnPending('shop', basket));
@@ -54,7 +59,12 @@ export function PortableEntriesSection(): React.JSX.Element {
   }, []);
 
   React.useEffect(() => {
+    setObservabilityContext({ tenant: 'harness' });
     bindErrorReporter((error, detail) => {
+      if (detail?.level === 'warning') {
+        setWarned(`${String(error)} ${JSON.stringify(detail)}`);
+        return;
+      }
       const status = error instanceof ApiError ? error.status : 'unknown';
       setReported(`${String(status)} ${String(detail?.operation ?? '')}`.trim());
     });
@@ -69,10 +79,15 @@ export function PortableEntriesSection(): React.JSX.Element {
     <Section title="Portable entries" testID="section-portable-entries">
       <Text testID="entries-role-label">{labels.roleLabel('OPERATOR')}</Text>
       <Text testID="entries-role-fallback">{labels.roleLabel('CUSTOM')}</Text>
+      <Text testID="entries-tenant-network">{typeof createWebTenantNetwork}</Text>
       <Button testID="entries-report" onPress={() => reportError(new ApiError(503, null), { operation: 'GET reports' })}>
         Report
       </Button>
       <Text testID="entries-reported">{reported}</Text>
+      <Button testID="entries-warn" onPress={() => reportWarning('not saved', { order: 'o1', email: 'ana@example.com' })}>
+        Warn
+      </Button>
+      <Text testID="entries-warned">{warned}</Text>
       <Button testID="entries-compare" onPress={() => openPlanCompare({ feature: 'reports.export', keys: ['reports.export'] })}>
         Compare
       </Button>

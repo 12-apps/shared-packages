@@ -66,7 +66,8 @@ function commandAt(d: string, at: number, previous: string): { name: string; fro
 /** `d` up to the first thing the device's parser would throw on. */
 export function readablePath(d: string): string {
   // The one valid spelling the parser refuses: a space between an arc flag and its comma.
-  const text = d.replace(/[\t\n\f\r ]+,/g, ',');
+  // Tried only where a run starts: tried at each space of a long run, it is quadratic.
+  const text = d.replace(/(?<![\t\n\f\r ])[\t\n\f\r ]+,/g, ',');
   let end = 0;
   let previous = '';
   for (let at = after(SPACE, text, 0); at < text.length; at = after(SPACE, text, end)) {

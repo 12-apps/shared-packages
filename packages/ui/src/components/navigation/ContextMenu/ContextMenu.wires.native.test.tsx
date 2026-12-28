@@ -1,5 +1,5 @@
 /** What the native `ContextMenu` hands to a `View` and react-native-web drops without a trace. */
-import { render } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { TextInput } from 'react-native';
 import { expect, it, vi } from 'vitest';
@@ -24,4 +24,15 @@ it.each([
   render(<ContextMenu items={[]} triggerStyle={{ width: 77 }}>{children}</ContextMenu>);
   const boxes = view.mock.calls.map(([props]) => props).filter((props) => (props.style as { width?: number } | undefined)?.width === 77);
   expect(boxes.at(-1)).toMatchObject({ accessible });
+});
+
+it('closes on the escape gesture of a screen reader, which has no Back button on iOS', async () => {
+  const onClose = vi.fn();
+  render(<ContextMenu items={[{ id: 'edit', label: 'Edit' }]} onClose={onClose}>Hold here</ContextMenu>);
+  fireEvent.contextMenu(screen.getByText('Hold here'));
+  await screen.findByRole('menu');
+  const paper = view.mock.calls.map(([props]) => props).filter(({ role }) => role === 'menu').at(-1);
+  act(() => (paper?.['onAccessibilityEscape'] as () => void)());
+  expect(onClose).toHaveBeenCalledOnce();
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });

@@ -56,6 +56,7 @@ function ifood(options: { categories?: unknown; put?: MarketplaceHttpResponse; p
   return (request: MarketplaceHttpRequest): MarketplaceHttpResponse => {
     if (request.url.endsWith("/oauth/token")) return TOKEN;
     if (request.url === CATALOGS) return CATALOG_LIST;
+    if (request.method === "GET" && request.url.endsWith("/items")) return { status: 200, body: JSON.stringify({ items: [] }) };
     if (request.method === "GET") return { status: 200, body: JSON.stringify(options.categories ?? [{ id: "cat-9", name: "burgers" }]) };
     if (request.url.endsWith("/categories")) return { status: 201, body: JSON.stringify({ id: "cat-new", name: "Burgers" }) };
     if (request.url.endsWith("/image/upload")) return { status: 200, body: JSON.stringify({ imagePath: "m-1/x.png" }) };
@@ -63,6 +64,9 @@ function ifood(options: { categories?: unknown; put?: MarketplaceHttpResponse; p
     return options.put ?? { status: 200, body: "{}" };
   };
 }
+
+/** The status PATCH a withdraw makes; the reads that follow it are in catalogue-withdraw.test.ts. */
+const pauseIn = (requests: MarketplaceHttpRequest[]) => requests.find((request) => request.method === "PATCH");
 
 const json = (request: MarketplaceHttpRequest | undefined): unknown => JSON.parse(request?.body ?? "null");
 
@@ -422,15 +426,14 @@ describe("iFood catalogue, withdraw", () => {
     const result = await IFOOD_CATALOGUE.withdrawItem(ctx, { ref: "pub-1", productId: "p-1", externalId: "item-77" });
 
     expect(result).toEqual({ kind: "accepted" });
-    expect(requests.at(-1)?.method).toBe("PATCH");
-    expect(requests.at(-1)?.url).toBe(`${BASE}/items/status`);
-    expect(json(requests.at(-1))).toEqual({ itemId: "item-77", status: "UNAVAILABLE" });
+    expect(pauseIn(requests)?.url).toBe(`${BASE}/items/status`);
+    expect(json(pauseIn(requests))).toEqual({ itemId: "item-77", status: "UNAVAILABLE" });
   });
 
   it("treats an item iFood does not have as already out", async () => {
     const { ctx, requests } = context(ifood({ patch: { status: 404, body: "not found" } }));
 
     expect(await IFOOD_CATALOGUE.withdrawItem(ctx, { ref: "pub-1", productId: "p-1", externalId: null })).toEqual({ kind: "accepted" });
-    expect(json(requests.at(-1))).toEqual({ itemId: ifoodItemId("pub-1"), status: "UNAVAILABLE" });
+    expect(json(pauseIn(requests))).toEqual({ itemId: ifoodItemId("pub-1"), status: "UNAVAILABLE" });
   });
 });

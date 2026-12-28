@@ -18,9 +18,11 @@ import type { MemberScreenProps } from './member-screen';
 import type { RoleMenuContext } from './role-actions-menu';
 import type { RoleSeedDefault } from './role-grid-config';
 import type { RolesScreenProps } from './roles-screen';
+import type { StoreChainOptions } from './store-chain/options';
 import type { TeamExtraColumn } from './team-grid-config';
 import type { TeamInviteOptions } from './team-invite-dialog';
 import type { RefusalAction } from './team-screen-parts';
+import type { NetworkErrorReporter } from './network-team/types';
 import type { RbacTransport } from './transport';
 
 /** Which language the permission and role LABELS read in — the host's hook. */
@@ -46,6 +48,13 @@ export interface RbacWebConfig<P extends string = string> {
   copy: RbacWebCopy;
   /** How the surface reaches its data. Default: same-origin fetch. */
   transport?: RbacTransport;
+  /**
+   * The host's reporter for an unexpected error (ADR 0440): the permissions
+   * read, and the team, roles and member reads, reach it after the screen has
+   * worded the failure (a member read's 404 is the not-found answer, never
+   * reported). Absent, nothing is reported.
+   */
+  onError?: NetworkErrorReporter | undefined;
   /**
    * The host's multi-select surface for the roles grid.
    *
@@ -76,6 +85,11 @@ export interface RbacWebConfig<P extends string = string> {
     manageTeam?: string;
     readRoles?: string;
   };
+  /**
+   * Shows the chain's accesses and roles on a store's Equipe and Papéis. Absent,
+   * or a port answering null (a store in no network), both screens are as before.
+   */
+  storeChain?: StoreChainOptions;
   /** See {@link TeamScreenProps.defaultInviteRole}. */
   defaultInviteRole?: string | null;
   /** See {@link TeamScreenProps.inviteOptions}. */

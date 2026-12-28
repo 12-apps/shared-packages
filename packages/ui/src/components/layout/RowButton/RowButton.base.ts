@@ -1,4 +1,5 @@
-import type { BoxBaseProps, BoxPosition } from '../Box/Box.base';
+import type { BoxPosition } from '../Box/Box.base';
+import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
 /**
  * THE CONTRACT BOTH `RowButton` RENDERERS HONOUR.
@@ -8,15 +9,21 @@ import type { BoxBaseProps, BoxPosition } from '../Box/Box.base';
 /**
  * A row lays its words out in flex: the grid, the container and its overrides
  * are a `Box`'s. Its keyboard ring is its own unless it names one
- * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's.
+ * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's;
+ * a soft ground, the `on-sunken` edge and `transition` are a `Box`'s.
  */
-type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
+type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */
   onClick: () => void;
-  /** The button's accessible name ("Open Kitchen printer"): the row's words are what it shows, not what it says. */
-  'aria-label': string;
+  /**
+   * The button's accessible name, when it must say more than the row shows
+   * ("Open Kitchen printer"). Unset, the row is named by its content, as any
+   * button is: every word inside it, in order. A row with neither has no name
+   * (a development warning says so).
+   */
+  'aria-label'?: string;
   disabled?: boolean;
   position?: Exclude<BoxPosition, 'sticky'>;
   /**

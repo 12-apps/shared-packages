@@ -2,7 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 
 import { surfaceGround, tileGround, type Ground } from './mapGround';
-import { MARKER } from './MapPreview.metrics';
+import { CONTROL_FACE, MARKER } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
 import { uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
@@ -21,3 +21,7 @@ export const bounceKeyframes = (theme: Theme) =>
     '0%, 100%': { transform: 'translateY(0)' },
     '50%': { transform: `translateY(${rem(theme, MARKER.bounce)})` },
   }) as const;
+
+/** Where a piece ends, one gap clear of the column of controls. */
+export const clearOfControls = (theme: Theme): string =>
+  `calc(${theme.spacing(2)} + ${rem(theme, CONTROL_FACE)} + ${theme.spacing(1)})`;

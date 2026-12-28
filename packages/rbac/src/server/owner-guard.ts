@@ -3,7 +3,9 @@ import {
   MEMBERSHIP_ROLE_SELECT,
   MEMBERSHIP_SELECT,
   ROLE_SELECT,
-  type RbacDbClient,
+  type MembershipDelegate,
+  type MembershipRoleDelegate,
+  type RoleDelegate,
   type RoleRow,
 } from './db';
 import type { RbacActorTier } from './roster-policy';
@@ -25,6 +27,16 @@ import type { RbacActorTier } from './roster-policy';
  */
 
 /**
+ * What the ownership lock and read run on: any transaction client, the
+ * five-model one (`./db`) or the chain one (`./chain-db`).
+ */
+interface OwnershipTx {
+  role: Pick<RoleDelegate, 'findMany' | 'updateMany'>;
+  membership: Pick<MembershipDelegate, 'findMany'>;
+  membershipRole: Pick<MembershipRoleDelegate, 'findMany'>;
+}
+
+/**
  * Take the tenant's ownership lock inside `tx`: a no-op UPDATE of every LIVE
  * owner-role row, in id order. Resolves to those rows.
  *
@@ -43,7 +55,7 @@ import type { RbacActorTier } from './roster-policy';
  * (ADOPTING.md, host wiring rule 10).
  */
 export async function lockTenantOwnership(
-  tx: RbacDbClient,
+  tx: OwnershipTx,
   tenantId: string,
   ownerRoles: Iterable<string>,
 ): Promise<readonly RoleRow[]> {
@@ -96,7 +108,7 @@ interface TenantOwnership {
  * column alone decides, as it did before the links existed.
  */
 export async function readOwnership(
-  tx: RbacDbClient,
+  tx: OwnershipTx,
   tenantId: string,
   ownerRoles: ReadonlySet<string>,
   ownerRows: readonly RoleRow[],
@@ -174,4 +186,17 @@ function callerMayTakeOwnership(
   // always was.
   if (caller.userId === undefined) return caller.role !== null && ownerRoles.has(caller.role);
   return caller.userId !== null && ownership.counted.has(caller.userId);
+}
+
+/**
+ * Whether revoking `roleName` takes ownership from `userId`: they hold that
+ * owner link, and no link to another live owner role that would keep them one.
+ */
+export function takesOwnership(
+  linkHolders: ReadonlyMap<string, ReadonlySet<string>>,
+  roleName: string,
+  userId: string,
+): boolean {
+  if (!linkHolders.get(roleName)?.has(userId)) return false;
+  return ![...linkHolders].some(([name, holders]) => name !== roleName && holders.has(userId));
 }

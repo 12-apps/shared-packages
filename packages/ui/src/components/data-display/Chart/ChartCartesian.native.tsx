@@ -8,7 +8,7 @@ import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.nat
 import { plotFits, seriesKind, type CartesianKind, type CartesianLayout, type CartesianMark, type SeriesKind } from './chart-cartesian';
 import { useCartesian } from './chart-geometry.native';
 import { chartPalette, RECHARTS_INK } from './chart-look.native';
-import { Grow, Still, Uncover, useDrawIn } from './chart-motion.native';
+import { Grow, Still, Uncover, useChartEntrance } from './chart-motion.native';
 import { circlePath, type ChartPoint } from './chart-paths';
 import { rowWords, seriesName } from './chart-reading.base';
 import { cartesianTarget, type ChartTarget } from './chart-target.base';
@@ -107,7 +107,7 @@ interface SeriesLayersProps {
 
 function SeriesLayers({ layout, chart, inkOf, width, height }: SeriesLayersProps): React.JSX.Element {
   const durationMs = chartAnimationMs(chart);
-  const progress = useDrawIn(durationMs);
+  const progress = useChartEntrance(chart);
   const drawn = LAYERS.map((kind) => ({ kind, marks: layout.marks.filter((mark) => mark.kind === kind) }));
   const wrap = (kind: SeriesKind, svg: React.ReactNode): React.JSX.Element => {
     if (durationMs <= 0) return <Still>{svg}</Still>;

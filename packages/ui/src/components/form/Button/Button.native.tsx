@@ -14,7 +14,6 @@ import type { FillsRow } from '../../layout/Box/row-fill.native';
 import { resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
-  BUTTON_ICON_GAP_UNITS,
   BUTTON_LINE_HEIGHT,
   BUTTON_SIZES,
   BUTTON_WASH_ALPHA,
@@ -29,23 +28,23 @@ import {
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
+import { useButtonBelow } from './Button.native.below';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
-import { buttonTakesNoPress, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
-import { tapFloors } from './Button.native.tap';
+import { buttonHeldByForm, buttonTakesNoPress, buttonVisibleText, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
+import { shapeStyles, sizeStyle, tapFloors } from './Button.native.tap';
+import { useWaits } from './Button.native.waits';
+import { useSubmitterScope } from '../../../platform/form-scope.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
-
-/** MUI's `min-width` for a button that carries a label. */
-const MIN_WIDTH = 64;
 
 interface Paint {
   container: ViewStyle;
@@ -175,23 +174,6 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
   };
 }
 
-function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, hasIcon: boolean): ViewStyle {
-  const metrics = BUTTON_SIZES[size];
-  // The theme's field height for the size, as on the web: a button stands
-  // level with the field beside it, and an icon-only one is that square.
-  const height = fieldHeightPx(theme.fieldHeight, size);
-  if (iconOnly) {
-    return { padding: 0, minWidth: height, minHeight: height };
-  }
-  return {
-    minHeight: height,
-    paddingVertical: 0,
-    paddingHorizontal: metrics.paddingHorizontal,
-    minWidth: MIN_WIDTH,
-    gap: hasIcon ? theme.spacing(BUTTON_ICON_GAP_UNITS) : undefined,
-  };
-}
-
 function glowStyle(palette: UiPaletteColor): ViewStyle {
   return Platform.select<ViewStyle>({
     android: { elevation: 8 },
@@ -211,6 +193,8 @@ interface ButtonLook {
   palette: UiPaletteColor;
   radius: number;
   label: TextStyle;
+  /** What `ground` renders beside the label: nothing drawn, its development warning. */
+  notice: React.ReactElement | undefined;
   container: (state: PressableStateCallbackType) => StyleProp<ViewStyle>;
 }
 
@@ -242,9 +226,8 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
 export function buttonLabelType(
   theme: UiTheme,
   size: SizeValue,
-  { weight, labelAlign }: { weight?: ResolvedProps['weight']; labelAlign?: ResolvedProps['labelAlign'] } = {},
+  { weight, labelAlign, fontSize = BUTTON_SIZES[size].fontSize }: { weight?: ResolvedProps['weight']; labelAlign?: ResolvedProps['labelAlign']; fontSize?: number } = {},
 ): TextStyle {
-  const { fontSize } = BUTTON_SIZES[size];
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize,
@@ -255,10 +238,10 @@ export function buttonLabelType(
 }
 
 /** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
-function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined): TextStyle {
+function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined, fontSize: number | undefined): TextStyle {
   const { size, weight, labelAlign, underline } = props;
   return {
-    ...buttonLabelType(theme, size, { weight, labelAlign }),
+    ...buttonLabelType(theme, size, { weight, labelAlign, fontSize }),
     // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
     ...(underline ? { textDecorationLine: 'underline' as const } : null),
     ...paint,
@@ -266,19 +249,28 @@ function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, wait
   };
 }
 
+/** The room the button takes: `fullWidth` across its column, `flex` its share of a row. */
+const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
+  if (flex === undefined) return fullWidth ? styles.fullWidth : null;
+  return { ...(fullWidth ? styles.fullWidth : null), flex };
+};
+
 /**
  * Everything the button paints, decided once per render from the resolved
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
-function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, style } = props;
+function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, dense, style, ground } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  const paint = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
+  // `ground` (FUT-7256): the live paint held on the soft ground it is told; the greyed one is the theme's.
+  const own = paintFor(theme, variant, color, palette, active);
+  const live = ground?.(theme, variant, color === 'neutral', palette, own) ?? { paint: own, notice: undefined };
+  const paint = greyed ? disabledPaint(theme, variant) : live.paint;
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
@@ -286,23 +278,27 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
   const floors = tapFloors(theme, size, minTapHeight, inline);
+  // `tapSize` and `dense`, over the size and the floors (Button.native.tap.ts).
+  const shape = shapeStyles(size, { tapSize, dense, inline, iconOnly });
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
     inactive,
     palette,
     radius,
-    label: labelStyle(theme, props, paint.label, waiting?.label),
+    label: labelStyle(theme, props, paint.label, waiting?.label, labelFontSize),
+    notice: live.notice,
     container: (state) => [
       styles.base,
       { borderRadius: radius, overflow },
       sized,
       ...floors,
+      ...shape,
       paint.container,
       waiting?.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
-      fullWidth ? styles.fullWidth : null,
+      roomStyle(props),
       labelAlign === 'start' ? styles.start : null,
       typeof style === 'function' ? style(state) : style,
     ],
@@ -310,14 +306,15 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
 }
 
 export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
-  const resolved = resolveButtonProps(rawProps);
+  // `below`: `dense` and the label's size while the container measures under its width.
+  const { props: resolved, labelFontSize } = useButtonBelow(resolveButtonProps(rawProps));
   // `ripple` and `keepFocus` are web-only: kept out of `others` so they never
   // reach the Pressable (see overflowOf, and NATIVE-NOTES.md for `keepFocus`).
   const {
     loading: _loading,
     loadingLabel,
     progress,
-    type: _type,
+    type,
     icon,
     iconPosition,
     pulse,
@@ -331,25 +328,29 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
-  const look = buttonLook(theme, resolved, activity);
+  const waits = useWaits(activity, ref, resolved);
+  const look = buttonLook(theme, resolved, activity, labelFontSize);
+  const form = useSubmitterScope(type === 'submit', look.inactive);
 
   // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
+    // The browser's own order: the press first, and a handler may stop the submit.
+    if (!event?.isDefaultPrevented?.()) form?.submit();
   };
 
   const content = progress ? (
     <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
   ) : (
-    <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel}>
+    <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId} wrap={wrapLabel && !noWrap}>
       {children}
     </ButtonContent>
   );
@@ -357,29 +358,32 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   return (
     <OptionPressable
       copy={progress ? <ProgressLabel progress={progress} label={look.label} /> : content}
-      ref={ref}
       role="button"
       aria-disabled={look.inactive}
       aria-busy={loading || activity === 'progress'}
       aria-label={progress ? progress.label : loadingName(loading, children)}
-      disabled={look.inactive}
-      onPress={handlePress}
-      style={look.container}
+      onPress={waits.press(handlePress)}
+      style={waits.styleOf(look.container)}
       testID={testId}
       {...pressable}
+      {...waits.over}
     >
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
       {content}
+      {look.notice}
       {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
     </OptionPressable>
   );
 });
 
+(Button as NoPressRuled<ButtonProps>).heldByFormWith = buttonHeldByForm;
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
+(Button as NoPressRuled<ButtonProps>).visibleTextWith = buttonVisibleText;
 (Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
-(Button as FillsRow).inlineLevel = ({ fullWidth }) => fullWidth !== true;
+// A `tapSize` square is never a full line: it wins over `fullWidth`. An `inline` button ignores `tapSize`.
+(Button as FillsRow).inlineLevel = ({ fullWidth, tapSize, inline }) => fullWidth !== true || (tapSize !== undefined && inline !== true);
 
 const styles = StyleSheet.create({
   base: {

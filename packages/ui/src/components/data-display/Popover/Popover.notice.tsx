@@ -7,6 +7,11 @@ import { POPOVER_EDGE_GAP } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types';
 import { remPx } from '../../../tokens/relative';
 
+const ON_SERVER = typeof window === 'undefined';
+
+/** React 18 warns of a layout effect in a server render, where neither runs. */
+const useBrowserLayoutEffect = ON_SERVER ? React.useEffect : React.useLayoutEffect;
+
 const TOP_LEFT: PopoverOrigin = { vertical: 'top', horizontal: 'left' };
 
 /** How far along a side an origin sits, as MUI's `Popover` reads it. */
@@ -49,6 +54,38 @@ function dataAttributes(props: object): Record<string, unknown> {
  */
 const pageBody = () => document.body;
 
+type NoticeAnchor = PopperProps['anchorEl'];
+
+/** An anchor that says only when asked, after the mount, where it stands. */
+const isAsked = (anchor: NoticeAnchor): boolean => Boolean(anchor) && !('ownerDocument' in (anchor as object));
+
+/**
+ * The body of the element the anchor gives; the page's for a virtual one, and
+ * nothing while a function finds none. Not told by `nodeType`, which a virtual
+ * anchor has too.
+ */
+function bodyOf(anchor: NoticeAnchor): HTMLElement | undefined {
+  const held = typeof anchor === 'function' ? anchor() : anchor;
+  if (!held) return undefined;
+  return 'ownerDocument' in held ? (held as Element).ownerDocument.body : document.body;
+}
+
+/**
+ * Where a notice held to `anchor` is drawn. The portal asks as it mounts, and an
+ * open notice again after each render, since one function may find its element
+ * only later, in another document. An answer of nothing moves nothing.
+ */
+function useHome(anchor: NoticeAnchor, open: boolean): HTMLElement | (() => HTMLElement) | undefined {
+  const [body, setBody] = React.useState<HTMLElement>();
+  const asked = isAsked(anchor);
+  useBrowserLayoutEffect(() => {
+    const found = open && asked ? bodyOf(anchor) : undefined;
+    if (found) setBody(found);
+  });
+  const first = React.useCallback(() => bodyOf(anchor) ?? document.body, [anchor]);
+  return asked ? (body ?? first) : undefined;
+}
+
 /**
  * What the popper is held to: the caller's anchor or, with `anchorReference`
  * at `anchorPosition`, an empty box at that point of the window. By value:
@@ -56,8 +93,8 @@ const pageBody = () => document.body;
  * element holds the paper to its side (`tether`): at a point past the edge of the
  * window the paper stays inside, as the modal popover does.
  */
-function useNoticeAnchor(props: Pick<PopoverProps, 'anchorEl' | 'anchorReference' | 'anchorPosition' | 'anchorOrigin'>) {
-  const { anchorEl, anchorReference, anchorPosition, anchorOrigin = TOP_LEFT } = props;
+function useNoticeAnchor(props: Pick<PopoverProps, 'open' | 'anchorEl' | 'anchorReference' | 'anchorPosition' | 'anchorOrigin'>) {
+  const { open, anchorEl, anchorReference, anchorPosition, anchorOrigin = TOP_LEFT } = props;
   const { top, left } = (anchorReference === 'anchorPosition' && anchorPosition) || {};
   const point = React.useMemo(
     () =>
@@ -66,9 +103,13 @@ function useNoticeAnchor(props: Pick<PopoverProps, 'anchorEl' | 'anchorReference
         : { getBoundingClientRect: () => new DOMRect(left, top, 0, 0) },
     [top, left],
   );
+  // In its place (`disablePortal`) `Popper` asks a function while it renders. On a server that has no
+  // page to look in, and nothing written there depends on the answer.
+  const held = ON_SERVER && typeof anchorEl === 'function' ? null : (anchorEl as NoticeAnchor);
+  const home = useHome(held, open && !point);
   return point
     ? { anchor: point, origin: TOP_LEFT, tether: false, home: pageBody }
-    : { anchor: anchorEl as PopperProps['anchorEl'], origin: anchorOrigin, tether: true, home: undefined };
+    : { anchor: held, origin: anchorOrigin, tether: true, home };
 }
 
 interface NoticeProps extends Omit<PopoverProps, 'PaperProps' | 'children' | 'ref'> {

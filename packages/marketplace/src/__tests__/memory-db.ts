@@ -309,6 +309,20 @@ export function createMemoryDb() {
       defaults: () => ({ state: "SENDING", failureCode: null, failureDetail: null, claimedAt: null, sentAt: null, failedAt: null, freedNames: [] }),
       unique: [["clientId", "provider"]],
     }),
+    marketplaceCatalogueCategoryRemoval: new MemoryTable("category-removal", {
+      defaults: () => ({
+        action: "REMOVE",
+        state: "SENDING",
+        keptCode: null,
+        failureCode: null,
+        failureDetail: null,
+        claimedAt: null,
+        emptySince: null,
+        removedAt: null,
+        failedAt: null,
+      }),
+      unique: [["clientId", "provider", "hostCategoryId", "externalId"]],
+    }),
     marketplaceOpeningHours: new MemoryTable("hours", {
       defaults: () => ({
         state: "SENDING",

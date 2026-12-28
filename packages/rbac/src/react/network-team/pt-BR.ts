@@ -33,6 +33,12 @@ export const PT_BR_NETWORK_TEAM_COPY: NetworkTeamCopy = {
   loading: 'Carregando a equipe…',
   loadFailed: 'Não foi possível carregar a equipe.',
   retry: 'Tentar de novo',
+  noNetwork: 'Esta loja não faz parte de uma rede.',
+  locked: {
+    title: 'Disponível em outro plano',
+    body: 'Dê a cada pessoa acesso só às lojas e aos grupos da rede em que ela trabalha. Isso faz parte de outro plano.',
+    action: 'Ver planos',
+  },
   invite: {
     sent: (date) => `Convite enviado em ${date}`,
     expired: (date) => `Convite vencido em ${date}`,
@@ -72,6 +78,7 @@ export const PT_BR_NETWORK_TEAM_COPY: NetworkTeamCopy = {
     lostAnswer: 'A resposta não chegou: a conexão caiu. Confira a lista antes de tentar de novo.',
     alreadyInvited: 'Este e-mail já tem um convite na lista.',
     refusedTitle: 'Não foi salvo',
+    lostTitle: 'Não sabemos se foi salvo',
   },
   notices: {
     saved: 'Salvo',

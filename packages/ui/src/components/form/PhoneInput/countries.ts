@@ -1,6 +1,6 @@
 import type { CountryCode } from 'libphonenumber-js';
 
-import type { CountryData } from './PhoneInput.types';
+import type { CountryData } from './PhoneInput.base';
 
 // Dial codes and flags for the countries the input offers, sorted by name. The
 // `name` is the English one; the picker shows `copy.countryName` when a pack has it.

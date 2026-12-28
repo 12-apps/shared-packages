@@ -100,8 +100,8 @@ export function Chart(props: ChartProps): React.JSX.Element {
   );
 }
 
-/** Loading, it draws a spinner in place of the plot, so there is nothing to press. */
-(Chart as NoPressRuled<ChartProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
+/** Loading, it draws a spinner in place of the plot, and with no rows no point: there is nothing to press. */
+(Chart as NoPressRuled<ChartProps>).takesNoPressWith = ({ data, loading, onClick }) => Boolean(onClick && (loading || !data?.length));
 (Chart as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({

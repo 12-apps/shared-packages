@@ -37,13 +37,16 @@ export function deviceProps<P extends object>(props: P, os: typeof Platform.OS =
 }
 
 const styles = StyleSheet.create({
-  inert: { opacity: BOX_INERT_OPACITY, userSelect: 'none', pointerEvents: 'none' },
+  inert: { userSelect: 'none', pointerEvents: 'none' },
+  // Dimmed only when the element sets no `opacity` of its own, as an inert native `Box`.
+  inertDim: { opacity: BOX_INERT_OPACITY },
   hidden: { display: 'none' },
 });
 
 /** What an `inert` element tells assistive technology, as an `inert` native `Box` does. */
 const INERT = {
   'aria-disabled': true,
+  'aria-hidden': true,
   importantForAccessibility: 'no-hide-descendants',
   accessibilityElementsHidden: true,
 } as const;
@@ -54,12 +57,14 @@ export function useFixedElement<P extends WithCorner<BoxBaseProps>>(props: P) {
   const { props: own, hidden } = applyBelow(props as P & BoxBaseProps, useContainerWidths());
   const { layout, rest } = splitBoxProps(own);
   const cap = useMaxHeight(layout.maxHeight, layout.minHeight);
+  const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
   const style: StyleProp<ViewStyle> = [
-    nativeBoxLayout(resolveBoxLayout(layout, theme)),
+    resolved,
     cap,
     elevationOf(layout.androidElevation),
     cornerStyle(layout.radius, theme),
     layout.inert ? styles.inert : null,
+    layout.inert && resolved.opacity === undefined ? styles.inertDim : null,
     hidden ? styles.hidden : null,
   ];
   return {

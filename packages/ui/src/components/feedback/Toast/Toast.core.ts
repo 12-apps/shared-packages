@@ -1,4 +1,5 @@
 import type { PromiseToastOptions, ToastBaseProps, ToastItem, ToastVariant } from './Toast.base';
+import { lifetimeOr } from '../toast-host/toast-lifetime';
 
 /** What a raised toast does, whichever renderer draws it. */
 
@@ -10,7 +11,7 @@ export const TOAST_MAX = 5;
 
 /** How long the toast stays, in ms; `null` for one that stays until it is dismissed. */
 export const toastLifetime = (toast: Pick<ToastBaseProps, 'persistent' | 'duration'>): number | null =>
-  toast.persistent || toast.duration === 0 ? null : (toast.duration ?? TOAST_DURATION_MS);
+  lifetimeOr(toast, TOAST_DURATION_MS);
 
 /** The toast as the provider keeps it: named, and stamped with when it was raised. */
 export const toToastItem = (toast: Omit<ToastBaseProps, 'id'>): ToastItem => ({

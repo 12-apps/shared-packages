@@ -6,6 +6,7 @@ import { DataViewsGrid } from "../DataViewsGrid";
 import { BaseCard } from "../base-card";
 import { BaseListCard } from "../base-list-card";
 import type { DataViewCardSelection, DataViewColumn, FilterFieldConfig } from "../data-views-types";
+import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 
 /**
  * `selectable={false}` — A GRID WITH NO ROW SELECTION.
@@ -179,6 +180,26 @@ describe("DataViews by default (selectable)", () => {
     );
     // `exclusiveSelection`: the browsing controls give way to the selection.
     await waitFor(() => expect(screen.queryByTestId("pedidos-search-all")).toBeNull());
+  });
+
+  it("names the bulk bar's clear button after the selection, and pressing it keeps the filter (FUT-9037)", async () => {
+    renderGrid();
+    const search = screen.getByTestId("pedidos-search-all");
+    fireEvent.change(search, { target: { value: "n" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(screen.getByTestId("pedidos-search-all")).toHaveValue("n"));
+    const table = screen.getByTestId("pedidos");
+    fireEvent.click(within(table).getByLabelText("Selecionar todas as linhas"));
+    await waitFor(() =>
+      expect(screen.getByTestId("selected-count-indicator")).toHaveTextContent("2 selecionados"),
+    );
+    const clear = screen.getByTestId("pedidos-clear-all");
+    expect(clear).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.selection.clearSelection);
+    expect(clear).not.toHaveTextContent(PT_BR_DATA_VIEWS_COPY.filters.clearAll);
+    fireEvent.click(clear);
+    await waitFor(() => expect(screen.queryByTestId("selected-count-indicator")).toBeNull());
+    // It cleared the selection, not the filters: the search the rows were picked under is still applied.
+    expect(screen.getByTestId("pedidos-search-all")).toHaveValue("n");
   });
 
   it("keeps the card checkbox and the select-all strip", () => {

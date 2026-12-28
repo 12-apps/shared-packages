@@ -1,3 +1,5 @@
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
+
 /**
  * The numbers both renderers read (see `NATIVE.md`, "Numbers").
  *
@@ -39,7 +41,7 @@ export const OTP_FIT_GROUP_GAP_PX = 6;
 export const OTP_FIT_MIN_WIDTH_PX = 32;
 
 /** `fit="width"`: no box is shorter than the 40px touch floor, whatever its size. */
-export const OTP_FIT_MIN_HEIGHT_PX = 40;
+export const OTP_FIT_MIN_HEIGHT_PX = TAP_FLOOR_PX;
 
 /**
  * One box's size under `fit="width"`, for a row `rowWidth` wide holding

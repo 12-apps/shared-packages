@@ -161,7 +161,7 @@ export const LearnMore: React.FC<{
       </Button>
       {/* Kept mounted so `aria-controls` always names an element that exists. */}
       <Collapsible open={expanded} keepMounted sx={{ marginLeft: rem(theme, BUTTON_SIZES.sm.paddingHorizontal) }} dataTestId={partTestId(dataTestId, 'learn-more-content')}>
-        <Box id={regionId} sx={{ ...theme.typography.body2, color: 'text.secondary', pt: 1 }}>
+        <Box id={regionId} sx={{ ...theme.typography.body2, color: 'text.secondary', pt: SETTING_SPACE.learnMoreGap }}>
           {children}
         </Box>
       </Collapsible>

@@ -70,11 +70,11 @@ describe('a setting on a device', () => {
     expect(byId('s-switch')?.accessibilityHint).toBe(`Um resumo ${COPY.saveFailed}`);
   });
 
-  it('draws the spinner at 16 and gives the live region a size', () => {
+  it('draws the spinner at 16 and gives the live region a size and a view of its own', () => {
     render(<SettingToggle title="Avisos" checked={false} onChange={() => new Promise(() => undefined)} copy={COPY} testID="s" />);
     fireEvent.click(screen.getByTestId('s-switch'));
     expect(lastWhere((props) => props.element === 'ActivityIndicator')).toMatchObject({ size: 16 });
-    expect(lastWhere((props) => props.role === 'status')?.style).toMatchObject({ width: 1, height: 1 });
+    expect(lastWhere((props) => props.role === 'status')).toMatchObject({ collapsable: false, style: { width: 1, height: 1 } });
   });
 
   it('claims a touch on `titleAction`, whatever the control there does with it', () => {

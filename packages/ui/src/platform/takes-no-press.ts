@@ -34,6 +34,26 @@ export interface NoPressRuled<P> {
    * every pointer. A keyboard still presses it, so it is never marked as off.
    */
   coversPointerWith?: (props: P) => boolean;
+  /**
+   * The words the control shows that name it, for a wrapper that Android would
+   * otherwise read as one stop with no name and leave the control as a second.
+   * None where hiding the inside would lose a word or a working control.
+   */
+  visibleTextWith?: (props: P) => string | undefined;
+  /**
+   * For a text box, which keeps the touch while it is off: whether nothing in it
+   * still works, so the wrapper may lie over it on a device as on the web.
+   */
+  coveredWhenOffWith?: (props: P) => boolean;
+  /**
+   * For a control a busy form holds, which no prop of its own says: whether these
+   * props are ones the form holds. A wrapper reads the form and treats it as off.
+   */
+  heldByFormWith?: (props: P) => boolean;
+  /** For a control that is off, and loading, while its `total-form` is being sent: that too is read off the form. */
+  offWhileSending?: boolean;
+  /** For a control that draws another one which stays on while it is off. */
+  holdsOwnControlWith?: (props: P) => boolean;
 }
 
 export function takesNoPress(element: React.ReactElement<{ disabled?: boolean }>): boolean {
@@ -49,4 +69,28 @@ export function readsWhenOffAs(element: React.ReactElement): ReadWhenOff | undef
 export function coversPointer(element: React.ReactElement): boolean {
   const ruled = element.type as unknown as NoPressRuled<object>;
   return ruled.coversPointerWith?.(element.props as object) === true;
+}
+
+export function visibleText(element: React.ReactElement): string | undefined {
+  const ruled = element.type as unknown as NoPressRuled<object>;
+  return ruled.visibleTextWith?.(element.props as object) || undefined;
+}
+
+export function coveredWhenOff(element: React.ReactElement): boolean {
+  const ruled = element.type as unknown as NoPressRuled<object>;
+  return ruled.coveredWhenOffWith?.(element.props as object) === true;
+}
+
+export function holdsOwnControl(element: React.ReactElement): boolean {
+  const ruled = element.type as unknown as NoPressRuled<object>;
+  return ruled.holdsOwnControlWith?.(element.props as object) === true;
+}
+
+export function heldByForm(element: React.ReactElement): boolean {
+  const ruled = element.type as unknown as NoPressRuled<object>;
+  return ruled.heldByFormWith?.(element.props as object) === true;
+}
+
+export function offWhileSending(element: React.ReactElement): boolean {
+  return (element.type as unknown as NoPressRuled<object>).offWhileSending === true;
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Tooltip } from './index.native';
 import { layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { Checkbox } from '../../form/Checkbox/index.native';
+import { CreatableSelect } from '../../form/CreatableSelect/index.native';
 import { Input } from '../../form/Input/index.native';
 import { InputOTP } from '../../form/InputOTP/index.native';
 import { NumberField } from '../../form/NumberField/index.native';
@@ -50,6 +51,7 @@ const CONTROLS: Array<[string, React.ReactElement]> = [
   ['ToggleGroup', <ToggleGroup key="g" options={[{ value: 'day', label: 'Dia' }]} value="day" onChange={noop} />],
   ['RadioGroup', <RadioGroup key="r" options={[{ value: 'pix', label: 'Pix' }]} onChange={noop} />],
   ['Select', <Select key="s" label="Mesa" options={[{ value: '1', label: 'Mesa 1' }]} onChange={noop} />],
+  ['CreatableSelect', <CreatableSelect key="v" options={[]} value={null} onChange={noop} createOptionLabel={String} />],
   ['NumberField', <NumberField key="n" label="Pessoas" value={2} onChange={noop} />],
   ['InputOTP', <InputOTP key="o" length={4} onChange={noop} />],
   ['Input', <Input key="i" label="Nome" onChange={noop} />],
@@ -160,7 +162,7 @@ describe('Tooltip over a child that operates itself (native)', () => {
 
   const hinted = (): number => outside().filter((props) => props.accessibilityHint === HINT).length;
 
-  it.each(CONTROLS.filter(([name]) => ['ToggleGroup', 'Select', 'Input', 'Switch', 'Checkbox'].includes(name)))(
+  it.each(CONTROLS.filter(([name]) => ['ToggleGroup', 'Select', 'CreatableSelect', 'Input', 'Switch', 'Checkbox'].includes(name)))(
     'gives %s the hint to read',
     (_name, control) => {
       onDevice('ios');

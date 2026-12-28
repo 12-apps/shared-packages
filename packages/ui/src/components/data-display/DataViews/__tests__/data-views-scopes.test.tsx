@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "./test-utils";
 import { ThemeProvider, createTheme } from "../../../../mui/styles";
@@ -111,6 +112,40 @@ function gridWithSync(server: DataViewServer, scope: string): React.JSX.Element 
         scopes={SCOPES}
         server={server}
         syncState={{ search: "", pills: {}, ranges: {}, sortBy: [], scope }}
+      />
+    </ThemeProvider>
+  );
+}
+
+/**
+ * A host the way every server-mode host is wired: it fetches by its URL (here a
+ * scope id), and hands the URL to the grid as `syncState`.
+ */
+function UrlHost({
+  url,
+  server,
+  fetches,
+}: {
+  url: string;
+  server: DataViewServer;
+  fetches: (string | undefined)[];
+}): React.JSX.Element {
+  const syncState = useMemo(() => ({ search: "", pills: {}, ranges: {}, sortBy: [], scope: url }), [url]);
+  useEffect(() => {
+    fetches.push(syncState.scope);
+  }, [fetches, syncState]);
+  return (
+    <ThemeProvider theme={createTheme()}>
+      <DataViewsGrid<Row>
+        rows={rows}
+        columns={columns}
+        fields={[]}
+        getRowId={(row) => row.id}
+        dataTestId="pagamentos"
+        testIdPrefix="pagamentos"
+        scopes={SCOPES}
+        server={server}
+        syncState={syncState}
       />
     </ThemeProvider>
   );
@@ -285,8 +320,23 @@ describe("DataViews scopes", () => {
     rerender(gridWithSync(server, "recusados"));
 
     await waitFor(() => expect(tab("recusados")).toHaveAttribute("aria-selected", "true"));
-    expect(queries).toHaveLength(1);
-    expect(last(queries).scope).toBe("recusados");
+    // The URL already says it: the grid does not emit it back (FUT-8766).
+    expect(queries).toHaveLength(0);
+  });
+
+  it("a deep link's scope reaches the host's fetch from the URL, with no emit (FUT-8766)", async () => {
+    const { queries, server } = harness();
+    const fetches: (string | undefined)[] = [];
+    const { rerender } = render(<UrlHost url="recusados" server={server} fetches={fetches} />);
+
+    await waitFor(() => expect(tab("recusados")).toHaveAttribute("aria-selected", "true"));
+    expect(fetches).toEqual(["recusados"]);
+
+    // Back/forward to another scope: the host fetches it by the URL again.
+    rerender(<UrlHost url="pagos" server={server} fetches={fetches} />);
+    await waitFor(() => expect(tab("pagos")).toHaveAttribute("aria-selected", "true"));
+    expect(fetches).toEqual(["recusados", "pagos"]);
+    expect(queries).toHaveLength(0);
   });
 
   it("falls back to the first scope for an unknown deep link, and emits the RESOLVED id", async () => {

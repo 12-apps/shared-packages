@@ -82,6 +82,8 @@
     "20261218180000_marketplace_opening_hours",
     "20261219090000_marketplace_catalogue_sent_item",
     "20261221120000_marketplace_catalogue_category_host_id",
-    "20261222120000_marketplace_catalogue_category_syncs"
+    "20261222120000_marketplace_catalogue_category_syncs",
+    "20261224120000_marketplace_catalogue_category_removals",
+    "20261225120000_fiscal_contingency_block_release"
   ]
 }

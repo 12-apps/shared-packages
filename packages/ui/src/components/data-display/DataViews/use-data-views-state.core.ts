@@ -354,7 +354,7 @@ export function useDataViewsStateCore<T extends Record<string, unknown>>({
   // instead of putting an id the backend rejects on the wire.
   const scope = resolveScope(scopes, state.scope);
   // Server mode: re-fetch on query change (page resets to 1) + drive pagination.
-  const { changePage } = useServerQuery(server, state, scope);
+  const { changePage } = useServerQuery(server, state, scope, syncState, scopes);
   const { gridColumns, hideableColumns } = useRenderedColumns(
     columnsWithActions,
     state.visibleColumns,

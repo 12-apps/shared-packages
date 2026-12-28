@@ -14,12 +14,13 @@ const OWN_COLOR = /(?<![-\w])color\s*[=:]/;
 
 /**
  * `<!ENTITY name "text">` with plain text and comments (one that names another
- * entity or holds markup is left out), or a comment, a processing instruction or a quoted literal,
+ * entity or holds markup is left out), the head of any other declaration, whose
+ * name is taken all the same (XML keeps the first), or a comment, a processing instruction or a quoted literal,
  * taken whole so nothing in it is read. One left open runs to the end, so each
  * character is read once.
  */
 const ENTITY =
-  /<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"((?:[^"&<]|<!--(?:(?!-->)[^"&])*-->){0,1024})"|'((?:[^'&<]|<!--(?:(?!-->)[^'&])*-->){0,1024})')\s*>|"[^"]*(?:"|$)|'[^']*(?:'|$)/g;
+  /<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"((?:[^"&<]|<!--(?:(?!-->)[^"])*-->){0,1024})"|'((?:[^'&<]|<!--(?:(?!-->)[^'])*-->){0,1024})')\s*>|<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s|"[^"]*(?:"|$)|'[^']*(?:'|$)/g;
 const REFERENCE = /&([A-Za-z_:][\w.:-]*);/g;
 /**
  * A part XML takes literally, matched whole so nothing inside it is replaced;
@@ -45,10 +46,11 @@ const PIXELS = new Map([
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
 /** The entities a DOCTYPE's internal subset declares with plain text. */
-function declaredEntities(doctype: string): Map<string, string> {
-  const found = new Map<string, string>();
-  for (const [, name, quoted, single] of doctype.matchAll(ENTITY)) {
-    if (name !== undefined && !found.has(name)) found.set(name, quoted ?? single ?? '');
+function declaredEntities(doctype: string): Map<string, string | undefined> {
+  const found = new Map<string, string | undefined>();
+  for (const [, name, quoted, single, other] of doctype.matchAll(ENTITY)) {
+    const declared = name ?? other;
+    if (declared !== undefined && !found.has(declared)) found.set(declared, quoted ?? single);
   }
   return found;
 }
@@ -66,7 +68,7 @@ function quote(name: string, value: string, own: string): string {
 }
 
 /** Each reference to a declared entity replaced by its text, once: what it puts in is not read again. */
-function expand(text: string, entities: Map<string, string>): string {
+function expand(text: string, entities: Map<string, string | undefined>): string {
   if (entities.size === 0) return text;
   let budget = ENTITY_BUDGET;
   const written = (match: string, name: string): string => {

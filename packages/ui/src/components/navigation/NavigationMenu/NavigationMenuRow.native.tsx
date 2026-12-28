@@ -9,6 +9,8 @@ import {
   descriptionStyle,
   iconInk,
   iconSlotStyle,
+  initialOf,
+  initialStyle,
   labelStyle,
   rowInk,
   rowStyle,
@@ -76,9 +78,25 @@ function RowContent({ item, look, submenu }: RowProps): React.JSX.Element {
       {hasBadge(item.badge) ? <Badge item={item} /> : null}
       {submenu ? (
         <View aria-hidden style={{ flexShrink: 0, transform: [{ rotate: submenu.open && !bar ? '180deg' : '0deg' }] }}>
-          <Icon name={bar ? 'ChevronRight' : 'ExpandMore'} size={bar ? 20 : 24} color={rowInk(theme, active)} />
+          <Icon name={bar ? 'ChevronRight' : 'ExpandMore'} size={bar ? 20 : 24} color={rowInk(theme, active, look.color)} />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** The row's icon; collapsed with none, the first letter of its label. The row is named by the whole label. */
+function Glyph({ item, look }: Pick<RowProps, 'item' | 'look'>): React.JSX.Element | null {
+  const theme = useUiTheme();
+  const active = Boolean(item.active);
+  if (!item.icon && !look.collapsed) return null;
+  return (
+    <View aria-hidden style={iconSlotStyle(look)}>
+      {item.icon ? (
+        inkedIcon(item.icon, iconInk(theme, active, look.color))
+      ) : (
+        <Text style={initialStyle(theme, look, active)}>{initialOf(item.label)}</Text>
+      )}
     </View>
   );
 }
@@ -92,12 +110,10 @@ function openAria(active: boolean, role: PressableProps['role']): object {
 
 /** What a screen reader hears beyond the row's words. */
 function rowAria({ item, look, submenu }: RowProps, role: PressableProps['role']): PressableProps {
-  // Beside a collapsed rail a submenu is not drawn, so the row does not claim to open one.
-  const says = submenu && (submenu.flyout || !look.collapsed) ? submenu : undefined;
   return {
     'aria-label': look.collapsed ? item.label : undefined,
-    'aria-expanded': says?.open,
-    ...(says?.flyout ? webAria({ 'aria-haspopup': 'dialog' }) : {}),
+    'aria-expanded': submenu?.open,
+    ...(submenu?.flyout ? webAria({ 'aria-haspopup': 'dialog' }) : {}),
     ...openAria(Boolean(item.active), role),
   };
 }
@@ -116,13 +132,9 @@ function PressRow({ press, ...props }: RowProps & { press: PressableProps }): Re
       ref={rowRef}
       disabled={disabled}
       testID={`navigation-menu-item-${item.id}`}
-      style={({ pressed }) => rowStyle(theme, look, { active, disabled, pressed, focused: focused && !disabled })}
+      style={({ pressed }) => rowStyle(theme, look, { active, disabled, pressed, focused: focused && !disabled, open: props.submenu?.open === true })}
     >
-      {item.icon ? (
-        <View aria-hidden style={iconSlotStyle(look)}>
-          {inkedIcon(item.icon, iconInk(theme, active))}
-        </View>
-      ) : null}
+      <Glyph item={item} look={look} />
       {look.collapsed ? null : <RowContent {...props} />}
     </Pressable>
   );

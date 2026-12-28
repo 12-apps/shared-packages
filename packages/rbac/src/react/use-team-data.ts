@@ -1,9 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, TeamContextWire } from './api';
+import { reportError } from './network-team/report-error';
+import type { NetworkErrorReporter } from './network-team/types';
 import { heldRoles, ownRolesOf } from './held-roles';
+import { matchesSearch } from './network-team/roster';
 import type { MemberRowStatus, TeamRow } from './team-grid-config';
 import { useLatestRead } from './use-latest-read';
 
@@ -35,7 +38,8 @@ function toRowStatus(status: string): MemberRowStatus {
 
 /**
  * The pending invites the ACTIVE filters admit — the status facet admits
- * PENDING, and the roles facet admits the role the invite will grant.
+ * PENDING, the roles facet admits the role the invite will grant, and the search
+ * admits the e-mail, matched as a person's is.
  *
  * Computed from the filters rather than from the current page on purpose: the
  * count feeds the grid's total, and a total that shrank after page one would
@@ -48,8 +52,11 @@ export function matchingInvites(
   const statusFilter = params.getAll('status_in').filter(Boolean);
   const roleFilter = params.getAll('role_in').filter(Boolean);
   if (statusFilter.length > 0 && !statusFilter.includes('PENDING')) return [];
+  const search = params.get('q') ?? '';
   return context.pendingInvites.filter(
-    (invite) => roleFilter.length === 0 || roleFilter.includes(invite.role),
+    (invite) =>
+      (roleFilter.length === 0 || roleFilter.includes(invite.role)) &&
+      matchesSearch(search, invite.email),
   );
 }
 
@@ -127,6 +134,7 @@ export function useTeamData(
   api: RbacApiClient,
   search: string,
   loadFailed: string,
+  onError?: NetworkErrorReporter,
 ): TeamData {
   const [page, setPage] = useState<{
     data: {
@@ -143,6 +151,12 @@ export function useTeamData(
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const reads = useLatestRead();
+  // The newest reporter, kept out of the read's dependencies: a host that
+  // passes an inline arrow must not set off a read on every render.
+  const reporter = useRef(onError);
+  useEffect(() => {
+    reporter.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     const ticket = reads.claim();
@@ -153,8 +167,11 @@ export function useTeamData(
         setContext(nextContext);
         setError(null);
       })
-      .catch(() => {
-        if (reads.isCurrent(ticket)) setError(loadFailed);
+      .catch((failure: unknown) => {
+        // A read the screen moved past is no failure it shows, nor one it reports.
+        if (!reads.isCurrent(ticket)) return;
+        setError(loadFailed);
+        reportError(reporter.current, failure, 'team-load');
       });
   }, [api, search, nonce, loadFailed]);
 

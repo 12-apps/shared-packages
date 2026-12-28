@@ -10,7 +10,10 @@ export const PT_BR_ENTITLEMENTS_WEB_COPY: ResolvedEntitlementsWebCopy = {
   planPage: {
     title: 'Planos',
     currentPlanPrefix: 'Seu plano hoje é ',
-    currentPlanDetail: ({ price }) => (price === null ? '.' : ` · ${price}.`),
+    // A covered tenant pays no price of its own: never one beside the network.
+    currentPlanDetail: ({ price, coveredBy }) =>
+      price === null || coveredBy !== null ? '.' : ` · ${price}.`,
+    currentPlanCoveredLead: ', incluído no plano da rede ',
     loadFailedTitle: 'Não foi possível carregar seu plano',
     requestReceived: ({ plan }) =>
       `Recebemos seu pedido para o plano ${plan}. Vamos entrar em contato para combinar os detalhes.`,

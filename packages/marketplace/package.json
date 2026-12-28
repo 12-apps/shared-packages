@@ -82,10 +82,18 @@
       "default": "./dist/manifest/server.js"
     },
     "./manifest/web": {
+      "react-native": {
+        "types": "./dist/manifest/web.d.ts",
+        "default": "./dist/native/manifest/web.js"
+      },
       "types": "./dist/manifest/web.d.ts",
       "default": "./dist/manifest/web.js"
     },
     "./react": {
+      "react-native": {
+        "types": "./dist/react/index.d.ts",
+        "default": "./dist/native/react/index.js"
+      },
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
@@ -100,23 +108,24 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "rm -rf dist && tsup",
+    "build": "rm -rf dist && tsup && tsup --config tsup.native.config.ts",
     "clean": "rm -rf node_modules coverage dist",
-    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run && node ../../scripts/vitest-with-teardown.mjs run --config vitest.native.config.ts",
     "test:watch": "vitest watch",
     "lint": "eslint src --max-warnings 0",
-    "check-types": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json"
   },
   "dependencies": {
     "zod": "^4.3.5"
   },
   "peerDependencies": {
-    "@12-apps/ui": ">=6.178.0",
+    "@12-apps/ui": ">=6.189.0",
     "@12-apps/wiring": ">=1.3.0",
     "hono": ">=4.0.0",
     "react": ">=19.0.0",
-    "react-dom": ">=19.0.0"
+    "react-dom": ">=19.0.0",
+    "react-native": ">=0.79.0"
   },
   "peerDependenciesMeta": {
     "@12-apps/ui": {
@@ -132,6 +141,9 @@
       "optional": true
     },
     "react-dom": {
+      "optional": true
+    },
+    "react-native": {
       "optional": true
     }
   },
@@ -151,6 +163,10 @@
     "jsdom": "^25.0.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-native": "0.83.1",
+    "react-native-safe-area-context": "5.7.0",
+    "react-native-svg": "15.15.5",
+    "react-native-web": "0.20.0",
     "tsup": "^8.0.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"

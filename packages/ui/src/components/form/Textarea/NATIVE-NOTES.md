@@ -12,6 +12,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - In a browser, `field-sizing: content` also takes the box's width from its text when the parent shrinks to fit its content; in a full-width layout the width is right. No device has the style.
 - A disabled box greys its border and its text, as every native field does; the web's looks the same as an enabled one.
 - A long label wraps onto a second line.
-- The error reaches a screen reader through the helper text: React Native has no `aria-invalid`, `aria-required` or `aria-describedby`, which only react-native-web forwards.
+- The error reaches a screen reader through the helper text, or through a `FormMessage` that `aria-describedby` names, which is read as the box's hint inside a `FormField` or a `FormControl`. React Native has no `aria-invalid`, `aria-required` or `aria-describedby` of its own; only react-native-web forwards them.
 - The focus ring is a `boxShadow`, which needs React Native's New Architecture; without it the 2px border alone marks the focus.
 - Text is set in MUI's own numbers (`body1`, `caption`); a host that re-themes MUI's typography variants moves the web only.

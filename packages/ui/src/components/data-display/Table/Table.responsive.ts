@@ -40,3 +40,13 @@ export const priorityHidden = (
     .slice(0, Math.floor(columnCount / HIDDEN_DIVISOR[widthClass]))
     .map(item => item.index);
 };
+
+/**
+ * Whether the class hides any column at all: what the column menu hangs on,
+ * so it stays once the caller has shown every hidden column again (FUT-8634).
+ */
+export const hasHideableColumns = (
+  priorities: readonly number[] | undefined,
+  columnCount: number,
+  widthClass: TableWidthClass,
+): boolean => priorityHidden(priorities, columnCount, widthClass).length > 0;

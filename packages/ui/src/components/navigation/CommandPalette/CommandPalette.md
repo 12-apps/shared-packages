@@ -7,7 +7,7 @@ A powerful command palette component for quick navigation and actions with fuzzy
 - **Fuzzy Search**: Built-in fuzzy search using Fuse.js for finding commands quickly
 - **Keyboard Navigation**: Full keyboard navigation with arrow keys, Enter, and Escape
 - **Categories**: Organize commands into categories for better organization
-- **Recent Commands**: Track and display recently used commands
+- **Recent Commands**: Track and display recently used commands, each once, above the categories
 - **Glass Effect**: Modern glass morphism design with backdrop blur
 - **Keyboard Shortcuts**: Display and handle keyboard shortcuts for commands
 - **Responsive**: Works across different screen sizes

@@ -150,12 +150,19 @@ export interface RatePeriod {
   readonly source: string;
   /** The test year: highlighted, payment waived (art. 348 §1). */
   readonly informative: boolean;
-  /** `false` in 2026: the test rates are not applied to Simples optants (art. 348 III "c"). */
+  /** `false` in 2026 and in January and February 2027: the rates are not applied to Simples optants (art. 348 III "c"; joint notice CGIBS/RFB of 23 Dec 2026). */
   readonly appliesToSimplesNacional: boolean;
+  /**
+   * The same for a Simples optant on the regular IBS/CBS regime
+   * (`SIMPLES_IBS_CBS_REGULAR`); absent, it follows `appliesToSimplesNacional`.
+   * `true` in January and February 2027: only a pure Simples optant may leave
+   * the rates off (joint notice CGIBS/RFB of 23 Dec 2026).
+   */
+  readonly appliesToSimplesIbsCbsRegular?: boolean;
   /**
    * Whether the IBS/CBS sit INSIDE the item's value on the document (they
    * compose `vProd` and the price without tax travels in `vProdLiq`) — from
-   * 2027 by the NF-e layout. When true, a line's `valueCents` is the
+   * 1 March 2027 by the NF-e layout (joint notice CGIBS/RFB of 23 Dec 2026). When true, a line's `valueCents` is the
    * tax-inclusive price.
    */
   readonly taxInsidePrice: boolean;

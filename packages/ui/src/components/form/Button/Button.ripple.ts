@@ -17,12 +17,13 @@ import { absoluteInk } from '../../../tokens/ink';
  * Only a variant with a fill of its own is tinted. `outline`, `text`, `ghost` and
  * `glass` sit on whatever the host paints, which the button cannot read; an
  * assumed paper colour painted the page's own colour and made the press
- * invisible, so they keep MUI's `currentColor` ripple exactly as before.
+ * invisible, so they keep MUI's `currentColor` ripple exactly as before, unless
+ * the button is told its `ground` (`buttonGroundStyles`).
  * Opacity and timing are MUI's. The focus pulsate
  * (`.MuiTouchRipple-ripplePulsate`) keeps `currentColor` wherever it is drawn: a
  * `solid` or `gradient` button draws a ring instead (FUT-6374, `focusRippleFor`).
  */
-const FILLED_VARIANTS = new Set(['solid', 'gradient']);
+export const FILLED_VARIANTS: ReadonlySet<string> = new Set(['solid', 'gradient']);
 
 export const oppositeAbsolute = (theme: Theme, ink: string, fill: string): string => {
   const { black, white } = absoluteInk(theme);

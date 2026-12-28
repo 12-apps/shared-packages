@@ -1,4 +1,5 @@
 import type { BoxBaseProps, BoxColumns, BoxTrack, BoxTrackSize } from './Box.base';
+import { isBoxGrid } from './box-layout';
 import { columnCells, type ColumnCell } from '../Columns/Columns.metrics';
 
 /**
@@ -28,7 +29,7 @@ export function columnTracks(columns: BoxColumns): readonly BoxTrack[] {
 
 /** The grid a box's props ask for, or `null` for a box that is not a grid. */
 export function resolveBoxGrid(props: Pick<BoxBaseProps, 'columns' | 'rows' | 'autoRows'>): BoxGrid | null {
-  if (props.columns === undefined && props.rows === undefined) return null;
+  if (!isBoxGrid(props)) return null;
   return {
     columns: columnTracks(props.columns ?? 1),
     ...(props.rows === undefined ? {} : { rows: props.rows }),

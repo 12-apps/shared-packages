@@ -1,6 +1,7 @@
 {
   "index": "src/index.ts",
   "button": "src/button/index.ts",
+  "button-extras": "src/button-extras/index.ts",
   "charts": "src/charts/index.ts",
   "social-login-button": "src/social-login-button/index.ts",
   "user-avatar": "src/user-avatar/index.ts",
@@ -34,6 +35,7 @@
   "data-display/Carousel": "src/components/data-display/Carousel/index.ts",
   "data-display/Chart": "src/components/data-display/Chart/index.ts",
   "data-display/Chip": "src/components/data-display/Chip/index.ts",
+  "data-display/CornerSeal": "src/components/data-display/CornerSeal/index.ts",
   "data-display/DataGrid": "src/components/data-display/DataGrid/index.ts",
   "data-display/DataViews": "src/components/data-display/DataViews/index.ts",
   "data-display/DataViews/wire": "src/components/data-display/DataViews/wire.ts",
@@ -166,6 +168,7 @@
   "utility/InstallPrompt": "src/components/utility/InstallPrompt/index.ts",
   "utility/Overflow": "src/components/utility/Overflow/index.ts",
   "utility/Portal": "src/components/utility/Portal/index.ts",
+  "utility/PullRefresh": "src/components/utility/PullRefresh/index.ts",
   "utility/Transition": "src/components/utility/Transition/index.ts",
   "utility/VirtualList": "src/components/utility/VirtualList/index.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.ts",

@@ -1,10 +1,51 @@
 import type { ButtonProps as MuiButtonProps } from '@mui/material/Button/index.js';
 import type { OverridableComponent, OverrideProps } from '@mui/material/OverridableComponent/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type * as React from 'react';
 
-import type { ButtonBaseProps, ButtonProgress } from './Button.base';
+import type { ButtonBaseProps, ButtonBelow, ButtonProgress } from './Button.base';
 
-export type { ButtonBaseProps, ButtonProgress, ButtonVariant, ButtonWeight } from './Button.base';
+export type { ButtonBaseProps, ButtonBelow, ButtonProgress, ButtonVariant, ButtonWeight, SoftGroundName } from './Button.base';
+
+/** What a `ground` changes in the button told it. */
+interface ButtonOnGround {
+  /** The button's styles, held on the ground. */
+  styles: (own: CSSObject, over: CSSObject) => CSSObject;
+  /** Draws nothing: it warns, in development, of a ground nobody could measure. */
+  notice: React.ReactElement;
+}
+
+/** What `softGround` (`@12-apps/ui/button-extras`) returns: pass it to `ground` as it is. */
+export type ButtonGround = (theme: Theme, variant: string, color: string) => ButtonOnGround | undefined;
+
+/** What a button draws inside itself, and what it is drawn from. */
+export interface ButtonContentProps {
+  /** The bar's label is an element here, where `noWrap` has cut it. */
+  progress: { fraction: number | null; label: React.ReactNode } | undefined;
+  variant: string;
+  labelAlign: 'start' | 'center' | undefined;
+  loading: boolean;
+  theme: Theme;
+  testId: (suffix: string) => string | undefined;
+  /** Over the span a loading or a filling button holds its label in. */
+  labelStyle?: React.CSSProperties;
+  children: React.ReactNode;
+}
+
+/** The shape props the inline padding depends on. */
+export interface ButtonPaddingShape {
+  tapSize?: number;
+  dense?: boolean;
+  below?: ButtonBelow;
+  inline?: boolean;
+  iconOnly?: boolean;
+}
+
+/** `oneLine` (`@12-apps/ui/button-extras`): pass it to `noWrap` as it is. */
+export interface ButtonOneLine {
+  Content: (props: ButtonContentProps) => React.ReactElement;
+  styles: (size: string, shape: ButtonPaddingShape) => (theme: Theme) => CSSObject;
+}
 
 /**
  * Everything this Button adds, WITHOUT the element it renders as.
@@ -15,7 +56,7 @@ export type { ButtonBaseProps, ButtonProgress, ButtonVariant, ButtonWeight } fro
  * target's own props away (12-70).
  */
 export interface ButtonOwnProps
-  extends ButtonBaseProps,
+  extends ButtonBaseProps<ButtonGround, ButtonOneLine>,
     Omit<MuiButtonProps, 'variant' | 'color' | 'size' | 'component' | keyof ButtonBaseProps> {
   /**
    * Turns the button into the bar of something it waits for. Present, the

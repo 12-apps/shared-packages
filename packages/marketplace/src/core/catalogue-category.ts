@@ -1,4 +1,5 @@
 import type { CatalogueFailure } from "./catalogue-port";
+import { idsUnderRemoval, isUnderRemoval } from "./category-removal-store";
 import { categorySyncHost, renamesInPlace } from "./category-updates";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -24,7 +25,7 @@ import type { MarketplaceProvider } from "./types";
  * category again). A publish that only waited is left PUBLISHING for the
  * sweep, which re-queues it after 10 minutes, so a long window costs nothing.
  */
-const CLAIM_STALE_MS = 3 * 60_000;
+export const CLAIM_STALE_MS = 3 * 60_000;
 
 /** What one publish learnt about its category, for the job to act on once the call is over. */
 export interface CategoryRunState {
@@ -39,6 +40,8 @@ export interface CategoryRunState {
   unsure?: string;
   /** The name the marketplace has for the category the item went into, where it is renamed in place. */
   heldAs?: string;
+  /** The host category the publish asked for while it is leaving the marketplace (FUT-7685). */
+  underRemoval?: string;
 }
 
 type CategoryTable = NonNullable<MarketplaceDb["marketplaceCatalogueCategory"]>;
@@ -171,7 +174,8 @@ async function heldIds(ctx: EngineContext, db: MarketplaceDb, { clientId, provid
     where: { clientId, provider, externalId: { not: null } },
     select: { externalId: true, hostCategoryId: true, name: true },
   })) as { externalId: string; hostCategoryId: string | null; name: string }[];
-  return new Set(rows.filter((row) => row.hostCategoryId !== null || row.name !== name).map(({ externalId }) => externalId));
+  const held = rows.filter((row) => row.hostCategoryId !== null || row.name !== name).map(({ externalId }) => externalId);
+  return new Set([...held, ...(await idsUnderRemoval(ctx, db, { clientId, provider }))]);
 }
 
 /** What the adapter's find or create came to. A call that never got an answer (a timeout) is a retry, like every outbound call. */
@@ -192,6 +196,14 @@ function noteName(
 ): void {
   if (row?.name !== name || row.renameSentAt) state.unsure = keepsId && hostCategoryId ? hostCategoryId : undefined;
   state.heldAs = keepsId ? row?.name : undefined;
+}
+
+/** Whether the item's host category is leaving the marketplace. Never for an item in none: that is where its products go. */
+async function isLeaving(ctx: EngineContext, db: MarketplaceDb, connection: Parameters<typeof isUnderRemoval>[2], hostCategoryId: string | null | undefined, state: CategoryRunState) {
+  if (!hostCategoryId || !(await isUnderRemoval(ctx, db, connection, hostCategoryId))) return false;
+  state.waited = true;
+  state.underRemoval = hostCategoryId;
+  return true;
 }
 
 /**
@@ -220,6 +232,7 @@ export async function resolveCategory(
     state.waited = true;
     return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
   }
+  if (await isLeaving(ctx, db, connection, hostCategoryId, state)) return { kind: "retry", reason: `the category "${trimmed}" is leaving the marketplace` };
   const inPlace = { keepsId, hostCategoryId };
   if (row?.externalId) {
     noteName(state, inPlace, row, trimmed);

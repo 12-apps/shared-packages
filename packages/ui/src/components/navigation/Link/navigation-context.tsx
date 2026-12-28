@@ -117,8 +117,16 @@ export function useHref(to: string): string {
  * `undefined` when the host binds none. Internal to `Link`: not exported.
  */
 export function useExternalOpener(): ((url: string) => void) | undefined {
-  const binding = useBinding('Link external');
-  return binding.openExternal === undefined ? undefined : (url) => binding.openExternal!(url);
+  return openerOf(useBinding('Link external'));
+}
+
+/** The same for a piece that also works where no host binds a router. Internal, too. */
+export function useBoundOpener(): ((url: string) => void) | undefined {
+  return openerOf(React.useContext(NavigationContext) ?? defaultNavigationBinding());
+}
+
+function openerOf(binding: NavigationBinding | null): ((url: string) => void) | undefined {
+  return binding?.openExternal === undefined ? undefined : (url) => binding.openExternal!(url);
 }
 
 function identityHref(to: string): string {

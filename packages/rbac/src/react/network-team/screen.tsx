@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type JSX, type ReactNode } from 'react';
 
+import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Button } from '@12-apps/ui/form/Button';
@@ -15,7 +16,7 @@ import type { RowWords } from './people-rows';
 import { PeopleTab, type NetworkTeamView } from './people-tab';
 import type { RosterFilter } from './roster';
 import type { NetworkTeamPanelTarget } from './use-access-draft';
-import { useNetworkLoad, type NetworkData } from './use-network-load';
+import { usePlanLockedRead, type PlanLock, type PlanLockedData } from './plan-locked-read';
 import type { NetworkTeamPort, NetworkTeamSnapshot } from './types';
 
 /**
@@ -53,9 +54,21 @@ export interface NetworkTeamScreenProps {
    * by its key; null ticks nothing.
    */
   defaultRole: string | null;
+  /**
+   * The root plan's refusal of the read (FUT-8315). Told apart, it draws the
+   * locked state under the same title, whose one action offers the plan on a
+   * tap. Absent, every refused read is a failed one, with its retry.
+   */
+  planLock?: PlanLock;
 }
 
 type TabId = 'people' | 'roles';
+
+interface TabItem {
+  id: TabId;
+  label: string;
+  content: ReactNode;
+}
 
 interface Opened {
   target: NetworkTeamPanelTarget;
@@ -69,39 +82,80 @@ function canInvite(snapshot: NetworkTeamSnapshot): boolean {
 
 /**
  * The opened row as the last read has it: after a lost answer the list is read
- * again, and a retry diffs against what the server now holds.
+ * again, and a retry diffs against what the server now holds. A person or an
+ * invite the read no longer has is gone (a lost "Cancelar convite" that did
+ * cancel), so there is no row to open: null, and the panel closes (FUT-8315).
  */
-function freshTarget(target: NetworkTeamPanelTarget, snapshot: NetworkTeamSnapshot): NetworkTeamPanelTarget {
+function freshTarget(target: NetworkTeamPanelTarget, snapshot: NetworkTeamSnapshot): NetworkTeamPanelTarget | null {
   if (target.kind === 'person') {
     const person = snapshot.people.find((candidate) => candidate.userId === target.person.userId);
-    return person ? { kind: 'person', person } : target;
+    return person ? { kind: 'person', person } : null;
   }
   if (target.kind === 'invite') {
     const invite = snapshot.invites.find((candidate) => candidate.id === target.invite.id);
-    return invite ? { kind: 'invite', invite } : target;
+    return invite ? { kind: 'invite', invite } : null;
   }
   return target;
 }
 
+/** Closes the panel once a read no longer has the row it was opened on. */
+function useCloseOnGone(
+  opened: Opened | null,
+  data: PlanLockedData<NetworkTeamSnapshot | null>,
+  close: () => void,
+): void {
+  const gone =
+    opened !== null &&
+    data.status === 'ready' &&
+    (data.snapshot === null || freshTarget(opened.target, data.snapshot) === null);
+  useEffect(() => {
+    if (gone) close();
+  }, [gone, close]);
+}
+
 function PeopleBody(props: {
-  data: NetworkData<NetworkTeamSnapshot>;
+  data: PlanLockedData<NetworkTeamSnapshot | null>;
   copy: NetworkTeamCopy;
   retry: () => void;
+  retrying: boolean;
   render: (snapshot: NetworkTeamSnapshot, words: RowWords) => ReactNode;
 }): JSX.Element {
   const { data, copy } = props;
-  if (data.status === 'loading') return <LoadingState message={copy.loading} dataTestId="network-team-loading" />;
-  if (data.status === 'failed') {
+  if (data.status === 'loading' && !props.retrying) {
+    return <LoadingState message={copy.loading} dataTestId="network-team-loading" />;
+  }
+  if (data.status === 'failed' || data.status === 'loading') {
     return (
       <ErrorState
         message={copy.loadFailed}
         retryLabel={copy.retry}
         onRetry={props.retry}
+        retrying={props.retrying}
         dataTestId="network-team-failed"
       />
     );
   }
-  const words: RowWords = { copy, tree: data.tree, roles: data.snapshot.roles };
+  if (data.status === 'locked') {
+    return (
+      <EmptyState
+        variant="action"
+        title={copy.locked.title}
+        description={copy.locked.body}
+        primaryAction={{ label: copy.locked.action, onClick: data.upsell }}
+        dataTestId="network-team-locked"
+      />
+    );
+  }
+  // A place in no network: a final answer, said under the same title, with nothing to retry.
+  if (data.snapshot === null) {
+    return <EmptyState title={copy.noNetwork} dataTestId="network-team-no-network" />;
+  }
+  const words: RowWords = {
+    copy,
+    tree: data.tree,
+    roles: data.snapshot.roles,
+    editable: canInvite(data.snapshot),
+  };
   return <>{props.render(data.snapshot, words)}</>;
 }
 
@@ -156,8 +210,8 @@ function tabItems(
   copy: NetworkTeamCopy,
   people: ReactNode | null,
   rolesTab: NetworkTeamRolesTab | undefined,
-): { id: TabId; label: string; content: ReactNode }[] {
-  const items: { id: TabId; label: string; content: ReactNode }[] = [];
+): TabItem[] {
+  const items: TabItem[] = [];
   if (people !== null) items.push({ id: 'people', label: copy.tabs.people, content: people });
   if (rolesTab) items.push({ id: 'roles', label: copy.tabs.roles, content: rolesTab.content });
   return items;
@@ -171,60 +225,102 @@ function useReadAgainOn(rolesTab: NetworkTeamRolesTab | undefined, reload: () =>
   }, [changes, reload]);
 }
 
-export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
-  const { copy, rolesTab } = props;
-  const { data, reload } = useNetworkLoad(props.port);
-  const state = useScreenState();
-  const tab: TabId = props.showPeople ? state.tab : 'roles';
+/** The tab row when there are two tabs; the one tab's body alone otherwise. */
+function ScreenTabs(props: {
+  copy: NetworkTeamCopy;
+  items: TabItem[];
+  tab: TabId;
+  onTab: (tab: TabId) => void;
+}): JSX.Element {
+  const { copy, items, onTab } = props;
+  if (items.length < 2) return <>{items[0]?.content}</>;
+  return (
+    <Tabs
+      items={items}
+      value={props.tab}
+      onChange={(_event, id) => onTab(id === 'roles' ? 'roles' : 'people')}
+      variant="underline"
+      closeTabLabel={copy.closeTabLabel}
+      aria-label={copy.tabs.ariaLabel}
+      dataTestId="network-team-tabs"
+    />
+  );
+}
+
+/**
+ * The team's one read. The people are read only for who may see them: the same
+ * input that draws Pessoas. A People write changes who holds each role, so both
+ * tabs are read again after one.
+ */
+function useTeamRead(props: NetworkTeamScreenProps) {
+  const { rolesTab } = props;
+  const { data, reload, retrying } = usePlanLockedRead(props.port, props.planLock, props.showPeople);
   useReadAgainOn(rolesTab, reload);
-  // A People write changes who holds each role, so both tabs are read again.
   const peopleChanged = (): void => {
     void reload();
     rolesTab?.onPeopleChange?.();
   };
+  return { data, reload, retrying, peopleChanged };
+}
+
+/** "Convidar" is offered once the team is read, in a network, by who may give an access there. */
+function invitesHere(data: PlanLockedData<NetworkTeamSnapshot | null>): boolean {
+  return data.status === 'ready' && data.snapshot !== null && canInvite(data.snapshot);
+}
+
+export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
+  const { copy, rolesTab } = props;
+  const { data, reload, retrying, peopleChanged } = useTeamRead(props);
+  const state = useScreenState();
+  const tab: TabId = props.showPeople ? state.tab : 'roles';
+  useCloseOnGone(state.opened, data, state.close);
 
   const people = (
     <PeopleBody
       data={data}
       copy={copy}
       retry={() => void reload()}
-      render={(snapshot, words) => (
-        <>
-          <PeopleTab
-            words={words}
-            snapshot={snapshot}
-            filter={state.filter}
-            onFilter={state.setFilter}
-            view={state.view}
-            onView={state.setView}
-            onEditPerson={(person) => state.open({ kind: 'person', person })}
-            onEditInvite={(invite) => state.open({ kind: 'invite', invite })}
-          />
-          {state.opened && (
-            <AccessPanel
-              key={state.opened.key}
-              target={freshTarget(state.opened.target, snapshot)}
+      retrying={retrying}
+      render={(snapshot, words) => {
+        const target = state.opened && freshTarget(state.opened.target, snapshot);
+        return (
+          <>
+            <PeopleTab
               words={words}
               snapshot={snapshot}
-              port={props.port}
-              defaultRole={props.defaultRole}
-              startPlaceId={state.filter.placeId}
-              notify={props.notify}
-              onClose={state.close}
-              onDone={() => {
-                state.close();
-                peopleChanged();
-              }}
-              onLost={peopleChanged}
+              filter={state.filter}
+              onFilter={state.setFilter}
+              view={state.view}
+              onView={state.setView}
+              onEditPerson={(person) => state.open({ kind: 'person', person })}
+              onEditInvite={(invite) => state.open({ kind: 'invite', invite })}
             />
-          )}
-        </>
-      )}
+            {state.opened && target && (
+              <AccessPanel
+                key={state.opened.key}
+                target={target}
+                words={words}
+                snapshot={snapshot}
+                port={props.port}
+                defaultRole={props.defaultRole}
+                startPlaceId={state.filter.placeId}
+                notify={props.notify}
+                onClose={state.close}
+                onDone={() => {
+                  state.close();
+                  peopleChanged();
+                }}
+                onLost={peopleChanged}
+              />
+            )}
+          </>
+        );
+      }}
     />
   );
 
   const items = tabItems(copy, props.showPeople ? people : null, rolesTab);
-  const inviting = tab === 'people' && data.status === 'ready' && canInvite(data.snapshot);
+  const inviting = tab === 'people' && invitesHere(data);
 
   return (
     <Dashboard testIdPrefix="network-team">
@@ -234,19 +330,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
         roleAction: tab === 'roles' ? rolesTab?.action : undefined,
       })}
       <Dashboard.Body>
-        {items.length > 1 ? (
-          <Tabs
-            items={items}
-            value={tab}
-            onChange={(_event, id) => state.setTab(id === 'roles' ? 'roles' : 'people')}
-            variant="underline"
-            closeTabLabel={copy.closeTabLabel}
-            aria-label={copy.tabs.ariaLabel}
-            dataTestId="network-team-tabs"
-          />
-        ) : (
-          items[0]?.content
-        )}
+        <ScreenTabs copy={copy} items={items} tab={tab} onTab={state.setTab} />
       </Dashboard.Body>
     </Dashboard>
   );

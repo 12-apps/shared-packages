@@ -78,6 +78,12 @@ const CORE_FILES = [
   "data-views-columns.core.ts",
   "data-views-grid-helpers.core.ts",
   "save-view-payload.ts",
+  "base-list-card.base.ts",
+  "base-list-card-disclosure.ts",
+  "list-card-rails.core.ts",
+  "list-card-cells.core.ts",
+  "list-card-tracks.ts",
+  "list-card-breaks.ts",
 ];
 
 /** Every web-only import, and every web file with a native twin, in `entry`'s closure. */

@@ -1,4 +1,4 @@
-import { EN_US_RBAC_WEB_COPY } from '../en-US';
+import { EN_US_ROLE_FORM_COPY } from '../role-form-en-US';
 import type { NetworkRolesCopy } from './roles-copy';
 
 /** The Papéis tab's en-US words. */
@@ -7,6 +7,11 @@ export const EN_US_NETWORK_ROLES_COPY: NetworkRolesCopy = {
   loading: 'Loading the roles…',
   loadFailed: 'The roles could not be loaded.',
   retry: 'Try again',
+  locked: {
+    title: 'Available on another plan',
+    body: 'Create roles for the network, for each group and for a single store. This is part of another plan.',
+    action: 'See plans',
+  },
   blocks: {
     management: { title: 'Management only', hint: 'For whoever runs the network or a group.' },
     stores: { title: 'Every store has', hint: 'Each store gets these roles and cannot change them.' },
@@ -58,7 +63,7 @@ export const EN_US_NETWORK_ROLES_COPY: NetworkRolesCopy = {
     lostAnswer: 'The answer never came back. Check the list and try again.',
   },
   form: {
-    ...EN_US_RBAC_WEB_COPY.roleForm,
+    ...EN_US_ROLE_FORM_COPY,
     selectionCount: (count) => `Permissions (${count})`,
     cancelAction: 'Close',
   },

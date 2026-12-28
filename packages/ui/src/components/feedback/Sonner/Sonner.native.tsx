@@ -28,15 +28,6 @@ const globalSonner = createSonnerInstance<Partial<SonnerProps>>();
 /** The imperative api: raises in the mounted provider, from anywhere. */
 export const toast: SonnerContextType = globalSonner.toast;
 
-/** The longest a timer holds. Past it (`Infinity` too) a timer fires at once instead of late. */
-const LONGEST_TIMER_MS = 2 ** 31 - 1;
-
-/** The toast's time limit, `null` for one that stays until it is dismissed. */
-function lifetimeOf(item: SonnerItem): number | null {
-  const lifetime = sonnerLifetime(item);
-  return lifetime !== null && lifetime > LONGEST_TIMER_MS ? null : lifetime;
-}
-
 /** Tells each toast's `onClose` once that it left, however it left. */
 function useOnClose(toasts: SonnerItem[]): void {
   const shown = React.useRef<SonnerItem[]>([]);
@@ -77,7 +68,7 @@ export function SonnerProvider({ children, dismissLabel, hiddenCountLabel }: Son
     };
   }, [dismissLabel, raise, dismiss]);
 
-  useToastClocks(toasts, lifetimeOf, dismiss);
+  useToastClocks(toasts, sonnerLifetime, dismiss);
   useOnClose(toasts);
   globalSonner.useRegisterGlobalToast(context);
 
@@ -129,7 +120,7 @@ function SonnerStack({ toasts, dismiss, hiddenCountLabel = EN_US_UI_LABELS.sonne
                   only because it leaves or can be sent away (ADR 0128). */}
               <SonnerToast
                 toast={item}
-                closable={lifetimeOf(item) === null || item.closable !== false}
+                closable={sonnerLifetime(item) === null || item.closable !== false}
                 onDismiss={handleDismiss}
               />
             </ToastHostItem>

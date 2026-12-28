@@ -14,8 +14,10 @@
  */
 import type { RoleLevel } from '../role-levels';
 
+import type { ChainRoleRow } from './chain-db';
 import type { RbacAuditSink, RbacServerConfig } from './context';
 import type { RbacDbProvider } from './db';
+import type { RbacLevelsPort } from './levels';
 import { serializeRolePermissions } from './permissions-format';
 import {
   judgeRoleArchive,
@@ -27,11 +29,28 @@ import {
 } from './role-level-writes';
 import type { RoleRecord, RoleWriteInput } from './roles-store';
 
+/**
+ * What one write adds to the host's `levels` port. `pendingInvites`: the
+ * invites a caller already reads (the network's, FUT-8315) count as holders
+ * of the role judged, when the host binds no `levels.pendingInvites` of its own.
+ */
+export interface RoleWriteOptions {
+  pendingInvites?: RbacLevelsPort['pendingInvites'];
+  /** The live row of the role written, as the caller read it in this request. */
+  known?: ChainRoleRow;
+}
+
 /** The three role writes a store answers. */
-interface RoleWrites {
+export interface RoleWrites {
   create(tenantId: string, input: RoleWriteInput, locale?: string): Promise<RoleRecord>;
-  update(id: string, tenantId: string, input: RoleWriteInput, locale?: string): Promise<RoleRecord | null>;
-  remove(id: string, tenantId: string, locale?: string): Promise<boolean>;
+  update(
+    id: string,
+    tenantId: string,
+    input: RoleWriteInput,
+    locale?: string,
+    options?: RoleWriteOptions,
+  ): Promise<RoleRecord | null>;
+  remove(id: string, tenantId: string, locale?: string, options?: RoleWriteOptions): Promise<boolean>;
 }
 
 /** The columns a rename writes, as stored (permissions as their DB string). */
@@ -47,7 +66,7 @@ export interface RoleState {
  * statement. Only `withRoleLevels` passes one; the wire's `input.level` is
  * never written as is.
  */
-export interface LevelledRoleWrites extends RoleWrites {
+export interface LevelledRoleWrites extends Pick<RoleWrites, 'remove'> {
   /**
    * Take back a role this wrapper just created: the row is deleted, not
    * archived, because the (client, name) key spans archived rows and an
@@ -138,11 +157,25 @@ function renameStates(before: RoleState, input: RoleWriteInput, level: string): 
   return { from, to: { name, description, permissions, level: before.level } };
 }
 
+/** The host's port, with a write's own invites when the host binds none. */
+export function withInvites(levels: RbacLevelsPort, options?: RoleWriteOptions): RbacLevelsPort {
+  if (levels.pendingInvites || !options?.pendingInvites) return levels;
+  return { ...levels, pendingInvites: options.pendingInvites };
+}
+
 export function withRoleLevels(config: RoleLevelsConfig, writes: LevelledRoleWrites): RoleWrites {
   const { levels, directory } = config;
-  if (!levels || !directory) return writes;
-  const ctxFor = (locale?: string): LevelWriteCtx =>
-    levelWriteCtx({ ...config, levels, directory }, locale) as LevelWriteCtx;
+  if (!levels || !directory) {
+    return {
+      create: (tenantId, input, locale) => writes.create(tenantId, input, locale),
+      update: (id, tenantId, input, locale) => writes.update(id, tenantId, input, locale),
+      remove: (id, tenantId, locale) => writes.remove(id, tenantId, locale),
+    };
+  }
+  const ctxFor = (locale?: string, options?: RoleWriteOptions): LevelWriteCtx => {
+    const ctx = levelWriteCtx({ ...config, levels: withInvites(levels, options), directory }, locale) as LevelWriteCtx;
+    return options?.known ? { ...ctx, known: options.known } : ctx;
+  };
   return {
     async create(tenantId, input, locale) {
       const ctx = ctxFor(locale);
@@ -154,8 +187,8 @@ export function withRoleLevels(config: RoleLevelsConfig, writes: LevelledRoleWri
       );
       return role;
     },
-    async update(id, tenantId, input, locale) {
-      const ctx = ctxFor(locale);
+    async update(id, tenantId, input, locale, options) {
+      const ctx = ctxFor(locale, options);
       const plan = await judgeRoleUpdate(ctx, id, tenantId, input);
       if (plan === null) return null;
       const role = await writes.update(id, tenantId, input, locale, plan.level);
@@ -168,8 +201,8 @@ export function withRoleLevels(config: RoleLevelsConfig, writes: LevelledRoleWri
       );
       return role;
     },
-    async remove(id, tenantId, locale) {
-      const ctx = ctxFor(locale);
+    async remove(id, tenantId, locale, options) {
+      const ctx = ctxFor(locale, options);
       const role = await judgeRoleArchive(ctx, id, tenantId);
       if (role === null) return false;
       const removed = await writes.remove(id, tenantId, locale);

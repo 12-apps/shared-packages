@@ -227,12 +227,53 @@ describe('the card of a timeline entry (native)', () => {
     expect(words.parentElement).not.toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('has a toggle only where a description hides behind it', () => {
+  it('has a toggle only where something hides behind it', () => {
     draw();
     expect(cards().map((card) => within(card).queryAllByRole('button').length)).toEqual([1, 1, 0]);
     cleanup();
     draw({ variant: 'compact' });
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  describe('an entry with no description', () => {
+    const onClick = vi.fn();
+    const action = { label: 'Rastrear', onClick };
+    const metadata = { Pedido: '#777' };
+
+    beforeEach(() => onClick.mockClear());
+
+    it('opens to its action, which a press then runs', () => {
+      draw({ items: [{ ...sent, action }] });
+      expect(screen.queryAllByRole('button', { name: 'Rastrear' })).toHaveLength(0);
+      fireEvent.click(openers()[0] as HTMLElement);
+      fireEvent.click(screen.getByRole('button', { name: 'Rastrear' }));
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['its metadata', { metadata }],
+      ['its metadata and its action', { metadata, action }],
+    ])('opens to %s', (_what, details) => {
+      draw({ items: [{ ...sent, ...details }] });
+      expect(screen.queryAllByRole('button', { name: 'Rastrear' })).toHaveLength(0);
+      fireEvent.click(openers()[0] as HTMLElement);
+      expect(screen.getByTestId('timeline-metadata')).toBeVisible();
+      expect(screen.queryAllByRole('button', { name: 'Rastrear' })).toHaveLength('action' in details ? 1 : 0);
+    });
+
+    it('has no toggle over empty metadata', () => {
+      draw({ items: [{ ...sent, metadata: {} }] });
+      expect(openers()).toHaveLength(0);
+    });
+
+    it('shows them at once when detailed, with no toggle, and never when compact', () => {
+      const items = [{ ...sent, metadata, action }];
+      draw({ items, variant: 'detailed' });
+      expect([openers().length, screen.queryAllByRole('button', { name: 'Rastrear' }).length, screen.queryAllByTestId('timeline-metadata').length]).toEqual([0, 1, 1]);
+      cleanup();
+      draw({ items, variant: 'compact' });
+      expect([screen.queryAllByRole('button').length, screen.queryAllByTestId('timeline-metadata').length]).toEqual([0, 0]);
+    });
   });
 
   it('gives the toggle a finger of 44 px in the 34 it takes, and the keyboard a stop', () => {

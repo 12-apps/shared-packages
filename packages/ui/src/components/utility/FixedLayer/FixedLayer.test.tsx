@@ -1,6 +1,7 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog, DialogContent } from '../../feedback/Dialog';
@@ -72,6 +73,35 @@ describe('FixedLayer (web)', () => {
     expect(z).toBeLessThan(theme.zIndex.drawer);
     expect(z).toBeLessThan(theme.zIndex.modal);
     expect(z).toBeLessThan(theme.zIndex.snackbar);
+  });
+
+  it('sits level with a Dialog when layer="modal", and is still under a toast', () => {
+    render(<Page><FixedLayer layer="modal" dataTestId="bar">Instalar</FixedLayer></Page>);
+    const z = Number(screen.getByTestId('bar').style.zIndex);
+    expect(z).toBe(theme.zIndex.modal);
+    expect(z).toBeLessThan(theme.zIndex.snackbar);
+  });
+
+  describe('disablePortal', () => {
+    it('draws in place from the first render, still fixed, and publishes the same room', () => {
+      stubBoxes({ column: { left: 240, width: 800 } }, { bar: 56 });
+      const { unmount } = render(<Page><FixedLayer disablePortal dataTestId="bar">Instalar</FixedLayer></Page>);
+      const bar = screen.getByTestId('bar');
+      expect(screen.getByTestId('column').contains(bar)).toBe(true);
+      expect(bar.style.position).toBe('fixed');
+      expect(bar.style.bottom).toBe('0px');
+      expect(bar.style.left).toBe('256px');
+      expect(rootVar(FIXED_LAYER_ROOM_VAR.bottom)).toBe('56px');
+      unmount();
+      expect(rootVar(FIXED_LAYER_ROOM_VAR.bottom)).toBe('');
+    });
+
+    it('is in the server render, where a portalled layer is not', () => {
+      const html = (disablePortal: boolean): string =>
+        renderToString(<ThemeProvider theme={theme}><FixedLayer disablePortal={disablePortal}>Instalar</FixedLayer></ThemeProvider>);
+      expect(html(true)).toContain('Instalar');
+      expect(html(false)).not.toContain('Instalar');
+    });
   });
 
   it('draws a Dialog opened while it shows above it, later in the body and on a higher layer', () => {

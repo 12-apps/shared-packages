@@ -17,5 +17,7 @@ export default defineConfig({
     // runner can pass the 5 s default, as on @12-apps/rbac.
     testTimeout: 20_000,
     include: ['src/**/*.test.{ts,tsx}'],
+    // The device's suites run in `vitest.native.config.ts`.
+    exclude: ['node_modules/**', 'dist/**', 'src/**/*.native.test.{ts,tsx}'],
   },
 });

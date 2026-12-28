@@ -106,6 +106,12 @@ describe("when the marketplace is told", () => {
     expect(asked(h)).toBe(1);
   });
 
+  it("a marketplace with no word of its own has no job, on a host that removes no category (FUT-7685)", async () => {
+    const h = createHarness({ adapters: [createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US })] });
+    await connect(h);
+    expect(asked(h)).toBe(0);
+  });
+
   it("a connection with no credentials asks nothing", async () => {
     const { h } = telling();
     await h.engine.saveIntegration({ ...PAYLOAD, enabled: true, externalMerchantId: "m-1" });

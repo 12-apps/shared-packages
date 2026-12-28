@@ -4,7 +4,17 @@ import type { ReactNode } from 'react';
 
 import { rem } from '../../../tokens/scales';
 
-import { Box, CONTROL_RESET, NOT_LIVE, NOT_LIVE_ICON_OPACITY, NOT_LIVE_LABEL_WEIGHT, SlotIcon } from './SectionNav.parts';
+import {
+  FOCUS_RING_WIDTH,
+  LABEL_GAP_UNITS,
+  LABEL_LINE_HEIGHT,
+  LABEL_WEIGHT,
+  NOT_LIVE_ICON_OPACITY,
+  RAISED_ELEVATION,
+  RAISED_SIDE_UNITS,
+  sectionNavBarMetrics,
+} from './SectionNav.metrics';
+import { Box, CONTROL_RESET, NOT_LIVE, SlotIcon } from './SectionNav.parts';
 
 export interface RaisedActionButtonProps {
   /**
@@ -86,7 +96,7 @@ export function RaisedActionButton({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'flex-start',
-        px: 0.5,
+        px: RAISED_SIDE_UNITS,
       }}
     >
       <Box
@@ -161,12 +171,12 @@ function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string;
       aria-hidden
       data-slot-label=""
       sx={{
-        lineHeight: 1.3,
-        mt: 0.25,
+        lineHeight: LABEL_LINE_HEIGHT,
+        mt: LABEL_GAP_UNITS,
         whiteSpace: 'nowrap',
         color: inert ? 'text.disabled' : 'text.primary',
         // A live caption keeps the theme's weight (400 in most), so there the icon is the cue.
-        ...(inert ? { fontWeight: NOT_LIVE_LABEL_WEIGHT } : {}),
+        ...(inert ? { fontWeight: LABEL_WEIGHT.notLive } : {}),
       }}
     >
       {label}
@@ -179,22 +189,23 @@ function RaisedCaption({ shown, label, inert }: { shown: boolean; label: string;
  * the bar's sheets must clear so the button never draws over one (FUT-3399).
  * The compact bar's smaller button stands out less.
  */
-export const RAISED_LIFT = 18;
-export const RAISED_LIFT_COMPACT = 12;
+export const RAISED_LIFT = sectionNavBarMetrics(false).raisedLift;
+export const RAISED_LIFT_COMPACT = sectionNavBarMetrics(true).raisedLift;
 
 /** The lift of the round button on a bar of this form. */
 export function raisedLift(compact: boolean): number {
-  return compact ? RAISED_LIFT_COMPACT : RAISED_LIFT;
+  return sectionNavBarMetrics(compact).raisedLift;
 }
 
 /** The round button: lifted half out of the bar, its icon turning while what it opened is open. */
 function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: boolean): SxProps<Theme> {
-  const size = rem(theme, compact ? 40 : 52);
+  const { raisedSize, raisedIconSize } = sectionNavBarMetrics(compact);
+  const size = rem(theme, raisedSize);
   return {
     ...CONTROL_RESET,
     // The ring OUTSIDE the button: the shared ring sits inside the box, in the
     // primary colour, where this button's own fill swallowed it whole.
-    '&:focus-visible': { outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, 2) },
+    '&:focus-visible': { outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, FOCUS_RING_WIDTH) },
     width: size,
     height: size,
     // Lifted half out of the bar: the one control that is not a place.
@@ -205,7 +216,7 @@ function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: bool
     justifyContent: 'center',
     bgcolor: 'primary.main',
     color: 'primary.contrastText',
-    boxShadow: theme.shadows[6],
+    boxShadow: theme.shadows[RAISED_ELEVATION],
     [NOT_LIVE]: {
       cursor: 'default',
       bgcolor: 'action.disabledBackground',
@@ -213,7 +224,7 @@ function raisedSx(theme: Theme, expanded: boolean, compact: boolean, inert: bool
       boxShadow: 'none',
     },
     '& svg': {
-      fontSize: rem(theme, compact ? 22 : 26),
+      fontSize: rem(theme, raisedIconSize),
       // An inert button's icon is fainter too: its ink alone may sit a hair from a live one's.
       ...(inert ? { opacity: NOT_LIVE_ICON_OPACITY } : {}),
       transition: theme.transitions.create('transform', { duration: theme.transitions.duration.shorter }),

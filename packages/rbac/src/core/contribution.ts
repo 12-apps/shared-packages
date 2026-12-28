@@ -46,6 +46,14 @@ export interface PermissionSpec {
    */
   readonly ownerMarker?: boolean;
   /**
+   * Conferred only by an assignment at a scope with NO parent: a network's
+   * root, a standalone tenant, or the global scope. A grant below the root (a
+   * group, a store, the root's role row reused at a group) does not confer it,
+   * even a wildcard one. Decided at check time ({@link CanContext}), so moving
+   * a store in the tree needs no rewrite of its grants.
+   */
+  readonly rootGrantOnly?: boolean;
+  /**
    * Separation of duties: ids this permission may never share a single role
    * with (the author-cannot-approve rule). The counterpart may belong to
    * ANOTHER source — composition validates the reference against the full

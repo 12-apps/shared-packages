@@ -4,6 +4,7 @@ import { Image, type ImageStyle, type StyleProp } from 'react-native';
 import type { BoxImageProps } from './BoxImage.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { isDecorative, NATIVE_RESIZE_MODE } from '../../data-display/Image/Image.metrics';
+import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
 
@@ -36,4 +37,4 @@ export const BoxImage = React.forwardRef<React.ComponentRef<typeof Image>, BoxIm
 
 BoxImage.displayName = 'BoxImage';
 (BoxImage as RowReadable).rowReadable = true;
-(BoxImage as InlineLevel).inlineLevel = true;
+(BoxImage as InlineLevel).inlineLevel = (props) => sharesLine(props, true);

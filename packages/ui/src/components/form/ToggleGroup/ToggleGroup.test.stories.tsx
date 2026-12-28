@@ -7,12 +7,16 @@ import {
   AlignRight,
   Bold,
   Bookmark,
+  Clock,
+  CreditCard,
   Heart,
   Italic,
+  LayoutGrid,
   Monitor,
   Moon,
   Star,
   Sun,
+  TriangleAlert,
   Underline,
 } from 'lucide-react';
 import React from 'react';
@@ -22,6 +26,8 @@ import { must } from '../../../test-utils/must';
 
 import { ToggleGroup } from './ToggleGroup';
 import { SIZE_VALUES } from '../../../tokens/scales';
+import { Stack } from '../../layout/Stack';
+import { Text } from '../../typography/Text';
 
 const meta: Meta<typeof ToggleGroup> = {
   title: 'Form/ToggleGroup/Tests',
@@ -1006,6 +1012,130 @@ export const QuietSelection: Story = {
       // Neutral: the ink's channels are equal (a grey), never a hue.
       const [r = 0, g = 0, b = 0] = (style.color.match(/\d+(\.\d+)?/g) ?? []).map(Number);
       await expect(r === g && g === b).toBe(true);
+    });
+  },
+};
+
+const FLOOR_CHOICES = [
+  { value: 'pending', label: 'Pendentes', count: 3, Glyph: Clock },
+  { value: 'urgent', label: 'Urgentes', count: 1, Glyph: TriangleAlert },
+  { value: 'all', label: 'Todas', count: 12, Glyph: LayoutGrid },
+  { value: 'cards', label: 'Comandas', count: 4, Glyph: CreditCard },
+];
+
+/** A floor filter as a screen asks for it: three choices at the box's width, or four that never shrink under their names. */
+const FloorFilter = ({ choices, id, width }: { choices: number; id: string; width: number }) => {
+  const [value, setValue] = React.useState<string | null>('pending');
+  const options = FLOOR_CHOICES.slice(0, choices).map(({ Glyph, count, ...option }) => {
+    const ink = option.value === value ? 'inverseDefault' as const : 'main' as const;
+    return {
+      ...option,
+      icon: (
+        <Stack direction="row" align="center" gap={0.5} dataTestId={`${id}-glyph-${option.value}`}>
+          <Text ink={ink} lineHeight={1}><Glyph size={16} aria-hidden /></Text>
+          <Text ink={ink} size="sm" weight="bold">{count}</Text>
+        </Stack>
+      ),
+    };
+  });
+  return (
+    <Box data-testid={`${id}-box`} sx={{ width, overflowX: 'auto' }}>
+      <ToggleGroup
+        look="framed"
+        variant="exclusive"
+        frame="raised"
+        selection="inverse"
+        iconPosition="top"
+        labelWeight="regular"
+        labelSize={12}
+        partMinHeight={46}
+        partPaddingX={0.75}
+        partMinWidth={choices === 4 ? 'content' : undefined}
+        options={options}
+        value={value}
+        onChange={(_, next: string | null) => setValue(next ?? value)}
+        aria-label={`Filtro do salão, ${choices} escolhas`}
+        dataTestId={id}
+      />
+    </Box>
+  );
+};
+
+const edges = (element: Element) => element.getBoundingClientRect();
+
+/** How wide an element's own words are drawn, whatever its box cuts. */
+function inkWidth(element: Element): number {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect().width;
+}
+
+/**
+ * FUT-9158: the floor's filter on the framed look. Both renderers draw the
+ * same box model here, so the measures hold in the native Storybook too.
+ */
+export const FramedFloorFilter: Story = {
+  render: () => (
+    <Box sx={{ display: 'grid', gap: 2 }}>
+      <FloorFilter choices={3} id="floor-three" width={300} />
+      <FloorFilter choices={4} id="floor-four" width={240} />
+    </Box>
+  ),
+  parameters: {
+    a11y: {
+      element: '#storybook-root',
+      config: {
+        rules: [
+          { id: 'color-contrast', enabled: true },
+          { id: 'aria-allowed-attr', enabled: true },
+          { id: 'aria-valid-attr-value', enabled: true },
+          { id: 'button-name', enabled: true },
+        ],
+      },
+    },
+  },
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    const part = (id: string, value: string) => canvas.getByTestId(`${id}-item-${value}`);
+
+    await step('Each choice is named by its label and says whether it is chosen', async () => {
+      await expect(part('floor-three', 'pending')).toHaveAccessibleName(expect.stringContaining('Pendentes'));
+      await expect(part('floor-three', 'pending')).toHaveAttribute('aria-pressed', 'true');
+      await userEvent.click(part('floor-three', 'all'));
+      await waitFor(() => expect(part('floor-three', 'all')).toHaveAttribute('aria-pressed', 'true'));
+      await expect(part('floor-three', 'pending')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    await step('The icon and count sit above the label, 1px over it', async () => {
+      const glyph = edges(canvas.getByTestId('floor-three-glyph-urgent'));
+      const label = edges(within(part('floor-three', 'urgent')).getByText('Urgentes'));
+      await expect(Math.round(label.top - glyph.bottom)).toBe(1);
+      await expect(Math.abs((glyph.left + glyph.right) / 2 - (label.left + label.right) / 2)).toBeLessThan(1);
+    });
+
+    await step('Measured: a part sits 8px inside the frame\'s border, and two parts 8px apart', async () => {
+      const frame = edges(canvas.getByTestId('floor-three'));
+      const first = edges(part('floor-three', 'pending'));
+      const second = edges(part('floor-three', 'urgent'));
+      // The frame's 1px border, its 4px padding and the part's 4px margin; the two margins between parts.
+      await expect(Math.round(first.left - frame.left)).toBe(9);
+      await expect(Math.round(first.top - frame.top)).toBe(9);
+      await expect(Math.round(second.left - first.right)).toBe(8);
+    });
+
+    await step('Three choices fill the box in equal parts', async () => {
+      const widths = ['pending', 'urgent', 'all'].map((value) => edges(part('floor-three', value)).width);
+      await expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
+      await expect(Math.round(edges(canvas.getByTestId('floor-three')).width)).toBe(300);
+    });
+
+    await step('Four choices keep every label whole, so the strip is wider than its box and scrolls', async () => {
+      const box = canvas.getByTestId('floor-four-box');
+      await waitFor(() => expect(edges(canvas.getByTestId('floor-four')).width).toBeGreaterThan(edges(box).width));
+      for (const { value, label } of FLOOR_CHOICES) {
+        const words = within(part('floor-four', value)).getByText(label);
+        await expect(inkWidth(words)).toBeLessThanOrEqual(edges(words).width + 0.5);
+      }
     });
   },
 };

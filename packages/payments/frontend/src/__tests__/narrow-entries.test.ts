@@ -152,8 +152,8 @@ const EXPORTS = JSON.parse(readFileSync(path.join(SRC, "../package.json"), "utf8
 const DOM_GLOBALS = new Set(["window", "document", "navigator", "location", "history", "localStorage", "sessionStorage"]);
 
 function resolveNative(from: string, spec: string): string {
-  const native = path.resolve(path.dirname(from), `${spec}.native.ts`);
-  return existsSync(native) ? native : resolve(from, spec);
+  const base = path.resolve(path.dirname(from), spec);
+  return [`${base}.native.ts`, `${base}.native.tsx`].find((file) => existsSync(file)) ?? resolve(from, spec);
 }
 
 /** The specifier `node` loads at run time, or null. */
@@ -205,6 +205,7 @@ function nativeGraph(subpath: string): { files: string[]; external: string[]; do
 const NATIVE_ENTRIES = [
   {
     subpath: "./hosted-return",
+    packages: [],
     files: [
       "components/checkout/basket.ts",
       "components/checkout/hosted-page.native.ts",
@@ -216,6 +217,7 @@ const NATIVE_ENTRIES = [
   {
     // Data alone: every pack from the file that holds it, never a barrel that also exports a form.
     subpath: "./locales",
+    packages: [],
     files: [
       "activation/screens/copy-en-US.ts",
       "activation/screens/copy-pt-BR.ts",
@@ -238,16 +240,48 @@ const NATIVE_ENTRIES = [
       "tender-split/pt-BR.ts",
     ],
   },
+  {
+    // A screen of `@12-apps/ui`'s native pieces (FUT-7240): no MUI, no react-native import, no web card or panel.
+    subpath: "./tender-split",
+    packages: [
+      "@12-apps/ui/data-display/Progress",
+      "@12-apps/ui/form/Button",
+      "@12-apps/ui/form/Input",
+      "@12-apps/ui/icons",
+      "@12-apps/ui/layout/Box",
+      "@12-apps/ui/layout/BoxButton",
+      "@12-apps/ui/layout/ScrollArea",
+      "@12-apps/ui/typography/Text",
+      "react",
+    ],
+    files: [
+      "tender-split/en-US.ts",
+      "tender-split/index.native.ts",
+      "tender-split/math.ts",
+      "tender-split/pt-BR.ts",
+      "tender-split/tender-cards.native.tsx",
+      "tender-split/tender-split.base.ts",
+      "tender-split/tender-split.native.tsx",
+      "tender-split/use-tender-split.ts",
+    ],
+  },
 ] as const;
 
-describe.each(NATIVE_ENTRIES)("@12-apps/payments-frontend $subpath under react-native", ({ subpath, files }) => {
-  it("loads no package and names no DOM global", () => {
-    expect(nativeGraph(subpath)).toMatchObject({ external: [], dom: [] });
+describe.each(NATIVE_ENTRIES)("@12-apps/payments-frontend $subpath under react-native", ({ subpath, packages, files }) => {
+  it("loads no package but the ones named, and names no DOM global", () => {
+    expect(nativeGraph(subpath)).toMatchObject({ external: [...packages], dom: [] });
   });
 
   it("is these files and no more", () => {
     expect(nativeGraph(subpath).files).toEqual([...files]);
   });
+});
+
+it("the web build of ./tender-split reaches its own card and panel, and no native file", () => {
+  const reached = graph("tender-split").files.join("\n");
+  expect(reached).toContain("tender-split/tender-card.tsx");
+  expect(reached).toContain("tender-split/tender-split.tsx");
+  expect(reached).not.toContain(".native.");
 });
 
 it("the native walk refuses an entry that does reach a screen", () => {

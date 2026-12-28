@@ -1,2 +1,2 @@
 export { Button } from './Button.native';
-export type { ButtonBaseProps, ButtonProgress, ButtonProps, ButtonVariant, ButtonWeight } from './Button.types.native';
+export type { ButtonBaseProps, ButtonBelow, ButtonGround, ButtonOneLine, ButtonProgress, ButtonProps, ButtonVariant, ButtonWeight, SoftGroundName } from './Button.types.native';

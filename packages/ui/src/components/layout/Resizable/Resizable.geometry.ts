@@ -82,6 +82,9 @@ export const movedAxes = (handle: ResizeHandle) => {
   return { width: x !== null, height: y !== null };
 };
 
+/** How far one step with no pointer goes: `share` of the way from min to max, and at least 1. */
+const stepOf = ({ min, max }: Axis, share: number): number => Math.max(1, Math.round((max - min) * share));
+
 /**
  * One step with no pointer: `1` makes the box larger and `-1` smaller, by
  * `share` of the way from min to max, whichever way the handle goes for it.
@@ -94,10 +97,31 @@ export const steppedTo = (
   share: number,
 ): Size => {
   const { x, y } = sidesOf(handle);
-  const step = ({ min, max }: Axis) => Math.max(1, Math.round((max - min) * share)) * direction;
+  const step = (axis: Axis) => stepOf(axis, share) * direction;
   const delta = {
     x: x === 'left' ? -step(bounds.width) : step(bounds.width),
     y: y === 'top' ? -step(bounds.height) : step(bounds.height),
   };
+  return resizedTo(handle, delta, start, bounds);
+};
+
+/** The way each arrow points. */
+const ARROWS: Record<string, { x: number; y: number }> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
+
+/**
+ * One arrow on a handle: the handle goes the way the arrow points, as a drag
+ * does, by the same step as `steppedTo`. `null` for any other key, and for an
+ * arrow along an axis the handle does not move.
+ */
+export const nudgedTo = (handle: ResizeHandle, key: string, start: Size, bounds: Bounds, share: number): Size | null => {
+  const arrow = ARROWS[key];
+  const moved = movedAxes(handle);
+  if (!arrow || !(arrow.x === 0 ? moved.height : moved.width)) return null;
+  const delta = { x: arrow.x * stepOf(bounds.width, share), y: arrow.y * stepOf(bounds.height, share) };
   return resizedTo(handle, delta, start, bounds);
 };

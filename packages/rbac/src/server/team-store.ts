@@ -21,6 +21,7 @@ import {
   lockTenantOwnership,
   readOwnership,
 } from './owner-guard';
+import { chainDepsOf, type ChainDeps } from './role-chain';
 import type { RbacRoleGrantCheckOption } from './role-grant-check';
 import { grantCustomRoleToMember, revokeCustomRoleFromMember } from './team-links';
 import {
@@ -57,6 +58,11 @@ export interface TeamStoreCtx {
   directory: RbacUserDirectory;
   /** The host's own condition on a grant (`./role-grant-check`), if any. */
   roleGrantCheck: RbacRoleGrantCheckOption['roleGrantCheck'];
+  /**
+   * The chain the linked role resolves along (R2-2), or null when the host
+   * bound no `levels` port: then a store's link names its own role only.
+   */
+  chain: ChainDeps | null;
 }
 
 /**
@@ -236,6 +242,9 @@ type TeamStoreConfig<P extends string> = Pick<
   | 'ownerRoles'
   | 'customerRole'
   | 'roleGrantCheck'
+  | 'levels'
+  | 'scopeParent'
+  | 'warmScope'
 >;
 
 export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): TeamStore {
@@ -246,6 +255,7 @@ export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): T
     customerRole: config.customerRole,
     directory: config.directory,
     roleGrantCheck: config.roleGrantCheck,
+    chain: chainDepsOf(config),
   };
   /**
    * The context for ONE call, with that caller's words already chosen.

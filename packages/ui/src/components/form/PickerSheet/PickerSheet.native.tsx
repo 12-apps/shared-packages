@@ -1,16 +1,25 @@
 import * as React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 
 import { bodyStyle, footStyle, surfaceLook } from './PickerSheet.look.native';
 import { PickerSheetHead, PickerSheetList, PickerSheetSearch } from './PickerSheet.parts.native';
 import { usePickerSheetState } from './PickerSheet.state';
 import type { PickerSheetProps } from './PickerSheet.types';
+import { Backdrop } from '../../../platform/backdrop.native';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { HostlessModal } from '../../../platform/hostless-modal.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { usePageLock } from '../../../platform/page-lock.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { dialogBackdrop } from '../../feedback/Dialog/Dialog.look.native';
 import { METRICS as CATEGORY_SELECT_METRICS } from '../CategorySelect/CategorySelect.metrics';
+
+/** In a browser the page stands still from mount to unmount, so it is mounted while `open`, not while the sheet fades. */
+function PageLock(): null {
+  usePageLock();
+  return null;
+}
 
 /**
  * THE NATIVE `PickerSheet`: a bottom sheet while the window is narrower than
@@ -34,7 +43,7 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
 
   return (
     // The Modal is the dialog: named by the title, as the web's paper is.
-    <Modal
+    <HostlessModal
       visible={open}
       transparent
       animationType={animated ? 'fade' : 'none'}
@@ -42,13 +51,8 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
       aria-label={title}
     >
       <View style={look.overlay} onLayout={keyboard.onLayout} onFocus={claimFocus}>
-        <Pressable
-          aria-hidden
-          tabIndex={-1}
-          testID={`${dataTestId}-backdrop`}
-          onPress={close}
-          style={[StyleSheet.absoluteFill, dialogBackdrop(false)]}
-        />
+        {open ? <PageLock /> : null}
+        <Backdrop testID={`${dataTestId}-backdrop`} onPress={close} style={dialogBackdrop(false)} />
         <View testID={dataTestId} style={look.paper}>
           <PickerSheetHead
             kicker={props.kicker}
@@ -83,7 +87,7 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
           </View>
         </View>
       </View>
-    </Modal>
+    </HostlessModal>
   );
 }
 

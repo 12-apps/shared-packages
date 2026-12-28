@@ -1,6 +1,9 @@
 import type { XmlAST } from 'react-native-svg';
 
+import { NUMBER } from './Drawing.checks';
 import { readablePath, readablePoints } from './Drawing.path';
+import { styleWins, unmark } from './Drawing.style';
+import type { Around } from './Drawing.style';
 
 /**
  * `react-native-svg` hands some attributes to Android as text and parses them
@@ -13,16 +16,19 @@ type Value = XmlAST['props'][string] | number | boolean;
 /** The value to hand on, or `undefined` to drop the attribute. */
 type Rule = (value: Value, tag: string) => Value;
 
-const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
 /** The white space Java's `trim()` strips. `\s` also takes a non-breaking space, which throws there. */
 const SPACE = String.raw`[\t\n\f\r ]`;
-/** What `SVGLength` reads. */
-const LENGTH = new RegExp(String.raw`^${SPACE}*(?:normal|${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in)?)?${SPACE}*$`);
+/** What `SVGLength` reads. The closing space is inside the group: two runs of it would be tried every way. */
+const LENGTH = new RegExp(String.raw`^${SPACE}*(?:(?:normal|${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in)?)${SPACE}*)?$`);
 /** What `PropHelper.fromRelative` reads: the same, without `ex`. */
-const RELATIVE = new RegExp(String.raw`^${SPACE}*(?:normal|${NUMBER}(?:%|px|em|pt|pc|mm|cm|in)?)?${SPACE}*$`);
+const RELATIVE = new RegExp(String.raw`^${SPACE}*(?:(?:normal|${NUMBER}(?:%|px|em|pt|pc|mm|cm|in)?)${SPACE}*)?$`);
 const PLAIN_NUMBER = new RegExp(String.raw`^${SPACE}*${NUMBER}${SPACE}*$`);
-/** A number and a unit CSS reads in any case, `rem` and `Q` included. */
-const UNIT = new RegExp(String.raw`(${NUMBER})(rem|px|em|ex|pt|pc|mm|cm|in|q)(?![A-Za-z])`, 'gi');
+/**
+ * A number and a unit CSS reads in any case, `rem` and `Q` included. None starts
+ * on a digit or a dot right after a digit: the match from that digit ends at the
+ * same unit, and trying each would read a long number once per digit.
+ */
+const UNIT = new RegExp(String.raw`(?!(?<=\d)[\d.])(${NUMBER})(rem|px|em|ex|pt|pc|mm|cm|in|q)(?![A-Za-z])`, 'gi');
 const ANGLE = new RegExp(String.raw`^${SPACE}*(${NUMBER})(deg|grad|rad|turn)${SPACE}*$`, 'i');
 const DEGREES = new Map([
   ['deg', 1],
@@ -249,6 +255,10 @@ const RULES: Record<string, Rule> = {
   verticalAlign: dropped,
   pointerEvents: dropped,
   matrix: dropped,
+  // React's own props: a `ref` of text throws, and the other two are not attributes.
+  ref: dropped,
+  key: dropped,
+  dangerouslySetInnerHTML: dropped,
 };
 
 /** `on…` is a script to a browser's image and a handler to the device. */
@@ -275,16 +285,40 @@ function check(attributes: Record<string, unknown>, tag: string): void {
   }
 }
 
-function walk(node: XmlAST): void {
-  check(node.props, node.tag);
+/** Every element of the document, the outer before the inner. */
+function visit(node: XmlAST, each: (node: XmlAST) => void): void {
+  each(node);
   for (const child of node.children) {
-    if (typeof child !== 'string') walk(child);
+    if (typeof child !== 'string') visit(child, each);
   }
+}
+
+/** Read before anything is dropped, for what one element cannot say of itself. */
+function survey(root: XmlAST): Omit<Around, 'pivoted'> {
+  let written = '';
+  let sheet = false;
+  visit(root, ({ tag, props, styles }) => {
+    sheet = sheet || tag === 'style';
+    written += ` ${Object.keys(props).join(' ')} ${styles ?? ''}`;
+  });
+  return {
+    sheet,
+    hidden: /visibility/i.test(written),
+    directed: /direction|writing-?mode|unicode-?bidi| dir(?![\w-])/i.test(written),
+    reshaped: /writing-?mode|xmlSpace| font(?![\w:-])/i.test(written),
+  };
 }
 
 /** The parsed document with nothing left in it that throws on a device. */
 export function deviceSafe(root: XmlAST): XmlAST {
-  walk(root);
+  const around = survey(root);
+  visit(root, (node) => {
+    // Before `check`, which drops what a tag does not take.
+    const own = { ...around, pivoted: 'transformOrigin' in node.props || 'transformBox' in node.props };
+    unmark(node, own);
+    check(node.props, node.tag);
+    styleWins(node, ruled, own);
+  });
   // The root is clipped to its box, as the web's image is, whatever it says.
   const props = root.props as Record<string, unknown>;
   const style = (props.style ?? {}) as Record<string, unknown>;

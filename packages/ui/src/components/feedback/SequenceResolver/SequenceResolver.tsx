@@ -2,9 +2,9 @@
 
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useId, useRef } from 'react';
 
-import { canReturn, currentOf, jumpTargetOf, positionOf, progressOf, summaryOf, type RunState } from './sequence-model';
+import { summaryOf } from './sequence-model';
 import {
   SequenceDoneBody,
   SequenceIntroBody,
@@ -13,113 +13,16 @@ import {
 import { SequenceOverviewBody } from './SequenceResolver.overview';
 import { ResolverFrame } from './SequenceResolver.frame';
 import { SEQUENCE_METRICS } from './SequenceResolver.metrics';
-import type {
-  SequenceItem,
-  SequenceOverviewCategory,
-  SequenceResolverProps,
-  SequenceStep,
-  SequenceStepApi,
-} from './SequenceResolver.types';
+import {
+  headerOf,
+  stepApiOf,
+  useExitScreen,
+  useOverview,
+  useRunEnding,
+  type OverviewState,
+} from './SequenceResolver.run';
+import type { SequenceItem, SequenceResolverProps, SequenceStep, SequenceStepApi } from './SequenceResolver.types';
 import { useSequenceRun, type SequenceRun } from './useSequenceRun';
-
-/** What the header's label says on the screen showing. */
-function headerLabelOf<I extends SequenceItem, R>(
-  props: SequenceResolverProps<I, R>,
-  run: RunState<I, R>,
-  current: I | undefined,
-): string {
-  const { labels } = props;
-  if (props.intro) return labels.introStep;
-  if (!current) return labels.doneStep;
-  return labels.step(positionOf(run), summaryOf(run).total, current);
-}
-
-/** The header's back button, once a previous step exists and the host allows it. */
-function backOf<I extends SequenceItem, R>(props: SequenceResolverProps<I, R>, state: SequenceRun<I, R>) {
-  const { intro, labels, canGoBack = true } = props;
-  if (intro || !canGoBack || !canReturn(state.run)) return undefined;
-  return { label: labels.back, accessible: labels.backAccessible, onClick: state.back, disabled: state.busy };
-}
-
-interface OverviewState {
-  /** The overview is on screen instead of the step. */
-  shown: boolean;
-  /** The header's "Ver todos (N)", while there is a step and more than one problem. */
-  button?: { label: string; onClick: () => void; disabled: boolean };
-  canPick: (category: SequenceOverviewCategory) => boolean;
-  pick: (category: SequenceOverviewCategory) => void;
-  hide: () => void;
-  /** The overview's title (in the header row): focus goes to it when it opens. */
-  titleRef: React.RefObject<HTMLHeadingElement | null>;
-}
-
-/**
- * "Ver todos" inside the run: whether it shows, its header button, and its
- * picks. Opening it changes nothing in the run; a pick jumps; "continue"
- * returns to the step it left. Every opening of the resolver starts closed.
- */
-function useOverview<I extends SequenceItem, R>(
-  props: SequenceResolverProps<I, R>,
-  state: SequenceRun<I, R>,
-  current: I | undefined,
-  open: boolean,
-): OverviewState {
-  const [shown, setShown] = useState(false);
-  const [wasOpen, setWasOpen] = useState(open);
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    if (shown) setShown(false);
-  }
-  const { overview } = props;
-  const total = summaryOf(state.run).total;
-  const available = Boolean(overview && current && total > 1);
-  const hide = (): void => setShown(false);
-  return {
-    shown: shown && available,
-    button:
-      available && overview
-        ? { label: overview.label(total), onClick: () => setShown(true), disabled: state.busy }
-        : undefined,
-    canPick: (category) => jumpTargetOf(state.run, category.keys) !== undefined,
-    pick: (category) => {
-      const target = jumpTargetOf(state.run, category.keys);
-      if (target === undefined) return;
-      state.jumpTo(target);
-      setShown(false);
-      category.onPick?.();
-    },
-    hide,
-    titleRef,
-  };
-}
-
-/** What the host's `renderStep` gets: the run's verbs, `busy`, and the props for its title. */
-function stepApiOf<I extends SequenceItem, R>(
-  state: SequenceRun<I, R>,
-  titleProps: SequenceStepApi<R>['titleProps'],
-): SequenceStepApi<R> {
-  return { resolve: state.resolve, skip: state.skip, back: state.back, jumpTo: state.jumpTo, busy: state.busy, titleProps };
-}
-
-interface HeaderInputs<I extends SequenceItem, R> {
-  props: SequenceResolverProps<I, R>;
-  state: SequenceRun<I, R>;
-  current: I | undefined;
-  overview: OverviewState;
-  titleId: string;
-}
-
-/** The header's back, "Ver todos" and label — or, over the overview, its title and close alone. */
-function headerOf<I extends SequenceItem, R>(inputs: HeaderInputs<I, R>) {
-  const { props, state, current, overview, titleId } = inputs;
-  const run = state.run;
-  const base = { label: headerLabelOf(props, run, current), progress: props.intro ? 0 : progressOf(run) };
-  if (overview.shown && props.overview) {
-    return { ...base, title: { id: titleId, text: props.overview.title, ref: overview.titleRef } };
-  }
-  return { ...base, back: backOf(props, state), seeAll: overview.button };
-}
 
 interface BodyProps<I extends SequenceItem, R> {
   props: SequenceResolverProps<I, R>;
@@ -127,7 +30,7 @@ interface BodyProps<I extends SequenceItem, R> {
   current: I | undefined;
   /** The step on screen, rendered once by the resolver (it also reads `canGoBack` from it). */
   step: SequenceStep | undefined;
-  overview: OverviewState;
+  overview: OverviewState<HTMLHeadingElement>;
   titleId: string;
   stepTitleRef: React.RefObject<HTMLElement | null>;
   touch: boolean;
@@ -194,89 +97,6 @@ function SequenceBody<I extends SequenceItem, R>(body: BodyProps<I, R>): React.J
 }
 
 /**
- * With `done: null`, the run's end closes the resolver: `onClose(summary)`
- * once, when the queue runs out while it is open and past the intro. Returns
- * whether the run has ended that way, so the dialog starts closing in the same
- * render (and keeps its last screen for the exit, see `useExitScreen`).
- *
- * `fired` makes it once per ending: StrictMode replays a mount's effects, and
- * a resolver mounted open over an empty queue would otherwise close twice. It
- * resets when the run is live again (a reopening, a queue that grew back).
- */
-function useCloseAtEnd(ended: boolean, close: () => void): boolean {
-  const closeRef = useRef(close);
-  const fired = useRef(false);
-  useEffect(() => {
-    closeRef.current = close;
-  });
-  useEffect(() => {
-    if (!ended) {
-      fired.current = false;
-      return;
-    }
-    if (fired.current) return;
-    fired.current = true;
-    closeRef.current();
-  }, [ended]);
-  return ended;
-}
-
-export interface Screen {
-  header: ReturnType<typeof headerOf>;
-  body: React.JSX.Element;
-}
-
-/**
- * What the dialog shows. While a step is on screen, that screen — and it is
- * kept: when the run ends with `done: null` the dialog closes in that same
- * render, and its exit transition (a fade, the sheet sliding down) plays over
- * the LAST step as it was — its label, Back, progress and body — rather than
- * an empty, collapsed "done" paper — also once the host turns `open` off from
- * `onClose`. Back is inert during the exit.
- */
-function useExitScreen(live: Screen, input: { open: boolean; hasStep: boolean; closesAtEnd: boolean }): Screen {
-  const { open, hasStep, closesAtEnd } = input;
-  const last = useRef<Screen | null>(null);
-  const wasOpen = useRef(open);
-  // A new opening is a new run: the last one's screen is not kept into it.
-  if (open && !wasOpen.current) last.current = null;
-  wasOpen.current = open;
-  if (!closesAtEnd) return live;
-  if (open && hasStep) {
-    last.current = live;
-    return live;
-  }
-  // Ended (or closed by the host after `onClose`): the exit plays over the last step.
-  const kept = last.current;
-  if (!kept) return live;
-  const { header } = kept;
-  if (!('back' in header) || !header.back) return kept;
-  return { ...kept, header: { ...header, back: { ...header.back, onClick: () => undefined } } };
-}
-
-interface RunEnding<I extends SequenceItem> {
-  current: I | undefined;
-  close: () => void;
-  /** The run ended with `done: null`: the dialog is closing. */
-  ended: boolean;
-  /** The kept last step is playing its exit. */
-  exiting: boolean;
-}
-
-function useRunEnding<I extends SequenceItem, R>(
-  props: SequenceResolverProps<I, R>,
-  state: SequenceRun<I, R>,
-): RunEnding<I> {
-  const { open, onClose, intro } = props;
-  const { run } = state;
-  const current = intro ? undefined : currentOf(run);
-  const close = (): void => onClose(summaryOf(run));
-  const closesAtEnd = props.done === null && !intro;
-  const ended = useCloseAtEnd(open && closesAtEnd && !current, close);
-  return { current, close, ended, exiting: ended || (!open && closesAtEnd) };
-}
-
-/**
  * Resolve a queue of problems one at a time, in ONE dialog whose body is
  * replaced step by step: a header with "‹ Back", the step's label and close,
  * a progress bar, the host's step, and an end screen (FUT-3671) — or none,
@@ -316,10 +136,11 @@ export function SequenceResolver<I extends SequenceItem, R = unknown>(
   });
   const ending = useRunEnding(props, state);
   const { current, close } = ending;
-  const overview = useOverview(props, state, current, open);
+  const overview = useOverview<I, R, HTMLHeadingElement>(props, state, current, open);
   // Under the overview the step is kept but hidden, and the overview's title names the dialog.
   const titleProps = { id: overview.shown ? `${titleId}-kept` : titleId, tabIndex: -1, ref: titleRef } as const;
-  const step = current ? props.renderStep(current, stepApiOf(state, titleProps)) : undefined;
+  const api: SequenceStepApi<R> = stepApiOf(state, titleProps);
+  const step = current ? props.renderStep(current, api) : undefined;
   stepAllowsBack.current = step?.canGoBack !== false;
   const screen = useExitScreen(
     {

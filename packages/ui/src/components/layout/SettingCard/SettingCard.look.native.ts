@@ -3,6 +3,7 @@ import type { Insets, TextStyle, ViewStyle } from 'react-native';
 import { SETTING_CARD, SETTING_GROUP_INACTIVE_OPACITY, SETTING_HINT_GLYPH_TOP, SETTING_SPACE } from './SettingCard.metrics';
 import { tapReach } from '../../../platform/tap-reach';
 import { resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SwitchInternals } from '../../form/Switch/Switch.internal.native';
@@ -19,6 +20,35 @@ export const surfaceLook = (theme: UiTheme): ViewStyle => ({
   borderWidth: CARD_BORDER_WIDTH,
   borderColor: theme.palette.divider,
   borderRadius: theme.spacing(CARD_RADIUS_UNITS.lg),
+});
+
+/** What an open card's surface adds: the web's own border and shadow. */
+export const openLook = (theme: UiTheme): ViewStyle => ({
+  borderColor: theme.palette.primary.main,
+  boxShadow: ELEVATION_SHADOWS[4],
+});
+
+/** The open card's form, disclosure, failure line and actions. It fills the card, so the actions sit at its foot. */
+export const bodyLook = (theme: UiTheme): ViewStyle => ({ flexGrow: 1, gap: theme.spacing(SETTING_SPACE.bodyGap) });
+
+export const actionsLook = (theme: UiTheme): ViewStyle => ({
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end',
+  gap: theme.spacing(SETTING_SPACE.actionsGap),
+  marginTop: 'auto',
+});
+
+/** An action never runs wider than the card; its `wrapLabel` then breaks its words into lines. */
+export const ACTION_LOOK = { flexShrink: 1 } as const satisfies ViewStyle;
+
+/** The status and Edit stand at the middle of their row; a `Chip` and a `Button` ask for the top by themselves. */
+export const MID_ROW = { alignSelf: 'center' } as const satisfies ViewStyle;
+
+/** Loose text a host puts in the form, the closed preview or beside the title. */
+export const bodyTextLook = (theme: UiTheme): TextStyle => ({
+  ...muiTypeStyle(theme, 'body1'),
+  color: theme.palette.text.primary,
 });
 
 /** A `row` toggle: the card's content with none of its surface. */

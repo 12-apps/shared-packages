@@ -27,6 +27,7 @@ import {
   pinnedRowHoverTint,
   pinnedRowTint,
 } from './DataGrid.pinned';
+import { GRID_UNSORTED_ICON_OPACITY } from './DataGrid.metrics';
 import { cellValue } from './DataGrid.rows';
 import type { DataGridModel } from './DataGrid.model';
 import type { DataGridProps, GridColumn, GridSort } from './DataGrid.types';
@@ -34,7 +35,7 @@ import type { DataGridCopy } from '../../../copy';
 
 /** The glyph for a column's current sort state — unsorted included. */
 function SortIcon({ dir }: { dir: GridSort['dir'] | undefined }): React.JSX.Element {
-  if (!dir) return <UnfoldMore fontSize="small" sx={{ opacity: 0.5 }} />;
+  if (!dir) return <UnfoldMore fontSize="small" sx={{ opacity: GRID_UNSORTED_ICON_OPACITY }} />;
   return dir === 'asc' ? <ArrowUpward fontSize="small" /> : <ArrowDownward fontSize="small" />;
 }
 

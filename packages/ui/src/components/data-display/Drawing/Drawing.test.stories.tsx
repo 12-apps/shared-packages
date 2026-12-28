@@ -88,6 +88,22 @@ export const PathAndValueWithErrors: Story = {
   play: async ({ canvasElement }) => expectDrawn(canvasElement),
 };
 
+/** The spaces a text draws, and a `style` that says otherwise than its attribute. */
+export const SpacedAndStyledText: Story = {
+  args: {
+    svg: `<svg viewBox="0 0 240 120">
+  <rect width="240" height="120" fill="#f4efe6"/>
+  <text x="12" y="34" font-size="18" fill="#1d1d1d"><tspan>Mesa</tspan> <tspan>4</tspan></text>
+  <text x="12" y="70" font-size="40" style="font-size: 18px; fill: #35618e !important" fill="#b3261e">
+    <tspan>Sacada,</tspan>
+    <tspan>2 lugares</tspan>
+  </text>
+  <g fill="#b3261e" style="fill: #35618e"><rect x="12" y="86" width="216" height="16"/></g>
+</svg>`,
+  },
+  play: async ({ canvasElement }) => expectDrawn(canvasElement),
+};
+
 /** Text that is not a drawing leaves its box empty and the rest of the screen standing. */
 export const Malformed: Story = {
   render: (args) => (

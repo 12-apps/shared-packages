@@ -162,7 +162,7 @@ export const CommandPalette: FC<CommandPaletteProps> = ({
     filteredCommands,
     groupedCommands,
     executeCommand,
-    recentCommandIds } = useCommandPalette({
+    recentRows } = useCommandPalette({
     open,
     commands,
     showRecent,
@@ -201,9 +201,7 @@ export const CommandPalette: FC<CommandPaletteProps> = ({
             listRef={listRef}
             dataTestId={dataTestId}
             searchQuery={searchQuery}
-            showRecent={showRecent}
-            commands={commands}
-            recentCommandIds={recentCommandIds}
+            recentCommands={recentRows}
             filteredCommands={filteredCommands}
             groupedCommands={groupedCommands}
             selectedIndex={selectedIndex}

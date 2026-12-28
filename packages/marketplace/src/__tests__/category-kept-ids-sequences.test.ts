@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { setImmediate as eventLoopTurn } from "node:timers/promises";
+
+import { describe, expect, it, vi } from "vitest";
 
 import type { MarketplaceHttpRequest } from "../core/adapter";
 import type { CatalogueItem, CatalogueSentItem } from "../core/catalogue-port";
@@ -219,10 +221,17 @@ function sampleOfFive(): string[][] {
 
 describe.each(STARTS)("an item sent with no category id, its category %s", (start) => {
   it.each([["every three steps", TRIPLES], ["a sample of five steps", sampleOfFive()]])("has no id from the sync, and hides nothing main shows, after %s", async (_which, sequences) => {
+    const eventLoopTurned = vi.fn();
+    setImmediate(eventLoopTurned);
     const wrong: string[] = [];
-    for (const steps of sequences) wrong.push(...[await afterSteps(start, steps)].filter((found) => found !== null));
+    for (const steps of sequences) {
+      wrong.push(...[await afterSteps(start, steps)].filter((found) => found !== null));
+      // In memory every `await` is a microtask: without this the process answers vitest nothing for the whole file (FUT-8581).
+      await eventLoopTurn();
+    }
 
     expect(wrong).toEqual([]);
+    expect(eventLoopTurned).toHaveBeenCalled();
   }, 60_000);
 
   it("is listed after the sync that finds its category deleted on the portal, its id kept by then, after every two steps", async () => {

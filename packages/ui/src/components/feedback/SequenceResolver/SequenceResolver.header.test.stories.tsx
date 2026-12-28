@@ -79,10 +79,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The text laid out wider than its box: cut (an ellipsis or a clip). */
+/**
+ * Whether a word of `el` runs past its edges. Words, not the whole range: a
+ * wrapped line's hanging space reaches past the box by a few px on some fonts
+ * (CI's), and that is no cut.
+ */
 const cut = (el: HTMLElement): boolean => {
-  const range = el.ownerDocument.createRange();
-  range.selectNodeContents(el);
-  return range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.5;
+  const edge = el.getBoundingClientRect();
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+      const range = el.ownerDocument.createRange();
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const r = range.getBoundingClientRect();
+      if (r.right > edge.right + 0.5 || r.left < edge.left - 0.5) return true;
+    }
+  }
+  return false;
 };
 const box = (el: Element): DOMRect => el.getBoundingClientRect();
 const mid = (el: Element): number => box(el).top + box(el).height / 2;
@@ -99,10 +113,16 @@ async function secondStepAt(canvasElement: HTMLElement, width: number, viaOvervi
     await userEvent.click(await page.findByRole('button', { name: 'Resolver agora' }));
   }
   const close = await page.findByTestId('sr-close');
-  await page.findByTestId('sr-back');
-  const row = close.parentElement;
+  const back = await page.findByTestId('sr-back');
+  // The row is the first box holding both ends: Back and close. The native
+  // header groups "Ver todos" with close, one box below the row.
+  let row = close.parentElement;
+  while (row && !row.contains(back)) row = row.parentElement;
   if (!row) throw new Error('no header row');
-  const paper = page.getByRole('dialog');
+  // The web's `role="dialog"` is the MUI paper; the native one is the modal
+  // layer, with the paper (`sr`) inside it. Size the paper either way.
+  const dialog = page.getByRole('dialog');
+  const paper = within(dialog).queryByTestId('sr') ?? dialog;
   const inset = box(paper).width - box(row).width;
   paper.style.width = `${width + inset}px`;
   paper.style.minWidth = '0';
@@ -143,16 +163,29 @@ export const NoOverviewLongLabelAt320: Story = {
   },
 };
 
+/**
+ * Whether Back says its word. The web hides the word's node on a narrow
+ * chrome; the native Back drops it, so there it is read from the text.
+ */
+async function expectBackWord(back: HTMLElement, shown: boolean): Promise<void> {
+  await waitFor(() => {
+    const word = back.querySelector('[data-back-word]');
+    if (word) return shown ? expect(word).toBeVisible() : expect(word).not.toBeVisible();
+    return expect((back.textContent ?? '').includes('Voltar')).toBe(shown);
+  });
+}
+
 /** With "Ver todos" on a narrow chrome: the header's line, then the bar, then the label on its own line. */
 async function seeAllNarrowAt(canvasElement: HTMLElement, width: number): Promise<void> {
   const { page, row } = await secondStepAt(canvasElement, width, true);
   const back = page.getByRole('button', { name: 'Voltar ao problema anterior' });
+  await waitFor(() => expect(Math.round(box(back).width)).toBe(44));
+  await expectBackWord(back, false);
+  // Read after the narrow layout settled: the native label moves under the bar as a new node.
   const seeAll = page.getByRole('button', { name: 'Ver todos (2)' });
   const close = page.getByTestId('sr-close');
   const label = page.getByTestId('sr-step-label');
   const bar = page.getByTestId('sr-progress');
-  await waitFor(() => expect(Math.round(box(back).width)).toBe(44));
-  await waitFor(() => expect(back.querySelector('[data-back-word]')).not.toBeVisible());
   await expect(Math.max(mid(back), mid(seeAll), mid(close)) - Math.min(mid(back), mid(seeAll), mid(close))).toBeLessThanOrEqual(4);
   await expect(seeAll).toHaveTextContent('Ver todos (2)');
   await expect(cut(seeAll)).toBe(false);
@@ -171,9 +204,9 @@ export const SeeAllAt390: Story = {
   args: { overview: OVERVIEW },
   play: async ({ canvasElement }) => {
     const { page, row } = await secondStepAt(canvasElement, 310, true);
+    await expectBackWord(page.getByTestId('sr-back'), true);
     const label = page.getByTestId('sr-step-label');
     const close = page.getByTestId('sr-close');
-    await waitFor(() => expect(page.getByTestId('sr-back').querySelector('[data-back-word]')).toBeVisible());
     await expect(Math.abs(mid(label) - mid(close))).toBeLessThanOrEqual(4);
     await expect(cut(label)).toBe(false);
     await expect(cut(page.getByRole('button', { name: 'Ver todos (2)' }))).toBe(false);
@@ -186,9 +219,8 @@ export const SeeAllLongLabelAt320: Story = {
   args: { overview: OVERVIEW, labels: LONG_LABELS },
   play: async ({ canvasElement }) => {
     const { page, row } = await secondStepAt(canvasElement, 240, true);
-    const label = page.getByTestId('sr-step-label');
-    await waitFor(() => expect(box(label).top).toBeGreaterThanOrEqual(box(page.getByTestId('sr-progress')).bottom));
-    await expect(cut(label)).toBe(false);
+    await waitFor(() => expect(box(page.getByTestId('sr-step-label')).top).toBeGreaterThanOrEqual(box(page.getByTestId('sr-progress')).bottom));
+    await expect(cut(page.getByTestId('sr-step-label'))).toBe(false);
     await expect(cut(page.getByRole('button', { name: 'Ver todos (2)' }))).toBe(false);
     await fitsTheRow(page, row);
   },

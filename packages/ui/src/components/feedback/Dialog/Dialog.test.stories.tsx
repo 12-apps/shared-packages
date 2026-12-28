@@ -1126,6 +1126,19 @@ export const DrawerGlassBackdropIsBlurred: Story = {
   },
 };
 
+/**
+ * The dialog's enter transition, run to its end. It moves on drawn frames, so a
+ * runner that draws none for a second keeps the dialog at opacity 0 past the
+ * second of clock time a `waitFor` gives it.
+ */
+const entered = (dialog: HTMLElement) =>
+  Promise.all(
+    document
+      .getAnimations()
+      .filter(({ effect }) => effect instanceof KeyframeEffect && effect.target?.contains(dialog))
+      .map((animation) => animation.finished),
+  );
+
 export const BottomSheetTest: Story = {
   render: () => {
     const [open, setOpen] = useState(false);
@@ -1146,7 +1159,8 @@ export const BottomSheetTest: Story = {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await userEvent.click(canvas.getByRole('button', { name: 'Open bottom sheet' }));
       const dialog = await body.findByRole('dialog');
-      await waitFor(() => expect(within(dialog).getByText('End session?')).toBeVisible());
+      await entered(dialog);
+      await expect(within(dialog).getByText('End session?')).toBeVisible();
       await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
       await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument());
     }

@@ -28,9 +28,7 @@ export function CardKebab({
           size="sm"
           aria-label={menuLabel}
           dataTestId={dataTestId}
-          {...(tapSize === undefined
-            ? {}
-            : { style: { width: tapSize, height: tapSize, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 } })}
+          tapSize={tapSize}
         >
           ⋮
         </Button>

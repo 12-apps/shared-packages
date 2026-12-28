@@ -20,6 +20,24 @@ export interface TenantNetworkNode {
 }
 
 /**
+ * Whether a row opens onto rows of its own: a network or a group, or a unit
+ * with units under it (FUT-9154), at any depth. The overview's rule.
+ */
+export function opensRow(node: TenantNetworkNode): boolean {
+  return node.place.kind !== 'unit' || node.children.length > 0;
+}
+
+/**
+ * Whether a row folds in the switcher's tree (FUT-9270): it holds rows,
+ * whatever its kind, and it is not the network, which always stays open.
+ * Narrower than `opensRow`, which also opens an empty group: in the switcher
+ * an empty group has nothing to fold.
+ */
+export function foldsRow(node: TenantNetworkNode): boolean {
+  return node.place.kind !== 'network' && node.children.length > 0;
+}
+
+/**
  * The tree. A place whose parent is not in the list (a network, or a place
  * the server's cap cut its parent from) is a top row of its own.
  */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { geocode } from './mapProjection';
 import {
@@ -8,6 +8,7 @@ import {
   MAP_TYPES,
   MAX_ZOOM,
   MIN_ZOOM,
+  TAP_SLOP,
 } from './MapPreview.constants';
 import type { LatLng, MapType } from './MapPreview.types';
 
@@ -89,9 +90,12 @@ export const useMapViewControls = ({
   return { handleZoomIn, handleZoomOut, handleCenter, handleToggleMapType };
 };
 
-/** The position a drag of `dx`, `dy` px takes a marker that started at `start` to. */
+/** Whether a press that slipped this far is a drag, and no longer a tap or a click. */
+export const isSlide = (dx: number, dy: number): boolean => Math.hypot(dx, dy) > TAP_SLOP;
+
+/** The position a drag of `dx`, `dy` px takes a marker that started at `start` to: down the screen is south. */
 export const dragFrom = (start: LatLng, dx: number, dy: number): LatLng => ({
-  lat: start.lat + dy * DRAG_DEGREES_PER_PIXEL,
+  lat: start.lat - dy * DRAG_DEGREES_PER_PIXEL,
   lng: start.lng + dx * DRAG_DEGREES_PER_PIXEL,
 });
 
@@ -109,12 +113,21 @@ export const useAddressSearch = ({
   zoomTo: (zoom: number) => void;
   setMarkerPosition: (position: LatLng) => void;
 }) => {
-  const [searchValue, setSearchValue] = useState('');
+  const [searchValue, setValue] = useState('');
   const [isSearching, setIsSearching] = useState(false);
 
-  const search = useCallback(async () => {
-    if (!searchValue) return;
+  // The field keeps the focus while it looks, so it still hears keys: neither a
+  // second Enter nor a letter does anything until the answer is in.
+  const inFlight = useRef(false);
 
+  const setSearchValue = useCallback((value: string) => {
+    if (!inFlight.current) setValue(value);
+  }, []);
+
+  const search = useCallback(async () => {
+    if (!searchValue || inFlight.current) return;
+
+    inFlight.current = true;
     setIsSearching(true);
     try {
       const result = await geocode(searchValue);
@@ -125,6 +138,7 @@ export const useAddressSearch = ({
       setMarkerPosition({ ...result });
       zoomTo(CITY_ZOOM);
     } finally {
+      inFlight.current = false;
       setIsSearching(false);
     }
   }, [searchValue, zoomTo, setMarkerPosition]);

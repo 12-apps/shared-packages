@@ -44,7 +44,7 @@ const state = params.get('state') ?? '';
 
 const lojas = (count: number): string => (count === 1 ? '1 loja' : `${count} lojas`);
 
-const COPY: TenantNetworkCopy = {
+export const COPY: TenantNetworkCopy = {
   heading: 'Lojas da rede',
   unitCount: lojas,
   toggle: (name) => `Abrir ou fechar ${name}`,

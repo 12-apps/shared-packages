@@ -1,6 +1,8 @@
 import { saveConnection } from "./after-link";
 import { deliveryCodeEngine, type MarketplaceDeliveryCodeEngine } from "./delivery-code";
 import { merchantEngine, type MarketplaceMerchantEngine } from "./merchant";
+import { categoryRemovalEngine } from "./category-removal";
+import type { MarketplaceCategoryRemovalEngine } from "./category-removal-port";
 import { categorySyncEngine, type MarketplaceCategorySyncEngine } from "./category-sync";
 import { openingHoursEngine, type MarketplaceOpeningHoursEngine } from "./opening-hours";
 import {
@@ -114,7 +116,8 @@ export interface MarketplaceEngine
     MarketplaceDeliveryCodeEngine,
     MarketplaceMerchantEngine,
     MarketplaceOpeningHoursEngine,
-    MarketplaceCategorySyncEngine {
+    MarketplaceCategorySyncEngine,
+    MarketplaceCategoryRemovalEngine {
   /** Every registered marketplace, in registration order. */
   providers(): readonly MarketplaceProvider[];
   /** Whether a provider id (a URL segment, a body field) names a registered adapter. */
@@ -367,7 +370,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     runOutbound: (payload, attempt) => runOutbound(ctx, payload, attempt),
     runFetchOrder: (payload, attempt) => runFetchOrder(ctx, payload, attempt),
     informStatus: (input) => informStatus(ctx, input),
-    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...linkEngine(ctx), ...disputeEngine(ctx), ...logisticsEngine(ctx), ...shippingEngine(ctx), ...deliveryCodeEngine(ctx), ...merchantEngine(ctx), ...openingHoursEngine(ctx), ...categorySyncEngine(ctx) },
+    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...linkEngine(ctx), ...disputeEngine(ctx), ...logisticsEngine(ctx), ...shippingEngine(ctx), ...deliveryCodeEngine(ctx), ...merchantEngine(ctx), ...openingHoursEngine(ctx), ...categorySyncEngine(ctx), ...categoryRemovalEngine(ctx) },
 
     // Null too when the host bound no catalogue port: nothing could be published.
     catalogueMode: (provider) => (ports.catalogue ? (registry.get(provider)?.catalogue?.mode ?? null) : null),

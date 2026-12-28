@@ -140,7 +140,7 @@ function IconSlot({ variant, icon, color, animate, testID }: IconSlotProps): Rea
   const glyph = VARIANT_ICON[variant];
   return (
     <Animated.View testID={testID} style={[iconSlotStyle(theme), spin]}>
-      {icon || (glyph ? <Icon name={glyph} size={ICON_SLOT.size} color={color} /> : null)}
+      {icon ? renderTextChildren(icon, { color }) : glyph ? <Icon name={glyph} size={ICON_SLOT.size} color={color} /> : null}
     </Animated.View>
   );
 }

@@ -26,4 +26,6 @@ export interface TableProps extends TableBaseProps {
   testID?: string;
   /** The web's test id, taken as `testID` when that is not given, so a story shared with the web finds the table. */
   'data-testid'?: string;
+  /** The table's name, as the web's `aria-label` on its `<table>`: what a screen reader calls it (FUT-8553). */
+  'aria-label'?: string;
 }

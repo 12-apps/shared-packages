@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Tooltip } from './Tooltip.native';
 import { Button } from '../../form/Button/Button.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import { CreatableSelect } from '../../form/CreatableSelect/CreatableSelect.native';
 import { FormControl, FormMessage } from '../../form/Form/index.native';
 import { Input } from '../../form/Input/Input.native';
 import { InputOTP } from '../../form/InputOTP/InputOTP.native';
+import { Label } from '../../form/Label/Label.native';
 import { NumberField } from '../../form/NumberField/NumberField.native';
 import { Select } from '../../form/Select/Select.native';
 import { Switch } from '../../form/Switch/Switch.native';
@@ -96,6 +98,7 @@ describe('the text around a control that is off, under a wrapper with a name', (
     ['a loading Switch, its description', <Switch key="10" {...named} label="Rótulo" loading description={HELP} />],
     ['a Switch with no label', <Switch key="11" {...named} disabled helperText={HELP} />],
     ['a disabled Select', <Select key="12" {...named} disabled options={options} helperText={HELP} />],
+    ['a disabled Label', <Label key="14" {...named} disabled helperText={HELP}>Rótulo</Label>],
     ['an Input named by accessibilityLabel', <Input key="13" accessibilityLabel={NAME} disabled helperText={HELP} />],
   ])('reads it, then the title: %s', (_name, child) => {
     expect(wrapper(child).accessibilityHint).toBe(`${HELP} Dica`);
@@ -141,10 +144,16 @@ describe('the text around a control that is off, under a wrapper with a name', (
     ['a Checkbox with a visible label', <Checkbox key="4" label="Rótulo" disabled helperText={HELP} />],
     ['a Switch with a visible label', <Switch key="5" label="Rótulo" disabled description={HELP} helperText={HELP} />],
     ['a Select with a visible label', <Select key="6" label="Rótulo" disabled options={options} helperText={HELP} />],
+    ['a Label', <Label key="8" disabled helperText={HELP}>Rótulo</Label>],
+    ['a Label for a screen reader alone, which draws none', <Label key="9" {...named} srOnly disabled helperText={HELP}>Rótulo</Label>],
     ['a Checkbox with no label, which draws none', <Checkbox key="7" {...named} disabled helperText={HELP} />],
   ])('says the title alone: %s', (_name, child) => {
     expect(wrapper(child).accessibilityHint).toBe('Dica');
   });
+});
+
+it('reads a disabled Label as text, not as a button', () => {
+  expect(wrapper(<Label disabled>Rótulo</Label>)).toMatchObject({ role: 'none', 'aria-disabled': true });
 });
 
 describe('the value of a control that is off', () => {
@@ -160,6 +169,8 @@ describe('the value of a control that is off', () => {
     ['a disabled Select', <Select key="9" {...named} disabled options={options} value="b" />, 'Mesa B'],
     ['a disabled Select with a visible label', <Select key="10" label="Rótulo" disabled options={options} value="b" />, 'Mesa B'],
     ['a Select with none chosen', <Select key="11" {...named} disabled options={options} value="" placeholder="Escolha" />, 'Escolha'],
+    ['a disabled CreatableSelect', <CreatableSelect key="17" disabled options={options} value="b" onChange={noop} createOptionLabel={String} />, 'Mesa B'],
+    ['a CreatableSelect with none chosen', <CreatableSelect key="18" label="Rótulo" disabled options={options} value={null} placeholder="Escolha" onChange={noop} createOptionLabel={String} />, 'Escolha'],
     ['a disabled ToggleGroup', <ToggleGroup key="12" variant="single" disabled options={options} value="b" />, 'Mesa B'],
     ['a disabled ToggleGroup of many', <ToggleGroup key="13" variant="multiple" disabled options={options} value={['a', 'b']} />, 'Mesa A, Mesa B'],
     ['a disabled InputOTP', <InputOTP key="14" disabled value="123456" />, '123456'],

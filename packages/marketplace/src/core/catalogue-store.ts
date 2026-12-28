@@ -23,7 +23,8 @@ export type CatalogueFailedAction = "PUBLISH" | "WITHDRAW";
  *
  * - `REFUSED` — the marketplace said no; its own words are in `failureReason`.
  * - `UNAVAILABLE` — no usable answer on any attempt (5xx, 429, timeouts).
- * - `TIMEOUT` — still on its way a day later (the sweep gave up).
+ * - `TIMEOUT` — not confirmed in time: still on its way a day later (the sweep
+ *   gave up), or a withdraw the marketplace took and never showed (FUT-8497).
  * - `NOT_CONNECTED` — no live connection with a merchant id (archived, removed).
  * - `CREDENTIALS` — no credentials on file, or they would not open.
  * - `PRODUCT_GONE` — the host's catalogue no longer has the product.

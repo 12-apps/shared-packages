@@ -1,3 +1,4 @@
+import { raisedByRead, returnedPartsCents, withoutFloor } from './refund-parts';
 import { isTerminal } from './status';
 import type { ChargeSnapshot } from './types';
 
@@ -49,8 +50,9 @@ import type { ChargeSnapshot } from './types';
  */
 export function mergeRefreshedSnapshot(
   stored: ChargeSnapshot,
-  refreshed: ChargeSnapshot,
+  answer: ChargeSnapshot,
 ): ChargeSnapshot {
+  const refreshed = withoutFloor(answer);
   const settled = isTerminal(refreshed.status);
   return {
     ...stored,
@@ -66,7 +68,19 @@ export function mergeRefreshedSnapshot(
       ? { settlementHints: { ...stored.settlementHints, ...refreshed.settlementHints } }
       : {}),
     ...accumulatedTransaction(stored, refreshed),
+    ...recordedRefunds(stored, refreshed),
+    ...raisedByRead(stored, answer.returnedAtLeast),
   };
+}
+
+/**
+ * A refresh never takes back a part already recorded as returned (FUT-8477):
+ * Pagar.me's `canceled_amount` may be the last refund alone, below the total.
+ */
+function recordedRefunds(stored: ChargeSnapshot, refreshed: ChargeSnapshot): Partial<ChargeSnapshot> {
+  const recorded = returnedPartsCents(stored.refundParts);
+  if (!refreshed.refundedAmount || refreshed.refundedAmount.amountCents >= recorded) return {};
+  return { refundedAmount: { ...refreshed.refundedAmount, amountCents: recorded } };
 }
 
 /**
@@ -83,8 +97,8 @@ function accumulatedTransaction(stored: ChargeSnapshot, refreshed: ChargeSnapsho
 
 /** The fields a silent refresh inherits from the row it is refreshing. */
 // `superseded` is OURS (FUT-4072): no provider ever reports it, so a refresh
-// can only be silent about it.
-const INHERITED = ['reference', 'hostedCheckoutUrl', 'pix', 'boleto', 'card', 'superseded'] as const;
+// can only be silent about it. `refundParts` (FUT-8477) is ours the same way.
+const INHERITED = ['reference', 'hostedCheckoutUrl', 'pix', 'boleto', 'card', 'superseded', 'refundParts'] as const;
 
 function keepIfAbsent(
   stored: ChargeSnapshot,

@@ -46,3 +46,65 @@ export function webKeyDown(handler: WebKeyHandler | undefined): object {
 export function webKeyDownCapture(handler: (event: WebKeyEvent & { stopPropagation: () => void }) => void): object {
   return { onKeyDownCapture: handler };
 }
+
+type ListenerCall = (type: 'keydown' | 'keyup', listener: WebKeyHandler, capture: boolean) => void;
+type Listened = Record<'addEventListener' | 'removeEventListener', ListenerCall>;
+const page = globalThis as unknown as Listened & { document: { body: Listened } };
+
+/**
+ * Keeps the rest of the Escape that is down now from a dialog around: the web's
+ * closes at each press a held key repeats, and react-native-web's `Modal` at its
+ * release, on the document. That one is stopped at the body, so what holds the
+ * focus still hears it and shows its ring. A release that went to another window
+ * never comes, so the next press ends the wait too.
+ */
+function keepRestOfEscape(): void {
+  const { body } = page.document;
+  const leave = (): void => {
+    body.removeEventListener('keyup', onUp, false);
+    page.removeEventListener('keydown', onPress, true);
+  };
+  const onUp = (event: WebKeyEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    leave();
+  };
+  const onPress = (event: WebKeyEvent): void => {
+    if (event.key !== 'Escape') return;
+    if (event.repeat !== true) return leave();
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  body.addEventListener('keyup', onUp, false);
+  page.addEventListener('keydown', onPress, true);
+}
+
+/** Escape while a drag runs in a browser: heard before anything else and kept from it, so a dialog around the drag stays open. */
+export function hearEscape(run: () => void): () => void {
+  const onKey = (event: WebKeyEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    // Outlives the drag, which is over by the time the key comes up.
+    keepRestOfEscape();
+    run();
+  };
+  page.addEventListener('keydown', onKey, true);
+  return () => page.removeEventListener('keydown', onKey, true);
+}
+
+/** `{ onKeyUp }`, for a key whose release something further out answers: react-native-web's `Modal` closes there. */
+export function webKeyUp(handler: (event: WebKeyEvent & { stopPropagation: () => void }) => void): object {
+  return { onKeyUp: handler };
+}
+
+/**
+ * Every key pressed on the page, in a browser (react-native-web): what the web
+ * hears on `window`. A device has no page to listen on, so there it hears
+ * nothing and the returned stop does nothing.
+ */
+export function hearPageKeys(onKey: WebKeyHandler): () => void {
+  if (typeof page.addEventListener !== 'function') return () => undefined;
+  page.addEventListener('keydown', onKey, false);
+  return () => page.removeEventListener('keydown', onKey, false);
+}

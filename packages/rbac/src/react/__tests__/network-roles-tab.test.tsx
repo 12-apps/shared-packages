@@ -4,12 +4,13 @@
  * port: the three blocks, the level choice, the in-use sentence, what is
  * disabled for whom, and what the panel says when a write does not land.
  */
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createRbacLabels } from '../labels';
 import { createMemoryNetworkTeamPort } from '../network-team/memory-port';
+import type { PlanLock } from '../network-team/plan-locked-read';
 import { PT_BR_NETWORK_TEAM_COPY } from '../network-team/pt-BR';
 import { PT_BR_NETWORK_ROLES_COPY } from '../network-team/roles-pt-BR';
 import type {
@@ -72,6 +73,15 @@ const BH: NetworkRolesViewer = { managePlaceIds: ['bh'], permissions: ['orders:r
 
 const ok = async (): Promise<NetworkRoleWriteResult> => ({ ok: true });
 
+/** A read the test answers when it chooses. */
+function heldAnswer<T>() {
+  const held: { answer: (value: T) => void } = { answer: () => {} };
+  const promise = new Promise<T>((resolve) => {
+    held.answer = resolve;
+  });
+  return { promise, answer: (value: T) => held.answer(value) };
+}
+
 function fakePort(viewer: NetworkRolesViewer = ROOT) {
   return {
     load: vi.fn<NetworkRolesPort['load']>(async () => ({
@@ -91,9 +101,11 @@ function Screen(props: {
   port: NetworkRolesPort;
   notify: (message: string) => void;
   people?: typeof team;
+  planLock?: PlanLock;
 }): JSX.Element {
   const rolesTab = useNetworkRolesTab({
     port: props.port,
+    planLock: props.planLock,
     copy,
     permissions: { list: PERMISSIONS, kind: () => 'class' },
     governance: { ownerPermissions: ['billing:manage'], sodPairs: [] },
@@ -407,6 +419,24 @@ describe('network Papéis panel: a write that does not land', () => {
     expect(screen.getByTestId('network-role-panel')).toBeTruthy();
   });
 
+  it('U2-R5 keeps "Tentar de novo" mounted, busy, while the roles read again, and drops it when they answer', async () => {
+    const port = fakePort();
+    const second = heldAnswer<Awaited<ReturnType<NetworkRolesPort['load']>>>();
+    port.load.mockRejectedValueOnce(new Error('offline'));
+    port.load.mockReturnValueOnce(second.promise);
+    render(<Screen port={port} notify={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    const failed = await screen.findByTestId('network-roles-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: copy.retry }));
+    await vi.waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+    const retry = within(screen.getByTestId('network-roles-failed')).getByRole('button', { name: copy.retry });
+    expect((retry as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(screen.queryByTestId('network-roles-loading')).toBeNull());
+    second.answer({ places: networkTeamSeed().places, roles: ROLES, viewer: ROOT });
+    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('network-roles-failed')).toBeNull());
+  });
+
   it('offers to try again when the roles do not load', async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('offline'));
@@ -415,5 +445,58 @@ describe('network Papéis panel: a write that does not land', () => {
     const failed = await screen.findByTestId('network-roles-failed');
     fireEvent.click(within(failed).getByRole('button', { name: copy.retry }));
     expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+  });
+});
+
+describe('network Papéis tab: the root plan withholds it (FUT-8315)', () => {
+  it("draws the plan's lock, not a failure, with no error report and no header action", async () => {
+    const refusal = new Error('402');
+    const requestUpsell = vi.fn();
+    const onError = vi.fn();
+    const planLock: PlanLock<string> = {
+      promptOf: (error) => (error === refusal ? 'max' : null),
+      requestUpsell,
+    };
+    const port = { ...fakePort(), onError, load: vi.fn<NetworkRolesPort['load']>(() => Promise.reject(refusal)) };
+    render(<Screen port={port} notify={vi.fn()} planLock={planLock} />);
+    fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    const locked = await screen.findByTestId('network-roles-locked');
+    expect(within(locked).getByText(copy.locked.title)).toBeTruthy();
+    expect(locked.textContent).toContain(copy.locked.body);
+    await waitFor(() => expect(screen.queryByTestId('network-roles-failed')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('network-team-roles-action')).toBeNull());
+    expect(onError).not.toHaveBeenCalled();
+    expect(requestUpsell).not.toHaveBeenCalled();
+    fireEvent.click(within(locked).getByRole('button', { name: copy.locked.action }));
+    expect(requestUpsell).toHaveBeenCalledExactlyOnceWith('max');
+  });
+
+  it("shows a refusal the lock does not name as the plan's as a failed read, reported", async () => {
+    const onError = vi.fn();
+    const planLock: PlanLock = { promptOf: () => null, requestUpsell: vi.fn() };
+    const failure = new Error('500');
+    const port = { ...fakePort(), onError, load: vi.fn<NetworkRolesPort['load']>(() => Promise.reject(failure)) };
+    render(<Screen port={port} notify={vi.fn()} planLock={planLock} />);
+    fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    expect(await screen.findByTestId('network-roles-failed')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('network-roles-locked')).toBeNull());
+    expect(onError).toHaveBeenCalledWith(failure, 'network-load');
+  });
+});
+
+describe('FUT-9248 a lost role write reaches the host’s reporter', () => {
+  it('hands the lost answer’s error to onError after the panel words it', async () => {
+    const onError = vi.fn();
+    const failure = new Error('offline');
+    const port = { ...fakePort(), onError };
+    port.createRole.mockRejectedValueOnce(failure);
+    render(<Screen port={port} notify={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    await screen.findByTestId('network-roles-stores');
+    await openNew();
+    typeName('Supervisor');
+    fireEvent.click(submit());
+    expect(await screen.findByText(copy.panel.lostAnswer)).toBeTruthy();
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure, 'network-role-write');
   });
 });

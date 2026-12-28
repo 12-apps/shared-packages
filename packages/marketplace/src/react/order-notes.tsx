@@ -1,11 +1,9 @@
 import type { JSX, ReactNode } from 'react';
 
-import { Alert } from '@12-apps/ui/data-display/Alert';
-import { Button } from '@12-apps/ui/form/Button';
-import { Select } from '@12-apps/ui/form/Select';
 import { Box } from '@12-apps/ui/layout/Box';
 
 import type { MarketplaceFactsWire } from './order-types';
+import { FailureAlert, OpenAddress, ReasonField } from './platform';
 import type { MarketplaceWebConfig } from './web-config';
 
 interface Bound {
@@ -23,12 +21,11 @@ export function BoundOrderNotice({ config, facts }: Bound & { facts: Marketplace
   const copy = config.useCopy().order;
   if (!facts?.confirmFailed || facts.cancellation !== null) return null;
   return (
-    <Alert severity="error" dataTestId={config.order.testIds.notice}>
-      <Box direction="column" align="start" gap={1}>
-        <Box component="span">{copy.notConfirmed(facts.name)}</Box>
-        <OpenInMarketplace config={config} facts={facts} />
-      </Box>
-    </Alert>
+    <FailureAlert
+      testId={config.order.testIds.notice}
+      message={copy.notConfirmed(facts.name)}
+      action={<OpenInMarketplace config={config} facts={facts} />}
+    />
   );
 }
 
@@ -41,19 +38,7 @@ function OpenInMarketplace({ config, facts }: Bound & { facts: MarketplaceFactsW
   const copy = config.useCopy().order;
   if (!facts.appUrl) return null;
   return (
-    <Button
-      component="a"
-      size="sm"
-      variant="solid"
-      color="primary"
-      href={facts.appUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      dataTestId={config.order.testIds.open}
-      minTapHeight={40}
-    >
-      {copy.openIn(facts.name)}
-    </Button>
+    <OpenAddress address={facts.appUrl} label={copy.openIn(facts.name)} testId={config.order.testIds.open} onFailed={config.reportError} />
   );
 }
 
@@ -93,16 +78,12 @@ export interface MarketplaceReasonSelectProps {
 export function BoundReasonSelect({ config, facts, value, onChange }: Bound & MarketplaceReasonSelectProps): JSX.Element {
   const copy = config.useCopy().order;
   return (
-    <Select
+    <ReasonField
       label={copy.reason(facts.name)}
-      fullWidth
-      size="sm"
       value={value ?? ''}
-      onChange={(event) => onChange(String(event.target.value))}
+      onChange={onChange}
       options={facts.reasons.map((reason) => ({ value: reason.code, label: reason.label }))}
-      data-testid={config.order.testIds.reason}
-      wrapOptions
-      required
+      testId={config.order.testIds.reason}
     />
   );
 }

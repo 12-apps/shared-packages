@@ -58,6 +58,35 @@ describe('the motion of a timeline (native)', () => {
     expect(rows()[1]?.style.transform).toBe('translateX(-10px)');
   });
 
+  const many = (count: number): TimelineItem[] =>
+    Array.from({ length: count }, (_, index) => ({ id: `${index}`, title: `Etapa ${index + 1}`, timestamp: `${index}` }));
+  const waits = (): number[] => runs(M.slide.durationMs).map(([, { delay }]) => delay ?? 0);
+
+  it.each([1, 11, 12, 100])('brings the last of %i entries in within a second', async (count) => {
+    moveLess(false);
+    draw({ animated: true, items: many(count) });
+    await act(async () => {});
+    expect(waits()).toHaveLength(count);
+    expect(waits().slice(0, 3)).toEqual([0, 100, 200].slice(0, count));
+    expect(Math.max(...waits()) + M.slide.durationMs).toBeLessThanOrEqual(1000);
+  });
+
+  it('brings in within a second what a list gains after it is shown', async () => {
+    moveLess(false);
+    const { rerender } = draw({ animated: true, items: many(12) });
+    await act(async () => {});
+    vi.mocked(Animated.timing).mockClear();
+    rerender(
+      <UiProvider theme={{ mode: 'light' }}>
+        <Timeline animated items={many(100)} labels={labels} />
+      </UiProvider>,
+    );
+    await act(async () => {});
+    expect(waits()).toHaveLength(88);
+    expect(Math.max(...waits()) + M.slide.durationMs).toBeLessThanOrEqual(1000);
+    expect(rows().every((row) => row.style.opacity === '1')).toBe(true);
+  });
+
   it('breathes each dot out and back every 2 s, without an end', async () => {
     moveLess(false);
     draw({ animated: true });

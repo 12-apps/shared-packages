@@ -39,6 +39,7 @@ import {
   type SliderRules,
 } from './Slider.values';
 import { webAria } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -390,5 +391,6 @@ export const Slider = React.forwardRef<View, SliderProps>((given, ref) => {
   );
 });
 
+(Slider as KeepsTouch).keepsItsTouch = true;
 Slider.displayName = 'Slider';
 (Slider as InlineLevel).inlineLevel = false;

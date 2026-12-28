@@ -24,12 +24,14 @@ import {
   otpFitBox,
 } from './InputOTP.metrics';
 import type { InputOTPProps } from './InputOTP.types.native';
+import { NO_BROWSER_OUTLINE } from '../Input/Input.look.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -125,6 +127,9 @@ function boxStyle(theme: UiTheme, size: SizeValue, accent: string, state: BoxSta
     fontWeight: '600',
     textAlign: 'center',
     padding: 0,
+    // The box's own border marks focus; without this react-native-web adds the
+    // browser's `auto` ring inside it as well (FUT-8116).
+    ...NO_BROWSER_OUTLINE,
   };
 }
 
@@ -217,6 +222,8 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
 
 /** A `masked` code is never read. */
 (InputOTP as NoPressRuled<InputOTPProps>).readsWhenOffAs = ({ variant, value }) => (variant === 'masked' ? {} : readsValue(value));
+(InputOTP as KeepsTouch).keepsItsTouch = true;
+(InputOTP as NoPressRuled<InputOTPProps>).coveredWhenOffWith = () => true;
 InputOTP.displayName = 'InputOTP';
 (InputOTP as InlineLevel).inlineLevel = false;
 

@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { resolveDrawerAnchor } from './Drawer.base';
+import { resolveDrawerAnchor, type DrawerAnchor } from './Drawer.base';
 import {
   DRAWER_GLASS,
   DRAWER_HEADER,
@@ -14,12 +14,13 @@ import {
 } from './Drawer.metrics';
 import type { DrawerHeaderProps, DrawerProps } from './Drawer.types.native';
 import { DrawerBody, bodyText } from './DrawerBody.native';
-import { EdgePanel, type EdgePanelBackdrop } from './EdgePanel.native';
+import { EdgePanel, edgePanelLength, type EdgePanelBackdrop } from './EdgePanel.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { CloseButton } from '../../../platform/close-button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { PaperHugsContext, hasOwnHeight } from '../../../platform/paper-hug.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
-import { renderTextChildren } from '../../../platform/text-children';
+import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -42,6 +43,13 @@ function backdropOf(backdrop: boolean, hideBackdrop: boolean): EdgePanelBackdrop
   return backdrop ? 'scrim' : 'clear';
 }
 
+/** A `top`/`bottom` drawer with no height to draw (`auto`) is as tall as what it holds. */
+function hugsContent(anchor: DrawerAnchor, { height, paperStyle }: Pick<DrawerProps, 'height' | 'paperStyle'>): boolean {
+  return (
+    (anchor === 'top' || anchor === 'bottom') && edgePanelLength(height) === undefined && !hasOwnHeight(paperStyle)
+  );
+}
+
 export function Drawer({
   children,
   open,
@@ -61,12 +69,14 @@ export function Drawer({
   ...others
 }: DrawerProps): React.JSX.Element {
   const theme = useUiTheme();
+  const edge = resolveDrawerAnchor(anchor, variant);
+  const hug = hugsContent(edge, { height, paperStyle });
   const body = renderTextChildren(children, bodyText(theme));
   return (
     <EdgePanel
       open={open}
       onClose={onClose}
-      anchor={resolveDrawerAnchor(anchor, variant)}
+      anchor={edge}
       width={width}
       height={height}
       backdrop={backdropOf(backdrop, hideBackdrop)}
@@ -76,7 +86,11 @@ export function Drawer({
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
     >
-      {scroll ? <DrawerBody>{body}</DrawerBody> : body}
+      {scroll ? (
+        <DrawerBody hug={hug}>{body}</DrawerBody>
+      ) : (
+        <PaperHugsContext.Provider value={hug}>{body}</PaperHugsContext.Provider>
+      )}
     </EdgePanel>
   );
 }
@@ -93,6 +107,9 @@ export function DrawerHeader({
   ...others
 }: DrawerHeaderProps): React.JSX.Element {
   const theme = useUiTheme();
+  // A title of text only (a string, a number, `<>{n} itens</>`) is the heading; anything with an element flows as body.
+  // A title that renders nothing (`{show && 'Filtros'}` while false, `null`, `[]`) reads as '' and draws no heading.
+  const title = plainText(children);
   return (
     <View
       testID={resolveTestId(others, 'drawer-header')}
@@ -106,13 +123,13 @@ export function DrawerHeader({
       ]}
     >
       <View style={styles.title} testID={childTestId(others, 'title', 'drawer')}>
-        {typeof children === 'string' ? (
+        {title ? (
           <RNText
             role="heading"
             aria-level={6}
             style={{ ...muiTypeStyle(theme, 'h6'), color: theme.palette.text.primary }}
           >
-            {children}
+            {title}
           </RNText>
         ) : (
           renderTextChildren(children, bodyText(theme))

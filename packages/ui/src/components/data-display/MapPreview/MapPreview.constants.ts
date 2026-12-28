@@ -12,6 +12,9 @@ export const MAP_TYPES: MapType[] = ['roadmap', 'satellite', 'hybrid', 'terrain'
 // nudge rather than a jump.
 export const DRAG_DEGREES_PER_PIXEL = 0.0001;
 
+// How far a finger or a mouse may slip, in px, and still be pressing one place.
+export const TAP_SLOP = 8;
+
 // Spread of the simulated coordinate change a map click produces.
 export const CLICK_JITTER_DEGREES = 0.001;
 

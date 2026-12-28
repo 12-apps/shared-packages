@@ -33,6 +33,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
 
@@ -150,7 +151,10 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
   const disabled = panelDisabled || ownDisabled;
   const state = { expanded, pressed: pressed && !disabled, disabled };
   const roomy = expanded && !disableGutters;
-  const icon = inkedIcon(expandIcon === undefined ? <Icon name="ExpandMore" /> : expandIcon, iconInk(theme, state));
+  const ink = iconInk(theme, state);
+  const given = inkedIcon(expandIcon === undefined ? <Icon name="ExpandMore" /> : expandIcon, ink);
+  // A text icon reads inside a Text in the icon's ink; no icon stays nothing, so no turning box is drawn for it.
+  const icon = given ? renderTextChildren(given, { color: ink }) : null;
 
   return (
     <Pressable
@@ -196,6 +200,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
 });
 
 AccordionSummary.displayName = 'AccordionSummary';
+(AccordionSummary as TooltipHoldRuled).takesTooltipHold = true;
 (AccordionSummary as InlineLevel).inlineLevel = false;
 
 /** The web's `fadeInUp`, run each time the panel opens. */

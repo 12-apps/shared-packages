@@ -2,16 +2,18 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { coversPointer, takesNoPress } from './takes-no-press';
+import { coversPointer, readsWhenOffAs, takesNoPress } from './takes-no-press';
 import { Avatar } from '../components/data-display/Avatar/index.native';
 import { Carousel } from '../components/data-display/Carousel/index.native';
 import { Chart, SpecChart } from '../components/data-display/Chart/index.native';
 import type { ButtonProgress } from '../components/form/Button/index.native';
 import { Button } from '../components/form/Button/index.native';
 import { Checkbox } from '../components/form/Checkbox/index.native';
+import { CreatableSelect } from '../components/form/CreatableSelect/index.native';
 import { Input } from '../components/form/Input/index.native';
 import { NumberField } from '../components/form/NumberField/index.native';
 import { Switch } from '../components/form/Switch/index.native';
+import { SubmitButton } from '../components/form/total-form/index.native';
 import { Card } from '../components/layout/Card/index.native';
 import { UiProvider } from '../provider/UiProvider.native';
 
@@ -55,6 +57,7 @@ describe('takesNoPress', () => {
     ['a loading Input', true, <Input key="1" label="Nome" loading />],
     ['an Input', false, <Input key="2" label="Nome" />],
     ['a loading NumberField', true, <NumberField key="3" loading value={1} onChange={go} />],
+    ['a loading CreatableSelect, which still takes text', false, <CreatableSelect key="16" loading options={none} value={null} onChange={go} createOptionLabel={String} />],
     ['a loading Card with a tap', true, <Card key="4" loading onClick={go}>Mesa</Card>],
     ['a loading Card with an onPress', true, <Card key="5" loading onPress={go}>Mesa</Card>],
     ['a loading Card with no handler', false, <Card key="6" loading>Mesa</Card>],
@@ -66,6 +69,9 @@ describe('takesNoPress', () => {
     ['a loading SpecChart with a tap', true, <SpecChart key="13" loading spec={none} data={none} onClick={go} />],
     ['a loading SpecChart with none', false, <SpecChart key="14" loading spec={none} data={none} />],
     ['a loading Avatar, which a keyboard still presses', false, <Avatar key="15" loading onClick={go} />],
+    ['a SubmitButton with progress', true, <SubmitButton key="17" progress={{ fraction: 0.4, label: 'Enviando' }}>Enviar</SubmitButton>],
+    ['a SubmitButton that is disabled', true, <SubmitButton key="18" disabled>Enviar</SubmitButton>],
+    ['a SubmitButton', false, <SubmitButton key="19">Enviar</SubmitButton>],
   ])('answers for %s: %s', (_name, off, element) => {
     expect(takesNoPress(element)).toBe(off);
   });
@@ -79,6 +85,12 @@ describe('takesNoPress', () => {
     ['a loading Button, which is off', false, <Button key="6" loading>Fechar</Button>],
   ])('says whether %s covers its own pointer: %s', (_name, covers, element) => {
     expect(coversPointer(element)).toBe(covers);
+  });
+
+  it('reads a SubmitButton with progress as busy, as the Button in it is', () => {
+    const progress = { fraction: 0.4, label: 'Enviando' };
+    expect(readsWhenOffAs(<SubmitButton progress={progress}>Enviar</SubmitButton>)).toEqual({ 'aria-busy': true });
+    expect(readsWhenOffAs(<SubmitButton disabled>Enviar</SubmitButton>)).toEqual({});
   });
 
   it('has no rule for a wrapper around a ruled control, which is off by `disabled` alone', () => {

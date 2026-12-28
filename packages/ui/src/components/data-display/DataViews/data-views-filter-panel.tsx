@@ -9,34 +9,13 @@ import { TableFilter } from "../../layout/TableFilter";
 import { PillControl } from "./data-views-category-pill";
 import { PanelRangeField } from "./data-views-range-pill";
 import { useDataViewsCopy } from "./data-views-copy-context";
-import type {
-  FilterFieldConfig,
-  RangeFieldConfig,
-  RangeValue,
-} from "./data-views-types";
+import type { FilterFieldConfig } from "./data-views-types";
+import type { GridFilterPanelProps } from "./data-views-filter-panel.types";
 import { sxRem } from "../../../tokens/relative";
 
-/* ── Filter panel ────────────────────────────────────────────────────────── */
+export type { GridFilterPanelProps } from "./data-views-filter-panel.types";
 
-export interface GridFilterPanelProps<T extends Record<string, unknown>> {
-  testIdPrefix: string;
-  search: string;
-  fields: FilterFieldConfig<T>[];
-  rangeFields: RangeFieldConfig<T>[];
-  pills: Record<string, string[]>;
-  ranges: Record<string, RangeValue>;
-  onSearchChange: (value: string) => void;
-  onTogglePill: (fieldId: string, value: string, checked: boolean) => void;
-  onChangeRange: (fieldId: string, range: RangeValue) => void;
-  onClearField: (fieldId: string) => void;
-  onClearAll: () => void;
-  /**
-   * Changes on every clear-all, from any surface (`useClearFilters`). The
-   * controls are keyed on it, so a clear also empties a field holding text the
-   * filter never applied — a refused day under an open range (FUT-4144).
-   */
-  clearKey?: number;
-}
+/* ── Filter panel ────────────────────────────────────────────────────────── */
 
 /** One pill field: a compact multi-select for long lists, else a checkbox list. */
 function PillField<T extends Record<string, unknown>>({
@@ -84,6 +63,7 @@ function PillField<T extends Record<string, unknown>>({
 function FilterControls<T extends Record<string, unknown>>({
   testIdPrefix,
   search,
+  hideSearch,
   fields,
   rangeFields,
   pills,
@@ -96,13 +76,15 @@ function FilterControls<T extends Record<string, unknown>>({
   const copy = useDataViewsCopy();
   return (
     <>
-      <TableFilter.Keyword
-        value={search}
-        onChange={onSearchChange}
-        label={copy.search.allColumnsLabel}
-        placeholder={copy.search.keywordPlaceholder}
-        testId={`${testIdPrefix}-search-all`}
-      />
+      {!hideSearch && (
+        <TableFilter.Keyword
+          value={search}
+          onChange={onSearchChange}
+          label={copy.search.allColumnsLabel}
+          placeholder={copy.search.keywordPlaceholder}
+          testId={`${testIdPrefix}-search-all`}
+        />
+      )}
       {(fields.length > 0 || rangeFields.length > 0) && (
         <TableFilter.Section title={copy.filters.panelTitle}>
           {fields.map((field) => (

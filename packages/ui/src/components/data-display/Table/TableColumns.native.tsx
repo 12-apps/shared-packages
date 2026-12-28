@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
 import { Button } from '../../form/Button/Button.native';
@@ -50,8 +50,10 @@ export const ColumnMenu: React.FC<{
   hidden: number[];
   onChange: (hidden: number[]) => void;
   labels: TableLabels;
+  /** The bar's measure: the table takes its height out of `containerHeight` (FUT-8556). */
+  onLayout?: (event: LayoutChangeEvent) => void;
   testID: string;
-}> = ({ columns, hidden, onChange, labels, testID }) => {
+}> = ({ columns, hidden, onChange, labels, onLayout, testID }) => {
   const items: DropdownMenuItem[] = columns.map((column, index) => {
     const shown = !hidden.includes(index);
     return {
@@ -71,7 +73,7 @@ export const ColumnMenu: React.FC<{
     };
   });
   return (
-    <Box testID={`${testID}-column-bar`} direction="row" justify="end" pt={1} pr={1}>
+    <Box testID={`${testID}-column-bar`} direction="row" justify="end" pt={1} pr={1} onLayout={onLayout}>
       <DropdownMenu
         size="sm"
         items={items}

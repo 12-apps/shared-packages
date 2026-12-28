@@ -27,6 +27,8 @@ import { splitNaming, triggerNaming } from './Select.naming.native';
 import type { SelectProps, SelectValue } from './Select.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import { controlHandle } from '../../../platform/control-handle.native';
+import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
 import type { HintRuled } from '../../../platform/own-hint';
 import { useRaisesHolder } from '../../../platform/raised-layer.native';
@@ -39,6 +41,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
 import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { tooltipHold, type TooltipHold, type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 /** MUI's halo on the outlined input, painted as a shadow. */
 function glowStyle(color: string): ViewStyle {
@@ -66,6 +69,8 @@ interface TriggerProps {
   triggerRef: React.Ref<View>;
   onToggle: () => void;
   onKey: (event: WebKeyEvent) => void;
+  /** What a Tooltip around the field opens its hint with. */
+  hold: TooltipHold;
 }
 
 /**
@@ -90,6 +95,7 @@ function SelectTrigger(props: TriggerProps): React.JSX.Element {
       aria-disabled={disabled}
       disabled={disabled}
       onPress={props.onToggle}
+      {...props.hold}
       style={[look.box, glow ? glowStyle(theme.palette.primary.main) : null]}
       {...webAria({
         'aria-haspopup': 'listbox',
@@ -127,15 +133,7 @@ function useSelectValue(
 /** What `inputRef` hands out: a `focus()` that lands on the trigger, or nowhere while disabled. */
 function useTriggerFocus(inputRef: SelectProps['inputRef'], disabled: boolean): React.RefObject<View | null> {
   const triggerRef = React.useRef<View | null>(null);
-  React.useImperativeHandle(
-    inputRef,
-    () => ({
-      focus: () => {
-        if (!disabled) focusOn(triggerRef.current);
-      },
-    }),
-    [disabled],
-  );
+  React.useImperativeHandle(inputRef, () => controlHandle(() => (disabled ? null : triggerRef.current)), [disabled]);
   return triggerRef;
 }
 
@@ -278,6 +276,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
           display={display}
           naming={triggerNaming({ caller, label, labelId, helperText, helperId, display })}
           triggerRef={triggerRef}
+          hold={tooltipHold(rawProps)}
           onToggle={() => (open ? closeList() : openList())}
           onKey={(event) => {
             if (!disabled) openByKey(event, openList);
@@ -305,7 +304,9 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   );
 });
 
+(Select as KeepsTouch).keepsItsTouch = true;
 Select.displayName = 'Select';
+(Select as TooltipHoldRuled).takesTooltipHold = true;
 // On a device the helper text is its hint, which a hint handed to it would replace.
 (Select as HintRuled<SelectProps>).describingTextWith = ({ helperText }) => helperText;
 (Select as HintRuled<SelectProps>).describingTextIsHint = true;
@@ -314,6 +315,8 @@ Select.displayName = 'Select';
   const { value, options, placeholder } = resolveSelectProps(props);
   return value === undefined ? {} : readsValue(displayLabel(selectItems(options, placeholder), value));
 };
+// With no `value` of the caller's, the choice or the placeholder it shows is its own.
+(Select as NoPressRuled<SelectProps>).visibleTextWith = ({ label, value }) => (value === undefined ? undefined : label);
 (Select as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 const styles = StyleSheet.create({

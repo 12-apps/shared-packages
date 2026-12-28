@@ -286,6 +286,16 @@ describe('Collapsible (native)', () => {
     expect(styleOf(screen.getByTestId('content')).paddingTop).toBe(`${createUiTheme().spacing(2)}px`);
   });
 
+  it('answers to `dataTestId`, as on the web', () => {
+    render(
+      <Collapsible open dataTestId="painel">
+        <Text>texto</Text>
+      </Collapsible>,
+    );
+
+    expect(screen.getByTestId('painel').getAttribute('role')).toBe('region');
+  });
+
   it('breaks the line it is in', () => {
     expect((Collapsible as InlineLevel).inlineLevel).toBe(false);
     expect((CollapsibleContent as InlineLevel).inlineLevel).toBe(false);

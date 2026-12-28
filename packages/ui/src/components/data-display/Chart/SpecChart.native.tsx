@@ -36,6 +36,6 @@ export function SpecChart({ spec, data, size, fillHeight, loading, onClick, styl
   );
 }
 
-/** Loading, its `Chart` draws only a spinner, and a rule on `Chart` is not inherited. */
-(SpecChart as NoPressRuled<SpecChartProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
+/** Loading or with no rows its `Chart` has nothing to press, and a rule on `Chart` is not inherited. */
+(SpecChart as NoPressRuled<SpecChartProps>).takesNoPressWith = ({ data, loading, onClick }) => Boolean(onClick && (loading || !data?.length));
 (SpecChart as InlineLevel).inlineLevel = false;

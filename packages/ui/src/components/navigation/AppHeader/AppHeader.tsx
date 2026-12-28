@@ -7,10 +7,8 @@ import React from 'react';
 import { rem, sxRem } from '../../../tokens/relative';
 import { withDefaults } from '../../../utils/withDefaults';
 
+import { BAR_MIN_HEIGHT, META_PX, META_TRACKING_EM, capShare } from './AppHeader.metrics';
 import type { AppHeaderProps } from './AppHeader.types';
-
-/** Bar height, before the optional `below` row. */
-const BAR_MIN_HEIGHT = { regular: 64, dense: 52 } as const;
 
 /** The props {@link HEADER_DEFAULTS} guarantees a value for. */
 type Defaulted =
@@ -44,7 +42,7 @@ function contentMaxWidth(maxWidth: number | string | undefined): string | ((them
   if (typeof maxWidth === 'string') return maxWidth;
   return (theme) => {
     const value = maxWidth ?? theme.breakpoints.values.lg;
-    return value <= 1 && value !== 0 ? `${value * 100}%` : rem(theme, value);
+    return capShare(value) ?? rem(theme, value);
   };
 }
 
@@ -136,9 +134,9 @@ const HeaderTrailing: React.FC<Pick<AppHeaderProps, 'meta' | 'actions'>> = ({ me
         <Box
           data-testid="app-header-meta"
           sx={{
-            fontSize: sxRem(11),
+            fontSize: sxRem(META_PX),
             fontWeight: 700,
-            letterSpacing: '0.08em',
+            letterSpacing: `${META_TRACKING_EM}em`,
             textTransform: 'uppercase',
             color: 'text.disabled',
             lineHeight: 1,

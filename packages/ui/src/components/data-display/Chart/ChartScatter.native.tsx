@@ -1,13 +1,13 @@
 import * as React from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-import { chartAnimationMs, resolveSeries, SCATTER } from './Chart.metrics';
+import { resolveSeries, SCATTER } from './Chart.metrics';
 import { AxisLines, AxisTexts, ChartGrid } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { plotFits, type CartesianLayout } from './chart-cartesian';
 import { drawnMargin, useCartesian } from './chart-geometry.native';
 import { chartPalette } from './chart-look.native';
-import { Fade, useDrawIn } from './chart-motion.native';
+import { Fade, useChartEntrance } from './chart-motion.native';
 import { circlePath } from './chart-paths';
 import { rowWords, seriesName } from './chart-reading.base';
 import { scatterTarget } from './chart-target.base';
@@ -22,7 +22,7 @@ interface ScatterLayersProps extends ChartPlotProps {
 }
 
 function ScatterLayers({ chart, width, height, layout, texts, color }: ScatterLayersProps): React.JSX.Element {
-  const progress = useDrawIn(chartAnimationMs(chart));
+  const progress = useChartEntrance(chart);
   const dots = layout.marks.flatMap((mark) => mark.points);
   return (
     <>

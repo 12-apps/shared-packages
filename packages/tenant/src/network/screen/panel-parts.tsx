@@ -13,41 +13,11 @@ import { useRef, useState, type JSX } from 'react';
 import type {
   TenantNetworkAnswer,
   TenantNetworkClient,
-  TenantNetworkProblem,
   TenantNetworkTreePlace,
 } from '../client-types';
-import type { TenantNetworkCopy, TenantNetworkRefusalCopy } from './copy';
+import type { TenantNetworkCopy } from './copy';
 import { problemSpot, type TenantNetworkParentChoice } from './model';
-
-const BY_CODE: ReadonlyMap<string, keyof TenantNetworkRefusalCopy> = new Map([
-  ['forbidden', 'forbidden'],
-  ['other-network', 'forbidden'],
-  ['unknown-place', 'gone'],
-  ['address-taken', 'nameTaken'],
-  ['code-taken', 'codeTaken'],
-  ['cycle', 'badParent'],
-  ['not-a-group', 'badParent'],
-  ['kind', 'badParent'],
-  ['moved', 'changed'],
-  ['has-units', 'hasUnits'],
-]);
-
-function byStatus(status: number): keyof TenantNetworkRefusalCopy {
-  if (status === 403) return 'forbidden';
-  if (status === 404) return 'gone';
-  return status >= 500 || status === 0 ? 'failed' : 'invalid';
-}
-
-/** The words for a refusal: by its code, else by the status. */
-export function refusalText(
-  copy: TenantNetworkCopy,
-  answer: { readonly status: number; readonly problems: readonly TenantNetworkProblem[] },
-  problem?: TenantNetworkProblem,
-): string {
-  const code = problem?.code ?? answer.problems[0]?.code;
-  const key = code === undefined ? byStatus(answer.status) : (BY_CODE.get(code) ?? 'invalid');
-  return copy.refusals[key];
-}
+import { refusalText } from './refusal-text';
 
 /** The refusals of one answer, sorted to the spot each is drawn at. */
 export interface Refusals {

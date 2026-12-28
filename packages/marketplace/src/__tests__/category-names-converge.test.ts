@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { setImmediate as eventLoopTurn } from "node:timers/promises";
+
+import { describe, expect, it, vi } from "vitest";
 
 import type { MarketplaceHttpRequest } from "../core/adapter";
 import type { CatalogueJobPayload } from "../core/catalogue-job";
@@ -308,11 +310,20 @@ async function afterSteps(start: Start, steps: string[]): Promise<string[]> {
   return wrong ? [`${steps.join(" > ")}: ${wrong}`] : [];
 }
 
-/** Every sequence of `length` steps, each on a store of its own: what went wrong. */
+/**
+ * Every sequence of `length` steps, each on a store of its own: what went
+ * wrong. On an in-memory store every `await` is a microtask, so without a turn
+ * of the event loop after each sequence the process answers nothing until the
+ * last one, and past 60 s vitest fails the run with `Timeout calling
+ * "onTaskUpdate"` although every test passed (FUT-8581).
+ */
 async function afterEvery(start: Start, length: number): Promise<string[]> {
   const sequences = Array.from({ length }).reduce<string[][]>((all) => all.flatMap((before) => Object.keys(STEPS).map((name) => [...before, name])), [[]]);
   const wrong: string[] = [];
-  for (const steps of sequences) wrong.push(...(await afterSteps(start, steps)));
+  for (const steps of sequences) {
+    wrong.push(...(await afterSteps(start, steps)));
+    await eventLoopTurn();
+  }
   return wrong;
 }
 
@@ -356,7 +367,11 @@ describe.each<Start>(["never sent", "sent", "sent before ids were kept"])("a sto
   });
 
   it("after every three steps", async () => {
+    const eventLoopTurned = vi.fn();
+    setImmediate(eventLoopTurned);
+
     expect(await afterEvery(start, 3)).toEqual([]);
+    expect(eventLoopTurned).toHaveBeenCalled();
   }, 60_000);
 
   it.each(Object.keys(OUTER))("with a step inside %s, at any moment of it", async (first) => {

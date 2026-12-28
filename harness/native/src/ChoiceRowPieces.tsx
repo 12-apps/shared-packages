@@ -69,8 +69,11 @@ function EdgeRoom({ testID, children }: { testID: string; children: React.ReactN
   );
 }
 
-/** The pairs `choice-row.spec.ts` lays out at every width around the one where they stop fitting. */
-function EdgePairs(): React.JSX.Element {
+/**
+ * The pairs `choice-row.spec.ts` lays out at every width around the one where they stop fitting.
+ * The spec reads them alone, at `?view=choice-edge`.
+ */
+export function EdgePairs(): React.JSX.Element {
   return (
     <>
       <EdgeRoom testID="choice-edge-buttons-room">

@@ -10,8 +10,9 @@ import { withDefaults } from '../../../utils/withDefaults';
 
 import { HoverCardContent } from './HoverCard.content';
 import { useHoverCard } from './HoverCard.hooks';
-import { arrowSx, cardSx, getAnchorOrigin, getTransformOrigin, sideOf } from './HoverCard.styles';
+import { arrowSx, cardSx, getAnchorOrigin, getTransformOrigin } from './HoverCard.styles';
 import type { CardStyleFlags } from './HoverCard.styles';
+import { HOVER_CARD, paddingUnits, sideOf } from './HoverCard.metrics';
 import type { HoverCardAnimation, HoverCardPlacement, HoverCardProps } from './HoverCard.types';
 
 const ArrowContainer = styled('div')<{ placement: HoverCardPlacement; offset?: number }>(
@@ -60,9 +61,6 @@ const DEFAULTS = {
 
 type ResolvedProps = HoverCardProps & Required<Pick<HoverCardProps, keyof typeof DEFAULTS>>;
 
-/** Padding is the variant's own: detailed roomier, minimal tighter. */
-const CONTENT_PADDING: Record<string, number> = { detailed: 3, minimal: 1.5 };
-
 /**
  * The card is nudged off the anchor on whichever side it sits — `offset` design
  * px (8 unless the caller says otherwise), through the theme's type scale.
@@ -70,7 +68,7 @@ const CONTENT_PADDING: Record<string, number> = { detailed: 3, minimal: 1.5 };
 const offsetMargin = (theme: Theme, placement: HoverCardPlacement, offset: number | undefined) => {
   const side = sideOf(placement);
   const key = ({ top: 'mt', bottom: 'mb', left: 'ml', right: 'mr' } as const)[side];
-  return { [key]: rem(theme, offset ?? 8) };
+  return { [key]: rem(theme, offset ?? HOVER_CARD.offset) };
 };
 
 /**
@@ -78,7 +76,7 @@ const offsetMargin = (theme: Theme, placement: HoverCardPlacement, offset: numbe
  * read a number of 1 or less as a fraction of the parent, and that stays so.
  */
 const capOf = (theme: Theme, maxWidth: number | undefined): string => {
-  const cap = maxWidth ?? 400;
+  const cap = maxWidth ?? HOVER_CARD.maxWidth;
   return cap <= 1 && cap !== 0 ? `${cap * 100}%` : rem(theme, cap);
 };
 
@@ -131,7 +129,7 @@ export const HoverCard = React.forwardRef<HTMLDivElement, HoverCardProps>((props
   });
 
   const triggerElement = buildTriggerElement(trigger, triggerHandlers, disabled, dataTestId, children);
-  const padding = CONTENT_PADDING[variant] ?? 2;
+  const padding = paddingUnits(variant);
 
   return (
     <>

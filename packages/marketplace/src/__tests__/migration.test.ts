@@ -430,7 +430,9 @@ describe("the catalogue migration", () => {
           ? { status: 200, body: JSON.stringify({ accessToken: "tok" }) }
           : request.url.endsWith("/catalogs")
             ? { status: 200, body: JSON.stringify([{ catalogId: "cg-default", context: ["DEFAULT"] }]) }
-            : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
+            : request.url.endsWith("/categories/cat-1/items")
+              ? { status: 200, body: JSON.stringify({ items: [{ id: "it-1", name: "Burger", externalCode: "p-1", status: "UNAVAILABLE" }] }) }
+              : { status: 200, body: JSON.stringify([{ id: "cat-1", name: "Burgers" }]) },
       ),
       catalogue: {
         items: async (_clientId, ids) =>

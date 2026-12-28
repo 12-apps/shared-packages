@@ -225,6 +225,11 @@ describe('DateRangePicker (native): options', () => {
     expect(screen.queryByTestId('drp-from')).toBeNull();
   });
 
+  it('names the arrows of its calendar with no `calendarLabels`', () => {
+    render(<Host />);
+    expect(['calendar-prev-month', 'calendar-next-month'].map((arrow) => screen.getByTestId(arrow).getAttribute('aria-label'))).toEqual(['Previous month', 'Next month']);
+  });
+
   it('names the calendar and its arrows as told', () => {
     render(<Host messages={{ calendarLabel: 'Dias' }} calendarLabels={{ nextMonth: 'Próximo mês' }} />);
     expect(screen.getByRole('application', { name: 'Dias' })).toBeInTheDocument();

@@ -7,6 +7,7 @@ import { createRbacGuards, type RbacGuards } from './guards';
 import { roleRoutes } from './routes-roles';
 import { teamRoutes } from './routes-team';
 import { inviteRoutes } from './routes-invites';
+import { networkTeamRoutes } from './routes-network-team';
 import { createRolesStore, type RolesStore } from './roles-store';
 import { tenantRoleSeedRows } from './template-store';
 import { createTeamStore, type TeamStore } from './team-store';
@@ -67,6 +68,7 @@ export function createApiRbac<P extends string>(config: RbacServerConfig<P>): Ap
       ...roleRoutes({ config, guards, governance, roles, wire }),
       ...teamRoutes({ config, guards, governance, roles, team, wire }),
       ...inviteRoutes({ config, guards, governance, roles, team, wire }),
+      ...networkTeamRoutes({ config, guards, governance, roles }),
     ],
     guards,
     engine,

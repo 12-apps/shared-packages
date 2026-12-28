@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { BackHandler, type View } from 'react-native';
+import { BackHandler, type View, type ViewStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { DAY_SIZE } from './Calendar.metrics';
@@ -82,16 +82,6 @@ describe('Calendar (native): the month', () => {
     expect(picked).not.toHaveBeenCalled();
   });
 
-  it('names the arrows only for a host that gives the words, as on the web', () => {
-    const { rerender } = render(<Calendar ariaLabel="Datas" value={MARCH_14} />);
-    expect(screen.getByTestId('calendar-prev-month')).not.toHaveAttribute('aria-label');
-    rerender(<Calendar ariaLabel="Datas" value={MARCH_14} labels={PT_BR_UI_LABELS.calendar} />);
-    expect(screen.getByTestId('calendar-prev-month')).toHaveAttribute(
-      'aria-label',
-      PT_BR_UI_LABELS.calendar.previousMonth,
-    );
-  });
-
   it('marks today, and rings it only when asked', () => {
     vi.setSystemTime(MARCH_14);
     onTestFinished(() => {
@@ -141,12 +131,91 @@ describe('Calendar (native): the month', () => {
     expect(screen.getByText('Escolha a data de entrega')).toHaveAttribute('dir', 'auto');
   });
 
+  it("lets a week of the host's days widen the month only as far as its host has room", () => {
+    const { rerender } = render(<Single value={MARCH_14} renderDay={({ date }) => `d${date.getDate()}`} />);
+    const cell = must(screen.getByText('d14').parentElement);
+    // A line that may break asks for no more than one day, and one of columns that ask for nothing never breaks.
+    expect(cell.parentElement).toHaveStyle({ flexWrap: 'wrap' });
+    expect(cell).toHaveStyle({ flexBasis: '0px', minWidth: '0px', flexGrow: 1, alignItems: 'center' });
+    // The stories measure it in a browser: `HostDaysKeepTheMonthInside` and `FullWidthKeepsHostDaysApart`.
+    rerender(<Single value={MARCH_14} />);
+    expect(screen.getByTestId('calendar-date-14').closest('[role="row"]')).not.toHaveStyle({ flexWrap: 'wrap' });
+  });
+
+  it("stands the previous arrow over the host's header, whose box reaches into it", () => {
+    render(<Single value={MARCH_14} renderHeader={() => 'Escolha o mês da entrega'} />);
+    const place = must([...header().children].find((piece) => piece.contains(screen.getByRole('heading', { level: 2 }))));
+    const previous = screen.getByTestId('calendar-prev-month');
+    expect(place).not.toContainElement(previous);
+    const level = (piece: Element): number => Number(getComputedStyle(piece).zIndex);
+    expect(level(previous)).toBeGreaterThan(level(place));
+  });
+
   it("stops a month at seven touch targets, and fills the host's width only when asked", () => {
     const { rerender } = render(<Single value={MARCH_14} />);
     const maxWidth = (): string => getComputedStyle(screen.getByTestId('calendar-month-0')).maxWidth;
     expect(maxWidth()).toBe('308px');
     rerender(<Single value={MARCH_14} fullWidth />);
     expect(maxWidth()).not.toBe('308px');
+  });
+
+  // What a browser shows of this is the same either way: a phone's layout engine sizes a hugged month by its basis alone.
+  it('asks for seven touch targets when one month is drawn, and for less beside another or in the width it is given', () => {
+    const { rerender } = render(<Single value={MARCH_14} />);
+    const basis = (month = 0): string => getComputedStyle(screen.getByTestId(`calendar-month-${month}`)).flexBasis;
+    expect(basis()).toBe('308px');
+    rerender(<Single value={MARCH_14} captionLayout="selectors" />);
+    expect(basis()).toBe('308px');
+    rerender(<Single value={MARCH_14} numberOfMonths={2} />);
+    expect([basis(0), basis(1)]).toEqual(['280px', '280px']);
+    rerender(<Single value={MARCH_14} fullWidth />);
+    expect(basis()).toBe('280px');
+  });
+
+  it("takes the room of a host that hugs it with `fullWidth` alone, and the host's own style stands", () => {
+    const { rerender } = render(<Single value={MARCH_14} />);
+    const align = (): string => getComputedStyle(screen.getByTestId('calendar-container')).alignSelf;
+    expect(align()).not.toBe('stretch');
+    rerender(<Single value={MARCH_14} fullWidth />);
+    expect(align()).toBe('stretch');
+    rerender(<Single value={MARCH_14} fullWidth style={{ alignSelf: 'flex-start' }} />);
+    expect(align()).toBe('flex-start');
+  });
+
+  it.each<ViewStyle>([
+    { width: 300 },
+    { maxWidth: 300 },
+    { aspectRatio: 1 },
+    { marginHorizontal: 'auto' },
+    { marginRight: 'auto' },
+    { left: 20 },
+    { right: 20 },
+    { start: 20 },
+    { end: 20 },
+    { inset: 20 },
+    { insetInline: 20 },
+    { insetInlineStart: 20 },
+    { insetInlineEnd: 20 },
+    { position: 'absolute', top: 0 },
+  ])('leaves a `fullWidth` calendar where its host puts it when its style is %j', (style) => {
+    const { rerender } = render(<Single value={MARCH_14} fullWidth style={style} />);
+    const align = (): string => getComputedStyle(screen.getByTestId('calendar-container')).alignSelf;
+    expect(align()).not.toBe('stretch');
+    rerender(<Single value={MARCH_14} fullWidth style={[{ padding: 0 }, [style]]} />);
+    expect(align()).not.toBe('stretch');
+  });
+
+  it.each<ViewStyle>([{ width: 'auto' }, { minWidth: 400 }, { marginHorizontal: 16 }, { marginTop: 'auto' }, { position: 'relative' }, { padding: 0 }])('fills the host still when its style is %j', (style) => {
+    render(<Single value={MARCH_14} fullWidth style={style} />);
+    expect(getComputedStyle(screen.getByTestId('calendar-container')).alignSelf).toBe('stretch');
+  });
+
+  it('names its arrows with no `labels`, and in the words of a host that passes them', () => {
+    const names = (): Array<string | null> => ['calendar-prev-month', 'calendar-next-month'].map((arrow) => screen.getByTestId(arrow).getAttribute('aria-label'));
+    const { rerender } = render(<Single value={MARCH_14} />);
+    expect(names()).toEqual(['Previous month', 'Next month']);
+    rerender(<Single value={MARCH_14} labels={{ previousMonth: 'Voltar um mês', nextMonth: 'Avançar um mês' }} />);
+    expect(names()).toEqual(['Voltar um mês', 'Avançar um mês']);
   });
 
   it('takes focus on arrival only when asked', async () => {
@@ -297,6 +366,15 @@ describe('Calendar (native): captionLayout="selectors"', () => {
   };
   const monthButton = (): HTMLElement => screen.getByTestId('calendar-month-select');
   const yearButton = (): HTMLElement => screen.getByTestId('calendar-year-select');
+
+  it('keeps every hidden month name inside the button it sizes, so the focus ring is one shape', () => {
+    renderBirth();
+    const names = Array.from(monthButton().querySelectorAll<HTMLElement>('[aria-hidden="true"]')).filter((piece) => piece.textContent);
+    expect(names).toHaveLength(12);
+    expect(names.map((name) => [name.textContent, getComputedStyle(name).height, getComputedStyle(name).overflowY])).toEqual(
+      names.map((name) => [name.textContent, '0px', 'hidden']),
+    );
+  });
 
   it('picks 14/03/1990 by year, month and day', () => {
     const picked = renderBirth();

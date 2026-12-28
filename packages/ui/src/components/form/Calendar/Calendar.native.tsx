@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { resolveCalendarProps } from './Calendar.helpers';
 import { dayContextOf, useCalendar, useFollowDayFocus, useForwardedRoot } from './Calendar.hooks';
@@ -12,6 +12,7 @@ import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -125,8 +126,7 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
           monthIndex={index}
           monthsToShow={props.monthsToShow}
           renderHeader={props.renderHeader}
-          // Only a host that passed `labels` gets named arrows, as on the web.
-          labels={props.labels ? labels : undefined}
+          labels={labels}
           navigationDisabled={props.navigationDisabled === true}
           onPreviousMonth={calendar.goToPreviousMonth}
           onNextMonth={calendar.goToNextMonth}
@@ -135,6 +135,19 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
     </>
   );
 }
+
+/** What gives a box a width of its own, or moves it sideways. */
+const OWN_PLACE = [
+  'width', 'maxWidth', 'aspectRatio', 'left', 'right', 'start', 'end',
+  'inset', 'insetInline', 'insetInlineStart', 'insetInlineEnd',
+];
+
+/** Whether a host's style says where the calendar stands across a column: stretched, it would leave that place, or lose its width to a side margin that is `auto`. */
+const hasOwnPlace = (style: StyleProp<ViewStyle>): boolean =>
+  Object.entries(StyleSheet.flatten(style) ?? {}).some(([key, value]) => {
+    if (value === 'auto') return /^margin(?!Top|Bottom|Vertical|Block)/.test(key);
+    return value === 'absolute' || (value != null && OWN_PLACE.includes(key));
+  });
 
 /**
  * The native `Calendar`: the web's month grids, on React Native primitives. The
@@ -168,6 +181,8 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
           backgroundColor: theme.palette.background.paper,
           boxShadow: ELEVATION_SHADOWS[1],
         },
+        // A host that hugs it would give a phone's month its own 280, and not the room there is.
+        props.fullWidth && !hasOwnPlace(style) ? styles.fullWidth : null,
         style,
       ]}
       {...webKeyDown(onKeyDown)}
@@ -191,6 +206,7 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
   );
 });
 
+(Calendar as KeepsTouch).keepsItsTouch = true;
 Calendar.displayName = 'Calendar';
 (Calendar as InlineLevel).inlineLevel = false;
 
@@ -199,4 +215,5 @@ export default Calendar;
 const styles = StyleSheet.create({
   months: { flexDirection: 'row', flexWrap: 'wrap' },
   footer: { borderTopWidth: 1 },
+  fullWidth: { alignSelf: 'stretch' },
 });

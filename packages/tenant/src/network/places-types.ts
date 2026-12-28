@@ -15,7 +15,7 @@ export type TenantPlaceErrorCode =
   | 'code-taken'
   /** The address is taken in the host's scope. */
   | 'address-taken'
-  /** The kind cannot sit there: a network below anything, a place below a unit, a group or unit as a root. */
+  /** The kind cannot sit there: a network below anything, a group below a unit, anything below a root unit, a group or unit as a root. */
   | 'kind'
   /** Only a group is deleted through the network. */
   | 'not-a-group'

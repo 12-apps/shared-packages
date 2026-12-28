@@ -3,7 +3,8 @@ import ErrorIcon from '@mui/icons-material/Error';
 import Info from '@mui/icons-material/Info';
 import Warning from '@mui/icons-material/Warning';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn,Mock,userEvent, waitFor, within } from 'storybook/test';
+import React from 'react';
+import { expect, fn, Mock, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Timeline } from './Timeline';
 import type { TimelineItem } from './Timeline.types';
@@ -586,7 +587,7 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
-  // It reads `cursor: pointer` off a card with no `onItemClick`, CSS `animation` shorthands and a CSS gradient;
+  // It reads `cursor: pointer`, CSS `animation` shorthands and a CSS gradient;
   // React Native has no such styles, and `Animated` moves the entries and the dots.
   // What it asserts is in `Timeline.native.test.tsx`:
   // - 'draws one named card and one dot for each entry, in order, with its title a level 6 heading'
@@ -953,5 +954,274 @@ export const Integration: Story = {
     if (container.scrollWidth > container.clientWidth) {
       expect(container.scrollWidth).toBeGreaterThan(container.clientWidth);
     }
+  },
+};
+const bareReceipt = fn();
+
+/** What an entry holds besides its description hides behind a toggle too, or nobody could reach it. */
+export const DetailsWithNoDescription: Story = {
+  args: {
+    items: [
+      { id: 'action', title: 'Invoice sent', timestamp: '10:00', action: { label: 'Open receipt', onClick: bareReceipt } },
+      { id: 'metadata', title: 'Payment taken', timestamp: '10:05', metadata: { Method: 'Card' } },
+      { id: 'both', title: 'Parcel sent', timestamp: '10:10', metadata: { Carrier: 'Correios' }, action: { label: 'Track', onClick: fn() } },
+      { id: 'nothing', title: 'Parcel delivered', timestamp: '10:15', metadata: {} },
+    ],
+    variant: 'default',
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    bareReceipt.mockClear();
+    const [action, metadata, both] = canvas.getAllByRole('button', { name: 'Expand item details' });
+    // The last entry has nothing to show.
+    await expect(canvas.getAllByRole('button', { name: 'Expand item details' })).toHaveLength(3);
+
+    await userEvent.click(action!);
+    const receipt = await canvas.findByRole('button', { name: 'Open receipt' });
+    await waitFor(() => expect(receipt).toBeVisible());
+    await userEvent.click(receipt);
+    await expect(bareReceipt).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(metadata!);
+    await waitFor(() => expect(canvas.getByText('Method: Card')).toBeVisible());
+    await userEvent.click(both!);
+    await waitFor(() => expect(canvas.getByText('Carrier: Correios')).toBeVisible());
+    await expect(canvas.getByRole('button', { name: 'Track' })).toBeVisible();
+  },
+};
+
+const GrowingTimeline = () => {
+  const [count, setCount] = React.useState(12);
+  return (
+    <>
+      <button type="button" onClick={() => setCount(100)}>
+        Load more
+      </button>
+      <Timeline
+        animated
+        items={Array.from({ length: count }, (_, i) => ({ id: `${i}`, title: `Event ${i + 1}`, timestamp: `Step ${i + 1}` }))}
+      />
+    </>
+  );
+};
+
+export const LongEntrance: Story = {
+  // It reads the CSS animation; `Timeline.motion.native.test.tsx` holds the same waits natively:
+  // - 'brings the last of %i entries in within a second'
+  // - 'brings in within a second what a list gains after it is shown'
+  tags: ['native-skip'],
+  render: () => <GrowingTimeline />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const arrivals = () =>
+      canvas.getAllByTestId('timeline-item-container').map((row) => {
+        const { animationDelay, animationDuration } = getComputedStyle(row);
+        return { wait: parseFloat(animationDelay) * 1000, end: (parseFloat(animationDelay) + parseFloat(animationDuration)) * 1000 };
+      });
+    const untilLast = () => Math.max(...arrivals().map(({ end }) => end));
+
+    await expect(arrivals()).toHaveLength(12);
+    await expect(arrivals().slice(0, 3).map(({ wait }) => wait)).toEqual([0, 100, 200]);
+    await expect(untilLast()).toBeLessThanOrEqual(1000);
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Load more' }));
+    await expect(arrivals()).toHaveLength(100);
+    await expect(untilLast()).toBeLessThanOrEqual(1000);
+  },
+};
+
+const longText = fn();
+
+const LONG_TEXT_ITEMS: TimelineItem[] = [
+  {
+    id: 'refund',
+    title: 'Reembolso parcial solicitado pelo estabelecimento e aguardando aprovação',
+    timestamp: '23/12/2026 14:01',
+    description: 'A operadora respondeu que o reembolso será processado em até cinco dias úteis após a aprovação do estabelecimento.',
+    metadata: { 'Responsável pelo atendimento': 'Maria Aparecida da Conceição dos Santos Albuquerque', Valor: 'R$ 1.234.567,89' },
+    action: { label: 'Solicitar reanálise do reembolso parcial', onClick: longText },
+  },
+  { id: 'match', title: 'Conciliação', timestamp: '23/12/2026 14:02', metadata: { Responsável: 'Maria Aparecida da Conceição' } },
+  {
+    id: 'dispute',
+    title: 'Contestação recebida da operadora do cartão e enviada para análise do estabelecimento',
+    timestamp: '23/12/2026 14:03',
+    description: 'O estabelecimento tem cinco dias úteis para responder.',
+    metadata: { 'Motivo informado pelo portador do cartão': 'Não reconhece a compra feita no estabelecimento' },
+  },
+];
+
+/** The widths the shoppers' and the merchants' screens are checked at, whatever the window that runs the story. */
+const AT_WIDTHS = [320, 390, 1280, 1920];
+
+const atEachWidth = async (canvasElement: HTMLElement, check: () => Promise<void>) => {
+  try {
+    for (const width of AT_WIDTHS) {
+      canvasElement.style.width = `${width}px`;
+      await check();
+    }
+  } finally {
+    canvasElement.style.width = '';
+  }
+};
+
+/** The transforms a style sheet gives this element under the mouse: a script cannot put the real one there. */
+const hoverRules = (element: Element) =>
+  [...document.styleSheets]
+    .flatMap((sheet) => [...sheet.cssRules])
+    .filter((rule) => rule instanceof CSSStyleRule)
+    .filter((rule) => rule.selectorText.endsWith(':hover') && element.matches(rule.selectorText.slice(0, -':hover'.length)))
+    .map((rule) => rule.style.transform)
+    .filter(Boolean);
+
+/** Where an element's words are, the ones that are cut included. */
+const wordsBox = (element: Element) => {
+  const words = document.createRange();
+  words.selectNodeContents(element);
+  return words.getBoundingClientRect();
+};
+
+/** Side by side, a card keeps to its own column: the first starts where the row does, and no two overlap. Its metadata is read whole there. */
+export const HorizontalLongText: Story = {
+  parameters: { layout: 'padded' },
+  args: { items: LONG_TEXT_ITEMS, orientation: 'horizontal', animated: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxes = (testId: string) => canvas.getAllByTestId(testId).map((element) => element.getBoundingClientRect());
+    for (const toggle of canvas.getAllByRole('button', { name: 'Expand item details' })) await userEvent.click(toggle);
+    // The web's chip and the native one.
+    const chips = () => [...canvasElement.querySelectorAll('.MuiChip-label, [data-testid="timeline-metadata"]')];
+    await waitFor(() => expect(chips()).toHaveLength(4));
+    await atEachWidth(canvasElement, async () => {
+      const columns = boxes('timeline-item-container');
+      const cards = boxes('timeline-card');
+      await expect(cards).toHaveLength(3);
+      for (const [i, card] of cards.entries()) {
+        await expect(card.left).toBeGreaterThanOrEqual(columns[i]!.left - 1);
+        await expect(card.right).toBeLessThanOrEqual(columns[i]!.right + 1);
+        if (i > 0) await expect(card.left).toBeGreaterThanOrEqual(cards[i - 1]!.right);
+      }
+      for (const chip of chips()) {
+        const [box, words] = [chip.getBoundingClientRect(), wordsBox(chip)];
+        await expect(words.right).toBeLessThanOrEqual(box.right);
+        await expect(words.bottom).toBeLessThanOrEqual(box.bottom);
+      }
+    });
+  },
+};
+
+/** A click on the card does something only when the host gave `onItemClick`, so only then does the card offer itself. */
+export const CardWithNothingToPress: Story = {
+  // It reads the web's hand and hover. Native's press is in `Timeline.native.test.tsx`: 'lifts a pressed card that has a press, and leaves one without'.
+  tags: ['native-skip'],
+  // Said out loud: Storybook hands every `on…` it is not told about a spy.
+  args: { items: LONG_TEXT_ITEMS.slice(0, 1), animated: false, onItemClick: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = canvas.getByTestId('timeline-card');
+    const toggle = canvas.getByRole('button', { name: 'Expand item details' });
+    await expect(getComputedStyle(card).cursor).not.toBe('pointer');
+    await expect(hoverRules(card)).toEqual([]);
+    await expect(getComputedStyle(toggle).cursor).toBe('pointer');
+  },
+};
+
+/** With `onItemClick` the card keeps its hand and its lift, and calls it. */
+export const CardToPress: Story = {
+  tags: ['native-skip'],
+  args: { items: LONG_TEXT_ITEMS.slice(0, 1), animated: false, onItemClick: fn() },
+  play: async ({ canvasElement, args }) => {
+    const card = within(canvasElement).getByTestId('timeline-card');
+    await expect(getComputedStyle(card).cursor).toBe('pointer');
+    await expect(hoverRules(card)).toEqual([expect.stringContaining('translateY')]);
+    await userEvent.click(card);
+    await expect(args.onItemClick).toHaveBeenCalledTimes(1);
+    await expect(args.onItemClick).toHaveBeenCalledWith(LONG_TEXT_ITEMS[0]);
+  },
+};
+
+const LONG_WORD = 'Desentendimentocomercialincompatibilíssimo';
+
+const LONG_WORD_ITEMS: TimelineItem[] = [
+  { id: 'word', title: LONG_WORD, timestamp: '23/12/2026 14:03', description: `${LONG_WORD}${LONG_WORD}` },
+];
+
+/** A word longer than the card breaks inside it: nothing of the title is cut, and the toggle stays in reach. */
+export const OneLongWord: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      <Timeline animated={false} items={LONG_WORD_ITEMS} />
+      <Timeline animated={false} items={LONG_WORD_ITEMS} variant="compact" />
+      <Timeline animated={false} items={LONG_WORD_ITEMS} variant="detailed" orientation="horizontal" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await atEachWidth(canvasElement, async () => {
+      const cards = canvas.getAllByTestId('timeline-card');
+      await expect(cards).toHaveLength(3);
+      for (const card of cards) {
+        const { left, right } = card.getBoundingClientRect();
+        const words = within(card)
+          .getAllByText(new RegExp(LONG_WORD))
+          .map((text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return range.getBoundingClientRect();
+          })
+          // The native build keeps closed details in the page, with no size.
+          .filter(({ width }) => width > 0);
+        await expect(words.length).toBeGreaterThan(0);
+        for (const word of words) {
+          await expect(word.left).toBeGreaterThanOrEqual(left);
+          await expect(word.right).toBeLessThanOrEqual(right);
+        }
+        for (const toggle of within(card).queryAllByRole('button')) {
+          await expect(toggle.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+        }
+      }
+    });
+  },
+};
+
+/** Answers the page's media queries as the system of a person who asked for less motion does. */
+const askForLessMotion = () => {
+  const ask = window.matchMedia.bind(window);
+  const spy = spyOn(window, 'matchMedia').mockImplementation((query) => {
+    const list = ask(query);
+    return query.includes('prefers-reduced-motion') ? Object.defineProperty(list, 'matches', { value: query.includes('reduce)') }) : list;
+  });
+  return () => spy.mockRestore();
+};
+
+/** Nothing slides, fades, beats or turns for a person who asked for less motion, on arrival or when the details open. */
+export const LessMotion: Story = {
+  // It answers for the browser's setting; `Timeline.motion.native.test.tsx` holds the same rule natively:
+  // - 'draws the entries in place at once for a person who asked for less motion, or a caller who did'
+  // - 'turns the toggle over 300 ms, and at once for a person who asked for less motion'
+  tags: ['native-skip'],
+  parameters: { layout: 'padded' },
+  beforeEach: askForLessMotion,
+  render: () => (
+    <>
+      <Timeline animated items={LONG_TEXT_ITEMS} />
+      <Timeline animated items={LONG_TEXT_ITEMS} variant="detailed" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const moving = () =>
+      canvasElement
+        .getAnimations({ subtree: true })
+        // The press ripple of a button is feedback, not travel.
+        .filter(({ effect }) => !((effect as KeyframeEffect).target as Element).closest('.MuiTouchRipple-root'));
+    await expect(canvas.getAllByTestId('timeline-item-container')).toHaveLength(6);
+    await expect(moving()).toEqual([]);
+
+    const [toggle] = canvas.getAllByRole('button', { name: 'Expand item details' });
+    await userEvent.click(toggle!);
+    await expect(moving()).toEqual([]);
+    await expect(canvas.getAllByRole('button', { name: 'Solicitar reanálise do reembolso parcial' })[0]).toBeVisible();
   },
 };

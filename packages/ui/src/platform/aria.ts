@@ -40,6 +40,8 @@ export interface WebAria {
    * atomic flag directly rather than through this helper.
    */
   'aria-activedescendant'?: string;
+  /** A `listbox` that takes more than one of its options. */
+  'aria-multiselectable'?: boolean;
   /** The one item of a set that is the present one: today's day, the shown month. */
   'aria-current'?: 'date' | 'true';
   /**
@@ -49,6 +51,14 @@ export interface WebAria {
   'aria-autocomplete'?: 'none' | 'inline' | 'list' | 'both';
   /** The id of what a control opens or a `combobox` drives, which a browser needs beside `aria-expanded`. */
   'aria-controls'?: string;
+  /**
+   * A grid's column header's sort state, and a grid's row and column counts
+   * (the header row and control columns included). React Native has no word
+   * for any of them: a device reads the sort button's own label instead.
+   */
+  'aria-sort'?: 'none' | 'ascending' | 'descending';
+  'aria-rowcount'?: number;
+  'aria-colcount'?: number;
 }
 
 /**

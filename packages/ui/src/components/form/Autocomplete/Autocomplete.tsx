@@ -95,8 +95,6 @@ export const Autocomplete = <T = AutocompleteOption>(props: AutocompleteProps<T>
   const cfg = resolveRenderConfig(props);
   const view: AutocompleteView<T> = useAutocomplete<T>(props);
   const s = view.state;
-  const showNoResults =
-    !cfg.isLoading && view.visibleSuggestions.length === 0 && Boolean(s.inputValue.trim());
 
   return (
     <ClickAwayListener onClickAway={view.onClickAway}>
@@ -142,13 +140,13 @@ export const Autocomplete = <T = AutocompleteOption>(props: AutocompleteProps<T>
             open={s.open}
             anchorEl={s.inputRef.current}
             portal={cfg.portal}
-            listRef={s.listRef}
+            listRef={view.listRef}
             listId={view.listId}
             optionIdPrefix={view.optionIdPrefix}
             items={view.visibleSuggestions}
             activeIndex={s.activeIndex}
             isLoading={cfg.isLoading}
-            showNoResults={showNoResults}
+            showNoResults={view.showsNoResults}
             getKey={cfg.getKey}
             onSelect={view.selectItem}
             onHover={s.setActiveIndex}

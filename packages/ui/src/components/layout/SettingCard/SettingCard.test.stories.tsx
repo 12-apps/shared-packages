@@ -122,8 +122,6 @@ export const FocusRoundTrip: Story = {
 
 export const FocusPassesAHiddenControl: Story = {
   name: 'Focus moves in past a control that is not drawn',
-  // native-skip: the focus is placed by the web's `Dialog.focus`.
-  tags: ['native-skip'],
   render: () => (
     <SettingCard copy={COPY} title="Logo" summary="None" dataTestId="logo" onSave={async () => undefined}>
       <input type="file" aria-label="Logo file" style={{ display: 'none' }} />

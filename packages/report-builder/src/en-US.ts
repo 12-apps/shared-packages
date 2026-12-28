@@ -95,6 +95,7 @@ export const EN_US_REPORT_ENGINE_COPY: ReportEngineCopy = {
     },
     qualified: (base, qualifier) => `${base} (${qualifier})`,
     othersBucket: 'Other',
+    foldedSlices: (count) => `Remaining (${count})`,
     emptySplit: '(no value)',
     emptyTable: 'No data for this period.',
     heatmapUnmeasured: 'not measured',

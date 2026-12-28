@@ -1,4 +1,4 @@
-import type { SequenceItem, SequenceSummary } from './SequenceResolver.types';
+import type { SequenceItem, SequenceSummary } from './SequenceResolver.base';
 
 /**
  * THE RUN, as pure data: what was answered or passed over, and what is ahead.

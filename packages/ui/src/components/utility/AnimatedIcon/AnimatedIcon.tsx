@@ -6,7 +6,9 @@ import React from 'react';
 import { withDefaults } from '../../../utils/withDefaults';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
-import { iconSx, sizeConfigs } from './AnimatedIcon.styles';
+import { ANIMATED_ICON_DEFAULTS } from './AnimatedIcon.base';
+import { ANIMATED_ICON_SIZES as sizeConfigs } from './AnimatedIcon.metrics';
+import { iconSx } from './AnimatedIcon.styles';
 import type { IconStyleFlags } from './AnimatedIcon.styles';
 import type { AnimatedIconProps } from './AnimatedIcon.types';
 
@@ -14,21 +16,7 @@ const AnimationContainer = styled(Box)<IconStyleFlags>(({ theme, ...flags }) => 
   ...iconSx(theme, flags),
 }));
 
-const DEFAULTS = {
-  variant: 'none',
-  size: 'md',
-  duration: 2,
-  delay: 0,
-  loop: true,
-  glow: false,
-  glass: false,
-  metallic: false,
-  gradient: false,
-  shadow: 'none',
-  ripple: false,
-  neon: false,
-  holographic: false,
-} satisfies Partial<AnimatedIconProps>;
+const DEFAULTS = ANIMATED_ICON_DEFAULTS;
 
 type ResolvedProps = AnimatedIconProps & Required<Pick<AnimatedIconProps, keyof typeof DEFAULTS>>;
 

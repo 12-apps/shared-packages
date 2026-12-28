@@ -32,11 +32,29 @@ export interface GovernanceCatalog {
   ownerRoles: readonly string[];
   /** Permission markers that flag a role as owner-level and thus ungrantable. */
   ownerPermissions?: readonly string[];
+  /**
+   * Permissions only a grant at a root confers (`rootGrantOnly`). A grant
+   * below the root never confers them, so a judge of such a grant leaves them
+   * out of the role being given (FUT-8612).
+   */
+  rootGrantOnlyPermissions?: readonly string[];
   /** Role names that may only be assigned at a leaf scope, never org/parent. */
   leafOnlyRoles: readonly string[];
   /** Mutually-exclusive permission pairs; one role may not hold both. */
   sodPairs: readonly SodPair[];
 }
+
+/**
+ * The catalogue's seeded template named `name`, or undefined: the one test of
+ * "a named catalog role". `validateGrant`, the curated-marker check, a store
+ * grant, a chain grant (FUT-9012) and a custom role's reserved name all ask it.
+ */
+function catalogTemplate(catalog: Pick<GovernanceCatalog, 'roles'>, name: string): RoleDef | undefined {
+  return catalog.roles.find((r) => r.name === name);
+}
+
+/** Whether `name` is a seeded template: {@link catalogTemplate} found. */
+export const isCatalogTemplate = (catalog: Pick<GovernanceCatalog, 'roles'>, name: string): boolean => catalogTemplate(catalog, name) !== undefined;
 
 /** Input to {@link validateGrant}. */
 export interface ValidateGrantInput {
@@ -162,7 +180,7 @@ function checkCuratedMarkers(
   perms: readonly string[],
   catalog: GovernanceCatalog,
 ): ValidateGrantResult {
-  const seed = catalog.roles.find((r) => r.name === role.name);
+  const seed = catalogTemplate(catalog, role.name);
   const seedResolved = seed
     ? rolePermissions(seed, catalog)
     : { wildcard: false, perms: [] as string[] };
@@ -347,7 +365,7 @@ export function validateGrant(
 
   const isNamedCatalogRole = typeof roleBeingGranted === 'string';
   const role: RoleDef | undefined = isNamedCatalogRole
-    ? catalog.roles.find((r) => r.name === roleBeingGranted)
+    ? catalogTemplate(catalog, roleBeingGranted)
     : roleBeingGranted;
 
   if (!role) {

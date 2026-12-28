@@ -20,7 +20,10 @@ export const EN_US_ENTITLEMENTS_WEB_COPY: ResolvedEntitlementsWebCopy = {
     // then the detail. The seam has to survive translation or the name lands
     // in the middle of a sentence that no longer reads.
     currentPlanPrefix: 'Your plan today is ',
-    currentPlanDetail: ({ price }) => (price === null ? '.' : ` · ${price}.`),
+    // A covered tenant pays no price of its own: never one beside the network.
+    currentPlanDetail: ({ price, coveredBy }) =>
+      price === null || coveredBy !== null ? '.' : ` · ${price}.`,
+    currentPlanCoveredLead: ', included in the network plan of ',
     loadFailedTitle: 'Could not load your plan',
     requestReceived: ({ plan }) =>
       `We have your request for the ${plan} plan. We will be in touch to arrange the details.`,

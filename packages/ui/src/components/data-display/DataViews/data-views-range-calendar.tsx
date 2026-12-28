@@ -24,12 +24,16 @@ import React from 'react';
 
 import { EN_US_DATA_VIEWS_COPY } from '../../../en-US.data-display';
 import type { Theme } from '@mui/material/styles/index.js';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { rem, sxRem } from '../../../tokens/relative';
 import { Calendar, type DateRange } from '../../form/Calendar';
-import { toDayString, toLocalDay } from '../../form/DateRangePicker/DateRangePicker.dates';
+import { openingMonth, rangeFromCalendar, rangeOf } from './data-views-range-calendar.core';
 import type { DataViewsDayCalendarCopy } from './data-views-copy';
 import { useDataViewsCopy } from './data-views-copy-context';
 import type { RangeValue } from './data-views-types';
+
+// Re-exported: the reading moved to the shared core, and its importers keep their path.
+export { rangeFromCalendar };
 
 const CALENDAR_CLASS = 'data-views-range-calendar';
 
@@ -68,51 +72,6 @@ const ROOT_SX = (theme: Theme) => ({
     },
   },
 });
-
-/** The two ends of a range, as `Calendar` reads them. */
-function rangeOf(value: RangeValue): DateRange {
-  return {
-    start: toLocalDay(typeof value.min === 'string' ? value.min : null),
-    end: toLocalDay(typeof value.max === 'string' ? value.max : null),
-  };
-}
-
-/**
- * What a tap on the calendar makes of the range.
- *
- * `Calendar` reports the period it holds after the tap: a fresh start (`end`
- * null) or a closed one, already in order. The one case it cannot see is a
- * range with only `Até` — typed, or left by a saved view — where its first tap
- * would drop that `Até`. A first day on or before it keeps it, so "até 15/10"
- * plus one tap on the 3rd is 03/10–15/10, as the prototype does.
- */
-export function rangeFromCalendar(previous: RangeValue, picked: DateRange): RangeValue {
-  const min = dayOf(picked.start);
-  const max = dayOf(picked.end) ?? keptEnd(previous, min);
-  return { ...(min ? { min } : {}), ...(max ? { max } : {}) };
-}
-
-const dayOf = (date: Date | null | undefined): string | undefined => (date ? toDayString(date) : undefined);
-
-/** The `Até` of a range that has ONLY one, when the new first day is on or before it. */
-function keptEnd(previous: RangeValue, min: string | undefined): string | undefined {
-  if (previous.min != null || typeof previous.max !== 'string') return undefined;
-  return min && min <= previous.max ? previous.max : undefined;
-}
-
-/**
- * The month the calendar opens on while `De` is empty. With `De` set it opens
- * on De's month, which `Calendar` does by itself.
- *
- * With two months the current month sits on the RIGHT (setembro | outubro), so
- * the days a filter usually asks about — the ones just past — are on screen;
- * with only `Até` set, its month takes that place.
- */
-function openingMonth(value: RangeValue, months: number): Date | undefined {
-  const end = toLocalDay(typeof value.max === 'string' ? value.max : null);
-  const anchor = end ?? new Date();
-  return new Date(anchor.getFullYear(), anchor.getMonth() - (months > 1 ? 1 : 0), 1);
-}
 
 /**
  * The line under the calendar: the next step ("Toque no primeiro e no último
@@ -160,7 +119,7 @@ function HintLine({
         justifyContent: 'space-between',
         gap: 2,
         mt: { xs: 0.25, sm: 1 },
-        minHeight: canClear ? sxRem(40) : undefined,
+        minHeight: canClear ? sxRem(TAP_FLOOR_PX) : undefined,
         fontSize: sxRem(12),
         lineHeight: 1.5,
       }}
@@ -185,7 +144,7 @@ function HintLine({
             flexShrink: 0,
             display: 'inline-flex',
             alignItems: 'center',
-            minHeight: sxRem(40),
+            minHeight: sxRem(TAP_FLOOR_PX),
             border: 0,
             bgcolor: 'transparent',
             cursor: 'pointer',

@@ -54,6 +54,7 @@ import { useEffect } from "react";
 import { beforeSend } from "./before-send";
 
 import { DEFAULT_CONFIG_ENDPOINT, loadObservabilityConfig, type ObservabilityApp } from "./config";
+import { contextTags, knownContext, type ObservabilityContext } from "./context";
 import { SOURCE_ROUTE_BOUNDARY, SOURCE_TAG } from "./noise";
 import { sendError } from "./caught";
 import { isUrgent, type Pending } from "./pending";
@@ -63,6 +64,7 @@ import { reportedByHost } from "./report-port";
 import type { Sdk } from "./sdk";
 
 export type { ObservabilityApp } from "./config";
+export type { ObservabilityContext } from "./context";
 export { DEFAULT_CONFIG_ENDPOINT } from "./config";
 export {
   setErrorClassifiers,
@@ -253,53 +255,17 @@ function loadWebVitals(): void {
   );
 }
 
-/**
- * Attach who this is, WITHOUT identifying them.
- *
- * The tenant is what separates "this page is broken" from "this page is broken
- * for one store's data", which is the difference between fixing code and fixing
- * a row. The e-mail and name on `SessionUser` are exactly the fields that must
- * not travel, so this takes a narrow object rather than a session.
- */
-export interface ObservabilityContext {
-  /** Store slug the caller is administering. */
-  tenant?: string | null;
-  /** The caller's role on that store — `OWNER`, `WAITER`, … */
-  role?: string | null;
-  /** True while acting as somebody else (super-admin). */
-  impersonating?: boolean;
-  /**
-   * The store being WORN during an impersonation.
-   *
-   * A separate key from `tenant` on purpose. Two independent components set
-   * this context — an app's layout knows the tenant, the shared impersonation
-   * banner knows the impersonation — and if both wrote `tenant` the later
-   * effect would silently overwrite the earlier one, in an order neither
-   * controls.
-   */
-  impersonatedStore?: string | null;
-}
-
 export function setObservabilityContext(next: ObservabilityContext): void {
-  // Only keys the caller actually passed are written. `undefined` means "I
-  // don't know about this one", which must not erase what another component
-  // already set; `null` is the explicit "none". Kept while the SDK is on its
-  // way, so a shell that knows the tenant before `load` still tags the report.
-  const known = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined));
+  // Kept while the SDK is on its way, so a shell that knows the tenant before
+  // `load` still tags the report.
+  const known = knownContext(next);
   context = { ...context, ...known };
   const live = liveSdk();
   if (live) applyContext(live, known);
 }
 
 function applyContext(client: Sdk, values: ObservabilityContext): void {
-  if (values.tenant !== undefined) client.setTag("tenant", values.tenant ?? "none");
-  if (values.role !== undefined) client.setTag("role", values.role ?? "anonymous");
-  if (values.impersonating !== undefined) {
-    client.setTag("impersonating", String(values.impersonating));
-  }
-  if (values.impersonatedStore !== undefined) {
-    client.setTag("impersonated_store", values.impersonatedStore ?? "none");
-  }
+  for (const [tag, value] of Object.entries(contextTags(values))) client.setTag(tag, value);
 }
 
 /**

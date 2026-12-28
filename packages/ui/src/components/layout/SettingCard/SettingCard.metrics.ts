@@ -1,3 +1,5 @@
+import { TAP_FLOOR_PX, tapReach } from '../../../platform/tap-reach';
+
 /**
  * The setting-card family's lengths, in design px. The web reads every one
  * through `rem(theme, n)`, so they scale with the host's type scale.
@@ -20,9 +22,9 @@ export const SETTING_CARD = {
    * (`xs`); a negative margin of `(infoTapTarget - glyph) / 2` gives the box back
    * to the title row, so nothing moves.
    */
-  infoTapTarget: 40,
-  /** Above and below the glyph: (40 - 16) / 2, so the title row keeps its height. */
-  infoTapMarginBlock: -12,
+  infoTapTarget: TAP_FLOOR_PX,
+  /** Above and below the glyph: minus its reach to the floor, (40 - 16) / 2, so the title row keeps its height. */
+  infoTapMarginBlock: -tapReach(16),
   /**
    * Beside the glyph: minus the title row's `gap` (8 px), not (40 - 16) / 2, so the
    * box ends where the status pill ends and never overlaps it.
@@ -67,6 +69,10 @@ export const SETTING_SPACE = {
   controlGap: 1,
   /** Between the inactive hint's glyph and its sentence. */
   hintGap: 1,
+  /** Between the open card's form, disclosure, failure line and actions. */
+  bodyGap: 2,
+  /** Above the text a "learn more" opens. */
+  learnMoreGap: 1,
   /** Between Cancel and Save. */
   actionsGap: 1,
 } as const;

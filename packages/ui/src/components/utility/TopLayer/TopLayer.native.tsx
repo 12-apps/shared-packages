@@ -4,6 +4,8 @@ import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OverlayScope } from '../../../platform/overlay-scope.native';
+import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
 
@@ -30,8 +32,6 @@ export function useEscapeKey(onEscape: () => void, { active }: EscapeKeyOptions)
   }, [active]);
 }
 
-const noop = (): void => undefined;
-
 /**
  * A full-screen layer above everything: a React Native `Modal` opened after
  * the panels under it, which the platform draws above them. Escape (react-native-web)
@@ -49,6 +49,7 @@ export function TopLayer({
   closeOnEscape = true,
   dataTestId,
 }: TopLayerProps): React.JSX.Element {
+  const portals = useModalPortals(closeOnEscape ? onClose : undefined);
   // Once the `Modal` is shown, not when it mounts. In react-native-web the focus
   // trap of the `Modal` under this one still stands then, and pulls the focus
   // back. `onShow` hands the trap over in the same render as this count, and a
@@ -65,19 +66,22 @@ export function TopLayer({
       visible={open}
       transparent
       onShow={countShown}
-      onRequestClose={closeOnEscape ? onClose : noop}
+      onRequestClose={portals.onRequestClose}
       aria-label={label}
     >
-      <View
-        testID={dataTestId}
-        style={styles.layer}
-        // A device draws no view of its own for one that only lays out, and the scrub would have nothing to reach.
-        collapsable={false}
-        onFocus={claimFocus}
-        onAccessibilityEscape={closeOnEscape ? onClose : undefined}
-      >
-        {children}
-      </View>
+      <OverlayScope>
+        <PortalRoot store={portals.store} onFocus={claimFocus}>
+          <View
+            testID={dataTestId}
+            style={styles.layer}
+            // A device draws no view of its own for one that only lays out, and the scrub would have nothing to reach.
+            collapsable={false}
+            onAccessibilityEscape={closeOnEscape ? portals.onRequestClose : undefined}
+          >
+            {children}
+          </View>
+        </PortalRoot>
+      </OverlayScope>
     </Modal>
   );
 }

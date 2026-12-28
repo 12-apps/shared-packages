@@ -20,6 +20,8 @@ export const RESIZABLE_TOUCH = {
   area: 44,
   /** From the box's edge to the middle of the mark, so a finger aimed at the mark lands in the area. */
   markCentre: 10,
-  /** What one screen-reader step moves, as a share of the way from min to max. */
+  /** What one screen-reader step or one arrow moves, as a share of the way from min to max. */
   stepShare: 0.05,
+  /** The line around the handle a keyboard is on, drawn inside its touch area. */
+  focusRing: 2,
 } as const;

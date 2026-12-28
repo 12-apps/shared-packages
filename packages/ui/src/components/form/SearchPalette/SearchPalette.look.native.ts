@@ -68,18 +68,10 @@ export function fieldStyle(theme: UiTheme): TextStyle {
   };
 }
 
-/**
- * react-native-web draws an ellipsis on every one-line text, `ellipsizeMode`
- * or not, and here it would lie over the typed query. React Native has no such
- * style; a device ignores it and cuts by `ellipsizeMode="clip"`.
- */
-const WEB_CUT_WITHOUT_MARK: object = { textOverflow: 'clip' };
-
 export const ghostTextStyle = (theme: UiTheme): TextStyle => ({
   ...queryType(theme),
   color: theme.palette.text.secondary,
   includeFontPadding: false,
-  ...WEB_CUT_WITHOUT_MARK,
 });
 
 export function chipRowStyle(theme: UiTheme): ViewStyle {

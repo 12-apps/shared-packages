@@ -1,7 +1,8 @@
 import { mergeRefreshedSnapshot } from './core/snapshot-merge';
 import { isForwardTransition } from './core/status';
-import type { PendingTransition, StoredCharge } from './core/ports';
-import type { ChargeSnapshot, MerchantRef, ProviderName } from './core/types';
+import { applyRefund } from './core/refund-parts';
+import type { PendingTransition, RecordedRefund, StoredCharge } from './core/ports';
+import type { ChargeSnapshot, MerchantRef, ProviderName, RefundSnapshot } from './core/types';
 import { merchantKey } from './memory-keys';
 
 /**
@@ -69,4 +70,21 @@ export function transitionPendingIn(
   row.snapshot = mergeRefreshedSnapshot(row.snapshot, snapshot);
   row.updatedAt = new Date();
   return { applied: true, stored: row };
+}
+
+/** `ChargeStore.recordRefundPart`: synchronous over the map, so atomic by construction. */
+export function recordRefundIn(
+  byChargeKey: Map<string, StoredCharge>,
+  merchant: MerchantRef,
+  refund: RefundSnapshot,
+  told?: boolean,
+): RecordedRefund | null {
+  const row = byChargeKey.get(chargeKey(refund.provider, refund.providerChargeId));
+  if (!row || merchantKey(row.merchant) !== merchantKey(merchant)) return null;
+  const { snapshot, standing } = applyRefund(row.snapshot, refund, told);
+  if (snapshot !== row.snapshot) {
+    row.snapshot = snapshot;
+    row.updatedAt = new Date();
+  }
+  return { charge: row, standing };
 }

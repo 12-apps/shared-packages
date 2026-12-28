@@ -11,6 +11,9 @@ import { Box } from '../../layout/Box/Box';
 import { Input } from '../Input/Input';
 import { Stack as SharedStack } from '../../layout/Stack/Stack';
 import { Text } from '../../typography/Text/Text';
+import { oneLine, softGround } from '../../../button-extras';
+import { Icon } from '../../../icons/Icon';
+import ReceiptLongOutlinedIcon from '../../../icons/glyphs/ReceiptLongOutlined';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Button> = {
@@ -474,6 +477,175 @@ export const FullWidthRowAndColumn: Story = {
         </Button>
         <Button fullWidth>Salvar</Button>
       </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `tapSize`, `dense` and `noWrap` (FUT-9132). `tapSize={44}`: a stepper's "−"
+ * and "+" as 44px squares, where an `sm` button is 40 tall and at least 64
+ * wide. `dense`: the size's inline padding one step down (8px on `sm`), beside
+ * the same button without it. `noWrap={oneLine}`: the label on one line in a 120px row,
+ * whole inside a `Box shrink={0}`, then ending in an ellipsis where the row
+ * squeezes the button (its icon keeps its size), above the same button breaking
+ * its label.
+ */
+export const Shape: Story = {
+  render: () => (
+    <Box gap={3} dataTestId="story-shape">
+      <Box direction="row" gap={1} align="center">
+        <Button variant="outline" size="sm" tapSize={44} aria-label="Diminuir" dataTestId="story-tap-minus">
+          −
+        </Button>
+        <Button variant="outline" size="sm" tapSize={44} aria-label="Aumentar" dataTestId="story-tap-plus">
+          +
+        </Button>
+        <Button variant="outline" size="sm" aria-label="Aumentar, sem tapSize" dataTestId="story-tap-plain">
+          +
+        </Button>
+      </Box>
+      <Box direction="row" gap={1} align="center">
+        <Button variant="text" size="sm" dense minTapHeight={40} dataTestId="story-dense">
+          Relatar problema
+        </Button>
+        <Button variant="text" size="sm" minTapHeight={40} dataTestId="story-dense-plain">
+          Relatar problema
+        </Button>
+      </Box>
+      <Box direction="row" width={120} dataTestId="story-nowrap-row">
+        <Box shrink={0}>
+          <Button variant="outline" size="sm" noWrap={oneLine} dataTestId="story-nowrap">
+            Trocar de faixa do rodízio
+          </Button>
+        </Box>
+      </Box>
+      <Box direction="row" width={120}>
+        <Button
+          variant="outline"
+          size="sm"
+          noWrap={oneLine}
+          icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
+          dataTestId="story-nowrap-squeezed"
+        >
+          Trocar de faixa do rodízio
+        </Button>
+      </Box>
+      <Box direction="row" width={88}>
+        <Button
+          variant="outline"
+          size="sm"
+          noWrap={oneLine}
+          icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
+          dataTestId="story-nowrap-word"
+        >
+          Entregar
+        </Button>
+      </Box>
+      <Box direction="row" width={120}>
+        <Button variant="outline" size="sm" dataTestId="story-nowrap-plain">
+          Trocar de faixa do rodízio
+        </Button>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `flex={1}`: the button takes the room its neighbour leaves in the row, and
+ * the neighbour keeps its whole label; under it, the same row without it.
+ */
+export const FlexInARow: Story = {
+  render: () => (
+    <Box direction="column" gap={2} width={320}>
+      <Box direction="row" gap={1} dataTestId="flex-row">
+        <Button variant="outline" dataTestId="flex-neighbour">
+          Fechar
+        </Button>
+        <Button flex={1} dataTestId="flex-grows">
+          Imprimir
+        </Button>
+      </Box>
+      <Box direction="row" gap={1}>
+        <Button variant="outline" dataTestId="flex-neighbour-plain">
+          Fechar
+        </Button>
+        <Button dataTestId="flex-plain">Imprimir</Button>
+      </Box>
+    </Box>
+  ),
+};
+
+/** One card, offered a width: its container is the one the button's `below` names. */
+function MesaCard({ width }: { width: number }) {
+  return (
+    <Box container="mesa-card" width={width} p={1} bordered radius="md" bg="paper" dataTestId={`below-card-${width}`}>
+      <Button
+        size="sm"
+        fullWidth
+        icon={<Icon glyph={ReceiptLongOutlinedIcon} size="sm" />}
+        below={{ width: 148, container: 'mesa-card', dense: true, iconSize: 'xs', labelSize: 12 }}
+        dataTestId={`below-button-${width}`}
+      >
+        Fechar conta
+      </Button>
+    </Box>
+  );
+}
+
+/**
+ * `below` (FUT-9156): what the button changes while the container it names is
+ * narrower than a width. The 180px card draws the `sm` button as it is (12px
+ * inline padding, a 14px label, a 20px icon); the 136px card, under the 148px
+ * line, draws it dense (8px), with a 12px label and a 16px icon. The height is
+ * the size's on both. 12px is the floor the consumer's narrow card already
+ * ships: `labelSize` is not for going under it. Native: `iconSize` is a no-op,
+ * so the icon stays 20px there, and the card is 136px to leave the dense
+ * button room for this label whole beside it (132px cut it by under 1px).
+ */
+export const BelowContainer: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="start" dataTestId="story-below">
+      <MesaCard width={180} />
+      <MesaCard width={136} />
+    </Box>
+  ),
+};
+
+/**
+ * `ground` (FUT-7256): the soft ground the button is drawn on. A button reads
+ * its inks against the paper; on a soft signal ground the same ink falls under
+ * 4.5:1 (an outline `primary` label on soft success, a `warning` edge). The
+ * left column is the button as it is, the right one names its ground: the
+ * label and the outline's edge are held at rest and under the pointer, and the
+ * focus ring's halo is the ground. A solid button paints its own ground and
+ * ignores the prop.
+ */
+export const OnSoftGround: Story = {
+  render: () => (
+    <Box gap={2} dataTestId="story-ground">
+      {(['soft-success', 'soft-warning', 'soft-danger', 'soft-info'] as const).map((ground) => (
+        <Box key={ground} direction="row" gap={2}>
+          {([undefined, ground] as const).map((held) => (
+            <Box key={held ?? 'paper'} direction="row" gap={1} p={2} bg={ground} radius="md" align="center" wrap dataTestId={`${ground}-${held ? 'held' : 'plain'}`}>
+              <Button variant="outline" ground={held && softGround(held)}>
+                Atendido
+              </Button>
+              <Button variant="outline" color="warning" ground={held && softGround(held)}>
+                Conta
+              </Button>
+              <Button variant="text" ground={held && softGround(held)}>
+                Detalhes
+              </Button>
+              <Button variant="ghost" color="neutral" ground={held && softGround(held)}>
+                Mais
+              </Button>
+              <Button variant="solid" color="success" ground={held && softGround(held)}>
+                Estou indo
+              </Button>
+            </Box>
+          ))}
+        </Box>
+      ))}
     </Box>
   ),
 };

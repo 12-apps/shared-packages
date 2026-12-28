@@ -117,7 +117,7 @@ export function ButtonContent({
   const idFor = (suffix: string) => (testID === undefined ? undefined : childTestId({ testID }, suffix, 'button'));
   const iconNode = icon ? (
     <View style={[styles.icon, hiddenWhile(loading)]} testID={idFor('icon')}>
-      {icon}
+      {renderTextChildren(icon, { color: label.color })}
     </View>
   ) : null;
   return (
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   wrapping: BUTTON_LABEL_WRAP,
   spinner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     pointerEvents: 'none',
     alignItems: 'center',
     justifyContent: 'center',

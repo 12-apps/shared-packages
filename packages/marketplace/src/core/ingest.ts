@@ -1,5 +1,6 @@
 import { enqueueOrderReasons } from "./order-reasons";
 import { markMarketplaceEventSeen } from "./integration";
+import { tellLinksChanged } from "./links-changed-port";
 import { resolveSkus } from "./menu-links";
 import { enqueueOutbound } from "./outbound-queue";
 import type { EngineContext, MarketplaceDb, ResolvedOrderLine } from "./ports";
@@ -197,6 +198,9 @@ export async function ingestMarketplaceOrder(
     await markMarketplaceEventSeen(tx, clientId, order.provider, now);
     return { orderId: created, unmappedSkus: lines.filter((l) => l.subjectRef === null).map((l) => l.externalSku) };
   });
+
+  // After the commit: a rollback never announces a row that does not exist. Before the host's own half, which may throw.
+  tellLinksChanged(ctx, clientId, order.provider, unmappedSkus);
 
   if (accepted) {
     // Born accepted is still an acceptance the marketplace must hear about.

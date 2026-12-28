@@ -21,6 +21,10 @@ async function openGrid(page: Page, gridWidth: number, grid = 'schedule-week'): 
   await page.setViewportSize({ width: gridWidth + PADDING, height: 900 });
   await page.goto('/');
   await expect.poll(async () => (await edges(page, `[data-testid="${grid}"]`)).map((box) => box.right - box.left)).toEqual([gridWidth]);
+  // The gallery's sections above measure themselves after the first paint, and push the grid down when they restack.
+  const tops: number[] = [];
+  const still = async (): Promise<boolean> => tops.push((await edges(page, `[data-testid="${grid}"]`))[0].top) > 1 && tops.at(-1) === tops.at(-2);
+  await expect.poll(still, { intervals: [500] }).toBe(true);
 }
 
 const edges = (page: Page, selector: string): Promise<Edges[]> =>

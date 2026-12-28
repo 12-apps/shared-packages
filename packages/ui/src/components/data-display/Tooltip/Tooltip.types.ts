@@ -1,7 +1,7 @@
 import type { TooltipBaseProps, TooltipVariant } from './Tooltip.base';
 import type { TooltipProps as MuiTooltipProps } from '@mui/material/Tooltip/index.js';
 
-export interface TooltipProps extends Omit<MuiTooltipProps, 'variant'>, TooltipBaseProps {
+export interface TooltipProps extends Omit<MuiTooltipProps, 'variant' | 'open' | 'onOpen' | 'onClose'>, TooltipBaseProps {
   /**
    * The variant of the tooltip
    */

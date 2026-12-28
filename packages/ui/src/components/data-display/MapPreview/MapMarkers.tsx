@@ -18,16 +18,13 @@ import { rem, rems } from '../../../tokens/relative';
 // Kept module-local: styled() components cannot be exported across a module
 // boundary here without tripping TS2742.
 const CoordinatesDisplay = styled(Box)(({ theme }) => ({
-  position: 'absolute',
-  bottom: theme.spacing(2),
-  left: theme.spacing(2),
+  pointerEvents: 'auto',
   padding: theme.spacing(1, 1.5),
   background: alpha(theme.palette.background.paper, 0.95),
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
   border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
   borderRadius: theme.shape.borderRadius,
-  zIndex: 1,
 }));
 
 export interface MapMarkersProps {

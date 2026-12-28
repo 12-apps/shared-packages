@@ -7,6 +7,7 @@ import type {
   SonnerShortcuts,
   SonnerType,
 } from './Sonner.base';
+import { lifetimeOr } from '../toast-host/toast-lifetime';
 
 /** What a raised toast does, whichever renderer draws it. */
 
@@ -18,7 +19,7 @@ const SONNER_MAX_VISIBLE = 5;
 
 /** How long the toast stays, in ms; `null` for one that stays until it is dismissed. */
 export const sonnerLifetime = (toast: Pick<SonnerBaseProps, 'persistent' | 'duration'>): number | null =>
-  toast.persistent || toast.duration === 0 ? null : (toast.duration ?? SONNER_DURATION_MS);
+  lifetimeOr(toast, SONNER_DURATION_MS);
 
 /** The toast as a provider keeps it: named, typed, and stamped with when it was raised. */
 export const toSonnerItem = <Props extends SonnerBaseProps>(

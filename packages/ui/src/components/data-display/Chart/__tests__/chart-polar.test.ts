@@ -5,7 +5,7 @@ import { chartMargin, presetOf, resolveSeries, SCATTER } from '../Chart.metrics'
 import type { ChartProps } from '../Chart.types';
 import { resolveCategoryLabels } from '../chart-axis.base';
 import { cartesianLayout, numberOf } from '../chart-cartesian';
-import { pieRing, pieSlices, pieTarget, radarLayout, radarTarget, sliceSpans, type RadarInput, type RadarLayout } from '../chart-polar';
+import { pieRing, pieSlices, pieTarget, radarFit, radarLayout, radarNames, radarTarget, rowAngles, sliceSpans, touches, type RadarInput, type RadarLayout } from '../chart-polar';
 import { scatterTarget } from '../chart-target.base';
 
 /** What the web chart painted (recharts 3.9.2, Chromium), one case a line. */
@@ -178,7 +178,7 @@ describe('a press on a pie', () => {
 });
 
 describe('a radar beside what recharts painted', () => {
-  // There the web writes its last value over the name to the right; here that value is left out.
+  // recharts by itself writes its last value over the name to the right; both renderers leave that value out.
   const OVER_A_NAME: Record<string, string> = { 'radar: a null': '4', 'radar: 320 long': '60' };
 
   // The web's circle is 3 px there; a row with no name puts its value on another spoke, and two rows of one name share theirs.
@@ -243,6 +243,54 @@ describe('a radar inside its box', () => {
     const layout = radarOf({ ...named('radar'), height: 320 }, { measure: (text) => (Number.isNaN(Number(text)) ? 50 : length) });
     expect(layout.ticks.map(({ text }) => text)).toEqual(texts);
     expect(layout.ticks.map((tick) => tick.length)).toEqual(texts.map(() => length));
+  });
+});
+
+describe('the room of a radar’s names', () => {
+  const fit = (names: Array<string | null>, length: number, wanted = 100) => radarFit(wanted, 300, names, rowAngles(names), () => length);
+
+  it('gives a name at the top or the bottom the whole width, and the one beside the circle what is left of its half', () => {
+    expect(fit(['top', 'right', 'bottom', null, 'left'], 30).rooms.map(({ name, room }) => [name, Math.round(room)])).toEqual([
+      ['top', 300],
+      ['right', 42],
+      ['bottom', 300],
+      ['left', 42],
+    ]);
+  });
+
+  it('never makes the circle smaller for a name at the top or the bottom', () => {
+    expect(fit(['top'], 900).outer).toBe(100);
+    const measure = (name: string): number => (name === 'top' || name === 'bottom' ? 900 : 60);
+    const names = ['top', 'right', 'bottom', 'left'];
+    expect(radarFit(100, 300, names, rowAngles(names), measure).outer).toBe(150 - 60 - 8);
+  });
+});
+
+describe('a value over a name', () => {
+  const EM = 16;
+  /** Four names 50 px long about a circle of 100 with its middle at 0,0: the second is straight right, from 108 to 158. */
+  const names = () => radarNames({ cx: 0, cy: 0, outer: 100 }, ['a', 'b', 'c', 'd'], [90, 0, -90, 180], EM, () => 50);
+  const over = (x: number, length = 20): string[] => names().filter((name) => touches({ x, text: '', length }, 0, name, EM)).map(({ text }) => text);
+
+  it('stands every name where recharts writes it', () => {
+    expect(names().map(({ text, x, y, side }) => [text, Math.round(x) + 0, Math.round(y) + 0, side])).toEqual([
+      ['a', 0, -113, 'middle'],
+      ['b', 108, 0, 'start'],
+      ['c', 0, 114, 'middle'],
+      ['d', -108, 0, 'end'],
+    ]);
+  });
+
+  it('is one whose turned line reaches the name’s first letter', () => {
+    // The line's middle is 5.464 right of its place, and it is 16 across.
+    expect(over(94)).toEqual([]);
+    expect(over(95)).toEqual(['b']);
+    expect(over(100)).toEqual(['b']);
+  });
+
+  it('is one long enough to run down into the name at the bottom', () => {
+    expect(over(0, 105)).toEqual([]);
+    expect(over(0, 107)).toEqual(['c']);
   });
 });
 

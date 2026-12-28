@@ -8,6 +8,8 @@
 
 import { FiscalDocumentError } from "./errors";
 import type { ContingencyBlock, ContingencyBlockState, ContingencyBlockStore, NumberRange, NumberRequest } from "./ports";
+import { assertIssuer } from "./memory-issuer";
+import type { EmitterProfile } from "./profile";
 import { type FiscalDocument, type FiscalDocumentEvent, isLive } from "./types";
 
 const MAX_NUMBER = 999_999_999;
@@ -17,6 +19,7 @@ interface MemoryBlockState {
   readonly seriesOwner: Map<string, string>;
   readonly documents: Map<string, FiscalDocument>;
   readonly events: FiscalDocumentEvent[];
+  readonly profiles: Map<string, EmitterProfile>;
   readonly counterKey: (request: Pick<NumberRequest, "issuerCnpj" | "environment" | "model" | "series">) => string;
 }
 
@@ -42,7 +45,16 @@ function after(block: Pick<ContingencyBlock, "reservedAt" | "id">, cursor: Pick<
   return block.reservedAt > cursor.reservedAt || (block.reservedAt === cursor.reservedAt && block.id > cursor.id);
 }
 
+/** An OPEN block closes; a CLOSED one moves from the number it `replaces`, and once settled it keeps that number. */
+function isMovable(block: ContingencyBlock, usedUpTo: number | null, replaces: number | undefined, voids: readonly Void[]): boolean {
+  if (replaces === undefined) return block.fate === "OPEN";
+  if (usedUpTo !== null && voids.some((v) => v.blockId === block.id && v.from <= usedUpTo && v.to > replaces)) return false;
+  if (block.lostConfirmedAt != null && (usedUpTo ?? 0) < replaces) return false;
+  return block.fate === "CLOSED" && block.usedUpTo === replaces && (block.settledAt === null || usedUpTo === replaces);
+}
+
 function insertSigned(state: MemoryBlockState, document: FiscalDocument, event: FiscalDocumentEvent): FiscalDocument {
+  assertIssuer(state.profiles, document.ownerId, document.issuerCnpj);
   const all = [...state.documents.values()];
   if (all.some((other) => other.accessKey === document.accessKey || (sameSeries(other, document) && other.number === document.number))) {
     throw new FiscalDocumentError("CONFLICT", `key ${document.accessKey ?? ""} or number ${document.number} is recorded already.`);
@@ -54,16 +66,21 @@ function insertSigned(state: MemoryBlockState, document: FiscalDocument, event: 
   return document;
 }
 
-export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockStore & { readonly blocks: Map<string, ContingencyBlock> } {
+export function memoryBlockMethods(state: MemoryBlockState): {
+  readonly methods: ContingencyBlockStore;
+  readonly blocks: Map<string, ContingencyBlock>;
+  readonly blockState: (block: ContingencyBlock) => ContingencyBlockState;
+} {
   const blocks = new Map<string, ContingencyBlock>();
   const voids: Void[] = [];
   const update = (id: string, patch: Partial<ContingencyBlock>) => {
     const block = blocks.get(id);
     if (block !== undefined) blocks.set(id, { ...block, ...patch });
   };
-  return {
-    blocks,
+  const blockState = (block: ContingencyBlock) => stateOf(block, state.documents.values(), voids);
+  const methods: ContingencyBlockStore = {
     async reserveContingencyBlock({ request, size, id, holder, at }) {
+      assertIssuer(state.profiles, request.ownerId, request.issuerCnpj);
       const key = state.counterKey(request);
       const first = state.counters.get(key);
       if (first === undefined || state.seriesOwner.get(key) !== request.issuingPointId) {
@@ -74,7 +91,7 @@ export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockSto
       const block: ContingencyBlock = {
         id, ownerId: request.ownerId, issuingPointId: request.issuingPointId, issuerCnpj: request.issuerCnpj,
         environment: request.environment, model: "NFCE", series: request.series, from: first, to: first + size - 1, holder,
-        fate: "OPEN", usedUpTo: null, reservedAt: at, closedAt: null, settledAt: null,
+        fate: "OPEN", usedUpTo: null, reservedAt: at, closedAt: null, settledAt: null, releasedAt: null, lostConfirmedBy: null, lostConfirmedAt: null,
       };
       blocks.set(id, block);
       return block;
@@ -83,23 +100,33 @@ export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockSto
       const found = [...blocks.values()].find(
         (b) => sameSeries(b, { ...input, model: "NFCE" }) && input.number >= b.from && input.number <= b.to,
       );
-      return found === undefined || found.ownerId !== input.ownerId ? null : stateOf(found, state.documents.values(), voids);
+      return found === undefined || found.ownerId !== input.ownerId ? null : blockState(found);
     },
     async listContingencyBlocks(input) {
       return [...blocks.values()]
         .filter((b) => input.ownerId === undefined || b.ownerId === input.ownerId)
+        .filter((b) => input.blockId === undefined || b.id === input.blockId)
         .filter((b) => input.holder === undefined || b.holder === input.holder)
         .filter((b) => input.fates === undefined || input.fates.includes(b.fate))
         .filter((b) => input.reservedBefore === undefined || b.reservedAt < input.reservedBefore)
         .filter((b) => !input.unsettledOnly || b.settledAt === null)
+        .filter((b) => !input.releasedOnly || b.releasedAt != null)
         .filter((b) => input.after === undefined || after(b, input.after))
         .sort((a, b) => (after(a, b) ? 1 : after(b, a) ? -1 : 0))
         .slice(0, input.limit)
-        .map((b) => stateOf(b, state.documents.values(), voids));
+        .map(blockState);
     },
-    async closeContingencyBlock({ id, fate, usedUpTo, at }) {
-      if (blocks.get(id)?.fate !== "OPEN") return false;
-      update(id, { fate, usedUpTo, closedAt: at });
+    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces, released }) {
+      const block = blocks.get(id);
+      if (block === undefined || !isMovable(block, usedUpTo, replaces, voids)) return false;
+      const releasedAt = block.releasedAt ?? (released === true ? at : null);
+      update(id, { fate, usedUpTo, closedAt: block.closedAt ?? at, releasedAt });
+      return true;
+    },
+    async confirmContingencyBlockLost({ id, by, at, usedUpTo }) {
+      const block = blocks.get(id);
+      if (block === undefined || block.fate === "OPEN" || block.usedUpTo !== usedUpTo || block.lostConfirmedAt != null) return false;
+      update(id, { lostConfirmedBy: by, lostConfirmedAt: at });
       return true;
     },
     async settleContingencyBlock({ id, at }) {
@@ -115,4 +142,5 @@ export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockSto
     },
     recordSignedDocument: async (document, event) => insertSigned(state, document, event),
   };
+  return { methods, blocks, blockState };
 }

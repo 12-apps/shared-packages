@@ -6,6 +6,7 @@ import { createMemoryFiscalStore } from "../documents/memory";
 import type { SaleForDocument } from "../sale/types";
 import { createFiscalDocuments } from "../documents/service";
 import { createSigningIdentities } from "../documents/signing";
+import { sidecarError } from "../documents/__tests__/fixtures";
 import { createApiFiscal, type FiscalRoute } from "../http";
 import type { Issuer } from "../issuer/port";
 import nfceSimples from "../../sidecar/tests/fixtures/documents/nfce-simples.json";
@@ -23,11 +24,11 @@ const cipher = { encrypt: (plain: string) => `enc:${plain.length}:${plain}`, dec
 const PFX = "B".repeat(120);
 const PASSWORD = "pfx-password-not-a-real-one";
 
-function api(cancelAnswer = "nfce-cancel") {
+function api(cancelAnswer = "nfce-cancel", issueAnswer?: unknown) {
   const stored = new Map<string, string>();
   const storage = { put: async (key: string, body: string) => void stored.set(key, body), get: async (key: string) => stored.get(key) ?? null };
   const issuer = {
-    issue: async () => recorded("nfce-issue-authorized"),
+    issue: async () => issueAnswer ?? recorded("nfce-issue-authorized"),
     cancel: async () => recorded(cancelAnswer),
   } as unknown as Issuer;
   const documents = createFiscalDocuments({
@@ -78,8 +79,8 @@ const PROFILE = {
   consentRecordedAt: null,
 };
 
-async function ready(cancelAnswer?: string) {
-  const prepared = api(cancelAnswer);
+async function ready(cancelAnswer?: string, issueAnswer?: unknown) {
+  const prepared = api(cancelAnswer, issueAnswer);
   await prepared.call("PUT", "/fiscal/profile", { body: PROFILE });
   await prepared.call("PUT", "/fiscal/profile/certificate", { body: { pfxBase64: PFX, password: PASSWORD } });
   await prepared.call("POST", "/fiscal/issuing-points", {
@@ -151,6 +152,17 @@ describe("the fiscal routes", () => {
     expect((await fiscal.call("PUT", "/fiscal/profile", { body: { ...PROFILE, cscToken: null } })).status).toBe(200);
     const cleared = await fiscal.call("PUT", "/fiscal/profile", { body: { ...PROFILE, cscId: null, cscToken: null } });
     expect(cleared).toMatchObject({ status: 200, body: { data: { hasCsc: false } } });
+  });
+
+  it("refuse a new CNPJ while a note is in flight, 409, with every number it waits for", async () => {
+    const fiscal = await ready(undefined, { ok: false, error: sidecarError("RETRYABLE") });
+    await fiscal.call("POST", "/fiscal/documents", { body: { subjectId: "order-1", issuingPointId: "register-1", model: "NFCE" } });
+    const refused = await fiscal.call("PUT", "/fiscal/profile", { body: { ...PROFILE, cnpj: "11444777000161" } });
+    expect(refused).toMatchObject({
+      status: 409,
+      body: { error: "ISSUER_CHANGE_PENDING", pending: [{ kind: "NOTE_IN_FLIGHT", model: "NFCE", series: 1, from: 1201, to: 1201 }] },
+    });
+    expect(await fiscal.call("GET", "/fiscal/profile")).toMatchObject({ body: { data: { cnpj: PROFILE.cnpj } } });
   });
 
   it("answer a late cancel as the issuer's failure, 422, with the document unchanged", async () => {

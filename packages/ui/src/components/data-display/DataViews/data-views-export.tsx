@@ -5,13 +5,20 @@ import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownR
 import CircularProgress from "@mui/material/CircularProgress/index.js";
 import Popover from "@mui/material/Popover/index.js";
 import { useTheme, type Theme } from "@mui/material/styles/index.js";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { Button } from "../../form/Button";
 import { Box } from "../../../mui/Box";
 import { Text } from "../../typography/Text";
 
+import {
+  ALL_FORMATS,
+  exportRequest,
+  runExport,
+  type DataViewExport,
+  type DataViewExportFormat,
+} from "./data-views-export.core";
 import type { DataViewQuery } from "./data-views-types";
 import { rem, sxRem } from "../../../tokens/relative";
 
@@ -30,37 +37,7 @@ import { rem, sxRem } from "../../../tokens/relative";
  * guess.
  */
 
-/** What a host can be asked to produce. */
-export type DataViewExportFormat = "xlsx" | "csv" | "json";
-
-/** The request handed to the host when the operator picks a format. */
-export interface DataViewExportRequest {
-  format: DataViewExportFormat;
-  /**
-   * The live query with `page: 1` and `pageSize` set to the whole matched
-   * total — i.e. "everything this filter selects", not this page.
-   */
-  query: DataViewQuery;
-  /**
-   * The selected row ids, when the operator has a selection. The host filters
-   * the re-queried rows to these; absent means the whole filtered set.
-   */
-  selectedIds?: Array<string | number>;
-  /** The visible columns, in the operator's current order. */
-  columns: { id: string; label: string }[];
-}
-
-/** Injected export. Absent ⇒ no Exportar control, exactly like `renderCard`. */
-export interface DataViewExport {
-  /** Runs the export. Awaited, so the trigger can show it is working. */
-  onExport: (request: DataViewExportRequest) => Promise<void> | void;
-  /** Formats to offer, in menu order. Defaults to all three. */
-  formats?: DataViewExportFormat[];
-}
-
-/** One line per format: what it is, and when to reach for it. */
-
-const ALL_FORMATS: DataViewExportFormat[] = ["xlsx", "csv", "json"];
+export type { DataViewExport, DataViewExportFormat, DataViewExportRequest } from "./data-views-export.core";
 
 interface ExportMenuProps {
   config: DataViewExport;
@@ -165,6 +142,7 @@ function ExportPanel({
   totalCount,
   columnCount,
   onPick,
+  failed,
   testIdPrefix,
 }: {
   formats: DataViewExportFormat[];
@@ -172,6 +150,8 @@ function ExportPanel({
   totalCount: number;
   columnCount: number;
   onPick: (format: DataViewExportFormat) => void;
+  /** The host's last export failed: the panel reopened on its error line. */
+  failed: boolean;
   testIdPrefix: string;
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
@@ -188,14 +168,21 @@ function ExportPanel({
             {copy.export.visibleColumns(columnCount)}
           </Box>
         </Text>
+        {failed && (
+          <Text
+            variant="caption"
+            as="p"
+            color="danger"
+            ink="onTint"
+            role="alert"
+            data-testid={`${testIdPrefix}-export-error`}
+          >
+            {copy.export.failed}
+          </Text>
+        )}
       </Box>
       {formats.map((format) => (
-        <FormatRow
-          key={format}
-          format={format}
-          onPick={() => onPick(format)}
-          testIdPrefix={testIdPrefix}
-        />
+        <FormatRow key={format} format={format} onPick={() => onPick(format)} testIdPrefix={testIdPrefix} />
       ))}
     </Box>
   );
@@ -213,34 +200,47 @@ export function DataViewsExportMenu({
 }: ExportMenuProps): React.JSX.Element {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // The trigger the panel last opened from, so a failed export can reopen it there.
+  const lastAnchor = useRef<HTMLElement | null>(null);
 
-  const run = async (format: DataViewExportFormat): Promise<void> => {
+  const open = (el: HTMLElement | null): void => {
+    lastAnchor.current = el;
+    setAnchor(el);
+  };
+  const close = (): void => {
     setAnchor(null);
-    setBusy(true);
+    setFailed(false);
+  };
+  const run = async (format: DataViewExportFormat): Promise<void> => {
+    close();
     try {
-      await config.onExport({
-        format,
-        // UNPAGINATED: page 1 of a page as large as the whole result. The host
-        // re-queries with this; nothing here reads the loaded rows.
-        query: { ...query, page: 1, pageSize: Math.max(1, totalCount) },
-        selectedIds: selectedIds.length > 0 ? [...selectedIds] : undefined,
-        columns,
-      });
-    } finally {
-      setBusy(false);
+      await runExport(config.onExport, exportRequest(format, query, totalCount, selectedIds, columns), setBusy);
+    } catch (error) {
+      // The menu reopens on its error line, and the rejection still reaches the host's unhandled-rejection handler.
+      setFailed(true);
+      setAnchor(lastAnchor.current);
+      throw error;
     }
   };
 
   return (
     <>
-      <ExportTrigger busy={busy} onOpen={setAnchor} testIdPrefix={testIdPrefix} compact={compact} />
+      <ExportTrigger busy={busy} onOpen={open} testIdPrefix={testIdPrefix} compact={compact} />
       <Popover
         open={Boolean(anchor)}
         anchorEl={anchor}
-        onClose={() => setAnchor(null)}
+        onClose={close}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { width: sxRem(260), maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})` } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: sxRem(260),
+              maxWidth: (theme: Theme) => `calc(100vw - ${rem(theme, 32)})`,
+            },
+          },
+        }}
       >
         <ExportPanel
           formats={config.formats ?? ALL_FORMATS}
@@ -248,6 +248,7 @@ export function DataViewsExportMenu({
           totalCount={totalCount}
           columnCount={columns.length}
           onPick={(format) => void run(format)}
+          failed={failed}
           testIdPrefix={testIdPrefix}
         />
       </Popover>

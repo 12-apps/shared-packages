@@ -23,6 +23,7 @@ import { TOAST_MAX, toastLifetime, toastSeverity, toToastItem, trackPromiseWithT
 import { TOAST, TOAST_GLASS } from './Toast.metrics';
 import type { ToastContainerProps, ToastContextType, ToastProps } from './Toast.types';
 import { TOAST_HOST } from '../toast-host/toast-host.metrics';
+import { outlastsTimer } from '../toast-host/toast-lifetime';
 
 const ToastContext = createContext<ToastContextType | null>(null);
 
@@ -240,7 +241,14 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
             style={{ pointerEvents: 'auto' }}
           >
             <Box data-testid={`${dataTestId}-item-${index}`}>
-              <Toast closeLabel={closeLabel} {...toast} onClose={removeToast} dataTestId={toast.dataTestId || `toast-${index}`} />
+              {/* With no end to its time it always has a way out (ADR 0128). */}
+              <Toast
+                closeLabel={closeLabel}
+                {...toast}
+                closable={outlastsTimer(toast.duration) || toast.closable}
+                onClose={removeToast}
+                dataTestId={toast.dataTestId || `toast-${index}`}
+              />
             </Box>
           </Slide>
         ))}

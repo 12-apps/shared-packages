@@ -24,12 +24,12 @@ const MIGRATIONS = new URL("../../prisma/migrations/", import.meta.url);
 const SYNCS = "20261222120000_marketplace_catalogue_category_syncs";
 const sqlOf = (dir: string) => readFileSync(new URL(`${dir}/migration.sql`, MIGRATIONS), "utf8");
 
-async function mounted(answer?: Parameters<typeof fakeIfood>[1], host = [{ id: "hc-1", name: "Lanches" }]) {
+async function mounted(answer?: Parameters<typeof fakeIfood>[1], host = [{ id: "hc-1", name: "Lanches" }], order?: string[]) {
   const pg = new PGlite();
   for (const dir of readdirSync(MIGRATIONS).sort()) await pg.exec(sqlOf(dir));
   const ifood = fakeIfood({ "merchant-IFOOD": [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }] }, answer);
   const store = pgliteDb(pg);
-  const h = createHarness({ http: ifood.http, store, categories: { list: async () => host } });
+  const h = createHarness({ http: ifood.http, store, categories: { list: async () => host, ...(order && { order: async () => order }) } });
   await h.connect("IFOOD");
   await pg.query(
     `INSERT INTO marketplace_catalogue_categories (id, client_id, provider, host_category_id, name, external_id, updated_at)
@@ -133,6 +133,24 @@ describe("the category sync on real Postgres", () => {
 
     expect(ended.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(ifood.patches()).toHaveLength(1);
+    expect((await pg.query("SELECT state, claimed_at FROM marketplace_catalogue_category_syncs")).rows).toEqual([{ state: "SENT", claimed_at: null }]);
+  });
+
+  it("sends the menu's order under the same claim: one of two runs at once", async () => {
+    const host = [{ id: "hc-1", name: "Burgers" }, { id: "hc-2", name: "Drinks" }];
+    const { pg, h, ifood, runLatest } = await mounted(undefined, host, ["hc-2", "hc-1"]);
+    await pg.query(
+      `INSERT INTO marketplace_catalogue_categories (id, client_id, provider, host_category_id, name, external_id, updated_at)
+       VALUES ('row-2', $1, 'IFOOD', 'hc-2', 'Drinks', 'cat-2', $2)`,
+      [TENANT, NOW],
+    );
+    await h.engine.syncCategories({ clientId: TENANT });
+
+    const ended = await Promise.allSettled([runLatest({ attempt: 1, maxAttempts: 3 }), runLatest({ attempt: 1, maxAttempts: 3 })]);
+
+    expect(ended.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(ifood.merchants["merchant-IFOOD"]!.map(({ id, index }) => [id, index])).toEqual([["cat-1", 2], ["cat-2", 1]]);
+    expect(ifood.patches()).toHaveLength(2);
     expect((await pg.query("SELECT state, claimed_at FROM marketplace_catalogue_category_syncs")).rows).toEqual([{ state: "SENT", claimed_at: null }]);
   });
 

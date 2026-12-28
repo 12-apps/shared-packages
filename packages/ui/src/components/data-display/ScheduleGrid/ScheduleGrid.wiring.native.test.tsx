@@ -86,10 +86,10 @@ describe('ScheduleGrid (native) hands a device', () => {
     expect(stop('ana-0')).toBeUndefined();
   });
 
-  it('a scroller that takes a tap at once, keeps to one direction, and is still while the days fit', () => {
+  it('a scroller that takes a tap at once, keeps to one direction, and leaves the page its scroll while the days fit', () => {
     draw();
     expect(last('ScrollView', () => true)).toMatchObject({
-      scrollEnabled: false,
+      scrollEnabled: true,
       directionalLockEnabled: true,
       keyboardShouldPersistTaps: 'handled',
     });

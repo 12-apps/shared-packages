@@ -10,6 +10,7 @@ import { useToggleReport } from './Collapsible.toggle';
 import type { CollapsibleContentProps, CollapsibleProps } from './Collapsible.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -120,7 +121,8 @@ export const Collapsible = React.forwardRef<View, CollapsibleProps>((props, ref)
   return (
     <View
       ref={ref}
-      {...others}
+      {...withoutTestIdProps(others)}
+      testID={resolveTestId(others)}
       id={id}
       role="region"
       aria-expanded={shown}

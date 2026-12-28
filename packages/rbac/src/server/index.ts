@@ -16,6 +16,7 @@ export {
   paginationMeta,
   type PaginationMeta,
   type RbacActor,
+  type RbacAuditBatchSink,
   type RbacAuditEntry,
   type RbacAuditSink,
   type RbacGatePermissions,
@@ -45,6 +46,38 @@ export {
 export { PT_BR_RBAC_LEVEL_MESSAGES } from './pt-BR';
 export { EN_US_RBAC_LEVEL_MESSAGES } from './en-US';
 export {
+  scopeOfPlace,
+  type NetworkAccessSaveInput,
+  type NetworkAccessSaveResult,
+  type NetworkRoleAtPlace,
+  type NetworkTeamBlock,
+  type NetworkTeamPerson,
+  type NetworkTeamRole,
+  type NetworkTeamSnapshot,
+  type NetworkTeamViewer,
+  type RbacNetworkAccess,
+  type RbacNetworkInvite,
+  type RbacNetworkMessages,
+  type RbacNetworkPlace,
+  type RbacNetworkPort,
+} from './network-team-port';
+export {
+  type StoreChainPerson,
+  type StoreChainRead,
+  type StoreChainRole,
+  type StoreChainRoleHolder,
+} from './store-chain-read';
+export {
+  type NetworkRolesHolder,
+  type NetworkRolesRead,
+  type NetworkRolesRecord,
+  type NetworkRoleWrite,
+  type NetworkRoleWritten,
+} from './network-roles';
+export { LEVEL_OF_PANEL, PANEL_LEVEL, panelLevelOf, type PanelLevel } from '../panel-level';
+export { PT_BR_RBAC_NETWORK_MESSAGES } from './pt-BR';
+export { EN_US_RBAC_NETWORK_MESSAGES } from './en-US';
+export {
   CHAIN_ASSIGNMENT_SELECT,
   CHAIN_MEMBERSHIP_ROLE_SELECT,
   CHAIN_ROLE_SELECT,
@@ -59,11 +92,30 @@ export {
   type ChainRoleWhere,
   type RbacChainDb,
   type RbacChainDbProvider,
+  type RbacChainReads,
+  type RbacChainTx,
+  type RbacRoleRename,
 } from './chain-db';
+export {
+  RbacRoleMoveError,
+  rolesOnNetworkFromStore,
+  rolesOnNetworkFromStoreInTx,
+  rolesOnStoreJoin,
+  rolesOnStoreJoinInTx,
+  rolesOnStoreLeave,
+  rolesOnStoreLeaveInTx,
+  type RbacRoleMoveCode,
+  type RoleJoinInput,
+  type RoleJoinResult,
+  type RoleLeaveInput,
+  type RoleLeaveResult,
+  type RoleNetworkFromStoreInput,
+} from './network-role-moves';
 export {
   chainPlace,
   chainRootOf,
   grantChainRole,
+  judgePlacedGrant,
   reresolveChainGrants,
   resolveChainRole,
   resolveChainRoles,
@@ -72,7 +124,37 @@ export {
   type ChainGrantInput,
   type ChainGrantResult,
   type ChainRoleRequest,
+  type PlacedGrant,
 } from './role-chain';
+export {
+  inviteAccesses,
+  inviteExpired,
+  networkInviteHolders,
+  readNetworkInvites,
+  type NetworkInviteAcceptedGrant,
+  type NetworkInviteAcceptWrite,
+  type NetworkInviteAccess,
+  type NetworkInviteActor,
+  type NetworkInvitePlan,
+  type NetworkInviteRecord,
+  type NetworkInviteSend,
+  type NetworkInviteView,
+  type RbacNetworkInvitesPort,
+} from './network-invites';
+export {
+  acceptNetworkInvite,
+  upsertNetworkInvites,
+  type NetworkInviteAcceptInput,
+  type NetworkInviteAcceptResult,
+  type NetworkInviteCode,
+  type NetworkInviteDeps,
+  type NetworkInviteGranters,
+  type NetworkInvitePlaceRole,
+  type NetworkInviteProblem,
+  type NetworkInviteRowInput,
+  type NetworkInviteUpsertInput,
+  type NetworkInviteUpsertResult,
+} from './network-invite-writes';
 
 export {
   isUniqueViolation,
@@ -139,6 +221,9 @@ export type {
   RbacRoleGrant,
   RbacRoleGrantCheck,
   RbacRoleGrantCheckOption,
+  RbacRoleGrantsCheck,
+  RbacRoleGrantsCheckOption,
+  RbacRoleGrantsContext,
 } from './role-grant-check';
 
 export {

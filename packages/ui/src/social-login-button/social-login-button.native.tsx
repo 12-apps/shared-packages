@@ -43,6 +43,7 @@ import type { InlineLevel } from '../platform/inline-level';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 import { SOCIAL_BRAND } from '../tokens/ink.core';
 import type { UiTheme } from '../tokens/theme';
+import { tooltipHint, tooltipHold, type TooltipHoldRuled } from '../platform/tooltip-press';
 
 /** A provider's brand paint: at rest, pressed (the web's hover), and its label's ink. */
 interface BrandPaint {
@@ -116,8 +117,8 @@ function boxStyle(theme: UiTheme, paint: BrandPaint, iconOnly: boolean, inactive
 
 /** A provider's sign-in button. */
 export const SocialLoginButton = React.forwardRef<View, SocialLoginButtonProps>(
-  (
-    {
+  (given, ref) => {
+    const {
       provider,
       onClick,
       loading = false,
@@ -126,9 +127,7 @@ export const SocialLoginButton = React.forwardRef<View, SocialLoginButtonProps>(
       copy = EN_US_SOCIAL_LOGIN_COPY,
       dataTestId,
       iconOnly = false,
-    },
-    ref,
-  ) => {
+    } = given;
     const theme = useUiTheme();
     const paint = BRAND[provider];
     const Logo = LOGO[provider];
@@ -143,6 +142,8 @@ export const SocialLoginButton = React.forwardRef<View, SocialLoginButtonProps>(
         loading={loading}
         disabled={disabled}
         onClick={onClick}
+        {...tooltipHold(given)}
+        accessibilityHint={tooltipHint(given)}
         icon={<Logo color={logoColour(provider, ink, inactive)} />}
         dataTestId={dataTestId}
         fullWidth={fullWidth}
@@ -159,6 +160,7 @@ export const SocialLoginButton = React.forwardRef<View, SocialLoginButtonProps>(
   },
 );
 SocialLoginButton.displayName = 'SocialLoginButton';
+(SocialLoginButton as TooltipHoldRuled).takesTooltipHold = true;
 (SocialLoginButton as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 /**

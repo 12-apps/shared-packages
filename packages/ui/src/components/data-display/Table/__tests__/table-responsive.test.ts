@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { priorityHidden, tableWidthClass, widthClassOf } from '../Table.responsive';
+import { hasHideableColumns, priorityHidden, tableWidthClass, widthClassOf } from '../Table.responsive';
 import { tableRowHeight, virtualHeight } from '../Table.virtual';
 
 describe('tableWidthClass', () => {
@@ -42,6 +42,15 @@ describe('priorityHidden', () => {
   it('hides nothing wide, or with no priorities', () => {
     expect(priorityHidden(priorities, 6, 'wide')).toEqual([]);
     expect(priorityHidden(undefined, 6, 'mobile')).toEqual([]);
+  });
+});
+
+describe('hasHideableColumns', () => {
+  it('is whether the class hides any column at all, whatever the caller has shown since (FUT-8634)', () => {
+    expect(hasHideableColumns([1, 2, 3, 4], 4, 'mobile')).toBe(true);
+    expect(hasHideableColumns([1, 2], 2, 'tablet')).toBe(false);
+    expect(hasHideableColumns([1, 2, 3, 4], 4, 'wide')).toBe(false);
+    expect(hasHideableColumns(undefined, 4, 'mobile')).toBe(false);
   });
 });
 

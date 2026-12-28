@@ -13,10 +13,9 @@ import { Stack } from "../../../mui/Stack";
 import { Text } from "../../typography/Text";
 import { sxRem } from "../../../tokens/relative";
 
-export interface PreviewBoxProps {
-  preview: { filters: string[]; columns: string[]; sort: string[] };
-  testIdPrefix: string;
-}
+import type { PreviewBoxProps } from "./save-view-preview.base";
+
+export type { PreviewBoxProps } from "./save-view-preview.base";
 
 /** One "label — value" line of the summary. */
 function SummaryRow({

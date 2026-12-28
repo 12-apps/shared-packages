@@ -34,18 +34,19 @@ export interface InputProps
   InputLabelProps?: Partial<MuiInputLabelProps>;
   /**
    * Attributes for the `<input>` element itself. Anything else this component
-   * does not recognise lands on the text field's ROOT `<div>`, where `pattern`,
-   * `role` and `aria-value*` do nothing. A top-level `inputMode` is routed to
-   * the `<input>` (FUT-1440); one given here wins over it. Merged, not
+   * does not recognise lands on the text field's ROOT `<div>`, where `role` and
+   * `aria-value*` do nothing. Top-level `inputMode`, `readOnly`, `maxLength`,
+   * `pattern` and `autoCapitalize` are routed to the `<input>` (FUT-1440,
+   * FUT-7302); one given here wins over them. Merged, not
    * spread over: the field's own `data-testid` stays the default a caller can
    * override, and the ARIA it builds from `aria-label` / `aria-describedby` /
    * `aria-busy` still lands last.
    */
   inputProps?: InputBaseComponentProps;
   /**
-   * A handle on the `<input>` element itself, to `focus()` it. `ref` reaches
-   * the text field's ROOT `<div>`, which takes no focus, so a form that puts the
-   * caret back on an empty required field holds this one (FUT-8311). The
+   * A handle on the `<input>` element itself, to `focus()` it (FUT-8311). The
+   * forwarded `ref` reaches the same element since FUT-1440 (it used to reach
+   * the text field's ROOT `<div>`); both may be given and both are set. The
    * native `Input` takes the same prop, over its `TextInput`.
    */
   inputRef?: React.Ref<HTMLInputElement>;

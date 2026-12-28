@@ -283,6 +283,7 @@ export function handleSx(side: 'l' | 'r'): SxProps<Theme> {
     bottom: 0,
     [side === 'l' ? 'left' : 'right']: 0,
     width: rem(theme, M.handle),
+    maxWidth: `${M.handleShare}%`,
     cursor: 'ew-resize',
     // Above the block's hit band (its `::after`, painted last): on a narrow
     // ruler the band covers the whole bar, and a press on an end must still

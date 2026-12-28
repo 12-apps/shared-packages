@@ -2,45 +2,27 @@
 
 import { Box, ButtonBase, IconButton, InputBase, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import type { FocusEvent, ReactNode } from 'react';
+import type { FocusEvent } from 'react';
 
 import { CloseIcon } from '../components/checkout/icons';
 import type { TenderSplitCopy } from './copy';
+import type { TenderOption } from './tender-split.base';
 
-/**
- * One tender the host takes in person.
- *
- * `label` and `icon` are the host's own words and glyph: which tenders a store
- * takes and what it calls them is its catalogue, never this package's.
- * `givesChange` marks the tender that may be typed above the bill, the excess
- * being change handed back — cash, in every host so far.
- */
-export interface TenderOption<T extends string> {
-  readonly id: T;
-  readonly label: string;
-  /** The glyph on the card; `null` for a host that draws none. */
-  readonly icon: ReactNode;
-  readonly givesChange: boolean;
-  /**
-   * What the WHOLE bill costs paid in this tender, in whole cents, when the
-   * host prices tenders apart (FUT-4416: a discount for Pix or cash). The card
-   * says it, and a split prices each tender's share at it, pro rata. Absent
-   * (or not a positive whole number) ⇒ the bill's own total, as before.
-   */
-  readonly priceCents?: number;
-}
+export type { TenderOption };
 
 const CARD_RADIUS = 1.5;
 
 /** A tender nobody picked yet: one tap picks it. */
 export function TenderChoice<T extends string>({
   tender,
+  headingStacksBelow,
   price,
   testId,
   autoFocus,
   onPick,
 }: {
   tender: TenderOption<T>;
+  headingStacksBelow: number;
   /** The bill in this tender, formatted — "R$ 75,20" — or `null` for none. */
   price: string | null;
   testId: string;
@@ -72,7 +54,7 @@ export function TenderChoice<T extends string>({
         '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 2 },
       }}
     >
-      <TenderHeading tender={tender} />
+      <TenderHeading tender={tender} stacksBelow={headingStacksBelow} />
       {price === null ? null : (
         <Typography variant="caption" color="text.secondary" data-testid={`${testId}-price`} sx={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {price}
@@ -88,6 +70,7 @@ export function TenderChoice<T extends string>({
  */
 export function PickedTender<T extends string>({
   tender,
+  headingStacksBelow,
   value,
   shared,
   currencySign,
@@ -98,6 +81,7 @@ export function PickedTender<T extends string>({
   onRemove,
 }: {
   tender: TenderOption<T>;
+  headingStacksBelow: number;
   value: string;
   shared: boolean;
   currencySign: string;
@@ -125,7 +109,7 @@ export function PickedTender<T extends string>({
         bgcolor: alpha(theme.palette.primary.main, 0.08),
       })}
     >
-      <TenderHeading tender={tender} />
+      <TenderHeading tender={tender} stacksBelow={headingStacksBelow} />
       <IconButton
         size="small"
         aria-label={copy.remove(tender.label)}
@@ -204,7 +188,14 @@ function AmountField({
  * (a 320px phone halves to ~88px) the glyph goes on top, beside the remove
  * control, so the name gets the whole width and breaks only between words.
  */
-function TenderHeading<T extends string>({ tender }: { tender: TenderOption<T> }) {
+function TenderHeading<T extends string>({
+  tender,
+  stacksBelow,
+}: {
+  tender: TenderOption<T>;
+  /** The card's inner width, in px, from which the glyph sits beside the name. */
+  stacksBelow: number;
+}) {
   return (
     <Box
       sx={{
@@ -213,7 +204,7 @@ function TenderHeading<T extends string>({ tender }: { tender: TenderOption<T> }
         alignItems: 'flex-start',
         gap: 0.75,
         minWidth: 0,
-        '@container tender-card (min-width: 120px)': {
+        [`@container tender-card (min-width: ${stacksBelow}px)`]: {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 1,

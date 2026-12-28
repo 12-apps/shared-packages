@@ -1,10 +1,11 @@
 import Box from '@mui/material/Box/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
+import { expect, waitFor, within } from 'storybook/test';
 
 import { EN_US_SETTING_CARD_COPY, EN_US_SETTING_SWITCH_COPY } from '../../../en-US';
 import { NumberField } from '../../form/NumberField';
+import { Text } from '../../typography/Text';
 import { SettingCard } from './SettingCard';
 import { SettingGrid } from './SettingGrid';
 import { SettingToggle } from './SettingToggle';
@@ -66,7 +67,7 @@ function Cards({ prefix = 'card' }: { prefix?: string }): React.ReactElement {
         onSave={noop}
         dataTestId={`${prefix}-language`}
       >
-        <Typography variant="body2">A language picker goes here.</Typography>
+        <Text>A language picker goes here.</Text>
       </SettingCard>
       <SettingToggle
         copy={EN_US_SETTING_SWITCH_COPY}
@@ -83,19 +84,52 @@ function Cards({ prefix = 'card' }: { prefix?: string }): React.ReactElement {
         onSave={noop}
         dataTestId={`${prefix}-tz`}
       >
-        <Typography variant="body2">A zone picker goes here.</Typography>
+        <Text>A zone picker goes here.</Text>
       </SettingCard>
     </>
   );
 }
 
+const CARDS = ['timeout', 'two-step', 'language', 'news', 'tz'];
+const GAP = 16;
+
+/**
+ * Each of the five cards has the place `count` columns of the grid's own width
+ * give it: its column, a gap from its neighbours, as tall as its row. The cards
+ * come from ONE component, so this is also that it is not taken for one item.
+ */
+async function expectColumns(canvasElement: HTMLElement, gridId: string, prefix: string, countFor: (width: number) => number) {
+  const canvas = within(canvasElement);
+  await waitFor(() => {
+    const grid = canvas.getByTestId(`${gridId}-grid`).getBoundingClientRect();
+    const count = countFor(grid.width);
+    const column = (grid.width - (count - 1) * GAP) / count;
+    const cards = CARDS.map((name) => canvas.getByTestId(`${prefix}-${name}`).getBoundingClientRect());
+    let top = grid.top;
+    for (let first = 0; first < cards.length; first += count) {
+      const row = cards.slice(first, first + count);
+      row.forEach((card, at) => {
+        expect(card.left).toBeCloseTo(grid.left + at * (column + GAP), 0);
+        expect(card.width).toBeCloseTo(column, 0);
+        expect(card.top).toBeCloseTo(top, 0);
+        expect(card.height).toBeCloseTo(row[0]?.height ?? 0, 0);
+      });
+      top += (row[0]?.height ?? 0) + GAP;
+    }
+  });
+}
+
+/** What the width allows: 320 a column, and the gaps between. */
+const upTo = (max: number) => (width: number) => Math.max(1, Math.min(max, Math.floor((width + GAP) / (320 + GAP))));
+
 /** Resize the canvas: the column count follows the grid's own width. */
 export const Default: Story = {
   render: (args) => (
-    <SettingGrid {...args} aria-label="Account settings">
+    <SettingGrid {...args} aria-label="Account settings" dataTestId="account">
       <Cards />
     </SettingGrid>
   ),
+  play: ({ canvasElement }) => expectColumns(canvasElement, 'account', 'card', upTo(3)),
 };
 
 /**
@@ -109,7 +143,7 @@ export const ResponsiveByContainer: Story = {
     <Box sx={{ display: 'grid', gap: 4, p: 2 }}>
       {[360, 720, 1080].map((width) => (
         <Box key={width} sx={{ width, maxWidth: '100%', outline: '1px dashed', outlineColor: 'divider', p: 1 }}>
-          <Typography variant="overline">{`${width}px container`}</Typography>
+          <Text variant="overline">{`${width}px container`}</Text>
           <SettingGrid dataTestId={`grid-${width}`}>
             <Cards prefix={`w${width}`} />
           </SettingGrid>
@@ -117,6 +151,9 @@ export const ResponsiveByContainer: Story = {
       ))}
     </Box>
   ),
+  play: async ({ canvasElement }) => {
+    for (const width of [360, 720, 1080]) await expectColumns(canvasElement, `grid-${width}`, `w${width}`, upTo(3));
+  },
 };
 
 /** A card mid-edit takes the whole row, wherever it sat. */
@@ -138,11 +175,12 @@ export const OpenCardSpansRow: Story = {
 export const TwoColumnsMax: Story = {
   render: () => (
     <Box sx={{ width: 1080, maxWidth: '100%' }}>
-      <SettingGrid maxColumns={2}>
+      <SettingGrid maxColumns={2} dataTestId="two">
         <Cards />
       </SettingGrid>
     </Box>
   ),
+  play: ({ canvasElement }) => expectColumns(canvasElement, 'two', 'card', upTo(2)),
 };
 
 /** Nothing inside: the grid draws nothing of its own. */

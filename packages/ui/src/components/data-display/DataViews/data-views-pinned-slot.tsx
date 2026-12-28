@@ -5,19 +5,7 @@ import type React from "react";
 import { Box } from "../../../mui/Box";
 import { PinnedRowLabel, pinnedRowAccent, pinnedRowTint } from "../DataGrid/DataGrid.pinned";
 
-/** The pinned row and the host's words for it, handed to the headerless bodies. */
-export interface PinnedMark<T> {
-  row: T;
-  label?: string;
-}
-
-/**
- * The pinned mark, or undefined: the shape every headerless body takes, built
- * once from the controller so the three bodies cannot disagree.
- */
-export function pinnedMarkOf<T>(row: T | undefined, label: string | undefined): PinnedMark<T> | undefined {
-  return row === undefined ? undefined : { row, label };
-}
+export { pinnedMarkOf, type PinnedMark } from "./data-views-pinned-mark";
 
 /**
  * The pinned wrapper's paint: the fill and the accent laid OVER the entity's

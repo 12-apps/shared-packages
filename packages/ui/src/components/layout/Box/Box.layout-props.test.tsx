@@ -8,6 +8,7 @@ import { applyBelow, belowApplies, belowList, containerIdent, withContainer, NO_
 import { columnTracks, nativeGridCells, resolveBoxGrid, trackFloor, trackShare, tracksCss } from './box-grid';
 import type { BoxBaseProps } from './Box.base';
 import { resolveBoxLayout } from './box-layout';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -257,6 +258,14 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
     });
   });
 
+  it('draws the field edge, the divider walked to 3:1 on paper', () => {
+    const edge = resolveFieldEdge(ui.palette.divider, ui.palette.background.paper);
+    expect(edge).not.toBe(ui.palette.divider);
+    expect(resolveBoxLayout({ bordered: true, borderColor: 'field' }, ui)).toEqual({ borderWidth: 1, borderStyle: 'solid', borderColor: edge });
+    render(<Box bordered borderColor="field" dataTestId="chip" />);
+    expect(getComputedStyle(screen.getByTestId('chip')).borderTopStyle).toBe('solid');
+  });
+
   it('draws a grayscale box through a CSS filter, and none unless asked', () => {
     render(<Box grayscale bg="paper" dataTestId="offline" />);
     expect(screen.getByTestId('offline')).toHaveStyle({ filter: 'grayscale(1)' });
@@ -284,5 +293,26 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
     );
     expect(screen.getByTestId('column')).toHaveStyle({ display: 'flex', flexDirection: 'column' });
     expect(screen.getByTestId('foot')).toHaveStyle({ marginTop: 'auto' });
+  });
+});
+
+describe('Box (web): a width floor at the content (FUT-7256)', () => {
+  it('resolves min-content as written, where a number stays design px', () => {
+    expect(resolveBoxLayout({ minWidth: 'min-content' }, ui)).toEqual({ minWidth: 'min-content' });
+    expect(resolveBoxLayout({ minWidth: 64 }, ui)).toEqual({ minWidth: 64 });
+  });
+
+  it('writes min-width: min-content on the element, beside a percentage cap', () => {
+    render(<Box minWidth="min-content" maxWidth="100%" shrink={1} dataTestId="label" />);
+    const className = screen.getByTestId('label').className.split(' ').find((name) => allCss().includes(`.${name}{`)) ?? '';
+    const rule = new RegExp(`\\.${className}\\{[^}]*\\}`, 'u').exec(allCss())?.[0] ?? '';
+    expect(rule).toContain('min-width:min-content');
+    expect(rule).toContain('max-width:100%');
+    expect(rule).toContain('flex-shrink:1');
+  });
+
+  it('keeps the numeric floor in rem, untouched by the new spelling', () => {
+    render(<Box minWidth={0} dataTestId="cell" />);
+    expect(screen.getByTestId('cell')).toHaveStyle({ minWidth: '0rem' });
   });
 });
