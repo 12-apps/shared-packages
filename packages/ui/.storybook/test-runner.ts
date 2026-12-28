@@ -287,29 +287,29 @@ const config: TestRunnerConfig = {
   },
 
   async postVisit(page, context) {
-    const storyContext = await getStoryContext(page, context);
-    if (storyContext.parameters?.trustedPointerRegression) {
+    const { parameters = {} } = await getStoryContext(page, context);
+    if (parameters.trustedPointerRegression) {
       await runTrustedPointerNestedSelectRegression(page);
       return;
     }
 
-    if (storyContext.parameters?.safeAreaChange) {
-      await runSafeAreaChange(page, storyContext.parameters.safeAreaChange);
+    if (parameters.safeAreaChange) {
+      await runSafeAreaChange(page, parameters.safeAreaChange);
       return;
     }
 
-    if (storyContext.parameters?.trustedStepLabel) {
-      await runTrustedStepLabel(page, storyContext.parameters.trustedStepLabel);
+    if (parameters.trustedStepLabel) {
+      await runTrustedStepLabel(page, parameters.trustedStepLabel);
       return;
     }
 
-    if (storyContext.parameters?.trustedStepHover) {
+    if (parameters.trustedStepHover) {
       await runTrustedStepHover(page);
-      if (storyContext.parameters.trustedStepPress) await runTrustedStepPress(page);
+      if (parameters.trustedStepPress) await runTrustedStepPress(page);
       return;
     }
 
-    const trustedKeydownKey = storyContext.parameters?.trustedKeydownRegression;
+    const trustedKeydownKey = parameters.trustedKeydownRegression;
     if (typeof trustedKeydownKey === 'string') {
       await runTrustedKeydownRegression(page, trustedKeydownKey);
     }

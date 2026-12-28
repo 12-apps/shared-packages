@@ -74,28 +74,30 @@ describe('FixedLayer margin (web)', () => {
 });
 
 describe('the safe-area inset changing while the layer shows (web)', () => {
-  /** Every observer made, with what it watches; `FixedLayer.test.stories.tsx` changes a real inset in a browser. */
-  const observers: { notify: () => void; watched: Element[] }[] = [];
-
-  class WatchList {
-    private readonly entry: (typeof observers)[number];
-    constructor(notify: ResizeObserverCallback) {
-      this.entry = { notify: () => notify([], this as unknown as ResizeObserver), watched: [] };
-      observers.push(this.entry);
-    }
-    observe(element: Element): void {
-      this.entry.watched.push(element);
-    }
-    unobserve(): void {}
-    disconnect(): void {
-      this.entry.watched = [];
-    }
-  }
-
   afterEach(() => {
-    observers.length = 0;
     vi.unstubAllGlobals();
   });
+
+  /** Stands in for the browser's observer; lists each one made, with what it watches. `FixedLayer.test.stories.tsx` changes a real inset. */
+  const stubObservers = (): { notify: () => void; watched: Element[] }[] => {
+    const observers: { notify: () => void; watched: Element[] }[] = [];
+    class WatchList {
+      private readonly entry: (typeof observers)[number];
+      constructor(notify: ResizeObserverCallback) {
+        this.entry = { notify: () => notify([], this as unknown as ResizeObserver), watched: [] };
+        observers.push(this.entry);
+      }
+      observe(element: Element): void {
+        this.entry.watched.push(element);
+      }
+      unobserve(): void {}
+      disconnect(): void {
+        this.entry.watched = [];
+      }
+    }
+    vi.stubGlobal('ResizeObserver', WatchList);
+    return observers;
+  };
 
   it.each(['bottom', 'top'] as const)('the ruler is as tall as the %s inset, unseen and out of the flow', (edge) => {
     expect(safeAreaRulerStyle(edge, '')).toEqual({
@@ -109,7 +111,7 @@ describe('the safe-area inset changing while the layer shows (web)', () => {
   });
 
   it('reports again when the ruler resizes, once per height, and draws nothing again', () => {
-    vi.stubGlobal('ResizeObserver', WatchList);
+    const made = stubObservers();
     const box = { height: 80 };
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => DOMRect.fromRect({ width: 300, height: box.height }));
     const onHeightChange = vi.fn();
@@ -122,7 +124,7 @@ describe('the safe-area inset changing while the layer shows (web)', () => {
       </ThemeProvider>,
     );
     const ruler = screen.getByTestId('card').querySelector('[data-fixed-layer-ruler]');
-    const onRuler = observers.filter(({ watched }) => ruler !== null && watched.includes(ruler));
+    const onRuler = made.filter(({ watched }) => ruler !== null && watched.includes(ruler));
     // The layer too: its content can grow with no render of its own.
     expect(onRuler.map(({ watched }) => watched)).toEqual([[screen.getByTestId('card'), ruler]]);
     const renders = drawn.mock.calls.length;
