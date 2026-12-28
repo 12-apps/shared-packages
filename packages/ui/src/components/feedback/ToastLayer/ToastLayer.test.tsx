@@ -1,5 +1,5 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -46,15 +46,18 @@ describe('ToastCard at a host density', () => {
 });
 
 describe('ToastFrame', () => {
-  it('pauses while the focus is on the toast, and resumes when it leaves', async () => {
+  it.each([
+    ['the pointer is over', 'mouseEnter', 'mouseLeave'],
+    ['the focus is on', 'focus', 'blur'],
+  ] as const)('pauses while %s the toast, and resumes when it leaves', (_, enter, leave) => {
     const onPause = vi.fn();
     const onResume = vi.fn();
-    render(<ToastFrame onPause={onPause} onResume={onResume}><button type="button">Undo</button></ToastFrame>);
+    render(<ToastFrame role="status" onPause={onPause} onResume={onResume}>Order saved</ToastFrame>);
 
-    fireEvent.focus(screen.getByRole('button'));
-    await waitFor(() => expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 0]));
-    fireEvent.blur(screen.getByRole('button'));
-    await waitFor(() => expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 1]));
+    fireEvent[enter](screen.getByRole('status'));
+    expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 0]);
+    fireEvent[leave](screen.getByRole('status'));
+    expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 1]);
   });
 });
 
