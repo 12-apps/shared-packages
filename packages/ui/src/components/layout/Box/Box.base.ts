@@ -1,5 +1,7 @@
 import type * as React from 'react';
 
+import type { BoxBelow } from './box-below-entry';
+import type { BoxLengthExpression } from './box-expression';
 import type { BoxLookProps } from './box-look';
 import type { BoxPx } from './box-px';
 import type { BoxColumns, BoxTrack } from './box-track';
@@ -45,6 +47,8 @@ export interface BoxTint {
   color: BoxTintColor;
   alpha: number;
 }
+/** A scroll margin: spacing units like `mt`, or a CSS length expression ({@link BoxLengthExpression}). */
+export type BoxScrollMargin = number | BoxLengthExpression;
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
 /** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
@@ -106,45 +110,6 @@ export interface BoxRing {
   /** How far outside the border the ring starts; `0` touches it. */
   offset?: number;
 }
-
-/** What a `below` entry changes while it holds. */
-export interface BoxBelowChanges {
-  /** Let a flex row's children wrap onto more lines. */
-  wrap?: boolean;
-  /** Take the box out of the layout: a sentence that leaves whole rather than as "Qu…". */
-  hidden?: boolean;
-  direction?: BoxDirection;
-  /** A grid's columns there (`1`: one column on a phone). */
-  columns?: BoxColumns;
-  /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
-  rows?: readonly BoxTrack[];
-}
-
-/**
- * What a box changes while its CONTAINER is narrower than `width` (design
- * px): the space it is given, never the viewport's. `container` names the
- * ancestor box (its `container` prop) to measure; unset, the nearest one.
- */
-export interface BoxBelowWidth extends BoxBelowChanges {
-  width: number;
-  container?: string;
-  phoneOrTouch?: never;
-}
-
-/**
- * What a box changes on a phone or a touch screen: a viewport under the
- * theme's `md` (900) or a coarse pointer, whatever the box's own width. For
- * the separator that belongs to an inline action (" · Copiar…") and leaves
- * once that action takes its own tap-sized line (`Button` `inline`, the same
- * rule). Native is always a phone or a touch screen, so it always holds there.
- */
-export interface BoxBelowPhoneOrTouch extends BoxBelowChanges {
-  phoneOrTouch: true;
-  width?: never;
-  container?: never;
-}
-
-export type BoxBelow = BoxBelowWidth | BoxBelowPhoneOrTouch;
 
 export interface BoxSpacingProps {
   p?: number;
@@ -324,7 +289,13 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
   position?: BoxPosition;
   /** The four offsets at once; a side set on its own wins over it. */
   inset?: BoxOffset;
-  top?: BoxOffset;
+  /**
+   * With `position="sticky"` it also takes a CSS length expression, for a layer
+   * that sticks under a bar whose height the page keeps in a custom property:
+   * `top="var(--bar-height, 0px)"` ({@link BoxLengthExpression}). Read only
+   * there: on any other box, and on native, an expression writes nothing.
+   */
+  top?: BoxOffset | BoxLengthExpression;
   right?: BoxOffset;
   bottom?: BoxOffset;
   left?: BoxOffset;
@@ -363,6 +334,15 @@ export interface BoxBaseProps extends BoxSpacingProps, BoxLookProps {
    * by the platform.
    */
   scrollMarginTop?: number;
+  /**
+   * The room each control INSIDE the box keeps when the focus brings it into
+   * view, for a list that scrolls under a bar that sticks to an edge: with it, Tab never
+   * stops on a button behind the bar. `top` and `bottom` in spacing units like
+   * `mt`, or a CSS length expression when the bar's height is in a custom
+   * property. A control's own `scrollMarginTop` wins. Web only: nothing on
+   * native, where the platform scrolls nothing into view.
+   */
+  controlsScrollMargin?: { top?: BoxScrollMargin; bottom?: BoxScrollMargin };
   testID?: string;
   dataTestId?: string;
 }
@@ -374,7 +354,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'bgStep', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderAlpha', 'borderWidth', 'borderStyle', 'transition', 'columns', 'rows', 'autoRows', 'container', 'below',
   'shadow', 'bgFade', 'outline', 'doneRing', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'testID', 'dataTestId',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'scrollMarginTop', 'controlsScrollMargin', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /** An `inert` box's opacity where the theme names none (MUI's default `action.disabledOpacity`); the web reads the host theme's own. */

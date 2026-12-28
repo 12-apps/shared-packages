@@ -26,6 +26,11 @@ describe('Icon, a line glyph (native)', () => {
     expect(attributes(drawn('line')[0], ['stroke-width'])).toEqual(['2.4']);
   });
 
+  it('takes a width of 0 as asked, not as unset', () => {
+    render(<Icon glyph={LINE} strokeWidth={0} testID="line" />);
+    expect(attributes(drawn('line')[0], ['stroke-width'])).toEqual(['0']);
+  });
+
   it('leaves a filled glyph as it was, with or without a width', () => {
     render(
       <>

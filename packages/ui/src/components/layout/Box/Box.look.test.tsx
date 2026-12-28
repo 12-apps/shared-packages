@@ -105,6 +105,12 @@ describe('Box (web): bgFade', () => {
     }
   });
 
+  it('runs under the border too, so a bordered box has no solid line on top and no clear one below', () => {
+    render(<><Box bg="paper" bgFade bordered dataTestId="box" /><Box bg="paper" bordered dataTestId="unset" /></>);
+    expect(rulesOf(box())).toContain('background-origin:border-box;');
+    expect(rulesOf(screen.getByTestId('unset'))).not.toContain('background-origin');
+  });
+
   it('changes nothing without a surface, under a tint, or unset', () => {
     render(
       <>

@@ -543,9 +543,9 @@ export const Shadows: Story = {
 export const FadingGround: Story = {
   render: () => (
     <Box direction="row" wrap gap={2}>
-      {[true, false].map((bgFade) => (
-        <Box key={String(bgFade)} position="relative" bg="primary" radius="md" overflow="hidden" width={220} height={220}>
-          <Box position="absolute" bottom={0} left={0} right={0} bg="paper" bgFade={bgFade} gap={0.5} px={2} pt={5} pb={2} dataTestId={`fade-${bgFade}`}>
+      {([[true, false], [false, false], [true, true]] as const).map(([bgFade, bordered]) => (
+        <Box key={`${bgFade}-${bordered}`} position="relative" bg="primary" radius="md" overflow="hidden" width={220} height={220}>
+          <Box position="absolute" bottom={0} left={0} right={0} bg="paper" bgFade={bgFade} bordered={bordered} gap={0.5} px={2} pt={5} pb={2} dataTestId={`fade-${bgFade}${bordered ? '-bordered' : ''}`}>
             <Text weight="bold">Bolo de cenoura</Text>
             <Text>Com cobertura de chocolate</Text>
           </Box>
