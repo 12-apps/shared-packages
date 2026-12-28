@@ -16,7 +16,7 @@ import { Card, CardContent } from '@12-apps/ui/layout/Card';
 import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useEffect, useMemo, useRef, useState, type Dispatch, type JSX, type RefObject, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type JSX, type ReactNode, type RefObject, type SetStateAction } from 'react';
 
 import type { TenantNetworkWebConfig } from '../react-config';
 import type { TenantNetworkCopy } from './copy';
@@ -211,6 +211,17 @@ function TreePanel({ config, tree, createIn, panel, onClose, onDone }: TreePanel
   return <PlacePanel config={config} tree={tree} panel={panel} shared={shared} />;
 }
 
+/** The tree's rows, drawn in one outlined card (the FUT-1229 prototype at 390, FUT-9277). */
+function TreeCard({ children }: { readonly children: ReactNode }): JSX.Element {
+  return (
+    <Card variant="outlined" dataTestId="tenant-network-tree-card">
+      <CardContent>
+        <List dataTestId="tenant-network-tree">{children}</List>
+      </CardContent>
+    </Card>
+  );
+}
+
 interface ReadyTreeProps {
   readonly config: TenantNetworkWebConfig;
   readonly read: Ready;
@@ -292,11 +303,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
       {walk(tree).length === 0 ? (
         <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-network-empty" />
       ) : (
-        <Card variant="outlined" dataTestId="tenant-network-tree-card">
-          <CardContent>
-            <List dataTestId="tenant-network-tree">{rows(tree, 0)}</List>
-          </CardContent>
-        </Card>
+        <TreeCard>{rows(tree, 0)}</TreeCard>
       )}
       <TreePanel config={config} tree={tree} createIn={createIn} panel={panel} onClose={() => setPanel(null)} onDone={finish} />
     </Stack>

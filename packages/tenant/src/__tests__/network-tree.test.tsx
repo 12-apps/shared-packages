@@ -40,6 +40,9 @@ describe('the tree', () => {
     mount();
     const tree = await screen.findByTestId('tenant-network-tree');
     expect(screen.getByTestId('tenant-network-tree-card').contains(tree)).toBe(true);
+    // The outlined card draws a hairline border; an elevated one draws none.
+    const card = getComputedStyle(screen.getByTestId('tenant-network-tree-card'));
+    expect([card.borderTopStyle, card.borderTopWidth]).toEqual(['solid', '1px']);
     const weight = (id: string, name: string): string =>
       getComputedStyle(within(row(id)).getByText(name)).fontWeight;
     expect(weight('u1', 'Unit one')).toBe('500');
