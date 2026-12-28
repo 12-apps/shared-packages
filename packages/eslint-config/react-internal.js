@@ -2,9 +2,9 @@ import js from "@eslint/js";
 import eslintConfigPrettier from "eslint-config-prettier";
 import tseslint from "typescript-eslint";
 import pluginReactHooks from "eslint-plugin-react-hooks";
-import pluginReact from "eslint-plugin-react";
 import globals from "globals";
 import { config as baseConfig } from "./base.js";
+import { reactHooksRules, reactRecommended } from "./react-plugin.js";
 
 /**
  * A custom ESLint configuration for libraries that use React.
@@ -15,10 +15,10 @@ export const config = [
   js.configs.recommended,
   eslintConfigPrettier,
   ...tseslint.configs.recommended,
-  pluginReact.configs.flat.recommended,
+  reactRecommended,
   {
     languageOptions: {
-      ...pluginReact.configs.flat.recommended.languageOptions,
+      ...reactRecommended.languageOptions,
       globals: {
         ...globals.serviceworker,
         ...globals.browser,
@@ -31,7 +31,7 @@ export const config = [
     },
     settings: { react: { version: "detect" } },
     rules: {
-      ...pluginReactHooks.configs.recommended.rules,
+      ...reactHooksRules,
       // React scope no longer necessary with new JSX transform.
       "react/react-in-jsx-scope": "off",
       "@typescript-eslint/no-unused-vars": ["warn", {
