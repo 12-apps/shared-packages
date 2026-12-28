@@ -44,7 +44,8 @@ for (const mode of ['light', 'dark'] as const) {
 
     await page.getByTestId('ff-add-email').fill('clara@harness.dev');
     await page.getByTestId('ff-add-note').fill('Second cohort');
-    await page.getByTestId('ff-add-submit').click();
+    // The keyboard's return key, from the field typed last.
+    await page.getByTestId('ff-add-note').press('Enter');
     await expect(page.getByTestId('ff-grant-clara')).toContainText('Second cohort');
     await expect(page.getByTestId('ff-error')).toHaveCount(0);
 

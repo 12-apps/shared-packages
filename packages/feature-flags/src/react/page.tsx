@@ -120,7 +120,7 @@ function Orphans(props: {
 }): JSX.Element | null {
   if (props.orphans.length === 0) return null;
   return (
-    <Stack gap={1} testID="ff-orphans">
+    <Stack component="section" gap={1} testID="ff-orphans">
       <Heading level="h3">{props.copy.orphansTitle}</Heading>
       <Text>{props.copy.orphansHint}</Text>
       <List gap={0.5}>
@@ -171,7 +171,14 @@ function GrantRow(props: {
         </Text>
       )}
       <Text size="sm">{`${copy.thStatus}: ${grant.enabled ? copy.statusOn : copy.statusOff}`}</Text>
-      <Stack direction="row" gap={1} wrap pt={0.5}>
+      <Stack
+        role="group"
+        aria-label={`${copy.thActions}: ${person}`}
+        direction="row"
+        gap={1}
+        wrap
+        pt={0.5}
+      >
         <Button
           variant="outline"
           aria-label={`${toggle}: ${person}`}
@@ -232,6 +239,7 @@ function AddGrantForm(props: {
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          onSubmit={submit}
           testID="ff-add-email"
         />
         <Input
@@ -239,6 +247,7 @@ function AddGrantForm(props: {
           label={props.copy.addNoteLabel}
           value={note}
           onChange={(event) => setNote(event.target.value)}
+          onSubmit={submit}
           testID="ff-add-note"
         />
       </Stack>
@@ -277,11 +286,10 @@ function Paginator(props: { copy: FeatureFlagsCopy; state: FlagsState }): JSX.El
   const { copy, state } = props;
   if (state.grants === null) return null;
   const pages = pageCount(state.grants);
+  const where = formatCopy(copy.pageOf, { page: state.page, pages, total: state.grants.total });
   return (
-    <Stack gap={1}>
-      <Text testID="ff-page-of">
-        {formatCopy(copy.pageOf, { page: state.page, pages, total: state.grants.total })}
-      </Text>
+    <Stack role="navigation" aria-label={where} gap={1}>
+      <Text testID="ff-page-of">{where}</Text>
       <Stack direction="row" gap={1}>
         <Button
           variant="outline"
@@ -313,7 +321,7 @@ function GrantsSection(props: {
   const { copy, state } = props;
   const actions = grantActions(props.api, state, props.selected);
   return (
-    <Stack gap={2} testID="ff-grants">
+    <Stack component="section" gap={2} testID="ff-grants">
       <AddGrantForm copy={copy} busy={state.busy} onAdd={actions.add} />
       {state.grants === null ? null : (
         <GrantList
@@ -334,7 +342,7 @@ export function FeatureFlagsPage(props: PageProps): JSX.Element {
   const state = useFlagsState(api, copy);
   return (
     <Stack gap={2}>
-      <Box>
+      <Box component="header">
         <Heading level="h2">{copy.title}</Heading>
         <Text color="secondary">{copy.subtitle}</Text>
       </Box>

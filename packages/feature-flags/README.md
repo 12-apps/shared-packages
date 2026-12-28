@@ -67,8 +67,8 @@ should know:
 - On the web the page reads the host's theme; on React Native, mount it under the
   kit's `UiProvider`.
 - It draws no scroll container: put it inside the host's own scrolling frame.
-- The add button stays disabled until the email is well formed. On the web,
-  Enter in either field submits the form; on React Native, the button does.
+- The add button stays disabled until the email is well formed. Enter on the web
+  and the keyboard's return key on React Native submit from either field.
 - There are no class hooks to style: the look comes from the kit's theme.
 - On the web, `ff-flag-tally-<key>` carries the counts as `data-enabled-count`
   and `data-grant-count`, and `ff-grant-<userId>` carries `data-enabled`. The

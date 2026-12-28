@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FeatureFlagsError, type FlagSummary, type GrantView } from "../../index";
@@ -76,7 +76,7 @@ export function describeSharedPage(platform: "web" | "native"): void {
 
     it("draws this platform's pieces, and no table", async () => {
       await openFlag();
-      // Only the web panel is a form, which is what makes Enter submit there.
+      // Only the web panel is a form.
       expect(document.querySelectorAll("form")).toHaveLength(platform === "web" ? 1 : 0);
       expect(document.querySelectorAll("table, [class*='ff-']")).toHaveLength(0);
     });
@@ -129,6 +129,25 @@ export function describeSharedPage(platform: "web" | "native"): void {
       expect(screen.getByTestId("ff-toggle-u1").textContent).toBe(COPY.enable);
     });
 
+    it("enables a paused person", async () => {
+      const paused = { ...GRANT, enabled: false };
+      const api = await openFlag({
+        listGrants: vi.fn(() => Promise.resolve({ items: [paused], page: 1, perPage: 20, total: 1 })),
+      });
+      fireEvent.click(screen.getByTestId("ff-toggle-u1"));
+      expect(api.setGrant).toHaveBeenCalledWith("beta", "u1", { enabled: true });
+      await waitFor(() => expect(api.listGrants).toHaveBeenCalledTimes(2));
+    });
+
+    it("names each person's actions and the pager by the page shown", async () => {
+      await openFlag();
+      const actions = screen.getByRole("group", { name: `${COPY.thActions}: ana@example.com` });
+      expect(actions.contains(screen.getByTestId("ff-revoke-u1"))).toBe(true);
+      const where = screen.getByTestId("ff-page-of").textContent ?? "";
+      expect(where).not.toContain("{");
+      expect(screen.getByRole("navigation", { name: where }).contains(screen.getByTestId("ff-next"))).toBe(true);
+    });
+
     it("says so when a flag has no grants", async () => {
       await openFlag({
         listGrants: () => Promise.resolve({ items: [], page: 1, perPage: 20, total: 0 }),
@@ -157,10 +176,25 @@ export function describeSharedPage(platform: "web" | "native"): void {
         type("ff-add-email", value);
         await waitFor(() => expect(isDisabled("ff-add-submit"), JSON.stringify(value)).toBe(true));
         fireEvent.click(screen.getByTestId("ff-add-submit"));
-        // What Enter runs on the web, past the disabled button.
+        // Enter reaches the submit past the disabled button.
+        fireEvent.keyDown(screen.getByTestId("ff-add-email"), { key: "Enter" });
         document.querySelectorAll("form").forEach((form) => fireEvent.submit(form));
       }
       expect(api.grantByEmail).not.toHaveBeenCalled();
+    });
+
+    it("Enter or the return key in either field sends the form once", async () => {
+      const api = await openFlag();
+      fireEvent.keyDown(screen.getByTestId("ff-add-email"), { key: "Enter" });
+      expect(api.grantByEmail).not.toHaveBeenCalled();
+      for (const [sent, id] of ["ff-add-email", "ff-add-note"].entries()) {
+        type("ff-add-email", "bia@example.com");
+        fireEvent.keyDown(screen.getByTestId(id), { key: "Enter" });
+        expect(api.grantByEmail, id).toHaveBeenCalledTimes(sent + 1);
+        await waitFor(() => expect(fieldValue("ff-add-email")).toBe(""));
+        await waitFor(() => expect(api.listGrants).toHaveBeenCalledTimes(sent + 2));
+        await waitFor(() => expect(screen.getByTestId("ff-add-submit").textContent).toBe(COPY.addSubmit));
+      }
     });
 
     it("trims the address, leaves out a blank note and clears both fields once it landed", async () => {
@@ -242,7 +276,7 @@ export function describeSharedPage(platform: "web" | "native"): void {
       await waitFor(() => expect(isDisabled("ff-revoke-u1")).toBe(true));
       expect(screen.getByTestId("ff-add-submit").textContent).toBe(COPY.adding);
       type("ff-add-email", "bia@example.com");
-      for (const id of ["ff-toggle-u1", "ff-add-submit", "ff-prev", "ff-next"]) {
+      for (const id of ["ff-toggle-u1", "ff-add-submit"]) {
         expect(isDisabled(id), id).toBe(true);
       }
       landing.forEach((land) => land());
@@ -268,6 +302,56 @@ export function describeSharedPage(platform: "web" | "native"): void {
       fireEvent.click(screen.getByTestId("ff-toggle-u1"));
       await waitFor(() => expect(screen.queryByTestId("ff-error")).toBeNull());
       await screen.findByTestId("ff-page-of");
+    });
+
+    it("drops the old error and goes back to page 1 on another flag", async () => {
+      const api = await openFlag({
+        listGrants: vi.fn((_key: string, page: number) =>
+          Promise.resolve({ items: [GRANT], page, perPage: 20, total: 21 }),
+        ),
+        revoke: () => Promise.reject(new Error("Refused")),
+      });
+      fireEvent.click(screen.getByTestId("ff-next"));
+      await waitFor(() => expect(isDisabled("ff-prev")).toBe(false));
+      fireEvent.click(screen.getByTestId("ff-revoke-u1"));
+      await screen.findByTestId("ff-error");
+      fireEvent.click(screen.getByTestId("ff-flag-charts"));
+      await waitFor(() => expect(api.listGrants).toHaveBeenLastCalledWith("charts", 1));
+      expect(screen.queryByTestId("ff-error")).toBeNull();
+      await screen.findByTestId("ff-page-of");
+    });
+
+    it("never shows the people of a flag that was left before they arrived", async () => {
+      const late: Array<() => void> = [];
+      open({
+        listGrants: (key) =>
+          key === "charts"
+            ? Promise.resolve({ items: [], page: 1, perPage: 20, total: 0 })
+            : new Promise((done) => void late.push(() => done({ items: [GRANT], page: 1, perPage: 20, total: 1 }))),
+      });
+      fireEvent.click(await screen.findByTestId("ff-flag-beta"));
+      await waitFor(() => expect(late).toHaveLength(1));
+      fireEvent.click(screen.getByTestId("ff-flag-charts"));
+      await screen.findByTestId("ff-grants-empty");
+      await act(async () => late.forEach((land) => land()));
+      expect(screen.queryByTestId("ff-grant-u1")).toBeNull();
+      expect(screen.getByTestId("ff-grants-empty").textContent).toBe(COPY.grantsEmpty);
+    });
+
+    it("locks the pager while a write is running, with a page on each side", async () => {
+      const landing: Array<() => void> = [];
+      await openFlag({
+        listGrants: (_key, page) => Promise.resolve({ items: [GRANT], page, perPage: 20, total: 41 }),
+        revoke: () => new Promise<void>((done) => void landing.push(done)),
+      });
+      fireEvent.click(screen.getByTestId("ff-next"));
+      await waitFor(() => expect(isDisabled("ff-prev")).toBe(false));
+      expect(isDisabled("ff-next")).toBe(false);
+      fireEvent.click(screen.getByTestId("ff-revoke-u1"));
+      await waitFor(() => expect(isDisabled("ff-prev")).toBe(true));
+      expect(isDisabled("ff-next")).toBe(true);
+      landing.forEach((land) => land());
+      await waitFor(() => expect(isDisabled("ff-next")).toBe(false));
     });
 
     it("pages between the first and the last", async () => {

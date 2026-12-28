@@ -39,7 +39,7 @@ async function openBeta(): Promise<FeatureFlagsApiClient> {
 afterEach(cleanup);
 
 describe("the web page alone", () => {
-  it("submits its form, which is what Enter in a field does", async () => {
+  it("the button submits the form that holds both fields", async () => {
     const api = await openBeta();
     fireEvent.change(screen.getByTestId("ff-add-email"), { target: { value: "bia@example.com" } });
     const submit = screen.getByTestId<HTMLButtonElement>("ff-add-submit");
