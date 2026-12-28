@@ -31,11 +31,14 @@ for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as 
     await expect(top.getByRole('alert')).toContainText('Não foi possível enviar o pedido');
     await expect(top.getByTestId(/-message$/)).toHaveText([/Pedido salvo/, /Estoque baixo/, /Não foi possível/]);
     // A long sentence takes its width from the row, never from the mark beside it.
-    const mark = (await top.getByRole('alert').getByTestId('icon-ErrorOutline').boundingBox())!;
-    expect([mark.width, mark.height]).toEqual([20, 20]);
+    const mark = top.getByRole('alert').getByTestId('icon-ErrorOutline');
+    await expect(mark).toHaveCSS('width', '20px');
+    await expect(mark).toHaveCSS('height', '20px');
     for (const button of await page.getByTestId('portal-host-layer').getByRole('button').all()) {
       await expect(button).toBeInViewport({ ratio: 1 });
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+      // The laid-out height: the painted box of a card sliding in is off by a float's error.
+      const height = await button.evaluate((el) => Number.parseFloat(getComputedStyle(el).height));
+      expect(height).toBeGreaterThanOrEqual(40);
     }
     await page.screenshot({ path: `test-results/toast-host-${width}-${mode}.png` });
     expect(errors).toEqual([]);
