@@ -7,7 +7,7 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
   — a caller should not have to learn that.
 */
 export { contrastText, inkOver };
-import { brandRole } from './brand-fill';
+import { brandRole } from './brand-role';
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
 import {
   densityFieldHeight,
@@ -22,7 +22,8 @@ import type { DeclaredRole } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 import { inkFor } from './ink-for';
 import type { HeadingLevel } from './heading-scale';
-import { FONT_WEIGHTS, HEADING_STEPS, TYPE_SIZES, type UiFontWeight, type UiHeadingStep, type UiTypeStep } from './type-tables';
+import { HEADING_STEPS } from './heading-steps';
+import { FONT_WEIGHTS, TYPE_SIZES, type UiFontWeight, type UiHeadingStep, type UiTypeStep } from './type-tables';
 
 import type { SizeValue } from './vocabulary';
 

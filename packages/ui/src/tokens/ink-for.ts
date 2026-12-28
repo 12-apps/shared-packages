@@ -119,13 +119,13 @@ const answers = rememberFor<string>(500);
 /** Whether the words of `theme` stand on its own page: a surface around them, or a palette held on other grounds, has its own answers. */
 const onOwnPage = (theme: InkTheme): boolean => !(theme.heldOn ?? theme.grounds ?? wordGrounds(theme));
 
-const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet = false, known }: InkRequest): string => {
+const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known }: InkRequest): string => {
   const start = quiet ? alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1)) : ink;
   const grounds = groundsUnder(theme, on);
   const min = resolveContrast(theme.contrast)[as];
-  const reads = (shade: string): boolean => worstRatio(shade, grounds, min) >= min;
-  if (known && on.length === 0 && as === 'text' && !quiet && onOwnPage(theme) && !reads(start) && reads(known)) return known;
-  return nearestHeld(start, grounds, min);
+  const reads = (shade?: string): boolean => shade !== undefined && worstRatio(shade, grounds, min) >= min;
+  const carried = on.length === 0 && as === 'text' && !quiet && onOwnPage(theme) ? known : undefined;
+  return [start, carried].find(reads) ?? nearestHeld(start, grounds, min);
 };
 
 /**
@@ -134,11 +134,11 @@ const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet = false,
  * An answer is calculated once per theme object, however many components ask for it.
  */
 export function inkFor(theme: InkTheme, request: InkRequest): string {
-  const { ink, on, as, quiet, known } = request;
+  const { ink } = request;
   if (!isReadable(ink)) {
     // `process.env.NODE_ENV` written out, which a bundler replaces and then drops the warning whole; a browser has no `process` to ask.
     if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') report(ink);
     return ink;
   }
-  return answers(theme, JSON.stringify([ink, on, as, quiet, known]), () => calculated(theme, request));
+  return answers(theme, JSON.stringify(request), () => calculated(theme, request));
 }

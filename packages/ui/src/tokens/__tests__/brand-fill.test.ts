@@ -9,7 +9,8 @@ import { tabsRootStyles } from '../../components/navigation/Tabs/Tabs.styles';
 import { inkOf } from '../../components/typography/Text/Text.ink';
 import { createTheme } from '../../mui/styles';
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
-import { brandPaint, brandRole } from '../brand-fill';
+import { brandPaint } from '../brand-fill';
+import { brandRole } from '../brand-role';
 import { paletteRole, solidGround, solidOnFill, solidRole } from '../palette-role';
 import { createUiTheme } from '../theme';
 

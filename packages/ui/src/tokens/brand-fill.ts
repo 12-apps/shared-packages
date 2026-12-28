@@ -46,7 +46,7 @@ const HOVER_SHOWS = 1.15;
 /** MUI's `createPalette` tonal offset: `light` is one up, `dark` one and a half down. */
 const TONAL_OFFSET = 0.2;
 
-interface Typed {
+export interface Typed {
   main: string;
   contrastText: string;
   /** Whether the ink is the host's word. On a bare MUI theme nobody says, so one that is not what MUI derives from `main` is. */
@@ -56,7 +56,8 @@ interface Typed {
   hover?: string;
 }
 
-const typedOf = (role: FillRole): Typed => {
+/** A brand as it was typed, each colour the host re-stated since read as its own. */
+export const typedOf = (role: FillRole): Typed => {
   const { main, contrastText: ink } = declaredPair(role);
   const { declared } = role;
   // A host that corrects its own `main` keeps no typed steps: they are the typed colour's, not the corrected one's.
@@ -71,11 +72,8 @@ const typedOf = (role: FillRole): Typed => {
   };
 };
 
-/** The inks nobody stated, in the order they are asked: the light one, the theme's dark one, then full black, which reads wherever white misses 4.5. */
-const inksOf = (derived: string, black: string): string[] => {
-  const dark = alpha(black, 0.87);
-  return [...new Set([LIGHT_TEXT_PRIMARY, ...(derived === DARK_TEXT_PRIMARY ? [DARK_TEXT_PRIMARY, dark] : [dark, DARK_TEXT_PRIMARY]), black, ABSOLUTE_INK.black])];
-};
+/** The inks nobody stated, in the order they are asked: the light one, the one the role came with, the theme's dark one, then full black, which reads wherever white misses 4.5. */
+const inksOf = (incumbent: string, black: string): string[] => [LIGHT_TEXT_PRIMARY, incumbent, alpha(black, 0.87), black, ABSOLUTE_INK.black];
 
 /** The first of `inks` that reads on every one of `fills`, else the one that reads best. */
 const inkAmong = (inks: readonly string[], fills: readonly string[], min: number): string => {
@@ -105,18 +103,6 @@ export const brandPaint = ({ palette: { background, common }, contrast }: FillTh
   const black = common?.black && isReadable(common.black) ? common.black : ABSOLUTE_INK.black;
   return paints(JSON.stringify([typed, min, over, black]), () => {
     const ink = typed.stated ? typed.contrastText : inkAmong(inksOf(typed.contrastText, black), paintedOver([typed.main], over), min);
-    return Object.freeze({ fill: typed.main, ink, hover: hoverUnder(typed, ink, over, min) });
+    return { fill: typed.main, ink, hover: hoverUnder(typed, ink, over, min) };
   });
-};
-
-/**
- * `role` as a brand's, resolved for its theme: `main` as typed, `contrastText` the ink that reads on it, and the `hover`
- * under that ink. The typed role stays beside it, marked `exact`: whoever holds a role on a ground leaves this one's `main` alone.
- */
-export const brandRole = <R extends FillRole>(theme: FillTheme, role: R): R & { light: string; dark: string; hover: string; declared: DeclaredRole } => {
-  const typed = typedOf(role);
-  const { fill, ink, hover } = brandPaint(theme, role);
-  const { light, dark } = typed;
-  const to = { main: fill, contrastText: ink, light, dark, hover };
-  return { ...role, ...to, declared: { main: fill, contrastText: typed.contrastText, light, dark, inkStated: typed.stated, exact: true, to } };
 };

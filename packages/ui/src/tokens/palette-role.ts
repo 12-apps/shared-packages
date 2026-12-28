@@ -1,7 +1,8 @@
-import { brandRole } from './brand-fill';
+import { brandRole } from './brand-role';
+import { calculatedRole } from './calculated-role';
 import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
-import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, statesInk, tintStep } from './declared-role';
+import { type DeclaredRole, declaredPair, hoverOf, statesInk, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { inkFor, plainSurfaces } from './ink-for';

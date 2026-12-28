@@ -2,14 +2,13 @@ import type { TextInk } from './Text.base';
 import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 import { solidLook } from '../../form/Button/Button.hover';
-import { brandPaint, type FillRole, isBrand } from '../../../tokens/brand-fill';
+import { brandPaint, type FillRole } from '../../../tokens/brand-fill';
 import { mix } from '../../../tokens/color';
 import type { UiContrast } from '../../../tokens/contrast.core';
 import { inkOn, laidOver } from '../../../tokens/hold-contrast';
 import { inkFor, type InkLayer, type InkTheme, plainSurfaces, wordOf } from '../../../tokens/ink-for';
 import { inkOver } from '../../../tokens/ink-over';
 import { isAsTyped, pageAround } from '../../../tokens/page-around';
-import { rememberFor } from '../../../tokens/remember';
 import { WHITE } from '../../../tokens/shadow';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -116,8 +115,6 @@ interface InkPlan {
   /** The theme's own answer for `ink` on the page. */
   known?: string;
   on?: readonly InkLayer[];
-  /** The ink is the answer already: a brand's own, which the host may have stated. */
-  answered?: boolean;
 }
 
 /** A role's own ink on `fill`, else the product's other ink where the role's does not read there. */
@@ -133,10 +130,9 @@ const TINT_ALPHAS = [SOFT_SIGNAL_OPACITY, 0.18];
 const tintUnder = (color: string, source: InkSource): InkLayer =>
   plainSurfaces(themeOf(source)).flatMap((ground) => TINT_ALPHAS.map((share) => laidOver(ground, color, share)));
 
-function rolePlan(role: InkRole, color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
+function rolePlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
   switch (ink) {
     case 'onSolid':
-      if (isBrand(color)) return { ink: brandPaint(themeOf(source), role, 'text').ink, answered: true };
       return onFillPlan(role, solidLook(role).ground, source);
     case 'onFill':
       return onFillPlan(role, role.main, source);
@@ -157,7 +153,7 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   // On an ink ground every colour reads as the surface it is cut from.
   if (ink === 'inverse') return { ink: source.paper, on: [text.primary] };
   if (ink === 'inverseDefault') return { ink: source.page, on: [text.primary] };
-  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, color, ink, source);
+  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, ink, source);
   const own = color === 'secondary' ? text.secondary : text.primary;
   if (ink === 'onWash') return { ink: own, on: [washGrounds(source)] };
   if (ink !== 'onTint') return { ink: own };
@@ -165,17 +161,11 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   return { ink: color === 'secondary' ? mix(own, text.primary, QUIET_INK_SHARE) : own, on: [tintUnder(text.primary, source)] };
 }
 
-const calculated = (color: ColorValue, ink: TextInk, source: InkSource): string => {
-  const theme = themeOf(source);
-  const { ink: start, known, on = [], answered } = planOf(color, ink, source);
-  if (answered) return start;
-  return inkFor(ink === 'onPage' || ink === 'onWash' ? onThePage(theme) : theme, { ink: start, known, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
-};
-
-const inks = rememberFor<string>(500);
-
-/** The ink for `color` at the step `ink` names, held at the theme's contrast. Calculated once for a theme, not for every text. */
+/** The ink for `color` at the step `ink` names, held at the theme's contrast. */
 export function inkOf(color: ColorValue, ink: TextInk, source: InkSource): string {
-  const { theme, ...own } = source;
-  return theme ? inks(theme, JSON.stringify([color, ink, own]), () => calculated(color, ink, source)) : calculated(color, ink, source);
+  const theme = themeOf(source);
+  // The brand's own fill never moves: its ink is the answer already, the host's word where it stated one.
+  if (ink === 'onSolid' && color === 'primary' && source.role) return brandPaint(theme, source.role, 'text').ink;
+  const { on = [], ...plan } = planOf(color, ink, source);
+  return inkFor(ink === 'onPage' || ink === 'onWash' ? onThePage(theme) : theme, { ...plan, on: source.under === undefined ? on : [...on, source.under], quiet: source.quiet });
 }
