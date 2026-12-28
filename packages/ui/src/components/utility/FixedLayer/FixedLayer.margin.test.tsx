@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('FixedLayer margin (web)', () => {
   it('across the screen: the room and the safe-area insets are outside the box, none inside', () => {
-    const style = fixedLayerStyle({ ...placed, margin: 12 });
+    const style = fixedLayerStyle({ ...placed, margin: '12px' });
     expect(style).toMatchObject({
       bottom: 0,
       left: 0,
@@ -29,20 +29,20 @@ describe('FixedLayer margin (web)', () => {
   });
 
   it('on the top edge the room is above it', () => {
-    const style = fixedLayerStyle({ ...placed, edge: 'top', margin: 12 });
+    const style = fixedLayerStyle({ ...placed, edge: 'top', margin: '12px' });
     expect(style.marginTop).toBe('calc(12px + env(safe-area-inset-top, 0px))');
     expect(style).not.toHaveProperty('marginBottom');
   });
 
   it('in a column it is narrower by both sides and stands off the docked bar', () => {
-    const style = fixedLayerStyle({ ...placed, box: { left: 100, width: 300 }, clearance: '60px', margin: 12 });
-    expect(style).toMatchObject({ left: 100, width: 276, marginLeft: 12, marginRight: 12, bottom: '60px' });
+    const style = fixedLayerStyle({ ...placed, box: { left: 100, width: 300 }, clearance: '60px', margin: '12px' });
+    expect(style).toMatchObject({ left: 100, width: 276, marginLeft: '12px', marginRight: '12px', bottom: '60px' });
     expect(style.marginBottom).toBe('calc(12px + max(0px, calc(env(safe-area-inset-bottom, 0px) - 60px)))');
   });
 
-  it.each([null, { left: 100, width: 300 }])('none and 0 place it as before (box %j)', (box) => {
+  it.each([null, { left: 100, width: 300 }])('none and an empty one place it as before (box %j)', (box) => {
     const none = fixedLayerStyle({ ...placed, box });
-    expect(fixedLayerStyle({ ...placed, box, margin: 0 })).toEqual(none);
+    expect(fixedLayerStyle({ ...placed, box, margin: '' })).toEqual(none);
     expect(Object.keys(none).filter((key) => key.startsWith('margin'))).toEqual([]);
     expect(none.paddingBottom).toBe('env(safe-area-inset-bottom, 0px)');
   });

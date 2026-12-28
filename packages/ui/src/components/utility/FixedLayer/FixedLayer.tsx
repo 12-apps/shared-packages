@@ -184,20 +184,20 @@ const edgePadding = (edge: FixedLayerEdge, clearance: string): string =>
   clearance ? `max(0px, calc(${inset(edge)} - ${clearance}))` : inset(edge);
 
 /** Horizontal placement: the measured column, else the whole screen (also before the column is measured). */
-function horizontal(box: ColumnBox | null, margin: number): React.CSSProperties {
+function horizontal(box: ColumnBox | null, margin: string): React.CSSProperties {
   if (box) {
     const sides = margin ? { marginLeft: margin, marginRight: margin } : null;
-    return { left: box.left, width: Math.max(0, box.width - 2 * margin), ...sides };
+    return { left: box.left, width: Math.max(0, box.width - 2 * computedLength(margin)), ...sides };
   }
   if (!margin) return { left: 0, right: 0, paddingLeft: inset('left'), paddingRight: inset('right') };
   return { left: 0, right: 0, marginLeft: outside(margin, inset('left')), marginRight: outside(margin, inset('right')) };
 }
 
-/** `margin` px and a safe-area inset, both outside the layer's box. */
-const outside = (margin: number, safeArea: string): string => `calc(${String(margin)}px + ${safeArea})`;
+/** The `margin` and a safe-area inset, both outside the layer's box. */
+const outside = (margin: string, safeArea: string): string => `calc(${margin} + ${safeArea})`;
 
 /** The held edge: its safe area is inside the box, or outside with the `margin` when there is one. */
-function heldEdge(edge: FixedLayerEdge, clearance: string, margin: number): React.CSSProperties {
+function heldEdge(edge: FixedLayerEdge, clearance: string, margin: string): React.CSSProperties {
   const safeArea = edgePadding(edge, clearance);
   if (!margin) return { [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: safeArea };
   return { [edge === 'bottom' ? 'marginBottom' : 'marginTop']: outside(margin, safeArea) };
@@ -213,8 +213,8 @@ export interface FixedLayerPlacement {
   clearance?: string;
   /** The colour it paints, safe-area strip included; none: see-through. */
   background?: string;
-  /** Px kept outside the box, at the edge and both sides. Default `0`. */
-  margin?: number;
+  /** The length kept outside the box, in px, at the edge and both sides; none: `''`. */
+  margin?: string;
 }
 
 /**
@@ -225,7 +225,7 @@ export interface FixedLayerPlacement {
  * as the margin is, and the box touches no edge.
  * Exported for its test: jsdom drops `env()` values from a rendered style.
  */
-export function fixedLayerStyle({ edge, box, zIndex, clearance = '', background, margin = 0 }: FixedLayerPlacement): React.CSSProperties {
+export function fixedLayerStyle({ edge, box, zIndex, clearance = '', background, margin = '' }: FixedLayerPlacement): React.CSSProperties {
   return {
     position: 'fixed',
     [edge]: clearance || 0,
@@ -291,7 +291,7 @@ export function FixedLayer({
   const clearance = useAppBottomInset(anchor, edge);
   useHeightReport(layer, edge, onHeightChange);
 
-  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: theme.spacing(margin) });
+  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background, margin: margin ? `${theme.spacing(margin)}px` : '' });
 
   const drawn = (
     <div

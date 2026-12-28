@@ -23,8 +23,12 @@ const ROOM = 12;
 function Page(): React.JSX.Element {
   const [height, setHeight] = React.useState(0);
   return (
-    <Box height={window.innerHeight} bg="default" dataTestId="page">
+    <Box>
       <Text>{`Room ${String(Math.round(height))}`}</Text>
+      {/* Edge to edge under the card: what a tap beside the card has to reach. */}
+      <FixedLayer width="screen" surface="default" dataTestId="page">
+        <Box height={200} />
+      </FixedLayer>
       <FixedLayer width="screen" margin={1.5} surface="raised" onHeightChange={setHeight} dataTestId="card">
         <Box height={80}>
           <Text>Card</Text>
@@ -39,7 +43,7 @@ export const TapsInTheMarginReachThePage: Story = {
   render: () => <Page />,
   play: async ({ canvasElement }) => {
     const card = await within(document.body).findByTestId('card');
-    const page = within(canvasElement).getByTestId('page');
+    const page = within(document.body).getByTestId('page');
     await waitFor(() => expect(Math.round(card.getBoundingClientRect().height)).toBe(80));
 
     const box = card.getBoundingClientRect();
