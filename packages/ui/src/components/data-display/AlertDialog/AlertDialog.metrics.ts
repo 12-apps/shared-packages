@@ -48,8 +48,8 @@ export const ALERT_DIALOG_ACTIONS = {
   spinnerPx: 16,
 } as const;
 
-/** The X: a 40px square one unit in from the paper's corner. */
-export const ALERT_DIALOG_CLOSE = { sizePx: 40, insetUnits: 1 } as const;
+/** The X: a 40px square one unit in from the paper's corner. On the web a focused one lies under MUI's ripple, its own ink at 0.3. */
+export const ALERT_DIALOG_CLOSE = { sizePx: 40, insetUnits: 1, focusRippleAlpha: 0.3 } as const;
 
 /** The floor a phone's tap needs, under every button of the row (FUT-3269). */
 export { TAP_FLOOR_PX as ALERT_DIALOG_BUTTON_HEIGHT } from '../../../platform/tap-reach';

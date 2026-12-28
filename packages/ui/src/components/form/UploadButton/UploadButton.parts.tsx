@@ -11,7 +11,9 @@ import type { DragHandlers } from './UploadButton.hooks';
 import { UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonProps } from './UploadButton.types';
 import type { UploadButtonCopy } from '../../../copy';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { rem, sxRem } from '../../../tokens/relative';
+import { buttonEmphasis } from '../Button/Button.styles';
 
 /** Shared shape for the two trigger variants. */
 export interface TriggerProps {
@@ -115,6 +117,9 @@ export function UploadTrigger({
       data-testid={dataTestId}
       aria-describedby={describedBy}
       sx={{
+        // MUI's raw button draws 36.5px and capitals; the library's Button does neither (FUT-7781).
+        ...buttonEmphasis('md', undefined, TAP_FLOOR_PX)(theme),
+        textTransform: 'none',
         ...(variant === 'ghost' && {
           '&:hover': { backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.ghostHover) },
         }),
