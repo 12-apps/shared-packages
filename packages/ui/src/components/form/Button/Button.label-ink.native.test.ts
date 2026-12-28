@@ -46,6 +46,14 @@ describe('Button on a theme with one ink for every label (native)', () => {
     COLOURED.forEach((color) => expect(edgeOf(theme, color), color).toBe(buttonPalette(theme, color).main));
   });
 
+  it('a theme without it keeps a faint brand colour on its outline', () => {
+    const theme = createUiTheme();
+    const faint = { ...theme, palette: { ...theme.palette, primary: { ...theme.palette.primary, main: '#ffe082' } } };
+    const edge = edgeOf(faint, 'primary');
+    expect(edge).toBe('#ffe082');
+    expect(exactRatio(rgbValues(edge), rgbValues(theme.palette.background.paper))).toBeLessThan(3);
+  });
+
   it.each(['light', 'dark'] as const)('a card turned over on a %s screen edges every outline at 3:1 or more', (mode) => {
     const card = inverseUiTheme(createUiTheme({ mode }));
     const ground = rgbValues(card.palette.background.paper);

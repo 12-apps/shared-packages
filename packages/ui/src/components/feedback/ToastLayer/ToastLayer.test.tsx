@@ -95,6 +95,7 @@ describe('the inverse surface', () => {
         <ToastSurface>
           <button type="button" className="MuiButton-root">Print</button>
           <button type="button" className="MuiButton-root Mui-focusVisible">Undo</button>
+          <button type="button" className="MuiButton-root Mui-disabled">Sent</button>
         </ToastSurface>
       </ThemeProvider>,
     );
@@ -103,6 +104,8 @@ describe('the inverse surface', () => {
     const { ink } = inverseColors(theme);
 
     expect(rgbValues(resting.borderTopColor)).toEqual([...rgbValues(ink).slice(0, 3), 0.48]);
+    const disabled = getComputedStyle(screen.getByRole('button', { name: 'Sent' }));
+    expect(rgbValues(disabled.borderTopColor)).toEqual([...rgbValues(ink).slice(0, 3), 0.2]);
     expect(resting.outline).toBe('');
     expect([focused.outline, focused.outlineOffset]).toEqual([`0.125rem solid ${ink}`, '0.125rem']);
   });
