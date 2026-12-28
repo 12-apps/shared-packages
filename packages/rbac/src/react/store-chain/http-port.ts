@@ -12,6 +12,7 @@
 import { LEVEL_OF_PANEL } from '../../panel-level';
 import { roleWriteResult as written } from '../network-team/role-write-result';
 import type { NetworkRoleInput } from '../network-team/roles-types';
+import type { NetworkErrorReporter } from '../network-team/types';
 import type { RbacTransport } from '../transport';
 
 import type { StoreChainPort, StoreChainSnapshot } from './types';
@@ -25,10 +26,15 @@ function roleBody(input: NetworkRoleInput) {
   };
 }
 
-export function createStoreChainPort(apiBase: string, transport: RbacTransport): StoreChainPort {
+export function createStoreChainPort(
+  apiBase: string,
+  transport: RbacTransport,
+  options: { onError?: NetworkErrorReporter | undefined } = {},
+): StoreChainPort {
   const base = apiBase.replace(/\/$/, '');
   const role = (id: string) => `${base}/roles/${encodeURIComponent(id)}`;
   return {
+    onError: options.onError,
     load: async () => (await transport.get<{ data: StoreChainSnapshot | null }>(`${base}/store-chain`)).data,
     createRole: async (input) => written(await transport.send(`${base}/roles`, 'POST', roleBody(input))),
     saveRole: async (roleId, input) => written(await transport.send(role(roleId), 'PATCH', roleBody(input))),

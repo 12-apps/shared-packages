@@ -20,7 +20,7 @@ import { StoreRolesScreen } from '../store-chain/store-roles-screen';
 import type { StoreChainPort, StoreChainSnapshot } from '../store-chain/types';
 import { TeamScreen } from '../team-screen';
 import { matchingInvites } from '../use-team-data';
-import type { RbacTransport } from '../transport';
+import { RbacHttpError, type RbacTransport } from '../transport';
 
 /** What "Exportar" was asked to write: the file itself is not drawn here. */
 const exported = vi.hoisted(() => ({ calls: [] as unknown[][] }));
@@ -504,6 +504,22 @@ describe('store Equipe in a network', () => {
       expect(screen.queryByTestId('store-chain-loading')).toBeNull();
       expect(gridSearches()).toHaveLength(1);
     });
+  });
+
+  it('reports a failed chain read once, as store-chain-load, and never the plan’s 402 (FUT-9325)', async () => {
+    const failure = new Error('500');
+    const onError = vi.fn<NonNullable<StoreChainPort['onError']>>();
+    const port = { ...fakePort(), onError };
+    port.load.mockRejectedValueOnce(failure);
+    mountTeam(port);
+    await screen.findByTestId('store-chain-failed');
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure, 'store-chain-load');
+    cleanup();
+    onError.mockClear();
+    port.load.mockRejectedValueOnce(new RbacHttpError(402, '/store-chain'));
+    mountTeam(port);
+    await screen.findByTestId('store-chain-failed');
+    expect(onError).not.toHaveBeenCalled();
   });
 
   it('keeps the search and "Da loja" when the chain read fails, with a retry in "Da rede"\'s place', async () => {
