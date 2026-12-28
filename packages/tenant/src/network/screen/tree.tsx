@@ -17,7 +17,6 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type JSX, type RefObject, type SetStateAction } from 'react';
 
-import type { TenantNetworkTreePlace } from '../client-types';
 import type { TenantNetworkWebConfig } from '../react-config';
 import type { TenantNetworkCopy } from './copy';
 import {

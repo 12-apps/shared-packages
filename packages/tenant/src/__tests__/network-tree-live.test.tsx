@@ -40,13 +40,16 @@ const mount = (live: Channel, client: FakeClient = fakeClient()) => {
 
 const ready = (): Promise<HTMLElement> => screen.findByTestId('tenant-network-tree');
 const row = (id: string): HTMLElement => screen.getByTestId(`tenant-network-row-${id}`);
-const gone = (id: string): void => expect(screen.queryByTestId(`tenant-network-row-${id}`)).toBeNull();
+const gone = (id: string): Promise<void> =>
+  waitFor(() => expect(screen.queryByTestId(`tenant-network-row-${id}`)).toBeNull());
 const held = (id: string): TenantNetworkLivePlace => {
-  const { canManage: _manage, ...place } = PLACES.find((each) => each.id === id)!;
-  return place;
+  const { parentId, kind, name, address, code } = PLACES.find((each) => each.id === id)!;
+  return { id, parentId, kind, name, address, code };
 };
 const placeEvent = (place: TenantNetworkLivePlace): TenantNetworkLiveEvent => ({ kind: 'place', place });
-const fold = (name: string): void => fireEvent.click(screen.getByRole('button', { name: `«toggle ${name}»` }));
+const fold = (name: string): void => {
+  fireEvent.click(screen.getByRole('button', { name: `«toggle ${name}»` }));
+};
 
 describe('a live place event', () => {
   it('adds a place created under a held parent, managed where its parent is, in the same tree', async () => {
@@ -88,8 +91,8 @@ describe('a live place event', () => {
     mount(live);
     await ready();
     live.emit(placeEvent({ ...held('north-a'), parentId: 'elsewhere' }));
-    gone('north-a');
-    gone('u2');
+    await gone('north-a');
+    await gone('u2');
     expect(row('north').textContent).toContain('«1 units»');
   });
 
@@ -102,7 +105,7 @@ describe('a live place event', () => {
     live.emit(placeEvent({ id: 'far', parentId: 'elsewhere', kind: 'unit', name: 'Far', address: 'addr-far', code: null }));
     live.emit(placeEvent(held('u1')));
     live.emit({ kind: 'deleted', ids: ['far'] });
-    gone('far');
+    await gone('far');
     expect(screen.getByTestId('tenant-network-tree').innerHTML).toBe(before);
     expect(client.readTree).toHaveBeenCalledTimes(1);
   });
@@ -114,12 +117,12 @@ describe('a live delete', () => {
     mount(live);
     await ready();
     fold('Empty');
-    gone('empty-in');
+    await gone('empty-in');
     live.emit({ kind: 'deleted', ids: ['north', 'far'] });
-    for (const id of ['north', 'u1', 'north-a', 'u2']) gone(id);
+    for (const id of ['north', 'u1', 'north-a', 'u2']) await gone(id);
     expect(screen.getByTestId('tenant-network-units').textContent).toBe('«1 units»');
     expect(screen.getByRole('button', { name: '«toggle Empty»' }).getAttribute('aria-expanded')).toBe('false');
-    gone('empty-in');
+    await gone('empty-in');
   });
 });
 
@@ -146,7 +149,7 @@ describe('the open panel', () => {
     fireEvent.click(screen.getByRole('button', { name: '«edit Leaf»' }));
     expect(screen.getByTestId('tenant-network-edit-group')).toBeTruthy();
     live.emit({ kind: 'deleted', ids: ['leaf'] });
-    expect(screen.queryByTestId('tenant-network-edit-group')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-edit-group')).toBeNull());
   });
 });
 
@@ -154,14 +157,17 @@ describe('the read and the channel', () => {
   it('applies an event that came during the read over its answer', async () => {
     const live = channel();
     const client = fakeClient();
-    let answer: (tree: TenantNetworkTree) => void = () => undefined;
+    const gate: { answer?: (tree: TenantNetworkTree) => void } = {};
     client.readTree.mockImplementationOnce(
-      () => new Promise((resolve) => (answer = (data) => resolve({ ok: true, data }))),
+      () =>
+        new Promise((resolve) => {
+          gate.answer = (data) => resolve({ ok: true, data });
+        }),
     );
     mount(live, client);
     expect(screen.getByTestId('tenant-network-loading')).toBeTruthy();
     live.emit(placeEvent({ ...held('u3'), name: 'Unit three renamed' }));
-    await act(async () => answer({ places: [...PLACES], truncated: false }));
+    await act(async () => gate.answer?.({ places: [...PLACES], truncated: false }));
     expect((await screen.findByTestId('tenant-network-row-u3')).textContent).toContain('Unit three renamed');
   });
 
@@ -173,16 +179,17 @@ describe('the read and the channel', () => {
     fold('Empty');
     fireEvent.click(screen.getByRole('button', { name: '«edit Leaf»' }));
     const panel = screen.getByTestId('tenant-network-edit-group');
-    const places = [...PLACES.filter((each) => each.id !== 'u3'), { ...PLACES[0]!, id: 'u8', parentId: 'net', kind: 'unit' as const, name: 'Unit eight' }];
+    const eight = { ...PLACES[0]!, id: 'u8', parentId: 'net', kind: 'unit' as const, name: 'Unit eight' };
+    const places = [...PLACES.filter((each) => each.id !== 'u3'), eight];
     client.readTree.mockResolvedValueOnce({ ok: true, data: { places, truncated: false } });
     live.emit({ kind: 'resync' });
     await waitFor(() => expect(screen.queryByTestId('tenant-network-row-u8')).not.toBeNull());
-    expect(screen.queryByTestId('tenant-network-loading')).toBeNull();
-    gone('u3');
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-loading')).toBeNull());
+    await gone('u3');
     expect(client.readTree).toHaveBeenCalledTimes(2);
     expect(screen.getByTestId('tenant-network-tree')).toBe(tree);
     expect(screen.getByTestId('tenant-network-edit-group')).toBe(panel);
-    gone('empty-in');
+    await gone('empty-in');
   });
 
   it('keeps the tree when the quiet re-read fails', async () => {
@@ -194,7 +201,7 @@ describe('the read and the channel', () => {
     live.emit({ kind: 'resync' });
     await waitFor(() => expect(client.readTree).toHaveBeenCalledTimes(2));
     expect(row('u3')).toBeTruthy();
-    expect(screen.queryByTestId('tenant-network-error')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-error')).toBeNull());
   });
 
   it('subscribes once while on screen and lets go when it leaves', async () => {

@@ -5,12 +5,13 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import type { TenantNetworkLivePlace } from '../network/client-types';
 import { applyLiveEvent } from '../network/screen/live';
 import { PLACES } from './network-screen-fixtures';
 
-const without = (id: string) => {
-  const { canManage: _manage, ...place } = PLACES.find((each) => each.id === id)!;
-  return place;
+const without = (id: string): TenantNetworkLivePlace => {
+  const { parentId, kind, name, address, code } = PLACES.find((each) => each.id === id)!;
+  return { id, parentId, kind, name, address, code };
 };
 
 describe('applyLiveEvent', () => {
