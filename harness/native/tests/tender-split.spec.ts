@@ -117,6 +117,16 @@ for (const width of [320, 390]) {
       // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
       await expect(amount, `a tap ${y - top}px under the amount's top, of ${target}px`).toBeFocused();
     }
+    // With the cursor in it, taps beside the field leave it there: the next digit goes after the others.
+    // A field that takes the focus selects its text one timer later: a timer set after it ends after it.
+    const selected = () => page.evaluate(() => new Promise<void>((done) => { setTimeout(done, 0); }));
+    await selected();
+    await amount.fill('123');
+    await page.mouse.click(x + wide / 2, bottom - 4);
+    await page.mouse.dblclick(x + wide / 2, bottom - 4);
+    await selected();
+    await page.keyboard.type('4');
+    await expect(amount).toHaveValue('1234');
     await page.getByTestId('tender-split-picked-CASH-remove').click();
     await expect(card).toHaveCount(0);
   });

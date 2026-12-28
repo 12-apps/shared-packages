@@ -2,7 +2,7 @@
 
 import { Box, ButtonBase, IconButton, InputBase, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import type { FocusEvent } from 'react';
+import type { FocusEvent, MouseEvent } from 'react';
 
 import { CloseIcon } from '../components/checkout/icons';
 import type { TenderSplitCopy } from './copy';
@@ -29,7 +29,18 @@ const AMOUNT_TARGET_SX = {
   pb: CARD_PADDING,
   mb: -CARD_PADDING,
   cursor: 'text',
+  // A second tap would select the hint, and the browser then keeps the tap from the field.
+  userSelect: 'none',
 } as const;
+
+/**
+ * A press beside the field leaves the focus where it is: a field that already
+ * has the cursor keeps it and what is typed, where losing the focus and
+ * getting it back selects it all. A press on the field itself is the browser's.
+ */
+function keepFocus(event: MouseEvent<HTMLElement>): void {
+  if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+}
 
 /** A tender nobody picked yet: one tap picks it. */
 export function TenderChoice<T extends string>({
@@ -138,7 +149,7 @@ export function PickedTender<T extends string>({
       >
         <CloseIcon fontSize="small" />
       </IconButton>
-      <Box component="label" sx={AMOUNT_TARGET_SX}>
+      <Box component="label" onMouseDown={keepFocus} sx={AMOUNT_TARGET_SX}>
         <AmountField
           label={copy.amountLabel(tender.label)}
           value={value}

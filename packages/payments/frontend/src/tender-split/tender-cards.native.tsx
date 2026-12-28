@@ -3,7 +3,7 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 
 import type { TenderSplitCopy } from './copy';
 import type { TenderOption } from './tender-split.base';
@@ -160,7 +160,7 @@ function Amount({
   const [focusOnMount] = useState(autoFocus);
   const field = useRef<ComponentRef<typeof Input>>(null);
   return (
-    <AmountTarget onTap={() => field.current?.focus()}>
+    <AmountTarget field={field}>
       <AmountRow sign={currencySign}>
         <Input
           ref={field}
@@ -192,15 +192,25 @@ function Amount({
  * clears the remove control's reach, down to the card's bottom edge. It takes
  * over the card's own bottom padding, so the card is no taller. To assistive
  * technology and the Tab key it is not there: the field is the control.
+ *
+ * In a browser a press beside the field would take the focus from it, and
+ * getting it back selects all that is typed; `onMouseDown` keeps it there. A
+ * device moves no focus on a press and has no such event.
  */
-function AmountTarget({ onTap, children }: { onTap: () => void; children: ReactNode }) {
+function AmountTarget({ field, children }: { field: RefObject<ComponentRef<typeof Input> | null>; children: ReactNode }) {
+  const keepsFocus: object = {
+    onMouseDown: (event: { target: unknown; preventDefault: () => void }) => {
+      if (event.target !== field.current) event.preventDefault();
+    },
+  };
   return (
     <BoxButton
       type="button"
       role="presentation"
       accessible={false}
       focusable
-      onClick={onTap}
+      onClick={() => field.current?.focus()}
+      {...keepsFocus}
       direction="column"
       align="stretch"
       gap={1}
