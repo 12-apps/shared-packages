@@ -28,6 +28,27 @@ export type {
   TenantPlaceKind,
 };
 
+/**
+ * A place as a live event carries it: the tree's place without `canManage`,
+ * which is the hearer's own, so the screen takes it from the parent it holds
+ * (a manage grant covers its place and every place below it).
+ */
+export type TenantNetworkLivePlace = Omit<TenantNetworkTreePlace, 'canManage'>;
+
+/**
+ * One write another session made to the network, heard by the host on its own
+ * channel and handed to the screen, which applies it to the tree it holds with
+ * no read:
+ *  - `place`: a place created, renamed, given a code or moved, as it is now;
+ *  - `deleted`: the places a delete removed (those below them go too);
+ *  - `resync`: the host's channel came back after a gap, so the screen reads
+ *    the tree once, quietly, keeping its open panel and folded rows.
+ */
+export type TenantNetworkLiveEvent =
+  | { readonly kind: 'place'; readonly place: TenantNetworkLivePlace }
+  | { readonly kind: 'deleted'; readonly ids: readonly string[] }
+  | { readonly kind: 'resync' };
+
 /** A row with an `id` changes that place: only the keys it carries. */
 export interface TenantNetworkPatchRow {
   readonly id: string;

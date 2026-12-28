@@ -15,7 +15,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type JSX, type RefObject, type SetStateAction } from 'react';
 
 import type { TenantNetworkTreePlace } from '../client-types';
 import type { TenantNetworkWebConfig } from '../react-config';
@@ -35,14 +35,7 @@ import { EditUnitPanel } from './edit-unit-panel';
 import { NewUnitPanel } from './new-unit-panel';
 import { EditGroupPanel, EditNetworkPanel, NewGroupPanel } from './panels';
 import type { TenantNetworkPanelResult } from './panel-parts';
-import { readNetworkTree } from './read';
-
-type Read =
-  | { readonly state: 'loading' }
-  | { readonly state: 'failed'; readonly message: string; readonly retry: boolean }
-  | { readonly state: 'ready'; readonly places: readonly TenantNetworkTreePlace[]; readonly truncated: boolean };
-
-type Ready = Extract<Read, { state: 'ready' }>;
+import { useNetworkRead, type Read, type Ready } from './use-network-read';
 
 type Panel =
   | { readonly kind: 'new-group' }
@@ -109,23 +102,6 @@ function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): 
       </Box>
     </List.Item>
   );
-}
-
-/** The tree's read: loading, failed (with or without a retry), or ready. */
-function useNetworkRead(config: TenantNetworkWebConfig): [Read, (next: Read) => void, () => Promise<void>] {
-  const { copy } = config;
-  const [read, setRead] = useState<Read>({ state: 'loading' });
-  const load = useCallback(async (): Promise<void> => {
-    setRead({ state: 'loading' });
-    const outcome = await readNetworkTree(config, 'tenant-network.read');
-    if (outcome.state === 'ready') setRead(outcome);
-    else if (outcome.state === 'forbidden') setRead({ state: 'failed', message: copy.readForbidden, retry: false });
-    else setRead({ state: 'failed', message: outcome.message, retry: true });
-  }, [config, copy]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  return [read, setRead, load];
 }
 
 /**
@@ -202,7 +178,7 @@ function TreePanel({ config, tree, createIn, panel, onClose, onDone }: TreePanel
 interface ReadyTreeProps {
   readonly config: TenantNetworkWebConfig;
   readonly read: Ready;
-  readonly setRead: (next: Read) => void;
+  readonly setRead: Dispatch<SetStateAction<Read>>;
   readonly heading: RefObject<HTMLHeadingElement | null>;
 }
 
@@ -226,7 +202,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
   const finish = (result: TenantNetworkPanelResult): void => {
     if (result.kind === 'deleted') deletedFrom.current = result.parentId;
     setPanel(null);
-    setRead(applyResult(read, result));
+    setRead((current) => (current.state === 'ready' ? applyResult(current, result) : current));
     config.notify(doneText(config, result));
   };
 
