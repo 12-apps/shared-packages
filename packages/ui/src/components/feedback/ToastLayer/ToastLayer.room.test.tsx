@@ -61,6 +61,24 @@ describe('a card on a screen too short for it', () => {
     rerender(toasts(1));
     expect(floors()).toEqual(['0']);
   });
+
+  it('gives its frame back when it leaves it', () => {
+    const frame = (body: React.ReactNode) => <ToastFrame role="status" onPause={noop} onResume={noop}>{body}</ToastFrame>;
+    const card = <ToastCard message="Sem internet" severity="error" actions={[]} dismissible dismissLabel="Fechar" onAction={noop} onClose={noop} />;
+    const { rerender } = render(frame(card));
+    expect(getComputedStyle(screen.getByRole('status')).display).toBe('flex');
+    rerender(frame('Enviando'));
+    expect(getComputedStyle(screen.getByRole('status')).display).not.toBe('flex');
+    expect(getComputedStyle(screen.getByRole('status')).flexShrink).toBe('0');
+  });
+
+  // 192 of the sentence, 12 of the gap and 84 of the buttons.
+  it.each([[288, 'row'], [287, 'column']])('in a row %i wide lays its buttons out in a %s with the sentence', (width, direction) => {
+    sizes.row = [width, 200];
+    const { container } = render(toasts(1));
+    sizes.row = [288, 200];
+    expect(getComputedStyle(container.querySelector('[data-severity]') as Element).flexDirection).toBe(direction);
+  });
 });
 
 describe('the layer over an open keyboard', () => {

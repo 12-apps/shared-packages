@@ -198,8 +198,8 @@ export function ToastCard<A extends ToastCardAction>({
           </Box>
         </Box>
         {hasButtons && (
-          // Wraps, a label too, when alone on its line: at a large text size the buttons are wider than the card. Never shrinks: the sentence does.
-          <Box ref={buttons.ref} sx={{ display: 'flex', flexShrink: 0, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, ml: 'auto', maxWidth: '100%' }}>
+          // Wraps, a label too, when alone on its line: at a large text size the buttons are wider than the card.
+          <Box ref={buttons.ref} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, ml: 'auto', maxWidth: '100%' }}>
             {actions.map((action) => (
               <Button
                 key={action.label}
