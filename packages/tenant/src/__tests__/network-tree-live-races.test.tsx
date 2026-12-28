@@ -10,7 +10,7 @@
  * read by its own grant moved out of reach comes back with the quiet read.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   TenantNetworkAnswer,
@@ -155,43 +155,47 @@ describe('a resync during the first read', () => {
 });
 
 describe('the echo of the screen’s own create before its answer', () => {
-  it('draws the row once, under the parent picked', async () => {
-    const live = channel();
-    const client = fakeClient();
-    const gate = heldWrite(client);
-    mount(live, client);
+  let feed: Channel;
+  let client: FakeClient;
+  let gate: { answer?: () => void };
+  let panel: HTMLElement;
+
+  // The mount and the open panel are drawn before each case (the file's cold
+  // first render is paid by the warm-up above), so a case's time is the echo's
+  // alone (it passed 5 s on a loaded runner).
+  beforeEach(async () => {
+    feed = channel();
+    client = fakeClient();
+    gate = heldWrite(client);
+    mount(feed, client);
     await ready();
     fireEvent.click(screen.getByTestId('tenant-network-new-group-open'));
-    const panel = screen.getByTestId('tenant-network-new-group');
+    panel = screen.getByTestId('tenant-network-new-group');
     fireEvent.change(within(panel).getByRole('textbox', { name: '«name»' }), { target: { value: 'South' } });
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: '«parent»' }));
-    fireEvent.click(screen.getByRole('option', { name: 'North' }));
+  });
+
+  /** Sends the panel, then the echo of what it sent, then the write's answer. */
+  const createWithEchoFirst = async (): Promise<string> => {
     fireEvent.click(within(panel).getByTestId('tenant-network-create'));
     await waitFor(() => expect(gate.answer).toBeDefined());
-    const south = { id: 'new-1', parentId: 'north', kind: 'group' as const, name: 'South', address: 'addr-north/south', code: null };
-    live.emit({ kind: 'place', place: south, created: true });
+    const { parentId, address } = client.writePlaces.mock.calls[0]?.[0].rows[0] as { parentId: string; address: string };
+    const south = { id: 'new-1', parentId, kind: 'group' as const, name: 'South', address, code: null };
+    feed.emit({ kind: 'place', place: south, created: true });
     await act(async () => gate.answer?.());
     await waitFor(() => expect(screen.queryByTestId('tenant-network-new-group')).toBeNull());
+    return parentId;
+  };
+
+  it('draws the row once, under the parent picked', async () => {
+    fireEvent.mouseDown(within(panel).getByRole('combobox', { name: '«parent»' }));
+    fireEvent.click(screen.getByTestId('tenant-network-panel-parent-option-north'));
+    expect(await createWithEchoFirst()).toBe('north');
     expect(screen.getAllByTestId('tenant-network-row-new-1')).toHaveLength(1);
     expect(client.readTree).toHaveBeenCalledTimes(1);
   });
 
   it('draws the row once under the default parent', async () => {
-    const live = channel();
-    const client = fakeClient();
-    const gate = heldWrite(client);
-    mount(live, client);
-    await ready();
-    fireEvent.click(screen.getByTestId('tenant-network-new-group-open'));
-    const panel = screen.getByTestId('tenant-network-new-group');
-    fireEvent.change(within(panel).getByRole('textbox', { name: '«name»' }), { target: { value: 'South' } });
-    fireEvent.click(within(panel).getByTestId('tenant-network-create'));
-    await waitFor(() => expect(gate.answer).toBeDefined());
-    const sent = client.writePlaces.mock.calls[0]?.[0].rows[0] as { parentId: string; address: string };
-    const south = { id: 'new-1', parentId: sent.parentId, kind: 'group' as const, name: 'South', address: sent.address, code: null };
-    live.emit({ kind: 'place', place: south, created: true });
-    await act(async () => gate.answer?.());
-    await waitFor(() => expect(screen.queryByTestId('tenant-network-new-group')).toBeNull());
+    await createWithEchoFirst();
     expect(screen.getAllByTestId('tenant-network-row-new-1')).toHaveLength(1);
   });
 });
