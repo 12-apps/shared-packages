@@ -41,7 +41,8 @@ describe('controlsScrollMargin (web)', () => {
   it('weighs nothing, so a control\'s own margin wins', () => {
     render(<Box controlsScrollMargin={{ top: 2 }}><Box focusable scrollMarginTop={5} dataTestId="own" /></Box>);
     expect(marginsOf('own')[0]).toBe('40px');
-    expect(allCss()).toMatch(/:where\(\.[\w-]+\) :where\(button, ?a, ?input, ?select, ?textarea, ?\[tabindex\]\) ?\{ ?scroll-margin-top: ?16px;? ?\}/u);
+    // From the start of the line: a class written in front of it would weigh as much as the control's own rule.
+    expect(allCss()).toMatch(/^\*:where\(\.[\w-]+\) :where\(button, ?a, ?input, ?select, ?textarea, ?\[tabindex\]\) ?\{ ?scroll-margin-top: ?16px;? ?\}/mu);
   });
 
   it('writes nothing unset, or with neither side', () => {

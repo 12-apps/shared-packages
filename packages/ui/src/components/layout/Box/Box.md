@@ -167,7 +167,9 @@ each taking a CSS length expression (`calc()`, `var()`, `min()`, `max()`,
 `top` reads an expression only with `position="sticky"`; on another box it
 writes nothing. `controlsScrollMargin` is the `scroll-margin` of the buttons,
 links, fields and tab stops inside, never of the box: the browser scrolls the
-focused control into view, not its row. Native draws nothing for either.
+focused control into view, not its row. When one such box is inside another,
+the rule written to the page later wins, not the nearer box: set it on one of
+them. Native draws nothing for either.
 
 ## A scroller that keeps its end in view
 
