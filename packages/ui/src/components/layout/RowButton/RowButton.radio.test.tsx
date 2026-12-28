@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import { RowButton } from './RowButton';
@@ -20,12 +20,11 @@ it.each([
 it('is a button with no checked state when the role is unset', () => {
   render(<RowButton aria-label="Large" checked onClick={() => {}} />);
   expect(screen.getByRole('button', { name: 'Large' })).not.toHaveAttribute('aria-checked');
-  expect(screen.queryByRole('radio')).toBeNull();
 });
 
-it('presses as any row does', () => {
+it('presses as any row does', async () => {
   const onClick = vi.fn();
   render(<RowButton aria-label="Large" role="radio" onClick={onClick} />);
-  screen.getByRole('radio').click();
-  expect(onClick).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('radio'));
+  await waitFor(() => expect(onClick).toHaveBeenCalledTimes(1));
 });

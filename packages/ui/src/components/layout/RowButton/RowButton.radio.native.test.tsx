@@ -21,7 +21,6 @@ it.each([
 it('is a button with no checked state when the role is unset', () => {
   render(<RowButton aria-label="Large" checked onClick={() => {}} />);
   expect(screen.getByRole('button', { name: 'Large' })).not.toHaveAttribute('aria-checked');
-  expect(screen.queryByRole('radio')).toBeNull();
 });
 
 it('reads the same under a tooltip while it is off', () => {

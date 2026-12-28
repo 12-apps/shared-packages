@@ -5,16 +5,9 @@ import { ICON_PATHS } from './paths.generated';
 export const iconGlyph = (source: IconSource): IconGlyph =>
   source.glyph ?? { name: source.name, paths: ICON_PATHS[source.name] };
 
-/** How a line glyph's paths are drawn, on both renderers. */
-interface IconStroke {
-  readonly fill: 'none';
-  readonly strokeWidth: number;
-  readonly strokeLinecap: 'round';
-  readonly strokeLinejoin: 'round';
-}
+/** How a line glyph's paths are drawn, on both renderers, beside their ink and width. */
+export const ICON_LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
-/** The stroke of a line glyph, at the width asked for or its own; `null` for a filled one. */
-export const iconStroke = (glyph: IconGlyph, strokeWidth: number | undefined): IconStroke | null =>
-  glyph.strokeWidth === undefined
-    ? null
-    : { fill: 'none', strokeWidth: strokeWidth ?? glyph.strokeWidth, strokeLinecap: 'round', strokeLinejoin: 'round' };
+/** The stroke width of a line glyph, in viewBox units: the one asked for or its own; none for a filled glyph. */
+export const iconStrokeWidth = (glyph: IconGlyph, asked: number | undefined): number | undefined =>
+  glyph.strokeWidth === undefined ? undefined : asked ?? glyph.strokeWidth;

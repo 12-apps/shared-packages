@@ -10,14 +10,14 @@ const LINE: IconGlyph = { name: 'LineClose', paths: ['M6 6l12 12', 'M18 6L6 18']
 const STROKE = ['stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
 
 const drawn = (testId: string) => Array.from(screen.getByTestId(testId).querySelectorAll('path'));
-const attributes = (path: Element | undefined, names: string[]) => names.map((name) => path?.getAttribute(name) ?? null);
+const attributes = (line: Element | undefined, names: string[]) => names.map((name) => line?.getAttribute(name) ?? null);
 
 describe('Icon, a line glyph (native)', () => {
   it('strokes every path at the glyph\'s own width, round and unfilled', () => {
     render(<Icon glyph={LINE} color="rgb(1, 2, 3)" testID="line" />);
-    expect(drawn('line').map((path) => path.getAttribute('d'))).toEqual(LINE.paths);
-    for (const path of drawn('line')) {
-      expect(attributes(path, ['fill', ...STROKE])).toEqual(['none', 'rgb(1, 2, 3)', '2', 'round', 'round']);
+    expect(drawn('line').map((line) => line.getAttribute('d'))).toEqual(LINE.paths);
+    for (const line of drawn('line')) {
+      expect(attributes(line, ['fill', ...STROKE])).toEqual(['none', 'rgb(1, 2, 3)', '2', 'round', 'round']);
     }
   });
 
