@@ -12,7 +12,8 @@ import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { brandPaint } from '../brand-fill';
 import { brandRole } from '../brand-role';
 import { paletteRole, solidGround, solidOnFill, solidRole } from '../palette-role';
-import { darken, lighten } from '../color';
+import { darken, getLuminance, lighten } from '../color';
+import { worstRatio } from '../hold-contrast';
 import { createUiTheme } from '../theme';
 
 type Rule = Record<string, unknown> & { '&:hover'?: Record<string, unknown> };
@@ -77,6 +78,12 @@ describe('the ink on a brand (FUT-8028)', () => {
     expect(inkOn('#f5e663', 'rgba(0, 0, 0, 0.87)')).toBe('rgba(0, 0, 0, 0.87)');
     expect(inkOn('#868686', '#fff')).toBe('#1c1917');
     expect(inkOn('#808080', '#fff')).toBe('#000');
+    expect(brandPaint(PAGE, { main: '#868686', contrastText: '#fff' }).ink).toBe('rgba(0, 0, 0, 0.87)');
+  });
+
+  it('is still the light one where it reads exactly the number asked', () => {
+    const brand = worstRatio('#fff', [MID], 1);
+    expect(brandPaint({ ...PAGE, contrast: { brand } }, { main: MID, contrastText: '#fff' }).ink).toBe('#fff');
   });
 
   it('stands on the `dark` step of a bare MUI role when it is hovered', () => {
@@ -93,6 +100,17 @@ describe('the ink on a brand (FUT-8028)', () => {
     const hoverOf = (hover: string) => createUiTheme({ palette: { primary: { main: '#1d4ed8', hover } } }).palette.primary.hover;
     expect(hoverOf('#123a9c')).toBe('#123a9c');
     expect(exactSeen('#fff', String(hoverOf('#e0e7ff')))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('hovers darker under a dark ink too, where a darker step both reads and is seen', () => {
+    const { hover } = brandPaint(PAGE, { main: '#949494', contrastText: '#fff' });
+    expect(getLuminance(hover)).toBeLessThan(getLuminance('#949494'));
+    expect(exactSeen('rgba(0, 0, 0, 0.87)', hover)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('does not hover on a `light` the host stated too deep for a dark ink', () => {
+    const { ink, hover } = brandPaint(PAGE, { main: MID, contrastText: '#fff', light: '#1e3a8a' });
+    expect(exactSeen(ink, hover)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('leaves a colour it cannot read as it is, under its own ink', () => {
@@ -154,10 +172,12 @@ describe('a resolved brand is read off its role (FUT-8028)', () => {
     expect(brandPaint({ ...PAGE, contrast: { brand: 7 } }, primary).ink).toBe('#000');
   });
 
-  it('a see-through one is calculated on the page it is drawn on', () => {
+  it('a see-through one is calculated on the page and the paper it can be drawn on', () => {
     const seen = createUiTheme({ palette: { primary: 'rgba(59, 130, 246, 0.2)' } }).palette.primary;
     const night = { palette: { background: { default: '#000000', paper: '#000000' } } };
     expect([brandPaint(PAGE, seen).ink, brandPaint(night, seen).ink]).toEqual(['rgba(0, 0, 0, 0.87)', '#fff']);
+    const both = { palette: { background: { default: '#ffffff', paper: '#5f5f5f' } } };
+    expect(brandPaint(both, seen).ink).toBe('#000');
   });
 
   it('a held role keeps the `dark` step it was typed with', () => {
