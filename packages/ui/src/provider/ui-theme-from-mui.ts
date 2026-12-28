@@ -123,5 +123,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
       tooltip: theme.zIndex.tooltip,
     },
     breakpoints: { ...theme.breakpoints.values },
+    ...(theme.contrast ? { contrast: theme.contrast } : {}),
+    ...(theme.uiSurfaces ? { uiSurfaces: theme.uiSurfaces } : {}),
   };
 }

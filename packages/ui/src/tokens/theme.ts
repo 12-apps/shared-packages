@@ -17,6 +17,7 @@ import {
   type ResolvedDensity,
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
+import type { UiContrastOptions } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
@@ -149,6 +150,10 @@ export interface UiTheme {
   zIndex: { appBar: number; drawer: number; modal: number; snackbar: number; tooltip: number };
   /** MUI's `breakpoints.values`, in px (see `./breakpoints`). */
   breakpoints: Record<UiBreakpoint, number>;
+  /** The contrast this theme declares; the WCAG AA defaults where left out (see `./contrast.core`). */
+  contrast?: UiContrastOptions;
+  /** The surfaces the host states beside its page and paper; MUI's `theme.uiSurfaces` on the web. */
+  uiSurfaces?: { raised?: string; sunken?: string };
 }
 
 /** A seed for one palette slot: a hex `main`, or any subset of the four shades. */
