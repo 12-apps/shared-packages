@@ -10,7 +10,7 @@
  * read by its own grant moved out of reach comes back with the quiet read.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type {
   TenantNetworkAnswer,
@@ -21,6 +21,7 @@ import type {
 } from '../network/client-types';
 import { createWebTenantNetwork, type TenantNetworkLiveConfig } from '../network/react';
 import { PLACES, config, fakeClient, type FakeClient } from './network-screen-fixtures';
+import { Still } from './network-still-theme';
 
 afterEach(cleanup);
 
@@ -41,7 +42,11 @@ function channel(): Channel {
 
 const mount = (live: Channel, client: FakeClient = fakeClient()) => {
   const { NetworkScreen } = createWebTenantNetwork(config(client, { live }));
-  return render(<NetworkScreen />);
+  return render(
+    <Still>
+      <NetworkScreen />
+    </Still>,
+  );
 };
 
 const ready = (): Promise<HTMLElement> => screen.findByTestId('tenant-network-tree');
@@ -82,6 +87,18 @@ function heldWrite(client: FakeClient): { answer?: () => void } {
   );
   return pending;
 }
+
+// The first mount of a worker, and the first open of a panel and of the
+// parent picker, pay for compiling the screen and its MUI parts: paid here,
+// under the hook's own limit, not inside the first case that opens them.
+beforeAll(async () => {
+  mount(channel());
+  await ready();
+  fireEvent.click(screen.getByTestId('tenant-network-new-group-open'));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: '«parent»' }));
+  await screen.findByRole('option', { name: 'North' });
+  cleanup();
+});
 
 describe('a quiet read asked for once', () => {
   it('reads once, and no read follows its answer', async () => {
