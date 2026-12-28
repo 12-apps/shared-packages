@@ -32,7 +32,7 @@ import { applyCreate, applyDelete, applyPatch, buildTree, findNode, walk } from 
 type Places = readonly TenantNetworkTreePlace[];
 
 /** The places once an event is applied, and whether the screen must read again quietly. */
-export interface TenantNetworkLiveApplied {
+interface TenantNetworkLiveApplied {
   readonly places: Places;
   readonly resync: boolean;
 }
