@@ -94,10 +94,6 @@ export function PickedTender<T extends string>({
   onType: (typed: string) => void;
   onRemove: () => void;
 }) {
-  // The panel forgets the tap right after it. iOS reads `autoFocus` only when
-  // the field reaches the window, so the card keeps what it was mounted with.
-  const [focusOnMount] = useState(autoFocus);
-  const field = useRef<ComponentRef<typeof Input>>(null);
   return (
     <Box
       testID={testId}
@@ -127,31 +123,67 @@ export function PickedTender<T extends string>({
       >
         <Icon name="Close" size="sm" color="neutral" />
       </BoxButton>
-      <AmountTarget onTap={() => field.current?.focus()}>
-        <AmountRow sign={currencySign}>
-          <Input
-            ref={field}
-            value={value}
-            onChangeText={onType}
-            autoFocus={focusOnMount}
-            selectTextOnFocus
-            inputMode="decimal"
-            variant="underline"
-            align="end"
-            weight="medium"
-            tabularNums
-            fullWidth
-            aria-label={copy.amountLabel(tender.label)}
-            testID={`${testId}-amount`}
-          />
-        </AmountRow>
-        {shared ? (
-          <Text variant="caption" fade={false} color="secondary">
-            {copy.sharedHint}
-          </Text>
-        ) : null}
-      </AmountTarget>
+      <Amount
+        label={copy.amountLabel(tender.label)}
+        value={value}
+        hint={shared ? copy.sharedHint : null}
+        currencySign={currencySign}
+        testId={`${testId}-amount`}
+        autoFocus={autoFocus}
+        onType={onType}
+      />
     </Box>
+  );
+}
+
+/** A picked card's amount and the hint under it: a tap anywhere on them puts the cursor in the field. */
+function Amount({
+  label,
+  value,
+  hint,
+  currencySign,
+  testId,
+  autoFocus,
+  onType,
+}: {
+  label: string;
+  value: string;
+  /** What the card says of a shared amount, or `null` for a typed one. */
+  hint: string | null;
+  currencySign: string;
+  testId: string;
+  autoFocus: boolean;
+  onType: (typed: string) => void;
+}) {
+  // The panel forgets the tap right after it. iOS reads `autoFocus` only when
+  // the field reaches the window, so the card keeps what it was mounted with.
+  const [focusOnMount] = useState(autoFocus);
+  const field = useRef<ComponentRef<typeof Input>>(null);
+  return (
+    <AmountTarget onTap={() => field.current?.focus()}>
+      <AmountRow sign={currencySign}>
+        <Input
+          ref={field}
+          value={value}
+          onChangeText={onType}
+          autoFocus={focusOnMount}
+          selectTextOnFocus
+          inputMode="decimal"
+          variant="underline"
+          align="end"
+          weight="medium"
+          tabularNums
+          fullWidth
+          aria-label={label}
+          testID={testId}
+        />
+      </AmountRow>
+      {hint === null ? null : (
+        <Text variant="caption" fade={false} color="secondary">
+          {hint}
+        </Text>
+      )}
+    </AmountTarget>
   );
 }
 
