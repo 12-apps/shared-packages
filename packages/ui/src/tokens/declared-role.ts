@@ -16,6 +16,8 @@ interface Shades {
  * along, so a colour is read from here only while the role still paints the one in `to`.
  */
 export interface DeclaredRole extends Pair, Shades {
+  /** Whether the host stated `contrastText`; the package's own default ink is not its word. */
+  inkStated?: boolean;
   to?: Partial<Pair> & Shades & { hover?: string };
 }
 
@@ -34,6 +36,10 @@ export const declaredPair = (role: Carrying<'main' | 'contrastText'>): Pair => (
   main: asTyped<'main'>(role, 'main'),
   contrastText: asTyped<'contrastText'>(role, 'contrastText'),
 });
+
+/** Whether the ink of `role` is the host's word: told when the role was calculated, or stated over a calculated one since. */
+export const statesInk = ({ contrastText, declared }: { contrastText?: string; declared?: DeclaredRole }): boolean =>
+  declared?.to !== undefined && declared.to.contrastText !== contrastText ? contrastText !== undefined : (declared?.inkStated ?? false);
 
 /**
  * The colour a role's tints are painted from: the brand as the host typed it. A solid
@@ -66,5 +72,5 @@ export const calculatedRole = <R extends Pair & Shades & { hover?: string; decla
     if (shade !== undefined) written[key] = inFormOf((key === 'hover' ? undefined : typed[key]) ?? typed.main, shade);
   }
   const to = { main: written.main, contrastText: written.contrastText, hover: written.hover, light: written.light ?? light, dark: written.dark ?? dark };
-  return { ...role, ...written, declared: { ...typed, to } };
+  return { ...role, ...written, declared: { ...typed, inkStated: statesInk(role), to } };
 };

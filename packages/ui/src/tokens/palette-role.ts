@@ -1,11 +1,11 @@
-import { alpha, blend, darken, inFormOf, lighten } from './color';
+import { alpha, blend, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
-import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, tintOf, tintStep } from './declared-role';
+import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, statesInk, tintOf, tintStep } from './declared-role';
 import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, type MovedGrounds, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, losesOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';
-import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver, stopsOver, type TypedRole } from './pair';
+import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver, stopsOver, type TypedInk, type TypedRole } from './pair';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
 /**
@@ -25,16 +25,20 @@ const mainOf = ({ main, light, dark }: Partial<UiPaletteColor>): string => {
 /**
  * MUI's `augmentColor` for a custom colour: derive whatever shade the seed
  * left out. `light` is one tonal offset up, `dark` one and a half down.
- * The ink is white wherever white reads at `large`, the theme's own.
+ * The ink is white wherever white reads at `large`, the theme's own. A colour the package cannot read
+ * (`var(--brand)`) has no shades and no ratio: it is its own `light` and `dark`, under white.
  */
 export function augmentColor(seed: UiPaletteSeed, { large }: Pick<UiContrast, 'large'> = resolveContrast()): UiPaletteColor {
   const partial = typeof seed === 'string' ? { main: seed } : seed;
   const main = mainOf(partial);
+  const derived = isReadable(main)
+    ? { light: inFormOf(main, lighten(main, TONAL_OFFSET)), dark: inFormOf(main, darken(main, TONAL_OFFSET * 1.5)), contrastText: contrastText(main, large) }
+    : { light: main, dark: main, contrastText: LIGHT_TEXT_PRIMARY };
   return {
     main,
-    light: partial.light ?? inFormOf(main, lighten(main, TONAL_OFFSET)),
-    dark: partial.dark ?? inFormOf(main, darken(main, TONAL_OFFSET * 1.5)),
-    contrastText: partial.contrastText ?? contrastText(main, large),
+    light: partial.light ?? derived.light,
+    dark: partial.dark ?? derived.dark,
+    contrastText: partial.contrastText ?? derived.contrastText,
     ...(partial.hover ? { hover: partial.hover } : {}),
     ...(partial.declared ? { declared: partial.declared } : {}),
   };
@@ -115,7 +119,7 @@ function solidOnPage<T extends SolidShades>(theme: SolidTheme, role: T): T & Hel
     dark: shown(dark === undefined ? typed.main : tintStep({ dark, declared: role.declared }, 'dark')),
     light: light === undefined ? undefined : shown(tintStep({ light, declared: role.declared }, 'light')),
   };
-  const held = heldSolid({ main: shown(typed.main), dark: steps.dark, contrastText: typed.contrastText, hover: shown(hover) }, grounds, { text, nonText }, themeEnds(theme));
+  const held = heldSolid({ main: shown(typed.main), dark: steps.dark, contrastText: typed.contrastText, inkStated: statesInk(role), hover: shown(hover) }, grounds, { text, nonText }, themeEnds(theme));
   return calculatedRole(role, { ...steps, ...held }) as T & HeldSolid;
 }
 
@@ -132,7 +136,7 @@ export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T 
 /** `role` as its theme typed it: at rest, and as it darkens. */
 const typedSteps = (role: SolidShades): TypedRole => {
   const { main, contrastText: ink } = declaredPair(role);
-  return { main, dark: role.dark === undefined ? main : tintStep({ dark: role.dark, declared: role.declared }, 'dark'), contrastText: ink };
+  return { main, dark: role.dark === undefined ? main : tintStep({ dark: role.dark, declared: role.declared }, 'dark'), contrastText: ink, inkStated: statesInk(role) };
 };
 
 const overGrounds = <T extends SolidShades>(theme: SolidTheme, role: T, held: T & HeldSolid, moved: MovedGrounds): T & HeldSolid => {
@@ -149,9 +153,9 @@ export function solidGround<T extends SolidShades>(theme: SolidTheme, role: T): 
   const onPage = solidOnPage(theme, role);
   const moved = theme.heldOn ? undefined : surfaceAround(theme);
   if (!moved) return onPage;
-  const { main, contrastText } = typedSteps(role);
+  const typed = typedSteps(role);
   const rest = { main: onPage.main, contrastText: onPage.contrastText, hover: onPage.main };
-  const over = solidOver({ main, dark: main, contrastText }, rest, moved, resolveContrast(theme.contrast), themeEnds(theme));
+  const over = solidOver({ ...typed, dark: typed.main }, rest, moved, resolveContrast(theme.contrast), themeEnds(theme));
   return over.main === rest.main && over.contrastText === rest.contrastText ? onPage : solidRole(theme, role);
 }
 
@@ -182,7 +186,7 @@ export const discOnFill = (theme: SolidTheme, disc: { ground: string; ink: strin
  * left see-through, a brand at 0.4 had no shade that held an ink over anything, and a checked track came out white on white.
  * On a surface filled with a role no stop sinks under `typed`, the stops as the theme typed them ({@link stopsOver}).
  */
-export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: string, ends = themeEnds(theme), typed = stops): HeldStops => {
+export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: TypedInk, ends = themeEnds(theme), typed = stops): HeldStops => {
   const shown = (each: readonly string[]): string[] => each.map((stop) => inkOn(stop, theme.palette.background.paper));
   const ratios = resolveContrast(theme.contrast);
   const held = heldStops(shown(stops), ink, pageGrounds(theme), ratios, ends);
@@ -290,11 +294,16 @@ function seeThroughInk(painted: readonly string[], incumbent: string, min: numbe
  * painted byte for byte, any other moves; `declared` keeps the typed one. `light` and `dark`
  * derive from the SEED, not from the fill that moved, so a text or a border built on them stays. A
  * see-through seed keeps its `main` as typed, for it is text, a border and a tint too; under an ink
- * it is painted by {@link solidRole}.
+ * it is painted by {@link solidRole}. One the package cannot read stays as typed.
+ *
+ * `typedBy` says whose word the seed is. A `contrastText` the host states is kept, and the fill moves
+ * under it; the package's own seeds state one too, and there the fill stays and the ink changes.
  */
-export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | undefined, page: string, paper: string): UiPaletteColor {
+export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | undefined, page: string, paper: string, typedBy: 'host' | 'package'): UiPaletteColor {
   const resolved = resolveContrast(contrast);
-  const typed = augmentColor(seed, resolved);
+  const { declared: before, ...own } = augmentColor(seed, resolved);
+  const inkStated = before ? statesInk({ ...own, declared: before }) : typedBy === 'host' && typeof seed !== 'string' && seed.contrastText !== undefined;
+  const typed = { ...own, declared: { ...(before ?? declaredPair(own)), inkStated } };
   const declared = declaredPair(typed);
   const held = solidRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
   if (isTranslucent(declared.main)) {

@@ -17,7 +17,7 @@ export interface UiContrast {
 /** What a host may state: any of the three; the rest keep their default. */
 export type UiContrastOptions = Partial<UiContrast>;
 
-/** The default theme's numbers: the only place this package states a ratio. */
+/** The default theme's numbers. What still states a ratio of its own (`./ink-over`, the native Button's hover) reads the theme's once it is moved. */
 const DEFAULT_CONTRAST: Readonly<UiContrast> = { text: 4.5, large: 3, nonText: 3 };
 
 /** The two ends of a WCAG ratio: a colour on itself, and black on white. */

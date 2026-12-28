@@ -9,8 +9,12 @@ export const heldTheme = ({ contrast, ...options }: UiThemeOptions & { contrast?
   const theme = createUiTheme(options);
   const numbers = resolveContrast(contrast);
   const { background } = theme.palette;
-  const seeds: Partial<Record<(typeof ROLES)[number], UiPaletteSeed>> = { ...DEFAULT_BRAND[theme.mode], ...options.palette };
+  const stated: Partial<Record<(typeof ROLES)[number], UiPaletteSeed>> = options.palette ?? {};
+  const seeds: typeof stated = { ...DEFAULT_BRAND[theme.mode], ...stated };
   const palette = { ...theme.palette };
-  for (const key of ROLES) palette[key] = paletteRole(seeds[key] ?? theme.palette[key], numbers, background.default, background.paper);
+  for (const key of ROLES) {
+    const typedBy = stated[key] ? 'host' : 'package';
+    palette[key] = paletteRole(seeds[key] ?? theme.palette[key], numbers, background.default, background.paper, typedBy);
+  }
   return { ...theme, contrast: numbers, palette };
 };

@@ -26,14 +26,16 @@ const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', '
 const STEPS = [0, 51, 102, 153, 204, 255];
 const CUBE = STEPS.flatMap((r) => STEPS.flatMap((g) => STEPS.map((b) => `rgb(${r}, ${g}, ${b})`)));
 const ROUNDED = ['#008769', '#1e875a', '#3c78c3', '#966987', '#e13c2d', '#87871e', '#f05af0', '#87e196', '#ff782d'];
-const SEEDS = [...CUBE, ...ROUNDED];
+/** A plane of the cube is a case of its own, so none comes near the time a test has. */
+const PLANES = STEPS.map((r, i) => ({ plane: `red ${r}`, seeds: CUBE.slice(i * 36, (i + 1) * 36) }));
+const GROUPS = [...PLANES, { plane: 'the rounded ones', seeds: ROUNDED }];
 const PAGES = { light: ['#FAFAFA', '#fff'], dark: ['#121212', '#1E1E1E'] } as const;
 
 describe.each(MODES)('a seeded role on the %s page', (mode) => {
   const [page, paper] = PAGES[mode];
 
-  describe.each(RATIOS)('at contrast.text %s', (text) => {
-    const seeded = () => SEEDS.map((seed) => ({ seed, role: paletteRole(seed, { text }, page, paper) }));
+  describe.each(RATIOS.flatMap((text) => GROUPS.map((group) => ({ text, ...group }))))('at contrast.text $text, $plane', ({ text, seeds }) => {
+    const seeded = () => seeds.map((seed) => ({ seed, role: paletteRole(seed, { text }, page, paper, 'host') }));
 
     it('is never under it, and stands on the page and the paper, at rest or hovered', () => {
       const under = seeded().filter(({ role }) =>
@@ -106,7 +108,7 @@ describe('a see-through seed is painted opaque under an ink', () => {
     ['dark', '#fff'],
   ] as const)('%s: the ink of the role as typed reads over the page and the paper', (mode, ink) => {
     const [page, paper] = PAGES[mode];
-    const role = paletteRole('rgba(21, 101, 192, 0.6)', AA, page, paper);
+    const role = paletteRole('rgba(21, 101, 192, 0.6)', AA, page, paper, 'host');
     expect(role.contrastText).toBe(ink);
     for (const under of [page, paper]) expect(exactSeen(ink, blend(under, 'rgb(21, 101, 192)', 0.6))).toBeGreaterThanOrEqual(4.5);
   });
@@ -143,13 +145,13 @@ describe('a `hover` the host states', () => {
   const seed = { main: '#4F46E5', hover: '#123456' };
 
   it('is kept where it holds, as a stated `contrastText` is', () => {
-    expect(paletteRole(seed, AA, ...PAGES.light).hover).toBe('#123456');
+    expect(paletteRole(seed, AA, ...PAGES.light, 'host').hover).toBe('#123456');
     const ui = heldTheme({ contrast: AA, palette: { primary: seed, success: seed } });
     expect([ui.palette.primary.hover, ui.palette.success.hover]).toEqual(['#123456', '#123456']);
   });
 
   it('is calculated where it does not hold under the ink', () => {
-    const { contrastText, hover } = paletteRole({ ...seed, hover: '#A5B4FC' }, AA, ...PAGES.light);
+    const { contrastText, hover } = paletteRole({ ...seed, hover: '#A5B4FC' }, AA, ...PAGES.light, 'host');
     expect(hover).not.toBe('#A5B4FC');
     expect(exactSeen(contrastText, String(hover))).toBeGreaterThanOrEqual(4.5);
   });

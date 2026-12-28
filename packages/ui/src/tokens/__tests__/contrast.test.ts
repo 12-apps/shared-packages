@@ -4,14 +4,12 @@
 import { createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
-import { getContrastRatio } from '../color';
 import { resolveContrast, themeContrast } from '../contrast';
 import { declaredPair } from '../declared-role';
-import { inkOn } from '../hold-contrast';
 import { augmentColor, paletteRole } from '../palette-role';
 import { DEFAULT_BRAND, type UiThemeMode } from '../theme';
 import { heldTheme } from './held-theme';
-import { shades } from './measure';
+import { exactSeen, shades } from './measure';
 
 const MODES: UiThemeMode[] = ['light', 'dark'];
 const DARK_INK = 'rgba(0, 0, 0, 0.87)';
@@ -26,9 +24,6 @@ const SEEDS = {
   black: '#000000',
   white: '#ffffff',
 };
-
-/** The ratio as the eye sees it: a translucent ink laid over its fill. */
-const seen = (ink: string, fill: string): number => getContrastRatio(inkOn(ink, fill), fill);
 
 describe('the contrast a theme declares', () => {
   it('is 4.5 for text and 3 for the other two when the host states none', () => {
@@ -77,12 +72,12 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
       });
       const raw = augmentColor(seed);
       for (const role of [palette.primary, palette.secondary, palette.success, palette.warning, palette.info, palette.danger]) {
-        expect(seen(role.contrastText, role.main)).toBeGreaterThanOrEqual(text);
+        expect(exactSeen(role.contrastText, role.main)).toBeGreaterThanOrEqual(text);
         // A border or a hover built on the shades stays: they derive from the seed.
         expect({ light: role.light, dark: role.dark }).toEqual({ light: raw.light, dark: raw.dark });
-        const stands = (fill: string) => [palette.background.default, palette.background.paper].every((ground) => getContrastRatio(fill, ground) >= 3);
+        const stands = (fill: string) => [palette.background.default, palette.background.paper].every((ground) => exactSeen(fill, ground) >= 3);
         expect(stands(role.main)).toBe(true);
-        if (stands(seed) && seen(raw.contrastText, seed) >= text) expect(role.main).toBe(raw.main);
+        if (stands(seed) && exactSeen(raw.contrastText, seed) >= text) expect(role.main).toBe(raw.main);
       }
     });
   });
@@ -105,17 +100,17 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
 describe('paletteRole', () => {
   it('calculates a pair whose ink the seed states, when it reads under the number', () => {
     const seed = { main: '#6366F1', contrastText: '#ffffff' };
-    const role = paletteRole(seed, { text: 7 }, '#FAFAFA', '#fff');
-    expect(seen(role.contrastText, role.main)).toBeGreaterThanOrEqual(7);
-    expect(seen(role.contrastText, role.hover ?? '')).toBeGreaterThanOrEqual(7);
+    const role = paletteRole(seed, { text: 7 }, '#FAFAFA', '#fff', 'host');
+    expect(exactSeen(role.contrastText, role.main)).toBeGreaterThanOrEqual(7);
+    expect(exactSeen(role.contrastText, role.hover ?? '')).toBeGreaterThanOrEqual(7);
   });
 });
 
 describe.each([
-  ['light', 'primary', '#5f61e7', '#fff', '#4547a8'],
-  ['light', 'secondary', '#8558ec', '#fff', '#6140ac'],
-  ['dark', 'primary', '#818CF8', DARK_INK, '#747bba'],
-  ['dark', 'secondary', '#A78BFA', DARK_INK, '#8473b8'],
+  ['light', 'primary', '#6265f1', '#fff', '#4547a8'],
+  ['light', 'secondary', '#8655f6', '#fff', '#6140ac'],
+  ['dark', 'primary', '#818CF8', DARK_INK, '#7077b8'],
+  ['dark', 'secondary', '#A78BFA', DARK_INK, '#8271b7'],
 ] as const)('the default %s %s at contrast.text 4.5', (mode, color, main, contrastText, hover) => {
   it('is this pair, at rest and hovered', () => {
     expect(heldTheme({ mode, contrast: { text: 4.5 } }).palette[color]).toMatchObject({ main, contrastText, hover });

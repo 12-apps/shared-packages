@@ -129,9 +129,10 @@ describe('a solid on a filled surface', () => {
 
 describe('the stops of a gradient', () => {
   const STOPS = ['#6366F1', '#FDE68A'];
+  const WHITE = { contrastText: '#fff', inkStated: false };
 
   it('hold one ink, and stand on the page', () => {
-    const { ink, fills } = stopsOf(page, STOPS, '#fff');
+    const { ink, fills } = stopsOf(page, STOPS, WHITE);
     for (const fill of fills) {
       expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(NUMBERS.text - near);
       expect(worst(fill, PAGE)).toBeGreaterThanOrEqual(NUMBERS.nonText - near);
@@ -139,7 +140,7 @@ describe('the stops of a gradient', () => {
   });
 
   it.each(FILLS)('on a surface of %s none shows less than as typed', (ground) => {
-    const { ink, fills } = stopsOf(inside(ground), STOPS, '#fff');
+    const { ink, fills } = stopsOf(inside(ground), STOPS, WHITE);
     fills.forEach((fill, i) => {
       expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(NUMBERS.text - near);
       expect(exactSeen(fill, ground)).toBeGreaterThanOrEqual(kept(STOPS[i] ?? '', ground, NUMBERS.nonText));

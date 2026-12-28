@@ -5,11 +5,12 @@
  * caller's to pass, off its theme (`theme.contrast`): this file states none. A FILL and the ink on
  * it are calculated together, in `./pair`.
  */
-import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from './color';
+import { blend, decomposeColor, exactLuminance, hslToRgb, isReadable, ratioOf, recomposeColor } from './color';
 import { resolveContrast, type UiContrastOptions } from './contrast.core';
-import { exactRatio } from './exact-luminance';
+import { firstAnswer, WALKS } from './lightness';
+import { remember } from './remember';
 
-/** How far one step of the calculation goes. */
+/** How far one step toward a colour goes ({@link nearestToward}); a lightness walks in the steps of `./lightness`. */
 const STEP = 0.04;
 /** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
 const MAX_STEPS = 25;
@@ -19,8 +20,9 @@ export interface Absolutes {
   black: string;
 }
 
-/** A colour's red, green, blue and (when given) alpha; an `hsl()` is converted, its alpha kept. */
+/** A colour's red, green, blue and (when given) alpha; an `hsl()` is converted, its alpha kept. Throws on one it cannot read. */
 export const rgbaValues = (color: string): number[] => {
+  if (!isReadable(color)) throw new Error(`@12-apps/ui: unreadable colour "${color}".`);
   const own = decomposeColor(color);
   if (!own.type.startsWith('hsl')) return own.values;
   return [...decomposeColor(hslToRgb(color)).values.slice(0, 3), ...own.values.slice(3)];
@@ -35,7 +37,7 @@ export const inkOn = (ink: string, surface: string): string => {
   try {
     const values = rgbaValues(ink);
     const alpha = values[3] ?? 1;
-    if (alpha >= 1) return ink;
+    if (alpha >= 1 || !isReadable(surface)) return ink;
     return blend(surface, recomposeColor({ type: 'rgb', values: values.slice(0, 3) }), alpha);
   } catch {
     return ink;
@@ -72,11 +74,32 @@ export const pageGrounds = ({ palette, heldOn }: GroundedTheme): string[] => [..
 export const paintedOver = (fills: readonly string[], grounds: readonly string[]): string[] =>
   fills.flatMap((fill) => (isTranslucent(fill) ? grounds.map((ground) => inkOn(fill, ground)) : [fill]));
 
-/** `color`'s channels over `ground`, not rounded to whole channels: a rounded blend reads 4.49 as 4.51. */
-const seenOver = (color: string, ground: string): number[] => {
-  const [top, under] = [rgbaValues(color), rgbaValues(ground)];
-  const alpha = top[3] ?? 1;
-  return [0, 1, 2].map((i) => (top[i] ?? 0) * alpha + (under[i] ?? 0) * (1 - alpha));
+/** The luminance of a colour as it is, and at the 3 decimals MUI keeps. */
+interface Light {
+  exact: number;
+  rounded: number;
+}
+
+/** The light of `exact` channels, and of the whole ones they are painted in. */
+const lightOf = (exact: readonly number[]): Light => ({ exact: exactLuminance(exact), rounded: Number(exactLuminance(exact.map(Math.round)).toFixed(3)) });
+
+interface Reading extends Light {
+  values: readonly number[];
+}
+
+const readings = remember<Reading>(5000);
+
+/** A walk asks for the same shades under every ink, so what a colour reads is calculated once. */
+const readingOf = (color: string): Reading =>
+  readings(color, () => {
+    const values = rgbaValues(color);
+    return { values, ...lightOf(values.slice(0, 3)) };
+  });
+
+/** `top` as it shows over `under`; the exact light is of channels not rounded: a rounded blend reads 4.49 as 4.51. */
+const lightOver = (top: Reading, under: Reading): Light => {
+  const alpha = top.values[3] ?? 1;
+  return alpha >= 1 ? top : lightOf([0, 1, 2].map((i) => (top.values[i] ?? 0) * alpha + (under.values[i] ?? 0) * (1 - alpha)));
 };
 
 /**
@@ -85,17 +108,23 @@ const seenOver = (color: string, ground: string): number[] => {
  * result is under what the theme declares, and MUI's rounded one, so a host that
  * measures with `getContrastRatio` agrees.
  */
-const seenRatio = (a: string, b: string): number =>
-  Math.min(exactRatio(seenOver(a, b), seenOver(b, a)), getContrastRatio(inkOn(a, b), inkOn(b, a)));
-
-/** The lowest ratio `color` makes with any of `against`; an unparseable colour (`var(--x)`) counts as passing. */
-export const worstRatio = (color: string, against: readonly string[], min: number): number => {
-  try {
-    return Math.min(...against.map((other) => seenRatio(color, other)));
-  } catch {
-    return min;
-  }
+const seenRatio = (a: string, b: string): number => {
+  const [top, under] = [readingOf(a), readingOf(b)];
+  const [ink, ground] = [lightOver(top, under), lightOver(under, top)];
+  return Math.min(ratioOf(ink.exact, ground.exact), ratioOf(ink.rounded, ground.rounded));
 };
+
+/** The lowest ratio `color` makes with any of `against`; one that cannot be read (`var(--x)`) counts as passing, and the others are still asked. */
+export const worstRatio = (color: string, against: readonly string[], min: number): number =>
+  Math.min(
+    ...against.map((other) => {
+      try {
+        return seenRatio(color, other);
+      } catch {
+        return min;
+      }
+    }),
+  );
 
 export const holdsAt = (fill: string, ink: string, min: number): boolean => worstRatio(ink, [fill], min) >= min;
 
@@ -103,13 +132,14 @@ export const holdsAt = (fill: string, ink: string, min: number): boolean => wors
  * AN INK OR AN EDGE KEEPS ITS RATIO WITH EVERY COLOUR BEHIND IT (FUT-6356).
  *
  * `holdContrast` returns `color` when it already makes `min` with every colour
- * in `against`. Otherwise it steps `color` toward the absolute (white or black)
- * that separates it better from `against`, 4% at a time, and takes the FIRST
- * step that passes, so it stays as near to the colour as the ratio allows; then
- * toward the other one, for two grounds that only a middle tone reads on. When
- * no step passes (a mid-grey `against`, where neither absolute clears `min`) it
- * returns the step with the best ratio it saw rather than throwing inside a
- * style function or returning the failing start.
+ * in `against`. Otherwise it moves `color`'s lightness toward the absolute (white
+ * or black) that separates it better from `against` and takes the FIRST step that
+ * passes, so it stays as near to the colour as the ratio allows; then toward the
+ * other one, for two grounds that only a middle tone reads on, and there the room
+ * can be narrower than a coarse step ({@link WALKS}). When no step passes (a
+ * mid-grey `against`, where neither absolute clears `min`) it returns the step
+ * with the best ratio it saw rather than throwing inside a style function or
+ * returning the failing start.
  */
 export function holdContrast(
   color: string,
@@ -120,15 +150,15 @@ export function holdContrast(
   let best = color;
   let bestRatio = worstRatio(color, against, min);
   if (bestRatio >= min) return color;
+  const holds = (shade: string): boolean => {
+    const ratio = worstRatio(shade, against, min);
+    if (ratio > bestRatio) [best, bestRatio] = [shade, ratio];
+    return ratio >= min;
+  };
   const towardsLight = worstRatio(white, against, min) > worstRatio(black, against, min);
-  const [first, then] = towardsLight ? [lighten, darken] : [darken, lighten];
-  for (let step = 1; step <= 2 * MAX_STEPS; step += 1) {
-    const candidate = step <= MAX_STEPS ? first(color, step * STEP) : then(color, (step - MAX_STEPS) * STEP);
-    const ratio = worstRatio(candidate, against, min);
-    if (ratio >= min) return candidate;
-    if (ratio > bestRatio) [best, bestRatio] = [candidate, ratio];
-  }
-  return best;
+  const ways = towardsLight ? (['lighter', 'darker'] as const) : (['darker', 'lighter'] as const);
+  const held = firstAnswer(WALKS, (walk) => firstAnswer(ways, (toward) => walk(color, toward, holds)));
+  return held ?? best;
 }
 
 /** The absolute away from `ink`: a wash of it under a label only adds to what the label reads. */
@@ -225,6 +255,7 @@ export const softOnGrounds = (step: string, tint: string, shares: readonly numbe
  *
  * A see-through ink takes its last steps from its own opacity, a hundredth at a time: a
  * whole step of colour for a hair's miss read lower on a bubble the theme does not know.
+ * Where even the opaque ink misses, the end of the scale that reads better takes its place.
  */
 export const inkOverWash = (
   ink: string,
@@ -238,8 +269,11 @@ export const inkOverWash = (
   if (!isTranslucent(ink)) return holdContrast(ink, grounds, min, absolutes);
   let held = holdContrast(ink, grounds, min - 0.01, absolutes);
   const [r = 0, g = 0, b = 0, opacity = 1] = rgbaValues(held);
-  for (let step = 1; opacity + step / 100 <= 1 && !grounds.every((ground) => holdsAt(ground, held, min)); step += 1) {
-    held = `rgba(${r}, ${g}, ${b}, ${(opacity + step / 100).toFixed(2)})`;
+  const holds = (): boolean => worstRatio(held, grounds, min) >= min;
+  for (let share = Math.round(opacity * 100) + 1; share <= 100 && !holds(); share += 1) {
+    held = `rgba(${r}, ${g}, ${b}, ${(share / 100).toFixed(2)})`;
   }
-  return held;
+  if (holds()) return held;
+  const end = absoluteOver(grounds, absolutes);
+  return worstRatio(end, grounds, min) > worstRatio(held, grounds, min) ? end : held;
 };
