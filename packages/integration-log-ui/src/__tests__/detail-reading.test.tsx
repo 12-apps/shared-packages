@@ -51,4 +51,9 @@ describe('reading the detail', () => {
     // Follows the reader's root font size: 55px at 16px text, 82px at 24px.
     expect(getComputedStyle(name as HTMLElement).minWidth).toBe('3.4375rem');
   });
+
+  it('keeps a title on the row of the button or chip beside it', async () => {
+    await openDetail();
+    for (const title of screen.getAllByRole('heading')) expect(getComputedStyle(title).flexBasis).toBe('0rem');
+  });
 });

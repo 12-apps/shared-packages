@@ -3,6 +3,12 @@
 /** Native draws no sticky box: the detail takes its own height and the page scrolls. */
 export const PINS_DETAIL = false;
 
+/**
+ * React Native splits a word that does not fit its box, so a title asks for its own width and the
+ * button or chip beside it moves under it when the two do not fit on one line.
+ */
+export const TITLE_BASIS = 'auto';
+
 /** React Native ships no clipboard: the host passes `copyText`, and without it the screen offers no copy. */
 export const clipboardWrite = undefined;
 

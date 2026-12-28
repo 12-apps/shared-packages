@@ -9,6 +9,7 @@ import { forwardRef, type ComponentRef, type JSX } from 'react';
 import type { TenantOption } from './client';
 import { WINDOW_HOURS, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
+import { TITLE_BASIS } from './platform';
 import { Segments } from './segments';
 
 export type CopyState = 'idle' | 'copied' | 'failed';
@@ -38,6 +39,7 @@ export const HeaderBar = forwardRef<ComponentRef<typeof Box>, HeaderBarProps>(fu
       ref={ref}
       dataTestId="integration-header"
       direction="row"
+      wrap
       align="center"
       gap={1.5}
       px={2}
@@ -48,7 +50,7 @@ export const HeaderBar = forwardRef<ComponentRef<typeof Box>, HeaderBarProps>(fu
       top={`px(${stickyTop})`}
       zIndex={2}
     >
-      <Box component="h1" m={0} flex={1} minWidth={0}>
+      <Box component="h1" m={0} grow={1} basis={TITLE_BASIS} minWidth={0}>
         <Text size="xl" lineHeight={1.6} weight="semibold" align="start">
           {messages.title}
         </Text>

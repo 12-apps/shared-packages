@@ -11,7 +11,7 @@ import { ExchangePair } from './exchange-pair';
 import { correlationRefs } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 import { OutcomeChip, isRefusedInbound } from './outcome-chip';
-import { focusInView, heightOf } from './platform';
+import { TITLE_BASIS, focusInView, heightOf } from './platform';
 import { SegmentTabs } from './segments';
 import { StateMessage } from './state-message';
 import { TimelineView } from './timeline-view';
@@ -89,8 +89,8 @@ function AttemptBody({ attempt, props }: { attempt: IntegrationAttempt; props: A
   const panelId = `integration-detail-panel-${attempt.id}`;
   return (
     <Box dataTestId="integration-attempt" data-outcome={attempt.outcome} minWidth={0}>
-      <Box direction="row" align="center" gap={1}>
-        <Box component="h2" m={0} flex={1} minWidth={0}>
+      <Box direction="row" wrap align="center" gap={1}>
+        <Box component="h2" m={0} grow={1} basis={TITLE_BASIS} minWidth={0}>
           <Text weight="bold" align="start" wrapAnywhere>
             {title}
           </Text>

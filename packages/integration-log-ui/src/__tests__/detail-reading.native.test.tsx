@@ -45,6 +45,16 @@ describe('reading the detail on a phone', () => {
     expect(getComputedStyle(screen.getByText('24 h')).whiteSpace).toBe('nowrap');
   });
 
+  it('gives a title its own width on a phone, so no word of it is split', async () => {
+    await openDetail();
+    for (const title of screen.getAllByRole('heading')) {
+      // The button or the chip beside it moves under it when the two do not fit on one line.
+      expect(getComputedStyle(title).flexBasis).toBe('auto');
+      expect(getComputedStyle(title.parentElement as HTMLElement).flexWrap).toBe('wrap');
+    }
+    expect(screen.getAllByRole('heading').map((title) => title.textContent)).toEqual([PT.title, expect.stringContaining('charge.create')]);
+  });
+
   it('gives the time of a timeline row the room it needs, on one line', async () => {
     await openDetail();
     await act(async () => {

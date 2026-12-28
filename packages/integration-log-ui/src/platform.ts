@@ -18,6 +18,9 @@ function elementOf(node: unknown): HTMLElement | null {
 /** The detail pane stays in view beside the list while the page scrolls. */
 export const PINS_DETAIL = true;
 
+/** A title shares the row with the button or chip beside it and wraps there, between words. */
+export const TITLE_BASIS = 0;
+
 /** The browser clipboard; a page without one (plain http) rejects, and the screen says it could not copy. */
 export function clipboardWrite(text: string): Promise<void> {
   if (typeof navigator === 'undefined' || !navigator.clipboard) return Promise.reject(new Error('no clipboard'));
