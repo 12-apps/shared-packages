@@ -123,6 +123,9 @@ updates with **no app changes**. Same contract `@12-apps/report-builder` and
 14. **Pad the page under the anchored invite.** On the web it is fixed over the
     end of the page: `fixedLayerRoom()` from `@12-apps/ui/utility/FixedLayer`
     is the room it takes, and 0 when it is not there.
+15. **Size `<ShareIcon>` in px or rem.** `size` takes a number, `"24px"` or
+    `"1.5rem"`; `"2em"` does not compile. Leave it out and the glyph follows
+    the text it is written in.
 
 ## The config, field by field
 
