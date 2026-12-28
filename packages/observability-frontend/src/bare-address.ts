@@ -99,6 +99,22 @@ function hostAndPort(authority: string, scheme: string): string {
 /** Names the standard writes as they are, once lower-cased. */
 const PLAIN_HOST = /^(?!.*xn--)(?:[a-z\d_-]+\.)*[a-z_-][a-z\d_-]*\.?$/;
 
+/** An IPv6 address, the one host that holds colons and brackets. */
+const IPV6_HOST = /^\[[\da-f:.]+\]$/;
+
+/** What the standard and Chromium both refuse in a host; the second half is the control characters. */
+const REFUSED_IN_HOST = /[#%/:<>?@[\\\]^|]|[^ -~\u0080-\uffff]/;
+
+/**
+ * Whether a separator hides in the host: in percents, full width (`？`), or both.
+ * The standard decodes and maps those, then refuses the host; React Native's
+ * class keeps them, with the private text behind. Bad percents throw, which
+ * refuses the host too. A blank is left alone: Chromium keeps it.
+ */
+function holdsSeparator(host: string): boolean {
+  return REFUSED_IN_HOST.test(decodeURIComponent(host).normalize("NFKC"));
+}
+
 /**
  * An accented name, an IP in an unusual spelling: rewriting those takes the
  * standard's own tables, so the runtime is asked, with the HOST alone. Nothing
@@ -107,8 +123,7 @@ const PLAIN_HOST = /^(?!.*xn--)(?:[a-z\d_-]+\.)*[a-z_-][a-z\d_-]*\.?$/;
 function cleanHost(host: string): string {
   const lower = host.toLowerCase();
   if (PLAIN_HOST.test(lower)) return lower;
-  // `:`, `@`, `?` and `#` in percents: browsers refuse such a host, React Native keeps what follows it.
-  if (lower === "" || /%(?:3a|40|3f|23)/.test(lower)) refuse();
+  if (lower === "" || (!IPV6_HOST.test(lower) && holdsSeparator(lower))) refuse();
   // The slash keeps a blank at the end of the host, which is part of it.
   const read = new URL(`https://${lower}/`).host;
   // React Native's class cuts an IPv6 address at its first colon.

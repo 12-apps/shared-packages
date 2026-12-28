@@ -46,6 +46,35 @@ const ADDRESSES: ReadonlyArray<readonly [what: string, address: string, expected
   ["junk with no host", "//", "[unparseable-url]"],
   ["junk in the port", "https://shop.example:fake/a", "[unparseable-url]"],
   ["a script", "javascript:alert(1)", "alert(1)"],
+  ["a query after a full-width ?", "https://shop.example？token=fake", "[unparseable-url]"],
+  ["a fragment after a full-width #", "https://shop.example＃token=fake", "[unparseable-url]"],
+  ["credentials between full-width : and @", "https://ana：fake＠shop.example/a", "[unparseable-url]"],
+  ["a query after a small ?", "https://shop.example﹖token=fake", "[unparseable-url]"],
+  ["a query after a double ?", "https://shop.example⁇token=fake", "[unparseable-url]"],
+  ["a query after a full-width ? in percents", "https://shop.example%EF%BC%9Ftoken=fake", "[unparseable-url]"],
+  ["a query after a ? in percents twice", "https://shop.example%253Ftoken=fake/a", "[unparseable-url]"],
+  ["a query after a ? in full-width percents", "https://shop.example％3Ftoken=fake/a", "[unparseable-url]"],
+  ["percents that are no character", "https://shop.example%zz/a", "[unparseable-url]"],
+  ["percents that are half a character", "https://shop.example%ff/a", "[unparseable-url]"],
+  ["a bracket inside a host", "https://a[b/x", "[unparseable-url]"],
+  ["brackets around what is no IP", "https://[::1？token=fake]/a", "[unparseable-url]"],
+  ["marks a host may hold", 'https://a"b`c{d}e.example/a?token=fake', 'https://a"b`c{d}e.example/a'],
+];
+
+/** What the standard and Chromium both refuse in a host (FUT-9371), written in percents. */
+const REFUSED_IN_HOST = [..."#%/:<>?@[\\]^|\u0000\t\n\u001f\u007f"].map(
+  (character) => `https://ab${encodeURIComponent(character)}cd.example/a`,
+);
+
+/** Read as before FUT-9371, each class in its own way: React Native's maps nothing. */
+const READ_BY_EACH: ReadonlyArray<readonly [address: string, browser: string, native: string]> = [
+  ["https://münchen.example/a?t=1", "https://xn--mnchen-3ya.example/a", "https://münchen.example/a"],
+  ["https://ｅｘａｍｐｌｅ.com/a?t=1", "https://example.com/a", "https://ｅｘａｍｐｌｅ.com/a"],
+  ["https://[::1]/a?t=1", "https://[::1]/a", "https://[::1]/a"],
+  ["https://[::FFFF:1.2.3.4]/a?t=1", "https://[::ffff:102:304]/a", "https://[::ffff:1.2.3.4]/a"],
+  // Node refuses a blank in a host, where Chromium keeps it.
+  ["https://ab%20cd.example/a?t=1", "[unparseable-url]", "https://ab%20cd.example/a"],
+  ["https://ab\u00a0cd.example/a?t=1", "[unparseable-url]", "https://ab\u00a0cd.example/a"],
 ];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -53,6 +82,14 @@ afterEach(() => vi.unstubAllGlobals());
 describe("scrubUrl with the browser's URL", () => {
   it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
     expect(scrubUrl(address)).toBe(expected);
+  });
+
+  it.each(REFUSED_IN_HOST)("%j is refused", (address) => {
+    expect(scrubUrl(address)).toBe("[unparseable-url]");
+  });
+
+  it.each(READ_BY_EACH)("%j reads as before", (address, browser) => {
+    expect(scrubUrl(address)).toBe(browser);
   });
 });
 
@@ -85,6 +122,16 @@ describe("scrubUrl with React Native's URL", () => {
   it.each(ADDRESSES)("%s: %j", (_what, address, expected) => {
     vi.stubGlobal("URL", NativeUrl);
     expect(scrubUrl(address)).toBe(expected);
+  });
+
+  it.each(REFUSED_IN_HOST)("%j is refused", (address) => {
+    vi.stubGlobal("URL", NativeUrl);
+    expect(scrubUrl(address)).toBe("[unparseable-url]");
+  });
+
+  it.each(READ_BY_EACH)("%j reads as before", (address, _browser, native) => {
+    vi.stubGlobal("URL", NativeUrl);
+    expect(scrubUrl(address)).toBe(native);
   });
 
   it.each(["https://[::1]:3000/a?token=fake", "https://ana:fake@café.example/a?token=fake"])(
