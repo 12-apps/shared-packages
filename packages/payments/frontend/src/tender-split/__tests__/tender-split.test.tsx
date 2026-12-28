@@ -129,6 +129,14 @@ describe('TenderSplit', () => {
     await waitFor(() => expect(document.activeElement).toBe(amountOf('CASH')));
   });
 
+  // jsdom moves no focus from a click on a `label`: the played stories tap it in a browser.
+  it('labels the amount with the hint under it, and names the field alone', () => {
+    renderSplit();
+    fireEvent.click(screen.getByTestId('tender-split-option-CASH'));
+    expect([...(amountOf('CASH').labels ?? [])]).toEqual([screen.getByText('dividido').closest('label')]);
+    expect(screen.getByRole('textbox', { name: PT_BR_TENDER_SPLIT_COPY.amountLabel('Dinheiro') })).toBe(amountOf('CASH'));
+  });
+
   it('gives the focus back to the choice of a card just removed', async () => {
     renderSplit();
     fireEvent.click(screen.getByTestId('tender-split-option-CASH'));
