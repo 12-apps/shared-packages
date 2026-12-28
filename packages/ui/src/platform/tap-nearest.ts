@@ -20,22 +20,50 @@ function areaOf(element: Element): HTMLLabelElement | undefined {
   return undefined;
 }
 
+/** Part of a touch area itself, not of the control drawn over it. */
+const isInvisible = (element: Element): boolean => element.closest(`[${TAP_AREA_ATTRIBUTE}]`) !== null;
+
+/** What is under a point, topmost first: nothing outside the viewport, or without hit testing (jsdom). */
+function under(area: HTMLElement, x: number, y: number): Element[] {
+  // Inside a shadow root the document sees only the host.
+  const root = area.getRootNode() as Document | ShadowRoot;
+  return root.elementsFromPoint?.(x, y) ?? [];
+}
+
+/**
+ * Whether the middle of an area's control is in sight. The invisible area of a
+ * neighbour covers nothing, so it is looked through; where nothing is found,
+ * nothing covers it.
+ */
+function isInSight(area: HTMLLabelElement): boolean {
+  const box = area.getBoundingClientRect();
+  const top = under(area, box.left + box.width / 2, box.top + box.height / 2).find(
+    (element) => areaOf(element) === area || !isInvisible(element),
+  );
+  return !top || areaOf(top) === area;
+}
+
 /**
  * The touch area a point belongs to (web): of the areas that overlap under it,
  * the one whose middle is nearest. Rows closer together than their touch areas
  * are tall overlap, and the browser would give the whole overlap to the later
  * row. `own` is the area the browser chose, and wins a tie.
  *
- * Only areas a finger can really meet compete: the search goes down from the
- * top and ends at the first thing that is not one of these switches, so one
- * behind a dialog or a sticky header is never pressed.
+ * Only a control in sight answers, `own` included: an area reaches past the
+ * dialog, sticky header or scroller edge that hides its control, and a press
+ * there must not work it. Of a control whose middle is hidden, the drawing
+ * still in sight answers. The search also ends at the first thing that is not
+ * one of these switches. `undefined` when nobody answers.
  */
-export function nearestTapArea(own: HTMLLabelElement, x: number, y: number): HTMLLabelElement {
-  let best = own;
-  for (const element of own.ownerDocument.elementsFromPoint?.(x, y) ?? []) {
+export function nearestTapArea(own: HTMLLabelElement, x: number, y: number): HTMLLabelElement | undefined {
+  let best = isInSight(own) ? own : undefined;
+  let drawn: HTMLLabelElement | undefined;
+  for (const element of under(own, x, y)) {
     const area = areaOf(element);
     if (!area) break;
-    if (distanceTo(area, x, y) < distanceTo(best, x, y)) best = area;
+    if (!isInvisible(element)) drawn ??= area;
+    const nearer = !best || distanceTo(area, x, y) < distanceTo(best, x, y);
+    if (nearer && (area === drawn || isInSight(area))) best = area;
   }
   return best;
 }

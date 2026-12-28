@@ -304,11 +304,20 @@ import Close from '@mui/icons-material/Close';
   a compact density. Where two rows sit closer than `tapSize`, a touch between
   them goes to the nearer switch, as long as BOTH set `tapSize`: beside a switch
   without it, or any other control, the area simply lies over what it reaches,
-  so set it on every row of a list or on none. A switch behind a dialog or a
-  sticky header is never pressed. The area never makes a list scroll: at the
-  edge of something that scrolls or clips it is cut instead, so the last 36px
-  row of a scrolling list loses the 4px below it, an `xs` flush with the side of
-  one loses 5px there, and a row of 44px or more loses nothing above or below. It also covers whatever sits closer to the
+  so set it on every row of a list or on none.
+- **A switch out of sight does not answer through its `tapSize` area.** While
+  the middle of the control is covered (a dialog, a sticky header) or cut off by
+  the edge of a scroller, a press on the area goes to the nearest switch in
+  sight there, or to nobody. The part of the drawing still in sight keeps
+  working, as it does with no `tapSize`.
+- **The area never makes a list scroll:** at the edge of something that scrolls
+  or clips it is cut instead. Measured in a scroller with no padding at `44`,
+  where 22px each way is the whole area and the drawing sits 3.5px above the
+  middle of its row: the first 44px row answers 19px above the control and the
+  last one the whole 22px below; the first 36px row answers 15px above and the
+  last one 21px below. An `xs` flush with the side of one loses 5px there. Give
+  the scroller padding where that matters.
+- **The area covers whatever sits close to the control:** anything closer to the
   control than the area reaches, so leave that gap before another control: 5px
   on each side of an `xs` at `44`, nothing beside an `md`.
 

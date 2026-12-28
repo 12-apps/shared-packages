@@ -18,13 +18,17 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'elementsFromPoint');
 });
 
-/** Puts these areas under every point, each with its middle at the given height. */
-const overlap = (middles: Array<[HTMLElement, number]>): void => {
-  for (const [element, middle] of middles) {
-    element.getBoundingClientRect = () => new DOMRect(0, middle - 22, 50, 44);
+/** An element, the height its middle is at, and how far it reaches above and below that. */
+type Laid = [element: HTMLElement, middle: number, reach?: number];
+
+/** Lays these out, topmost first: a point meets the ones that reach it. */
+const overlap = (laid: Laid[]): void => {
+  for (const [element, middle, reach = 22] of laid) {
+    element.getBoundingClientRect = () => new DOMRect(0, middle - reach, 50, reach * 2);
   }
   // eslint-disable-next-line test-flakiness/no-global-state-mutation -- jsdom has no hit testing; `afterEach` removes it.
-  document.elementsFromPoint = () => middles.map(([element]) => element);
+  document.elementsFromPoint = (_x, y) =>
+    laid.filter(([, middle, reach = 22]) => Math.abs(y - middle) <= reach).map(([element]) => element);
 };
 
 describe('Switch tapSize (web)', () => {
@@ -100,6 +104,17 @@ describe('Switch tapSize (web)', () => {
     expect(getComputedStyle(input.closest('.MuiSwitch-switchBase') as Element).pointerEvents).toBe('auto');
   });
 
+  it.each([
+    ['off', false, 0],
+    ['on', true, -100],
+  ])('keeps the invisible input inside the drawing while %s', (_name, checked, left) => {
+    render(<Switch dataTestId="s" tapSize={44} checked={checked} />);
+    // Two thumbs wide, on the side the track is: MUI's own is three, one of them past the control.
+    const style = getComputedStyle(screen.getByTestId('s'));
+    expect(style.width).toBe('200%');
+    expect(Number.parseFloat(style.left)).toBe(left);
+  });
+
   it('gives a touch two rows share to the nearer switch', () => {
     const first = vi.fn();
     const second = vi.fn();
@@ -134,6 +149,21 @@ describe('Switch tapSize (web)', () => {
     fireEvent.click(area('b'), { clientX: 25, clientY: 29 });
     expect(live).not.toHaveBeenCalled();
   });
+
+  it('does nothing from the area of a switch that is hidden', () => {
+    const onChange = vi.fn();
+    render(
+      <>
+        <Switch dataTestId="s" tapSize={44} onChange={onChange} />
+        <div data-testid="header" />
+      </>,
+    );
+    overlap([[screen.getByTestId('header'), 10, 10], [area(), 15]]);
+    fireEvent.click(area(), { clientX: 25, clientY: 30 });
+    expect(onChange).not.toHaveBeenCalled();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- a press focuses synchronously, inside `fireEvent`.
+    expect(screen.getByTestId('s')).not.toHaveFocus();
+  });
 });
 
 describe('nearestTapArea', () => {
@@ -156,12 +186,12 @@ describe('nearestTapArea', () => {
 
   it('never goes to a switch that something covers', () => {
     stacked(<div data-testid="between" />);
-    expect(nearestTapArea(area('b'), 25, 16)).toBe(area('b'));
+    expect(nearestTapArea(area('b'), 25, 29)).toBe(area('b'));
   });
 
   it('never goes to a label that is not a touch area', () => {
     stacked(<label data-testid="between" />);
-    expect(nearestTapArea(area('b'), 25, 16)).toBe(area('b'));
+    expect(nearestTapArea(area('b'), 25, 29)).toBe(area('b'));
   });
 
   it('looks past the parts of a switch it already met', () => {
@@ -171,7 +201,90 @@ describe('nearestTapArea', () => {
         <Switch dataTestId="b" tapSize={44} />
       </>,
     );
-    overlap([[area('b'), 45], [screen.getByTestId('b'), 45], [area('a'), 15]]);
-    expect(nearestTapArea(area('b'), 25, 16)).toBe(area('a'));
+    overlap([[area('b'), 45], [screen.getByTestId('b'), 45, 17], [area('a'), 15]]);
+    expect(nearestTapArea(area('b'), 25, 29)).toBe(area('a'));
+  });
+
+  /** A header over a switch at 15, above one in sight at 45; the header ends at `edge`. */
+  const underHeader = (edge: number): void => {
+    render(
+      <>
+        <Switch dataTestId="a" tapSize={44} />
+        <Switch dataTestId="b" tapSize={44} />
+        <div data-testid="header" />
+      </>,
+    );
+    overlap([[screen.getByTestId('header'), edge / 2, edge / 2], [area('b'), 45], [area('a'), 15]]);
+  };
+
+  it('gives a press on a hidden switch to the nearest one in sight', () => {
+    underHeader(20);
+    expect(nearestTapArea(area('a'), 25, 24)).toBe(area('b'));
+  });
+
+  it('gives a press on a hidden switch to nobody when no other is under it', () => {
+    underHeader(20);
+    expect(nearestTapArea(area('a'), 25, 21)).toBeUndefined();
+  });
+
+  it('keeps the whole area of a switch whose middle is in sight', () => {
+    underHeader(14);
+    expect(nearestTapArea(area('a'), 25, 21)).toBe(area('a'));
+  });
+
+  it('counts a middle outside the viewport as in sight', () => {
+    render(<Switch dataTestId="a" tapSize={44} />);
+    overlap([[area('a'), -5]]);
+    const hit = document.elementsFromPoint.bind(document);
+    // eslint-disable-next-line test-flakiness/no-global-state-mutation -- a browser finds nothing out there; `afterEach` removes it.
+    document.elementsFromPoint = (x, y) => (y < 0 ? [] : hit(x, y));
+    expect(nearestTapArea(area('a'), 25, 5)).toBe(area('a'));
+  });
+
+  it('is not hidden by the invisible area of a neighbour', () => {
+    render(
+      <>
+        <Switch dataTestId="a" tapSize={44} />
+        <Switch dataTestId="b" tapSize={44} />
+      </>,
+    );
+    overlap([[area('b'), 33], [area('a'), 15]]);
+    expect(nearestTapArea(area('b'), 25, 20)).toBe(area('a'));
+  });
+
+  it('is hidden by the drawing of another switch', () => {
+    render(
+      <>
+        <Switch dataTestId="a" tapSize={44} />
+        <Switch dataTestId="b" tapSize={44} />
+      </>,
+    );
+    overlap([[screen.getByTestId('b'), 20, 17], [area('b'), 20], [area('a'), 15]]);
+    expect(nearestTapArea(area('a'), 25, -4)).toBeUndefined();
+  });
+
+  /** A header 20 tall with a switch of its own at 10, over a row at 19 whose drawing ends at 36. */
+  const headerSwitch = (): void => {
+    render(
+      <>
+        <Switch dataTestId="a" tapSize={44} />
+        <div data-testid="header">
+          <Switch dataTestId="h" tapSize={44} />
+        </div>
+      </>,
+    );
+    overlap([[area('h'), 10], [screen.getByTestId('header'), 10, 10], [screen.getByTestId('a'), 19, 17], [area('a'), 19]]);
+  };
+
+  it('gives the drawing still in sight to its own switch, though its middle is hidden', () => {
+    headerSwitch();
+    expect(nearestTapArea(area('h'), 25, 24)).toBe(area('a'));
+  });
+
+  it('gives a press beside that drawing to the switch in sight', () => {
+    headerSwitch();
+    expect(nearestTapArea(area('h'), 25, 14)).toBe(area('h'));
+    overlap([[area('h'), 10], [screen.getByTestId('header'), 10, 10], [area('a'), 19]]);
+    expect(nearestTapArea(area('h'), 25, 24)).toBe(area('h'));
   });
 });

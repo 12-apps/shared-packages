@@ -699,6 +699,24 @@ const TapRows: React.FC<{ list: string; count: number; tapSize?: number }> = ({ 
   </>
 );
 
+/** A header as wide as the rows, with a margin beside both: there the area of a hidden switch is not covered. */
+const BesideHeader: React.FC<{ id: string; size: 'xs' | 'sm'; side: 'left' | 'right'; on: boolean }> = ({ id, size, side, on }) => (
+  <div data-testid={`beside ${id}`} style={{ overflow: 'auto', height: 100, padding: '0 24px' }}>
+    <div data-testid={`header ${id}`} style={{ ...COVER, position: 'sticky' }} />
+    {Array.from({ length: 5 }, (_, index) => (
+      <div key={index} style={{ ...ROW_END, justifyContent: side === 'left' ? 'flex-start' : 'flex-end' }}>
+        <Switch size={size} tapSize={44} defaultChecked={on} inputProps={{ 'aria-label': `Beside ${id} ${index}` }} />
+      </div>
+    ))}
+  </div>
+);
+
+const BESIDE = (['xs', 'sm'] as const).flatMap((size) =>
+  (['left', 'right'] as const).flatMap((side) =>
+    [false, true].map((on) => ({ id: `${size} ${side} ${on ? 'on' : 'off'}`, size, side, on })),
+  ),
+);
+
 /** Rows shorter than the area inside something that scrolls, under a sticky header and under a panel. */
 export const TapSizeInListsTest: Story = {
   tags: ['native-skip'],
@@ -720,11 +738,12 @@ export const TapSizeInListsTest: Story = {
           <Switch size="xs" tapSize={44} inputProps={{ 'aria-label': 'Panel' }} />
         </div>
       </div>
+      {BESIDE.map((set) => <BesideHeader key={set.id} {...set} />)}
     </div>
   ),
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
-    const input = (name: string) => canvas.getByRole('checkbox', { name });
+    const input = (name: string) => canvas.getByRole<HTMLInputElement>('checkbox', { name });
 
     await step('The area at the edge of a list does not make it scroll', async () => {
       const list = canvas.getByTestId('fits');
@@ -747,6 +766,24 @@ export const TapSizeInListsTest: Story = {
       await pressBelowMiddle(input('Panel'), -17);
       await expect(input('Panel')).toBeChecked();
       await expect(input('Under panel 0')).not.toBeChecked();
+    });
+
+    await step('A press beside a sticky header never reaches the row it hides', async () => {
+      for (const { id, side, on } of BESIDE) {
+        const list = canvas.getByTestId(`beside ${id}`);
+        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the box has a fixed height of its own.
+        list.scrollTop = 28;
+        const header = canvas.getByTestId(`header ${id}`).getBoundingClientRect();
+        const hidden = input(`Beside ${id} 0`);
+        for (const out of [0.5, 1, 2, 3, 4, 5]) {
+          for (const clientY of [header.top + 4, header.top + 16, header.bottom - 4]) {
+            const coords = { clientX: side === 'left' ? header.left - out : header.right + out, clientY };
+            const target = document.elementFromPoint(coords.clientX, coords.clientY) as Element;
+            await userEvent.pointer([{ keys: '[MouseLeft]', target, coords }]);
+            await expect(hidden.checked).toBe(on);
+          }
+        }
+      }
     });
   },
 };
