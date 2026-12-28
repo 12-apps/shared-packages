@@ -1,3 +1,5 @@
+import { focusTarget } from './focus-by-test-id.core';
+
 /** `id` inside a quoted attribute selector; without `CSS.escape` (an old browser, jsdom) the two characters that end or bend the string. */
 const quoted = (id: string): string =>
   typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(id) : id.replace(/["\\]/gu, '\\$&');
@@ -9,16 +11,18 @@ const quoted = (id: string): string =>
  * it is the browser that leaves the focus where it was.
  *
  * It looks once and never waits: a caller whose target is drawn later calls it
- * from the effect or the timer that knows when, and may call again on `false`.
+ * from the effect or the timer that knows when. Never repeat it until it is
+ * `true`: on a device the native half always answers `false`.
+ *
  * An element that is no control (a card) takes the focus from code only, out of
- * the Tab order. The browser decides whether the ring shows, as for any
- * `focus()`: it does after a key, not after a press.
+ * the Tab order; an editor or a scroller keeps the Tab stop it has. The browser
+ * decides whether the ring shows, as for any `focus()`: it does after a key, not
+ * after a press.
  */
 export function focusByTestId(id: string): boolean {
   if (typeof document === 'undefined') return false;
   const target = document.querySelector<HTMLElement>(`[data-testid="${quoted(id)}"]`);
   if (target === null) return false;
-  if (!target.hasAttribute('tabindex') && target.tabIndex < 0) target.setAttribute('tabindex', '-1');
-  target.focus();
+  focusTarget(target);
   return true;
 }

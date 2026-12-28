@@ -48,6 +48,15 @@ describe('Button labelSize (web)', () => {
     expect(act()).toHaveStyle({ fontSize: '1.5rem' });
   });
 
+  it('is nothing on an inline button, whose label is the type of its sentence', () => {
+    const { unmount } = draw({ inline: true });
+    const { fontSize } = getComputedStyle(act());
+    unmount();
+    draw({ inline: true, labelSize: 24 });
+    expect(getComputedStyle(act()).fontSize).toBe(fontSize);
+    expect(fontSize).not.toBe('1.5rem');
+  });
+
   it('gives way to the size under below, which is written after it', () => {
     draw({ labelSize: 13, below: { width: 148, labelSize: 12 } });
     expect(act()).toHaveStyle({ fontSize: '0.8125rem' });
@@ -73,6 +82,18 @@ describe('Button paddingX (web)', () => {
     icon.unmount();
     draw({ paddingX: 0 });
     expect(getComputedStyle(act()).paddingLeft).toMatch(/^0(px|rem)?$/u);
+  });
+
+  it('gives way to dense under below, which is written after it, and so does the room of a oneLine label', () => {
+    draw({ paddingX: 'px(20)', noWrap: oneLine, below: { width: 148, dense: true } });
+    expect(act()).toHaveStyle({ paddingLeft: '20px', paddingRight: '20px' });
+    expect(room()).toBe('17.5px');
+    expect(belowCss()).toContain('padding-left:0.5rem;padding-right:0.5rem;');
+    expect(belowCss()).toContain('--button-label-room:0.34375rem;');
+    // The query adds no weight: it wins only by standing after the button's own rule.
+    const at = (rule: string): number => allCss().lastIndexOf(rule);
+    expect(at('padding-left:20px;')).toBeLessThan(at('padding-left:0.5rem;'));
+    expect(at('--button-label-room:17.5px;')).toBeLessThan(at('--button-label-room:0.34375rem;'));
   });
 
   it('is nothing on a tapSize square or an inline button', () => {

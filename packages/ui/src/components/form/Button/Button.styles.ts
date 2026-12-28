@@ -320,7 +320,7 @@ export const buttonShape =
   (size: string, shape: ButtonShape) =>
   (theme: Theme): CSSObject => ({
     ...shapeBox(theme, size, shape),
-    ...(shape.labelSize === undefined ? {} : { fontSize: rem(theme, textStepOf(shape.labelSize).fontSize) }),
+    ...(shape.labelSize === undefined || shape.inline ? {} : { fontSize: rem(theme, textStepOf(shape.labelSize).fontSize) }),
     flex: shape.flex,
     ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
   });

@@ -191,7 +191,8 @@ export interface ButtonBaseProps<Ground = never, OneLine = never> {
   /**
    * The label's size in place of the size's own: a step of the type scale, or
    * design px (`13`). It follows the type scale and the reader's text size, as
-   * the size's own does. `below.labelSize` wins under its width.
+   * the size's own does. `below.labelSize` wins under its width. Nothing on an
+   * `inline` button.
    */
   labelSize?: TextSize;
 

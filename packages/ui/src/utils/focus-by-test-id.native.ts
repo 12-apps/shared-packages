@@ -1,8 +1,8 @@
-import type { PageElement } from '../platform/page-focus.native';
+import { focusTarget, type FocusTarget } from './focus-by-test-id.core';
 
 /** The page react-native-web draws on, typed by hand: native code is checked with no DOM. A device has none. */
 interface Page {
-  querySelector: (selector: string) => PageElement | null;
+  querySelector: (selector: string) => FocusTarget | null;
 }
 
 /**
@@ -14,7 +14,6 @@ export function focusByTestId(id: string): boolean {
   const { document: page } = globalThis as { document?: Page };
   const target = page?.querySelector(`[data-testid="${id.replace(/["\\]/gu, '\\$&')}"]`);
   if (!target) return false;
-  if (!target.hasAttribute('tabindex') && target.tabIndex < 0) target.setAttribute('tabindex', '-1');
-  target.focus();
+  focusTarget(target);
   return true;
 }

@@ -38,6 +38,15 @@ describe('Button labelSize and paddingX (native)', () => {
     expect(labelStyle().fontSize).toBe('12px');
   });
 
+  it('is nothing on an inline button, whose label keeps the size\'s own type', () => {
+    const { unmount } = draw({ inline: true });
+    const { fontSize, lineHeight } = labelStyle();
+    unmount();
+    draw({ inline: true, labelSize: 24 });
+    expect(labelStyle()).toMatchObject({ fontSize, lineHeight });
+    expect(fontSize).not.toBe('24px');
+  });
+
   it('draws paddingX as dp in both spellings, over dense, and on an icon-only button', () => {
     const literal = draw({ paddingX: 'px(6)', dense: true });
     expect(button()).toHaveStyle({ paddingLeft: '6px', paddingRight: '6px' });
