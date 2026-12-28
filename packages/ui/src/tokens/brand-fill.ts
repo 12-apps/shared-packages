@@ -93,10 +93,9 @@ const hoverUnder = ({ main, contrastText: incumbent, light, dark, hover }: Typed
 
 /** The solid the theme resolved `role` to at `min`, while the role still carries every colour of it. */
 export const solvedPaint = (role: FillRole, min: number): SolidPaint | undefined => {
-  const { main, contrastText: ink, hover, declared } = role;
-  if (hover === undefined || declared?.solvedAt !== min) return undefined;
-  const asSolved = (['main', 'contrastText', 'light', 'dark', 'hover'] as const).every((key) => declared.to?.[key] === role[key]);
-  return asSolved ? { fill: main, ink, hover } : undefined;
+  const { main: fill, contrastText: ink, hover, declared } = role;
+  const to = declared?.solvedAt === min ? declared.to : undefined;
+  return hover && to && Object.entries(to).every(([key, color]) => role[key as keyof typeof to] === color) ? { fill, ink, hover } : undefined;
 };
 
 const paints = remember<SolidPaint>(500);

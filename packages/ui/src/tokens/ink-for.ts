@@ -119,12 +119,12 @@ const answers = rememberFor<string>(500);
 /** Whether the words of `theme` stand on its own page: a surface around them, or a palette held on other grounds, has its own answers. */
 const onOwnPage = (theme: InkTheme): boolean => !(theme.heldOn ?? theme.grounds ?? wordGrounds(theme));
 
-const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known }: InkRequest): string => {
+const calculated = (theme: InkTheme, { ink, on = [], as = 'text', quiet, known }: InkRequest, plain: boolean): string => {
   const start = quiet ? alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1)) : ink;
   const grounds = groundsUnder(theme, on);
   const min = resolveContrast(theme.contrast)[as];
   const reads = (shade?: string): boolean => shade !== undefined && worstRatio(shade, grounds, min) >= min;
-  const carried = on.length === 0 && as === 'text' && !quiet && onOwnPage(theme) ? known : undefined;
+  const carried = plain && onOwnPage(theme) ? known : undefined;
   return [start, carried].find(reads) ?? nearestHeld(start, grounds, min);
 };
 
@@ -142,5 +142,5 @@ export function inkFor(theme: InkTheme, request: InkRequest): string {
   }
   // A word on the plain surfaces is most of what is asked: its ink alone is the key, and none is built.
   const plain = !request.on?.length && !request.quiet && (request.as ?? 'text') === 'text';
-  return answers(theme, plain ? ink : JSON.stringify(request), () => calculated(theme, request));
+  return answers(theme, plain ? ink : JSON.stringify(request), () => calculated(theme, request, plain));
 }
