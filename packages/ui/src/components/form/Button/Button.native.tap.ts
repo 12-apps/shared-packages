@@ -4,6 +4,7 @@ import { BUTTON_DENSE_PADDING, BUTTON_ICON_GAP_UNITS, BUTTON_SIZES, INLINE_TAP_H
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
+import { parsePx, pxAsDp, type BoxPx } from '../../layout/Box/box-px';
 
 type FieldSize = Parameters<typeof fieldHeightPx>[1];
 
@@ -31,9 +32,17 @@ export function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, ha
 /**
  * The native button's height floors, never below the size's own height (the
  * web's `max()`): `minTapHeight` raises it, and `inline` gives the action its
- * own 40px line as wide as its label (native is always a touch screen).
+ * own 40px line as wide as its label (native is always a touch screen). A
+ * `minTapHeight` spelled `px(N)` is the height itself, in place of the size's
+ * and of the inline line's, and an icon-only button's width too.
  */
-export function tapFloors(theme: UiTheme, size: FieldSize, minTapHeight: number | undefined, inline: boolean | undefined): ViewStyle[] {
+export function tapFloors(theme: UiTheme, size: FieldSize, asked: number | BoxPx | undefined, inline: boolean | undefined, iconOnly = false): ViewStyle[] {
+  const exact = parsePx(asked);
+  if (exact !== null) {
+    const line: ViewStyle = { paddingHorizontal: 0, minWidth: 0, alignSelf: 'flex-start' };
+    return [{ minHeight: exact, ...(iconOnly ? { minWidth: exact } : {}), ...(inline ? line : {}) }];
+  }
+  const minTapHeight = pxAsDp(asked);
   const height = fieldHeightPx(theme.fieldHeight, size);
   const floors: ViewStyle[] = [];
   if (minTapHeight !== undefined) floors.push({ minHeight: Math.max(height, minTapHeight) });
@@ -42,9 +51,10 @@ export function tapFloors(theme: UiTheme, size: FieldSize, minTapHeight: number 
   return floors;
 }
 
-/** What `shapeStyles` reads: `tapSize` and `dense`, and the two states that switch them off. */
+/** What `shapeStyles` reads: `tapSize`, `paddingX` and `dense`, and the two states that switch them off. */
 interface ButtonShape {
-  tapSize?: number;
+  tapSize?: number | BoxPx;
+  paddingX?: number | BoxPx;
   dense?: boolean;
   inline?: boolean;
   iconOnly: boolean;
@@ -55,13 +65,16 @@ interface ButtonShape {
  * each wins where it says it does. `tapSize`: a square of that many px with no
  * padding and no minimum, so it also wins over `minTapHeight`; a `width` of
  * its own is what keeps a `fullWidth` one from stretching in a column.
- * `dense`: the size's inline padding one step down. Neither on an `inline`
- * button, `dense` not on an icon-only one, and `tapSize` first.
+ * `paddingX`: that inline padding. `dense`: the size's one step down. None on
+ * an `inline` button, `dense` not on an icon-only one; `tapSize` first, then
+ * `paddingX`.
  */
-export function shapeStyles(size: SizeValue, { tapSize, dense, inline, iconOnly }: ButtonShape): ViewStyle[] {
+export function shapeStyles(size: SizeValue, { tapSize, paddingX, dense, inline, iconOnly }: ButtonShape): ViewStyle[] {
   if (inline) return [];
   if (tapSize !== undefined) {
-    return [{ width: tapSize, height: tapSize, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 }];
+    const side = pxAsDp(tapSize);
+    return [{ width: side, height: side, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 }];
   }
+  if (paddingX !== undefined) return [{ paddingHorizontal: pxAsDp(paddingX) }];
   return dense && !iconOnly ? [{ paddingHorizontal: BUTTON_DENSE_PADDING[size] }] : [];
 }

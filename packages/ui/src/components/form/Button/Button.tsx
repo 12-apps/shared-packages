@@ -238,7 +238,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
-      tapSize, dense, noWrap, flex, below, ground,
+      tapSize, labelSize, paddingX, dense, noWrap, flex, below, ground,
       // The web label already wraps: nothing to do, and it never reaches the element.
       wrapLabel: _wrapLabel,
       children,
@@ -261,7 +261,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
 
-    const shape = { tapSize, dense, noWrap: Boolean(noWrap), flex, below, inline, iconOnly };
+    const shape = { tapSize, labelSize, sides: paddingX, dense, noWrap: Boolean(noWrap), flex, below, inline, iconOnly };
 
     const mergedClassName = buttonClassName(active, press.busy, props.className);
 
@@ -286,7 +286,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         startIcon={iconPosition === 'left' ? iconWithTestId : undefined}
         endIcon={iconPosition === 'right' ? iconWithTestId : undefined}
         onClick={press.onClick}
-        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape)]}
+        sx={[inline ? buttonInline : buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight, iconOnly), buttonShape(size, shape), ...buttonBelow(size, below, shape), labelStyles(size, shape)]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}

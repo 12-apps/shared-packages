@@ -66,7 +66,9 @@ function fadeSx(props: BoxBaseProps, theme: Theme): SxProps<Theme>[] {
   if (ground === undefined) return [];
   const { from, middle, middleAt, solidAt } = BOX_BG_FADE;
   const stops = [alpha(ground, from), `${alpha(ground, middle)} ${middleAt}`, `${ground} ${solidAt}`];
-  return [{ backgroundColor: 'transparent', backgroundImage: `linear-gradient(180deg, ${stops.join(', ')})` }];
+  // From the border's outer edge: sized to the padding box, the image would repeat
+  // under the border, its solid end along the top edge and its clear end along the bottom one.
+  return [{ backgroundColor: 'transparent', backgroundImage: `linear-gradient(180deg, ${stops.join(', ')})`, backgroundOrigin: 'border-box' }];
 }
 
 export function roleSx(props: BoxBaseProps, theme: Theme): SxProps<Theme>[] {
