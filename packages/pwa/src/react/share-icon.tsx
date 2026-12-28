@@ -54,7 +54,7 @@ type IconSize = ComponentProps<typeof Icon>["size"];
 /** `size` as `Icon` takes it: a px stays that px, a rem grows with the reader's text. */
 function iconSize(size: number | string | undefined): IconSize {
   if (typeof size === "number") return `px(${size})`;
-  const [, amount, unit] = /^([\d.]+)(px|rem)?$/.exec(size?.trim() ?? "") ?? [];
+  const [, amount, unit] = /^(\d+(?:\.\d+)?|\.\d+)(px|rem)?$/.exec(size?.trim() ?? "") ?? [];
   if (amount === undefined) return "text";
   return unit === "rem" ? Number(amount) * 16 : `px(${Number(amount)})`;
 }

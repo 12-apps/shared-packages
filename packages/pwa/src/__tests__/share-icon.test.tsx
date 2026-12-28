@@ -29,6 +29,10 @@ describe("ShareIcon", () => {
     expect(fontSizeOf("1.5rem")).toBe("1.5rem");
   });
 
+  it("follows the text when the size is no number", () => {
+    expect(fontSizeOf("1.2.3px")).toBe(fontSizeOf(undefined));
+  });
+
   it("takes the colour of the text around it", () => {
     const { container } = render(
       <p style={{ color: "rgb(1, 2, 3)" }}>
