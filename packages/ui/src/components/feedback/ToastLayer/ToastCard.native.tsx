@@ -210,7 +210,7 @@ export function ToastCard<A extends ToastCardAction>({
   const buttonsBox = useMeasure();
   const { stacked, scrolls, floor } = cardRoom(
     { row, sentence, text, buttons: hasButtons(buttons) ? buttonsBox : null },
-    { spacing: theme.spacing, design: (px) => dp(theme, px) },
+    { space: theme.spacing(1), px: dp(theme, 1) },
   );
   useCardFloor(floor);
   const rowGaps: ViewStyle = { columnGap: theme.spacing(1.5), rowGap: theme.spacing(0.5) };

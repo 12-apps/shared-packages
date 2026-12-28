@@ -79,6 +79,47 @@ describe('a card on a screen too short for it', () => {
     sizes.row = [288, 200];
     expect(getComputedStyle(container.querySelector('[data-severity]') as Element).flexDirection).toBe(direction);
   });
+
+  it('is laid out afresh when its buttons come, and at a larger text size', () => {
+    const card = (dismissible: boolean) => (
+      <ToastCard message="Sem internet" severity="error" actions={[]} dismissible={dismissible} dismissLabel="Fechar" onAction={noop} onClose={noop} />
+    );
+    sizes.row = [287, 200];
+    const { container, rerender } = render(card(false));
+    const direction = () => getComputedStyle(container.querySelector('[data-severity]') as Element).flexDirection;
+    expect(direction()).toBe('row');
+    rerender(card(true));
+    expect(direction()).toBe('column');
+
+    sizes.row = [400, 200];
+    rerender(card(false));
+    rerender(card(true));
+    expect(direction()).toBe('row');
+    // The same words need twice the room at twice the text size.
+    document.documentElement.style.fontSize = '32px';
+    rerender(card(false));
+    rerender(card(true));
+    expect(direction()).toBe('column');
+    document.documentElement.style.fontSize = '';
+    sizes.row = [288, 200];
+  });
+
+  it('wraps its buttons while nothing has been measured', () => {
+    sizes.row = [0, 0];
+    const { container } = render(toasts(1));
+    sizes.row = [288, 200];
+    expect(getComputedStyle(container.querySelector('[data-severity]') as Element).flexWrap).toBe('wrap');
+  });
+
+  it('stops watching its boxes when it leaves', () => {
+    const disconnect = vi.fn();
+    vi.stubGlobal('ResizeObserver', class { observe = noop; unobserve = noop; disconnect = disconnect; });
+    const { unmount } = render(toasts(1));
+    disconnect.mockClear();
+    unmount();
+    vi.unstubAllGlobals();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the layer over an open keyboard', () => {
@@ -114,5 +155,14 @@ describe('the layer over an open keyboard', () => {
     expect(ruleOf(byId('layer'))).toMatch(
       /max-height:\s*calc\(100% - env\(safe-area-inset-top, 0px\) - \(env\(safe-area-inset-bottom, 0px\) \+ 56px\) - 1\.5rem\)/,
     );
+  });
+
+  it('takes the height of a bar only at the bottom, where it covers nothing above its toasts', () => {
+    render(<ToastLayer offset={64} testId="layer">{null}</ToastLayer>);
+    expect(ruleOf(byId('layer'))).not.toContain('64px');
+    expect(ruleOf(byId('layer'))).toMatch(/[;{]\s*top:/);
+    render(<ToastLayer edge="bottom" offset={64} testId="lane">{null}</ToastLayer>);
+    expect(ruleOf(byId('lane'))).toContain('64px');
+    expect(ruleOf(byId('lane'))).not.toMatch(/[;{]\s*top:/);
   });
 });

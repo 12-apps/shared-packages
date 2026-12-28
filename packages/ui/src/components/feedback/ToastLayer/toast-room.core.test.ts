@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cardRoom, type CardBoxes } from './toast-room.core';
 
-const units = { spacing: (n: number) => n * 8, design: (px: number) => px };
+const units = { space: 8, px: 1 };
 const room = (over: Partial<CardBoxes> = {}) =>
   cardRoom(
     { row: { width: 400, height: 40 }, sentence: { width: 300, height: 28 }, text: { width: 280, height: 20 }, buttons: { width: 84, height: 40 }, ...over },

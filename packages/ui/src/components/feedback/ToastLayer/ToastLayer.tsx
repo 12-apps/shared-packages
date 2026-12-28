@@ -39,37 +39,29 @@ export const TOAST_VIEWPORT_SX = {
   pointerEvents: 'none',
 } as const;
 
-const lengthOf = (offset: ToastLayerOffset): string => (typeof offset === 'number' ? `${offset}px` : offset);
-
-/** What the layer clears at the bottom: the bar over the safe area, or an open keyboard, whichever is taller. */
-const clearOf = (bar: string, keyboard: number): string => {
-  const rest = `env(safe-area-inset-bottom, 0px) + ${bar}`;
-  return keyboard === 0 ? rest : `max(${rest}, ${lengthOf(keyboard)})`;
-};
+const lengthOf = (length: ToastLayerOffset): string => (typeof length === 'number' ? `${length}px` : length);
 
 /**
- * The bottom lane: as wide as the column, `offset` (the bar's height) plus the
- * edge gap above the bottom safe area. Its height is its content's, so it
- * covers nothing above it, and never more than the screen has.
+ * Where the layer is. Its bottom clears `offset` (the height of a bar) over the
+ * safe area, or an open keyboard, whichever is taller. The bottom lane is as
+ * tall as its content, so it covers nothing above it, and never taller than the
+ * screen has room for.
  */
-function bottomLaneSx(offset: ToastLayerOffset, keyboard: number) {
-  const clear = clearOf(lengthOf(offset), keyboard);
+function layerSx(lane: boolean, offset: ToastLayerOffset, keyboard: number) {
+  const bar = `env(safe-area-inset-bottom, 0px) + ${lengthOf(offset)}`;
+  const clear = keyboard ? `max(${bar}, ${keyboard}px)` : bar;
   return {
     ...TOAST_VIEWPORT_SX,
-    top: undefined,
     bottom: (theme: Theme) => `calc(${clear} + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
-    maxHeight: (theme: Theme) =>
-      `calc(100% - env(safe-area-inset-top, 0px) - (${clear}) - ${rem(theme, 2 * TOAST_LAYER_EDGE_GAP)})`,
-    // The toast nearest the bar is the newest: with no room for all, the others leave at the top.
-    '& > * > *': { justifyContent: 'flex-end' },
+    ...(lane && {
+      top: undefined,
+      maxHeight: (theme: Theme) =>
+        `calc(100% - env(safe-area-inset-top, 0px) - (${clear}) - ${rem(theme, 2 * TOAST_LAYER_EDGE_GAP)})`,
+      // The toast nearest the bar is the newest: with no room for all, the others leave at the top.
+      '& > * > *': { justifyContent: 'flex-end' },
+    }),
   } as const;
 }
-
-/** The top column over an open keyboard. */
-const overKeyboard = (keyboard: number) =>
-  keyboard === 0
-    ? TOAST_VIEWPORT_SX
-    : { ...TOAST_VIEWPORT_SX, bottom: (theme: Theme) => `calc(${clearOf('0px', keyboard)} + ${rem(theme, TOAST_LAYER_EDGE_GAP)})` };
 
 /**
  * Rendered under `<body>`, not where the host mounted it: a `fixed` column
@@ -94,30 +86,29 @@ function inBody(node: React.ReactNode): React.ReactNode {
 export function ToastLayer({ edge = 'top', offset = 0, testId, children }: ToastLayerProps): React.JSX.Element {
   const announced = useStaysAnnounced();
   const keyboard = useKeyboardCover();
-  if (edge === 'top') {
-    return (
-      <>
-        {inBody(
-          <Box ref={announced} data-testid={testId} data-ui-toast-column="" sx={overKeyboard(keyboard)}>
-            {children}
-          </Box>,
-        )}
-      </>
-    );
-  }
+  const lane = edge === 'bottom';
   return (
     <>
       {inBody(
-        <Box ref={announced} data-testid={testId} sx={bottomLaneSx(offset, keyboard)}>
-          {/* The marker sits INSIDE the fixed lane, never on it, on an element that draws no box
+        <Box
+          ref={announced}
+          data-testid={testId}
+          data-ui-toast-column={lane ? undefined : ''}
+          sx={layerSx(lane, lane ? offset : 0, keyboard)}
+        >
+          {/* The bottom marker sits INSIDE the fixed lane, never on it, on an element that draws no box
               (`display: contents`): hosts move the top column with `[data-ui-toast-column]`
               rules (a `top` under a notice, margins to a corner). On the lane a `top` would
               stretch it and draw the toast at the top; on a box, a margin would shrink the cards.
               With no box every such rule does nothing, while a probe's
               `closest('[data-ui-toast-column]')` still finds it. */}
-          <Box data-ui-toast-column="bottom" sx={{ display: 'contents' }}>
-            {children}
-          </Box>
+          {lane ? (
+            <Box data-ui-toast-column="bottom" sx={{ display: 'contents' }}>
+              {children}
+            </Box>
+          ) : (
+            children
+          )}
         </Box>,
       )}
     </>

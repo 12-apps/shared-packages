@@ -102,6 +102,15 @@ describe('a card on a screen too short for it (native)', () => {
     expect(looks()).toEqual([['1', '0px']]);
   });
 
+  it('gives its frame back when it leaves it', async () => {
+    const { rerender } = render(<ToastLane>{framed(0)}</ToastLane>);
+    layCard(0, 120);
+    const shrink = () => styleOf(screen.getByRole('status')).flexShrink;
+    await waitFor(() => expect(shrink()).toBe('1'));
+    rerender(<ToastLane><ToastFrame key={0} role="status" onPause={noop} onResume={noop}>{null}</ToastFrame></ToastLane>);
+    expect(shrink()).toBe('0');
+  });
+
   it('is named on a device too, where a scroller reads no aria prop, and never keeps a tap', async () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     render(toasts(1));

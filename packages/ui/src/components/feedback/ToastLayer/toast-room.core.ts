@@ -18,10 +18,10 @@ export interface CardBoxes {
   buttons: Box | null;
 }
 
-/** What turns the metrics into px of the screen: the theme's spacing, and design px at its density and text size. */
+/** What turns the metrics into px of the screen: the theme's spacing unit, and a design px at its density and text size. */
 export interface CardUnits {
-  spacing: (units: number) => number;
-  design: (px: number) => number;
+  space: number;
+  px: number;
 }
 
 export interface CardRoom {
@@ -42,17 +42,17 @@ const UNREAD: CardRoom = { stacked: null, scrolls: false, floor: 0 };
  * sentence is what shrinks. Only widths decide it: the height it leads to never
  * changes the answer.
  */
-export function cardRoom({ row, sentence, text, buttons }: CardBoxes, { spacing, design }: CardUnits): CardRoom {
+export function cardRoom({ row, sentence, text, buttons }: CardBoxes, { space, px }: CardUnits): CardRoom {
   if (!row.width || !text.height) return UNREAD;
-  const beside = buttons === null ? 0 : design(TOAST_SENTENCE_BASIS) + spacing(1.5) + (buttons.width ?? 0);
+  const beside = buttons === null ? 0 : TOAST_SENTENCE_BASIS * px + 1.5 * space + (buttons.width ?? 0);
   // A browser lays out in 64ths of a px.
   const stacked = beside > row.width + 0.05;
-  const least = Math.min(text.height, design(TOAST_SENTENCE_FLOOR)) + spacing(1);
+  const least = Math.min(text.height, TOAST_SENTENCE_FLOOR * px) + space;
   const reach = buttons?.height ?? 0;
   return {
     stacked,
-    scrolls: text.height + spacing(1) > (sentence.height ?? Infinity) + 1,
-    floor: spacing(2) + (stacked ? least + spacing(0.5) + reach : Math.max(least, reach)),
+    scrolls: text.height + space > (sentence.height ?? Infinity) + 1,
+    floor: 2 * space + (stacked ? least + 0.5 * space + reach : Math.max(least, reach)),
   };
 }
 
@@ -60,7 +60,7 @@ export function cardRoom({ row, sentence, text, buttons }: CardBoxes, { spacing,
 export const CardFloorContext = React.createContext<((floor: number) => void) | null>(null);
 
 /** Before the paint in a browser; a server has none, and React warns of one there. */
-const useBeforePaint = 'document' in globalThis ? React.useLayoutEffect : React.useEffect;
+export const useBeforePaint = 'document' in globalThis ? React.useLayoutEffect : React.useEffect;
 
 /** Hands `floor` to the frame around the card, and takes it back with the card. */
 export function useCardFloor(floor: number): void {
