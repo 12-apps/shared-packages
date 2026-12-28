@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { IntegrationDiagnosticsScreen } from '../diagnostics-screen';
@@ -28,7 +28,7 @@ describe('reading the detail', () => {
   it('announces the refused notice without making it a stop of the Tab key', async () => {
     await openDetail();
     const notice = screen.getByTestId('integration-attempt-refused');
-    expect(notice.getAttribute('tabindex')).toBe('-1');
+    await waitFor(() => expect(notice.getAttribute('tabindex')).toBe('-1'));
     expect(notice.getAttribute('role')).toBe('alert');
     expect(notice.getAttribute('aria-live')).toBe('polite');
   });

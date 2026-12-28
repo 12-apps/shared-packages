@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { IntegrationDiagnosticsScreen } from '../diagnostics-screen';
@@ -27,7 +27,7 @@ describe('reading the detail on a phone', () => {
   it('announces the refused notice on a phone without making it a stop', async () => {
     await openDetail();
     const notice = screen.getByTestId('integration-attempt-refused');
-    expect(notice.getAttribute('tabindex')).toBe('-1');
+    await waitFor(() => expect(notice.getAttribute('tabindex')).toBe('-1'));
     expect(notice.getAttribute('role')).toBe('alert');
     expect(notice.getAttribute('aria-live')).toBe('polite');
   });
@@ -35,7 +35,12 @@ describe('reading the detail on a phone', () => {
   it("lets a tab's label wrap on a phone when the text is large", async () => {
     await openDetail();
     for (const tab of screen.getAllByRole('tab')) {
-      expect(getComputedStyle(screen.getByText(tab.textContent ?? '')).whiteSpace).not.toBe('nowrap');
+      const label = screen.getByText(tab.textContent ?? '');
+      expect(getComputedStyle(label).whiteSpace).not.toBe('nowrap');
+      // React Native does not shrink a box unless told to: without this the label runs out of its tab.
+      const holder = getComputedStyle(label.parentElement as HTMLElement);
+      expect(holder.flexShrink).toBe('1');
+      expect(holder.minWidth).toBe('0px');
     }
     expect(getComputedStyle(screen.getByText('24 h')).whiteSpace).toBe('nowrap');
   });
