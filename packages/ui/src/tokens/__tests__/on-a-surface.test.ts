@@ -34,6 +34,8 @@ const kept = (typed: string, typedOn: string, min: number): number => Math.min(m
 
 const FILLS = ['#6366F1', '#8B5CF6', '#7ED957', '#112233', '#0E9F6E', '#FDE68A', '#808080', '#d32f2f'];
 const typed = (main: string) => ({ main, dark: main, contrastText: '#fff' });
+/** Every fill on a surface of every fill. */
+const pairs = () => FILLS.flatMap((ground) => FILLS.map((main) => ({ ground, main })));
 
 describe('which ground is behind a theme', () => {
   it('is the painted one under the palette handed down for the page', () => {
@@ -84,9 +86,7 @@ describe('an ink handed to a surface', () => {
 });
 
 describe('a solid on a filled surface', () => {
-  const pairs = FILLS.flatMap((ground) => FILLS.map((main) => ({ ground, main })));
-
-  it.each(pairs)('$main on $ground reads, and shows as well as it did as typed', ({ ground, main }) => {
+  it.each(pairs())('$main on $ground reads, and shows as well as it did as typed', ({ ground, main }) => {
     const { main: rest, hover, contrastText } = solidRole(inside(ground), typed(main));
     for (const fill of [rest, hover]) {
       expect(exactSeen(contrastText, fill)).toBeGreaterThanOrEqual(NUMBERS.text - near);
@@ -94,7 +94,7 @@ describe('a solid on a filled surface', () => {
     }
   });
 
-  it.each(pairs)('as a ground, $main on $ground is judged as it rests', ({ ground, main }) => {
+  it.each(pairs())('as a ground, $main on $ground is judged as it rests', ({ ground, main }) => {
     const { main: rest, contrastText } = solidGround(inside(ground), typed(main));
     expect(exactSeen(contrastText, rest)).toBeGreaterThanOrEqual(NUMBERS.text - near);
     expect(exactSeen(rest, ground)).toBeGreaterThanOrEqual(kept(main, ground, NUMBERS.nonText));
@@ -102,17 +102,17 @@ describe('a solid on a filled surface', () => {
 
   it('is the page\'s own pair on some of those grounds, and another on others', () => {
     const onPage = (main: string) => solidRole(page, typed(main)).main;
-    const same = pairs.map(({ ground, main }) => solidRole(inside(ground), typed(main)).main === onPage(main));
+    const same = pairs().map(({ ground, main }) => solidRole(inside(ground), typed(main)).main === onPage(main));
     expect(new Set(same)).toEqual(new Set([true, false]));
   });
 
   it('as a ground it stays the page\'s where only its hover would sink', () => {
-    const differ = pairs.filter(({ ground, main }) => solidGround(inside(ground), typed(main)).main !== solidRole(inside(ground), typed(main)).main);
+    const differ = pairs().filter(({ ground, main }) => solidGround(inside(ground), typed(main)).main !== solidRole(inside(ground), typed(main)).main);
     expect(differ.length).toBeGreaterThan(0);
     for (const { ground, main } of differ) expect(solidGround(inside(ground), typed(main))).toEqual(solidRole(page, typed(main)));
   });
 
-  it.each(pairs)('a disc of $main on the solid fill of $ground reads and shows', ({ ground, main }) => {
+  it.each(pairs())('a disc of $main on the solid fill of $ground reads and shows', ({ ground, main }) => {
     const [disc, under] = [solidOnFill(page, typed(main), typed(ground)), solidRole(page, typed(ground))];
     expect(exactSeen(disc.contrastText, disc.main)).toBeGreaterThanOrEqual(NUMBERS.text - near);
     for (const fill of [under.main, under.hover]) expect(exactSeen(disc.main, fill)).toBeGreaterThanOrEqual(kept(main, ground, NUMBERS.nonText));

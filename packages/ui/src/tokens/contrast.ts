@@ -13,7 +13,7 @@ export { resolveContrast, type UiContrast, type UiContrastOptions } from './cont
 
 declare module '@mui/material/styles' {
   interface Theme {
-    /** The contrast this theme declares. Read it with `@12-apps/ui/tokens`' `themeContrast`. */
+    /** The contrast this theme declares. Read it with {@link themeContrast}. */
     contrast?: UiContrastOptions;
     /** The colours really behind what is drawn, where they are not the page and the paper. Data: no palette follows it. */
     grounds?: readonly string[];
@@ -27,21 +27,21 @@ declare module '@mui/material/styles' {
     pageTheme?: Theme;
   }
   interface ThemeOptions {
-    /** The contrast this theme declares. Read it with `@12-apps/ui/tokens`' `themeContrast`. */
+    /** The contrast this theme declares. Read it with {@link themeContrast}. */
     contrast?: UiContrastOptions;
     grounds?: readonly string[];
     typedOn?: readonly string[];
   }
   interface PaletteColor {
-    /** The fill of a hovered solid under `contrastText`. Read it with `@12-apps/ui/tokens`' `solidRole`. */
+    /** The fill of a hovered solid under `contrastText`. Read it with `./palette-role`'s `solidRole`. */
     hover?: string;
-    /** The role as it was typed, before the theme's contrast moved it. Read it with `tintOf`. */
+    /** The role as it was typed, before the theme's contrast moved it. Read it with `./declared-role`'s `tintOf`. */
     declared?: DeclaredRole;
   }
   interface SimplePaletteColorOptions {
     /** The fill of a hovered solid under `contrastText`; computed from the theme's contrast when left out. */
     hover?: string;
-    /** The role as it was typed, before the theme's contrast moved it. Read it with `tintOf`. */
+    /** The role as it was typed, before the theme's contrast moved it. Read it with `./declared-role`'s `tintOf`. */
     declared?: DeclaredRole;
   }
 }
