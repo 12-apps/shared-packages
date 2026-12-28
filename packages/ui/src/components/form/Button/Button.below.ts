@@ -5,11 +5,12 @@ import { densePadding, takesDense } from './Button.styles';
 import { ICON_SIZES } from '../../../icons/Icon.types';
 import { rem } from '../../../tokens/relative';
 import { belowQuery } from '../../layout/Box/box-below-query';
+import type { BoxPx } from '../../layout/Box/box-px';
 import { textStepOf } from '../../typography/Text/Text.metrics';
 
 /** The states that switch `dense` off, as `buttonShape` reads them. */
 interface ButtonBelowShape {
-  tapSize?: number;
+  tapSize?: number | BoxPx;
   inline?: boolean;
   iconOnly?: boolean;
 }

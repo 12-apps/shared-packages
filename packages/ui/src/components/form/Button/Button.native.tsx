@@ -261,7 +261,7 @@ const roomStyle = ({ fullWidth, flex }: ResolvedProps): ViewStyle | null => {
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity, labelFontSize?: number): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, dense, style, ground } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, labelAlign, tapSize, paddingX, dense, style, ground } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -277,9 +277,9 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
-  const floors = tapFloors(theme, size, minTapHeight, inline);
-  // `tapSize` and `dense`, over the size and the floors (Button.native.tap.ts).
-  const shape = shapeStyles(size, { tapSize, dense, inline, iconOnly });
+  const floors = tapFloors(theme, size, minTapHeight, inline, iconOnly);
+  // `tapSize`, `paddingX` and `dense`, over the size and the floors (Button.native.tap.ts).
+  const shape = shapeStyles(size, { tapSize, paddingX, dense, inline, iconOnly });
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
@@ -337,7 +337,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, tapSize: _t, labelSize: _ls, paddingX: _px, dense: _de, flex: _fl, below: _b, ground: _gr, noWrap, wrapLabel, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {

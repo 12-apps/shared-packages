@@ -219,6 +219,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       lines,
       // React Native balances no lines: accepted, never forwarded.
       balance: _balance,
+      // React Native fades no change: accepted, never forwarded.
+      transition: _transition,
       children,
       style,
       ...others

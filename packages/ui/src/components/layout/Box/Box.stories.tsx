@@ -237,6 +237,33 @@ export const GridTracks: Story = {
   ),
 };
 
+/**
+ * As many columns as fit (FUT-7261), in the story's width and in 300px, where
+ * `atLeast: 2` keeps two; then a px minimum with no `atLeast`, one column at 300px.
+ */
+export const GridFill: Story = {
+  render: () => (
+    <Box gap={3}>
+      {(['100%', 300] as const).map((width) => (
+        <Box key={width} columns={{ min: '11em', atLeast: 2 }} gap={1} width={width} maxWidth="100%" dataTestId={`fill-${width}`}>
+          {['Mesa 1', 'Mesa 2, com um nome bem mais comprido', 'Mesa 3', 'Mesa 4', 'Mesa 5'].map((label) => (
+            <Box key={label} p={1} bg="paper" bordered radius="md">
+              <Text size="sm">{label}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+      <Box columns={{ min: 160 }} gap={1} width={300} maxWidth="100%" dataTestId="fill-px">
+        {['Balcão', 'Varanda'].map((label) => (
+          <Box key={label} p={1} bg="paper" bordered radius="md">
+            <Text size="sm">{label}</Text>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  ),
+};
+
 /** One board, offered three widths: the header wraps under 900, the subtitle leaves under 800, one column under 700. */
 function Board({ width, selected }: { width: number; selected?: number }) {
   return (
@@ -481,6 +508,57 @@ export const Grayscale: Story = {
         </Box>
       ))}
     </Box>
+  ),
+};
+
+function FadedDemo() {
+  const [locked, setLocked] = React.useState(true);
+  return (
+    <Box gap={2} width={260} align="start">
+      <Box grayscale={locked ? 'faded' : undefined} inert={locked} transition="filter" bg="primary" radius="md" p={2} dataTestId="faded">
+        <Text color="primary" ink="onFill" weight="bold">Sobremesas</Text>
+      </Box>
+      <Button onClick={() => setLocked(!locked)}>{locked ? 'Liberar' : 'Bloquear'}</Button>
+    </Box>
+  );
+}
+
+/** `grayscale="faded"` with `transition="filter"`: a part out of reach until an earlier one is done. */
+export const GrayscaleFaded: Story = { render: () => <FadedDemo /> };
+
+/** `shadow`: every step, and a box with none. */
+export const Shadows: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={3} p={2}>
+      {([undefined, 'xs', 'sm', 'md-faint', 'md-soft', 'md', 'md-strong'] as const).map((shadow) => (
+        <Box key={shadow ?? 'none'} shadow={shadow} bg="paper" radius="md" p={2} width={120} dataTestId={`shadow-${shadow ?? 'none'}`}>
+          <Text>{shadow ?? 'none'}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `bgFade`: the words at the foot of a picture, on a ground that fades in; beside it the same ground solid, as native draws both. */
+export const FadingGround: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={2}>
+      {([[true, false], [false, false], [true, true]] as const).map(([bgFade, bordered]) => (
+        <Box key={`${bgFade}-${bordered}`} position="relative" bg="primary" radius="md" overflow="hidden" width={220} height={220}>
+          <Box position="absolute" bottom={0} left={0} right={0} bg="paper" bgFade={bgFade} bordered={bordered} gap={0.5} px={2} pt={5} pb={2} dataTestId={`fade-${bgFade}${bordered ? '-bordered' : ''}`}>
+            <Text weight="bold">Bolo de cenoura</Text>
+            <Text>Com cobertura de chocolate</Text>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `cursor="zoom-in"`: a picture a click enlarges. */
+export const ZoomInCursor: Story = {
+  render: () => (
+    <Box cursor="zoom-in" bg="sunken" bordered radius="md" p={3} width={200} dataTestId="zoom-in"><Text>Passe o ponteiro</Text></Box>
   ),
 };
 

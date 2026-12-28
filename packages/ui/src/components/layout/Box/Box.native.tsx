@@ -11,6 +11,7 @@ import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
+import { useColumnEm } from './box-column-em.native';
 import { useMaxHeight } from './box-max-height.native';
 import { doneRingOf } from './box-done-ring.native';
 import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
@@ -187,7 +188,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
   let column = 0;
   return flatChildren(children).map(({ key, child }) => {
     const hidden = hiddenItem(child, widths);
-    const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % grid.columns.length];
+    const cell = hidden ? HIDDEN : cells === null ? stacked : cells[column % cells.length];
     if (!hidden) column += 1;
     const { stretch, place } = itemPlacement(child, align);
     return <View key={key} style={hidden || place === undefined ? cell : [cell, place]}>{filling(child, stretch)}</View>;
@@ -318,11 +319,12 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const { props: own, hidden } = applyBelow(props, outer);
   const { layout, rest } = splitBoxProps(own);
   const grid = resolveBoxGrid(layout);
+  const emPx = useColumnEm(grid, theme.typography.sizes.md.fontSize);
   const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight) };
   const named = layout.container !== undefined;
   const measures = grid !== null || named;
   const { width, queryWidth, layoutHandler, frameLayout, arrangedLayout, probe } = useContentWidth(base, style, Boolean(layout.scroll), named, measures, onLayout);
-  const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
+  const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0, emPx);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, queryWidth);
   const corner = cornerStyle(layout.radius, theme);
