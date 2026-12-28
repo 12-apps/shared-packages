@@ -25,6 +25,12 @@ export interface IconGlyph {
   readonly name: string;
   /** The `d` of every path, in a 0 0 24 24 viewBox. */
   readonly paths: readonly string[];
+  /**
+   * Set, the glyph is a LINE drawing: every path is stroked this wide, in units
+   * of the 24 box, with round caps and joins and no fill. Unset, the paths are
+   * filled. `<Icon strokeWidth>` draws one line glyph at another width.
+   */
+  readonly strokeWidth?: number;
 }
 
 /** `size="text"`: how much larger than the surrounding text the glyph is drawn. */
@@ -97,10 +103,16 @@ export interface IconGlyphBaseProps extends IconSharedProps {
    */
   glyph: IconGlyph;
   name?: undefined;
+  /**
+   * The width of a LINE glyph's stroke (one whose own `strokeWidth` is set), in
+   * units of the 24 box, so it grows with `size`. Omit for the glyph's own. A
+   * filled glyph has no stroke, and is drawn as it is.
+   */
+  strokeWidth?: number;
 }
 
-/** The `name` form as `Icon` takes it: a `glyph` beside the name is refused, not ignored. */
-export type IconByName<Props extends IconBaseProps> = Props & { glyph?: undefined };
+/** The `name` form as `Icon` takes it: a `glyph` or a `strokeWidth` beside the name is refused, not ignored. */
+export type IconByName<Props extends IconBaseProps> = Props & { glyph?: undefined; strokeWidth?: undefined };
 
 /** Which glyph to draw, in either form. */
 export type IconSource = IconByName<IconBaseProps> | IconGlyphBaseProps;

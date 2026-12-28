@@ -6,6 +6,7 @@ import type { BoxCorner } from './box-corner';
 import type { BoxElement, NativeElementAttributes } from './box-element';
 
 export type { BoxCorner } from './box-corner';
+export type { BoxShadow } from './box-look';
 export type { BoxPx } from './box-px';
 export type { BoxElement } from './box-element';
 

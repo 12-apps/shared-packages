@@ -2,7 +2,7 @@ import SvgIcon from '@mui/material/SvgIcon/index.js';
 import * as React from 'react';
 
 import { iconFill } from './icon-color';
-import { iconGlyph } from './icon-glyph';
+import { ICON_LINE, iconGlyph, iconStrokeWidth } from './icon-glyph';
 import { ICON_INLINE_DROP, ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { parsePx, pxAsDp } from '../components/layout/Box/box-px';
 import { resolveTestId } from '../platform/test-id';
@@ -52,7 +52,9 @@ export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>
   ({ size, inline = false, color, ink, label, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
     const fill = iconFill(theme, color, 'currentColor', ink);
-    const { name, paths } = iconGlyph(rest);
+    const glyph = iconGlyph(rest);
+    const { name, paths } = glyph;
+    const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);
     const testId = resolveTestId(rest, `icon-${name}`);
 
     return (
@@ -68,7 +70,7 @@ export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>
         data-icon={name}
       >
         {paths.map((d) => (
-          <path key={d} d={d} />
+          <path key={d} d={d} {...(strokeWidth === undefined ? {} : { ...ICON_LINE, stroke: 'currentColor' })} strokeWidth={strokeWidth} />
         ))}
       </SvgIcon>
     );

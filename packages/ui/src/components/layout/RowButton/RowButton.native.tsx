@@ -2,6 +2,7 @@ import * as React from 'react';
 import { type ViewStyle } from 'react-native';
 
 import { useUnnamedRowWarning } from './RowButton.name';
+import { rowSelected, rowState } from './RowButton.state';
 import type { RowButtonProps } from './RowButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -23,7 +24,7 @@ export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | 
  * `aria-label` the pressable is named by its content, as React Native names
  * any accessible view.
  */
-export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, plain, children, 'aria-label': label, ...props }) => {
+export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, role, checked, plain, children, 'aria-label': label, ...props }) => {
   const theme = useUiTheme();
   useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(props);
@@ -36,8 +37,9 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
       aria-label={label}
       // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
       // announces the toggle's state, and the current row, from `aria-selected` (accessibilityState.selected).
-      aria-pressed={pressed}
-      aria-selected={current ? true : pressed}
+      // A radio takes the role over the button's, and its state is `aria-checked` (accessibilityState.checked).
+      {...rowState({ role, checked, pressed })}
+      aria-selected={rowSelected({ role, current, pressed })}
       aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={onClick}
@@ -52,9 +54,12 @@ export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current
   );
 };
 
-/** As the row itself says it: the current row, else the toggle's state. */
-(RowButton as NoPressRuled<RowButtonProps>).readsWhenOffAs = ({ current, pressed }) => {
-  const selected = current ? true : pressed;
-  return selected === undefined ? {} : { 'aria-selected': selected };
+/** As the row itself says it: a radio's role and state, the current row, else the toggle's state. */
+(RowButton as NoPressRuled<RowButtonProps>).readsWhenOffAs = ({ role, checked, current, pressed }) => {
+  const selected = rowSelected({ role, current, pressed });
+  return {
+    ...(role === 'radio' ? rowState({ role, checked }) : {}),
+    ...(selected === undefined ? {} : { 'aria-selected': selected }),
+  };
 };
 (RowButton as InlineLevel).inlineLevel = false;

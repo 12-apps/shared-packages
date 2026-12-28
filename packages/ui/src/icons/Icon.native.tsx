@@ -3,7 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { iconFill } from './icon-color';
-import { iconGlyph } from './icon-glyph';
+import { ICON_LINE, iconGlyph, iconStrokeWidth } from './icon-glyph';
 import { ICON_INLINE_DROP, ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { pxAsDp } from '../components/layout/Box/box-px';
 import type { InlineLevel } from '../platform/inline-level';
@@ -45,7 +45,9 @@ export function Icon({ size, inline = false, color, ink, label, style, ...rest }
   const drop = text.inText ? underTheLine(size, inline, text.px) : 0;
   const onTheLine = drop ? { transform: [{ translateY: drop }] } : null;
   const fill = iconFill(theme, color, theme.palette.text.primary, ink);
-  const { name, paths } = iconGlyph(rest);
+  const glyph = iconGlyph(rest);
+  const { name, paths } = glyph;
+  const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);
   const testId = resolveTestId(rest, `icon-${name}`);
 
   return (
@@ -61,7 +63,7 @@ export function Icon({ size, inline = false, color, ink, label, style, ...rest }
       aria-hidden={!label}
     >
       {paths.map((d) => (
-        <Path key={d} d={d} fill={fill} />
+        <Path key={d} d={d} {...(strokeWidth === undefined ? { fill } : { ...ICON_LINE, stroke: fill })} strokeWidth={strokeWidth} />
       ))}
     </Svg>
   );
