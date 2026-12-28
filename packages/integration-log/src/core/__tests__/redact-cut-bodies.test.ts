@@ -120,6 +120,7 @@ describe('B-R2: card context in text', () => {
     ['card objects that never close', (n: number) => '"card":{"id":"x",'.repeat(15_000 * n)],
     ['quotes inside one card', (n: number) => `"card":{${'"\\"'.repeat(62_500 * n)}`],
   ])('scans up to 512 KB of %s in linear time', async (_name, build) => {
+    expect.hasAssertions(); // red when the await below is dropped
     const scan = createRedactor();
     await expectLinearTime(build, (text) => scan.text(text));
   }, LINEAR_TIME_TIMEOUT_MS);

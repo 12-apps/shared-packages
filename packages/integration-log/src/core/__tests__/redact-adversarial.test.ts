@@ -59,6 +59,7 @@ describe('B1: redaction is bounded and never blocks the caller', () => {
     ['at signs', (n: number) => 'a@'.repeat(125_000 * n)],
     ['key-value noise', (n: number) => 'k=v&'.repeat(62_500 * n)],
   ])('the redactor scans up to 512 KB of %s in linear time', async (_name, build) => {
+    expect.hasAssertions(); // red when the await below is dropped
     const scanner = createRedactor();
     await expectLinearTime(build, (text) => scanner.text(text));
   }, LINEAR_TIME_TIMEOUT_MS);
