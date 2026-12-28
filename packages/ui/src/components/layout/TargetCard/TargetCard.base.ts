@@ -16,7 +16,7 @@ import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
  */
 type TargetCardLayoutProps = Omit<
   BoxPropsWithoutHostRoles,
-  'children' | 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'focusRing' | 'position' | 'maxHeight' | 'inert' | 'focusable' | 'cursor' | 'androidElevation'
+  'children' | 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'focusRing' | 'position' | 'maxHeight' | 'inert' | 'focusable' | 'cursor' | 'androidElevation' | 'controlsScrollMargin'
 >;
 
 export type TargetCardHeadingLevel = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';

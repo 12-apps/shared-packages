@@ -6,6 +6,7 @@ import * as React from 'react';
 import { belowList, belowOverrides, containerIdent } from './box-below';
 import { belowQuery } from './box-below-query';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
+import { controlsMarginSx } from './box-controls-margin';
 import { parseCorner } from './box-corner';
 import { roleSx, shadowCssOf } from './box-roles';
 import { writePx } from './box-px';
@@ -226,6 +227,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined || layout.grayscale === 'faded')] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
+      ...controlsMarginSx(layout.controlsScrollMargin, theme),
       ...focusRingSx(layout, muiTheme, theme),
       ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
       ...belowSx(layout.below, muiTheme),

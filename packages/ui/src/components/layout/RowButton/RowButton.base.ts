@@ -13,7 +13,7 @@ import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
  * (`focusRing`, Box's). A height cap and `sticky` are the list's, not a row's;
  * a soft ground, the `on-sunken` edge, `bgFade` and `transition` are a `Box`'s.
  */
-type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position'>;
+type RowButtonLayoutProps = Omit<BoxPropsWithoutHostRoles, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation' | 'maxHeight' | 'position' | 'controlsScrollMargin'>;
 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */
