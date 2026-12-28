@@ -2,7 +2,7 @@ import { type Absolutes, absoluteAway, inkOn, nearestToward, worstRatio } from '
 import { surfaceAround, type SurfaceKeys, type Surfaced } from './page-around';
 
 /** What a part draws round itself, and each fill it lays inside that, see-through or not. */
-export interface Frame {
+interface Frame {
   edge: string;
   fills: readonly string[];
 }

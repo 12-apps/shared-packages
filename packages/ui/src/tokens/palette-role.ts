@@ -41,12 +41,12 @@ export function augmentColor(seed: UiPaletteSeed, { large }: Pick<UiContrast, 'l
 }
 
 /** What {@link solidRole} reads of a theme: MUI's on the web, `UiTheme` on native. */
-export interface SolidTheme extends GroundedTheme {
+interface SolidTheme extends GroundedTheme {
   palette: GroundedTheme['palette'] & { common?: Ends };
   contrast?: UiContrastOptions;
 }
 
-export interface SolidShades {
+interface SolidShades {
   main: string;
   contrastText: string;
   dark?: string;
@@ -56,7 +56,7 @@ export interface SolidShades {
 }
 
 /** The two ends of the scale as this theme re-tints them, where it does. */
-export const themeEnds = (theme: SolidTheme): Ends | undefined => theme.palette.common;
+const themeEnds = (theme: SolidTheme): Ends | undefined => theme.palette.common;
 
 /**
  * `ink`, a role's own for its fill, on the surface around: it stays where it holds the theme's number there, else the
@@ -194,23 +194,23 @@ export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: string
 const stepsOf = (from: string, to: readonly string[]): string[] => [from, ...Array.from({ length: 25 }, (_, i) => to.map((end) => blend(from, end, (i + 1) / 25))).flat()];
 
 /** A hover for `ink`: the first of `shades` it reads on at `text`, else the nearest step of the last one that does. */
-export const hoverUnder = (ink: string, shades: readonly string[], text: number, ends: Absolutes): string => {
+const hoverUnder = (ink: string, shades: readonly string[], text: number, ends: Absolutes): string => {
   const last = shades[shades.length - 1] as string;
   const end = absoluteAway(inkOn(ink, last), ends);
   return [...shades, ...stepsOf(last, [end])].find((shade) => worstRatio(ink, [shade], text) >= text) ?? end;
 };
 
-export const isRole = (value: unknown): value is SolidShades =>
+const isRole = (value: unknown): value is SolidShades =>
   typeof value === 'object' && value !== null && 'main' in value && 'contrastText' in value;
 
 /** `role` for a theme that states `grounds`: what no palette key holds (the grey ramp's neutrals) is calculated like the roles are. */
-export const roleOnGrounds = <R extends SolidShades>(theme: SolidTheme, role: R): R =>
+const roleOnGrounds = <R extends SolidShades>(theme: SolidTheme, role: R): R =>
   theme.heldOn ? solidRole(theme, role) : role;
 
 type Inks = { primary: string; secondary: string } & Record<string, unknown>;
 
 /** A disabled text on grounds that are not the page: the faintest see-through `end` that reads as well as `typed` did on them as typed. */
-export const disabledOn = (theme: SolidTheme, typed: string, end: string): string => {
+const disabledOn = (theme: SolidTheme, typed: string, end: string): string => {
   const reads = (ink: string, on: readonly string[]): number[] => on.map((ground) => worstRatio(ink, [ground], 1));
   const wanted = reads(typed, theme.typedOn ?? pageGrounds(theme));
   const holds = (ink: string): boolean => reads(ink, pageGrounds(theme)).every((ratio, i) => ratio >= (wanted[i] ?? 1));

@@ -21,7 +21,7 @@ import { LIGHT_TEXT_PRIMARY } from './ink-over';
  * stops of a gradient, a strict pair of numbers on a mid-grey page) the text comes first and the
  * fill stands as well as it can.
  */
-export type PairContrast = Pick<UiContrast, 'text' | 'nonText'>;
+type PairContrast = Pick<UiContrast, 'text' | 'nonText'>;
 
 /**
  * The smallest shift read as a change of state, as a distance in OKLab. MUI's
@@ -116,7 +116,7 @@ const bestOf = (inks: readonly string[], ladders: readonly Shade[][], { text }: 
 };
 
 /** The inks to try: the one stated for the pair, the theme's own two, and the two ends of the scale. */
-export const inksFrom = (incumbent: string, { white, black }: { white?: string; black?: string } = {}): string[] => {
+const inksFrom = (incumbent: string, { white, black }: { white?: string; black?: string } = {}): string[] => {
   const [light, dark] = [white && isReadable(white) ? white : LIGHT_TEXT_PRIMARY, black && isReadable(black) ? black : ABSOLUTE_INK.black];
   return [...new Set([incumbent, light, alpha(dark, 0.87), dark, ABSOLUTE_INK.white, ABSOLUTE_INK.black])];
 };

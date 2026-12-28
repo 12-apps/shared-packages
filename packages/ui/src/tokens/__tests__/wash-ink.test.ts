@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { blend } from '../color';
 import { inkOnPrimaryWash } from '../wash-ink';
-import { softOnGrounds } from '../hold-contrast';
+import { inkOverWash, softOnGrounds } from '../hold-contrast';
 import { ABSOLUTE_INK } from '../ink.core';
 import type { UiThemeOptions } from '../theme';
 import { heldTheme } from './held-theme';
@@ -44,5 +44,14 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
     const { ink, washes } = softOnGrounds('#d32f2f', '#d32f2f', [share], { ...themeOn({ default: '#fff', paper: '#fff' }), heldOn: [box], typedOn: ['#ffffff'], contrast: { text: 3 } }, 3, ABSOLUTE_INK);
     expect(ink).toBe('#d32f2f');
     for (const wash of washes) expect(exactSeen(ink, blend(box, wash.color, wash.share))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['#6366F1', 'rgba(0, 0, 0, 0.3)', 'rgba(99, 102, 241, 0.6)'])('holds %s over a wash given as a colour and a share, on each surface', (typed) => {
+    const [surfaces, wash, share] = [['#ffffff', '#e8e8f4'], '#6366F1', 0.12];
+    const grounds = surfaces.map((surface) => blend(surface, wash, share));
+    expect(Math.min(...grounds.map((ground) => exactSeen(typed, ground)))).toBeLessThan(4.5);
+    const ink = inkOverWash(typed, wash, surfaces, share, ABSOLUTE_INK, 4.5);
+    for (const ground of grounds) expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(4.5);
+    expect(inkOverWash('#000', wash, surfaces, share, ABSOLUTE_INK, 4.5)).toBe('#000');
   });
 });

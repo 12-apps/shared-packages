@@ -10,7 +10,7 @@ import { resolveContrast, type UiContrastOptions } from './contrast.core';
 import { exactRatio } from './exact-luminance';
 
 /** How far one step of the calculation goes. */
-export const STEP = 0.04;
+const STEP = 0.04;
 /** 25 steps of 4% reach the absolute (1.0); past that a step changes nothing. */
 const MAX_STEPS = 25;
 
@@ -174,7 +174,7 @@ export const keptOn = (color: string, end: string, moved: MovedGrounds, min: num
     : color;
 
 /** A quiet control's wash: its colour and how much of it is laid. */
-export interface Wash {
+interface Wash {
   color: string;
   share: number;
 }
@@ -209,7 +209,7 @@ export const washAway: WashOf = (...on) => {
 };
 
 /** {@link washAway} for an ink that is not calculated again over its wash: where it does not read on that one, the other end is laid if it reads there. */
-export const washUnder: WashOf = (...on) => {
+const washUnder: WashOf = (...on) => {
   const { wash, other, isFaint, reads } = washesOf(...on);
   return (isFaint(wash) || !reads(wash)) && reads(other) ? other : wash;
 };
@@ -243,7 +243,3 @@ export const inkOverWash = (
   }
   return held;
 };
-
-/** The border of a control, held at `min` (the theme's `contrast.nonText`) from the surface and from the fill it encloses. */
-export const edgeOnSurfaces = (edge: string, surfaces: readonly string[], absolutes: Absolutes, min: number): string =>
-  holdContrast(edge, surfaces, min, absolutes);

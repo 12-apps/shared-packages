@@ -3,7 +3,7 @@ import { exactLuminance } from './color';
 /** WCAG ratios without MUI's rounding (FUT-7096, FUT-8028): 3 decimals are enough to read a pair at 6.97 as 7. */
 
 /** r, g and b, 0-255. */
-export type Rgb = readonly number[];
+type Rgb = readonly number[];
 
 /** The channels as linear light, 0-1. */
 export const linearRgb = ([r = 0, g = 0, b = 0]: Rgb): [number, number, number] => {

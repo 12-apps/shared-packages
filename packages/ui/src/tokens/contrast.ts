@@ -21,10 +21,8 @@ declare module '@mui/material/styles' {
     typedOn?: readonly string[];
     /** The `grounds` this theme's palette is calculated on (`./palette-role`'s `onGrounds`). */
     heldOn?: readonly string[];
-    /** What any other part paints under its content (a filled Box): `./surface-theme` hands the palette down for it. */
+    /** What any other part paints under its content (a filled Box), beside the palette it hands down. */
     paintedOn?: SurfaceKeys['paintedOn'];
-    washedOn?: SurfaceKeys['washedOn'];
-    fromPage?: SurfaceKeys['fromPage'];
     /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
     pageTheme?: Theme;
   }
