@@ -231,6 +231,44 @@ describe('Toast and ToastPortal on a device', () => {
     expect(screen.queryAllByTestId('toast')).toHaveLength(0);
   });
 
+  it('stops its clock under a finger, and starts it again when the host says it changed', () => {
+    const onClose = vi.fn();
+    const page = (restartKey: number): React.JSX.Element => (
+      <UiProvider><Host /><Toast open message="Moved" duration={300} restartKey={restartKey} onClose={onClose} /></UiProvider>
+    );
+    const { rerender } = render(page(1));
+    pass(200);
+    finger(slot().getByTestId('toast-message'), true);
+    pass(900);
+    finger(slot().getByTestId('toast-message'), false);
+    pass(99);
+    rerender(page(2));
+    pass(299);
+    expect(onClose).not.toHaveBeenCalled();
+    pass(1);
+    expect(onClose).toHaveBeenCalledWith('timeout');
+  });
+
+  it('stays when an action keeps it, and interrupts only for an error or when asked', () => {
+    const onClose = vi.fn();
+    const more = vi.fn();
+    render(
+      <UiProvider>
+        <Host />
+        <Toast open message="Moved" actions={[{ label: 'More', onClick: more, keepOpen: true }]} onClose={onClose} />
+        <Toast open message="Failed" severity="error" onClose={noop} />
+        <Toast open message="Now" assertive onClose={noop} />
+      </UiProvider>,
+    );
+    fireEvent.click(slot().getByRole('button', { name: 'More' }));
+    expect(more).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    const announced = (role: 'status' | 'alert'): (string | null)[][] =>
+      slot().getAllByRole(role).map((node) => [node.getAttribute('aria-live'), within(node).getByTestId('toast-message').textContent]);
+    expect(announced('status')).toEqual([['polite', 'Moved']]);
+    expect(announced('alert')).toEqual([['assertive', 'Failed'], ['assertive', 'Now']]);
+  });
+
   it('draws a body of the host own, whose buttons answer', () => {
     const onPress = vi.fn();
     render(<UiProvider><Host /><ToastPortal><ToastSurface testId="receipt"><Button onClick={onPress}>Print</Button></ToastSurface></ToastPortal></UiProvider>);

@@ -74,6 +74,13 @@ describe('ToastLayer (native)', () => {
     expect(edgesOf('lane').paddingBottom).toBe('102px');
   });
 
+  it('fills the screen at the top whatever the offset, and only there', () => {
+    render(inInsets(<><ToastLayer offset={56} testId="column" /><ToastLayer edge="bottom" testId="lane" /></>));
+    expect(edgesOf('column').paddingBottom).toBe('46px');
+    expect(styleOf(byId('column')).flexGrow).toBe('1');
+    expect(styleOf(byId('lane')).flexGrow).not.toBe('1');
+  });
+
   it.each(['top', 'bottom'] as const)('lets every touch through but the card itself, at the %s', (edge) => {
     render(<ToastLayer edge={edge} testId="column"><ToastLane><ToastFrame onPause={noop} onResume={noop}>{card()}</ToastFrame></ToastLane></ToastLayer>);
     // react-native-web writes `box-none` as a class whose rule is `pointer-events: none`.
@@ -154,11 +161,11 @@ describe('ToastLayer (native)', () => {
 });
 
 describe('ToastSlot (native)', () => {
-  const Host = ({ children }: { children: React.ReactNode }): React.JSX.Element => {
+  const Host = ({ children, theme = createUiTheme() }: { children: React.ReactNode; theme?: UiTheme }): React.JSX.Element => {
     const [slot, setSlot] = React.useState<ToastSlotHandle | null>(null);
     return (
       <>
-        {slot && <ToastSlotContent into={slot}>{children}</ToastSlotContent>}
+        {slot && themed(theme, <ToastSlotContent into={slot}>{children}</ToastSlotContent>)}
         <ToastLayer testId="column"><ToastSlot onReady={setSlot} testId="slot" /></ToastLayer>
       </>
     );
@@ -176,8 +183,13 @@ describe('ToastSlot (native)', () => {
   it('keeps the theme of where it is written', () => {
     const night = createUiTheme({ mode: 'dark' });
     const Mode = (): React.JSX.Element => <Text>{useUiTheme().mode}</Text>;
-    render(<Host>{themed(night, <Mode />)}</Host>);
+    render(<Host theme={night}><Mode /></Host>);
     expect(byId('slot').textContent).toBe('dark');
+  });
+
+  it('lets a touch beside what is in it through', () => {
+    render(<Host><Text>Um</Text></Host>);
+    expect(styleOf(byId('slot')).pointerEvents).toBe('none');
   });
 
   it('gives up its handle when it goes', () => {
@@ -193,6 +205,7 @@ describe('ToastFrame (native)', () => {
   it.each([
     ['a finger', 'touchStart', 'touchEnd'],
     ['a cancelled touch', 'touchStart', 'touchCancel'],
+    ['a pointer', 'pointerEnter', 'pointerLeave'],
     ['the focus', 'focus', 'blur'],
   ] as const)('pauses under %s and resumes after it', (_what, start, end) => {
     const onPause = vi.fn();
@@ -211,6 +224,7 @@ describe('ToastFrame (native)', () => {
     ['status', 'polite', 'polite'],
     ['alert', undefined, 'assertive'],
     ['alert', 'assertive', 'assertive'],
+    ['status', 'assertive', 'assertive'],
   ] as const)('role %s and live %s are a %s region', (role, live, expected) => {
     const { container } = render(<ToastFrame role={role} live={live} onPause={noop} onResume={noop}><Text>Salvo</Text></ToastFrame>);
     expect(container.querySelector('[aria-live]')?.getAttribute('aria-live')).toBe(expected);
@@ -263,6 +277,16 @@ describe('ToastCard (native)', () => {
   it('has no button when there is nothing to press', () => {
     render(card({ dismissible: false }));
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('has its actions alone when it cannot be closed', () => {
+    render(card({ actions: [{ label: 'Desfazer' }], dismissible: false }));
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Desfazer']);
+  });
+
+  it.each([['compact', '18'], ['normal', '20'], ['comfortable', '22']] as const)('scales its glyph with the type at %s', (density, size) => {
+    const { container } = render(themed(createUiTheme({ density }), card({ severity: 'error', dismissible: false })));
+    expect(container.querySelector('svg')?.getAttribute('width')).toBe(size);
   });
 
   it.each(['compact', 'normal', 'comfortable'] as const)('keeps its buttons 40 dp at %s: a finger does not shrink with the text', (density) => {
