@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import Paper from '@mui/material/Paper';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Fragment, StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -338,6 +339,41 @@ describe('TenderSplit pinned foot over the content', () => {
     expect(declaredFor(root())).not.toMatch(/scroll-margin|overflow/u);
     expect(declaredFor(foot())).not.toMatch(/::after|sticky/u);
     expect(room(at('option-CASH'))).not.toMatch(/[1-9]/u);
+  });
+});
+
+describe('TenderSplit pinned foot surface', () => {
+  /** MUI draws a dark Paper as its colour plus a lift, `--Paper-overlay`: the foot and its cover paint both. */
+  const foot = (): Element => root().lastElementChild!;
+  const own = (suffix = ''): string =>
+    new RegExp(`(?:^|\\n| )\\.${[...foot().classList].at(-1)!}${suffix} \\{[^}]*\\}`, 'u').exec(declaredFor(foot()))?.[0] ?? '';
+  /** What the foot's rules say of the lift where it is drawn: the most specific selector that matches it wins. */
+  const lift = (): string => {
+    const rules = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter((rule): rule is CSSStyleRule => 'selectorText' in rule)
+      .filter((rule) => rule.style.getPropertyValue('background-image') !== '' && foot().matches(rule.selectorText));
+    const weight = (rule: CSSStyleRule): number => rule.selectorText.split('.').length;
+    return rules.sort((a, b) => weight(a) - weight(b)).at(-1)!.style.getPropertyValue('background-image');
+  };
+  const LIFTED = 'var(--Paper-overlay, none)';
+  const pinned = split({ pinActions: true });
+  const inScroller = (inside: React.ReactNode): React.JSX.Element => <div style={{ overflowY: 'auto', paddingBottom: 20 }}>{inside}</div>;
+
+  it('paints the lift of the surface around it, on the foot and on its cover', () => {
+    render(inScroller(pinned));
+    expect(own()).toContain(`background-image: ${LIFTED}`);
+    expect(own('::after')).toContain('background-image: inherit');
+  });
+
+  it.each([
+    ['no Paper around it', inScroller(pinned), LIFTED],
+    ['a raised Paper', <Paper key="a" elevation={24}>{inScroller(pinned)}</Paper>, LIFTED],
+    ['an outlined Paper, which has no lift, inside a raised one', <Paper key="b" elevation={24}><Paper variant="outlined">{inScroller(pinned)}</Paper></Paper>, 'none'],
+    ['a raised Paper inside an outlined one', <Paper key="c" variant="outlined"><Paper elevation={2}>{inScroller(pinned)}</Paper></Paper>, LIFTED],
+  ])('takes the lift of %s', (_where, tree, expected) => {
+    render(tree);
+    expect(lift()).toBe(expected);
   });
 });
 

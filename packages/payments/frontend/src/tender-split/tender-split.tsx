@@ -140,12 +140,20 @@ function ChangeLine({
  * MUI puts a radio's or a checkbox's invisible input at 1, and at an equal
  * z-index the later in the DOM takes the tap. Dialogs, menus and tooltips sit
  * at 1000 and up, so the foot stays under them.
+ *
+ * It paints what the surface around it paints: in dark mode MUI draws a raised
+ * Paper as its colour plus `--Paper-overlay`, so the colour alone would be a
+ * darker band on a dialog. Outside a Paper the variable is unset.
  */
 const PINNED_FOOT_SX = {
   position: 'sticky',
   bottom: 0,
   zIndex: 2,
   bgcolor: 'background.paper',
+  backgroundImage: 'var(--Paper-overlay, none)',
+  // An outlined Paper has no lift of its own, and leaves the one of a raised Paper around it to be inherited.
+  '.MuiPaper-outlined &': { backgroundImage: 'none' },
+  '.MuiPaper-outlined .MuiPaper-elevation &': { backgroundImage: 'var(--Paper-overlay, none)' },
   py: 1,
   container: 'tender-actions / inline-size',
 } as const;
@@ -158,7 +166,7 @@ const PINNED_FOOT_SX = {
  */
 const pinnedFootSx = ({ cover }: PinnedFootRoom) => ({
   ...PINNED_FOOT_SX,
-  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${cover}px`, bgcolor: 'inherit' },
+  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${cover}px`, bgcolor: 'inherit', backgroundImage: 'inherit' },
 });
 
 /**
