@@ -8,7 +8,7 @@ it.each(['body', 'heading', 'caption', 'overline', 'figure', 'code'] as const)('
   render(<Text dataTestId="text" variant={variant} transition="none">12:30</Text>);
   const text = screen.getByTestId('text');
   expect(window.getComputedStyle(text).transition).toBe('none');
-  expect(text).not.toHaveAttribute('transition');
+  for (const name of ['transition', 'customtransition']) expect(text).not.toHaveAttribute(name);
 });
 
 it('keeps the 0.2s fade when it is not set', () => {
