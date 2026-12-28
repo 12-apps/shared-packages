@@ -1,5 +1,5 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -46,15 +46,15 @@ describe('ToastCard at a host density', () => {
 });
 
 describe('ToastFrame', () => {
-  it('pauses while the focus is on the toast, and resumes when it leaves', () => {
+  it('pauses while the focus is on the toast, and resumes when it leaves', async () => {
     const onPause = vi.fn();
     const onResume = vi.fn();
     render(<ToastFrame onPause={onPause} onResume={onResume}><button type="button">Undo</button></ToastFrame>);
 
     fireEvent.focus(screen.getByRole('button'));
-    expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 0]);
+    await waitFor(() => expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 0]));
     fireEvent.blur(screen.getByRole('button'));
-    expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 1]);
+    await waitFor(() => expect([onPause.mock.calls.length, onResume.mock.calls.length]).toEqual([1, 1]));
   });
 });
 
