@@ -1,9 +1,9 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fixedLayerStyle, safeAreaRulerStyle } from './FixedLayer';
+import { APP_BOTTOM_INSET_VAR, fixedLayerStyle, safeAreaRulerStyle } from './FixedLayer';
 import { FIXED_LAYER_ROOM_VAR, FixedLayer } from './index';
 
 /** `margin`: room OUTSIDE the box, where the page shows and takes the taps. The browser half is `FixedLayer.test.stories.tsx`. */
@@ -100,14 +100,13 @@ describe('the safe-area inset changing while the layer shows (web)', () => {
   };
 
   it.each(['bottom', 'top'] as const)('the ruler is as tall as the %s inset, unseen and out of the flow', (edge) => {
-    expect(safeAreaRulerStyle(edge, '')).toEqual({
+    expect(safeAreaRulerStyle(edge)).toEqual({
       position: 'absolute',
       [edge]: 0,
       width: 0,
       height: `env(safe-area-inset-${edge}, 0px)`,
       visibility: 'hidden',
     });
-    expect(safeAreaRulerStyle(edge, '60px').height).toBe(`max(0px, calc(env(safe-area-inset-${edge}, 0px) - 60px))`);
   });
 
   it('reports again when the ruler resizes, once per height, and draws nothing again', () => {
@@ -126,16 +125,53 @@ describe('the safe-area inset changing while the layer shows (web)', () => {
     const ruler = screen.getByTestId('card').querySelector('[data-fixed-layer-ruler]');
     const onRuler = made.filter(({ watched }) => ruler !== null && watched.includes(ruler));
     // The layer too: its content can grow with no render of its own.
-    expect(onRuler.map(({ watched }) => watched)).toEqual([[screen.getByTestId('card'), ruler]]);
+    expect(onRuler.map(({ watched }) => watched)).toContainEqual([screen.getByTestId('card'), ruler]);
     const renders = drawn.mock.calls.length;
 
-    onRuler[0]?.notify();
+    onRuler.forEach(({ notify }) => notify());
     expect(onHeightChange).toHaveBeenCalledTimes(1);
     box.height = 114;
-    onRuler[0]?.notify();
+    onRuler.forEach(({ notify }) => notify());
     expect(onHeightChange).toHaveBeenLastCalledWith(114);
     expect(onHeightChange).toHaveBeenCalledTimes(2);
     expect(document.documentElement.style.getPropertyValue(FIXED_LAYER_ROOM_VAR.bottom)).toBe('114px');
     expect(drawn).toHaveBeenCalledTimes(renders);
+  });
+
+  it('stands on the docked bar again when the ruler resizes, and watches nothing once gone', () => {
+    const made = stubObservers();
+    let bar = '52px';
+    const computed = window.getComputedStyle.bind(window);
+    // The bar's height follows the inset with no class or style change: only the computed value moves.
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const read = computed(element);
+      const getPropertyValue = (name: string): string => (name === APP_BOTTOM_INSET_VAR ? bar : read.getPropertyValue(name));
+      return new Proxy(read, {
+        get: (target, key) => (key === 'getPropertyValue' ? getPropertyValue : (Reflect.get(target, key) as unknown)),
+      });
+    });
+    const drawn = vi.fn();
+    const { unmount } = render(
+      <ThemeProvider theme={createTheme()}>
+        <React.Profiler id="layer" onRender={drawn}>
+          <FixedLayer width="screen" dataTestId="card">Desfazer</FixedLayer>
+        </React.Profiler>
+      </ThemeProvider>,
+    );
+    const card = screen.getByTestId('card');
+    const ruler = card.querySelector('[data-fixed-layer-ruler]');
+    const resizeRuler = (): void => act(() => made.filter(({ watched }) => ruler !== null && watched.includes(ruler)).forEach(({ notify }) => notify()));
+    const renders = drawn.mock.calls.length;
+
+    resizeRuler();
+    expect(card.style.bottom).toBe('52px');
+    expect(drawn).toHaveBeenCalledTimes(renders);
+    bar = '86px';
+    resizeRuler();
+    expect(card.style.bottom).toBe('86px');
+    expect(drawn).toHaveBeenCalledTimes(renders + 1);
+
+    unmount();
+    expect(made.flatMap(({ watched }) => watched)).toEqual([]);
   });
 });

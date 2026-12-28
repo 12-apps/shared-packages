@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { expect, waitFor, within } from 'storybook/test';
 
+import { AppFrame } from '../../layout/AppFrame';
 import { Box } from '../../layout/Box';
 import { Text } from '../../typography/Text';
 import { FixedLayer } from './FixedLayer';
@@ -73,8 +74,11 @@ const LAYERS = (['bottom', 'top'] as const).flatMap((edge) =>
   ),
 );
 
+/** Written in a column with a docked bottom bar that holds the safe area itself, as an app's tab bar does. */
+const DOCKED = { edge: 'bottom', width: 'column', margin: 0, name: 'bottom-column-docked' } as const;
+
 /** Its own state: a layer told of its height draws itself again, never the others, which would measure them. */
-function ReportingLayer({ name, edge, width, margin }: (typeof LAYERS)[number]): React.JSX.Element {
+function ReportingLayer({ name, edge, width, margin }: (typeof LAYERS)[number] | typeof DOCKED): React.JSX.Element {
   const [height, setHeight] = React.useState(0);
   return (
     <FixedLayer edge={edge} width={width} margin={margin} surface="raised" onHeightChange={setHeight} dataTestId={name}>
@@ -92,12 +96,15 @@ function ReportingLayer({ name, edge, width, margin }: (typeof LAYERS)[number]):
  */
 export const FollowsTheSafeAreaWhileShown: Story = {
   args: { children: null },
-  parameters: { safeAreaChange: LAYERS.map(({ name, edge }) => ({ name, edge })) },
+  parameters: { safeAreaChange: [...LAYERS, DOCKED].map(({ name, edge }) => ({ name, edge })) },
   render: () => (
     <Box minHeight={480}>
       {LAYERS.map((layer) => (
         <ReportingLayer key={layer.name} {...layer} />
       ))}
+      <AppFrame.Column bottomInset="calc(52px + env(safe-area-inset-bottom, 0px))">
+        <ReportingLayer {...DOCKED} />
+      </AppFrame.Column>
     </Box>
   ),
 };

@@ -79,7 +79,7 @@ function useColumnBox(anchor: React.RefObject<HTMLSpanElement | null>, width: Fi
  * Publishes the layer's height: to `onHeightChange` and to its edge's room
  * variable, each time it changes, and 0 (the part removed) when the layer
  * goes. Read after every render and on every resize of the layer's content or
- * of `ruler`, as tall as the edge's safe area: an inset that changes while the
+ * of `ruler`, as tall as the edge's safe-area inset: one that changes while the
  * layer shows moves only its padding or margin, which resizes no content.
  */
 function useHeightReport(
@@ -147,10 +147,16 @@ export function appBottomInset(start: Element | null): { value: string; setter: 
 /**
  * Follows the column's `--app-bottom-inset` for a bottom layer: read before
  * paint, again when the window resizes (the narrowest width's shorter bar is a
- * media query) and when the element setting it changes class or style (the bar
- * docks, or folds to its icons). `''` for a top layer.
+ * media query), when the element setting it changes class or style (the bar
+ * docks, or folds to its icons) and when `ruler` resizes: the value read has
+ * the bar's own safe area already resolved to px. `''` for a top layer.
  */
-function useAppBottomInset(anchor: React.RefObject<HTMLSpanElement | null>, edge: FixedLayerEdge): string {
+function useAppBottomInset(
+  anchor: React.RefObject<HTMLSpanElement | null>,
+  edge: FixedLayerEdge,
+  layer: HTMLDivElement | null,
+  ruler: React.RefObject<HTMLSpanElement | null>,
+): string {
   const [inset, setInset] = React.useState('');
   React.useLayoutEffect(() => {
     const start = edge === 'bottom' && anchor.current ? laidOutParent(anchor.current) : null;
@@ -168,11 +174,15 @@ function useAppBottomInset(anchor: React.RefObject<HTMLSpanElement | null>, edge
     };
     read();
     window.addEventListener('resize', read);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    // The ruler is drawn with the layer, after the first read.
+    if (layer && ruler.current) observer?.observe(ruler.current);
     return () => {
       window.removeEventListener('resize', read);
+      observer?.disconnect();
       watched?.disconnect();
     };
-  }, [anchor, edge]);
+  }, [anchor, edge, layer, ruler]);
   return inset;
 }
 
@@ -208,12 +218,13 @@ function heldEdge(edge: FixedLayerEdge, clearance: string, margin: string): Reac
 }
 
 /**
- * The ruler {@link useHeightReport} watches: as tall as the edge's safe area,
- * unseen, and out of the flow, so it takes no room and no taps.
+ * The ruler {@link useHeightReport} and {@link useAppBottomInset} watch: as tall
+ * as the edge's whole safe-area inset, also over a docked bar, whose clearance
+ * the inset moves. Unseen, and out of the flow, so it takes no room and no taps.
  * Exported for its test, as {@link fixedLayerStyle} is.
  */
-export function safeAreaRulerStyle(edge: FixedLayerEdge, clearance: string): React.CSSProperties {
-  return { position: 'absolute', [edge]: 0, width: 0, height: edgePadding(edge, clearance), visibility: 'hidden' };
+export function safeAreaRulerStyle(edge: FixedLayerEdge): React.CSSProperties {
+  return { position: 'absolute', [edge]: 0, width: 0, height: inset(edge), visibility: 'hidden' };
 }
 
 /** Where and how the layer is drawn; see {@link fixedLayerStyle}. */
@@ -308,7 +319,7 @@ export function FixedLayer({
   const [container, setContainer] = React.useState<HTMLElement | null>(null);
   React.useLayoutEffect(() => setContainer(document.body), []);
   const box = useColumnBox(anchor, width);
-  const clearance = useAppBottomInset(anchor, edge);
+  const clearance = useAppBottomInset(anchor, edge, layer, ruler);
   useHeightReport(layer, ruler, edge, onHeightChange);
 
   const outer = useMarginLength(margin);
@@ -325,7 +336,7 @@ export function FixedLayer({
       style={style}
     >
       {children}
-      <span ref={ruler} aria-hidden="true" style={safeAreaRulerStyle(edge, clearance)} data-fixed-layer-ruler="" />
+      <span ref={ruler} aria-hidden="true" style={safeAreaRulerStyle(edge)} data-fixed-layer-ruler="" />
     </div>
   );
 

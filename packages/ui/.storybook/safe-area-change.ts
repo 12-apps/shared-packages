@@ -14,6 +14,8 @@ const INSETS = { top: 47, bottom: 34 };
 /** Each layer's content, and its `margin={1.5}`, in px. */
 const CONTENT = 80;
 const MARGIN = 12;
+/** The docked bar the `-docked` layer stands on, less the bar's own safe area, in px. */
+const BAR = 52;
 
 const line = (name: string, covered: number, reported: number): string => `${name} covers ${covered}, reported ${reported}`;
 
@@ -43,6 +45,8 @@ const roomOf = (page: Page, edge: Edge): Promise<number> =>
 /** Waits for the layers to be told, then checks each number, so a failure names the layer and both heights. */
 async function assertFollowed(page: Page, layers: Layer[], insets: Record<Edge, number>): Promise<void> {
   const wanted = layers.map(({ name, edge }) => {
+    // On the bar, which holds the inset: the layer is moved by it, and no taller.
+    if (name.endsWith('-docked')) return line(name, BAR + insets[edge] + CONTENT, CONTENT);
     const height = CONTENT + insets[edge] + (name.endsWith('-margin') ? MARGIN : 0);
     return line(name, height, height);
   }).join('\n');

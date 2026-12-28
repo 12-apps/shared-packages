@@ -109,7 +109,8 @@ it spans the screen.
 
 Its height is measured after each render, on every resize of the layer, and when
 the edge's safe-area inset changes while it shows (a hidden `<span>` as tall as
-the inset is watched for that).
+the inset is watched for that). The same `<span>` makes a bottom layer read
+`--app-bottom-inset` again, so it stays on a docked bar that the inset moves.
 
 ## React Native
 
