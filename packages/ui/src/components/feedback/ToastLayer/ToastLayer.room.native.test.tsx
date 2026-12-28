@@ -73,7 +73,7 @@ describe('a card on a screen too short for it (native)', () => {
     render(card());
     textOf(380);
     expect(words()).not.toHaveAttribute('tabindex');
-    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
     expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ scrollEnabled: false }));
     textOf(381);
     expect(screen.getByRole('group', { name: 'Erro. Sem internet' })).toBe(words());

@@ -40,7 +40,7 @@ describe('the room of a sentence on a short screen', () => {
 
   it('has nothing beside its sentence with no button', () => {
     render(card([], false));
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(words().parentElement?.parentElement?.childElementCount).toBe(1);
   });
 
@@ -55,32 +55,31 @@ describe('the room of a sentence on a short screen', () => {
 describe('a sentence as a stop of the keyboard', () => {
   const observed: Element[] = [];
   const disconnect = vi.fn();
-  let resized = noop;
-  let text = 0;
+  const box = { resized: noop, textHeight: 0 };
   beforeEach(() => {
     observed.length = 0;
     disconnect.mockClear();
     vi.stubGlobal('ResizeObserver', class {
-      constructor(changed: () => void) { resized = changed; }
+      constructor(changed: () => void) { box.resized = changed; }
       observe(part: Element) { observed.push(part); }
       disconnect = disconnect;
     });
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
-    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => text);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => box.textHeight);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
   const at = (height: number): void => {
-    text = height;
-    act(() => resized());
+    box.textHeight = height;
+    act(() => box.resized());
   };
 
   it('is a named group only while it scrolls', () => {
     render(card([]));
     at(100);
-    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
     expect(words()).not.toHaveAttribute('tabindex');
     at(101);
     expect(screen.getByRole('group', { name: 'Sem internet' })).toBe(words());

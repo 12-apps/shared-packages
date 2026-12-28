@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { ToastCard, ToastSurface } from './ToastCard';
 import { ToastFrame, ToastLane, ToastLayer } from './ToastLayer';
@@ -70,7 +70,7 @@ const spill = (card: HTMLElement): number => {
 
 /** Whole px of a label past the end of its own button, on the worst one. */
 const cutLabel = (card: HTMLElement): number =>
-  Math.max(...within(card).getAllByRole('button').map((button) => button.scrollWidth - button.clientWidth));
+  Math.max(...within(card).getAllByRole('button').map((element) => element.scrollWidth - element.clientWidth));
 
 /** Sets the browser's text size and waits for the sizes that ease to it (a Button's do) to stop. */
 const readAt = async (root: HTMLElement, size: number): Promise<void> => {
@@ -147,11 +147,11 @@ function OneByOne(): React.JSX.Element {
 const wordsOf = (text: HTMLElement): HTMLElement =>
   text.closest<HTMLElement>('[data-testid$="-words"]') ?? (text.parentElement as HTMLElement);
 
-/** The buttons of `card` a finger cannot press: outside the screen, or under something. */
-const outOfReach = (card: HTMLElement): string[] =>
+/** The buttons of `card` a finger cannot press: outside a screen of `size`, or under something. */
+const outOfReach = (card: HTMLElement, size: { width: number; height: number }): string[] =>
   within(card).getAllByRole('button').filter((button) => {
     const { left, right, top, bottom } = button.getBoundingClientRect();
-    const inside = left >= 0 && right <= window.innerWidth && top >= 0 && bottom <= window.innerHeight;
+    const inside = left >= 0 && right <= size.width && top >= 0 && bottom <= size.height;
     return !inside || !button.contains(card.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2));
   }).map((button) => button.textContent || (button.getAttribute('aria-label') as string));
 
@@ -174,14 +174,15 @@ const shortScreen = (width: number, height: number, text: number, scrolls: boole
         const names = { edge, length: message.length, count };
         const card = within(body).getByTestId('toast');
         await expect(within(card).getAllByRole('button')).toHaveLength(count + 1);
-        await waitFor(() => expect({ ...names, out: outOfReach(card) }).toEqual({ ...names, out: [] }));
+        await waitFor(() => expect({ ...names, out: outOfReach(card, { width, height }) }).toEqual({ ...names, out: [] }));
         const { top, bottom } = card.getBoundingClientRect();
         await expect({ ...names, above: Math.min(top, 0), below: Math.max(bottom - height, 0) }).toEqual({ ...names, above: 0, below: 0 });
-        const words = wordsOf(within(card).getByTestId('toast-message'));
-        await expect({ ...names, scrolls: words.scrollHeight > words.clientHeight }).toEqual({ ...names, scrolls });
-        await waitFor(() => expect(words.hasAttribute('tabindex')).toBe(scrolls));
-        await expect(within(card).queryByRole('group', { name: message })).toBe(scrolls ? words : null);
-        canvas.getByRole('button', { name: 'Próximo' }).click();
+        const element = wordsOf(within(card).getByTestId('toast-message'));
+        await expect({ ...names, scrolls: element.scrollHeight > element.clientHeight }).toEqual({ ...names, scrolls });
+        await waitFor(() => expect(element.hasAttribute('tabindex')).toBe(scrolls));
+        await expect(within(card).queryByRole('group', { name: message })).toBe(scrolls ? element : null);
+        // Fired, not pressed: the toast stands over it.
+        await fireEvent.click(canvas.getByRole('button', { name: 'Próximo' }));
         await waitFor(() => expect(card.isConnected).toBe(false));
       }
     } finally {
