@@ -134,7 +134,7 @@ const softStyles = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
   const key = paletteKey(color);
   const wash = (state: SoftState) => (theme: Theme) => softWashes(theme, key)[state];
   const ink = (state: SoftState) => (theme: Theme) =>
-    inkOnWash(softStep(theme, key), wash(state)(theme), () => pageGrounds(theme), absoluteInk(theme));
+    inkOnWash(theme, softStep(theme, key), wash(state)(theme), () => pageGrounds(theme), absoluteInk(theme));
   return {
     backgroundColor: wash('rest'),
     color: ink('rest'),

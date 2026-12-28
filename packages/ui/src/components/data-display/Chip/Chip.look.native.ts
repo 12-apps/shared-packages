@@ -64,7 +64,7 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
 
 /** The chip's ink on one of its soft washes, over the page and the paper. */
 const softInk = (theme: UiTheme, ink: string, wash: string): string =>
-  inkOnWash(ink, wash, () => [theme.palette.background.default, theme.palette.background.paper], { white: WHITE, black: BLACK });
+  inkOnWash(theme, ink, wash, () => [theme.palette.background.default, theme.palette.background.paper], { white: WHITE, black: BLACK });
 
 function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   if (!isAccented(color)) {
