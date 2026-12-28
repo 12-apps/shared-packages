@@ -10,13 +10,13 @@
 
 | Test Name                 | Status  | Pass/Fail | Notes                                                    |
 | ------------------------- | ------- | --------- | -------------------------------------------------------- |
-| Card answers its buttons  | Pending | Not run   | the action and the close button, by name                 |
-| Page under it is pressed  | Pending | Not run   | a button under the empty part of the layer still answers |
+| Card answers its buttons  | PASS    | Pass      | the action and the close button, by name                 |
+| Page under it is pressed  | PASS    | Pass      | a button under the empty part of the layer still answers |
 
 Legend: Pending | Running | PASS | FAIL
 
-The play stories were type-checked and linted, and never run in a browser by
-hand: no status above is a result.
+2026-12-28: every story was opened in Chromium in the web Storybook and in the
+native one (react-native-web), with no error on play.
 
 ## Static Stories Status
 
