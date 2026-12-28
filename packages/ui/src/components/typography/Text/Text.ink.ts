@@ -116,8 +116,12 @@ function onFillPlan({ contrastText }: InkRole, fill: string, source: InkSource):
   return { ink: reads ? contrastText : inkOver([fill], contrastText), on: [fill] };
 }
 
-/** The soft wash of `color` a text named `onTint` stands on. */
-const tintUnder = (color: string, source: InkSource): InkLayer => plainSurfaces(themeOf(source)).map((ground) => laidOver(ground, color, SOFT_SIGNAL_OPACITY));
+/** The lightest and the strongest wash a text named `onTint` stands on: a soft ground's, and the strongest `tint` the products give a `Box`. */
+const TINT_ALPHAS = [SOFT_SIGNAL_OPACITY, 0.18];
+
+/** The washes of `color` a text named `onTint` stands on, laid over every plain surface. */
+const tintUnder = (color: string, source: InkSource): InkLayer =>
+  plainSurfaces(themeOf(source)).flatMap((ground) => TINT_ALPHAS.map((share) => laidOver(ground, color, share)));
 
 function rolePlan(role: InkRole, ink: TextInk, source: InkSource): InkPlan {
   switch (ink) {
@@ -142,12 +146,12 @@ function planOf(color: ColorValue, ink: TextInk, source: InkSource): InkPlan {
   // On an ink ground every colour reads as the surface it is cut from.
   if (ink === 'inverse') return { ink: source.paper, on: [text.primary] };
   if (ink === 'inverseDefault') return { ink: source.page, on: [text.primary] };
-  if (color === 'secondary') {
-    return ink === 'onTint'
-      ? { ink: mix(text.secondary, text.primary, QUIET_INK_SHARE), on: [tintUnder(text.primary, source)] }
-      : { ink: text.secondary };
-  }
-  return color === 'neutral' || role === undefined ? { ink: text.primary } : rolePlan(role, ink, source);
+  if (color !== 'neutral' && color !== 'secondary' && role !== undefined) return rolePlan(role, ink, source);
+  const own = color === 'secondary' ? text.secondary : text.primary;
+  if (ink === 'onWash') return { ink: own, on: [washGrounds(source)] };
+  if (ink !== 'onTint') return { ink: own };
+  // The muted ink moves toward the body ink on a tint; the body ink moves nowhere.
+  return { ink: color === 'secondary' ? mix(own, text.primary, QUIET_INK_SHARE) : own, on: [tintUnder(text.primary, source)] };
 }
 
 /** The ink for `color` at the step `ink` names, held at the theme's contrast. */

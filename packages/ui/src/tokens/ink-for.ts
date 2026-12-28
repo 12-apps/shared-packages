@@ -41,6 +41,9 @@ export interface InkRequest {
 /** How much of its ink a quiet word keeps, before the theme's number is asked. */
 const QUIET_SHARE = 0.8;
 
+/** Rounded UP to a hundredth, the finest alpha a renderer keeps: cut down to one, the word would read lower than asked. */
+const quietShare = (share: number): number => Math.ceil(Number((share * QUIET_SHARE * 100).toFixed(4))) / 100;
+
 /** One step of lightness, and the steps from a colour to white or black. */
 const STEP = 0.04;
 const STEPS = Array.from({ length: 1 / STEP }, (_, index) => (index + 1) * STEP);
@@ -66,13 +69,17 @@ function report(color: string): void {
 
 /**
  * The surfaces a word may stand on with nothing painted under it: the grounds the theme or the
- * surface around it states, else every plain surface, the page, the paper, the raised and the sunken one.
+ * surface around it states, else every plain surface, the page, the paper, the raised and the
+ * sunken one. A stated surface that reads the other absolute than the page is left out: a dark
+ * scope that spreads its light host's theme still carries the host's surfaces, and no ink reads on both.
  */
 export const plainSurfaces = (theme: InkTheme): readonly string[] => {
-  const { raised, sunken } = theme.uiSurfaces ?? {};
   const own = wordGrounds(theme) ?? theme.heldOn ?? (theme.pageTheme ? undefined : theme.grounds);
-  const flat = (own ?? flatGrounds(theme)).filter(isReadable);
-  return own ? flat : [...flat, ...paintedOver([raised, sunken].filter((surface) => surface !== undefined).filter(isReadable), flat)];
+  if (own) return own.filter(isReadable);
+  const flat = flatGrounds(theme).filter(isReadable);
+  const side = absoluteOver(flat, ABSOLUTE_INK);
+  const stated = [theme.uiSurfaces?.raised, theme.uiSurfaces?.sunken].filter((surface) => surface !== undefined).filter(isReadable);
+  return [...flat, ...paintedOver(stated, flat).filter((surface) => absoluteOver([surface], ABSOLUTE_INK) === side)];
 };
 
 /** Every colour that may lie right under the ink. A layer no ratio can be read from is left out. */
@@ -120,6 +127,6 @@ export function inkFor(theme: InkTheme, { ink, on = [], as = 'text', quiet = fal
     report(ink);
     return ink;
   }
-  const start = quiet ? alpha(ink, Number(((rgbaValues(ink)[3] ?? 1) * QUIET_SHARE).toFixed(3))) : ink;
+  const start = quiet ? alpha(ink, quietShare(rgbaValues(ink)[3] ?? 1)) : ink;
   return nearestHeld(start, groundsUnder(theme, on), resolveContrast(theme.contrast)[as]);
 }

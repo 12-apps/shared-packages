@@ -91,6 +91,30 @@ export function inkForCases(entry: { inkFor: typeof inkFor }): void {
       expect(ask(DAY, { ink: '#707070' })).not.toBe('#707070');
     });
 
+    it('drops a host surface left on a scope of the other scheme', () => {
+      const ink = 'rgba(255, 255, 255, 0.7)';
+      const dark: InkTheme = { ...DAY, palette: NIGHT.palette };
+      expect(ask(dark, { ink })).toBe(ink);
+      expect(ask(dark, { ink: '#FFFFFF' })).toBe('#FFFFFF');
+      const light: InkTheme = { ...NIGHT, palette: DAY.palette };
+      expect(ask(light, { ink: 'rgba(0, 0, 0, 0.6)' })).toBe('rgba(0, 0, 0, 0.6)');
+      // The one of the two that still belongs to the page is held on.
+      const half: InkTheme = { ...dark, uiSurfaces: { raised: '#2E2E2E', sunken: '#DCDCDC' } };
+      expect(exactSeen(ask(half, { ink: '#7A7A7A' }), '#2E2E2E')).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('holds a role on the fill of another once the theme states that fill as its ground', () => {
+      const roles = ['#1976D2', '#D32F2F', '#ED6C02', '#0288D1', '#2E7D32'];
+      for (const fill of roles) {
+        for (const ink of roles.filter((role) => role !== fill)) {
+          const drawn = ask({ ...DAY, grounds: [fill] }, { ink });
+          const reachable = Math.max(exactSeen(WHITE, fill), exactSeen(BLACK, fill));
+          expect(reachable).toBeGreaterThanOrEqual(4.5);
+          expect(exactSeen(drawn, fill)).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+
     it('leaves out a ground it cannot read, and still holds on the others', () => {
       const theme = { ...DAY, uiSurfaces: { sunken: 'var(--floor)' } };
       expect(ask(theme, { ink: '#707070', on: ['var(--fill)'] })).toBe('#707070');
