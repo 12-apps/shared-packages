@@ -10,6 +10,7 @@ import { baseStyles, effectStyles, getColorFromTheme } from '../../components/fo
 import { ToggleGroup } from '../../components/form/ToggleGroup/ToggleGroup';
 import { cardStyles } from '../../components/layout/Card/Card.styles';
 import { paginationStyles } from '../../components/navigation/Pagination/Pagination.styles';
+import { tabsRootStyles } from '../../components/navigation/Tabs/Tabs.styles';
 import { createTheme, ThemeProvider } from '../../mui/styles';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { createUiTheme } from '../theme';
@@ -25,6 +26,7 @@ describe('a solid under the ink of the theme hovers on the fill the theme states
     ['Pagination default', () => paginationStyles({ theme, customVariant: 'default' })],
     ['Pagination rounded', () => paginationStyles({ theme, customVariant: 'rounded' })],
     ['Pagination dots', () => paginationStyles({ theme, customVariant: 'dots' })],
+    ['Tabs pills', () => tabsRootStyles({ theme, customVariant: 'pills' } as Parameters<typeof tabsRootStyles>[0])],
     ['RadioGroup buttons', () => buttonRadioSx(theme, { selected: true, customColor: 'primary' })],
     ['RadioGroup gradient', () => buttonRadioSx(theme, { selected: true, customColor: 'primary', gradient: true })],
     ['Toggle', () => baseStyles(theme, toggled, 'md')],
