@@ -32,6 +32,7 @@ import type {
   DashboardSettingsProps,
 } from './Dashboard.types';
 import { sxRem } from '../../../tokens/relative';
+import { PLAIN_PAPER, PLAIN_POPUP } from '../../../utils/raised-paper';
 
 /** Flexible spacer — everything composed after it is pushed to the right. */
 export const DashboardSpacer = (): React.JSX.Element => <Box sx={{ flex: 1 }} aria-hidden />;
@@ -60,6 +61,7 @@ export const DashboardInfo = ({
         </IconButton>
       </Tooltip>
       <Popover
+        sx={PLAIN_POPUP}
         open={open}
         anchorEl={anchorEl}
         onClose={() => setAnchorEl(null)}
@@ -148,7 +150,7 @@ export const DashboardSettings = ({
           <SettingsIcon fontSize="small" />
         </IconButton>
       </Tooltip>
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth data-testid={`${testIdPrefix}-settings-dialog`}>
+      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: PLAIN_PAPER }} data-testid={`${testIdPrefix}-settings-dialog`}>
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           {title}
           <IconButton aria-label={closeLabel} size="small" onClick={() => setOpen(false)}>
@@ -191,7 +193,7 @@ export const DashboardExport = ({
         aria-expanded={open}
         dataTestId={`${testIdPrefix}-export-trigger`}
       />
-      <Menu anchorEl={anchorEl} open={open} onClose={() => setAnchorEl(null)} data-testid={`${testIdPrefix}-export-menu`}>
+      <Menu sx={PLAIN_POPUP} anchorEl={anchorEl} open={open} onClose={() => setAnchorEl(null)} data-testid={`${testIdPrefix}-export-menu`}>
         {formats.map((format) => (
           <MenuItem
             key={format.id}

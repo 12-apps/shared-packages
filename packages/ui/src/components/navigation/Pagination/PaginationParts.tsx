@@ -10,6 +10,7 @@ import React from 'react';
 import { ITEMS_PER_PAGE_FONT, ITEMS_PER_PAGE_MIN_WIDTH, PAGE_INFO_FONT, scaleFor } from './Pagination.metrics';
 import { asFieldSize, fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
+import { PLAIN_POPUP } from '../../../utils/raised-paper';
 
 // Kept module-local: styled() components cannot be exported across a module
 // boundary here without tripping TS2742.
@@ -55,6 +56,7 @@ export const ItemsPerPageSelect: FC<ItemsPerPageSelectProps> = ({
         onChange={(event) => onChange(event.target.value as number)}
         disabled={disabled}
         data-testid={testId}
+        MenuProps={{ sx: PLAIN_POPUP }}
         sx={{
           '& .MuiSelect-select': {
             fontSize: sxRem(scaleFor(size, ITEMS_PER_PAGE_FONT)),

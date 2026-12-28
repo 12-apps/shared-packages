@@ -22,6 +22,7 @@ import type {
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { sxRem } from '../../../tokens/relative';
+import { PLAIN_POPUP } from '../../../utils/raised-paper';
 
 /** How many non-pinned views show under "Recentes". */
 const RECENT_LIMIT = 5;
@@ -96,7 +97,7 @@ function ViewKebab<V extends SavedViewLike>({
       >
         <KebabIcon sx={{ fontSize: sxRem(16) }} />
       </IconButton>
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={close}>
+      <Menu sx={PLAIN_POPUP} anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={close}>
         {buildActions(view, handlers, labels).map((action) => (
           <MenuItem
             key={action.id}
@@ -307,6 +308,7 @@ export function SavedViewsMenu<V extends SavedViewLike = SavedViewLike>({
         <ChevronDownIcon sx={{ fontSize: sxRem(14) }} />
       </Button>
       <Popover
+        sx={PLAIN_POPUP}
         open={Boolean(anchorEl)}
         anchorEl={anchorEl}
         onClose={close}

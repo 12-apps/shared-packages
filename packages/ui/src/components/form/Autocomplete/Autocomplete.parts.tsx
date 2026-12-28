@@ -19,6 +19,7 @@ import type { SuggestionItemState, SuggestionType } from './Autocomplete.types';
 import type { AutocompleteCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 import { FIELD_LIST } from '../field-list/field-list.metrics';
 
 const StyledPopper = styled(Popper)(({ theme }) => ({
@@ -320,7 +321,7 @@ export function SuggestionListBox<T>({
       disablePortal={!portal}
       modifiers={[SAME_WIDTH_MODIFIER]}
     >
-      <Paper elevation={FIELD_LIST.elevation} className={listClassName} data-testid="suggestions-dropdown">
+      <Paper elevation={FIELD_LIST.elevation} sx={PLAIN_PAPER} className={listClassName} data-testid="suggestions-dropdown">
         <List
           ref={listRef}
           role="listbox"

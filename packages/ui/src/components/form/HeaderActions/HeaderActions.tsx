@@ -13,6 +13,7 @@ import { HeaderButton } from '../HeaderButton';
 import { presentActions } from './HeaderActions.base';
 import type { HeaderActionsProps } from './HeaderActions.types';
 import { sxRem } from '../../../tokens/relative';
+import { PLAIN_POPUP } from '../../../utils/raised-paper';
 
 /**
  * The page header's actions, as ONE control that scales with how many there
@@ -98,6 +99,7 @@ export function HeaderActions({
             dataTestId={`${testIdPrefix}-more-trigger`}
           />
           <Menu
+            sx={PLAIN_POPUP}
             anchorEl={anchorEl}
             open={open}
             onClose={() => setAnchorEl(null)}

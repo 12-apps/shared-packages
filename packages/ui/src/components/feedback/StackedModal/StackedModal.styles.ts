@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { scrim } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { dynamicViewportHeight } from '../../../utils/viewport';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 import type { ModalPanelRole, PanelMaxWidth, PanelSize, PanelWidth } from './StackedModal.types';
 
 /** Props that drive the panel's look but must not reach the DOM. */
@@ -196,6 +197,7 @@ const animationStyles = (
 };
 
 const panelBaseStyles = (theme: Theme): CSSObject => ({
+  ...PLAIN_PAPER,
   margin: 0,
   position: 'fixed',
   right: 0,

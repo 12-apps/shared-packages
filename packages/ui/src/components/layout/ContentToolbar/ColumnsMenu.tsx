@@ -14,6 +14,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
+import { PLAIN_POPUP } from '../../../utils/raised-paper';
 
 /** One column checkbox row; toggling never closes the menu. */
 function ColumnRow({
@@ -84,6 +85,7 @@ export function ColumnsMenu({
         <ColumnsIcon sx={{ fontSize: sxRem(16) }} />
       </IconButton>
       <Menu
+        sx={PLAIN_POPUP}
         anchorEl={anchorEl}
         open={open}
         onClose={close}

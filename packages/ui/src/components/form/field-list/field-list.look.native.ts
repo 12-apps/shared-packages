@@ -2,12 +2,10 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { FIELD_LIST } from './field-list.metrics';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
-import { alpha, blend } from '../../../tokens/color';
+import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
-import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { selectedWashAlpha } from '../Select/Select.metrics';
 
 /** What MUI's `List` and dense `ListItem` are drawn with. */
@@ -15,11 +13,10 @@ const LIST_PADDING = 8;
 const ROW_PADDING = { vertical: 4, horizontal: 16 } as const;
 const DISABLED_OPACITY = 0.38;
 
-/** The paper: MUI's own at elevation 8, which a dark theme also lightens. */
+/** The paper: MUI's own at elevation 8, on the theme's plain paper. */
 export function paperStyle(theme: UiTheme): ViewStyle {
-  const { paper } = theme.palette.background;
   return {
-    backgroundColor: theme.mode === 'dark' ? blend(paper, WHITE, POPOVER_DARK_LIFT) : paper,
+    backgroundColor: theme.palette.background.paper,
     borderRadius: theme.radius.md,
     boxShadow: ELEVATION_SHADOWS[FIELD_LIST.elevation],
   };

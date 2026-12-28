@@ -1,10 +1,10 @@
 import type { TextInk } from './Text.base';
 import { holdContrast, INK_ENDS, LABEL_MIN_CONTRAST, solidLook } from '../../form/Button/Button.hover';
-import { POPOVER_DARK_LIFT } from '../../data-display/Popover/Popover.metrics';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 import { alpha, blend, decomposeColor, mix } from '../../../tokens/color';
 import { WHITE } from '../../../tokens/shadow';
 import type { ColorValue } from '../../../tokens/vocabulary';
+import { CARD_DARK_LIFT } from '../../../utils/raised-paper';
 
 /**
  * THE INK A `Text` DRAWS, for both renderers.
@@ -37,12 +37,10 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * shared AA helpers native `Button` and `Tabs` already draw with.
  *
  * `onWash` is `onPage` solved on more grounds (FUT-9056): the raised paper a
- * popover draws (`background.paper` lifted by {@link POPOVER_DARK_LIFT} of
+ * card draws (`background.paper` lifted by {@link CARD_DARK_LIFT} of
  * white by night), and the theme's hover and selected washes and a neutral
  * outline button's pressed wash, each flattened over the page, the paper and
- * that raised paper. A checked chip in the "Mais"
- * panel sits on the selected wash over the raised paper, which by night is
- * rgb(79,79,79), not the paper's rgb(56,56,56) the wash makes alone.
+ * that raised paper. A menu or a popover draws the plain paper (FUT-7379).
  *
  * This file imports no MUI and no react-native: each renderer hands it the
  * three colours it reads, so the web and native cannot pick different inks.
@@ -81,7 +79,7 @@ const washOver = (ground: string, wash: string): string => blend(ground, wash, d
  * `Button` paints while pressed.
  */
 export function washGrounds(source: InkSource): string[] {
-  const raised = source.mode === 'dark' ? blend(source.paper, WHITE, POPOVER_DARK_LIFT) : source.paper;
+  const raised = source.mode === 'dark' ? blend(source.paper, WHITE, CARD_DARK_LIFT) : source.paper;
   const surfaces = [source.page, source.paper, raised];
   const washes = [...(source.washes ?? []), alpha(source.text.primary, BUTTON_WASH_ALPHA)];
   return [...surfaces, ...surfaces.flatMap((ground) => washes.map((wash) => washOver(ground, wash)))];

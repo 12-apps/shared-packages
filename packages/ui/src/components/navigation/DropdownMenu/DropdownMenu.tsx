@@ -14,6 +14,7 @@ import React, { cloneElement, isValidElement,useRef, useState } from 'react';
 import type { DropdownMenuItem,DropdownMenuProps } from './DropdownMenu.types';
 import { modeInk, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 /**
  * A caller's `maxHeight`/`minWidth` for `sx`: a string as given, a number as
@@ -77,6 +78,7 @@ const StyledMenu = styled(Menu, {
   shouldForwardProp: (prop) => prop !== 'customVariant' && prop !== 'size',
 })<{ customVariant?: string; size?: string }>(({ theme, customVariant, size }) => ({
   '& .MuiPaper-root': {
+    ...PLAIN_PAPER,
     minWidth: rem(theme, 180),
     borderRadius: theme.spacing(1),
 

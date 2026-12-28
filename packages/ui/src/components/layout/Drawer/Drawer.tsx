@@ -13,6 +13,7 @@ import type { DrawerContentProps,DrawerHeaderProps, DrawerProps } from './Drawer
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 /**
  * A `width`/`height` prop as CSS. `sx` reads a number of 1 or less as a
@@ -68,6 +69,7 @@ const buildDrawerStyles = (
     return {
       ...baseStyles,
       '& .MuiDrawer-paper': {
+        ...PLAIN_PAPER,
         width: widthCss,
         height: '100%',
         backgroundColor: alpha(theme.palette.background.paper, DRAWER_GLASS.backgroundAlpha),
@@ -83,6 +85,7 @@ const buildDrawerStyles = (
   return {
     ...baseStyles,
     '& .MuiDrawer-paper': {
+      ...PLAIN_PAPER,
       width: ['left', 'right'].includes(anchor) ? widthCss : '100%',
       height: ['top', 'bottom'].includes(anchor) ? heightCss : '100%',
       boxSizing: 'border-box',

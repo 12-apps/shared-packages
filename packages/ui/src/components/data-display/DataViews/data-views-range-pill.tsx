@@ -40,6 +40,7 @@ import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { rem, remPx, sxRem } from '../../../tokens/relative';
+import { PLAIN_POPUP } from '../../../utils/raised-paper';
 
 // Re-exported: the pair moved to its own file, and its importers keep their path.
 export { RangeBounds };
@@ -221,6 +222,7 @@ export function RangePill<T extends Record<string, unknown>>({
         testId={testId}
       />
       <Popover
+        sx={PLAIN_POPUP}
         {...still.popoverProps}
         onClose={() => {
           still.close();

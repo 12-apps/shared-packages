@@ -19,6 +19,7 @@ import type {
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
+import { PLAIN_POPUP } from '../../../utils/raised-paper';
 
 function findActiveField<TField extends string>(
   fields: SortFieldDefinition<TField>[] | undefined,
@@ -132,6 +133,7 @@ function SortMenu<TField extends string>({
 }: SortMenuProps<TField>): React.JSX.Element {
   return (
     <Menu
+      sx={PLAIN_POPUP}
       anchorEl={anchorEl}
       open={open}
       onClose={close}

@@ -7,11 +7,12 @@ import { Icon } from './Icon.native';
 import { UiProvider } from '../provider/UiProvider.native';
 import { alpha, blend, decomposeColor, getContrastRatio } from '../tokens/color';
 import { createUiTheme, type UiTheme } from '../tokens/theme';
+import { CARD_DARK_LIFT } from '../utils/raised-paper';
 
 /**
  * `Icon ink="onWash"` (FUT-9069): a brand glyph on a checked or pressed row,
  * held at the 3:1 non-text floor (WCAG 1.4.11) on every ground such a row lays:
- * the page, the paper and a popover's raised paper (lifted 11.8% toward white
+ * the page, the paper and a card (lifted 5.1% toward white
  * by night), each bare and under the hover, the selected and the pressed-button
  * washes. The grounds are restated here, not read from the solver, so a solver
  * that dropped one fails.
@@ -26,7 +27,7 @@ const SEEDS = [
 
 function grounds(theme: UiTheme): string[] {
   const { default: page, paper } = theme.palette.background;
-  const raised = theme.palette.mode === 'dark' ? blend(paper, '#fff', 0.118) : paper;
+  const raised = theme.palette.mode === 'dark' ? blend(paper, '#fff', CARD_DARK_LIFT) : paper;
   const washes = [theme.palette.action.hover, theme.palette.action.selected, alpha(theme.palette.text.primary, 0.1)];
   return [page, paper, raised].flatMap((ground) => [ground, ...washes.map((wash) => blend(ground, wash, decomposeColor(wash).values[3] ?? 1))]);
 }

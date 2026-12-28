@@ -7,6 +7,7 @@ import React from 'react';
 import type { CarouselItem, CarouselProps } from './Carousel.types';
 import { onMedia, shadowInk } from '../../../tokens/ink';
 import { rems } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 export interface CarouselSlideProps {
   item: CarouselItem;
@@ -114,6 +115,7 @@ export const CarouselSlide: React.FC<CarouselSlideProps> = ({
       <Paper
         elevation={isActive ? 8 : 2}
         sx={{
+          ...PLAIN_PAPER,
           width: '100%',
           height: '100%',
           overflow: 'hidden',

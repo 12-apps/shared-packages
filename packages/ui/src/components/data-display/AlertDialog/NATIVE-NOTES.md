@@ -7,7 +7,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `onClose` is told nothing: no event and no reason. Back, Escape and the backdrop call it alone; the X and Cancel call `onCancel` first.
 - `variant="glass"` paints a 0.95 paper wash, where the web paints 0.1 over a 20px backdrop blur: React Native has no backdrop filter, and a thin wash alone lets the page's words read through the dialog's.
 - `glow` is the halo alone, without the 1.05 brightness the web's filter adds. `pulse` is drawn as a hollow ring outside the paper, on the JavaScript thread, where the web animates a shadow.
-- The dark paper is the plain `background.paper`, without the white overlay MUI mixes into an elevated dark paper.
 - Every ink is held to WCAG contrast against the variant's own ground (4.5:1 for words, 3:1 for the icon and the X), so the X's light grey is a shade darker than the web's.
 - The title and the words are set in MUI's default `h6` and `body1` numbers; a host that re-themes MUI's typography moves the web only.
 - The phone layout (the icon over the title, the buttons sharing the row) is chosen by the window's width, below 480, where the web measures the space the dialog is given.

@@ -21,6 +21,7 @@ import {
 } from "./data-views-export.core";
 import type { DataViewQuery } from "./data-views-types";
 import { rem, sxRem } from "../../../tokens/relative";
+import { PLAIN_POPUP } from "../../../utils/raised-paper";
 
 /**
  * EXPORT — the current QUERY, never the rendered page.
@@ -228,6 +229,7 @@ export function DataViewsExportMenu({
     <>
       <ExportTrigger busy={busy} onOpen={open} testIdPrefix={testIdPrefix} compact={compact} />
       <Popover
+        sx={PLAIN_POPUP}
         open={Boolean(anchor)}
         anchorEl={anchor}
         onClose={close}

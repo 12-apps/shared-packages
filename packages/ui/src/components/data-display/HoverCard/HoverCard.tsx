@@ -6,6 +6,7 @@ import { styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { HoverCardContent } from './HoverCard.content';
@@ -38,6 +39,7 @@ const StyledPopover = styled(Popover, {
   pointerEvents: 'none',
   // The popover only positions; StyledCard draws the surface.
   '& .MuiPopover-paper': {
+    ...PLAIN_PAPER,
     backgroundColor: 'transparent',
     boxShadow: 'none',
     overflow: 'visible',

@@ -15,6 +15,7 @@ import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 type Position = NonNullable<SheetProps['position']>;
 type Variant = NonNullable<SheetProps['variant']>;
@@ -245,6 +246,7 @@ const baseSurface = (input: VariantStyleInput, accent: string) => {
   const colorRgb = toRgbTriplet(accent);
 
   return {
+    ...PLAIN_PAPER,
     backgroundColor: theme.palette.background.paper,
     // A transition would fight the per-frame height writes while a drag or a
     // snap animation is driving the panel.

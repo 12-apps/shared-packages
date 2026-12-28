@@ -27,6 +27,7 @@ import {
 import { splitMatch, type PaletteState } from './SearchPalette.state';
 import type { SearchFilterChip, SearchPaletteProps, SearchResultLead } from './SearchPalette.types';
 import { rem, sxRem } from '../../../tokens/relative';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 /** Bold the first case-insensitive occurrence of `query` within `text`. */
 export function highlight(text: string, query: string): React.ReactNode {
@@ -297,6 +298,7 @@ export function PaletteBody<T>({ props, state }: BodyProps<T>): React.JSX.Elemen
  * long result set can never push the palette past the bottom of the viewport.
  */
 export const PALETTE_CARD_SX = {
+  ...PLAIN_PAPER,
   width: '100%',
   maxWidth: sxRem(PALETTE_CARD.maxWidth),
   maxHeight: '100%',

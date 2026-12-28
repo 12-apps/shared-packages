@@ -18,6 +18,7 @@ import {
 import { scrim, shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { dynamicViewportHeight } from '../../../utils/viewport';
+import { PLAIN_PAPER } from '../../../utils/raised-paper';
 
 /**
  * Paper/backdrop styling for the Dialog component (FUT-181 gate cleanup):
@@ -67,6 +68,7 @@ function maxWidthOf(theme: Theme, size: VariantStyleOptions['size']): string {
 
 function baseStylesOf(theme: Theme, opts: VariantStyleOptions) {
   return {
+    ...PLAIN_PAPER,
     borderRadius: borderRadiusOf(theme, opts.borderRadius),
     maxWidth: maxWidthOf(theme, opts.size),
     width: `${DIALOG_WIDTH_PERCENT}vw`,
@@ -191,6 +193,7 @@ function phoneFlushStyles(theme: Theme) {
 function sheetStylesOf(theme: Theme, opts: VariantStyleOptions, decorations: object) {
   const radius = borderRadiusOf(theme, opts.borderRadius);
   return {
+    ...PLAIN_PAPER,
     borderRadius: `${radius} ${radius} 0 0`,
     margin: 0,
     ...EDGE_WIDTH,
@@ -234,6 +237,7 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
       };
     case 'fullscreen':
       return {
+        ...PLAIN_PAPER,
         borderRadius: 0,
         margin: 0,
         width: '100vw',
@@ -247,6 +251,7 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
     case 'drawer': {
       const radius = borderRadiusOf(theme, opts.borderRadius);
       return {
+        ...PLAIN_PAPER,
         // `radius` is already a length (`theme.spacing(n)` → '16px', or 0): gluing
         // another `px` on wrote '16pxpx', which the browser dropped, leaving the
         // panel's leading corners square.

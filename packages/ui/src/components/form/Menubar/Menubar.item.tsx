@@ -13,6 +13,7 @@ import React from 'react';
 import { sizeStyles } from './Menubar.styles';
 import type { MenubarItem, MenubarProps } from './Menubar.types';
 import { sxRem } from '../../../tokens/relative';
+import { PLAIN_POPUP } from '../../../utils/raised-paper';
 
 export interface MenubarItemViewProps {
   item: MenubarItem;
@@ -104,6 +105,7 @@ export const MenubarItemView: React.FC<MenubarItemViewProps> = ({
 
       {hasChildren && (
         <Menu
+          sx={PLAIN_POPUP}
           anchorEl={anchorEl}
           open={isOpen}
           onClose={onClose}
