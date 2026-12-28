@@ -12,6 +12,8 @@
 | ------------------------- | ------- | --------- | -------------------------------------------------------- |
 | Card answers its buttons  | PASS    | Pass      | the action and the close button, by name                 |
 | Page under it is pressed  | PASS    | Pass      | a button under the empty part of the layer still answers |
+| Buttons stay in the card  | PASS    | Pass      | 320 to 412 px wide, browser text at 100 to 200%          |
+| A button's edge and ring  | PASS    | Pass      | in the card's ink, on a real `Button`, by keyboard       |
 
 Legend: Pending | Running | PASS | FAIL
 

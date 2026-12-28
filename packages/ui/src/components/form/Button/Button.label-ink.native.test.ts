@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { exactRatio } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
 import { paintFor } from './Button.native';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { rgbValues } from '../../../tokens/color';
+import { inverseUiTheme } from '../../feedback/ToastLayer/toast-inverse.native';
 
 /** What each button was painted in before `palette.labelInk` existed: ghost and text, outline, glass, and the pressed wash. */
 const BEFORE = [
@@ -32,6 +35,21 @@ describe('Button on a theme with one ink for every label (native)', () => {
     const theme = createUiTheme({ mode });
     expect('labelInk' in theme.palette).toBe(false);
     expect(inksOf(theme, color)).toEqual(before);
+  });
+
+  const COLOURED = ['primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const;
+  const edgeOf = (theme: UiTheme, color: (typeof COLOURED)[number]) =>
+    String(paintFor(theme, 'outline', color, buttonPalette(theme, color), false).container.borderColor);
+
+  it.each(['light', 'dark'] as const)('a %s theme without it edges an outline in the colour itself', (mode) => {
+    const theme = createUiTheme({ mode });
+    COLOURED.forEach((color) => expect(edgeOf(theme, color), color).toBe(buttonPalette(theme, color).main));
+  });
+
+  it.each(['light', 'dark'] as const)('a card turned over on a %s screen edges every outline at 3:1 or more', (mode) => {
+    const card = inverseUiTheme(createUiTheme({ mode }));
+    const ground = rgbValues(card.palette.background.paper);
+    COLOURED.forEach((color) => expect(exactRatio(rgbValues(edgeOf(card, color)), ground), color).toBeGreaterThanOrEqual(3));
   });
 
   it.each(['primary', 'warning'] as const)('a theme with it writes %s labels in it', (color) => {

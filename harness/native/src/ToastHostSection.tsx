@@ -1,6 +1,7 @@
 import { createToastStore, createToaster } from '@12-apps/notifications/toast';
 import { Toast, ToastHost, ToastPortal, ToastSurface } from '@12-apps/notifications/toast/react';
 import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
@@ -79,7 +80,9 @@ export function ToastHostSection(): React.JSX.Element {
       {receipt && (
         <ToastPortal>
           <ToastSurface testId="receipt">
-            <Text>Pagamento recebido</Text>
+            <Box p={2}>
+              <Text>Pagamento recebido</Text>
+            </Box>
           </ToastSurface>
         </ToastPortal>
       )}

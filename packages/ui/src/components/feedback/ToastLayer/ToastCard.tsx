@@ -12,6 +12,7 @@ import * as React from 'react';
 
 import { ToastGlyph, type ToastGlyphName } from './toast-glyphs';
 import { InverseTheme, toastSurfaceSx } from './toast-inverse';
+import { signalInk } from './toast-inverse.core';
 import { TOAST_BUTTON_MIN, TOAST_SENTENCE_BASIS, TOAST_SPINNER, TOAST_SURFACE } from './ToastLayer.metrics';
 import type {
   ToastCardAction,
@@ -33,13 +34,11 @@ const ICONS: Partial<Record<ToastCardSeverity, ToastGlyphName>> = {
 };
 
 /**
- * A signal's colour that reads on the card: the light step on a dark card, the
- * dark one on a light card. `theme` is the card's own (inverse) theme, so its
- * mode IS the card's ground.
+ * A signal's colour that reads on the card. `theme` is the card's own (inverse)
+ * theme, so its mode and its paper ARE the card's ground.
  */
 export function signalOnInverse(theme: Theme, severity: ToastCardSignal): string {
-  const colour = theme.palette[severity];
-  return theme.palette.mode === 'dark' ? colour.light : colour.dark;
+  return signalInk(theme.palette[severity], theme.palette);
 }
 
 const spin = keyframes({ to: { transform: 'rotate(360deg)' } });
@@ -148,7 +147,8 @@ export function ToastCard<A extends ToastCardAction>({
           </Box>
         </Box>
         {(actions.length > 0 || dismissible) && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 'auto', flexShrink: 0 }}>
+          // Gives way and wraps, a label too, when alone on its line: at a large text size the buttons are wider than the card.
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, ml: 'auto', maxWidth: '100%' }}>
             {actions.map((action) => (
               <Button
                 key={action.label}
@@ -158,7 +158,7 @@ export function ToastCard<A extends ToastCardAction>({
                 disabled={action.disabled}
                 onClick={() => onAction(action)}
                 dataTestId={action.testId ?? `${testId}-action`}
-                sx={{ fontWeight: 'bold', whiteSpace: 'nowrap', minHeight: TOAST_BUTTON_MIN }}
+                sx={{ fontWeight: 'bold', minHeight: TOAST_BUTTON_MIN }}
               >
                 {action.label}
               </Button>

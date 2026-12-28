@@ -21,11 +21,12 @@ import {
 import { inverseUiTheme } from './toast-inverse.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { getContrastRatio } from '../../../tokens/color';
+import { getContrastRatio, rgbValues } from '../../../tokens/color';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { PortalRoot } from '../../utility/Portal/PortalHost.native';
 import { createPortalStore } from '../../utility/Portal/portal-store.native';
 import { PortalHost } from '../../utility/Portal/index.native';
+import { exactRatio } from '../../form/Button/Button.hover';
 import { Button } from '../../form/Button/index.native';
 import { Text } from '../../typography/Text/index.native';
 import { HOSTED_TOAST_LAYER, TOAST_LAYER } from '../toast-host/toast-host.layer.native';
@@ -66,6 +67,11 @@ describe('ToastLayer (native)', () => {
     expect([top, bottom]).toEqual(['0px', '0px']);
     expect([paddingTop, paddingRight, paddingBottom, paddingLeft]).toEqual(['59px', '24px', '46px', '22px']);
     expect(styleOf(byId('column')).maxWidth).toBe('600px');
+  });
+
+  it.each(['top', 'bottom'] as const)('stands in the centre of a screen wider than it is, at the %s', (edge) => {
+    render(<ToastLayer edge={edge} testId="column" />);
+    expect(edgesOf('column').alignItems).toBe('center');
   });
 
   it('stands at the bottom as tall as its content, above the bar the offset names', () => {
@@ -353,6 +359,14 @@ describe('the inverse surface (native)', () => {
     expect(theme.palette.labelInk).toBeUndefined();
     render(<><Button variant="ghost" color="primary">Fora</Button><InverseTheme><Button variant="ghost" color="primary">Dentro</Button></InverseTheme></>);
     expect(styleOf(screen.getByText('Fora')).color).not.toBe(styleOf(screen.getByText('Dentro')).color);
+  });
+
+  it.each(['light', 'dark'] as const)('marks every kind at 3:1 or more on the card of a %s screen', (mode) => {
+    const turned = inverseUiTheme(createUiTheme({ mode }));
+    const ground = rgbValues(turned.palette.background.paper);
+    (['success', 'info', 'warning', 'error'] as const).forEach((kind) => {
+      expect(exactRatio(rgbValues(signalOnInverse(turned, kind)), ground), kind).toBeGreaterThanOrEqual(3);
+    });
   });
 
   it('takes the light step of a signal on a dark card, the dark one on a light card', () => {

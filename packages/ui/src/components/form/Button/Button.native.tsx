@@ -88,11 +88,16 @@ function solidPaint(palette: UiPaletteColor): Paint {
   };
 }
 
-/** A coloured outline: its colour for the border, its label held at AA, washed when pressed. */
+/**
+ * A coloured outline: its colour for the border, its label held at AA, washed
+ * when pressed. On a surface with one ink for its labels (`labelInk`) the border
+ * is held at 3:1 too: that ground is not the one the colour was chosen for.
+ */
 function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
   const paper = theme.palette.background.paper;
+  const edge = theme.palette.labelInk === undefined ? palette.main : edgeOnSurfaces(palette.main, [paper], ABSOLUTES);
   return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
+    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edge },
     pressed: {
       backgroundColor: wash,
       borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTES),

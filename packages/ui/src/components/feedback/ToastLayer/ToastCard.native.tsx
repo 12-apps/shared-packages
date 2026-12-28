@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ActivityIndicator, Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { InverseTheme } from './toast-inverse.native';
-import { inverseColors } from './toast-inverse.core';
+import { inverseColors, signalInk } from './toast-inverse.core';
 import {
   TOAST_BUTTON_MIN,
   TOAST_GLYPH_SIZE,
@@ -43,8 +43,7 @@ const dp = (theme: UiTheme, design: number): number => design * theme.density.fa
 
 /** A signal's colour that reads on the card. `theme` is the card's own (inverse) theme, as on the web. */
 export function signalOnInverse(theme: UiTheme, severity: ToastCardSignal): string {
-  const colour = theme.palette[severity === 'error' ? 'danger' : severity];
-  return theme.palette.mode === 'dark' ? colour.light : colour.dark;
+  return signalInk(theme.palette[severity === 'error' ? 'danger' : severity], theme.palette);
 }
 
 /** Decorative, both of them: the words say it. */

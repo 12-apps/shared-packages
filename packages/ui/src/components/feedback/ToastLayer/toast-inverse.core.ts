@@ -2,6 +2,7 @@ import { TOAST_INVERSE_ALPHA } from './ToastLayer.metrics';
 import { alpha } from '../../../tokens/color';
 import { contrastText } from '../../../tokens/ink-over';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
+import { edgeOnSurfaces, INK_ENDS } from '../../form/Button/Button.hover';
 
 /** What both renderers' themes carry of what the turn reads. */
 interface TurnableTheme {
@@ -32,4 +33,17 @@ export function inverseInks(ink: string) {
       disabledBackground: alpha(ink, at.disabledBackground),
     },
   };
+}
+
+/**
+ * A signal's mark on the card: the light step on a dark card, the dark one on a
+ * light card, moved on to 3:1 where the step falls short (the warning on a
+ * light card): the mark is the only sign of the kind of toast. `palette` is the
+ * turned one, its paper the card's ground.
+ */
+export function signalInk(
+  colour: { light: string; dark: string },
+  palette: { mode: 'light' | 'dark'; background: { paper: string } },
+): string {
+  return edgeOnSurfaces(palette.mode === 'dark' ? colour.light : colour.dark, [palette.background.paper], INK_ENDS);
 }
