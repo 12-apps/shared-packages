@@ -518,7 +518,7 @@ export const FadingGround: Story = {
     <Box direction="row" wrap gap={2}>
       {[true, false].map((bgFade) => (
         <Box key={String(bgFade)} position="relative" bg="primary" radius="md" overflow="hidden" width={220} height={220}>
-          <Box position="absolute" bottom={0} left={0} right={0} bg="paper" bgFade={bgFade} px={2} pt={5} pb={2} dataTestId={`fade-${bgFade}`}>
+          <Box position="absolute" bottom={0} left={0} right={0} bg="paper" bgFade={bgFade} gap={0.5} px={2} pt={5} pb={2} dataTestId={`fade-${bgFade}`}>
             <Text weight="bold">Bolo de cenoura</Text>
             <Text>Com cobertura de chocolate</Text>
           </Box>
@@ -531,7 +531,7 @@ export const FadingGround: Story = {
 /** `cursor="zoom-in"`: a picture a click enlarges. */
 export const ZoomInCursor: Story = {
   render: () => (
-    <Box cursor="zoom-in" bg="sunken" radius="md" p={3} width={200} dataTestId="zoom-in"><Text>Passe o ponteiro</Text></Box>
+    <Box cursor="zoom-in" bg="sunken" bordered radius="md" p={3} width={200} dataTestId="zoom-in"><Text>Passe o ponteiro</Text></Box>
   ),
 };
 
