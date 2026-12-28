@@ -529,6 +529,12 @@ describe('createAppTheme with a stated contrast (FUT-8028)', () => {
     expect(at(-1)).toBe(at());
   });
 
+  it('holds both tenant words at the number for text, whatever the brand is asked', () => {
+    const { primary, secondary } = createAppTheme('light', { override: { primary: seed, secondary: seed }, contrast: { text: 7, brand: 3 } }).palette;
+    expect(contrastRatio(primary.main, DEFAULT_SURFACES.light)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(secondary.main, DEFAULT_SURFACES.light)).toBeGreaterThanOrEqual(7);
+  });
+
   it('adds nothing to the theme when the host states none', () => {
     expect(createAppTheme('light')).not.toHaveProperty('contrast');
   });
