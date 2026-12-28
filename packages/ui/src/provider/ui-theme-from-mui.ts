@@ -6,15 +6,8 @@ import { cssLengthToPx, cssTrackingToEm } from '../tokens/css-units';
 import { resolveDensityFactor } from '../tokens/density.core';
 import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldRadius } from '../tokens/field-radius';
-import {
-  FONT_WEIGHTS,
-  TYPE_SIZES,
-  WEB_FONT_FAMILY,
-  WEB_MONOSPACE_FONT_FAMILY,
-  type UiHeadingStep,
-  type UiPaletteColor,
-  type UiTheme,
-} from '../tokens/theme';
+import type { UiPaletteColor, UiTheme } from '../tokens/theme';
+import { FONT_WEIGHTS, TYPE_SIZES, WEB_FONT_FAMILY, WEB_MONOSPACE_FONT_FAMILY, type UiHeadingStep } from '../tokens/type-tables';
 import { HEADING_LEVELS, headingMetrics, type HeadingLevel } from '../tokens/typography';
 
 /**

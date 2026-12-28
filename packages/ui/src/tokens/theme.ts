@@ -8,7 +8,6 @@ import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
 */
 export { contrastText, inkOver };
 import { BREAKPOINTS, type UiBreakpoint } from './breakpoints';
-import { cssLengthToPx, cssTrackingToEm } from './css-units';
 import {
   densityFieldHeight,
   densitySpacingUnit,
@@ -17,16 +16,20 @@ import {
   type ResolvedDensity,
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
-import type { StatedContrast } from './contrast.core';
+import { resolveContrast, type StatedContrast, type UiContrastOptions } from './contrast.core';
 import type { DeclaredRole } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
-import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
+import type { HeadingLevel } from './heading-scale';
+import { FONT_WEIGHTS, HEADING_STEPS, TYPE_SIZES, type UiFontWeight, type UiHeadingStep, type UiTypeStep } from './type-tables';
 
 import type { SizeValue } from './vocabulary';
 
 // Re-exported so a caller of `@12-apps/ui/tokens` (or `./theme` directly) gets
 // the density types alongside `UiThemeOptions.density` without a second import.
 export type { DensityLevel, ResolvedDensity };
+// Tables in a module of their own: a component that reads one does not load the theme builder.
+export { FONT_WEIGHTS, TYPE_SIZES, WEB_FONT_FAMILY, WEB_MONOSPACE_FONT_FAMILY } from './type-tables';
+export type { UiFontWeight, UiHeadingStep, UiTypeStep } from './type-tables';
 
 /**
  * THE THEME BOTH RENDERERS READ.
@@ -94,20 +97,6 @@ export interface UiPalette {
   grey: Record<UiGreyStep, string>;
 }
 
-/** One step of the body scale: `fontSize` in px, `lineHeight` as a ratio. */
-export interface UiTypeStep {
-  fontSize: number;
-  lineHeight: number;
-}
-
-export type UiFontWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
-
-export interface UiHeadingStep extends UiTypeStep {
-  /** In em, so it scales with the step. `undefined` is "normal". */
-  letterSpacing?: number;
-  normalWeight: number;
-}
-
 export interface UiTypography {
   /**
    * Native has no fallback stacks: a font is either installed and named, or
@@ -166,6 +155,8 @@ export interface UiThemeOptions {
     danger: UiPaletteSeed;
     background: Partial<UiPalette['background']>;
   }>;
+  /** The contrast the theme's colours are read at (`./contrast.core`); WCAG AA where left out, `brand` as `text`. */
+  contrast?: UiContrastOptions;
   typography?: Partial<Pick<UiTypography, 'fontFamily' | 'monospaceFontFamily'>>;
   /**
    * `spacingUnit` and `fieldHeight` below still win over EVERYTHING, including
@@ -196,10 +187,8 @@ export interface UiThemeOptions {
   breakpoints?: Partial<Record<UiBreakpoint, number>>;
 }
 
-const ROOT_FONT_PX = 16;
-
 /** The px value as the rem string the web components write. */
-export const px = (value: number): string => `${value / ROOT_FONT_PX}rem`;
+export const px = (value: number): string => `${value / 16}rem`;
 
 /** MUI's `createPalette` default tonal offset, exactly. */
 const TONAL_OFFSET = 0.2;
@@ -311,40 +300,6 @@ export const NEUTRAL: UiPaletteColor = {
   contrastText: '#fff',
 };
 
-/** The body scale `Text` renders, in px. `Text.tsx`'s rem map is this, divided by 16. */
-export const TYPE_SIZES: Record<SizeValue, UiTypeStep> = {
-  xs: { fontSize: 12, lineHeight: 1.2 },
-  sm: { fontSize: 14, lineHeight: 1.3 },
-  md: { fontSize: 16, lineHeight: 1.5 },
-  lg: { fontSize: 18, lineHeight: 1.4 },
-  xl: { fontSize: 20, lineHeight: 1.3 },
-};
-
-export const FONT_WEIGHTS: Record<UiFontWeight, number> = {
-  light: 300,
-  normal: 400,
-  medium: 500,
-  semibold: 600,
-  bold: 700,
-};
-
-// `HEADING_SCALE` speaks CSS, this theme speaks numbers; `./css-units` is the
-// one place that conversion is written.
-const HEADING_STEPS = Object.fromEntries(
-  Object.entries(HEADING_SCALE).map(([level, metrics]) => [
-    level,
-    {
-      fontSize: cssLengthToPx(metrics.fontSize, ROOT_FONT_PX),
-      lineHeight: metrics.lineHeight,
-      letterSpacing: cssTrackingToEm(metrics.letterSpacing),
-      normalWeight: metrics.normalWeight,
-    },
-  ]),
-) as Record<HeadingLevel, UiHeadingStep>;
-
-export const WEB_FONT_FAMILY = '"Roboto", "Helvetica", "Arial", sans-serif';
-export const WEB_MONOSPACE_FONT_FAMILY = 'Monaco, Menlo, "Ubuntu Mono", "Courier New", monospace';
-
 /**
  * Build the theme. Every field is derived here so a host that changes one
  * seed gets every dependent shade recomputed, on both renderers, identically.
@@ -376,6 +331,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   return {
     mode,
     palette,
+    contrast: resolveContrast(options.contrast),
     spacing: (units: number) => units * spacingUnit,
     spacingUnit,
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },
@@ -396,4 +352,4 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
 /** The palette slot a house colour name resolves to. */
 export type UiPaletteKey = 'primary' | 'secondary' | 'success' | 'warning' | 'info' | 'danger' | 'neutral';
 
-export const DEFAULT_UI_THEME: UiTheme = createUiTheme();
+export const DEFAULT_UI_THEME: UiTheme = /* @__PURE__ */ createUiTheme();

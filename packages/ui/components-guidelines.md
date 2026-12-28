@@ -321,6 +321,19 @@ caller passes one or a viewer has one stored.
 `Pagination`, `Slider`, `Avatar`) do not move with `density` yet — that is
 FUT-2766–2768, tracked separately.
 
+### Contrast: read the theme's number
+
+The host states how strongly its app must read: `createUiTheme({ contrast })` on
+web and native, `theme.contrast` on a bare MUI theme. `text` (4.5) is for words,
+`large` (3) for large words, `nonText` (3) for marks and edges, and `brand` for a
+control's label on a primary or secondary fill (unset, it equals `text`). A number
+outside 1 to 21 is ignored and the default stands.
+
+- Never write a ratio in a component: ask the token that holds the ink.
+- The `main` a host types for `primary` and `secondary` is painted as typed. When
+  a label does not read on it, the ink changes, never the fill.
+- A colour used as a WORD is `palette.<role>.ink`, never `palette.<role>.main`.
+
 ### Stacked buttons
 
 A pair of actions that does not fit side by side STACKS — whole buttons, never

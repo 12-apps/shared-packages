@@ -5,8 +5,10 @@ import {
   fieldHeightOverrides,
   fieldOverrides,
   mergeMuiComponents,
+  resolveContrast,
   resolveDensityFactor,
   type DensityLevel,
+  type UiContrastOptions,
 } from '@12-apps/ui/tokens';
 
 import { brandHex, DEFAULT_SURFACES as CORE_SURFACES, readableInk, separateFromBrand } from '../core/brand-palette';
@@ -86,10 +88,11 @@ function brandRole(
   seed: string | null | undefined,
   fallback: string,
   surface: string,
+  min: number,
 ): { main: string; light?: string } {
   const hex = brandHex(seed);
   if (!hex) return { main: fallback };
-  return { main: readableInk(hex, surface), light: hex };
+  return { main: readableInk(hex, surface, min), light: hex };
 }
 
 /** MUI's default semantic hexes, restated so they can be reasoned about. */
@@ -194,10 +197,11 @@ function brandRoles(
   override: PaletteOverride | null | undefined,
   tokens: ModeTokens,
   surface: string,
+  min: number,
 ): BrandRoles {
   return {
-    primary: brandRole(override?.primary, tokens.primary, surface),
-    secondary: brandRole(override?.secondary, tokens.secondary, surface),
+    primary: brandRole(override?.primary, tokens.primary, surface, min),
+    secondary: brandRole(override?.secondary, tokens.secondary, surface, min),
   };
 }
 
@@ -248,7 +252,7 @@ function themePalette(
 
   return {
     mode,
-    ...brandRoles(override, tokens, readingSurface(mode, options, background)),
+    ...brandRoles(override, tokens, readingSurface(mode, options, background), resolveContrast(options.contrast).text),
     // The EFFECTIVE primary, not just the tenant's — see {@link semantics}.
     ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode]),
     ...statedGrounds(background, options.divider?.[mode]),
@@ -272,6 +276,9 @@ function isDevelopment(): boolean {
     return false;
   }
 }
+
+/** The contrast the host states, for every `@12-apps/ui` component under this theme to read. */
+const statedContrast = ({ contrast }: AppThemeOptions): { contrast?: UiContrastOptions } => (contrast ? { contrast } : {});
 
 let warnedMissingDensityTheme = false;
 
@@ -333,6 +340,7 @@ function densityAppTheme(
 
   const theme = createTheme({
     palette: themePalette(mode, options),
+    ...statedContrast(options),
     fieldRadius,
     ...densityOptions,
     fieldHeight: height,
@@ -375,6 +383,7 @@ export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptio
   const { fieldHeight = DEFAULT_FIELD_HEIGHT } = options;
   return createTheme({
     palette: themePalette(mode, options),
+    ...statedContrast(options),
     fieldRadius,
     fieldHeight,
     // The field corner and height first, the host's own overrides over them.

@@ -1,5 +1,5 @@
 import { createTheme } from '@12-apps/ui/mui/styles';
-import type { densityThemeOptions, DensityLevel } from '@12-apps/ui/tokens';
+import type { densityThemeOptions, DensityLevel, UiContrastOptions } from '@12-apps/ui/tokens';
 
 /**
  * The public shape {@link AppThemeOptions} takes, split out of `./theme` for
@@ -67,6 +67,11 @@ export interface ModeSurfaces {
 
 /** What {@link createAppTheme} takes beyond the mode. */
 export interface AppThemeOptions {
+  /**
+   * The contrast the theme's colours are read at: `text`, `large`, `nonText`, and `brand`, the least a
+   * control's label reads at on a primary or secondary fill (`text` where left out). WCAG AA by default.
+   */
+  contrast?: UiContrastOptions;
   /** A tenant's white-label seed. Corrected for legibility before it is painted. */
   override?: PaletteOverride | null;
   /** The host's own platform tokens. Defaults to {@link DEFAULT_THEME_TOKENS}. */

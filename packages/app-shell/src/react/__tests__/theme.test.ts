@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTheme } from '@12-apps/ui/mui/styles';
-import { chipDensityOverrides, densityThemeOptions, fieldHeightOverrides } from '@12-apps/ui/tokens';
+import { chipDensityOverrides, densityThemeOptions, fieldHeightOverrides, themeContrast } from '@12-apps/ui/tokens';
 
 import {
   contrastRatio,
@@ -506,5 +506,30 @@ describe('createAppTheme with a density (FUT-2967)', () => {
       densityTheme: densityThemeOptions,
     });
     expect(theme.components?.MuiOutlinedInput?.styleOverrides?.input).toEqual({ padding: 'custom' });
+  });
+});
+
+describe('createAppTheme with a stated contrast (FUT-8028)', () => {
+  const seed = '#7A9BD1';
+
+  it('carries the contrast for the components, with a density and with none', () => {
+    const contrast = { text: 7, brand: 3 };
+    const plain = createAppTheme('light', { contrast });
+    const dense = createAppTheme('light', { contrast, density: 'compact', densityTheme: densityThemeOptions });
+    for (const theme of [plain, dense]) {
+      expect(themeContrast(theme)).toEqual({ text: 7, large: 3, nonText: 3, brand: 3 });
+    }
+  });
+
+  it('holds a tenant word at the stated text contrast, and at the default with none', () => {
+    const at = (text?: number) =>
+      createAppTheme('light', { override: { primary: seed }, ...(text ? { contrast: { text } } : {}) }).palette.primary.main;
+    expect(contrastRatio(at(7), DEFAULT_SURFACES.light)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(at(), DEFAULT_SURFACES.light)).toBeLessThan(7);
+    expect(at(-1)).toBe(at());
+  });
+
+  it('adds nothing to the theme when the host states none', () => {
+    expect(createAppTheme('light')).not.toHaveProperty('contrast');
   });
 });
