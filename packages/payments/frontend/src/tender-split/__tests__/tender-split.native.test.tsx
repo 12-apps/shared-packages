@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { BoxForm } from '@12-apps/ui/layout/BoxForm';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as native from '../index.native';
@@ -144,6 +146,43 @@ describe('TenderSplit on native', () => {
     pick('CASH', 'CREDIT');
     enter('CREDIT', '222,205');
     expect([amount('CREDIT').value, amount('CASH').value]).toEqual(['5', '439,40']);
+  });
+
+  it('puts the cursor in the amount from the hint under it, and adds no control of its own', async () => {
+    mount();
+    pick('CASH');
+    act(() => amount('CASH').blur());
+    fireEvent.click(screen.getByText('dividido'));
+    await waitFor(() => expect(document.activeElement).toBe(amount('CASH')));
+    const controls = at('picked-CASH').querySelectorAll('button, input, [role="button"], [tabindex="0"]');
+    expect([...controls]).toEqual([at('picked-CASH-remove'), amount('CASH')]);
+  });
+
+  it('keeps what is typed, and types on, after a tap beside the amount', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(at('option-CASH'));
+    const target = amount('CASH').closest('[role="presentation"]') as HTMLElement;
+    await user.clear(amount('CASH'));
+    await user.keyboard('123');
+    await user.click(target);
+    await user.keyboard('4');
+    expect(amount('CASH').value).toBe('1234');
+    act(() => amount('CASH').blur());
+    await user.click(target);
+    await waitFor(() => expect(document.activeElement).toBe(amount('CASH')));
+    await user.keyboard('5');
+    expect(amount('CASH').value).toBe('5');
+    // A press on the field itself stays the browser's: it places the caret and drags a selection.
+    expect(fireEvent.mouseDown(amount('CASH'))).toBe(true);
+  });
+
+  it('leaves the form around it unsent by a tap on the amount', () => {
+    const onSubmit = vi.fn();
+    render(<BoxForm onSubmit={onSubmit}>{split({}, undefined)}</BoxForm>);
+    pick('CASH');
+    fireEvent.click(screen.getByText('dividido'));
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('moves the focus to the amount picked, and back to the choice removed', async () => {
