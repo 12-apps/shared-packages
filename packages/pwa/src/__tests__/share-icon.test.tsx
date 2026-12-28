@@ -4,11 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import { ShareIcon, type ShareIconProps } from "../react/share-icon";
 
-const fontSizeOf = (size: ShareIconProps["size"]): string => {
+const styleOf = (size: ShareIconProps["size"]): CSSStyleDeclaration => {
   const { container } = render(<ShareIcon size={size} />);
   const svg = container.querySelector("svg");
-  return svg ? getComputedStyle(svg).fontSize : "no glyph";
+  if (!svg) throw new Error("no glyph");
+  return getComputedStyle(svg);
 };
+const fontSizeOf = (size: ShareIconProps["size"]): string => styleOf(size).fontSize;
 
 describe("ShareIcon", () => {
   it("follows the text it is written in when no size is given", () => {
@@ -22,11 +24,19 @@ describe("ShareIcon", () => {
     ["24px", "24px"],
     ["18.5px", "18.5px"],
   ] as const)("draws %o at %s", (size, drawn) => {
-    expect(fontSizeOf(size)).toBe(drawn);
+    const { width, height } = styleOf(size);
+    expect([width, height]).toEqual([drawn, drawn]);
+  });
+
+  it.each([undefined, 24, "20", "32px", "1.5rem"] as const)("sits 0.15 of the TEXT under the line at size %o", (size) => {
+    const { fontSize, verticalAlign } = styleOf(size);
+    expect(verticalAlign).toBe("-0.15em");
+    // Its own size is not its font size, or the em would be the glyph's.
+    expect(fontSize).toBe(size === undefined ? "1.1em" : "inherit");
   });
 
   it("keeps a rem growing with the reader's text", () => {
-    expect(fontSizeOf("1.5rem")).toBe("1.5rem");
+    expect(styleOf("1.5rem").width).toBe("1.5rem");
   });
 
   it("has a type that refuses a size it cannot draw", () => {

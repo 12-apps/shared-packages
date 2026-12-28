@@ -54,6 +54,18 @@ describe("the iOS instruction", () => {
     expect(screen.getByTestId("install-invite-ios").textContent).not.toContain("▼");
   });
 
+  it("is held level with a dialog, over the app's own bars, and its room is outside its box", () => {
+    on(IPHONE);
+    // What the browser is handed: jsdom drops a `calc()` over `env()` from the style it keeps.
+    const room = vi.spyOn(CSSStyleDeclaration.prototype, "marginBottom", "set");
+    invite();
+    const layer = screen.getByTestId("install-invite-ios");
+    expect(getComputedStyle(layer).position).toBe("fixed");
+    expect(getComputedStyle(layer).zIndex).toBe("1300");
+    // Room inside the box would take the taps meant for the page beside the card.
+    expect(room).toHaveBeenCalledWith("calc(12px + env(safe-area-inset-bottom, 0px))");
+  });
+
   it("goes away when it is dismissed", () => {
     on(IPHONE);
     const { container } = invite();
@@ -71,6 +83,15 @@ describe("the one-tap prompt", () => {
     invite();
     offerPrompt();
     expect(screen.getByText(sentence)).toBeTruthy();
+  });
+
+  it("lets its two buttons wrap: a large text on a narrow phone does not fit them in one row", () => {
+    on(ANDROID);
+    invite();
+    offerPrompt();
+    const row = screen.getByTestId("install-invite-accept").parentElement;
+    expect(row).toBe(screen.getByTestId("install-invite-dismiss").parentElement);
+    expect(row && getComputedStyle(row).flexWrap).toBe("wrap");
   });
 
   it("opens the browser's prompt, and holds both buttons until it is answered", async () => {

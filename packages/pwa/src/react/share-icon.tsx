@@ -62,5 +62,5 @@ function iconSize(size: ShareIconProps["size"]): IconSize {
 
 /** Decorative: the sentence around it already names the action. */
 export function ShareIcon({ size }: ShareIconProps): JSX.Element {
-  return <Icon glyph={SHARE_GLYPH} size={iconSize(size)} color="inherit" />;
+  return <Icon glyph={SHARE_GLYPH} size={iconSize(size)} inline color="inherit" />;
 }

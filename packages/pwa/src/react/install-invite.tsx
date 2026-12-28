@@ -115,10 +115,14 @@ function IosInstructions({
   // AT the control, from just above it. The layer publishes its height, so a
   // page that pads its end with `fixedLayerRoom()` has no row under the card.
   return (
-    <FixedLayer width="screen" layer="modal" disablePortal dataTestId="install-invite-ios">
-      <Box px={1.5} pb={1.5}>
-        {card}
-      </Box>
+    <FixedLayer
+      width="screen"
+      layer="modal"
+      margin={1.5}
+      disablePortal
+      dataTestId="install-invite-ios"
+    >
+      {card}
     </FixedLayer>
   );
 }
@@ -142,7 +146,8 @@ function PromptInvite({
         <Text variant="body" size="sm">
           {isHandheld() ? messages.promptHandheld(what) : messages.promptDesktop(what)}
         </Text>
-        <Stack direction="row" gap={1}>
+        {/* Wraps: at 320 px and a large text the two labels do not fit side by side. */}
+        <Stack direction="row" gap={1} wrap>
           <Button
             variant="solid"
             color="primary"
