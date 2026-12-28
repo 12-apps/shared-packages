@@ -45,3 +45,5 @@ it('draws a fill\'s other ink, not a darker shade of the pair, where the pair do
   const source = { mode: 'light' as const, text: palette.text, page: '#fff', paper: '#fff', role: { ...palette.primary, main: '#ed6c02', contrastText: '#fff' } };
   expect(inkOf('primary', 'onFill', source)).toBe('rgba(0, 0, 0, 0.87)');
 });
+
+it('writes the language of a block quieter than its code', () => expect(languageInk(HOSTS.light, 'block')).toBe('rgba(0, 0, 0, 0.7)'));
