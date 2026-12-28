@@ -4,23 +4,39 @@ import React from 'react';
 import { TAP_AREA_ATTRIBUTE, nearestTapArea } from '../../../platform/tap-nearest';
 import { tapRem } from '../../../tokens/relative';
 
-/**
- * A box centred on the control, at least `tapSize` each way and never smaller
- * than the control. Absolute, so it takes no room in the row.
- */
-const TapArea = styled('label', {
-  shouldForwardProp: (prop) => prop !== 'tapSize',
-})<{ tapSize: number }>(({ theme, tapSize }) => ({
+/** Exactly the control's own box, so its middle is the control's. Absolute: it takes no room in the row. */
+const TapArea = styled('label')({
   position: 'absolute',
-  top: '50%',
-  left: '50%',
-  width: '100%',
-  height: '100%',
-  minWidth: tapRem(theme, tapSize),
-  minHeight: tapRem(theme, tapSize),
-  transform: 'translate(-50%, -50%)',
+  inset: 0,
   WebkitTapHighlightColor: 'transparent',
-}));
+});
+
+/**
+ * The part a finger meets: at least `tapSize` each way, centred on the control.
+ * It is drawn by an `<svg>` that lets it spill, because a browser counts that as
+ * paint: a plain box reaching past the end of a list would make the list scroll.
+ */
+const TapReach = styled('svg', {
+  shouldForwardProp: (prop) => prop !== 'tapSize',
+})<{ tapSize: number }>(({ theme, tapSize }) => {
+  const reach = `max(100%, ${tapRem(theme, tapSize)})`;
+  return {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    overflow: 'visible',
+    pointerEvents: 'none',
+    '& rect': {
+      x: `calc(50% - ${reach} / 2)`,
+      y: `calc(50% - ${reach} / 2)`,
+      width: reach,
+      height: reach,
+      fill: 'none',
+      pointerEvents: 'all',
+    },
+  };
+});
 
 /**
  * For the drawn control, which lies over the area: the strip its own input
@@ -46,7 +62,6 @@ export const SwitchTapArea: React.FC<{
     {...{ [TAP_AREA_ATTRIBUTE]: '' }}
     aria-hidden
     htmlFor={inputId}
-    tapSize={flags.tapSize}
     style={flags.loading || disabled ? undefined : { cursor: 'pointer' }}
     data-testid={`${dataTestId ?? 'switch'}-tap-area`}
     onClick={(event) => {
@@ -55,7 +70,14 @@ export const SwitchTapArea: React.FC<{
       const nearest = nearestTapArea(event.currentTarget, event.clientX, event.clientY);
       if (nearest === event.currentTarget) return;
       event.preventDefault();
+      // A finger landed here, not a keyboard, so the switch takes focus with no focus ring.
+      const quiet: FocusOptions & { focusVisible: boolean } = { preventScroll: true, focusVisible: false };
+      nearest.control?.focus(quiet);
       nearest.control?.click();
     }}
-  />
+  >
+    <TapReach tapSize={flags.tapSize} focusable="false">
+      <rect />
+    </TapReach>
+  </TapArea>
 );

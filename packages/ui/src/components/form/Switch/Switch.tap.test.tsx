@@ -81,9 +81,23 @@ describe('Switch tapSize (web)', () => {
         <Switch dataTestId="s" tapSize={44} />
       </ThemeProvider>,
     );
-    const { minWidth, minHeight } = getComputedStyle(area());
-    expect(parseFloat(minWidth) * 16).toBeCloseTo(expected, 1);
-    expect(minHeight).toBe(minWidth);
+    const { width, height } = getComputedStyle(area().querySelector('rect') as SVGRectElement);
+    const [, rem] = /^max\(100%, ([\d.]+)rem\)$/.exec(width) ?? [];
+    expect(Number(rem) * 16).toBeCloseTo(expected, 1);
+    expect(height).toBe(width);
+  });
+
+  it('is only as large as the control itself, so a list never scrolls for it', () => {
+    render(<Switch dataTestId="s" tapSize={44} />);
+    expect(area()).toHaveStyle({ position: 'absolute', inset: '0' });
+    expect(area().querySelector('svg')).toHaveStyle({ position: 'absolute', width: '100%', height: '100%', overflow: 'visible' });
+  });
+
+  it('is reached through the drawing, except where the input itself is', () => {
+    render(<Switch dataTestId="s" tapSize={44} />);
+    const input = screen.getByTestId('s');
+    expect(getComputedStyle(input.closest('.MuiSwitch-root') as Element).pointerEvents).toBe('none');
+    expect(getComputedStyle(input.closest('.MuiSwitch-switchBase') as Element).pointerEvents).toBe('auto');
   });
 
   it('gives a touch two rows share to the nearer switch', () => {
@@ -100,6 +114,8 @@ describe('Switch tapSize (web)', () => {
     fireEvent.click(area('b'), { clientX: 25, clientY: 29 });
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).not.toHaveBeenCalled();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the press focuses it synchronously, inside `fireEvent`.
+    expect(screen.getByTestId('a')).toHaveFocus();
 
     fireEvent.click(area('b'), { clientX: 25, clientY: 31 });
     expect(first).toHaveBeenCalledTimes(1);
@@ -124,5 +140,38 @@ describe('nearestTapArea', () => {
   it('keeps the area the browser chose where hit testing is missing', () => {
     render(<Switch dataTestId="s" tapSize={44} />);
     expect(nearestTapArea(area(), 0, 0)).toBe(area());
+  });
+
+  /** A switch at 45 over one at 15, with what lies between them in the paint order. */
+  const stacked = (between: React.ReactElement): void => {
+    render(
+      <>
+        {between}
+        <Switch dataTestId="a" tapSize={44} />
+        <Switch dataTestId="b" tapSize={44} />
+      </>,
+    );
+    overlap([[area('b'), 45], [screen.getByTestId('between'), 15], [area('a'), 15]]);
+  };
+
+  it('never goes to a switch that something covers', () => {
+    stacked(<div data-testid="between" />);
+    expect(nearestTapArea(area('b'), 25, 16)).toBe(area('b'));
+  });
+
+  it('never goes to a label that is not a touch area', () => {
+    stacked(<label data-testid="between" />);
+    expect(nearestTapArea(area('b'), 25, 16)).toBe(area('b'));
+  });
+
+  it('looks past the parts of a switch it already met', () => {
+    render(
+      <>
+        <Switch dataTestId="a" tapSize={44} />
+        <Switch dataTestId="b" tapSize={44} />
+      </>,
+    );
+    overlap([[area('b'), 45], [screen.getByTestId('b'), 45], [area('a'), 15]]);
+    expect(nearestTapArea(area('b'), 25, 16)).toBe(area('a'));
   });
 });

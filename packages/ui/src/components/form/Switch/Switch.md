@@ -302,7 +302,13 @@ import Close from '@mui/icons-material/Close';
   invisible to assistive technology. A press on it toggles the switch once, and
   does nothing while it is `disabled` or `loading`. It stays at the number under
   a compact density. Where two rows sit closer than `tapSize`, a touch between
-  them goes to the nearer switch. It also covers whatever sits closer to the
+  them goes to the nearer switch, as long as BOTH set `tapSize`: beside a switch
+  without it, or any other control, the area simply lies over what it reaches,
+  so set it on every row of a list or on none. A switch behind a dialog or a
+  sticky header is never pressed. The area never makes a list scroll: at the
+  edge of something that scrolls or clips it is cut instead, so the last 36px
+  row of a scrolling list loses the 4px below it, an `xs` flush with the side of
+  one loses 5px there, and a row of 44px or more loses nothing above or below. It also covers whatever sits closer to the
   control than the area reaches, so leave that gap before another control: 5px
   on each side of an `xs` at `44`, nothing beside an `md`.
 

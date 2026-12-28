@@ -48,4 +48,9 @@ describe('Switch tapSize (native)', () => {
     expect(width + (slop?.left ?? 0) + (slop?.right ?? 0)).toBe(Math.max(44, width));
     expect(screen.getByTestId('s')).toHaveStyle({ width: `${width}px`, height: `${height}px` });
   });
+
+  it('hands the platform its press area, never the prop', () => {
+    render(<Switch dataTestId="s" tapSize={44} />);
+    expect(pressArea('s')).not.toHaveProperty('tapSize');
+  });
 });

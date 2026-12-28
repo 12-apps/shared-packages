@@ -130,7 +130,8 @@ export interface SwitchBaseProps {
    * switch drawn alone in a row. Only the touch area grows, centred on the
    * control: the drawn switch, its focus ring, its place and the row's height
    * stay as they are, and a control already larger keeps its own size. Where
-   * the areas of two rows overlap, a touch goes to the nearer switch (web).
+   * the areas of two rows that both set it overlap, a touch goes to the nearer
+   * switch (web). An ancestor that scrolls or clips cuts the area at its edge.
    * Unset, the touch area is the control's own. Web: through the type scale,
    * never under the number at a compact density; native: `hitSlop`.
    */
