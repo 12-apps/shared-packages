@@ -115,9 +115,19 @@ function focusAfterDelete(root: HTMLElement | null, heading: HTMLElement | null,
 }
 
 /**
+ * Whether focus is nowhere. The panel of a place that left the tree is not
+ * drawn in the same render (`PlacePanel` finds no node), so by the time the
+ * close effect runs, focus that sat inside it has fallen to the body.
+ */
+function focusLost(): boolean {
+  const active = globalThis.document?.activeElement ?? null;
+  return active === null || active === globalThis.document.body;
+}
+
+/**
  * A place's panel whose place left the tree (a live delete, or moved out of
- * what the caller reads) closes, and focus goes where a delete sends it, from
- * the parent the place last had (FUT-9278).
+ * what the caller reads) closes. When focus went with it, focus goes where a
+ * delete sends it, from the parent the place last had (FUT-9278).
  */
 function useCloseWhenGone(
   tree: readonly TenantNetworkNode[],
@@ -133,7 +143,9 @@ function useCloseWhenGone(
       lastParent.current = node.place.parentId;
       return;
     }
-    deletedFrom.current = lastParent.current;
+    // Focus moves only when it was lost with the panel (inside it, now gone):
+    // focus the person put elsewhere is never taken by another session's act.
+    if (focusLost()) deletedFrom.current = lastParent.current;
     setPanel(null);
   }, [tree, panel, setPanel, deletedFrom]);
 }

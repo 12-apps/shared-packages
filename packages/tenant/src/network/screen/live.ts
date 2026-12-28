@@ -1,19 +1,27 @@
 /**
  * A live event applied to the places the screen holds (FUT-9278), with no
- * read, through the same apply the screen's own acts use (`./model`):
+ * read, through the same apply the screen's own acts use (`./model`). What
+ * the event alone cannot tell (what came with a place into reach, a manage
+ * the caller may hold by its own grant) is never guessed: what is certain is
+ * applied and the answer asks for a quiet read (`resync`).
  *
- *  - a place it holds takes the event's name and code. Given a new parent it
- *    holds, it moves there, and it and everything below it take that parent's
- *    manage; given a new parent it does not hold, it left what the caller
- *    reads, and goes with everything below it. A place whose parent did not
- *    change is only renamed, even when that parent is not held (a granted
- *    group, or a top the server's cap cut);
+ *  - a place it holds takes the event's name and code. A place whose parent
+ *    did not change is only renamed, even when that parent is not held (a
+ *    granted group, or a top the server's cap cut).
+ *  - moved under a parent it holds: if that parent manages, the place and
+ *    everything below it manage; if not, each keeps its own manage (it may be
+ *    the caller's own grant) and the screen reads again.
+ *  - moved under a parent it does not hold: a place whose old parent was held
+ *    left what the caller reads, and goes with everything below it; a place
+ *    whose old parent was not held is read by its own grant, so it stays, as
+ *    a top, and the screen reads again.
  *  - a place it does not hold, under a parent it holds, is added, managed
  *    where its parent is. Unless the event says it was `created`, it came
  *    into reach with places below it that no event carries, and the screen
- *    also reads again quietly (`comesIntoReach`);
+ *    reads again.
  *  - anything else is a place the caller does not read here, and is dropped;
- *  - a delete removes the places it holds and everything below them.
+ *  - a delete removes the places it holds and everything below them;
+ *  - a `resync` changes nothing here and asks for the read.
  *
  * An event that changes nothing (the echo of the screen's own act, already
  * applied from its answer) answers the same list, so nothing redraws.
@@ -23,50 +31,79 @@ import { applyCreate, applyDelete, applyPatch, buildTree, findNode, walk } from 
 
 type Places = readonly TenantNetworkTreePlace[];
 
+/** The places once an event is applied, and whether the screen must read again quietly. */
+export interface TenantNetworkLiveApplied {
+  readonly places: Places;
+  readonly resync: boolean;
+}
+
+const certain = (places: Places): TenantNetworkLiveApplied => ({
+  places,
+  resync: false,
+});
+const readAgain = (places: Places): TenantNetworkLiveApplied => ({
+  places,
+  resync: true,
+});
+
 function same(held: TenantNetworkTreePlace, place: TenantNetworkLivePlace): boolean {
   return held.name === place.name && held.code === place.code && held.parentId === place.parentId;
 }
 
-/** The place and everything below it take `canManage`. */
-function manageBelow(places: Places, id: string, canManage: boolean): Places {
+/** The place and everything below it manage. */
+function manageBelow(places: Places, id: string): Places {
   const top = findNode(buildTree(places), id);
   const below = new Set(top ? walk([top]).map(({ node }) => node.place.id) : [id]);
-  return places.map((place) => (below.has(place.id) && place.canManage !== canManage ? { ...place, canManage } : place));
+  return places.map((place) => (below.has(place.id) && !place.canManage ? { ...place, canManage: true } : place));
 }
 
-function applyHeld(places: Places, held: TenantNetworkTreePlace, place: TenantNetworkLivePlace): Places {
-  if (same(held, place)) return places;
-  const text = { name: place.name, code: place.code };
-  if (place.parentId === held.parentId || place.parentId === null) return applyPatch(places, place.id, text);
-  const parent = places.find((each) => each.id === place.parentId);
-  if (parent === undefined) return applyDelete(places, [place.id]);
-  return manageBelow(applyPatch(places, place.id, { ...text, parentId: place.parentId }), place.id, parent.canManage);
+function applyMove(
+  places: Places,
+  held: TenantNetworkTreePlace,
+  place: TenantNetworkLivePlace,
+  parentId: string,
+): TenantNetworkLiveApplied {
+  const byId = new Map(places.map((each) => [each.id, each]));
+  const parent = byId.get(parentId);
+  const oldParentHeld = held.parentId !== null && byId.has(held.parentId);
+  if (parent === undefined && oldParentHeld) return certain(applyDelete(places, [place.id]));
+  const moved = applyPatch(places, place.id, {
+    name: place.name,
+    code: place.code,
+    parentId,
+  });
+  if (parent?.canManage === true) return certain(manageBelow(moved, place.id));
+  return readAgain(moved);
 }
 
-function applyPlace(places: Places, place: TenantNetworkLivePlace): Places {
+function applyPlace(places: Places, place: TenantNetworkLivePlace, created: boolean): TenantNetworkLiveApplied {
   const held = places.find((each) => each.id === place.id);
-  if (held !== undefined) return applyHeld(places, held, place);
+  if (held !== undefined) {
+    if (same(held, place)) return certain(places);
+    if (place.parentId !== held.parentId && place.parentId !== null) return applyMove(places, held, place, place.parentId);
+    return certain(applyPatch(places, place.id, { name: place.name, code: place.code }));
+  }
   const parent = place.parentId === null ? undefined : places.find((each) => each.id === place.parentId);
-  return parent === undefined ? places : applyCreate(places, { ...place, canManage: parent.canManage });
+  if (parent === undefined) return certain(places);
+  return {
+    places: applyCreate(places, { ...place, canManage: parent.canManage }),
+    resync: !created,
+  };
 }
 
-/** The places once `event` is applied; the same list when it changes nothing. A `resync` is the screen's, never applied here. */
-export function applyLiveEvent(places: Places, event: TenantNetworkLiveEvent): Places {
-  if (event.kind === 'place') return applyPlace(places, event.place);
-  if (event.kind === 'resync') return places;
+/** The places once `event` is applied (the same list when it changes nothing), and whether to read again quietly. */
+export function applyLiveEvent(places: Places, event: TenantNetworkLiveEvent): TenantNetworkLiveApplied {
+  if (event.kind === 'place') return applyPlace(places, event.place, event.created === true);
+  if (event.kind === 'resync') return readAgain(places);
   const held = new Set(places.map((each) => each.id));
   const gone = event.ids.filter((id) => held.has(id));
-  return gone.length === 0 ? places : applyDelete(places, gone);
+  return certain(gone.length === 0 ? places : applyDelete(places, gone));
 }
 
-/**
- * Whether `event` brings into reach a place that was not just created (moved
- * in from outside, or back): what is below it comes with no event, so the
- * screen reads again quietly.
- */
-export function comesIntoReach(places: Places, event: TenantNetworkLiveEvent): boolean {
-  if (event.kind !== 'place' || event.created === true) return false;
-  const { id, parentId } = event.place;
-  const ids = new Set(places.map((each) => each.id));
-  return !ids.has(id) && parentId !== null && ids.has(parentId);
+/** Every event applied in order; a read is asked for when any one asks for it. */
+export function applyLiveEvents(places: Places, events: readonly TenantNetworkLiveEvent[]): TenantNetworkLiveApplied {
+  return events.reduce<TenantNetworkLiveApplied>((done, event) => {
+    const next = applyLiveEvent(done.places, event);
+    return { places: next.places, resync: done.resync || next.resync };
+  }, certain(places));
 }

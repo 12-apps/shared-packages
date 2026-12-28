@@ -3,10 +3,12 @@
  * The live tree's races and edges found in review (FUT-9278 round 1): a resync
  * during the first read, the echo of the screen's own create arriving before
  * its answer, a granted top renamed, a group moved out of reach and back, and
- * the open panel of a place that left.
+ * the open panel of a place that left; then round 2's: an event during the
+ * first read, a move out and back in one batch, focus the person put
+ * elsewhere, and a place read or managed by its own grant moved.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   TenantNetworkAnswer,
@@ -21,7 +23,7 @@ import { PLACES, config, fakeClient, type FakeClient } from './network-screen-fi
 afterEach(cleanup);
 
 interface Channel extends TenantNetworkLiveConfig {
-  readonly emit: (event: TenantNetworkLiveEvent) => void;
+  readonly emit: (...events: TenantNetworkLiveEvent[]) => void;
 }
 
 function channel(): Channel {
@@ -31,7 +33,7 @@ function channel(): Channel {
       listeners.add(apply);
       return () => listeners.delete(apply);
     },
-    emit: (event) => act(() => listeners.forEach((apply) => apply(event))),
+    emit: (...events) => act(() => events.forEach((event) => listeners.forEach((apply) => apply(event)))),
   };
 }
 
@@ -80,30 +82,37 @@ function heldWrite(client: FakeClient): { answer?: () => void } {
 }
 
 describe('a resync during the first read', () => {
-  it('ends with the tree when the first read answers first', async () => {
+  it('reads again once the first read has answered, and ends with the tree', async () => {
     const live = channel();
     const client = fakeClient();
     const reads = heldReads(client);
     mount(live, client);
     live.emit({ kind: 'resync' });
-    await waitFor(() => expect(reads.answers).toHaveLength(2));
-    await act(async () => reads.answers[0]?.({ places: [...PLACES], truncated: false }));
-    await act(async () => reads.answers[1]?.({ places: [...PLACES], truncated: false }));
+    await waitFor(() => expect(reads.answers).toHaveLength(1));
+    await act(async () => reads.answers[0]?.({ places: PLACES.filter((each) => each.id !== 'u3'), truncated: false }));
     await ready();
+    await waitFor(() => expect(reads.answers).toHaveLength(2));
+    await act(async () => reads.answers[1]?.({ places: [...PLACES], truncated: false }));
+    await shown('u3');
     await waitFor(() => expect(screen.queryByTestId('tenant-network-loading')).toBeNull());
   });
 
-  it('ends with the tree when the resync answers first', async () => {
+  it('keeps a failed first read’s error and reads nothing more', async () => {
     const live = channel();
     const client = fakeClient();
-    const reads = heldReads(client);
+    const gate: { fail?: () => void } = {};
+    client.readTree.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          gate.fail = () => resolve({ ok: false, status: 503, problems: [] });
+        }),
+    );
     mount(live, client);
     live.emit({ kind: 'resync' });
-    await waitFor(() => expect(reads.answers).toHaveLength(2));
-    await act(async () => reads.answers[1]?.({ places: [...PLACES], truncated: false }));
-    await act(async () => reads.answers[0]?.({ places: [...PLACES], truncated: false }));
-    await ready();
-    await waitFor(() => expect(screen.queryByTestId('tenant-network-loading')).toBeNull());
+    await waitFor(() => expect(gate.fail).toBeDefined());
+    await act(async () => gate.fail?.());
+    await screen.findByTestId('tenant-network-error');
+    expect(client.readTree).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -200,5 +209,78 @@ describe('the open panel of a place that left', () => {
     live.emit({ kind: 'place', place: held('north-a') });
     await shown('north-a');
     await waitFor(() => expect(screen.queryByTestId('tenant-network-edit-group')).toBeNull());
+  });
+});
+
+describe('a group that comes into reach while a read is on its way, or in one batch', () => {
+  it('moved in during the first read, comes with its units', async () => {
+    const live = channel();
+    const client = fakeClient();
+    const reads = heldReads(client);
+    mount(live, client);
+    await waitFor(() => expect(reads.answers).toHaveLength(1));
+    live.emit({ kind: 'place', place: held('north-a') });
+    const before = PLACES.filter((each) => each.id !== 'north-a' && each.id !== 'u2');
+    await act(async () => reads.answers[0]?.({ places: before, truncated: false }));
+    await shown('north-a');
+    await waitFor(() => expect(reads.answers).toHaveLength(2));
+    await act(async () => reads.answers[1]?.({ places: [...PLACES], truncated: false }));
+    await shown('u2');
+  });
+
+  it('moved out and back in one batch, comes back with its units', async () => {
+    const live = channel();
+    const client = fakeClient();
+    mount(live, client);
+    await ready();
+    live.emit({ kind: 'place', place: { ...held('north-a'), parentId: 'elsewhere' } }, { kind: 'place', place: held('north-a') });
+    await shown('north-a');
+    await shown('u2');
+    expect(client.readTree).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the open panel of a place that left, focus elsewhere', () => {
+  // The panel holds focus while it is open, so focus put elsewhere (a field
+  // of the host's shell, a non-modal layout) is stood for by what the page
+  // reports as focused when the event lands.
+  it('closes and does not take focus the person put elsewhere', async () => {
+    const live = channel();
+    mount(live);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: '«edit North A»' }));
+    await screen.findByTestId('tenant-network-edit-group');
+    const toggle = screen.getByTestId('tenant-network-toggle-empty');
+    const parentEdit = screen.getByTestId('tenant-network-edit-north');
+    const focused = vi.spyOn(parentEdit, 'focus');
+    const active = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(toggle);
+    live.emit({ kind: 'deleted', ids: ['north-a'] });
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-edit-group')).toBeNull());
+    active.mockRestore();
+    expect(focused).not.toHaveBeenCalled();
+  });
+});
+
+describe('a place read or managed by its own grant, moved', () => {
+  it('keeps "edit" when managed by its own grant and moved under a read-only group', async () => {
+    const live = channel();
+    const own = PLACES.map((each) => ({ ...each, canManage: each.id === 'north-a' || each.id === 'u2' }));
+    const client = fakeClient({ places: own, truncated: false });
+    mount(live, client);
+    await ready();
+    live.emit({ kind: 'place', place: { ...held('north-a'), parentId: 'leaf' } });
+    await waitFor(() => expect(client.readTree).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: '«edit North A»' })).toBeTruthy();
+  });
+
+  it('a granted top moved under another group not read stays, with all below it', async () => {
+    const live = channel();
+    const granted = PLACES.filter((each) => ['north', 'u1', 'north-a', 'u2'].includes(each.id));
+    const client = fakeClient({ places: granted, truncated: false });
+    mount(live, client);
+    await ready();
+    live.emit({ kind: 'place', place: { ...held('north'), parentId: 'other-unheld' } });
+    await waitFor(() => expect(client.readTree).toHaveBeenCalledTimes(2));
+    for (const id of ['north', 'u1', 'north-a', 'u2']) await shown(id);
   });
 });

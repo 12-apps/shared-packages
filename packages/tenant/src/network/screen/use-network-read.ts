@@ -2,93 +2,141 @@
  * The tree's read and its live events (FUT-9278). The tree is read once; a
  * host that gives `live` then hands each event in, and it is applied to the
  * places held (`./live`), never re-read for. An event that comes while a read
- * is on its way waits for the answer and is applied over it. A `resync` (the
- * host's channel came back after a gap) reads again quietly: the tree stays on
- * screen, with its panel and what is folded, and only the places change; a
- * quiet read that fails keeps the tree as it is. A place that comes into reach
- * not created (moved in, with what is below it) is added and read again for
- * quietly the same way.
+ * is on its way waits for the answer and is applied over it. When an event
+ * asks for a quiet read (a `resync`, or a change the event alone cannot tell
+ * whole), that is decided against the places it was applied to, and the read
+ * starts once no read is on its way: the tree stays on screen, with its panel
+ * and what is folded, and only the places change; a quiet read that fails
+ * keeps the tree as it is.
  */
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react';
 
 import type { TenantNetworkLiveEvent, TenantNetworkTreePlace } from '../client-types';
-import type { TenantNetworkWebConfig } from '../react-config';
-import { applyLiveEvent, comesIntoReach } from './live';
+import type { TenantNetworkLiveConfig, TenantNetworkWebConfig } from '../react-config';
+import { applyLiveEvents } from './live';
 import { readNetworkTree } from './read';
 
 export type Read =
   | { readonly state: 'loading' }
-  | { readonly state: 'failed'; readonly message: string; readonly retry: boolean }
-  | { readonly state: 'ready'; readonly places: readonly TenantNetworkTreePlace[]; readonly truncated: boolean };
+  | {
+      readonly state: 'failed';
+      readonly message: string;
+      readonly retry: boolean;
+    }
+  | {
+      readonly state: 'ready';
+      readonly places: readonly TenantNetworkTreePlace[];
+      readonly truncated: boolean;
+    };
 
 export type Ready = Extract<Read, { state: 'ready' }>;
 
-type Places = readonly TenantNetworkTreePlace[];
+const LOADING: Read = { state: 'loading' };
 
-const applyAll = (places: Places, events: readonly TenantNetworkLiveEvent[]): Places => events.reduce(applyLiveEvent, places);
+/**
+ * The read held in a ref as well as drawn: `set` applies a change to the ref
+ * at once, so two events delivered before React draws each see the places
+ * the other left.
+ */
+function useHeldState(): [Read, RefObject<Read>, Dispatch<SetStateAction<Read>>] {
+  const [read, setView] = useState<Read>(LOADING);
+  const state = useRef<Read>(LOADING);
+  const set = useCallback((action: SetStateAction<Read>): void => {
+    const next = typeof action === 'function' ? action(state.current) : action;
+    if (next === state.current) return;
+    state.current = next;
+    setView(next);
+  }, []);
+  return [read, state, set];
+}
 
-function withEvents(read: Read, events: readonly TenantNetworkLiveEvent[]): Read {
-  if (read.state !== 'ready' || events.length === 0) return read;
-  const places = applyAll(read.places, events);
-  return places === read.places ? read : { ...read, places };
+/** The host's channel, subscribed once; `onEvent` is always the latest. */
+function useLiveEvents(live: TenantNetworkLiveConfig | undefined, onEvent: (event: TenantNetworkLiveEvent) => void): void {
+  const handler = useRef(onEvent);
+  useEffect(() => {
+    handler.current = onEvent;
+  });
+  useEffect(() => {
+    if (!live) return undefined;
+    return live.subscribe((event) => handler.current(event));
+  }, [live]);
 }
 
 /** The tree's read: loading, failed (with or without a retry), or ready; kept current by `config.live`. */
 export function useNetworkRead(config: TenantNetworkWebConfig): [Read, Dispatch<SetStateAction<Read>>, () => Promise<void>] {
   const { copy, live } = config;
-  const [read, setRead] = useState<Read>({ state: 'loading' });
+  const [read, state, set] = useHeldState();
   const reading = useRef(0);
   const answered = useRef<((current: Read) => Read)[]>([]);
   const waiting = useRef<TenantNetworkLiveEvent[]>([]);
-  const latest = useRef(read);
+  const resyncDue = useRef(false);
 
-  useEffect(() => {
-    latest.current = read;
-  }, [read]);
+  /** Events applied to the places held now; a quiet read asked for is kept until no read is on its way. */
+  const apply = useCallback(
+    (events: readonly TenantNetworkLiveEvent[]): void => {
+      const current = state.current;
+      if (current.state !== 'ready' || events.length === 0) return;
+      const applied = applyLiveEvents(current.places, events);
+      if (applied.places !== current.places) set({ ...current, places: applied.places });
+      if (applied.resync) resyncDue.current = true;
+    },
+    [set],
+  );
+
+  const resyncRef = useRef<() => void>(() => undefined);
 
   // Each read's answer waits for the reads still on their way, then all are
-  // applied in the order they came, and the events after them: no answer is
-  // dropped, so a resync during the first read cannot leave it loading.
-  const settle = useCallback((next: (current: Read) => Read): void => {
-    answered.current.push(next);
-    reading.current -= 1;
-    if (reading.current > 0) return;
-    const steps = answered.current;
-    const events = waiting.current;
-    answered.current = [];
-    waiting.current = [];
-    setRead((current) => withEvents(steps.reduce((each, step) => step(each), current), events));
-  }, []);
+  // applied in the order they came, then the events that waited, then a quiet
+  // read if one was asked for: no answer is dropped and no read is skipped.
+  const settle = useCallback(
+    (next: (current: Read) => Read): void => {
+      answered.current.push(next);
+      reading.current -= 1;
+      if (reading.current > 0) return;
+      const steps = answered.current;
+      const events = waiting.current;
+      answered.current = [];
+      waiting.current = [];
+      set(steps.reduce((each, step) => step(each), state.current));
+      apply(events);
+      resyncRef.current();
+    },
+    [set, apply],
+  );
 
   const load = useCallback(async (): Promise<void> => {
     reading.current += 1;
-    setRead({ state: 'loading' });
+    set(LOADING);
     const outcome = await readNetworkTree(config, 'tenant-network.read');
     if (outcome.state === 'ready') settle(() => outcome);
     else if (outcome.state === 'forbidden') settle(() => ({ state: 'failed', message: copy.readForbidden, retry: false }));
     else settle(() => ({ state: 'failed', message: outcome.message, retry: true }));
-  }, [config, copy, settle]);
+  }, [config, copy, set, settle]);
 
   const resync = useCallback(async (): Promise<void> => {
+    resyncDue.current = false;
     reading.current += 1;
     const outcome = await readNetworkTree(config, 'tenant-network.resync');
     settle((current) => (outcome.state === 'ready' && current.state === 'ready' ? outcome : current));
   }, [config, settle]);
 
   useEffect(() => {
+    resyncRef.current = () => {
+      if (resyncDue.current && reading.current === 0 && state.current.state === 'ready') void resync();
+    };
+  }, [resync]);
+
+  useEffect(() => {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!live) return undefined;
-    return live.subscribe((event) => {
-      if (event.kind === 'resync') return void resync();
-      const held = latest.current;
-      if (reading.current > 0) waiting.current.push(event);
-      else setRead((current) => withEvents(current, [event]));
-      if (held.state === 'ready' && comesIntoReach(held.places, event)) void resync();
-    });
-  }, [live, resync]);
+  useLiveEvents(live, (event) => {
+    if (reading.current > 0) waiting.current.push(event);
+    else {
+      apply([event]);
+      resyncRef.current();
+    }
+  });
 
-  return [read, setRead, load];
+  return [read, set, load];
 }
