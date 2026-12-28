@@ -1,13 +1,14 @@
 import { alpha, createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { Box } from './Box';
 import { BOX_BASE_KEYS } from './Box.base';
 import type { BoxShadow } from './box-look';
 import { surfaces } from '../../../tokens/surfaces';
 import { RowButton } from '../RowButton/RowButton';
+import type { TargetCardBaseProps } from '../TargetCard/TargetCard.base';
 
 const theme = createTheme();
 /** A host whose black is its own dark ink, by day and by night. */
@@ -123,6 +124,8 @@ describe('Box (web): bgFade', () => {
     // @ts-expect-error the fading ground is a Box's
     render(<RowButton onClick={() => undefined} aria-label="Abrir" bgFade />);
     expect(screen.getByRole('button')).toBeInTheDocument();
+    expectTypeOf<TargetCardBaseProps>().not.toHaveProperty('shadow');
+    expectTypeOf<TargetCardBaseProps>().not.toHaveProperty('bgFade');
   });
 });
 
