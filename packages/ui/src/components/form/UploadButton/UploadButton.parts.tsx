@@ -1,19 +1,16 @@
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
 import CloudUploadOutlined from '@mui/icons-material/CloudUploadOutlined';
 import Box from '@mui/material/Box/index.js';
-import Button from '@mui/material/Button/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import type { DragHandlers } from './UploadButton.hooks';
-import { UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
-import type { UploadButtonProps } from './UploadButton.types';
+import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonCopy } from '../../../copy';
-import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { rem, sxRem } from '../../../tokens/relative';
-import { buttonEmphasis } from '../Button/Button.styles';
+import { Button } from '../Button/Button';
 
 /** Shared shape for the two trigger variants. */
 export interface TriggerProps {
@@ -60,7 +57,6 @@ export function UploadDropzone({
             backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.hover),
           },
         }),
-        opacity: disabled ? UPLOAD_DROPZONE.disabledOpacity : 1,
       }}
       className={className}
       data-testid={dataTestId}
@@ -74,10 +70,14 @@ export function UploadDropzone({
       aria-describedby={describedBy}
       aria-label={copy.dropzoneRole(label)}
     >
-      <Box sx={{ mb: UPLOAD_DROPZONE.iconGapUnits }}>
+      <Box sx={{ mb: UPLOAD_DROPZONE.iconGapUnits, opacity: disabled ? UPLOAD_DROPZONE.disabledOpacity : 1 }}>
         {icon || <CloudUploadOutlined sx={{ fontSize: sxRem(UPLOAD_DROPZONE.iconSize), color: 'text.secondary' }} />}
       </Box>
-      <Typography variant="body1" sx={{ mb: UPLOAD_DROPZONE.labelGapUnits }}>
+      <Typography
+        variant="body1"
+        color={disabled ? 'text.secondary' : undefined}
+        sx={{ mb: UPLOAD_DROPZONE.labelGapUnits }}
+      >
         {label}
       </Typography>
       <Typography variant="body2" color="text.secondary">
@@ -87,10 +87,7 @@ export function UploadDropzone({
   );
 }
 
-/** MUI variant for each non-dropzone appearance. */
-const MUI_VARIANT = { outline: 'outlined', ghost: 'text' } as const;
-
-/** The plain-button trigger. */
+/** The plain-button trigger: the library's own Button, so every state and theme follows it. */
 export function UploadTrigger({
   copy,
   label,
@@ -103,27 +100,18 @@ export function UploadTrigger({
   variant,
   isUploading,
 }: TriggerProps & {
-  variant: NonNullable<UploadButtonProps['variant']>;
+  variant: keyof typeof UPLOAD_BUTTON_VARIANT;
   isUploading: boolean;
 }): React.ReactElement {
-  const theme = useTheme();
   return (
     <Button
-      variant={MUI_VARIANT[variant as keyof typeof MUI_VARIANT] ?? 'contained'}
+      variant={UPLOAD_BUTTON_VARIANT[variant]}
       disabled={disabled || isUploading}
       onClick={onOpen}
-      startIcon={icon || <AttachFileOutlined />}
+      icon={icon || <AttachFileOutlined fontSize="inherit" />}
       className={className}
       data-testid={dataTestId}
       aria-describedby={describedBy}
-      sx={{
-        // MUI's raw button draws 36.5px and capitals; the library's Button does neither (FUT-7781).
-        ...buttonEmphasis('md', undefined, TAP_FLOOR_PX)(theme),
-        textTransform: 'none',
-        ...(variant === 'ghost' && {
-          '&:hover': { backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.ghostHover) },
-        }),
-      }}
     >
       {isUploading ? copy.uploading : label}
     </Button>

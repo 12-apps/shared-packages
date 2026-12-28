@@ -13,6 +13,8 @@ import { rgbValues } from '../../../../tokens/color';
 import { Chip } from '../Chip';
 
 const COLOURS = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'] as const;
+/** `neutral` keeps MUI's own delete glyph. */
+const ACCENTED = COLOURS.filter((color) => color !== 'neutral');
 const MIN_CONTRAST = 4.5;
 
 const signal = (main: string): { main: string } => ({ main });
@@ -39,18 +41,26 @@ const THEMES: Record<string, Theme> = {
   }),
 };
 
-/** A state's own background and ink, from the last emitted rule that names it on the chip's class. */
-function painted(chip: HTMLElement, state: string): { background: string; ink: string } {
+/** The last value emitted for a selector ending in `state` on the chip's own class. */
+function emitted(chip: HTMLElement, state: string, property: 'background-color' | 'color'): string | undefined {
   const own = [...chip.classList].filter((name) => name.startsWith('css-'));
   const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]) as CSSStyleRule[];
-  const read = (property: 'background-color' | 'color'): string | undefined =>
-    rules
-      .filter((rule) => own.some((name) => rule.selectorText?.startsWith(`.${name}`)) && rule.selectorText.endsWith(state))
-      .map((rule) => rule.style.getPropertyValue(property))
-      .filter(Boolean)
-      .at(-1);
+  return rules
+    .filter((rule) => own.some((name) => rule.selectorText?.startsWith(`.${name}`)) && rule.selectorText.endsWith(state))
+    .map((rule) => rule.style.getPropertyValue(property))
+    .filter(Boolean)
+    .at(-1);
+}
+
+const emittedInk = (chip: HTMLElement, state: string): string | undefined => emitted(chip, state, 'color');
+
+/** A state's own background and ink. */
+function painted(chip: HTMLElement, state: string): { background: string; ink: string } {
   const rest = getComputedStyle(chip);
-  return { background: read('background-color') ?? rest.backgroundColor, ink: read('color') ?? rest.color };
+  return {
+    background: emitted(chip, state, 'background-color') ?? rest.backgroundColor,
+    ink: emittedInk(chip, state) ?? rest.color,
+  };
 }
 
 const ratioOver = (page: string, { background, ink }: { background: string; ink: string }): number => {
@@ -72,6 +82,29 @@ describe.each(Object.entries(THEMES))('a soft chip in %s', (_name, theme) => {
       for (const state of [':rest', '.MuiChip-clickable:hover', '.Mui-focusVisible']) {
         expect(ratioOver(page, painted(chip, state)), `${state} over ${page}`).toBeGreaterThanOrEqual(MIN_CONTRAST);
       }
+    }
+  });
+
+  it.each(ACCENTED)('hovers the icon and the delete glyph of %s in the label\'s ink', (color) => {
+    render(
+      <ThemeProvider theme={theme}>
+        <Chip
+          label="Sempre"
+          variant="soft"
+          color={color}
+          icon={<svg />}
+          onClick={() => undefined}
+          deletable
+          onDelete={() => undefined}
+          dataTestId="chip"
+        />
+      </ThemeProvider>,
+    );
+    const chip = screen.getByTestId('chip');
+    const { ink } = painted(chip, '.MuiChip-clickable:hover');
+    for (const part of ['.MuiChip-icon', '.MuiChip-deleteIcon']) {
+      expect(chip.querySelector(part), part).not.toBeNull();
+      expect(emittedInk(chip, `.MuiChip-clickable:hover ${part}`), part).toBe(ink);
     }
   });
 });
