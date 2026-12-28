@@ -6,9 +6,9 @@ import { CODE_EDITOR_CHROME } from '../../../tokens/ink.core';
 import { laidOver } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
-import { actionInk, badgeGround, badgeInk, captionInk, heldChrome, loadingInk, placeholderInk, syntaxInks } from '../CodeEditor/CodeEditor.inks';
+import { actionInk, badgeGround, badgeInk, heldChrome, placeholderInk, syntaxInks } from '../CodeEditor/CodeEditor.inks';
 import type { EditorTheme } from '../editor-inks';
-import { activeGround, codeGround, counterInk, formatInk, hintInk, linkInk, quoteGround, textInk } from '../RichTextEditor/RichTextEditor.inks';
+import { activeGround, codeGround, formatInk, linkInk, quoteGround } from '../RichTextEditor/RichTextEditor.inks';
 
 /** The two editors' inks, as both renderers ask for them: with MUI's theme on the web, with `UiTheme` on a device (FUT-8230). */
 const themeOf = (host: 'web' | 'native', mode: 'light' | 'dark', text: number): EditorTheme =>
@@ -40,17 +40,15 @@ describe('the editors take their inks from the theme\'s contrast (FUT-8230)', ()
     const badges = bars.map((bar) => laidOver(bar, theme.palette.primary.main, 0.1));
     expect(badgeGround(theme)).toBe(alpha(theme.palette.primary.main, 0.1));
     expect(lowest(badgeInk(theme), badges)).toBeGreaterThanOrEqual(asked);
-    expect(lowest(captionInk(theme), bars)).toBeGreaterThanOrEqual(asked);
-    expect(lowest(loadingInk(theme), frames)).toBeGreaterThanOrEqual(asked);
     for (const tone of ['default', 'primary', 'success'] as const) {
       expect(lowest(actionInk(theme, tone), bars), tone).toBeGreaterThanOrEqual(asked - 1.5);
     }
   });
 
-  it.each(CASES)('holds the rich text\'s words, link, hint and glyphs where they stand, %s %s at %s', (host, mode, asked) => {
+  it.each(CASES)('holds the rich text\'s link and glyphs where they stand, %s %s at %s', (host, mode, asked) => {
     const theme = themeOf(host, mode, asked);
     const { paper } = theme.palette.background;
-    const { primary, success, text } = theme.palette;
+    const { primary, text } = theme.palette;
     const quote = laidOver(paper, primary.main, 0.05);
     const code = laidOver(paper, text.primary, 0.08);
     const on = laidOver(paper, primary.main, 0.08);
@@ -59,11 +57,7 @@ describe('the editors take their inks from the theme\'s contrast (FUT-8230)', ()
       alpha(text.primary, 0.08),
       alpha(primary.main, 0.08),
     ]);
-    expect(lowest(textInk(theme), [paper, quote, code])).toBeGreaterThanOrEqual(asked);
     expect(lowest(linkInk(theme), [paper, quote, code])).toBeGreaterThanOrEqual(asked);
-    expect(exactSeen(hintInk(theme), paper)).toBeGreaterThanOrEqual(asked);
-    expect(exactSeen(counterInk(theme), paper)).toBeGreaterThanOrEqual(asked);
-    expect(exactSeen(counterInk(theme, success.main), paper)).toBeGreaterThanOrEqual(asked);
     expect(exactSeen(formatInk(theme, false), paper)).toBeGreaterThanOrEqual(asked - 1.5);
     expect(exactSeen(formatInk(theme, true), on)).toBeGreaterThanOrEqual(asked - 1.5);
   });

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { decomposeColor } from '../color';
 import { inkOn, keptOn, losesOn, softOnGrounds, washAway } from '../hold-contrast';
 import { handedDown, pageAround, surfaceAround, wordGrounds } from '../page-around';
-import { discOnFill, inkOnFill, markInk, onGrounds, paletteRole, roleAsText, roleInk, solidGround, solidOnFill, solidRole, stepAsText, stopsOf, wordInk } from '../palette-role';
+import { augmentColor, discOnFill, inkOnFill, markInk, onGrounds, paletteRole, roleAsText, roleInk, solidGround, solidOnFill, solidRole, stepAsText, stopsOf, wordInk } from '../palette-role';
 import { heldTheme } from './held-theme';
 import { exactSeen } from './measure';
 
@@ -80,6 +80,14 @@ describe('an ink handed to a surface', () => {
     const faded = { ...theme, palette: handedDown({ ...theme.palette, common: { white: '#cccccc', black: '#444444' } }, palette) };
     expect(exactSeen('#ffffff', '#7a7a7a')).toBeLessThan(NUMBERS.text);
     expect(inkOnFill(faded, '#ffffff')).toBe('#ffffff');
+  });
+
+  it('a role as text is drawn as the surface hands it', () => {
+    expect(roleAsText(inside('#112233'), augmentColor('#334455'))).toBe('#334455');
+  });
+
+  it.each(['rgb(255 255 255)', 'rgba(300, 0, 0, .5)'])('%s, which no ratio is read from, stays as typed', (ink) => {
+    expect(inkOn(ink, '#112233')).toBe(ink);
   });
 
   it('is held on the paper of a part that is back on the page', () => {

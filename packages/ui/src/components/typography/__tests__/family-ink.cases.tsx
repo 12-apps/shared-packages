@@ -95,9 +95,7 @@ export function familyInkCases({ parts, themed, nested }: Renderer): void {
     it.each(ASKED)('reads secondary on the sunken surface, and on page, paper and raised, %s at %s', (mode, asked) => {
       const { wrap } = at(mode, asked);
       render(wrap(<Text color="secondary" dataTestId="it">Fechada</Text>));
-      const { sunken, ...others } = { sunken: SCHEMES[mode].sunken, page: SCHEMES[mode].page, paper: SCHEMES[mode].paper, raised: SCHEMES[mode].raised };
-      expect(exactSeen(style().color, sunken)).toBeGreaterThanOrEqual(asked);
-      expect(lowest(style().color, Object.values(others))).toBeGreaterThanOrEqual(asked);
+      expect(lowest(style().color, groundsOf(mode))).toBeGreaterThanOrEqual(asked);
     });
 
     it.each(['light', 'dark'] as const)('leaves secondary byte for byte where the theme states no surface, %s', (mode) => {
@@ -107,18 +105,14 @@ export function familyInkCases({ parts, themed, nested }: Renderer): void {
 
     it.each(ASKED)('draws each member\'s ink at the number on every surface, %s at %s', (mode, asked) => {
       const { wrap } = at(mode, asked);
-      render(
-        wrap(
-          <>
-            <Text color="primary">texto</Text>
-            <Paragraph color="secondary">parágrafo</Paragraph>
-            <Heading color="primary">título</Heading>
-            <NavigationProvider binding={HERE}>
-              <Link to="/a" color="primary">atalho</Link>
-            </NavigationProvider>
-          </>,
-        ),
-      );
+      render(wrap(<>
+        <Text color="primary">texto</Text>
+        <Paragraph color="secondary">parágrafo</Paragraph>
+        <Heading color="primary">título</Heading>
+        <NavigationProvider binding={HERE}>
+          <Link to="/a" color="primary">atalho</Link>
+        </NavigationProvider>
+      </>));
       for (const words of ['texto', 'parágrafo', 'título', 'atalho']) {
         expect(lowest(inkOfText(words), groundsOf(mode)), words).toBeGreaterThanOrEqual(asked);
       }
@@ -126,33 +120,27 @@ export function familyInkCases({ parts, themed, nested }: Renderer): void {
 
     it.each(ASKED)('draws inline code and a quote at the number on their own washes, %s at %s', (mode, asked) => {
       const { theme, wrap } = at(mode, asked);
-      render(
-        wrap(
-          <>
-            <Code variant="inline">pnpm</Code>
-            <Blockquote variant="bordered" color="primary" author="Ana" source="Livro">citação</Blockquote>
-          </>,
-        ),
-      );
+      render(wrap(<>
+        <Code variant="inline">pnpm</Code>
+        <Text variant="code">npx</Text>
+        <Blockquote variant="bordered" color="primary" author="Ana" source="Livro">citação</Blockquote>
+      </>));
       const washed = (share: number): string[] => groundsOf(mode).map((ground) => over(share, hexOf(theme.palette.primary.main), ground));
       expect(lowest(inkOfText('pnpm'), washed(0.08))).toBeGreaterThanOrEqual(asked);
+      expect(lowest(inkOfText('npx'), washed(0.08))).toBeGreaterThanOrEqual(asked);
       expect(lowest(inkOfText('citação'), washed(0.03))).toBeGreaterThanOrEqual(asked);
       expect(lowest(inkOfText('Livro'), washed(0.03))).toBeGreaterThanOrEqual(asked);
     });
 
     it.each(ASKED)('fades a caption in its ink and never on the element, for any colour, %s at %s', (mode, asked) => {
       const { wrap } = at(mode, asked);
-      render(
-        wrap(
-          <>
-            {(['neutral', 'secondary', 'primary'] as const).flatMap((color) => [
-              <Text key={color} variant="caption" color={color} dataTestId={color}>faded</Text>,
-              <Text key={`${color}-full`} variant="caption" fade={false} color={color} dataTestId={`${color}-full`}>full</Text>,
-              <Text key={`${color}-body`} color={color} dataTestId={`${color}-body`}>body</Text>,
-            ])}
-          </>,
-        ),
-      );
+      render(wrap(<>
+        {(['neutral', 'secondary', 'primary'] as const).flatMap((color) => [
+          <Text key={color} variant="caption" color={color} dataTestId={color}>faded</Text>,
+          <Text key={`${color}-full`} variant="caption" fade={false} color={color} dataTestId={`${color}-full`}>full</Text>,
+          <Text key={`${color}-body`} color={color} dataTestId={`${color}-body`}>body</Text>,
+        ])}
+      </>));
       for (const color of ['neutral', 'secondary', 'primary']) {
         expect(['', '1'], color).toContain(style(color).opacity);
         expect(lowest(style(color).color, groundsOf(mode)), color).toBeGreaterThanOrEqual(asked);
@@ -174,13 +162,9 @@ export function familyInkCases({ parts, themed, nested }: Renderer): void {
 
     it.each(['light', 'dark'] as const)('draws the pair of a painted fill as before, and at the number, %s', (mode) => {
       const { theme, wrap } = at(mode, 4.5);
-      render(
-        wrap(
-          <Box bg="primary" bgStep="solid" dataTestId="fill">
-            <Text color="primary" ink="onSolid" dataTestId="it">12</Text>
-          </Box>,
-        ),
-      );
+      render(wrap(<Box bg="primary" bgStep="solid" dataTestId="fill">
+        <Text color="primary" ink="onSolid" dataTestId="it">12</Text>
+      </Box>));
       const fill = style('fill').backgroundColor;
       const pair = exactSeen(theme.palette.primary.contrastText, fill);
       expect(exactSeen(style().color, fill)).toBeGreaterThanOrEqual(Math.max(4.5, pair >= 4.5 ? pair : 0));

@@ -31,11 +31,6 @@ export function inkForCases(entry: { inkFor: typeof inkFor }): void {
         });
       }
 
-      it(`gives a ${scheme} ink that holds back byte for byte`, () => {
-        const reads = scheme === 'light' ? 'rgba(0, 0, 0, 0.87)' : '#fff';
-        expect(ask(theme, { ink: reads })).toBe(reads);
-      });
-
       it(`holds an icon at the nonText number, ${scheme}`, () => {
         const icon = ask(theme, { ink, as: 'nonText' });
         expect(icon).toBe(ink);
@@ -53,6 +48,11 @@ export function inkForCases(entry: { inkFor: typeof inkFor }): void {
         expect(worst(alpha(muted, (scheme === 'light' ? 0.62 : 0.55) * 0.8), groundsOf(theme))).toBeLessThan(4.5);
       });
     }
+
+    it('rounds a quiet share up, and on a filled surface asks for that ground alone', () => {
+      expect(ask(DAY, { ink: 'rgba(0, 0, 0, 0.87)', quiet: true })).toBe('rgba(0, 0, 0, 0.7)');
+      expect(ask({ ...DAY, heldOn: [WHITE] }, { ink: '#757575' })).toBe('#757575');
+    });
 
     it('answers for what the component paints, whatever the plain surfaces are', () => {
       const fill = '#6366F1';
@@ -105,14 +105,7 @@ export function inkForCases(entry: { inkFor: typeof inkFor }): void {
 
     it('holds a role on the fill of another once the theme states that fill as its ground', () => {
       const roles = ['#1976D2', '#D32F2F', '#ED6C02', '#0288D1', '#2E7D32'];
-      for (const fill of roles) {
-        for (const ink of roles.filter((role) => role !== fill)) {
-          const drawn = ask({ ...DAY, grounds: [fill] }, { ink });
-          const reachable = Math.max(exactSeen(WHITE, fill), exactSeen(BLACK, fill));
-          expect(reachable).toBeGreaterThanOrEqual(4.5);
-          expect(exactSeen(drawn, fill)).toBeGreaterThanOrEqual(4.5);
-        }
-      }
+      for (const fill of roles) for (const ink of roles) expect(exactSeen(ask({ ...DAY, grounds: [fill] }, { ink }), fill)).toBeGreaterThanOrEqual(4.5);
     });
 
     it('leaves out a ground it cannot read, and still holds on the others', () => {

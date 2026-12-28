@@ -106,20 +106,16 @@ export function brandInkCases({ parts, themed }: Renderer): void {
       const { theme, wrap } = seeded(seed, setting);
       const { flat, washed } = groundsOf(theme);
       const { primary } = theme.palette;
-      const view = render(
-        wrap(
-          <NavigationProvider binding={HERE}>
-            <Text color="primary">text</Text>
-            <Text color="primary" variant="caption">caption</Text>
-            <Paragraph color="primary">paragraph</Paragraph>
-            <Heading color="primary">heading</Heading>
-            <Link to="/a" color="primary">link</Link>
-            <Code variant="inline">code</Code>
-            <Blockquote color="primary">quote</Blockquote>
-            <Box bg="primary"><Text color="primary" ink="onFill">on fill</Text></Box>
-          </NavigationProvider>,
-        ),
-      );
+      const view = render(wrap(<NavigationProvider binding={HERE}>
+        <Text color="primary">text</Text>
+        <Text color="primary" variant="caption">caption</Text>
+        <Paragraph color="primary">paragraph</Paragraph>
+        <Heading color="primary">heading</Heading>
+        <Link to="/a" color="primary">link</Link>
+        <Code variant="inline">code</Code>
+        <Blockquote color="primary">quote</Blockquote>
+        <Box bg="primary"><Text color="primary" ink="onFill">on fill</Text></Box>
+      </NavigationProvider>));
       const on: Record<string, string[]> = { code: washed(primary.main, 0.08), quote: washed(primary.main, 0.05), 'on fill': [primary.main] };
       const drawn = ['text', 'caption', 'paragraph', 'heading', 'link', 'code', 'quote', 'on fill'].map((what) => ({ what, ink: inkOfText(what), on: on[what] ?? flat }));
       view.unmount();
@@ -132,27 +128,21 @@ export function brandInkCases({ parts, themed }: Renderer): void {
   const drawnWith = (brand: Brand, mode: Mode) => {
     const { theme, wrap } = themed(mode, {}, brand);
     const { primary, action } = theme.palette;
-    const { view } = {
-      view: render(
-        wrap(
-          <NavigationProvider binding={HERE}>
-            <Text color="primary">main</Text>
-            <Text color="primary" ink="onPage">onPage</Text>
-            <Text color="primary" ink="onWash">onWash</Text>
-            <Text color="primary" ink="onTint">onTint</Text>
-            <Text color="primary" variant="caption" fade={false}>caption</Text>
-            <Text color="primary" variant="caption">faded</Text>
-            <Paragraph color="primary">paragraph</Paragraph>
-            <Heading color="primary">heading</Heading>
-            <Link to="/a" color="primary">link</Link>
-            <Code variant="inline">code</Code>
-            <Blockquote color="primary">quote</Blockquote>
-            <Box bg="primary" dataTestId="fill-primary"><Text color="primary" ink="onFill">on it</Text></Box>
-            <Box bg="secondary" dataTestId="fill-secondary" />
-          </NavigationProvider>,
-        ),
-      ),
-    };
+    const view = render(wrap(<NavigationProvider binding={HERE}>
+        <Text color="primary">main</Text>
+        <Text color="primary" ink="onPage">onPage</Text>
+        <Text color="primary" ink="onWash">onWash</Text>
+        <Text color="primary" ink="onTint">onTint</Text>
+        <Text color="primary" variant="caption" fade={false}>caption</Text>
+        <Text color="primary" variant="caption">faded</Text>
+        <Paragraph color="primary">paragraph</Paragraph>
+        <Heading color="primary">heading</Heading>
+        <Link to="/a" color="primary">link</Link>
+        <Code variant="inline">code</Code>
+        <Blockquote color="primary">quote</Blockquote>
+        <Box bg="primary" dataTestId="fill-primary"><Text color="primary" ink="onFill">on it</Text></Box>
+        <Box bg="secondary" dataTestId="fill-secondary" />
+      </NavigationProvider>));
     const { page, paper, body } = SCHEMES[mode];
     const flat = [page, paper];
     const raised = mode === 'dark' ? over(0.118, '#ffffff', paper) : paper;
@@ -161,15 +151,9 @@ export function brandInkCases({ parts, themed }: Renderer): void {
     const washed = [...under, ...under.flatMap((ground) => [layer(action.hover, ground), layer(action.selected, ground), over(0.1, body, hexOf(ground))])];
     const tinted = (...shares: number[]): string[] => flat.flatMap((ground) => shares.map((share) => over(share, brand.primary, ground)));
     const stands: Record<string, [typed: string, grounds: string[]]> = {
-      main: [primary.main, flat],
-      onPage: [primary.main, flat],
+      ...Object.fromEntries(['main', 'onPage', 'caption', 'faded', 'paragraph', 'heading', 'link'].map((words) => [words, [primary.main, flat]])),
       onWash: [primary.main, washed],
       onTint: [mode === 'dark' ? primary.light : primary.dark, tinted(0.08, 0.18)],
-      caption: [primary.main, flat],
-      faded: [primary.main, flat],
-      paragraph: [primary.main, flat],
-      heading: [primary.main, flat],
-      link: [primary.main, flat],
       code: [mode === 'dark' ? primary.main : primary.dark, tinted(0.08)],
     };
     return { theme, view, stands };

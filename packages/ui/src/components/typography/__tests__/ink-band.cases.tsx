@@ -52,18 +52,14 @@ export function inkBandCases({ parts, themed }: Renderer): void {
 
     it.each(MODES)('is on the page again on a solid Box or under a theme of its own inside: %s', (mode) => {
       const { wrap } = themed(mode, {}, mode === 'light' ? PALE : DARK);
-      render(
-        wrap(
-          <NavigationProvider binding={HERE}>
-            {words('outside')}
-            <Box bg="inverse">
-              <Box bg="paper">{words('on paper')}</Box>
-              {wrap(words('in a scope'))}
-              <Text color="primary">main on the band</Text>
-            </Box>
-          </NavigationProvider>,
-        ),
-      );
+      render(wrap(<NavigationProvider binding={HERE}>
+        {words('outside')}
+        <Box bg="inverse">
+          <Box bg="paper">{words('on paper')}</Box>
+          {wrap(words('in a scope'))}
+          <Text color="primary">main on the band</Text>
+        </Box>
+      </NavigationProvider>));
       expect(inksAt('on paper')).toEqual(inksAt('outside'));
       expect(inksAt('in a scope')).toEqual(inksAt('outside'));
       expect(inkOfText('main on the band')).not.toBe(inkOfText('main outside'));

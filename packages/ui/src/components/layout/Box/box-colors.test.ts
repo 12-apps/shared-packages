@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { background, borderColorOf } from './box-colors';
+import { background, borderColorOf, contentTheme, wordsAsTyped } from './box-colors';
 import { alpha, blend } from '../../../tokens/color';
+import { isAsTyped, surfaceAround } from '../../../tokens/page-around';
 import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces.core';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -45,5 +46,20 @@ describe('box-colors: a soft ground on a paper the blend cannot read', () => {
     const theme = { ...base, palette: { ...base.palette, background: { ...base.palette.background, paper: 'white' } } };
     expect(background(theme, 'soft-success')).toBe('white');
     expect(background(theme, 'paper')).toBe('white');
+  });
+});
+
+describe('the theme a Box hands to its content (FUT-8230)', () => {
+  const page = createUiTheme({ mode: 'light' });
+  const typed = wordsAsTyped(page);
+
+  it.each(['transparent', 'selected', 'hover'] as const)('is the one around where %s lets the ground show', (bg) => {
+    for (const theme of [page, typed]) expect(contentTheme(theme, { bg })).toBe(theme);
+  });
+
+  it('is one theme per page however deep, states no ground, and is no longer as typed on a Card\'s', () => {
+    expect([wordsAsTyped(page), wordsAsTyped(typed)].every((theme) => theme === typed)).toBe(true);
+    expect(surfaceAround(typed)).toBeUndefined();
+    expect([isAsTyped(typed), isAsTyped({ ...typed, grounds: ['#ffffff'] })]).toEqual([true, false]);
   });
 });

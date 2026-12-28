@@ -26,17 +26,13 @@ heldForAnySeed('an ink', (seed, setting) => {
 });
 
 /** What is drawn on a role's fill, or in its colour as a word, whatever that fill is. A role takes milliseconds: four hundred of the thousand. */
-heldForAnySeed(
-  'a calculated role',
-  (seed, setting): Drawn[] => {
-    const { theme, flat, washed } = standing(setting);
-    const role = paletteRole(seed, setting.contrast, setting.page, setting.paper, 'host');
-    return [
-      { what: 'its label at rest', ink: role.contrastText, on: [role.main] },
-      { what: 'its label hovered', ink: role.contrastText, on: [role.hover ?? ''] },
-      { what: 'its fill as a word', ink: inkFor(theme, { ink: role.main }), on: flat, typed: role.main },
-      { what: 'the role as text', ink: roleAsText(theme, role), on: washed, typed: role.main },
-    ];
-  },
-  ANY_SEED.slice(0, 400),
-);
+heldForAnySeed('a calculated role', (seed, setting): Drawn[] => {
+  const { theme, flat, washed } = standing(setting);
+  const role = paletteRole(seed, setting.contrast, setting.page, setting.paper, 'host');
+  return [
+    { what: 'its label at rest', ink: role.contrastText, on: [role.main] },
+    { what: 'its label hovered', ink: role.contrastText, on: [role.hover ?? ''] },
+    { what: 'its fill as a word', ink: inkFor(theme, { ink: role.main }), on: flat, typed: role.main },
+    { what: 'the role as text', ink: roleAsText(theme, role), on: washed, typed: role.main },
+  ];
+}, ANY_SEED.slice(0, 400));
