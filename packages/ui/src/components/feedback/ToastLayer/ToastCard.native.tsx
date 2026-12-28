@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { ActivityIndicator, Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { InverseTheme } from './toast-inverse.native';
-import { inverseColors, signalInk } from './toast-inverse.core';
+import { inverseColors, signalMark } from './toast-inverse.core';
+import { cardRoom, useCardFloor, type CardRoom } from './toast-room.core';
 import {
   TOAST_BUTTON_MIN,
   TOAST_GLYPH_SIZE,
@@ -29,6 +30,7 @@ import { alpha } from '../../../tokens/color';
 import { BLACK, drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
+import { useMeasure, type UseMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Text } from '../../typography/Text/Text.native';
 
 const ICONS = {
@@ -43,7 +45,7 @@ const dp = (theme: UiTheme, design: number): number => design * theme.density.fa
 
 /** A signal's colour that reads on the card. `theme` is the card's own (inverse) theme, as on the web. */
 export function signalOnInverse(theme: UiTheme, severity: ToastCardSignal): string {
-  return signalInk(theme.palette[severity === 'error' ? 'danger' : severity], theme.palette);
+  return signalMark(theme.palette[severity === 'error' ? 'danger' : severity], theme.palette);
 }
 
 /** Decorative, both of them: the words say it. */
@@ -119,23 +121,26 @@ export function ToastNote({ children, testId }: ToastNoteProps): React.JSX.Eleme
 
 (ToastNote as InlineLevel).inlineLevel = false;
 
+const hasButtons = ({ actions, dismissible }: Pick<ToastCardProps, 'actions' | 'dismissible'>): boolean => actions.length > 0 || dismissible;
+
 type CardButtonsProps<A extends ToastCardAction> = Pick<
   ToastCardProps<A>,
   'actions' | 'dismissible' | 'dismissLabel' | 'onAction' | 'onClose'
-> & { testId: string };
+> & { testId: string; measured: UseMeasure };
 
 function CardButtons<A extends ToastCardAction>({
   actions,
   dismissible,
   dismissLabel,
   testId,
+  measured,
   onAction,
   onClose,
 }: CardButtonsProps<A>): React.JSX.Element | null {
   const theme = useUiTheme();
-  if (actions.length === 0 && !dismissible) return null;
+  if (!hasButtons({ actions, dismissible })) return null;
   return (
-    <View style={[styles.actions, { gap: theme.spacing(0.5) }]}>
+    <View {...measured.measureProps} style={[styles.actions, { gap: theme.spacing(0.5) }]}>
       {actions.map((action) => (
         <Button
           key={action.label}
@@ -171,7 +176,25 @@ function CardButtons<A extends ToastCardAction>({
 const spoken = (title: string | undefined, message: React.ReactNode): string =>
   title === undefined ? nodeText(message) : `${title}. ${nodeText(message)}`;
 
-/** One toast as drawn. The sentence takes the row and the buttons drop under it when both do not fit. */
+/** The buttons under the sentence, beside it, or, unmeasured, wherever the row wraps them. */
+const rowLook = (stacked: CardRoom['stacked']): ViewStyle =>
+  stacked === true ? styles.stacked : stacked === false ? styles.beside : styles.wrapping;
+
+/**
+ * The words, once they are taller than their room: named, and reached by a
+ * keyboard. React Native's `ScrollView` does not translate `aria-*` on a device.
+ */
+const scrollerA11y = (label: string) => ({
+  role: 'group' as const,
+  tabIndex: 0 as const,
+  ...(Platform.OS === 'web' ? { 'aria-label': label } : { accessibilityLabel: label }),
+});
+
+/**
+ * One toast as drawn. The sentence takes the row and the buttons drop under it
+ * when both do not fit; on a screen too short for the card the sentence scrolls
+ * and the buttons stay.
+ */
 export function ToastCard<A extends ToastCardAction>({
   message,
   severity,
@@ -181,27 +204,45 @@ export function ToastCard<A extends ToastCardAction>({
 }: ToastCardProps<A>): React.JSX.Element {
   const theme = useUiTheme();
   useAnnouncement(spoken(title, message), React.useContext(AnnounceLevelContext));
-  const row: ViewStyle = { columnGap: theme.spacing(1.5), rowGap: theme.spacing(0.5) };
-  const sentence: ViewStyle = {
-    flexBasis: dp(theme, TOAST_SENTENCE_BASIS),
+  const row = useMeasure();
+  const sentence = useMeasure();
+  const text = useMeasure();
+  const buttonsBox = useMeasure();
+  const { stacked, scrolls, floor } = cardRoom(
+    { row, sentence, text, buttons: hasButtons(buttons) ? buttonsBox : null },
+    { spacing: theme.spacing, design: (px) => dp(theme, px) },
+  );
+  useCardFloor(floor);
+  const rowGaps: ViewStyle = { columnGap: theme.spacing(1.5), rowGap: theme.spacing(0.5) };
+  const sentenceBox: ViewStyle = {
+    ...(stacked === true ? { flexGrow: 0, flexBasis: 'auto' } : { flexGrow: 1, flexBasis: dp(theme, TOAST_SENTENCE_BASIS) }),
     gap: theme.spacing(1.25),
     paddingVertical: theme.spacing(0.5),
   };
   return (
-    <Surface testId={testId} style={{ paddingHorizontal: theme.spacing(1.5), paddingVertical: theme.spacing(1) }}>
-      <View style={[styles.row, row]}>
-        <View style={[styles.sentence, sentence]}>
+    <Surface testId={testId} style={[styles.gives, { paddingHorizontal: theme.spacing(1.5), paddingVertical: theme.spacing(1) }]}>
+      <View {...row.measureProps} style={[styles.gives, rowLook(stacked), rowGaps]}>
+        <View {...sentence.measureProps} style={[styles.sentence, sentenceBox]}>
           <SeverityMark severity={severity} />
-          <View style={styles.words}>
-            <Text variant="body" size="sm" dataTestId={`${testId}-message`}>
-              {title !== undefined && (
-                <Text variant="body" size="sm" weight="bold">{`${title} · `}</Text>
-              )}
-              {message}
-            </Text>
-          </View>
+          <ScrollView
+            {...(scrolls ? scrollerA11y(spoken(title, message)) : null)}
+            testID={`${testId}-words`}
+            scrollEnabled={scrolls}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="always"
+            style={[styles.words, scrolls && styles.scrolling]}
+          >
+            <View {...text.measureProps}>
+              <Text variant="body" size="sm" dataTestId={`${testId}-message`}>
+                {title !== undefined && (
+                  <Text variant="body" size="sm" weight="bold">{`${title} · `}</Text>
+                )}
+                {message}
+              </Text>
+            </View>
+          </ScrollView>
         </View>
-        <CardButtons {...buttons} testId={testId} />
+        <CardButtons {...buttons} testId={testId} measured={buttonsBox} />
       </View>
     </Surface>
   );
@@ -212,10 +253,15 @@ export function ToastCard<A extends ToastCardAction>({
 const styles = StyleSheet.create({
   surface: { pointerEvents: 'auto' },
   note: { alignSelf: 'center', pointerEvents: 'box-none' },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  sentence: { flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  gives: { flexShrink: 1, minHeight: 0 },
+  wrapping: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  beside: { flexDirection: 'row', alignItems: 'center' },
+  stacked: { flexDirection: 'column' },
+  sentence: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', flexShrink: 1, minWidth: 0, minHeight: 0 },
   mark: { flexShrink: 0 },
-  words: { flexShrink: 1, minWidth: 0 },
+  // A scroller fills its row where a text does not: as wide as its words, like the web's.
+  words: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
+  scrolling: { alignSelf: 'stretch' },
   // A device has no `nowrap` row to overflow into: more buttons than the card is wide wrap.
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flexShrink: 1, maxWidth: '100%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flexShrink: 0, maxWidth: '100%' },
 });

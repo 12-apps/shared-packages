@@ -3,6 +3,8 @@ export { TAP_FLOOR_PX as TOAST_BUTTON_MIN } from '../../../platform/tap-reach';
 
 /** What both renderers draw the toast with: design px (the web reads them through `rem()`), ratios and alphas. */
 export const TOAST_LAYER_EDGE_GAP = 12;
+/** The slot gives up all its height before the queue beside it gives up any. */
+export const TOAST_SLOT_SHRINK = 1e6;
 
 export const TOAST_SURFACE = {
   radius: 12,
@@ -28,3 +30,5 @@ export const TOAST_GLYPH_SIZE = 20;
 export const TOAST_SPINNER = { size: 18, stroke: 2 } as const;
 /** The width under which the sentence stops sharing its row with the buttons. */
 export const TOAST_SENTENCE_BASIS = 192;
+/** The height a sentence keeps while toasts share a screen too short for them: two lines of it, and it scrolls. */
+export const TOAST_SENTENCE_FLOOR = 40;

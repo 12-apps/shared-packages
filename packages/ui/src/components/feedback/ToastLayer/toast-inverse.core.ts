@@ -41,7 +41,7 @@ export function inverseInks(ink: string) {
  * light card): the mark is the only sign of the kind of toast. `palette` is the
  * turned one, its paper the card's ground.
  */
-export function signalInk(
+export function signalMark(
   colour: { light: string; dark: string },
   palette: { mode: 'light' | 'dark'; background: { paper: string } },
 ): string {

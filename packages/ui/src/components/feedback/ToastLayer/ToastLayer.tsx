@@ -4,7 +4,8 @@ import * as React from 'react';
 import { createPortal } from 'react-dom';
 
 import { useStaysAnnounced } from './stays-announced';
-import { TOAST_LAYER_EDGE_GAP } from './ToastLayer.metrics';
+import { CardFloorContext } from './toast-room.core';
+import { TOAST_LAYER_EDGE_GAP, TOAST_SLOT_SHRINK } from './ToastLayer.metrics';
 import type {
   ToastFrameProps,
   ToastLaneProps,
@@ -13,6 +14,7 @@ import type {
   ToastSlotContentProps,
   ToastSlotProps,
 } from './ToastLayer.types';
+import { useKeyboardCover } from '../../../platform/keyboard-cover';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -37,20 +39,37 @@ export const TOAST_VIEWPORT_SX = {
   pointerEvents: 'none',
 } as const;
 
+const lengthOf = (offset: ToastLayerOffset): string => (typeof offset === 'number' ? `${offset}px` : offset);
+
+/** What the layer clears at the bottom: the bar over the safe area, or an open keyboard, whichever is taller. */
+const clearOf = (bar: string, keyboard: number): string => {
+  const rest = `env(safe-area-inset-bottom, 0px) + ${bar}`;
+  return keyboard === 0 ? rest : `max(${rest}, ${lengthOf(keyboard)})`;
+};
+
 /**
  * The bottom lane: as wide as the column, `offset` (the bar's height) plus the
  * edge gap above the bottom safe area. Its height is its content's, so it
- * covers nothing above it.
+ * covers nothing above it, and never more than the screen has.
  */
-function bottomLaneSx(offset: ToastLayerOffset) {
-  const length = typeof offset === 'number' ? `${offset}px` : offset;
+function bottomLaneSx(offset: ToastLayerOffset, keyboard: number) {
+  const clear = clearOf(lengthOf(offset), keyboard);
   return {
     ...TOAST_VIEWPORT_SX,
     top: undefined,
-    bottom: (theme: Theme) =>
-      `calc(env(safe-area-inset-bottom, 0px) + ${length} + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
+    bottom: (theme: Theme) => `calc(${clear} + ${rem(theme, TOAST_LAYER_EDGE_GAP)})`,
+    maxHeight: (theme: Theme) =>
+      `calc(100% - env(safe-area-inset-top, 0px) - (${clear}) - ${rem(theme, 2 * TOAST_LAYER_EDGE_GAP)})`,
+    // The toast nearest the bar is the newest: with no room for all, the others leave at the top.
+    '& > * > *': { justifyContent: 'flex-end' },
   } as const;
 }
+
+/** The top column over an open keyboard. */
+const overKeyboard = (keyboard: number) =>
+  keyboard === 0
+    ? TOAST_VIEWPORT_SX
+    : { ...TOAST_VIEWPORT_SX, bottom: (theme: Theme) => `calc(${clearOf('0px', keyboard)} + ${rem(theme, TOAST_LAYER_EDGE_GAP)})` };
 
 /**
  * Rendered under `<body>`, not where the host mounted it: a `fixed` column
@@ -74,11 +93,12 @@ function inBody(node: React.ReactNode): React.ReactNode {
  */
 export function ToastLayer({ edge = 'top', offset = 0, testId, children }: ToastLayerProps): React.JSX.Element {
   const announced = useStaysAnnounced();
+  const keyboard = useKeyboardCover();
   if (edge === 'top') {
     return (
       <>
         {inBody(
-          <Box ref={announced} data-testid={testId} data-ui-toast-column="" sx={TOAST_VIEWPORT_SX}>
+          <Box ref={announced} data-testid={testId} data-ui-toast-column="" sx={overKeyboard(keyboard)}>
             {children}
           </Box>,
         )}
@@ -88,7 +108,7 @@ export function ToastLayer({ edge = 'top', offset = 0, testId, children }: Toast
   return (
     <>
       {inBody(
-        <Box ref={announced} data-testid={testId} sx={bottomLaneSx(offset)}>
+        <Box ref={announced} data-testid={testId} sx={bottomLaneSx(offset, keyboard)}>
           {/* The marker sits INSIDE the fixed lane, never on it, on an element that draws no box
               (`display: contents`): hosts move the top column with `[data-ui-toast-column]`
               rules (a `top` under a notice, margins to a corner). On the lane a `top` would
@@ -107,14 +127,14 @@ export function ToastLayer({ edge = 'top', offset = 0, testId, children }: Toast
 /**
  * The part of the top column that others draw into. It fills what the queue
  * leaves of the column, so a body with its own scroller gets a definite height
- * to scroll in.
+ * to scroll in. On a short screen it gives way first, all of it, before the queue.
  */
 export function ToastSlot({ onReady, testId }: ToastSlotProps): React.JSX.Element {
   return (
     <Box
       ref={onReady}
       data-testid={testId}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: '1 1 auto', minHeight: 0 }}
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: `1 ${TOAST_SLOT_SHRINK} auto`, minHeight: 0 }}
     />
   );
 }
@@ -134,15 +154,20 @@ export function ToastLane({ children }: ToastLaneProps): React.JSX.Element {
     <Box
       aria-live="polite"
       aria-atomic="false"
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1, flexShrink: 0 }}
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1, minHeight: 0 }}
     >
       {children}
     </Box>
   );
 }
 
-/** One toast in the layer: its role, and the pauses the reader's pointer and focus ask for. */
+/**
+ * One toast in the layer: its role, and the pauses the reader's pointer and
+ * focus ask for. With a card in it, it gives way in height down to the card's
+ * floor, and alone on the screen as far as it has to.
+ */
 export function ToastFrame({ role, live, onPause, onResume, children }: ToastFrameProps): React.JSX.Element {
+  const [floor, setFloor] = React.useState(0);
   return (
     <Box
       role={role}
@@ -151,9 +176,13 @@ export function ToastFrame({ role, live, onPause, onResume, children }: ToastFra
       onMouseLeave={onResume}
       onFocus={onPause}
       onBlur={onResume}
-      sx={{ flexShrink: 0 }}
+      sx={
+        floor === 0
+          ? { flexShrink: 0 }
+          : { display: 'flex', flexDirection: 'column', minHeight: lengthOf(floor), '&:only-child': { minHeight: 0 } }
+      }
     >
-      {children}
+      <CardFloorContext.Provider value={setFloor}>{children}</CardFloorContext.Provider>
     </Box>
   );
 }

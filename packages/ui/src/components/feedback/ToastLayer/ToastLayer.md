@@ -47,11 +47,17 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
 | `role` / `live` | `ToastFrame` | | without `live`, an `alert` is assertive and anything else is polite |
 | `severity` | `ToastCard` | `success` `info` `warning` `error` `neutral` `loading` | `loading` spins, `neutral` has no glyph |
 | `title` | `ToastCard` | string | the bold lead, `title · message` |
-| `testId` | `ToastCard` | string | `toast` by default; the parts are `<testId>-message`, `-action` and `-close` |
+| `testId` | `ToastCard` | string | `toast` by default; the parts are `<testId>-message`, `-action` and `-close`, and on a device `-words`, what scrolls |
 | `sx` | `ToastSurface` | object | web only |
 
 - **Buttons stay 40 high** at every density: a finger does not shrink with the
   text. The glyph, the corner and the paddings do follow it.
+- **A card is never taller than the screen.** The layer keeps to the room between
+  the safe areas, the bar and an open keyboard, and a card too tall for it
+  scrolls its sentence, the buttons in place. While it scrolls, and only then,
+  the sentence is a named group and a stop of the keyboard. Of several toasts
+  each keeps its buttons; with no room even for that, the newest one does. The
+  card has to be inside a `ToastFrame`.
 - **Inside the card every unfilled button is written in the card's ink**, by the
   theme (`InverseTheme`), whatever its `color`.
 - **Reduced motion**: the card stands in place from its first frame.
