@@ -1,0 +1,37 @@
+/** The share glyph's size, in every form a host may pass it. */
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { ShareIcon, type ShareIconProps } from "../react/share-icon";
+
+const fontSizeOf = (size: ShareIconProps["size"]): string => {
+  const { container } = render(<ShareIcon size={size} />);
+  const svg = container.querySelector("svg");
+  return svg ? getComputedStyle(svg).fontSize : "no glyph";
+};
+
+describe("ShareIcon", () => {
+  it("follows the text it is written in when no size is given", () => {
+    expect(fontSizeOf(undefined)).toBe(fontSizeOf("1.1em"));
+    expect(fontSizeOf(undefined)).not.toBe(fontSizeOf(24));
+  });
+
+  it.each([
+    [24, "24px"],
+    ["24", "24px"],
+    ["24px", "24px"],
+    [" 18.5px ", "18.5px"],
+  ])("draws %o at %s", (size, drawn) => {
+    expect(fontSizeOf(size)).toBe(drawn);
+  });
+
+  it("keeps a rem growing with the reader's text", () => {
+    expect(fontSizeOf("1.5rem")).toBe("1.5rem");
+  });
+
+  it("is decorative: the sentence names the action", () => {
+    const { container } = render(<ShareIcon />);
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.textContent).toBe("");
+  });
+});
