@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { blend, decomposeColor, isReadable } from '../color';
 import { type UiContrastOptions } from '../contrast.core';
-import { holdContrast, inkOverWash, pageGrounds } from '../hold-contrast';
+import { holdContrast, inkOverWash } from '../hold-contrast';
 import { ABSOLUTE_INK } from '../ink.core';
 import { DARK_TEXT_PRIMARY } from '../ink-over';
+import { flatGrounds } from '../page-grounds.core';
 import { heldSolid, heldStops } from '../pair';
 import { paletteRole, solidRole } from '../palette-role';
 import type { UiThemeMode } from '../theme';
@@ -36,7 +37,7 @@ const hold = (role: ReturnType<typeof typed>, grounds: string[], contrast: UiCon
 
 describe('a solid holds the two numbers the theme declares (FUT-8028)', () => {
   for (const mode of MODES) {
-    const grounds = pageGrounds(heldTheme({ mode }));
+    const grounds = flatGrounds(heldTheme({ mode }));
     for (const [kind, seeds] of Object.entries(SEEDS)) {
       it.each(TEXTS.flatMap((text) => NON_TEXTS.map((nonText) => ({ text, nonText }))))(`${kind} on the ${mode} page at $text and $nonText`, ({ text, nonText }) => {
         for (const seed of seeds) {

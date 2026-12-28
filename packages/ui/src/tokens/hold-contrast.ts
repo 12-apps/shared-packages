@@ -6,8 +6,9 @@
  * it are calculated together, in `./pair`.
  */
 import { blend, decomposeColor, exactLuminance, hslToRgb, isReadable, ratioOf, recomposeColor } from './color';
-import { resolveContrast, type UiContrastOptions } from './contrast.core';
+import { resolveContrast } from './contrast.core';
 import { allShades } from './lightness';
+import { flatGrounds, type GroundedTheme } from './page-grounds.core';
 import { remember } from './remember';
 
 /** How far one step toward a colour goes ({@link nearestToward}); a lightness walks in the steps of `./lightness`. */
@@ -59,20 +60,6 @@ export const isTranslucent = (color: string): boolean => {
     return false;
   }
 };
-
-/** What {@link pageGrounds} reads of a theme, on either renderer. */
-export interface GroundedTheme {
-  /** The theme's own numbers, for a wash that has to weigh its label too. */
-  contrast?: UiContrastOptions;
-  palette: { background: { default: string; paper: string } };
-  /** The grounds this theme is calculated on, where they are not the page and the paper (`palette-role`'s `onGrounds`). */
-  heldOn?: readonly string[];
-  /** Those grounds as the theme typed them, one for one, where they had to move. */
-  typedOn?: readonly string[];
-}
-
-/** What lies behind a fill of this theme: the grounds it is calculated on, else its page and its paper. */
-export const pageGrounds = ({ palette, heldOn }: GroundedTheme): string[] => [...(heldOn ?? [palette.background.default, palette.background.paper])];
 
 /** Each fill as it is painted over each ground; an opaque fill is itself on all of them. */
 export const paintedOver = (fills: readonly string[], grounds: readonly string[]): string[] =>
@@ -215,7 +202,7 @@ type WashOf = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolu
 /** The two washes a quiet control may lie on, and what is asked of each: {@link washAway} and {@link washUnder}. */
 const washesOf = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolutes) => {
   const away = absoluteAway(ink, absolutes);
-  const grounds = pageGrounds(theme);
+  const grounds = flatGrounds(theme);
   const shows = (wash: Wash, on: readonly string[] = grounds): number[] => on.map((ground) => worstRatio(laidOver(ground, wash.color, wash.share), [ground], 1));
   const wanted = shows(typed, theme.typedOn);
   const isFaint = (wash: Wash): boolean => shows(wash).some((ratio, i) => ratio < (wanted[i] ?? 1));
@@ -248,7 +235,7 @@ const washUnder: WashOf = (...on) => {
 
 /** A soft control on the grounds of `theme`: its ink held on them bare, and the {@link washUnder} of its `tint` at each of `shares`. */
 export const softOnGrounds = (step: string, tint: string, shares: readonly number[], theme: GroundedTheme, min: number, absolutes: Absolutes): { ink: string; washes: Wash[] } => {
-  const ink = holdContrast(step, pageGrounds(theme), min, absolutes);
+  const ink = holdContrast(step, flatGrounds(theme), min, absolutes);
   return { ink, washes: shares.map((share) => washUnder(ink, { color: tint, share }, theme, absolutes)) };
 };
 

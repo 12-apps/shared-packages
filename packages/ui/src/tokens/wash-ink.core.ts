@@ -1,8 +1,9 @@
-import { holdContrast, inkOn, laidOver, pageGrounds, worstRatio } from './hold-contrast';
+import { holdContrast, inkOn, laidOver, worstRatio } from './hold-contrast';
+import { flatGrounds } from './page-grounds.core';
 
 /** The part of either theme a wash is read on; `text` is the theme's own ratio for words. */
 interface WashPage {
-  page: Parameters<typeof pageGrounds>[0];
+  page: Parameters<typeof flatGrounds>[0];
   paper: string;
   text: number;
   ends: Parameters<typeof holdContrast>[3];
@@ -14,7 +15,7 @@ interface WashPage {
  * share: it reads no theme of its own, so neither needs the other's.
  */
 export function inkOnWashes({ page, paper, text, ends }: WashPage, ink: string, washes: readonly (readonly number[])[], tint: string): string {
-  const behind = pageGrounds(page);
+  const behind = flatGrounds(page);
   const grounds = washes.flatMap((layers) =>
     behind.map((under) => layers.reduce((ground, alpha) => laidOver(ground, tint, alpha), under)),
   );

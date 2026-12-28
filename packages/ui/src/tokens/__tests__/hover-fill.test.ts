@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 
 import { blend } from '../color';
 import { declaredPair } from '../declared-role';
-import { pageGrounds, paintedOver } from '../hold-contrast';
+import { paintedOver } from '../hold-contrast';
+import { flatGrounds } from '../page-grounds.core';
 import { augmentColor, paletteRole, solidRole, themeHoverFill } from '../palette-role';
 import { type UiThemeMode } from '../theme';
 import { heldTheme } from './held-theme';
@@ -63,7 +64,7 @@ describe.each(MODES)('the default %s theme', (mode) => {
       const { main, hover, contrastText } = solidRole(theme, theme.palette[key]);
       for (const fill of [main, hover]) {
         expect(exactSeen(contrastText, fill), key).toBeGreaterThanOrEqual(text);
-        for (const ground of pageGrounds(theme)) expect(exactSeen(fill, ground), key).toBeGreaterThanOrEqual(3);
+        for (const ground of flatGrounds(theme)) expect(exactSeen(fill, ground), key).toBeGreaterThanOrEqual(3);
       }
       expect(channelShift(main, hover), key).toBeGreaterThanOrEqual(8);
     }
@@ -163,7 +164,7 @@ describe('the page is the theme\'s own background', () => {
     const { main, contrastText } = theme.palette[key];
     expect(main).not.toBe('#1E3A8A');
     expect(exactSeen(contrastText, main)).toBeGreaterThanOrEqual(4.5);
-    for (const ground of pageGrounds(theme)) expect(exactSeen(main, ground)).toBeGreaterThanOrEqual(3);
+    for (const ground of flatGrounds(theme)) expect(exactSeen(main, ground)).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -1,10 +1,11 @@
 import { alpha, darken, inFormOf, isReadable, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { calculatedRole, type DeclaredRole, declaredPair, hoverOf, statesInk, tintOf, tintStep } from './declared-role';
-import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
+import { absoluteAway, type Absolutes, holdContrast, holdsAt, inkOn, isTranslucent, laidOver, type MovedGrounds, paintedOver, rgbaValues, washAway, worstRatio, keptOn, absoluteOver } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround, surfaceAround, wordGrounds } from './page-around';
+import { flatGrounds, type GroundedTheme } from './page-grounds.core';
 import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops, solidOver, stopsOver, type TypedInk, type TypedRole } from './pair';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
@@ -107,7 +108,7 @@ export const markInk = (theme: SolidTheme, ink: string): string => {
  */
 function solidOnPage<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
   const { text, nonText } = resolveContrast(theme.contrast);
-  const grounds = pageGrounds(theme);
+  const grounds = flatGrounds(theme);
   const { main, contrastText: ink, light, dark } = role;
   const hover = hoverOf(role);
   const holds = (fill: string): boolean => !isTranslucent(fill) && holdsAt(fill, ink, text) && worstRatio(fill, grounds, nonText) >= nonText;
@@ -188,7 +189,7 @@ export const discOnFill = (theme: SolidTheme, disc: { ground: string; ink: strin
 export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: TypedInk, ends = themeEnds(theme), typed = stops): HeldStops => {
   const shown = (each: readonly string[]): string[] => each.map((stop) => inkOn(stop, theme.palette.background.paper));
   const ratios = resolveContrast(theme.contrast);
-  const held = heldStops(shown(stops), ink, pageGrounds(theme), ratios, ends);
+  const held = heldStops(shown(stops), ink, flatGrounds(theme), ratios, ends);
   const moved = theme.heldOn ? undefined : surfaceAround(theme);
   return moved ? stopsOver(shown(typed), ink, held, moved, ratios, ends) : held;
 };
@@ -215,8 +216,8 @@ type Inks = { primary: string; secondary: string } & Record<string, unknown>;
 /** A disabled text on grounds that are not the page: the faintest see-through `end` that reads as well as `typed` did on them as typed. */
 const disabledOn = (theme: SolidTheme, typed: string, end: string): string => {
   const reads = (ink: string, on: readonly string[]): number[] => on.map((ground) => worstRatio(ink, [ground], 1));
-  const wanted = reads(typed, theme.typedOn ?? pageGrounds(theme));
-  const holds = (ink: string): boolean => reads(ink, pageGrounds(theme)).every((ratio, i) => ratio >= (wanted[i] ?? 1));
+  const wanted = reads(typed, theme.typedOn ?? flatGrounds(theme));
+  const holds = (ink: string): boolean => reads(ink, flatGrounds(theme)).every((ratio, i) => ratio >= (wanted[i] ?? 1));
   const steps = Array.from({ length: 100 }, (_, i) => alpha(end, (i + 1) / 100));
   return holds(typed) ? typed : (steps.find(holds) ?? end);
 };
@@ -226,7 +227,7 @@ const disabledOn = (theme: SolidTheme, typed: string, end: string): string => {
  * text ({@link washAway}), so a row, a neutral Chip or a tab under it reads no worse than the bare ground does.
  */
 const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unknown>): { text: Inks; action: Record<string, unknown> } => {
-  const grounds = pageGrounds(theme);
+  const grounds = flatGrounds(theme);
   const { text, nonText } = resolveContrast(theme.contrast);
   const ends: Absolutes = { ...ABSOLUTE_INK, ...themeEnds(theme) };
   const held = (ink: string, on: readonly string[], min: number): string =>
@@ -332,7 +333,7 @@ const heldText = (theme: TextTheme, role: TextRole): [TextTheme, TextRole] => {
 const textOf = (theme: TextTheme, role: TextRole): string => {
   // On a painted ground that hands its palette down the role is drawn as handed: it was judged there.
   if (!theme.heldOn && (surfaceAround(theme) || role.main === tintOf(role))) return role.main;
-  const grounds = pageGrounds(theme);
+  const grounds = flatGrounds(theme);
   return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 };
 
