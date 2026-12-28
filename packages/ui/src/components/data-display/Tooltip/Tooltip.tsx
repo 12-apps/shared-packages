@@ -3,7 +3,9 @@ import { alpha, keyframes } from "@mui/material/styles/index.js";
 import type { CSSObject, Theme } from "@mui/material/styles/index.js";
 import React from "react";
 
+import { TOOLTIP_MAX_WIDTH, TOOLTIP_WEIGHT, tooltipSize } from "./Tooltip.metrics";
 import type { TooltipProps } from "./Tooltip.types";
+import { holdContrast, LABEL_MIN_CONTRAST } from "../../form/Button/Button.hover";
 import { absoluteInk, neutralTones } from "../../../tokens/ink";
 import { rem, rems, sxRem } from "../../../tokens/relative";
 
@@ -23,16 +25,12 @@ const pulseAnimation = keyframes`
   }
 `;
 
-const SIZE_MAP = {
-  sm: { fontSize: sxRem(12), padding: (theme: Theme) => rems(theme, 4, 8) },
-  md: { fontSize: sxRem(14), padding: (theme: Theme) => rems(theme, 6, 12) },
-  lg: { fontSize: sxRem(16), padding: (theme: Theme) => rems(theme, 8, 16) },
-} as const;
-
-const getSizeStyles = (
+const sizeStyles = (
   size?: string,
-): { fontSize: (theme: Theme) => string; padding: (theme: Theme) => string } =>
-  SIZE_MAP[size as keyof typeof SIZE_MAP] || SIZE_MAP.md;
+): { fontSize: (theme: Theme) => string; padding: (theme: Theme) => string } => {
+  const { fontSize, paddingY, paddingX } = tooltipSize(size);
+  return { fontSize: sxRem(fontSize), padding: (theme) => rems(theme, paddingY, paddingX) };
+};
 
 const variantStyles = (theme: Theme, variant?: string): CSSObject => {
   switch (variant) {
@@ -46,13 +44,16 @@ const variantStyles = (theme: Theme, variant?: string): CSSObject => {
         backgroundColor: neutralTones(theme).inverseSurface,
         color: absoluteInk(theme).white,
       };
-    case "light":
+    case "light": {
+      // White in both modes, so the text is held against it: a dark theme's `text.primary` is white.
+      const ground = absoluteInk(theme).white;
       return {
-        backgroundColor: absoluteInk(theme).white,
-        color: theme.palette.text.primary,
+        backgroundColor: ground,
+        color: holdContrast(theme.palette.text.primary, [ground], LABEL_MIN_CONTRAST, absoluteInk(theme)),
         border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
         boxShadow: theme.shadows[4],
       };
+    }
     case "glass":
       return {
         backgroundColor: alpha(theme.palette.background.paper, 0.1),
@@ -112,12 +113,12 @@ const bubbleSx =
     maxWidth: number | undefined,
   ) =>
   (theme: Theme): CSSObject => {
-    const sizeStyles = getSizeStyles(size);
+    const sized = sizeStyles(size);
     return {
       borderRadius: theme.spacing(1),
-      fontSize: sizeStyles.fontSize(theme),
-      padding: sizeStyles.padding(theme),
-      fontWeight: 500,
+      fontSize: sized.fontSize(theme),
+      padding: sized.padding(theme),
+      fontWeight: TOOLTIP_WEIGHT,
       transition: "all 0.3s ease",
       position: "relative",
       maxWidth: tooltipCap(maxWidth)(theme),
@@ -127,13 +128,13 @@ const bubbleSx =
   };
 
 /**
- * The tooltip's cap: 300 design px unless the caller says otherwise. `sx` has
+ * The tooltip's cap: `TOOLTIP_MAX_WIDTH` design px unless the caller says otherwise. `sx` has
  * always read a number of 1 or less as a fraction of the parent, and that stays so.
  */
 const tooltipCap =
   (maxWidth: number | undefined) =>
   (theme: Theme): string => {
-    const cap = maxWidth ?? 300;
+    const cap = maxWidth ?? TOOLTIP_MAX_WIDTH;
     return cap <= 1 && cap !== 0 ? `${cap * 100}%` : rem(theme, cap);
   };
 

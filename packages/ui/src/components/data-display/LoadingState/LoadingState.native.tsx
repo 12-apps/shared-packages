@@ -36,6 +36,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The message's type: MUI's `body2`/`body1`/`h6` per size, in the muted ink, as the web's `Typography` sets it. */
 export function messageStyle(theme: UiTheme, size: LoadingStateSize): TextStyle {
@@ -168,6 +169,7 @@ export const LoadingState: React.FC<LoadingStateProps> = React.memo(function Loa
 });
 
 LoadingState.displayName = 'LoadingState';
+(LoadingState as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   skeleton: {

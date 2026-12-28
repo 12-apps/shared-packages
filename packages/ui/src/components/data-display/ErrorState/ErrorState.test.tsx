@@ -21,4 +21,14 @@ describe('ErrorState retry button', () => {
       minHeight: `${RETRY_MIN_HEIGHT / 16}rem`,
     });
   });
+
+  it('keeps the button mounted, busy and disabled while the retry it started runs', () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(<ErrorState message="Falhou" onRetry={onRetry} retryLabel="Tentar de novo" />);
+    expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeEnabled();
+    rerender(<ErrorState message="Falhou" onRetry={onRetry} retryLabel="Tentar de novo" retrying />);
+    const button = screen.getByTestId('error-state-retry-button');
+    expect(button).toHaveTextContent('Tentar de novo');
+    expect(button).toBeDisabled();
+  });
 });

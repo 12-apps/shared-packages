@@ -27,6 +27,8 @@ type Story = StoryObj<typeof meta>;
 // ====================================
 
 export const DataTestIdVerification: Story = {
+  // Asserts the tag is `<label>`: React Native has no such element.
+  tags: ['native-skip'],
   name: '🔍 Data TestId Verification',
   args: {
     children: 'Test Label',
@@ -50,6 +52,8 @@ export const DataTestIdVerification: Story = {
 };
 
 export const DataTestIdWithSrOnly: Story = {
+  // Asserts the tag is `<label>`: React Native has no such element.
+  tags: ['native-skip'],
   name: '🔍 Data TestId with Screen Reader Only',
   args: {
     children: 'SR Only Label',
@@ -77,6 +81,9 @@ export const DataTestIdWithSrOnly: Story = {
 // ====================================
 
 export const BasicInteraction: Story = {
+  // Asserts the DOM `for` attribute; `Label.native.stories.tsx` presses a label
+  // and reads the focus on its field.
+  tags: ['native-skip'],
   name: '🧪 Basic Interaction Test',
   args: {
     children: 'Interactive Label',
@@ -215,6 +222,9 @@ export const StateChangeTest: Story = {
 // ====================================
 
 export const KeyboardNavigation: Story = {
+  // Focuses MUI `TextField`s, which only a DOM `for` reaches;
+  // `Label.native.stories.tsx` does it with the native `Input` and `NumberField`.
+  tags: ['native-skip'],
   name: '⌨️ Keyboard Navigation Test',
   render: () => (
     <Stack spacing={2}>
@@ -277,6 +287,8 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReaderTest: Story = {
+  // Asserts the `<label>` tag and its `for`: React Native has neither.
+  tags: ['native-skip'],
   name: '🔊 Screen Reader Test',
   args: {
     children: 'Accessible Label',
@@ -499,6 +511,8 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // Asserts a `className`, absent from the native types.
+  tags: ['native-skip'],
   name: '👁️ Visual States Test',
   render: function VisualStatesComponent() {
     const [hovered, setHovered] = React.useState(false);
@@ -670,6 +684,9 @@ export const PerformanceTest: Story = {
 // ====================================
 
 export const EdgeCases: Story = {
+  // Reads the ellipsis off the label's own box: React Native cuts the text inside
+  // it, by `numberOfLines`. `Label.native.stories.tsx` measures the cut.
+  tags: ['native-skip'],
   name: '🔧 Edge Cases Test',
   render: () => (
     <Stack spacing={2}>
@@ -881,6 +898,8 @@ export const FormIntegration: Story = {
 };
 
 export const TooltipIntegration: Story = {
+  // `tooltip` is absent from the native types: a phone has no hover.
+  tags: ['native-skip'],
   name: '💡 Tooltip Integration Test',
   args: {
     children: 'Hover for more info',

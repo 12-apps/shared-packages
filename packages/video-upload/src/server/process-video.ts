@@ -1,5 +1,5 @@
 import { videoStateSchema } from '../lifecycle';
-import type { VideoFailureReason } from '../problems';
+import type { VideoFailureCause, VideoFailureReason } from '../problems';
 import { notifySettled, objectsOf, purge, type ServerDeps, type VideoObjects } from './objects';
 import type { TranscodeResult, VideoRecord, VideoSettlement } from './ports';
 
@@ -16,8 +16,8 @@ import type { TranscodeResult, VideoRecord, VideoSettlement } from './ports';
  * may be gone, so no sweep would find that object, and only a retry can.
  */
 
-function failed(reason: VideoFailureReason): VideoSettlement {
-  return { status: 'failed', reason };
+function failed(reason: VideoFailureReason, cause?: VideoFailureCause): VideoSettlement {
+  return cause ? { status: 'failed', reason, cause } : { status: 'failed', reason };
 }
 
 type Converted = Extract<TranscodeResult, { ok: true }>;
@@ -48,7 +48,10 @@ async function transcode(
   try {
     const result = await deps.transcoder.transcode({ original, contentType, limits: deps.core.limits });
     if (!result.ok && result.reason === 'conversion_failed') {
-      throw new Error(result.detail ?? 'The transcoder gave no detail.');
+      // Logged here, not thrown: a throw would drop the cause the converter explained.
+      const error = new Error(result.detail ?? 'The transcoder gave no detail.');
+      deps.logger.error('[video-upload] the conversion failed', { videoKey, error });
+      return result.cause ? { ok: false, reason: 'conversion_failed', cause: result.cause } : { ok: false, reason: 'conversion_failed' };
     }
     return result;
   } catch (error) {
@@ -82,7 +85,7 @@ async function convert(
   const original = await readOriginal(deps, videoKey, objects.staging);
   if (!original) return failed('source_unreachable');
   const result = await transcode(deps, record, original);
-  if (!result.ok) return failed(result.reason);
+  if (!result.ok) return failed(result.reason, result.cause);
   const state = judge(deps, videoKey, result);
   if (state.status === 'failed') return state;
   try {

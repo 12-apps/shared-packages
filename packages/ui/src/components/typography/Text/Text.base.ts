@@ -7,8 +7,14 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
  * `overline` is a section's title over a group of fields: the caption's size,
  * set in capitals and tracked out ({@link OVERLINE_LETTER_SPACING_EM}), semibold
  * by default and never faded, since a title is read before what it names.
+ *
+ * `figure` is the one number a tile exists for (a count, a total): 28px, bold,
+ * on a tight line, at its default size and weight; an explicit `size`,
+ * `weight` or `lineHeight` wins.
  */
-export type TextVariant = 'body' | 'heading' | 'caption' | 'overline' | 'code';
+export type TextVariant = 'body' | 'heading' | 'caption' | 'overline' | 'figure' | 'code';
+/** The font a `Text` is set in instead of the theme's: `mono` is one width for every character. */
+export type TextFamily = 'mono';
 /** `extrabold` (800) and `black` (900) are for a number read from across a room: a TV's count, a kitchen screen's title. */
 export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | 'extrabold' | 'black';
 
@@ -20,6 +26,18 @@ export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | '
  * unless `lineHeight` says otherwise.
  */
 export type TextSize = SizeValue | number;
+
+/**
+ * A smaller (or larger) size while the text's CONTAINER is narrower than
+ * `width` (design px), as `Box`'s `below` reads it: `container` names the
+ * ancestor `Box` (its `container` prop); unset, the nearest one answers.
+ */
+export interface TextBelow {
+  width: number;
+  container?: string;
+  /** The size drawn under the width, with that size's own line height. */
+  size: TextSize;
+}
 
 /**
  * Which step of `color` the text draws (see `Text.ink.ts`):
@@ -39,8 +57,22 @@ export type TextSize = SizeValue | number;
  *   colour (`bg="primary"`): the ink the theme solves to read on the role's
  *   `main` whatever the brand colour (dark on a yellow, white on a navy). The
  *   text inks (`neutral`, `secondary`) have no fill and draw as `main`.
+ * - `onPage`: the role's `main` held at 4.5:1 on the page's two grounds
+ *   (`background.default` and `background.paper`), stepped toward the body
+ *   ink only when it falls short (an indigo at 4.47:1 on white): an active
+ *   label or a link in a brand colour that must read as text.
+ * - `onWash`: `onPage` that also holds on the surfaces a pressable row is
+ *   drawn on: the raised paper of a popover or panel, and the theme's hover
+ *   and selected washes and a neutral button's pressed wash laid over each
+ *   ground. Use it for a brand label on a row that is selected or pressed (a
+ *   checked chip, a pressed action).
+ * - `onSolid`: the ink on a `Box` with `bgStep="solid"`, the pair a native
+ *   solid `Button` draws at rest, which holds 4.5:1 where `onFill` on the
+ *   role's own `main` may not.
+ *
+ *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */
-export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill';
+export type TextInk = 'main' | 'onTint' | 'light' | 'dark' | 'inverse' | 'inverseDefault' | 'onFill' | 'onPage' | 'onWash' | 'onSolid';
 
 /**
  * Where a line of text sits across its box. The same words `Box` uses for
@@ -61,7 +93,24 @@ export interface TextBaseProps {
   variant?: TextVariant;
   color?: ColorValue;
   size?: TextSize;
+  /**
+   * Another `size` while a container is narrower than a width (see
+   * {@link TextBelow}): a line that shrinks with the narrow card it sits in.
+   * The web writes one container query; native reads the container box's
+   * measured width. Under the width exactly, the size is kept; with no
+   * container around the text, nothing changes.
+   */
+  below?: TextBelow;
   weight?: TextWeight;
+  /**
+   * `'mono'` sets the text in a monospace font, for a code read aloud or typed
+   * character by character. Only the family changes: the size, weight, line
+   * height, tracking and colour stay the variant's or the props', and the
+   * `code` variant's ground, border and padding are not added. The web draws
+   * CSS `monospace`; native the theme's `monospaceFontFamily`, else the
+   * platform's own (`Menlo` on iOS).
+   */
+  family?: TextFamily;
   /**
    * The line height as a ratio of the size (`1.05` for a big count, `1.25`
    * for a line under it). Replaces the size step's own ratio; native
@@ -78,6 +127,13 @@ export interface TextBaseProps {
    * Other variants never fade.
    */
   fade?: boolean;
+  /**
+   * `'none'` lets every change of the text land at once: a colour that turns
+   * with the header behind it, a size that steps at a width. Unset, the web
+   * fades a change over 0.2s, as it always did. React Native fades nothing,
+   * so there it is accepted and changes nothing.
+   */
+  transition?: 'none';
   /** The step of `color` to draw (see {@link TextInk}). Defaults to `main`. */
   ink?: TextInk;
   /**
@@ -95,6 +151,13 @@ export interface TextBaseProps {
    * is accepted and changes nothing.
    */
   wrapAnywhere?: boolean;
+  /**
+   * Keep the text's own line breaks and indentation, and still wrap a long
+   * line: `white-space: pre-wrap` on the web, for a payload, an address or a
+   * note as it was typed. React Native always keeps both, so there it changes
+   * nothing. `noWrap` and `truncate` (one line) win over it.
+   */
+  preserveLines?: boolean;
   /**
    * Keep the text on one line and end it with an ellipsis where its box
    * ends: `white-space: nowrap` with `text-overflow: ellipsis` on a block of

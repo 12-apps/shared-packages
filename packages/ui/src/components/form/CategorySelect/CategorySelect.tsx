@@ -4,62 +4,17 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 
-import { categoryPath, summarizeSelection } from './category-tree';
+import { summarizeSelection } from './category-tree';
 import { CategoryPanel } from './CategoryPanel';
 import { CategoryPanelSurface } from './CategoryPanelSurface';
 import { CategoryTrigger } from './CategoryTrigger';
-import { METRICS } from './CategorySelect.styles';
-import type { CategoryGroup, CategorySelectProps } from './CategorySelect.types';
+import { METRICS } from './CategorySelect.metrics';
+import { appliedIds, draftChanged, resolveConfig, singleLabel } from './CategorySelect.model';
+import type { CategorySelectProps } from './CategorySelect.types';
 import { useCategoryCommit } from './useCategoryCommit';
 import { useCategoryKeyHandler } from './useCategoryKeyHandler';
 import { useCategorySelect } from './useCategorySelect';
 import { FormControl, FormLabel, FormMessage } from '../Form';
-
-/** The applied selection, always as an array — the two modes differ in shape. */
-function appliedIds(props: CategorySelectProps): string[] {
-  if (props.mode === 'single') return props.value ? [props.value] : [];
-  return props.value;
-}
-
-/** True when the draft differs from what is already applied. */
-function draftChanged(draft: ReadonlySet<string>, applied: readonly string[]): boolean {
-  return draft.size !== applied.length || applied.some((id) => !draft.has(id));
-}
-
-/**
- * "Pai › Filha" for a chosen id, so the trigger carries its context once the
- * panel has closed over it. The whole path, at whatever depth the row sits.
- */
-function singleLabel(groups: CategoryGroup[], value: string | null): string | undefined {
-  if (!value) return undefined;
-  return categoryPath(groups, value)?.join(' › ');
-}
-
-/** The optional props, resolved once so the component body stays branch-free. */
-interface ResolvedConfig {
-  single: boolean;
-  placeholder: string;
-  disabled: boolean;
-  loading: boolean;
-  fullWidth: boolean;
-  showCounts: boolean;
-  allowParentSelection: boolean;
-  dataTestId: string;
-}
-
-function resolveConfig(props: CategorySelectProps): ResolvedConfig {
-  const single = props.mode === 'single';
-  return {
-    single,
-    placeholder: props.placeholder ?? (single ? props.copy.placeholderSingle : props.copy.placeholderMulti),
-    disabled: props.disabled ?? false,
-    loading: props.loading ?? false,
-    fullWidth: props.fullWidth ?? false,
-    showCounts: props.showCounts ?? false,
-    allowParentSelection: props.allowParentSelection ?? false,
-    dataTestId: props.dataTestId ?? 'category-select',
-  };
-}
 
 /** Focus the search box on open, and keep the keyboard cursor in view. */
 function usePanelFocus(
@@ -114,14 +69,14 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
     fullWidth,
     showCounts,
     allowParentSelection,
+    clearable,
     dataTestId,
   } = resolveConfig(props);
 
-  const theme = useTheme();
-  const sheet = useMediaQuery(theme.breakpoints.down(METRICS.sheetBreakpoint));
+  const sheet = useMediaQuery(useTheme().breakpoints.down(METRICS.sheetBreakpoint));
   const applied = appliedIds(props);
 
-  const state = useCategorySelect({ options, selected: applied });
+  const state = useCategorySelect<HTMLButtonElement>({ options, selected: applied });
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   usePanelFocus(state.open, state.activeIndex, searchInputRef, listRef);
@@ -148,7 +103,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
         disabled={disabled}
         fullWidth={fullWidth}
         onOpen={state.openPanel}
-        onClear={applied.length > 0 ? actions.clearSelection : undefined}
+        onClear={clearable && applied.length > 0 ? actions.clearSelection : undefined}
         triggerRef={state.triggerRef}
         dataTestId={dataTestId}
       />

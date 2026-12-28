@@ -220,6 +220,12 @@ imagePipeline: createSharpImagePipeline({ sharp });
 arrived, no crops, flat keys — which is exactly what every catalog image was
 before crops existed.
 
+The sharp pipeline stores every still photo **upright**: it applies the EXIF
+orientation tag (`rotate()`) before it resizes or crops, so a portrait shot from
+a phone is not served sideways. Where that turns the picture, the re-encode is
+stored even if it is larger than the original. Animations are left as they
+arrived, and `passthrough` keeps the bytes and their tag.
+
 **The magic-number check is not the pipeline's job**, and this README used to say
 it was. It belongs to the WRITER: `storeImage` verifies the bytes against the
 declared type as its first statement, before any pipeline sees them. That

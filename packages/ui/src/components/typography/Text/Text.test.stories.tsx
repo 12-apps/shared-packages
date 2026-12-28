@@ -9,6 +9,7 @@ import { must } from '../../../test-utils/must';
 import { Text } from './Text';
 import { Box as LayoutBox } from '../../layout/Box/Box';
 import { lineBoxes } from '../../../test-utils/line-boxes';
+import { getContrastRatio } from '../../../tokens/color';
 
 const meta: Meta<typeof Text> = {
   title: 'Typography/Text/Tests',
@@ -22,6 +23,30 @@ const meta: Meta<typeof Text> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** `family="mono"` on a figure: the family alone changes, and the browser keeps the figure's 28px (a bare `monospace` can shrink a default size). */
+export const MonoFamilyKeepsTheFigure: Story = {
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text variant="figure" tracking={0.12} dataTestId="figure">7K4P9Q</Text>
+      <Text variant="figure" family="mono" tracking={0.12} dataTestId="figure-mono">7K4P9Q</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const plain = getComputedStyle(canvas.getByTestId('figure'));
+    const mono = getComputedStyle(canvas.getByTestId('figure-mono'));
+    await expect(mono.fontFamily).toMatch(/^monospace/u);
+    await expect(plain.fontFamily).not.toContain('monospace');
+    await expect(mono.fontSize).toBe('28px');
+    await expect(mono.fontWeight).toBe('700');
+    await expect(parseFloat(mono.lineHeight)).toBeCloseTo(30.8, 1);
+    await expect(parseFloat(mono.letterSpacing)).toBeCloseTo(3.36, 2);
+    for (const key of ['fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'color', 'padding', 'borderTopWidth', 'backgroundColor'] as const) {
+      await expect(mono[key]).toBe(plain[key]);
+    }
+  },
+};
 
 /**
  * FUT-6094: `align="center"` on a line that wraps. Every line is centred in
@@ -869,5 +894,56 @@ export const TruncateTest: Story = {
     await expect(cut.getBoundingClientRect().width).toBeLessThanOrEqual(200);
     // One line: the cut text is no taller than one line of its own height.
     await expect(cut.getBoundingClientRect().height).toBeLessThan(parseFloat(style.lineHeight) * 1.5);
+  },
+};
+
+/** `preserveLines`: the text's own lines and indentation, a long line still wrapped, on both renderers. */
+export const PreserveLinesTest: Story = {
+  name: '↩️ Preserve Lines',
+  render: () => (
+    <LayoutBox width={200}>
+      <Text family="mono" preserveLines wrapAnywhere dataTestId="kept">{'{\n    "id": 1\n}'}</Text>
+      <Text family="mono" preserveLines wrapAnywhere dataTestId="long">{`a\n${'x'.repeat(60)}`}</Text>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lines = lineBoxes(canvas.getByTestId('kept'));
+    await expect(lines).toHaveLength(3);
+    await expect(lineBoxes(canvas.getByTestId('long')).length).toBeGreaterThan(2);
+    await expect(canvas.getByTestId('long').getBoundingClientRect().width).toBeLessThanOrEqual(200);
+    await expect(window.getComputedStyle(canvas.getByTestId('kept')).whiteSpace).toBe('pre-wrap');
+  },
+};
+
+/**
+ * The held inks (FUT-9036): a brand label held at 4.5:1 on the page
+ * (`ink="onPage"`) and a count on the role's solid step (`bgStep="solid"` with
+ * `ink="onSolid"`), beside the plain `main` and `onFill` they replace. The
+ * platform's indigo reads 4.47:1 both ways by day; the held pair reads 4.5:1
+ * or more in both modes.
+ */
+export const HeldInks: Story = {
+  render: () => (
+    <LayoutBox bg="paper" p={2} gap={1} dataTestId="held-page">
+      <LayoutBox direction="row" align="center" gap={2}>
+        <Text color="primary" weight="semibold">Abertas · main</Text>
+        <Text color="primary" ink="onPage" weight="semibold" dataTestId="held-label">Abertas · onPage</Text>
+      </LayoutBox>
+      <LayoutBox direction="row" align="center" gap={2}>
+        <LayoutBox bg="primary" radius="full" px={0.75}>
+          <Text size={11} weight="semibold" color="primary" ink="onFill">12</Text>
+        </LayoutBox>
+        <LayoutBox bg="primary" bgStep="solid" radius="full" px={0.75} dataTestId="held-fill">
+          <Text size={11} weight="semibold" color="primary" ink="onSolid" dataTestId="held-count">12</Text>
+        </LayoutBox>
+      </LayoutBox>
+    </LayoutBox>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const colour = (id: string, key: 'color' | 'backgroundColor'): string => getComputedStyle(canvas.getByTestId(id))[key];
+    await expect(getContrastRatio(colour('held-label', 'color'), colour('held-page', 'backgroundColor'))).toBeGreaterThanOrEqual(4.5);
+    await expect(getContrastRatio(colour('held-count', 'color'), colour('held-fill', 'backgroundColor'))).toBeGreaterThanOrEqual(4.5);
   },
 };

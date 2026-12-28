@@ -1,6 +1,23 @@
+import type * as React from 'react';
+import type { View } from 'react-native';
+
 import type { StackBaseProps } from './Stack.base';
-import type { BoxProps } from '../Box/Box.types.native';
+import type { BoxElementProps, BoxProps, LayoutFallbacks, WithCorner } from '../Box/Box.types.native';
+import type { BoxElement } from '../Box/box-element';
 
 export type { StackBaseProps } from './Stack.base';
 
 export type StackProps = StackBaseProps & Omit<BoxProps, keyof StackBaseProps>;
+
+/** The props of a stack drawn as `E` (see `BoxElementProps`). */
+export type StackElementProps<E extends BoxElement> = WithCorner<StackBaseProps> &
+  Omit<BoxElementProps<E>, keyof StackBaseProps>;
+
+interface TypedStack {
+  <E extends BoxElement>(props: StackElementProps<E>): React.ReactNode;
+}
+
+/** `Stack`'s type, built as `BoxComponent` is: the plain component stays the last call signature. */
+export type StackComponent = TypedStack &
+  LayoutFallbacks<StackProps> &
+  React.ForwardRefExoticComponent<React.PropsWithoutRef<StackProps> & React.RefAttributes<View>>;

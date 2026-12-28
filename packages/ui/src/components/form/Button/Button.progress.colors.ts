@@ -39,28 +39,23 @@ export function labelContrast(ink: string, surface: string): number {
   return getContrastRatio(drawnInk(ink, surface), surface);
 }
 
-/** `color` moved away from `ink` — darker under light ink, lighter under dark. */
-function awayFromInk(color: string, ink: string, coefficient: number): string {
-  return getLuminance(ink) > 0.5 ? darken(color, coefficient) : lighten(color, coefficient);
+/** `color` moved away from `ink` — darker under light ink, lighter under dark — or toward it. */
+function shiftFromInk(color: string, ink: string, coefficient: number, toward = false): string {
+  return (getLuminance(ink) > 0.5 === toward ? lighten : darken)(color, coefficient);
 }
 
 /** The nearest shade of `color`, away from `ink`, that keeps `minimum` contrast with it. */
 export function withContrast(color: string, ink: string, minimum = BUTTON_PROGRESS_MIN_CONTRAST): string {
   for (let coefficient = 0; coefficient <= 1; coefficient += STEP) {
-    const shade = awayFromInk(color, ink, coefficient);
+    const shade = shiftFromInk(color, ink, coefficient);
     if (labelContrast(ink, shade) >= minimum) return shade;
   }
-  return awayFromInk(color, ink, 1);
+  return shiftFromInk(color, ink, 1);
 }
 
 export interface ButtonProgressColors {
   track: string;
   fill: string;
-}
-
-/** `color` moved toward `ink` — lighter under light ink, darker under dark. */
-function towardInk(color: string, ink: string, coefficient: number): string {
-  return getLuminance(ink) > 0.5 ? lighten(color, coefficient) : darken(color, coefficient);
 }
 
 /**
@@ -70,7 +65,7 @@ function towardInk(color: string, ink: string, coefficient: number): string {
  */
 function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROGRESS_MIN_CONTRAST): string {
   for (let coefficient = 1; coefficient > 0; coefficient -= STEP / 2) {
-    const shade = towardInk(color, ink, coefficient);
+    const shade = shiftFromInk(color, ink, coefficient, true);
     if (labelContrast(ink, shade) >= minimum) return shade;
   }
   return color;
@@ -86,7 +81,7 @@ function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROG
  */
 export function buttonProgressColors(main: string, ink: string): ButtonProgressColors {
   const readable = withContrast(main, ink);
-  const pushed = awayFromInk(readable, ink, FILL_SHIFT);
+  const pushed = shiftFromInk(readable, ink, FILL_SHIFT);
   if (getContrastRatio(readable, pushed) >= BUTTON_PROGRESS_MIN_SEPARATION) {
     return { track: readable, fill: pushed };
   }

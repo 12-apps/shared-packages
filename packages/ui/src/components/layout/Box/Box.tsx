@@ -1,13 +1,19 @@
-import MuiBox from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
+import { alpha, keyframes, useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { belowList, belowOverrides, containerIdent } from './box-below';
+import { belowQuery } from './box-below-query';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
+import { parseCorner } from './box-corner';
+import { roleSx, shadowCssOf } from './box-roles';
+import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
-import type { BoxProps } from './Box.types';
+import { BOX_DONE_RING } from './Box.metrics';
+import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
@@ -25,7 +31,7 @@ import { surfaces } from '../../../tokens/surfaces';
  * Spacing, radius and the border are already the host theme's own px (read
  * through `uiThemeFromMui`), so they stay px: through `rem` they would scale
  * twice. `width`/`height`, the size limits and the offsets are the caller's
- * design px, so they go through `rem`. `zIndex` and `aspectRatio` are bare
+ * design px, so they go through `rem`, unless spelled `px(N)` (`box-px.ts`). `zIndex` and `aspectRatio` are bare
  * numbers in CSS too and pass through untouched.
  */
 const PX_KEYS = new Set<keyof BoxLayout>([
@@ -39,14 +45,17 @@ const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
   'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'flexBasis', 'top', 'right', 'bottom', 'left',
 ]);
 
+/** A length that is px by contract: the theme's own, or one spelled `px(N)`. */
+const rawPx = (value: number): string => `${value}px`;
+
 function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
   if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);
-  return PX_KEYS.has(key) ? `${value}px` : value;
+  return PX_KEYS.has(key) ? rawPx(value) : value;
 }
 
 export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, string | number> {
   return Object.fromEntries(
-    Object.entries(layout).map(([key, value]) =>
+    Object.entries(writePx(layout, rawPx)).map(([key, value]) =>
       // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
       key === 'scale'
         ? ['transform', `scale(${value})`]
@@ -99,8 +108,7 @@ function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string
 function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
   return belowList(below).map((entry) => {
     if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme) };
-    const name = entry.container === undefined ? '' : `${containerIdent(entry.container)} `;
-    return { [`@container ${name}(width < ${rem(theme, entry.width)})`]: belowDeclarations(entry, theme) };
+    return { [belowQuery(theme, entry)]: belowDeclarations(entry, theme) };
   });
 }
 
@@ -109,16 +117,59 @@ export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnTy
   return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme), theme) }];
 }
 
+/** Motion only for a reader who has not asked for less: with less, `doneRing` draws nothing. */
+const MOTION = '@media (prefers-reduced-motion: no-preference)';
+
+/**
+ * `doneRing`: a box-shadow spread in the theme's `success` that grows to its
+ * width and alpha at the peak and shrinks to nothing as it fades. Both ends
+ * draw no ring (`both`), so the prop left `true` is harmless; the browser plays
+ * it again each time the animation is written anew (`false` to `true`). The
+ * animation holds `box-shadow`, so a box's own `shadow` is kept under each frame.
+ */
+export function doneRingSx(doneRing: boolean | undefined, theme: Theme, shadow?: string): SxProps<Theme>[] {
+  if (!doneRing) return [];
+  const { width, alpha: peakAlpha, peakAt, durationMs } = BOX_DONE_RING;
+  const ink = theme.palette.success.main;
+  const under = shadow === undefined ? '' : `, ${shadow}`;
+  const still = shadow === undefined ? 'none' : `0 0 0 0 ${alpha(ink, 0)}${under}`;
+  const ring = keyframes`
+    0% { box-shadow: ${still}; }
+    ${peakAt * 100}% { box-shadow: 0 0 0 ${rem(theme, width)} ${alpha(ink, peakAlpha)}${under}; }
+    100% { box-shadow: 0 0 0 0 ${alpha(ink, 0)}${under}; }
+  `;
+  return [{ [MOTION]: { animation: `${ring} ${durationMs}ms ease both` } }];
+}
+
 /** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
 export function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme): SxProps<Theme>[] {
   return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
 }
 
+/**
+ * A {@link BoxCorner} as `sx` reads it, the very value the hand-written `sx`
+ * it replaces passed: a number is a multiple of `shape.borderRadius`, a string
+ * is CSS, and `rem(N)` is design px through the type scale, as `sxRem(N)`.
+ */
+function cornerSx(radius: unknown, theme: Theme): SxProps<Theme>[] {
+  const corner = parseCorner(radius);
+  if (corner === null) return [];
+  if (corner.unit === 'x') return [{ borderRadius: corner.value }];
+  return [{ borderRadius: corner.unit === '%' ? `${corner.value}%` : rem(theme, corner.value) }];
+}
+
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
-/** `inert`'s look: the host theme's disabled opacity, and text that cannot be selected. */
-const inertLook = (theme: Theme) => ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
+/** `scroll="end"` jumps: a host's smooth `scroll-behavior` would animate it. */
+const KEEPS_END = { scrollBehavior: 'auto' } as const;
+
+/**
+ * `inert`'s look: text that cannot be selected, dimmed to the host theme's
+ * disabled opacity unless the box sets an `opacity` of its own or is `grayscale="faded"` (that one is drawn).
+ */
+const inertLook = (theme: Theme, ownLook: boolean) =>
+  ownLook ? ({ userSelect: 'none' } as const) : ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' } as const);
 
 /**
  * The `inert` attribute as this React spells it: React 19 takes the boolean,
@@ -141,35 +192,55 @@ function focusTargetAttributes(focusable: boolean | undefined): Record<string, u
 }
 
 /**
+ * `maxHeight` stays the MUI prop it has always been here (raw px, under the
+ * caller's `sx`), so every value MUI takes draws as it did; only
+ * `viewportMinus` is written out. A height below 0 is 0 to `calc()`.
+ */
+function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
+  const minus = typeof value === 'object' && value !== null && 'viewportMinus' in value ? value.viewportMinus : undefined;
+  return minus === undefined ? (value as MuiBoxProps['maxHeight']) : `calc(100dvh - ${minus}px)`;
+}
+
+/**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
  */
-export const Box = React.forwardRef<HTMLDivElement, BoxProps>(
-  ({ children, sx, ...props }, ref) => {
+const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
+  ({ children, sx, maxHeight, ...props }, ref) => {
     const theme = useUiTheme();
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
-    const resolved = layoutToSx(resolveBoxLayout(layout, theme), muiTheme) as SxProps<Theme>;
+    const boxLayout = resolveBoxLayout(layout, theme);
+    const resolved = layoutToSx(boxLayout, muiTheme) as SxProps<Theme>;
     const testId = resolveTestId(layout);
+    const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
       resolved,
+      ...cornerSx(layout.radius, muiTheme),
       ...gridSx(layout, muiTheme),
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
+      ...roleSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
-      ...(layout.inert ? [inertLook(muiTheme)] : []),
+      ...(layout.scroll === 'end' ? [KEEPS_END] : []),
+      ...(layout.inert ? [inertLook(muiTheme, boxLayout.opacity !== undefined || layout.grayscale === 'faded')] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
+      ...(layout.scrollMarginTop === undefined ? [] : [{ scrollMarginTop: `${theme.spacing(layout.scrollMarginTop)}px` }]),
       ...focusRingSx(layout, muiTheme, theme),
+      ...doneRingSx(layout.doneRing, muiTheme, shadowCssOf(layout.shadow, muiTheme)),
       ...belowSx(layout.below, muiTheme),
       ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={ref} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
         {children}
       </MuiBox>
     );
   },
 );
 
-Box.displayName = 'Box';
+BoxElementView.displayName = 'Box';
+
+/** Typed by {@link BoxComponent}: `component` with each element's own attributes, and `radius` corners. */
+export const Box = BoxElementView as BoxComponent;

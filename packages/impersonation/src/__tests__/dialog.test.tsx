@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ImpersonationTenant } from '../core/types';
+// Loads the lazy dialog while the file is collected, so no test's wait pays for it.
+import '../react/dialog';
 import { createWebImpersonation } from '../react/create-web-impersonation';
 import {
   reviewDraft,
@@ -255,11 +257,9 @@ function mountDialog(options: MountOptions = {}) {
  * default 5s test budget, i.e. the dialog arriving in roughly the time this
  * wait allowed and no time left to prove it.
  *
- * Warming the module in `beforeAll` was measured first and is NOT the fix here:
- * it moved nothing (549ms from a cold Vite cache, 543ms warmed), because what
- * this pays for is the Suspense round trip rather than a transform. It IS the
- * fix in `@12-apps/app-shell`, whose surface is a heavier transform — same
- * boundary, different cost, so a different remedy.
+ * The module itself is loaded by the static import at the top of this file: on a
+ * loaded runner the first test's wait paid for its transform and import, and ten
+ * seconds were not enough (FUT-7609).
  */
 async function dialogOnScreen(): Promise<void> {
   await waitFor(() => expect(screen.getByTestId('impersonation-dialog')).toBeTruthy(), {

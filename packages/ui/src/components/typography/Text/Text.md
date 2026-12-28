@@ -39,24 +39,28 @@ import { Text } from '@procurement/ui';
 
 | Prop            | Type                                                                          | Default     | Description                             |
 | --------------- | ----------------------------------------------------------------------------- | ----------- | --------------------------------------- |
-| `variant`       | `'body' \| 'heading' \| 'caption' \| 'overline' \| 'code'`                    | `'body'`    | Text variant affecting typography style |
+| `variant`       | `'body' \| 'heading' \| 'caption' \| 'overline' \| 'figure' \| 'code'`       | `'body'`    | Text variant affecting typography style |
 | `color`         | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'neutral'` | Text color from theme palette. `secondary` uses muted text color for less emphasis |
 | `size`          | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` or a `number`                           | `'md'`      | A step of the scale, or a size in design px (`88`, `13.5`) for a screen read from afar: `rem` on the web, dp on native, at a 1.2 line height unless `lineHeight` says otherwise |
+| `below`         | `{ width, container?, size }`| -     | The `size` the text takes while a container is narrower than `width` design px (strictly), at that size's own line height. `container` names a `Box container`; unset asks the nearest one. No container: no change. A container query on the web; native reads the box's measured width. Not for going under 12px. Story: `Typography/Text` › "BelowContainer". |
 | `weight`        | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold' \| 'extrabold' \| 'black'` | `'normal'`  | Font weight; `extrabold` is 800 and `black` 900, for a count or a title on a TV |
+| `family`        | `'mono'`                                                                      | -           | Set the text in a monospace font. Only the family changes: size, weight, line height, tracking and colour stay the variant's or the props', with none of the `code` variant's ground, border or padding. Web: CSS `monospace`; native: the theme's `monospaceFontFamily`, else the platform's own |
 | `as`            | `React.ElementType`                                                           | `'span'`    | HTML element to render                  |
 | `italic`        | `boolean`                                                                     | `false`     | Apply italic styling                    |
 | `underline`     | `boolean`                                                                     | `false`     | Apply underline decoration              |
 | `strikethrough` | `boolean`                                                                     | `false`     | Apply strikethrough decoration          |
 | `align`         | `'start' \| 'center' \| 'end'`                                                | -           | Where each line sits across the box. Web: `text-align`, and the Text becomes a block of its own; native: `textAlign` (`left`/`center`/`right`). Unset is the start side on both |
-| `ink`           | `'main' \| 'onTint' \| 'light' \| 'dark' \| 'inverse' \| 'inverseDefault' \| 'onFill'` | `'main'`    | The step of `color` drawn. `onTint` reads on a `Box` tinted with the same colour: a role's dark step by day and light step by night; `secondary` takes 30% of the body ink (4.5:1 on a washed card). `light` and `dark` are that step of a role in both modes (`warning.dark` by day and by night), as `Box`'s `borderStep`; the text inks have no steps and draw as `main`. `inverse` is the page's surface (`background.paper`) and `inverseDefault` its ground (`background.default`) whatever the colour, for text on a `Box` with `bg="inverse"`: a `Text` cannot see the box it sits in, so the ground is named rather than guessed. `onFill` is the role's `contrastText`, for text on a `Box` filled with that colour (`<Box bg="primary"><Text color="primary" ink="onFill">`): the ink the theme solves to read on the role's `main`, dark on a yellow brand and white on a navy one; the text inks have no fill and draw as `main` |
+| `ink`           | `'main' \| 'onTint' \| 'light' \| 'dark' \| 'inverse' \| 'inverseDefault' \| 'onFill' \| 'onPage' \| 'onWash' \| 'onSolid'` | `'main'`    | The step of `color` drawn. `onTint` reads on a `Box` tinted with the same colour: a role's dark step by day and light step by night; `secondary` takes 30% of the body ink (4.5:1 on a washed card). `light` and `dark` are that step of a role in both modes (`warning.dark` by day and by night), as `Box`'s `borderStep`; the text inks have no steps and draw as `main`. `inverse` is the page's surface (`background.paper`) and `inverseDefault` its ground (`background.default`) whatever the colour, for text on a `Box` with `bg="inverse"`: a `Text` cannot see the box it sits in, so the ground is named rather than guessed. `onFill` is the role's `contrastText`, for text on a `Box` filled with that colour (`<Box bg="primary"><Text color="primary" ink="onFill">`): the ink the theme solves to read on the role's `main`, dark on a yellow brand and white on a navy one; the text inks have no fill and draw as `main`. `onPage` is the role's `main` held at 4.5:1 on `background.default` and `background.paper` (stepped toward the body ink only when it falls short: the platform's indigo reads 4.47:1 on white), for an active label or a link that must read as text. `onWash` is `onPage` also held on the raised paper of a popover and under the theme's hover and selected washes and a neutral button's pressed wash over each ground, for a brand label on a row that is checked or pressed. `onSolid` is the ink for a `Box` with `bgStep="solid"` (`<Box bg="primary" bgStep="solid"><Text color="primary" ink="onSolid">`): the pair a native solid `Button` draws at rest, which holds 4.5:1 where `onFill` on `main` may not. Both draw the text inks as `main` |
 | `noWrap`        | `boolean`                                                                     | `false`     | Keep the text on one line. Web: `white-space: nowrap` (a longer line runs past the box); native: `numberOfLines={1}`, clipped to the box |
 | `wrapAnywhere`  | `boolean`                                                                     | `false`     | Let a word wider than its box break at any character. Web: `overflow-wrap: anywhere` (also lowers the box's min-content width, so a long unbroken name no longer widens its flex row); native: accepted, React Native already breaks such a word |
+| `preserveLines` | `boolean`                                                                     | `false`     | Keep the text's own line breaks and indentation, long lines still wrapping (`white-space: pre-wrap` on the web); native: accepted, React Native always keeps them. `noWrap` and `truncate` win |
 | `tabularNums`   | `boolean`                                                                     | `false`     | Every digit the same width, so a code or a count does not jitter as it changes. Web: `font-variant-numeric`; native: `fontVariant` |
 | `tracking`      | `number`                                                                      | -           | Letter spacing in em of the drawn size (`0.08`); replaces the variant's own tracking. Native multiplies it out against the size |
 | `lineHeight`    | `number`                                                                      | -           | The line height as a ratio of the size (`1.05`); replaces the step's own. Native multiplies it out |
 | `truncate`      | `boolean`                                                                     | `false`     | One line, cut with an ellipsis where the box ends (a flex child also needs `minWidth={0}` on its box); native: `numberOfLines={1}`, tail ellipsis |
 | `lines`         | `number`                                                                      | -           | At most this many lines, the last cut with an ellipsis. Web: a line clamp (`-webkit-line-clamp`, a block of its own); native: `numberOfLines`, tail ellipsis. A whole number from 1, or nothing is clamped; `truncate` wins |
 | `balance`       | `boolean`                                                                     | `false`     | Even out the lines of a wrapping text, so no lone word ends it. Web: `text-wrap: balance` on a block of its own (a browser balances only a block container, so the default `<span>` and `as="span"` become one); `noWrap` and `truncate` win (one line). Native: a no-op, React Native has no equivalent |
+| `transition`    | `'none'`                                                                      | -           | Every change of the text lands at once. Unset, the web fades a change over 0.2s; native: accepted, React Native fades nothing |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors
@@ -98,9 +102,25 @@ reads the word. Give it the heading element the page needs with `as`.
 <Text variant="overline" as="h3">Ajustes</Text>
 ```
 
+### Figure
+
+The one number a tile exists for: 28px, bold (700), on a 1.1 line. An explicit
+`size`, `weight` or `lineHeight` wins; `size="md"` is the default, so it draws
+the 28px.
+
+```tsx
+<Text variant="figure">12</Text>
+```
+
 ### Code
 
-Monospace text with background styling for inline code snippets.
+Monospace text with background styling for inline code snippets. For a
+monospace font alone, set `family="mono"` on any variant:
+
+```tsx
+// A code read aloud or typed: 28px, bold, on a 1.1 line, spread letters.
+<Text variant="figure" family="mono" tracking={0.12}>7K4P9Q</Text>
+```
 
 ## Accessibility
 

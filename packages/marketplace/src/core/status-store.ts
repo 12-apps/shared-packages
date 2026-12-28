@@ -24,9 +24,11 @@ export interface StatusRow {
   state: StatusRowState;
   /** Which run holds a SENDING claim. */
   claimKey: string;
+  /** When it was last written: the date the outbound sweep judges a claim by. */
+  updatedAt: Date;
 }
 
-type StatusTable = NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>;
+export type StatusTable = NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>;
 
 /** The status delegate, or null on a host that has not composed the model: the paths that need it then do nothing. */
 export function statusTable(db: MarketplaceDb): StatusTable | null {
@@ -41,7 +43,7 @@ export async function readStatusRows(
 ): Promise<StatusRow[]> {
   return (await table.findMany({
     where: { orderId, step: { in: [...steps] } },
-    select: { orderId: true, step: true, source: true, state: true, claimKey: true },
+    select: { orderId: true, step: true, source: true, state: true, claimKey: true, updatedAt: true },
   })) as StatusRow[];
 }
 

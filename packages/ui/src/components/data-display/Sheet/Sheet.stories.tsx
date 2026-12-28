@@ -22,7 +22,6 @@ import Paper from '@mui/material/Paper/index.js';
 import Slider from '@mui/material/Slider/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Switch from '@mui/material/Switch/index.js';
-import TextField from '@mui/material/TextField/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React, { useState } from 'react';
@@ -30,6 +29,13 @@ import React, { useState } from 'react';
 import { Sheet } from './Sheet';
 import type { SheetProps } from './Sheet.types';
 import { COLOR_VALUES } from '../../../tokens/scales';
+import { Button as UiButton } from '../../form/Button';
+import { Input } from '../../form/Input';
+import { Switch as UiSwitch } from '../../form/Switch';
+import { Textarea } from '../../form/Textarea';
+import { Box as UiBox } from '../../layout/Box';
+import { Stack as UiStack } from '../../layout/Stack';
+import { Text } from '../../typography/Text';
 
 const meta: Meta<typeof Sheet> = {
   title: 'Overlays/Sheet',
@@ -69,9 +75,7 @@ const SheetWrapper: React.FC<SheetProps & { buttonText?: string }> = ({
 
   return (
     <>
-      <Button variant="contained" onClick={() => setOpen(true)}>
-        {buttonText}
-      </Button>
+      <UiButton onClick={() => setOpen(true)}>{buttonText}</UiButton>
       <Sheet {...props} open={open} onOpenChange={setOpen} />
     </>
   );
@@ -80,12 +84,7 @@ const SheetWrapper: React.FC<SheetProps & { buttonText?: string }> = ({
 export const Default: Story = {
   render: (args) => (
     <SheetWrapper {...args}>
-      <Typography variant="h6" gutterBottom>
-        Default Sheet Content
-      </Typography>
-      <Typography variant="body2" color="text.secondary">
-        This is a basic sheet component that slides in from the bottom.
-      </Typography>
+      <Text>This is a basic sheet at the bottom of the window.</Text>
     </SheetWrapper>
   ),
   args: {
@@ -96,6 +95,8 @@ export const Default: Story = {
 };
 
 export const Positions: Story = {
+  // `top` and `left` are web-only positions; `Sheet.native.stories.tsx` stands the other two.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       {(['top', 'bottom', 'left', 'right'] as const).map((position) => (
@@ -113,6 +114,8 @@ export const Positions: Story = {
 };
 
 export const Sizes: Story = {
+  // `xs`, `sm` and `full` are web-only sizes; `Sheet.native.stories.tsx` shows the other three.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       {(['xs', 'sm', 'md', 'lg', 'xl', 'full'] as const).map((size) => (
@@ -130,6 +133,8 @@ export const Sizes: Story = {
 };
 
 export const Variants: Story = {
+  // Variants, glow, glass and gradient are web-only.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       {(['default', 'glass', 'gradient', 'elevated', 'minimal'] as const).map((variant) => (
@@ -197,6 +202,8 @@ const DraggableBottomSheetComponent = () => {
 };
 
 export const DraggableBottomSheet: Story = {
+  // Dragging and snap points are web-only.
+  tags: ['native-skip'],
   render: () => <DraggableBottomSheetComponent />,
 };
 
@@ -286,6 +293,8 @@ const MusicPlayerComponent = () => {
 };
 
 export const MusicPlayer: Story = {
+  // Dragging and snap points are web-only.
+  tags: ['native-skip'],
   render: () => <MusicPlayerComponent />,
 };
 
@@ -339,6 +348,8 @@ const CustomSnapPointsComponent = () => {
 };
 
 export const CustomSnapPoints: Story = {
+  // Dragging and snap points are web-only.
+  tags: ['native-skip'],
   render: () => <CustomSnapPointsComponent />,
 };
 
@@ -374,6 +385,8 @@ const WithResistanceComponent = () => {
 };
 
 export const WithResistance: Story = {
+  // Dragging and snap points are web-only.
+  tags: ['native-skip'],
   render: () => <WithResistanceComponent />,
 };
 
@@ -419,6 +432,8 @@ const DraggableWithContentComponent = () => {
 };
 
 export const DraggableWithContent: Story = {
+  // Dragging and snap points are web-only.
+  tags: ['native-skip'],
   render: () => <DraggableWithContentComponent />,
 };
 
@@ -429,27 +444,19 @@ export const WithForm: Story = {
       title="User Settings"
       description="Update your profile information"
       footer={
-        <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
-          <Button variant="outlined">Cancel</Button>
-          <Button variant="contained" color="primary">
-            Save Changes
-          </Button>
-        </Box>
+        <UiStack direction="row" gap={2} justify="end">
+          <UiButton variant="outline">Cancel</UiButton>
+          <UiButton>Save Changes</UiButton>
+        </UiStack>
       }
     >
-      <Stack spacing={3}>
-        <TextField label="Full Name" fullWidth defaultValue="John Doe" />
-        <TextField label="Email" type="email" fullWidth defaultValue="john.doe@example.com" />
-        <TextField
-          label="Bio"
-          multiline
-          rows={4}
-          fullWidth
-          placeholder="Tell us about yourself..."
-        />
-        <FormControlLabel control={<Switch defaultChecked />} label="Email notifications" />
-        <FormControlLabel control={<Switch />} label="Make profile public" />
-      </Stack>
+      <UiStack gap={3}>
+        <Input label="Full Name" fullWidth defaultValue="John Doe" />
+        <Input label="Email" fullWidth defaultValue="john.doe@example.com" />
+        <Textarea label="Bio" placeholder="Tell us about yourself..." />
+        <UiSwitch label="Email notifications" defaultChecked />
+        <UiSwitch label="Make profile public" />
+      </UiStack>
     </SheetWrapper>
   ),
   args: {
@@ -459,6 +466,8 @@ export const WithForm: Story = {
 };
 
 export const WithList: Story = {
+  // `left` is a web-only position.
+  tags: ['native-skip'],
   render: (args) => {
     const items = [
       { id: 1, name: 'John Doe', role: 'Admin', status: 'active' },
@@ -494,6 +503,8 @@ export const WithList: Story = {
 };
 
 export const Glass: Story = {
+  // The glass variant is web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper
       {...args}
@@ -519,6 +530,8 @@ export const Glass: Story = {
 };
 
 export const Gradient: Story = {
+  // The gradient variant is web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper {...args} variant="gradient" gradient color="primary" title="Gradient Background">
       <Typography variant="h6" gutterBottom>
@@ -532,6 +545,8 @@ export const Gradient: Story = {
 };
 
 export const WithEffects: Story = {
+  // Glow, pulse and glass are web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper
       {...args}
@@ -548,6 +563,8 @@ export const WithEffects: Story = {
 };
 
 export const Swipeable: Story = {
+  // Swiping is web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper
       {...args}
@@ -571,6 +588,8 @@ export const Swipeable: Story = {
 };
 
 export const Persistent: Story = {
+  // `persistent` and the `closeOn*` switches are web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper
       {...args}
@@ -599,12 +618,16 @@ export const Persistent: Story = {
 };
 
 export const Loading: Story = {
+  // `loading` is web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper {...args} loading title="Loading Content" description="Please wait..." />
   ),
 };
 
 export const NoOverlay: Story = {
+  // `showOverlay` is web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper
       {...args}
@@ -618,6 +641,8 @@ export const NoOverlay: Story = {
 };
 
 export const CustomHeader: Story = {
+  // `header` is web-only.
+  tags: ['native-skip'],
   render: (args) => (
     <SheetWrapper
       {...args}
@@ -643,16 +668,7 @@ export const CustomHeader: Story = {
 export const FullHeight: Story = {
   render: (args) => (
     <SheetWrapper {...args} fullHeight title="Full Height Sheet" position="right" size="md">
-      <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <Typography variant="h6" gutterBottom>
-          Full Height Content
-        </Typography>
-        <Box sx={{ flex: 1, bgcolor: 'grey.100', p: 2, borderRadius: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            This content area expands to fill the full height
-          </Typography>
-        </Box>
-      </Box>
+      <Text>This panel is as tall as the window, whatever it holds.</Text>
     </SheetWrapper>
   ),
 };
@@ -736,11 +752,15 @@ const SettingsComponent = () => {
 };
 
 export const Settings: Story = {
+  // The elevated variant is web-only.
+  tags: ['native-skip'],
   render: () => <SettingsComponent />,
 };
 
 // Required story exports for validation
 export const AllVariants: Story = {
+  // Variants, glow, glass and gradient are web-only.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       {(['default', 'glass', 'gradient', 'elevated', 'minimal', 'draggable'] as const).map(
@@ -763,6 +783,8 @@ export const AllVariants: Story = {
 };
 
 export const AllSizes: Story = {
+  // `xs`, `sm` and `full` are web-only sizes.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       {(['xs', 'sm', 'md', 'lg', 'xl', 'full'] as const).map((size) => (
@@ -780,6 +802,8 @@ export const AllSizes: Story = {
 };
 
 export const AllStates: Story = {
+  // `loading`, `disabled`, `persistent` and `showOverlay` are web-only.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       <SheetWrapper title="Loading State" buttonText="Loading" loading />
@@ -803,6 +827,8 @@ export const AllStates: Story = {
 };
 
 export const InteractiveStates: Story = {
+  // Swiping, dragging and effects are web-only.
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
       <SheetWrapper
@@ -846,37 +872,21 @@ export const Responsive: Story = {
     },
   },
   render: () => (
-    <Box>
-      <Typography variant="body2" sx={{ mb: 2 }}>
-        This sheet adapts to different screen sizes
-      </Typography>
-      <SheetWrapper
-        title="Responsive Sheet"
-        description="Adapts to viewport size"
-        buttonText="Open Responsive Sheet"
-        position="bottom"
-        size="md"
-      >
-        <Stack spacing={2}>
-          <Typography variant="h6">Responsive Content</Typography>
-          <Typography variant="body2">
-            This sheet adjusts its behavior and appearance based on the viewport size.
-          </Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' },
-              gap: 2,
-            }}
-          >
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Paper key={i} sx={{ p: 2 }}>
-                <Typography>Item {i}</Typography>
-              </Paper>
-            ))}
-          </Box>
-        </Stack>
-      </SheetWrapper>
-    </Box>
+    <SheetWrapper
+      title="Responsive Sheet"
+      description="Adapts to viewport size"
+      buttonText="Open Responsive Sheet"
+      position="bottom"
+      size="md"
+    >
+      <UiStack gap={2}>
+        <Text>As wide as a phone, and centred under its ceiling on a wider window.</Text>
+        {[1, 2, 3, 4, 5, 6].map((i) => (
+          <UiBox key={i} p={2} bg="default">
+            <Text>{`Item ${i}`}</Text>
+          </UiBox>
+        ))}
+      </UiStack>
+    </SheetWrapper>
   ),
 };

@@ -2,21 +2,31 @@ import {
   BOX_BASE_KEYS,
   type BoxAlign,
   type BoxBaseProps,
-  type BoxBorderColor,
   type BoxBorderSide,
-  type BoxBorderStep,
   type BoxBorderStyle,
   type BoxDimension,
   type BoxJustify,
   type BoxLayer,
   type BoxOffset,
   type BoxRing,
-  type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
+import { background, borderColorOf, tintOf } from './box-colors';
+import { BOX_FADED_OPACITY, BOX_GREYS, shadowOf, type BoxFilter } from './box-look';
+import { writePx, type BoxPx, type WithoutPx } from './box-px';
 import { alpha } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
+import { BLACK } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+
+/**
+ * A width floor: a `BoxDimension`, or `min-content`, the width of the box's
+ * longest unbreakable piece (its longest word, for text). A wrapping label
+ * that may shrink then stops there, and never breaks inside a word. Web only:
+ * Yoga has no content-sized floor, so native draws the box as with no
+ * `minWidth`.
+ */
+export type BoxMinWidth = BoxDimension | 'min-content';
 
 /**
  * The resolved style, in React Native's property names.
@@ -60,8 +70,9 @@ export interface BoxLayout {
   borderColor?: string;
   width?: BoxDimension;
   height?: BoxDimension;
-  minHeight?: BoxDimension;
-  minWidth?: BoxDimension;
+  minHeight?: BoxDimension | BoxPx;
+  /** `min-content` is web only (`nativeBoxLayout` drops it). */
+  minWidth?: BoxMinWidth;
   maxWidth?: BoxDimension;
   aspectRatio?: number;
   overflow?: 'hidden';
@@ -72,11 +83,13 @@ export interface BoxLayout {
   outlineStyle?: 'solid';
   outlineColor?: string;
   outlineOffset?: number;
-  /** `default` is native's `auto` (`nativeBoxLayout`). */
-  cursor?: 'pointer' | 'default';
+  /** `default` is native's `auto`, which has no `zoom-in` (`nativeBoxLayout`). */
+  cursor?: BoxBaseProps['cursor'];
+  /** `shadow` in the absolute black; the web draws the host's own black over it (`box-roles.ts`). */
+  boxShadow?: string;
   opacity?: number;
-  /** `grayscale`, as CSS writes it; web only (`nativeBoxLayout` drops it). */
-  filter?: 'grayscale(1)';
+  /** `grayscale`, as CSS writes it; native keeps only the opacity of `faded` (`nativeBoxLayout`). */
+  filter?: BoxFilter;
   /** A box's `scale`: the web writes it as `transform: scale(n)`, native as `transform: [{ scale }]`. */
   scale?: number;
   transformOrigin?: BoxTransformOrigin;
@@ -107,36 +120,13 @@ const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   evenly: 'space-evenly',
 };
 
-/** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
-const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
-
-const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
-
-function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
-  if (bg === 'transparent') return 'transparent';
-  // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
-  if (bg === 'inverse') return theme.palette.text.primary;
-  // The theme's own action grounds, not a tint that approximates them.
-  if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
-  if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
-  return theme.palette[bg].main;
-}
-
-/** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
-function tintOf(theme: UiTheme, tint: BoxTint): string {
-  return alpha(tint.color === 'text' ? theme.palette.text.primary : theme.palette[tint.color].main, tint.alpha);
-}
-
 type SpacingKey = keyof Pick<
   BoxLayout,
   | 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft'
   | 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft'
 >;
 
-/**
- * Each side reads the most specific prop that is set: the side, then its axis,
- * then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`.
- */
+/** Each side reads the most specific prop that is set: the side, then its axis, then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`. */
 const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProps>]> = [
   ['paddingTop', ['pt', 'py', 'p']],
   ['paddingRight', ['pr', 'px', 'p']],
@@ -172,7 +162,13 @@ function gapLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 }
 
 /** A box with `columns` or `rows`: a grid, which `box-grid.ts` lays out per renderer. */
-export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== undefined || props.rows !== undefined;
+export const isBoxGrid = (props: Pick<BoxBaseProps, 'columns' | 'rows'>): boolean =>
+  props.columns !== undefined || props.rows !== undefined;
+
+/** A box with any flex prop, which makes it a flex container. */
+export const isBoxFlex = (props: BoxBaseProps): boolean =>
+  [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
+  props.wrap === true;
 
 /**
  * A flex container whenever any flex prop is set; a plain box otherwise. A
@@ -181,10 +177,7 @@ export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== und
  */
 function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
-  const isFlex =
-    [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
-    props.wrap === true;
-  if (!isFlex) return layout;
+  if (!isBoxFlex(props)) return layout;
 
   if (!isBoxGrid(props)) {
     layout.display = 'flex';
@@ -220,13 +213,6 @@ const BORDER_SIDE_WIDTH = {
   left: 'borderLeftWidth',
 } as const satisfies Record<BoxBorderSide, keyof BoxLayout>;
 
-/** A border or ring colour: the divider, the body ink, none (`transparent`), or a palette slot's step (`main` unless named). */
-function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main'): string {
-  if (color === 'divider') return theme.palette.divider;
-  if (color === 'transparent') return 'transparent';
-  return color === 'text' ? theme.palette.text.primary : theme.palette[color][step];
-}
-
 function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   if (!props.bordered) return {};
   // `borderStyle` spelled out: CSS defaults it to `none`, under which a
@@ -238,7 +224,7 @@ function borderLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {
     borderWidth: props.bordered === true ? width : 0,
     borderStyle: props.borderStyle ?? 'solid',
-    borderColor: borderColorOf(theme, props.borderColor ?? 'divider', props.borderStep),
+    borderColor: borderColorOf(theme, props.borderColor ?? 'divider', props.borderStep, props.borderAlpha),
   };
   if (props.bordered !== true) layout[BORDER_SIDE_WIDTH[props.bordered]] = width;
   return layout;
@@ -274,11 +260,12 @@ function placementLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   return { ...layout, ...clipLayout(props), ...pointerLayout(props, theme), ...lookLayout(props) };
 }
 
-/** How see-through the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
-function lookLayout({ opacity, grayscale, scale, transformOrigin }: BoxBaseProps): BoxLayout {
+/** How see-through, how grey and how lifted the box is and how large it is drawn: `opacity` within 0-1, a finite `scale` above 0, and its origin. */
+function lookLayout({ opacity, grayscale, shadow, scale, transformOrigin }: BoxBaseProps): BoxLayout {
   return {
     ...(opacity === undefined || Number.isNaN(opacity) ? {} : { opacity: Math.min(1, Math.max(0, opacity)) }),
-    ...(grayscale ? { filter: 'grayscale(1)' } : {}),
+    ...(grayscale ? { filter: BOX_GREYS[grayscale === 'faded' ? 'faded' : 'greys'] } : {}),
+    ...(shadow === undefined ? {} : { boxShadow: shadowOf(shadow, (strength) => alpha(BLACK, strength)) }),
     ...(scale === undefined || !Number.isFinite(scale) || scale <= 0 ? {} : { scale }),
     ...(transformOrigin === undefined ? {} : { transformOrigin }),
   };
@@ -298,18 +285,21 @@ function pointerLayout({ cursor, outline }: BoxBaseProps, theme: UiTheme): BoxLa
   return { ...(cursor === undefined ? {} : { cursor }), ...(outline === undefined ? {} : ringLayout(outline, theme)) };
 }
 
+/** A px corner or a step of the scale. A {@link BoxCorner} spelling is not one: each renderer writes it (`box-corner.ts`). */
+const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | undefined =>
+  typeof radius === 'number' || radius === undefined ? radius : theme.radius[radius];
+
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
-  if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
+  if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg, props.bgStep);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
-  if (props.radius !== undefined) {
-    layout.borderRadius = typeof props.radius === 'number' ? props.radius : theme.radius[props.radius];
-  }
+  const radius = radiusPx(props.radius, theme);
+  if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, borderLayout(props, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {
     const size = props[key];
-    if (size !== undefined) layout[key] = size;
+    if (size !== undefined) Object.assign(layout, { [key]: size });
   }
   if (props.area !== undefined) layout.gridArea = props.area;
   return { ...layout, ...placementLayout(props, theme) };
@@ -320,24 +310,41 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
-/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter'> {
+/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minWidth'>> {
   cursor?: 'pointer' | 'auto';
+  minWidth?: BoxDimension;
+  maxHeight?: number | `${number}%`;
+  position?: 'relative' | 'absolute';
   transform?: [{ scale: number }];
 }
+
+/** React Native has no `filter`: greys are not drawn, `faded` is its opacity. Nor has its pointer a `zoom-in`, and `default` is its `auto`. */
+function nativeLook({ cursor, filter, opacity = 1 }: BoxLayout): Pick<NativeBoxLayout, 'cursor' | 'opacity'> {
+  return {
+    ...(filter === BOX_GREYS.faded ? { opacity: opacity * BOX_FADED_OPACITY } : {}),
+    ...(cursor === undefined || cursor === 'zoom-in' ? {} : { cursor: cursor === 'default' ? 'auto' : cursor }),
+  };
+}
+
+const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
  * The resolved layout as native draws it. `gridArea` names a CSS grid cell,
  * which Yoga has none of; React Native has one `overflow`, so clipping either
- * axis clips both; its pointer has no `default`, which is its `auto`.
+ * axis clips both; its pointer has no `default`, which is its `auto`. It has no
+ * `sticky`: such a box is drawn in place, so its offsets must not shift it.
+ * Yoga sizes no floor from content: a `min-content` floor is not drawn.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
-  // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
-  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, ...rest } = layout;
-  const native: NativeBoxLayout = rest;
+  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor: _cursor, scale, position, ...rest } = layout;
+  const native = writePx(rest, (px) => px) as NativeBoxLayout;
+  if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
+  else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
-  if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;
+  Object.assign(native, nativeLook(layout));
+  if (rest.minWidth === 'min-content') delete native.minWidth;
   return native;
 }
 

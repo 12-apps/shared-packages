@@ -33,13 +33,17 @@ function numberOrNull(value: unknown): number | null {
 export function chartData(ctx: PdfPaintContext, model: ChartModel): ChartData {
   const { chartSpec: spec } = model;
   const axisColumn = model.tableColumns.find((column) => column.key === spec.xAxis.key);
-  const rows = model.rows.slice(0, ctx.maxChartPoints);
+  // The rows the screen draws: a pie arrives folded to its palette, by one rule.
+  const points = model.chartRows ?? model.rows;
+  const rows = points.slice(0, ctx.maxChartPoints);
   const scheme = spec.colorScheme && spec.colorScheme.length > 0 ? spec.colorScheme : DEFAULT_CHART_SCHEME;
   return {
-    total: model.rows.length,
-    categories: rows.map((row) => {
+    total: points.length,
+    categories: rows.map((row, index) => {
       const raw = row[spec.xAxis.key];
-      if (axisColumn) return cellText(raw, axisColumn, ctx);
+      // Chart rows already carry labels; a second lookup could rename one that is another value's code.
+      // The folded slice is named by a word: the host's formatter only ever receives the axis's values.
+      if (axisColumn && index !== model.foldedRow) return cellText(raw, model.chartRows ? { ...axisColumn, valueLabels: {} } : axisColumn, ctx);
       return raw === null || raw === undefined ? '' : String(raw);
     }),
     series: spec.series.map((series, index) => ({

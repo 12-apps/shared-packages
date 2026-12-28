@@ -408,6 +408,78 @@ describe("RealtimeChannel — close", () => {
   });
 });
 
+describe("RealtimeChannel — close from its own status callback", () => {
+  /** A channel that closes itself on the `nth` time it reports `status`. */
+  function closingOn(status: RealtimeStatus, nth: number) {
+    const wire = fakeWire();
+    const seen: RealtimeStatus[] = [];
+    const channel: RealtimeChannel = new RealtimeChannel({
+      url: "/api/r",
+      createSource: wire.factory,
+      random: () => 0,
+      onStatusChange: (next) => {
+        seen.push(next);
+        if (next === status && seen.filter((one) => one === status).length === nth) channel.close();
+      },
+    });
+    const left = () => ({
+      open: wire.built.filter(({ source }) => !source.closed).length,
+      built: wire.built.length,
+      timers: vi.getTimerCount(),
+    });
+    return { wire, seen, left };
+  }
+
+  it("closes the SSE source when closed on the demotion's `connecting`", () => {
+    const run = closingOn("connecting", 2);
+
+    drop(run.wire.latest());
+
+    expect(run.left()).toEqual({ open: 0, built: 2, timers: 0 });
+    expect(run.seen.at(-1)).toBe("disconnected");
+  });
+
+  it("builds nothing and arms nothing when closed on the `disconnected` of a socket that never opened", () => {
+    const run = closingOn("disconnected", 1);
+
+    drop(run.wire.latest());
+
+    expect(run.left()).toEqual({ open: 0, built: 1, timers: 0 });
+    expect(run.seen).toEqual(["connecting", "disconnected"]);
+  });
+
+  it("arms no reconnect when closed on the `disconnected` of a live stream", () => {
+    const run = closingOn("disconnected", 1);
+    goLive(run.wire.latest());
+
+    drop(run.wire.latest());
+
+    expect(run.left()).toEqual({ open: 0, built: 1, timers: 0 });
+  });
+
+  it("opens nothing when closed on the reconnect's `connecting`", async () => {
+    const run = closingOn("connecting", 2);
+    goLive(run.wire.latest());
+    drop(run.wire.latest());
+
+    await vi.advanceTimersByTimeAsync(INITIAL_RETRY_MS);
+
+    expect(run.left()).toEqual({ open: 0, built: 1, timers: 0 });
+  });
+
+  it("leaves nothing behind when closed on `unavailable`", async () => {
+    const run = closingOn("unavailable", 1);
+    drop(run.wire.latest());
+    for (let attempt = 0; attempt < MAX_INITIAL_ATTEMPTS; attempt += 1) {
+      drop(run.wire.latest());
+      await vi.advanceTimersByTimeAsync(MAX_RETRY_MS);
+    }
+
+    expect(run.left()).toEqual({ open: 0, built: 1 + MAX_INITIAL_ATTEMPTS, timers: 0 });
+    expect(run.seen.slice(-2)).toEqual(["unavailable", "disconnected"]);
+  });
+});
+
 describe("decodeMessage", () => {
   it("keeps a well-formed envelope and refuses everything else", () => {
     expect(__testables.decodeMessage('{"topic":"t","type":"x","data":{},"ts":1,"id":"i"}')).toEqual(

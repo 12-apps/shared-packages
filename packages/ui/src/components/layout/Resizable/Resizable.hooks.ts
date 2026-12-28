@@ -1,8 +1,8 @@
 import React, { useCallback, useRef, useState } from 'react';
 
-import type { Bounds } from './Resizable.helpers';
-import { resizedTo } from './Resizable.helpers';
-import type { ResizeHandle } from './Resizable.types';
+import type { ResizeHandle } from './Resizable.base';
+import type { Bounds } from './Resizable.geometry';
+import { resizedTo } from './Resizable.geometry';
 
 interface ResizeArgs {
   /** Where the box starts, in px (`startSizePx`); a new object re-seats the box. */

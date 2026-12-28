@@ -96,6 +96,15 @@ export const Default: Story = {
   render: () => <DefaultComponent />,
 };
 
+/**
+ * The country mask applied while typing, as one adopter's prospect form uses it.
+ * `native-skip`: the prop is web only (see NATIVE-NOTES.md).
+ */
+export const FormatAsYouType: Story = {
+  args: { label: 'Telefone', countryCode: 'BR', formatAsYouType: true },
+  tags: ['native-skip'],
+};
+
 export const InternationalNumbers: Story = {
   render: () => {
     const countries: Array<{ code: CountryCode; name: string; example: string }> = [

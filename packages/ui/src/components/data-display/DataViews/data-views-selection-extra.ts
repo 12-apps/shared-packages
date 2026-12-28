@@ -9,7 +9,7 @@
  * menu files "change what I picked" under "do this to what I picked", where
  * every entry is expected to write something.
  */
-import type { DataViewsController } from "./use-data-views-state";
+import type { DataViewsController } from "./use-data-views-state.core";
 
 /**
  * What a widening control gets to decide with.

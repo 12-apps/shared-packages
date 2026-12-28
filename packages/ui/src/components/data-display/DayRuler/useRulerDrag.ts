@@ -1,56 +1,40 @@
 import type * as React from 'react';
 import { useCallback, useRef, useState } from 'react';
 
-import { useDragWindow, useTrailingClick } from '../ScheduleGrid/drag-session';
-import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
-import { createdSpan, hourAt, moved, resized } from './day-ruler-model';
-import type { DayRulerBlock, RulerHour } from './DayRuler.types';
+import { useAbandonWhen, useDragWindow, useTrailingClick } from '../ScheduleGrid/drag-session';
+import {
+  beginDrag,
+  dragTo,
+  finishDrag,
+  type DragScale,
+  type LiveDrag,
+  type RulerDrag,
+  type RulerGrab,
+  type RulerHandlers,
+  type TrackBox,
+} from './day-ruler-drag';
+import type { DayRulerBlock } from './DayRuler.types';
 
-type Mode = 'create' | 'move' | 'start' | 'end';
+export type { RulerDrag } from './day-ruler-drag';
 
-/** The gesture in progress: the block as it would land if released now. */
-export interface RulerDrag {
-  mode: Mode;
-  rowId: string;
-  /** Absent for a create. */
-  blockId?: string;
-  start: RulerHour;
-  end: RulerHour;
-  moved: boolean;
-}
-
-interface Origin {
-  /** The track's box, read once when the drag starts (px from the viewport's left, and across). */
-  boxStart: number;
-  boxSize: number;
-  /** The hour pressed. */
-  anchor: RulerHour;
-  /** The block's own hours before the drag (a create has none). */
-  start: RulerHour;
-  end: RulerHour;
-}
-
-interface Scale {
-  from: RulerHour;
-  to: RulerHour;
-  snap: number;
-  createHours: number;
-}
-
-interface RulerHandlers {
-  onCreate?: (rowId: string, start: RulerHour, end: RulerHour) => void;
-  onMove?: (blockId: string, start: RulerHour, end: RulerHour) => void;
-  onResize?: (blockId: string, start: RulerHour, end: RulerHour) => void;
+/** A drag that is not a mouse's: whoever follows the finger says where it is. The web never drags by touch. */
+export interface HeldRulerDrag {
+  begin: (grab: RulerGrab, x: number, box: TrackBox) => void;
+  over: (x: number) => void;
+  /** False when a block's middle was held and never left its hours: a press, not a drag. */
+  drop: () => boolean;
+  abort: () => void;
 }
 
 export interface RulerDragApi {
   drag: RulerDrag | null;
   /** Pointer down on a row's empty track. */
-  startCreate: (event: React.PointerEvent<HTMLElement>, rowId: string) => void;
+  startCreate: (event: React.PointerEvent<Element>, rowId: string) => void;
   /** Pointer down on a block's middle (`move`) or on one of its end handles. */
-  startBlock: (event: React.PointerEvent<HTMLElement>, rowId: string, block: DayRulerBlock, mode: 'move' | 'start' | 'end') => void;
+  startBlock: (event: React.PointerEvent<Element>, rowId: string, block: DayRulerBlock, mode: 'move' | 'start' | 'end') => void;
   /** True once, for the click a finished drag leaves behind. */
   takeClick: () => boolean;
+  held: HeldRulerDrag;
 }
 
 /** A drag starts only for the primary button of a mouse or a pen: touch scrolls, and taps are clicks. */
@@ -58,37 +42,19 @@ function startsDrag(event: React.PointerEvent): boolean {
   return event.pointerType !== 'touch' && (event.button ?? 0) === 0;
 }
 
-/** The track an event happened on — a block's or a handle's included. */
-function trackOf(target: EventTarget | null): HTMLElement | null {
-  return target instanceof Element ? target.closest<HTMLElement>('[data-dr-track]') : null;
+/** What the drag asks of a DOM element, for the type program that has no DOM. */
+interface TrackNode {
+  closest?: (selector: string) => { getBoundingClientRect: () => TrackBox } | null;
 }
 
-/** The block where the pointer is now, from where the drag began. */
-function next(drag: RulerDrag, origin: Origin, x: number, scale: Scale): RulerDrag {
-  const h = hourAt(x, origin.boxStart, origin.boxSize, scale.from, scale.to, scale.snap);
-  let span: [RulerHour, RulerHour];
-  if (drag.mode === 'create') span = [Math.min(origin.anchor, h), Math.max(origin.anchor, h)];
-  else if (drag.mode === 'move') span = moved(origin.start, origin.end, h - origin.anchor, scale.from, scale.to);
-  else span = resized(origin.start, origin.end, drag.mode, h, M.minHours, scale.from, scale.to);
-  const changed = span[0] !== drag.start || span[1] !== drag.end;
-  return changed ? { ...drag, start: span[0], end: span[1], moved: true } : drag;
-}
+/** What reports a drag of this mode. */
+const reporterOf = ({ mode }: RulerDrag, handlers: RulerHandlers): unknown =>
+  mode === 'create' ? handlers.onCreate : mode === 'move' ? handlers.onMove : handlers.onResize;
 
-/** Report the finished gesture. Returns whether the trailing click must be ignored. */
-function finish(drag: RulerDrag, origin: Origin, scale: Scale, handlers: RulerHandlers): boolean {
-  if (drag.mode === 'create') {
-    const [start, end] = createdSpan(drag.start, drag.end, M.minHours, scale.createHours, scale.to);
-    handlers.onCreate?.(drag.rowId, start, end);
-    return true;
-  }
-  const changed = drag.start !== origin.start || drag.end !== origin.end;
-  if (drag.blockId && changed) {
-    if (drag.mode === 'move') handlers.onMove?.(drag.blockId, drag.start, drag.end);
-    else handlers.onResize?.(drag.blockId, drag.start, drag.end);
-  }
-  // A handle pressed in place is not the block's click; a block moved and
-  // brought back is not one either.
-  return drag.mode !== 'move' || drag.moved;
+/** The box of the track an element is on — a block's or a handle's included. */
+function trackBoxOf(target: unknown): TrackBox | null {
+  const node = target as TrackNode | null;
+  return node?.closest?.('[data-dr-track]')?.getBoundingClientRect() ?? null;
 }
 
 /**
@@ -98,31 +64,42 @@ function finish(drag: RulerDrag, origin: Origin, scale: Scale, handlers: RulerHa
  * ruler. Window listeners while a drag runs (a release anywhere commits); the
  * hour comes from the pointer's x over the track's box as it was when the drag
  * started. Escape, the window losing focus, or a move with no button down
- * abandons the drag and puts the block back.
+ * abandons the drag and puts the block back. So does a handler that is gone
+ * while the drag runs (read-only, loading), and a block or a row a live host
+ * took away (`stands` says no): it stays abandoned if it returns.
  */
-export function useRulerDrag(scale: Scale, handlers: RulerHandlers): RulerDragApi {
+export function useRulerDrag(scale: DragScale, handlers: RulerHandlers, stands: (drag: RulerDrag) => boolean): RulerDragApi {
   const [drag, setDrag] = useState<RulerDrag | null>(null);
-  const live = useRef<{ drag: RulerDrag; origin: Origin } | null>(null);
+  const live = useRef<LiveDrag | null>(null);
+  // The window is listened to for a mouse or a pen only: a device has no window.
+  const [byPointer, setByPointer] = useState(false);
+  const accepts = (value: RulerDrag): boolean => Boolean(reporterOf(value, handlers)) && stands(value);
   const latest = useRef({ scale, handlers });
   latest.current = { scale, handlers };
   const click = useTrailingClick();
 
-  const set = useCallback((value: { drag: RulerDrag; origin: Origin } | null) => {
+  const set = useCallback((value: LiveDrag | null) => {
     live.current = value;
     setDrag(value?.drag ?? null);
   }, []);
 
-  useDragWindow(drag !== null, {
-    move: (event) => {
-      const current = live.current;
-      if (!current) return;
-      const updated = next(current.drag, current.origin, event.clientX, latest.current.scale);
-      if (updated !== current.drag) set({ drag: updated, origin: current.origin });
-    },
+  const over = (x: number): void => {
+    const current = live.current;
+    if (!current) return;
+    const updated = dragTo(current.drag, current.origin, x, latest.current.scale);
+    if (updated !== current.drag) set({ drag: updated, origin: current.origin });
+  };
+  const drop = (): boolean => {
+    const current = live.current;
+    set(null);
+    return current !== null && finishDrag(current.drag, current.origin, latest.current.scale, latest.current.handlers);
+  };
+
+  useDragWindow(byPointer && drag !== null, {
+    // `clientX` by hand: the native type program has no DOM.
+    move: (event) => over((event as unknown as { clientX: number }).clientX),
     up: () => {
-      const current = live.current;
-      set(null);
-      if (current && finish(current.drag, current.origin, latest.current.scale, latest.current.handlers)) click.arm(true);
+      if (drop()) click.arm(true);
     },
     // Abandoned: nothing reported, the block back at its own hours, the
     // preview gone. With the button still down, its release is not a click.
@@ -132,36 +109,39 @@ export function useRulerDrag(scale: Scale, handlers: RulerHandlers): RulerDragAp
     },
   });
 
-  const begin = (event: React.PointerEvent<HTMLElement>, value: Omit<RulerDrag, 'moved'>, block?: DayRulerBlock): void => {
-    const track = trackOf(event.currentTarget);
-    if (!track) return;
-    const { left: boxStart, width: boxSize } = track.getBoundingClientRect();
-    const { from, to, snap } = latest.current.scale;
-    const anchor = hourAt(event.clientX, boxStart, boxSize, from, to, snap);
-    const start = block ? block.start : anchor;
-    const end = block ? block.end : anchor;
+  useAbandonWhen(drag !== null && !accepts(drag), () => {
+    set(null);
+    if (byPointer) click.arm(false);
+  });
+
+  const begin = (event: React.PointerEvent<Element>, grab: RulerGrab): void => {
+    const box = trackBoxOf(event.currentTarget);
+    if (!box) return;
     click.reset();
-    set({
-      drag: { ...value, start, end, moved: false },
-      origin: { boxStart, boxSize, anchor, start, end },
-    });
+    setByPointer(true);
+    set(beginDrag(grab, event.clientX, box, latest.current.scale));
   };
 
-  const startCreate = (event: React.PointerEvent<HTMLElement>, rowId: string): void => {
+  const startCreate = (event: React.PointerEvent<Element>, rowId: string): void => {
     if (!startsDrag(event) || event.target !== event.currentTarget) return;
     event.preventDefault();
-    begin(event, { mode: 'create', rowId, start: 0, end: 0 });
+    begin(event, { mode: 'create', rowId });
   };
-  const startBlock = (
-    event: React.PointerEvent<HTMLElement>,
-    rowId: string,
-    block: DayRulerBlock,
-    mode: 'move' | 'start' | 'end',
-  ): void => {
+  const startBlock: RulerDragApi['startBlock'] = (event, rowId, block, mode) => {
     event.stopPropagation();
     if (!startsDrag(event)) return;
-    begin(event, { mode, rowId, blockId: block.id, start: block.start, end: block.end }, block);
+    begin(event, { mode, rowId, block });
   };
 
-  return { drag, startCreate, startBlock, takeClick: click.take };
+  const held: HeldRulerDrag = {
+    begin: (grab, x, box) => {
+      setByPointer(false);
+      set(beginDrag(grab, x, box, latest.current.scale));
+    },
+    over,
+    drop,
+    abort: () => set(null),
+  };
+
+  return { drag, startCreate, startBlock, takeClick: click.take, held };
 }

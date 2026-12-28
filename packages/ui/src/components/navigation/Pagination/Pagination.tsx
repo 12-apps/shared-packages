@@ -9,8 +9,10 @@ import PaginationItem from '@mui/material/PaginationItem/index.js';
 import { styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { itemTestSuffix, PAGINATION_TEST_ID } from './Pagination.base';
 import type { ResolvedPaginationProps } from './Pagination.helpers';
 import { makeTestId, muiSizeFor, resolvePaginationProps } from './Pagination.helpers';
+import { PAGINATION_BLOCK_GAP } from './Pagination.metrics';
 import { paginationStyles } from './Pagination.styles';
 import type { PaginationProps } from './Pagination.types';
 import { ItemsPerPageSelect, PageInfo } from './PaginationParts';
@@ -25,27 +27,15 @@ const PaginationContainer = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   justifyContent: 'center',
   flexWrap: 'wrap',
-  gap: theme.spacing(1) }));
+  gap: theme.spacing(PAGINATION_BLOCK_GAP) }));
 
-// Arrow items get a short suffix, pages carry their number. This was two
-// parallel switch statements that differed only in whether the prefix came from
-// dataTestId or the literal 'pagination'.
-const ITEM_TEST_SUFFIX: Record<string, string> = {
-  first: 'first',
-  last: 'last',
-  previous: 'prev',
-  next: 'next' };
-
+// Arrow items get a short suffix, pages carry their number.
 const paginationItemTestId = (
   base: string | undefined,
   item: PaginationRenderItemParams,
 ): string | undefined => {
-  const prefix = base ?? 'pagination';
-
-  if (item.type === 'page') return `${prefix}-page-${item.page}`;
-
-  const suffix = ITEM_TEST_SUFFIX[item.type];
-  return suffix ? `${prefix}-${suffix}` : undefined;
+  const suffix = itemTestSuffix(item.type, item.page);
+  return suffix ? `${base ?? PAGINATION_TEST_ID}-${suffix}` : undefined;
 };
 
 // A dots-variant page renders as a bare dot; everything else uses MUI's item
@@ -192,7 +182,7 @@ export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
         icons: { firstIcon, lastIcon, previousIcon, nextIcon } });
 
     return (
-      <PaginationContainer className={className} data-testid={dataTestId || 'pagination'}>
+      <PaginationContainer className={className} data-testid={dataTestId || PAGINATION_TEST_ID}>
         {showItemsPerPage && onItemsPerPageChange && (
           <ItemsPerPageSelect
             pageSizeLabel={pageSizeLabel}

@@ -1,6 +1,8 @@
 'use client';
 
-import { Box, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
+import { Checkbox } from '@12-apps/ui/form/Checkbox';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 
 import type { RecoveredCopy } from './copy';
@@ -60,35 +62,29 @@ export function RecoveredCaptures({
   const toggle = (code: string): void =>
     onChange(selected.includes(code) ? selected.filter((one) => one !== code) : [...selected, code]);
   return (
-    <Box data-testid={dataTestId} sx={{ p: 1.5, borderRadius: 2, border: 1, borderColor: 'divider' }}>
-      <Typography component="p" sx={{ fontWeight: 700 }}>
-        {copy.title}
-      </Typography>
-      <Typography variant="body2" component="p" color="text.secondary">
+    <Box direction="column" p={1.5} radius="lg" bordered dataTestId={dataTestId}>
+      <Text weight="bold">{copy.title}</Text>
+      <Text size="sm" color="secondary">
         {copy.lede}
-      </Typography>
-      <Stack>
-        {listed.map((capture) => (
-          <Box key={capture.transactionCode} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={selected.includes(capture.transactionCode)}
-                  onChange={() => toggle(capture.transactionCode)}
-                  data-testid={`${dataTestId}-${capture.transactionCode}`}
-                />
-              }
+      </Text>
+      {listed.map((capture) => (
+        <Box key={capture.transactionCode} direction="row" align="center" justify="between" gap={1}>
+          <Box shrink={1} minWidth={0}>
+            <Checkbox
               label={copy.line(methodName(capture.kind), time(capture.capturedAt))}
+              checked={selected.includes(capture.transactionCode)}
+              onChange={() => toggle(capture.transactionCode)}
+              dataTestId={`${dataTestId}-${capture.transactionCode}`}
             />
-            <Box component="span" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: 600, textAlign: 'right' }} data-testid={`${dataTestId}-${capture.transactionCode}-amount`}>
-              {money(capture.amountCents)}
-            </Box>
           </Box>
-        ))}
-      </Stack>
-      <Typography variant="caption" component="p" color="text.secondary">
+          <Text weight="semibold" align="end" noWrap tabularNums dataTestId={`${dataTestId}-${capture.transactionCode}-amount`}>
+            {money(capture.amountCents)}
+          </Text>
+        </Box>
+      ))}
+      <Text variant="caption" color="secondary" fade={false}>
         {copy.footnote}
-      </Typography>
+      </Text>
     </Box>
   );
 }

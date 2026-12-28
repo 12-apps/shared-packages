@@ -2,7 +2,7 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { focusRingStyles } from './Button.focus';
-import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
+import { BUTTON_SIZES, DENSE_STEP, INLINE_TAP_HEIGHT, type ButtonSizeMetrics } from './Button.metrics';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
@@ -31,59 +31,26 @@ const pulseAnimation = (theme: Theme) => keyframes`
 
 export type { ColorPalette } from './Button.variants';
 
-const shade = (
-  palette: ColorPalette | undefined,
-  key: 'dark' | 'light',
-  fallback: ColorPalette,
-): string => palette?.[key] || palette?.main || fallback[key];
-
-/** `neutral` has no MUI palette entry, so its four shades come from grey. */
-const neutralPalette = (theme: Theme): ColorPalette => controlNeutral(theme);
+/** The colour names that are the theme's own; `danger` is its `error`, and an unknown one is `primary`. */
+const THEME_COLORS = ['secondary', 'success', 'warning', 'info'] as const;
 
 export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
-  if (color === 'neutral') return neutralPalette(theme);
-
-  const colorMap: Record<string, ColorPalette> = {
-    primary: theme.palette.primary as ColorPalette,
-    secondary: theme.palette.secondary as ColorPalette,
-    success: theme.palette.success as ColorPalette,
-    warning: theme.palette.warning as ColorPalette,
-    info: theme.palette.info as ColorPalette,
-    danger: theme.palette.error as ColorPalette,
-  };
-
-  const fallback = theme.palette.primary as ColorPalette;
-  const palette = colorMap[color] || fallback;
-
-  // Ensure palette has required properties
+  // `neutral` has no MUI palette entry, so its four shades come from grey.
+  if (color === 'neutral') return controlNeutral(theme);
+  const fallback: ColorPalette = theme.palette.primary;
+  const palette: ColorPalette = theme.palette[color === 'danger' ? 'error' : (THEME_COLORS.find((name) => name === color) ?? 'primary')] || fallback;
+  const main = palette.main || fallback.main;
+  // A host's palette can leave out all but `main`.
   return {
-    main: palette?.main || fallback.main,
-    dark: shade(palette, 'dark', fallback),
-    light: shade(palette, 'light', fallback),
-    contrastText: palette?.contrastText || absoluteInk(theme).white,
+    main,
+    dark: palette.dark || main,
+    light: palette.light || main,
+    contrastText: palette.contrastText || absoluteInk(theme).white,
   };
 };
 
-/** A size's padding and its type in design px, read through the type scale. */
-interface WebButtonSize {
-  paddingYPx: number;
-  paddingXPx: number;
-  fontPx: number;
-}
-
-// Derived from `Button.metrics.ts`, which the native `Button` reads too — one
-// table, so a size cannot differ between the renderers.
-const SIZE_MAP: Record<string, WebButtonSize> = Object.fromEntries(
-  Object.entries(BUTTON_SIZES).map(([size, m]) => [
-    size,
-    { paddingYPx: m.paddingVertical, paddingXPx: m.paddingHorizontal, fontPx: m.fontSize },
-  ]),
-);
-
-/** What an unrecognised size falls back to, named so indexing can never be undefined. */
-const DEFAULT_SIZE: WebButtonSize = SIZE_MAP.md as WebButtonSize;
-
-const sizeOf = (size: string): WebButtonSize => SIZE_MAP[size] ?? DEFAULT_SIZE;
+/** A size's padding and type in design px (`Button.metrics.ts`, which the native `Button` reads too); an unrecognised size is `md`. */
+export const sizeOf = (size: string): ButtonSizeMetrics => (BUTTON_SIZES as Record<string, ButtonSizeMetrics | undefined>)[size] ?? BUTTON_SIZES.md;
 
 /**
  * A BUTTON THAT IS ONLY AN ICON IS SQUARE.
@@ -98,15 +65,10 @@ const sizeOf = (size: string): WebButtonSize => SIZE_MAP[size] ?? DEFAULT_SIZE;
  * Derived, not declared: a button with an `icon` and no children can only be an
  * icon button, so no consumer has to opt in and none can forget to.
  */
-const iconOnlyPadding = (theme: Theme, size: string): string => {
-  const bySize: Record<string, number> = ICON_ONLY_PADDING_PX;
-  return rem(theme, bySize[size] ?? ICON_ONLY_PADDING_PX.md);
-};
-
-const iconOnlySize = (theme: Theme, size: string): CSSObject => ({
-  minWidth: 0,
-  padding: iconOnlyPadding(theme, size),
-  fontSize: rem(theme, sizeOf(size).fontPx),
+const iconOnlySize = (height: string): CSSObject => ({
+  minWidth: height,
+  minHeight: height,
+  padding: 0,
   '& .MuiButton-startIcon, & .MuiButton-endIcon': { margin: 0 },
 });
 
@@ -122,9 +84,8 @@ export const buttonSize =
   (size: string, iconOnly: boolean) =>
   (theme: Theme): CSSObject => {
     const height = fieldHeight(theme, asFieldSize(size));
-    if (iconOnly) return { ...iconOnlySize(theme, size), padding: 0, minWidth: height, minHeight: height };
-    const { paddingYPx, paddingXPx, fontPx } = sizeOf(size);
-    return { padding: rems(theme, paddingYPx, paddingXPx), fontSize: rem(theme, fontPx), minHeight: height, paddingTop: 0, paddingBottom: 0 };
+    const { paddingHorizontal, fontSize } = sizeOf(size);
+    return { fontSize: rem(theme, fontSize), ...(iconOnly ? iconOnlySize(height) : { padding: rems(theme, 0, paddingHorizontal), minHeight: height }) };
   };
 
 /**
@@ -153,23 +114,18 @@ export const rippleUnderLabelStyles = (pulse?: boolean): CSSObject =>
         '& .MuiTouchRipple-root': { zIndex: -1 },
       };
 
+const CENTRED: CSSObject = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center' };
+
 /**
  * MUI centres icons with a negative margin that fights our own padding, so the
  * flex alignment is restated here rather than fought with `!important`.
  */
 export const iconAlignmentStyles = (theme: Theme): CSSObject => ({
   '& .MuiButton-startIcon, & .MuiButton-endIcon': {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    ...CENTRED,
     margin: 0,
     verticalAlign: 'middle',
-    '& > *': {
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      lineHeight: 0,
-    },
+    '& > *': { ...CENTRED, lineHeight: 0 },
   },
   '& .MuiButton-startIcon': {
     marginRight: theme.spacing(0.5),
@@ -190,13 +146,13 @@ export const buttonVariantStyles = (
 });
 
 /** The glow's look: the `brightness()` it lays over the button at rest and hovered. */
-const GLOW_REST_BRIGHTNESS = 1.05;
-const GLOW_HOVER_BRIGHTNESS = 1.1;
+export const GLOW_BRIGHTNESS = { rest: 1.05, hover: 1.1 };
 
 /**
  * The glow's brightness for this variant's label and fills, held at AA
  * (FUT-7096): the look where the brightened pair still makes 4.5:1, stepped
- * down toward 1 where it would not. With no variant to read, the look.
+ * down toward 1 where it would not. With no variant to read, the look. On a
+ * soft ground (FUT-7256) `groundedStyles` measures the paint held there instead.
  */
 const glowFactor = (theme: Theme, look: number, variant: string | undefined, palette: ColorPalette, color: string): number => {
   const ink = buttonInk(theme, variant, palette, color);
@@ -208,14 +164,14 @@ const glowFactor = (theme: Theme, look: number, variant: string | undefined, pal
 // Glow effect - applied with !important to override variant shadows. Its
 // `&:hover` replaces the variant's (Button.tsx spreads it after), so a variant
 // that holds its own hover filter (the gradient's, held for its label) keeps it.
-const glowStyles = (theme: Theme, palette: ColorPalette, variant?: string, color = 'primary'): CSSObject => {
+const glowStyles = (theme: Theme, palette: ColorPalette, variant: string | undefined, color: string): CSSObject => {
   const ownHover = variantStyles(theme, variant, palette, color)['&:hover'] as CSSObject | undefined;
   return {
     boxShadow: `${rems(theme, 0, 0, 20, 5)} ${alpha(palette.main, 0.6)}, ${rems(theme, 0, 0, 40, 10)} ${alpha(palette.main, 0.3)} !important`,
-    filter: `brightness(${glowFactor(theme, GLOW_REST_BRIGHTNESS, variant, palette, color)})`,
+    filter: `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.rest, variant, palette, color)})`,
     '&:hover': {
       boxShadow: `${rems(theme, 0, 0, 25, 8)} ${alpha(palette.main, 0.7)}, ${rems(theme, 0, 0, 50, 15)} ${alpha(palette.main, 0.4)} !important`,
-      filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_HOVER_BRIGHTNESS, variant, palette, color)})`,
+      filter: ownHover?.filter ?? `brightness(${glowFactor(theme, GLOW_BRIGHTNESS.hover, variant, palette, color)})`,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
     },
   };
@@ -252,7 +208,7 @@ export const buttonEmphasisStyles = (
   glow?: boolean,
   pulse?: boolean,
   variant?: string,
-  color?: string,
+  color = 'primary',
 ): CSSObject => ({
   ...(glow ? glowStyles(theme, palette, variant, color) : {}),
   ...(pulse ? pulseStyles(theme, palette) : {}),
@@ -272,6 +228,9 @@ export const buttonUnderlineStyles: CSSObject = {
   textDecoration: 'underline',
   '&:hover, &:focus-visible, &:active': { textDecoration: 'underline' },
 };
+
+/** `labelAlign="start"`: the icon and the label from the start of the button, every line of the label too. */
+export const buttonLabelStartStyles: CSSObject = { justifyContent: 'flex-start', textAlign: 'start' };
 
 /**
  * `weight` and `minTapHeight` over the size's own styles: the theme's bold for
@@ -302,3 +261,52 @@ export const buttonInline = (theme: Theme): CSSObject => ({
   font: 'inherit',
   [phoneOrTouchQuery(theme)]: { display: 'flex', width: 'fit-content', minHeight: rem(theme, INLINE_TAP_HEIGHT) },
 });
+
+/** What `buttonShape` reads: the three shape props, and the two states that switch them off. */
+interface ButtonShape {
+  tapSize?: number;
+  dense?: boolean;
+  noWrap?: boolean;
+  flex?: number;
+  inline?: boolean;
+  iconOnly?: boolean;
+}
+
+/**
+ * `tapSize`: a square of that many design px, in place of the size's padding,
+ * minimum width and height floor. The `minHeight` is what lets it win over
+ * `minTapHeight` and the size's field height, the `width` over `fullWidth`.
+ */
+const tapSquare = (theme: Theme, tapSize: number): CSSObject => {
+  const side = rem(theme, tapSize);
+  return { width: side, height: side, minWidth: 0, minHeight: 0, padding: 0 };
+};
+
+/** `dense`: the size's inline padding one step down; the height stays the size's. */
+export const densePx = (size: string): number => sizeOf(size).paddingHorizontal - DENSE_STEP;
+export const densePadding = (theme: Theme, size: string): CSSObject => {
+  const inline = rem(theme, densePx(size));
+  return { paddingLeft: inline, paddingRight: inline };
+};
+
+/** `dense` has no inline padding to step down on an `inline`, icon-only or `tapSize` button. */
+export const takesDense = ({ tapSize, inline, iconOnly }: ButtonShape): boolean => !inline && !iconOnly && tapSize === undefined;
+
+/** The box `tapSize` or `dense` asks for; none on an `inline` button, and `tapSize` first. */
+const shapeBox = (theme: Theme, size: string, shape: ButtonShape): CSSObject => {
+  if (shape.dense && takesDense(shape)) return densePadding(theme, size);
+  return shape.inline || shape.tapSize === undefined ? {} : tapSquare(theme, shape.tapSize);
+};
+
+/**
+ * `tapSize`, `dense`, `noWrap` (FUT-9132) and `flex`, over the size's own styles and
+ * `buttonEmphasis`: the last entry of the button's `sx`, so each wins where it
+ * says it does. With none of them it is empty, and the button is as before.
+ */
+export const buttonShape =
+  (size: string, shape: ButtonShape) =>
+  (theme: Theme): CSSObject => ({
+    ...shapeBox(theme, size, shape),
+    flex: shape.flex,
+    ...(shape.noWrap ? { whiteSpace: 'nowrap' } : {}),
+  });

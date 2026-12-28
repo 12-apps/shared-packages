@@ -7,7 +7,7 @@
  * indistinguishable from one that ignored you. The caller reads
  * {@link DateRangeStatus} and keeps its own confirm button shut.
  */
-import { isoToMasked } from '../../data-display/DataViews/data-views-day-input';
+import { isoToMasked } from '../../data-display/DataViews/data-views-day-text';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
 import { dayCount, isAfterDay } from './DateRangePicker.dates';

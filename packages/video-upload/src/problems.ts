@@ -43,6 +43,21 @@ export type VideoFailureReason = Extract<
   'too_long' | 'conversion_failed' | 'source_unreachable'
 >;
 
+/**
+ * WHY a `conversion_failed` conversion failed, when the converter said so in words
+ * this package recognises. Only ever beside `conversion_failed`; a caller that has
+ * never heard of it reads the generic reason, and a cause it does not know is
+ * the generic reason too.
+ */
+export type VideoFailureCause =
+  /** The picture is larger than the converter reads (8K, past its pixel limit). */
+  | 'resolution_too_high'
+  /** The format is one the converter does not read (ProRes, MPEG-4 part 2, ...). */
+  | 'format_unsupported';
+
+/** Every cause, as a list. */
+export const VIDEO_FAILURE_CAUSES: readonly VideoFailureCause[] = ['resolution_too_high', 'format_unsupported'];
+
 /** Every problem, as a list (for schemas and exhaustive tests). */
 export const VIDEO_UPLOAD_PROBLEMS: readonly VideoUploadProblem[] = [
   'not_a_video',
@@ -83,6 +98,12 @@ export const VIDEO_UPLOAD_PROBLEM_STATUS: Readonly<Record<VideoUploadProblem, nu
 
 /** The sentence each problem is stated in. */
 export type VideoUploadMessages = Readonly<Record<VideoUploadProblem, string>>;
+
+/** The sentence each failure cause is stated in, when it is known. */
+export type VideoFailureCauseMessages = Readonly<Record<VideoFailureCause, string>>;
+
+/** A pack of cause sentences: nothing in, the finished sentences out (none mentions a limit). */
+export type VideoFailureCauseMessagePack = () => VideoFailureCauseMessages;
 
 /** The values a sentence may need, so it never names a stale limit. */
 export interface VideoUploadMessageContext {

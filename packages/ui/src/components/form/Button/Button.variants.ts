@@ -1,4 +1,4 @@
-import { alpha, darken, getOverlayAlpha, lighten } from '@mui/material/styles/index.js';
+import { alpha, darken, lighten } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { blend } from '../../../tokens/color';
@@ -14,8 +14,8 @@ import {
 } from './Button.hover';
 import { fieldBorder } from '../../../tokens/field-height';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
+import { pageGrounds } from '../../../tokens/page-grounds';
 import { rem } from '../../../tokens/relative';
-import { surfaces } from '../../../tokens/surfaces';
 import { inkOver } from '../../../tokens/theme';
 
 export interface ColorPalette {
@@ -25,19 +25,13 @@ export interface ColorPalette {
   contrastText: string;
 }
 
-// Gradients run between two related hues; the named colours pick a specific pair,
-// anything else runs from its own main to its own dark.
-const GRADIENT_PAIRS: Record<string, (theme: Theme) => [string, string]> = {
-  primary: (theme) => [theme.palette.primary.main, theme.palette.secondary.main],
-  secondary: (theme) => [theme.palette.secondary.main, theme.palette.primary.main],
-  success: (theme) => [theme.palette.success.light, theme.palette.success.dark],
-  warning: (theme) => [theme.palette.warning.light, theme.palette.warning.dark],
-  danger: (theme) => [theme.palette.error.light, theme.palette.error.dark],
+// Gradients run between two related hues: the two brand colours into each other,
+// a signal from its light to its dark, anything else from its own main to its own dark.
+const gradientStops = ({ palette: { primary, secondary } }: Theme, color: string, palette: ColorPalette): [string, string] => {
+  if (color === 'primary') return [primary.main, secondary.main];
+  if (color === 'secondary') return [secondary.main, primary.main];
+  return [['success', 'warning', 'danger'].includes(color) ? palette.light : palette.main, palette.dark];
 };
-
-const gradientStops = (theme: Theme, color: string, palette: ColorPalette): [string, string] =>
-  GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark];
-
 
 /**
  * The label colour for `gradient`, which used to be `#fff` outright (FUT-1924).
@@ -55,7 +49,7 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): [str
  * the worse of them.
  */
 const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
-  inkOver(gradientStops(theme, color, palette), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
+  inkOver(gradientStops(theme, color, palette), palette.contrastText, inkPair(theme));
 
 /**
  * The stops a gradient paints, each held at AA under its label (FUT-4894):
@@ -94,20 +88,6 @@ const WASH = 0.1;
 const paper = (theme: Theme): string => theme.palette.background.paper;
 
 /**
- * The grounds a coloured outline's label is read on: the page, the paper and
- * the host's raised surface, and in a dark theme each of them under the white
- * overlay MUI paints on an elevation-1 Paper — a `Card` there is its surface
- * plus about 5% white, and that is where an outline action usually sits.
- */
-const outlineGrounds = (theme: Theme): string[] => {
-  const { raised } = surfaces(theme);
-  const flat = [theme.palette.background.default, raised, paper(theme)];
-  if (theme.palette.mode !== 'dark') return flat;
-  const lift = getOverlayAlpha(1);
-  return [...flat, ...flat.map((ground) => blend(ground, absoluteInk(theme).white, lift))];
-};
-
-/**
  * A COLOURED OUTLINE'S LABEL IS HELD AT AA ON ITS GROUND.
  *
  * It wrote in `palette.main` outright, the fill a solid button lays white ink
@@ -120,18 +100,25 @@ const outlineGrounds = (theme: Theme): string[] => {
  * a label's 4.5.
  */
 const outlineInk = (theme: Theme, palette: ColorPalette): string =>
-  holdContrast(palette.main, outlineGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
+  holdContrast(palette.main, pageGrounds(theme), LABEL_MIN_CONTRAST, absoluteInk(theme));
 
 /** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
 const quietWashInk = (theme: Theme, palette: ColorPalette): string =>
   inkOverWash(quietInk(theme, palette), palette.main, paper(theme), WASH, absoluteInk(theme));
+
+/** What `ghost` and `text` share: a label on the bare ground, and a wash of the button's colour under the pointer. */
+const quiet = (theme: Theme, palette: ColorPalette): CSSObject => ({
+  backgroundColor: 'transparent',
+  color: quietInk(theme, palette),
+  '&:hover': { backgroundColor: alpha(palette.main, WASH), color: quietWashInk(theme, palette) },
+});
 
 const VARIANT_STYLES: Record<
   string,
   (theme: Theme, palette: ColorPalette, color: string) => CSSObject
 > = {
   solid: (theme, palette) => {
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absoluteInk(theme).white, absoluteInk(theme), inkPair(theme));
+    const { ink, fill } = solidAtRest(palette.main, palette.contrastText, absoluteInk(theme), inkPair(theme));
     return {
       backgroundColor: fill,
       color: ink,
@@ -167,36 +154,21 @@ const VARIANT_STYLES: Record<
       },
     };
   },
-  ghost: (theme, palette) => ({
-    backgroundColor: 'transparent',
-    color: quietInk(theme, palette),
-    '&:hover': {
-      backgroundColor: alpha(palette.main, WASH),
-      color: quietWashInk(theme, palette),
-    },
-  }),
+  ghost: quiet,
   text: (theme, palette) => ({
-    backgroundColor: 'transparent',
-    color: quietInk(theme, palette),
+    ...quiet(theme, palette),
     border: `none`,
-    '&:hover': {
-      backgroundColor: alpha(palette.main, WASH),
-      color: quietWashInk(theme, palette),
-    },
-    '&.active': {
-      backgroundColor: alpha(palette.main, 0.1),
-      color: quietInk(theme, palette),
-    },
+    '&.active': { backgroundColor: alpha(palette.main, WASH), color: quietInk(theme, palette) },
   }),
   // The label is read through a thin paper on the ground, so it is held as a
   // coloured outline's is (FUT-4894: `main` read 3.11:1 on light paper).
   glass: (theme, palette) => ({
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
+    backgroundColor: alpha(paper(theme), 0.1),
     backdropFilter: `blur(${rem(theme, 20)})`,
     border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
     color: outlineInk(theme, palette),
     '&:hover': {
-      backgroundColor: alpha(theme.palette.background.paper, 0.2),
+      backgroundColor: alpha(paper(theme), 0.2),
       color: inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme)),
       transform: `translateY(${rem(theme, -2)})`,
     },
@@ -212,13 +184,16 @@ const VARIANT_STYLES: Record<
   }),
 };
 
-/** The colour a variant paints its label in, or `undefined` for a variant with none of its own. */
-export const buttonInk = (
+/** The styles a variant paints with: none for a name it does not know. */
+export const variantStyles = (
   theme: Theme,
   variant: string | undefined,
   palette: ColorPalette,
   color: string,
-): string | undefined => VARIANT_STYLES[variant ?? '']?.(theme, palette, color).color as string | undefined;
+): CSSObject => VARIANT_STYLES[variant ?? '']?.(theme, palette, color) ?? {};
+
+/** The colour a variant paints its label in, or `undefined` for a variant with none of its own. */
+export const buttonInk = (...of: Parameters<typeof variantStyles>): string | undefined => variantStyles(...of).color as string | undefined;
 
 /**
  * The fills a variant paints its label on at rest: a gradient's two held stops,
@@ -232,13 +207,6 @@ export const buttonLabelFills = (
   color: string,
 ): string[] => {
   if (variant === 'gradient') return heldStops(theme, color, palette);
-  const fill = VARIANT_STYLES[variant ?? '']?.(theme, palette, color).backgroundColor;
+  const fill = variantStyles(theme, variant, palette, color).backgroundColor;
   return typeof fill === 'string' && fill !== 'transparent' ? [fill] : [];
 };
-
-export const variantStyles = (
-  theme: Theme,
-  variant: string | undefined,
-  palette: ColorPalette,
-  color: string,
-): CSSObject => VARIANT_STYLES[variant ?? '']?.(theme, palette, color) ?? {};

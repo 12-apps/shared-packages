@@ -153,4 +153,15 @@ describe('Text (web)', () => {
     expect(screen.getByTestId('full')).toHaveStyle({ opacity: '1' });
     expect(screen.getByTestId('full')).not.toHaveAttribute('fade');
   });
+
+  it('draws a figure at 28px, bold, on a 1.1 line, unless told otherwise', () => {
+    render(
+      <>
+        <Text variant="figure" dataTestId="figure">12</Text>
+        <Text variant="figure" size={40} weight="medium" lineHeight={1} dataTestId="told">12</Text>
+      </>,
+    );
+    expect(screen.getByTestId('figure')).toHaveStyle({ fontSize: '1.75rem', fontWeight: '700', lineHeight: '1.1' });
+    expect(screen.getByTestId('told')).toHaveStyle({ fontSize: '2.5rem', fontWeight: '500', lineHeight: '1' });
+  });
 });

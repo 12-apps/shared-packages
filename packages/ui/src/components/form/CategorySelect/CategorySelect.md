@@ -168,6 +168,12 @@ library ships a dark mode; a hard-coded indigo would survive the rebrand while t
 rest of the screen changed. On the default light theme the tokens resolve to the
 design's own values.
 
+**The selected trigger's ink follows the mode** (`accent-ink.ts`). Its label, its
+clear × and the panel's picked chips are written in `primary.dark` in light mode and
+`primary.light` in dark mode: `primary.dark` on the dark field read 3.1:1 for the label
+and about 1.8:1 for the × (FUT-9251). The × rests at 0.8 opacity, which keeps it at 3:1
+or more in both modes; `__tests__/accent-ink-contrast.test.ts` holds both floors.
+
 ## Props
 
 | Prop | Type | Default | |
@@ -184,6 +190,7 @@ design's own values.
 | `fullWidth` | `boolean` | `false` | |
 | `showCounts` | `boolean` | `false` | Trailing `count` per row |
 | `allowParentSelection` | `boolean` | `false` | Lets a parent **with children** be ticked (selecting all of them); see the table above |
+| `clearable` | `boolean` | `true` | Whether the trigger shows its "×" to clear; `false` for a field that must always hold a value |
 | `onCreateCategory` | `() => void` | — | CTA on the empty catalogue |
 | `dataTestId` | `string` | `'category-select'` | |
 

@@ -34,6 +34,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 
+import { branchMoved } from "./lib/branch-moved.mjs";
 import { releaseBranchEnv } from "./lib/dist-tag.mjs";
 import { MAX_OUTPUT, classifyGitFailure, sleep } from "./lib/git-transience.mjs";
 import { bumpFor } from "./lib/major-bump.mjs";
@@ -200,12 +201,27 @@ function handOff(names, variable) {
   appendFileSync(process.env.GITHUB_ENV, `${variable}=${names.join(" ")}\n`);
 }
 
+/**
+ * The commit main is at on the remote now, abbreviated, or null when the remote
+ * cannot be asked. `ls-remote` rather than `fetch`: it reads the ref without
+ * moving any local one, and a failure here only shortens the summary.
+ */
+function remoteHead(branch) {
+  const run = spawnSync("git", ["ls-remote", "--exit-code", "origin", `refs/heads/${branch}`], {
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  const sha = run.status === 0 ? (run.stdout ?? "").split(/\s/)[0] : "";
+  return /^[0-9a-f]{40}$/.test(sha) ? sha.slice(0, 12) : null;
+}
+
 if (DIRS.length === 0) throw new Error("PUBLISH_DIRS is empty — nothing to release");
 
 const failures = [];
 const failed = [];
 const silent = [];
 const majors = [];
+const moved = [];
 
 // Every package is attempted, even after one fails. The loop is in topological
 // order and a failure here means "this package did not get a NEW version" — it
@@ -218,6 +234,8 @@ for (const dir of DIRS) {
   if (failure) {
     failed.push(pkg);
     failures.push(failure);
+  } else if (branchMoved(output)) {
+    moved.push(pkg);
   } else {
     // `pkg:detail`, with no space in it, because handOff() joins on spaces.
     const count = silentNoRelease(output);
@@ -249,8 +267,20 @@ for (const { pkg, why } of majors) {
   );
 }
 
+// semantic-release exits 0 for the skip, so it is this step that fails the run.
+// The newer commit's own CD run releases these packages: they are not stuck.
+const branch = process.env.RELEASE_BRANCH || "main";
+const head = moved.length > 0 ? remoteHead(branch) : null;
+const nextRun = head ? `The CD run of ${branch} at ${head}` : "The next CD run";
+for (const pkg of moved) {
+  console.log(
+    `::error::${pkg}: not released — ${branch} moved during the release, and semantic-release ` +
+      `publishes nothing from a branch behind its remote. ${nextRun} releases it`,
+  );
+}
+
 summarize([
-  `${DIRS.length - failed.length} of ${DIRS.length} package(s) versioned and tagged`,
+  `${DIRS.length - failed.length - moved.length} of ${DIRS.length} package(s) versioned and tagged`,
   ...(majors.length > 0
     ? [`**major**: ${majors.map(({ pkg, why }) => `${pkg} (${why})`).join(", ")}`]
     : []),
@@ -269,6 +299,12 @@ summarize([
           `Legitimate for docs/test/chore; a mistake for anything meant to ship`,
       ]
     : []),
+  ...(moved.length > 0
+    ? [
+        `**skipped: ${branch} moved during the release**: ${moved.join(", ")} — semantic-release ` +
+          `publishes nothing from a branch behind its remote. ${nextRun} releases them`,
+      ]
+    : []),
 ]);
 
 handOff(failed, "TAG_FAILED");
@@ -281,4 +317,6 @@ handOff(
   "RELEASED_MAJOR",
 );
 
-if (failed.length > 0) process.exitCode = 1;
+handOff(moved, "RELEASE_BRANCH_MOVED");
+
+if (failed.length > 0 || moved.length > 0) process.exitCode = 1;

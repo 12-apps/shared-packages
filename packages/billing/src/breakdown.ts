@@ -1,5 +1,9 @@
 import { BillingBreakdownError } from "./errors";
-import type { CycleCharge, CycleChargeLine, OverageLine } from "./usage-types";
+import { prorateYear } from "./proration";
+import type { CycleCharge, CycleChargeLine, OverageLine, ProratedLine, UnitLine } from "./usage-types";
+import { isWhole } from "./whole";
+
+export { isWhole };
 
 /**
  * The check every cycle breakdown passes (FUT-5094).
@@ -33,6 +37,20 @@ export function checkBreakdown(charge: CycleCharge): void {
   if (total !== charge.amountCents) {
     throw new BillingBreakdownError(`the lines sum to ${total}, not to the charge's ${charge.amountCents}`);
   }
+  checkUnitCount(charge);
+}
+
+/** The unit count a charge keeps is the count its unit lines bill (FUT-8321). */
+function checkUnitCount(charge: CycleCharge): void {
+  if (charge.units === undefined) return;
+  if (!isWhole(charge.units)) throw new BillingBreakdownError(`a charge for ${charge.units} units is not a whole count`);
+  const billed = charge.lines.reduce(
+    (sum, line) => (line.kind === "UNITS" || line.kind === "PROMOTED_UNIT" ? sum + line.quantity : sum),
+    0,
+  );
+  if (billed > 0 && billed !== charge.units) {
+    throw new BillingBreakdownError(`the charge says ${charge.units} units, but its lines bill ${billed}`);
+  }
 }
 
 function checkLine(line: CycleChargeLine): void {
@@ -40,6 +58,33 @@ function checkLine(line: CycleChargeLine): void {
     throw new BillingBreakdownError(`a ${line.kind} line of ${line.amountCents} is not a whole amount`);
   }
   if (line.kind === "OVERAGE") checkOverageArithmetic(line);
+  if (line.kind === "UNITS" || line.kind === "PROMOTED_UNIT") checkUnitArithmetic(line);
+  if (line.kind === "PRORATED") checkProratedArithmetic(line);
+}
+
+/** A unit line bills at least one unit, and a promotion exactly one (FUT-8321). */
+function checkUnitArithmetic(line: UnitLine): void {
+  if (!isWhole(line.quantity) || !isWhole(line.unitPriceCents) || line.quantity === 0) {
+    throw new BillingBreakdownError(`a ${line.kind} line of ${line.quantity} units at ${line.unitPriceCents} is not whole and positive`);
+  }
+  if (line.kind === "PROMOTED_UNIT" && line.quantity !== 1) {
+    throw new BillingBreakdownError(`a promotion covers one unit's line, not ${line.quantity}`);
+  }
+  if (line.amountCents !== line.quantity * line.unitPriceCents) {
+    throw new BillingBreakdownError(
+      `a ${line.kind} line says ${line.amountCents}, but ${line.quantity} × ${line.unitPriceCents} is ${line.quantity * line.unitPriceCents}`,
+    );
+  }
+}
+
+/** A prorated line states the proration of its own days, and is a charge (FUT-8321). */
+function checkProratedArithmetic(line: ProratedLine): void {
+  const expected = prorateYear(line.yearPriceCents, line.daysLeft);
+  if (line.amountCents !== expected || expected === 0) {
+    throw new BillingBreakdownError(
+      `the prorated line of ${line.unitId} says ${line.amountCents}, but ${line.daysLeft} days of ${line.yearPriceCents} is ${expected}`,
+    );
+  }
 }
 
 function checkOverageArithmetic(line: OverageLine): void {
@@ -60,12 +105,22 @@ function checkOverageArithmetic(line: OverageLine): void {
   }
 }
 
-/** One BASE per breakdown; one OVERAGE per (meter, usage period). */
+/**
+ * One BASE per breakdown; one OVERAGE per (meter, usage period); one UNITS
+ * and one PROMOTED_UNIT per period; one PRORATED per (unit, entry).
+ */
 function lineKey(line: CycleChargeLine): string {
-  return line.kind === "BASE" ? "the base" : `the overage of ${line.meter} for ${line.period.start.toISOString()}`;
-}
-
-/** A whole, non-negative, safe integer. */
-export function isWhole(value: number): boolean {
-  return Number.isSafeInteger(value) && value >= 0;
+  const start = line.period.start.toISOString();
+  switch (line.kind) {
+    case "BASE":
+      return "the base";
+    case "OVERAGE":
+      return `the overage of ${line.meter} for ${start}`;
+    case "UNITS":
+      return `the units for ${start}`;
+    case "PROMOTED_UNIT":
+      return `the promoted unit for ${start}`;
+    case "PRORATED":
+      return `the prorated share of ${line.unitId} from ${start}`;
+  }
 }

@@ -1,0 +1,55 @@
+{
+  "name": "@12-apps/device-copy",
+  "version": "1.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "description": "A device's own offline copy of a server document: kept in IndexedDB, replaced only by a newer generatedAt, re-read on a realtime hint, with the clock skew measured at each good sync. Every read, write, socket and timer is injected by the host.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsup",
+    "clean": "rm -rf node_modules coverage dist",
+    "test": "node ../../scripts/vitest-with-teardown.mjs run",
+    "test:watch": "vitest watch",
+    "lint": "eslint src --max-warnings 0",
+    "check-types": "tsc --noEmit",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@12-apps/eslint-config": "workspace:*",
+    "@12-apps/typescript-config": "workspace:*",
+    "@types/node": "^22.10.6",
+    "eslint": "^9.39.1",
+    "eslint-plugin-test-flakiness": "^1.4.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/12-apps/shared-packages.git",
+    "directory": "packages/device-copy"
+  },
+  "files": [
+    "src",
+    "dist",
+    "*.md",
+    "!eslint.config.js",
+    "!tsup.config.ts",
+    "!**/__tests__/**",
+    "!**/*.test.*"
+  ]
+}

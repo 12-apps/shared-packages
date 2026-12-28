@@ -1,19 +1,12 @@
 import MuiBox from '@mui/material/Box/index.js';
-import { useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { COLUMNS_BOX_FILL, COLUMNS_GRID_ALIGN, columnsTemplate, isColumnsWide } from './Columns.metrics';
 import type { ColumnsProps } from './Columns.types';
+import { thresholdPx } from './threshold';
 import { resolveTestId } from '../../../platform/test-id';
 import { useMeasure } from '../WidthQuery/useMeasure';
-import { rem } from '../../../tokens/relative';
-
-/** The root font size in px, which a `rem` length is a multiple of; 16 where none is computed. */
-const rootFontPx = (node: Element): number =>
-  Number.parseFloat(node.ownerDocument.defaultView?.getComputedStyle(node.ownerDocument.documentElement).fontSize ?? '') || 16;
-
-/** `from` in px as drawn: through `rem`, as every design length here is, so a larger base font raises it. */
-const thresholdPx = (theme: Theme, from: number, node: Element): number => Number.parseFloat(rem(theme, from)) * rootFontPx(node);
 
 function assignRef<T>(ref: React.ForwardedRef<T>, value: T | null): void {
   if (typeof ref === 'function') ref(value);

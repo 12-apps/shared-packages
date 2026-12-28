@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import type { BoxBaseProps } from '../Box/Box.base';
+import type { BoxPropsWithoutHostRoles } from '../Box/Box.host-roles';
 
 /**
  * THE CONTRACT BOTH `TargetCard` RENDERERS HONOUR.
@@ -9,12 +10,13 @@ import type { BoxBaseProps } from '../Box/Box.base';
  */
 /**
  * A card lays its content out in flex and draws its own focus ring and states:
- * the grid, the container and its overrides, the ring and the cursor are a
- * `Box`'s, not a card's.
+ * the grid, the container and its overrides, the ring, the cursor, a
+ * height cap, Android's elevation, a soft ground, the `on-sunken` edge, a
+ * shadow, `bgFade` and `transition` are a `Box`'s, not a card's.
  */
 type TargetCardLayoutProps = Omit<
-  BoxBaseProps,
-  'children' | 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'focusRing' | 'position' | 'inert' | 'focusable' | 'cursor'
+  BoxPropsWithoutHostRoles,
+  'children' | 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'focusRing' | 'position' | 'maxHeight' | 'inert' | 'focusable' | 'cursor' | 'androidElevation'
 >;
 
 export type TargetCardHeadingLevel = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';

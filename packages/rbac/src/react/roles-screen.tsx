@@ -44,6 +44,7 @@ import {
   type RoleSeedDefault,
 } from './role-grid-config';
 import { useRolesData } from './use-roles-data';
+import type { NetworkErrorReporter } from './network-team/types';
 
 /**
  * Papéis — the tenant role catalog: the seeded system roles plus the tenant's
@@ -57,6 +58,8 @@ import { useRolesData } from './use-roles-data';
 
 export interface RolesScreenProps {
   api: RbacApiClient;
+  /** The host's reporter (ADR 0440) for a failed read, once worded; absent, none. */
+  onError?: NetworkErrorReporter | undefined;
   /**
    * The tenant every action in this screen acts inside.
    *
@@ -243,8 +246,7 @@ function rolesGate({
   if (data.error !== null) {
     return (
       <ErrorState
-        title={copy.rolesList.loadFailed}
-        message={data.error}
+        message={copy.rolesList.loadFailed}
         retryLabel={copy.rolesList.retryAction}
         onRetry={data.refresh}
       />
@@ -260,7 +262,7 @@ function rolesGate({
  * resolves `canView === canManage` and behaves exactly as it did before the
  * tier existed. That equivalence is the whole compatibility guarantee.
  */
-function useRolesGates(props: RolesScreenProps): { canManage: boolean; canView: boolean } {
+export function useRolesGates(props: RolesScreenProps): { canManage: boolean; canView: boolean } {
   const can = useCan();
   const canManage = can(props.managePermission);
   const readable = props.readPermission !== undefined && can(props.readPermission);
@@ -268,14 +270,17 @@ function useRolesGates(props: RolesScreenProps): { canManage: boolean; canView: 
 }
 
 /** The title, its explainer, and the one write affordance in the header. */
-function RolesHeader({
+export function RolesHeader({
   copy,
   canManage,
   onCreate,
+  pending = false,
 }: {
   copy: RbacWebCopy;
   canManage: boolean;
   onCreate: () => void;
+  /** True while what the press would open is not known yet: the button waits, disabled, so no press is lost. */
+  pending?: boolean;
 }): JSX.Element {
   return (
     <Dashboard.Header title={copy.rolesList.title}>
@@ -291,6 +296,7 @@ function RolesHeader({
             text={copy.rolesList.newRoleAction}
             icon={<AddIcon fontSize="small" />}
             onClick={onCreate}
+            disabled={pending}
             dataTestId="add-role-button"
           />
         </Dashboard.Action>
@@ -311,7 +317,7 @@ export function RolesScreen(props: RolesScreenProps): JSX.Element {
   // Keyed on VIEW, not on manage: the endpoint refuses an actor who may not
   // read, and a read-only caller may. Fetching on `canManage` would leave the
   // reader this tier exists for staring at an empty grid.
-  const data = useRolesData(api, search, props.seeds, copy.rolesList.loadFailed, canView);
+  const data = useRolesData(api, search, props.seeds, copy.rolesList.loadFailed, canView, props.onError);
   const create = useRoleWrite((value) => api.createRole(value), data.refresh);
 
   const syncState = useMemo(() => rolesSyncState(searchParams), [searchParams]);

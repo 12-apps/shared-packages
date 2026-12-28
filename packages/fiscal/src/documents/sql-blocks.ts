@@ -11,7 +11,7 @@
 
 import { FiscalDocumentError } from "./errors";
 import type { ContingencyBlock, ContingencyBlockState, ContingencyBlockStore } from "./ports";
-import type { FiscalPrismaClient, FiscalSqlClient } from "./sql-store";
+import { type FiscalPrismaClient, type FiscalSqlClient, holdIssuer, rows, violates } from "./sql-client";
 import { DOCUMENT_COLUMNS, type Row, documentOf, documentValues, placeholder } from "./sql-rows";
 import type { FiscalDocument, FiscalDocumentEvent } from "./types";
 
@@ -25,13 +25,6 @@ SET "next_number" = "next_number" + $6::integer, "updated_at" = CURRENT_TIMESTAM
 WHERE "issuer_cnpj" = $1 AND "environment" = $2 AND "model" = $3 AND "series" = $4 AND "issuing_point_id" = $5
   AND "series_kind" = 'CONTINGENCY'
 RETURNING "next_number" - $6::integer AS "first"`;
-
-const rows = (client: FiscalSqlClient, query: string, ...values: unknown[]) => client.$queryRawUnsafe<Row[]>(query, ...values);
-
-function violates(error: unknown, constraint: string): boolean {
-  const text = error instanceof Error ? `${error.message} ${JSON.stringify((error as { meta?: unknown }).meta ?? "")}` : String(error);
-  return text.includes(constraint);
-}
 
 const iso = (value: unknown): string | null => (value === null || value === undefined ? null : new Date(value instanceof Date ? value : `${String(value).replace(" ", "T")}Z`).toISOString());
 
@@ -52,6 +45,9 @@ function blockOf(row: Row): ContingencyBlock {
     reservedAt: iso(row["reserved_at"]) ?? "",
     closedAt: iso(row["closed_at"]),
     settledAt: iso(row["settled_at"]),
+    releasedAt: iso(row["released_at"]),
+    lostConfirmedBy: row["lost_confirmed_by"] === null ? null : String(row["lost_confirmed_by"]),
+    lostConfirmedAt: iso(row["lost_confirmed_at"]),
   };
 }
 
@@ -69,6 +65,7 @@ async function reserve(db: FiscalPrismaClient, input: Parameters<ContingencyBloc
   const { request, size, id, holder, at } = input;
   try {
     return await db.$transaction(async (tx) => {
+      await holdIssuer(tx, request.ownerId, request.issuerCnpj);
       const [row] = await rows(tx, FISCAL_RESERVE_BLOCK_SQL, request.issuerCnpj, request.environment, request.model, request.series, request.issuingPointId, size);
       if (row === undefined) {
         throw new FiscalDocumentError("NOT_FOUND", `no contingency counter for series ${request.series} on issuing point ${request.issuingPointId}.`);
@@ -91,6 +88,7 @@ async function reserve(db: FiscalPrismaClient, input: Parameters<ContingencyBloc
 async function insertSigned(db: FiscalPrismaClient, document: FiscalDocument, event: FiscalDocumentEvent): Promise<FiscalDocument> {
   try {
     await db.$transaction(async (tx) => {
+      await holdIssuer(tx, document.ownerId, document.issuerCnpj);
       await tx.$executeRawUnsafe(INSERT_DOCUMENT, ...documentValues(document));
       await tx.$executeRawUnsafe(
         INSERT_EVENT, globalThis.crypto.randomUUID(), event.documentId, event.kind, event.fromStatus, event.toStatus, event.at,
@@ -110,7 +108,7 @@ async function insertSigned(db: FiscalPrismaClient, document: FiscalDocument, ev
 }
 
 /** The blocks, each with its documented numbers and voided ranges: two reads. */
-async function withState(db: FiscalPrismaClient, blocks: readonly ContingencyBlock[]): Promise<ContingencyBlockState[]> {
+async function withState(db: FiscalSqlClient, blocks: readonly ContingencyBlock[]): Promise<ContingencyBlockState[]> {
   if (blocks.length === 0) return [];
   const ids = blocks.map((block) => block.id);
   const documented = await rows(
@@ -129,6 +127,16 @@ async function withState(db: FiscalPrismaClient, blocks: readonly ContingencyBlo
   }));
 }
 
+/** Every block of the owner under a CNPJ with a number still to account for, in its caller's transaction. */
+export async function unsettledBlocksOf(tx: FiscalSqlClient, ownerId: string, cnpj: string): Promise<ContingencyBlockState[]> {
+  const blocks = await rows(
+    tx,
+    `SELECT * FROM "fiscal_contingency_blocks" WHERE "owner_id" = $1 AND "issuer_cnpj" = $2 AND "settled_at" IS NULL ORDER BY "reserved_at", "id"`,
+    ownerId, cnpj,
+  );
+  return withState(tx, blocks.map(blockOf));
+}
+
 /** One keyset page of the blocks a filter selects, ordered by `(reserved_at, id)`, with their state. */
 async function list(db: FiscalPrismaClient, input: Parameters<ContingencyBlockStore["listContingencyBlocks"]>[0]): Promise<ContingencyBlockState[]> {
   const where: string[] = [];
@@ -138,10 +146,12 @@ async function list(db: FiscalPrismaClient, input: Parameters<ContingencyBlockSt
     where.push(clause(values.length));
   };
   if (input.ownerId !== undefined) add((n) => `"owner_id" = $${n}`, input.ownerId);
+  if (input.blockId !== undefined) add((n) => `"id" = $${n}`, input.blockId);
   if (input.holder !== undefined) add((n) => `"holder" = $${n}`, input.holder);
   if (input.fates !== undefined) add((n) => `"fate" = ANY($${n}::text[])`, [...input.fates]);
   if (input.reservedBefore !== undefined) add((n) => `"reserved_at" < $${n}::timestamp(3)`, input.reservedBefore);
   if (input.unsettledOnly === true) where.push(`"settled_at" IS NULL`);
+  if (input.releasedOnly === true) where.push(`"released_at" IS NOT NULL`);
   if (input.after !== undefined) {
     values.push(input.after.reservedAt, input.after.id);
     where.push(`("reserved_at", "id") > ($${values.length - 1}::timestamp(3), $${values.length})`);
@@ -172,12 +182,26 @@ export function blockMethods(db: FiscalPrismaClient): ContingencyBlockStore {
       return row === undefined ? null : ((await withState(db, [blockOf(row)]))[0] ?? null);
     },
     listContingencyBlocks: (input) => list(db, input),
-    async closeContingencyBlock({ id, fate, usedUpTo, at }) {
+    async closeContingencyBlock({ id, fate, usedUpTo, at, replaces, released }) {
       const updated = await rows(
         db,
-        `UPDATE "fiscal_contingency_blocks" SET "fate" = $2, "used_up_to" = $3, "closed_at" = $4::timestamp(3)
-         WHERE "id" = $1 AND "fate" = 'OPEN' RETURNING "id"`,
-        id, fate, usedUpTo, at,
+        `UPDATE "fiscal_contingency_blocks" SET "fate" = $2, "used_up_to" = $3, "closed_at" = COALESCE("closed_at", $4::timestamp(3)),
+           "released_at" = CASE WHEN $6::boolean THEN COALESCE("released_at", $4::timestamp(3)) ELSE "released_at" END
+         WHERE "id" = $1 AND CASE WHEN $5::integer IS NULL THEN "fate" = 'OPEN'
+           ELSE "fate" = 'CLOSED' AND "used_up_to" = $5::integer AND ("settled_at" IS NULL OR "used_up_to" = $3::integer)
+             AND ("lost_confirmed_at" IS NULL OR $3::integer >= $5::integer)
+             AND NOT EXISTS (SELECT 1 FROM "fiscal_contingency_voids" v
+               WHERE v."block_id" = "fiscal_contingency_blocks"."id" AND v."first_number" <= $3::integer AND v."last_number" > $5::integer) END RETURNING "id"`,
+        id, fate, usedUpTo, at, replaces ?? null, released === true,
+      );
+      return updated.length > 0;
+    },
+    async confirmContingencyBlockLost({ id, by, at, usedUpTo }) {
+      const updated = await rows(
+        db,
+        `UPDATE "fiscal_contingency_blocks" SET "lost_confirmed_by" = $2, "lost_confirmed_at" = $3::timestamp(3)
+         WHERE "id" = $1 AND "fate" <> 'OPEN' AND "used_up_to" IS NOT DISTINCT FROM $4::integer AND "lost_confirmed_at" IS NULL RETURNING "id"`,
+        id, by, at, usedUpTo,
       );
       return updated.length > 0;
     },

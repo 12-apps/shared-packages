@@ -1,10 +1,12 @@
 import type { AdapterCallContext, MarketplaceAdapter, MarketplaceCredentials, OutboundOrderRef, OutboundResult } from "./adapter";
 import type { OutboundConnection } from "./integration";
 import { readOutboundConnection } from "./integration";
-import { MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
+import { CONFIRM_OWED, confirmGate, holdStep } from "./held-steps";
+import { LOGISTICS_ROW_PREFIX, MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
 import type { MarketplaceAppCredentialsPort } from "./linking-port";
 import type { EngineContext } from "./ports";
 import { insertStatusRow, readStatusRows, settleStatusRow, statusTable, type StatusRow, type StatusRowStep } from "./status-store";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * The store's OWN courier carrying a marketplace order, reported to the
@@ -109,9 +111,6 @@ export interface InformLogisticsInput {
   delayMs?: number;
 }
 
-/** The status-table step a Logistics claim is stored under. */
-export const LOGISTICS_ROW_PREFIX = "LOGISTICS_";
-
 const rowStep = (step: LogisticsStep): StatusRowStep => `${LOGISTICS_ROW_PREFIX}${step}` as StatusRowStep;
 
 /** The dedupe key of one move. */
@@ -179,7 +178,7 @@ type LogisticsJobOutcome =
 interface LogisticsJobDeps {
   attempt: { attempt: number; maxAttempts: number };
   ref: OutboundOrderRef;
-  retryError: (message: string) => Error;
+  retryError: (message: string, retryAfterMs?: number) => Error;
 }
 
 const skipped = (reason: string): LogisticsJobOutcome => ({ kind: "skipped", reason });
@@ -191,18 +190,6 @@ function orderSkip(row: LogisticsJobRow, adapter: MarketplaceAdapter): string | 
   if (row.status !== "ACCEPTED") return `the order is ${row.status}, not ACCEPTED`;
   const standing = row.cancellationStatus !== null && row.cancellationStatus !== "FAILED";
   return standing ? `a cancellation request is ${row.cancellationStatus}` : null;
-}
-
-/**
- * As the status job (FUT-5673): a marketplace that wants its steps after the
- * store's confirm gets none before it. Still owed: retried while attempts are
- * left; failed or the last attempt: skipped.
- */
-function confirmSkip(row: LogisticsJobRow, adapter: MarketplaceAdapter, deps: LogisticsJobDeps): string | null {
-  if (!adapter.capabilities.statusAfterConfirm || row.confirmedAt) return null;
-  if (row.confirmFailedAt) return "the marketplace never took the store's confirm";
-  if (deps.attempt.attempt < deps.attempt.maxAttempts) throw deps.retryError(`logistics for order ${row.orderId}: the store's confirm has not reached the marketplace yet`);
-  return "the store's confirm has not reached the marketplace";
 }
 
 /** The Logistics app's credentials, or null when the host configured none. */
@@ -263,8 +250,13 @@ async function send(run: ChainRun, step: LogisticsStep): Promise<OutboundResult 
   return run.logistics.assignDriver(run.call, run.deps.ref, run.driver);
 }
 
-/** Stamp a step's answer: SENT, a thrown retry, or FAILED (which stops the chain). */
-async function settle(run: ChainRun, step: LogisticsStep, result: OutboundResult | { kind: "invalid"; reason: string }): Promise<string | null> {
+/** Stamp a step's answer: SENT, a thrown retry, or FAILED (which stops the chain). `claimedAt` is the claim's date. */
+async function settle(
+  run: ChainRun,
+  step: LogisticsStep,
+  claimedAt: Date,
+  result: OutboundResult | { kind: "invalid"; reason: string },
+): Promise<string | null> {
   const where = { orderId: run.row.orderId, step: rowStep(step), claimKey: run.key };
   if (result.kind === "accepted") {
     await settleStatusRow(run.table, where, "SENT");
@@ -272,7 +264,8 @@ async function settle(run: ChainRun, step: LogisticsStep, result: OutboundResult
   }
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && run.deps.attempt.attempt < run.deps.attempt.maxAttempts) {
-    throw run.deps.retryError(`logistics ${step} for order ${run.row.orderId}: ${reason}`);
+    const wait = waitThatFits(run.ctx, result.retryAfterMs, { job: SWEPT_JOBS.outbound, askedAt: claimedAt }, run.deps.attempt);
+    throw run.deps.retryError(`logistics ${step} for order ${run.row.orderId}: ${reason}`, wait);
   }
   await settleStatusRow(run.table, where, "FAILED");
   run.ctx.ports.logger.error(`${MARKETPLACE_OUTBOUND_JOB}: logistics ${step} for order ${run.row.orderId} failed: ${reason}`);
@@ -338,10 +331,11 @@ async function releaseHeld(ctx: EngineContext, table: ChainRun["table"], orderId
 async function runChain(run: ChainRun, chain: readonly LogisticsStep[]): Promise<LogisticsJobOutcome> {
   const rows = await readStatusRows(run.table, run.row.orderId, chain.map(rowStep));
   for (const step of chain) {
-    const claim = await claimStep(run, step, rows.find((found) => found.step === rowStep(step)));
+    const found = rows.find((row) => row.step === rowStep(step));
+    const claim = await claimStep(run, step, found);
     if (claim === "sent") continue;
     if (typeof claim === "object") return "wait" in claim ? waitOrSkip(run, chain.at(-1)!, claim.wait) : stopChain(run, chain, claim.stop);
-    const failed = await settle(run, step, await send(run, step));
+    const failed = await settle(run, step, found?.updatedAt ?? run.ctx.ports.clock.now(), await send(run, step));
     if (failed) return stopChain(run, chain, failed);
   }
   return { kind: "done", action: "logistics" };
@@ -357,8 +351,11 @@ export async function runLogistics(
 ): Promise<LogisticsJobOutcome> {
   const target = payload.logisticsStep;
   if (!target || !LOGISTICS_STEPS.includes(target)) return skipped("a logistics call names no step");
-  const stopped = orderSkip(row, adapter) ?? confirmSkip(row, adapter, deps);
+  const stopped = orderSkip(row, adapter);
   if (stopped) return skipped(stopped);
+  // As the status job: a marketplace that wants its steps after the store's confirm gets none before it.
+  const gate = confirmGate(row, adapter, deps, "logistics");
+  if (typeof gate === "object") return skipped(gate.stop);
   const table = statusTable(await ctx.ports.db());
   if (!table) return skipped("the host has not composed the status model");
   const call = await logisticsCallContext(ctx, payload.clientId, row.provider);
@@ -370,6 +367,10 @@ export async function runLogistics(
   const key = payload.claimKey ?? "";
   const driver = await courierWhileOwed(ctx, table, payload, row.orderId);
   if (driver === "none") return releaseHeld(ctx, table, row.orderId, chain, key);
+  if (gate === "hold") {
+    await holdStep(ctx, table, { clientId: payload.clientId, orderId: row.orderId, provider: row.provider }, rowStep(target), key);
+    return skipped(CONFIRM_OWED);
+  }
   return runChain({ ctx, table, payload, row, call, logistics: adapter.logistics!, driver, key, deps }, chain);
 }
 

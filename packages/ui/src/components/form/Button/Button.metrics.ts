@@ -13,17 +13,30 @@ import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
  * 16px of type exactly like the web one.
  */
 export interface ButtonSizeMetrics {
-  paddingVertical: number;
   paddingHorizontal: number;
   fontSize: number;
 }
 
 export const BUTTON_SIZES: Record<SizeValue, ButtonSizeMetrics> = {
-  xs: { paddingVertical: 2, paddingHorizontal: 8, fontSize: 12 },
-  sm: { paddingVertical: 6, paddingHorizontal: 12, fontSize: 14 },
-  md: { paddingVertical: 8, paddingHorizontal: 16, fontSize: 16 },
-  lg: { paddingVertical: 10, paddingHorizontal: 20, fontSize: 18 },
-  xl: { paddingVertical: 12, paddingHorizontal: 24, fontSize: 20 },
+  xs: { paddingHorizontal: 8, fontSize: 12 },
+  sm: { paddingHorizontal: 12, fontSize: 14 },
+  md: { paddingHorizontal: 16, fontSize: 16 },
+  lg: { paddingHorizontal: 20, fontSize: 18 },
+  xl: { paddingHorizontal: 24, fontSize: 20 },
+};
+
+/**
+ * `dense`: each size's inline padding one step down the table above (`sm`
+ * takes the `xs` 8, `md` the `sm` 12…); `xs`, with no size under it, takes the
+ * same 4px step.
+ */
+export const DENSE_STEP = 4;
+export const BUTTON_DENSE_PADDING: Record<SizeValue, number> = {
+  xs: BUTTON_SIZES.xs.paddingHorizontal - DENSE_STEP,
+  sm: BUTTON_SIZES.sm.paddingHorizontal - DENSE_STEP,
+  md: BUTTON_SIZES.md.paddingHorizontal - DENSE_STEP,
+  lg: BUTTON_SIZES.lg.paddingHorizontal - DENSE_STEP,
+  xl: BUTTON_SIZES.xl.paddingHorizontal - DENSE_STEP,
 };
 
 /** A button that is only an icon is square: uniform padding, no min-width. */
@@ -126,4 +139,4 @@ export function gradientStops(
 }
 
 /** `inline`'s own line on a phone or a touch screen: 40px, a fingertip's reach (docs RESPONSIVE §4.2). */
-export const INLINE_TAP_HEIGHT = 40;
+export { TAP_FLOOR_PX as INLINE_TAP_HEIGHT } from '../../../platform/tap-reach';

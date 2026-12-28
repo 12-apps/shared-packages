@@ -4,7 +4,9 @@ import React from 'react';
 
 import { rem, remPx } from '../../../tokens/relative';
 
-import { useLoadMore, useSentinel } from './InfiniteScroll.hooks';
+import { useSentinel } from './InfiniteScroll.hooks';
+import { useLoadMore } from './InfiniteScroll.load';
+import { INFINITE_SCROLL } from './InfiniteScroll.metrics';
 import {
   containerStyles,
   DefaultEndMessage,
@@ -37,7 +39,7 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
 }) => {
   const theme = useTheme();
   // 150 design px unless the caller says; `rootMargin` only takes px.
-  const rootMargin = `${remPx(theme, threshold ?? 150)}px`;
+  const rootMargin = `${remPx(theme, threshold ?? INFINITE_SCROLL.threshold)}px`;
   const { sentinelRef, isIntersecting } = useSentinel({ testMode, rootMargin, scrollableTarget });
 
   useLoadMore({
@@ -63,8 +65,8 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
         ref={sentinelRef}
         data-testid="infinite-scroll-sentinel"
         style={{
-          height: variant === 'horizontal' ? '100%' : rem(theme, 1),
-          width: variant === 'horizontal' ? rem(theme, 1) : '100%',
+          height: variant === 'horizontal' ? '100%' : rem(theme, INFINITE_SCROLL.sentinel),
+          width: variant === 'horizontal' ? rem(theme, INFINITE_SCROLL.sentinel) : '100%',
         }}
       />
     );

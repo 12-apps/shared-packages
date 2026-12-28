@@ -48,12 +48,11 @@ import { sharpStub } from './sharp-stub';
  * every install of it, which is a decision on its own rather than something to
  * acquire as a side effect of a test.
  *
- * One thing the out-of-band run found that no stub could: EXIF orientation is not
- * applied. A JPEG tagged `orientation: 6` is stored with its pixels unrotated and
- * the tag dropped, so a phone photo taken in portrait is served sideways. That is
- * pre-existing behaviour, not something this suite's absence caused, and fixing it
- * is a pipeline change (`rotate()` is not even on the `SharpImage` port) rather than
- * a test change — so it is named here and left for its own ticket.
+ * One thing the out-of-band run found that no stub could: EXIF orientation was not
+ * applied, so a phone photo taken in portrait was served sideways. The pipeline
+ * now turns every still upright (`rotate()` on the `SharpImage` port), and
+ * `sharp-pipeline.test.ts` holds WHEN it asks for that. That the pixels come out
+ * upright is libvips' answer, and no test here asserts it.
  */
 
 const GARBAGE = new TextEncoder().encode('<html>not an image at all</html>');

@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import { ModalStackContext, useModalStackValue } from './modal-stack.core';
+import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 
 export { useInModalStack, useModalStack } from './modal-stack.core';
 
@@ -11,3 +12,5 @@ export const ModalStackProvider: FC<{ children: ReactNode }> = ({ children }) =>
   const value = useModalStackValue();
   return <ModalStackContext.Provider value={value}>{children}</ModalStackContext.Provider>;
 };
+
+(ModalStackProvider as InlineLevel).inlineLevel = seenThrough;

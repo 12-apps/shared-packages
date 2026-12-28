@@ -31,11 +31,15 @@ export const DEFAULT_CONTINGENCY_BLOCK_SIZE = 50;
 /** The largest block one call reserves. */
 export const MAX_CONTINGENCY_BLOCK_SIZE = 10_000;
 
-function assertHolder(holder: unknown): asserts holder is string {
+const OTHER_ISSUER = "the XML's issuer is not the owner's CNPJ.";
+
+export function assertHolder(holder: unknown): asserts holder is string {
   if (typeof holder !== "string" || holder.trim() === "" || holder.length > 200) {
     throw new FiscalDocumentError("INVALID_INPUT", "holder must be a non-empty id of at most 200 characters.");
   }
 }
+
+const underAnotherKey = (number: number, series: number) => `number ${number} of series ${series} is recorded under another key.`;
 
 function refuse(why: string): never {
   throw new FiscalDocumentError("CONTINGENCY_XML_REFUSED", why);
@@ -153,6 +157,8 @@ async function blockOf(store: ContingencyBlockStore, ownerId: string, note: Sign
   if (block.voided.some((range) => note.number >= range.from && note.number <= range.to)) {
     refuse(`number ${note.number} of series ${note.series} was voided at SEFAZ.`);
   }
+  // The key missed already: a document on this number is another key's (FUT-7112, before the sale). The insert's CONFLICT stays the race guard.
+  if (block.documented.includes(note.number)) refuse(underAnotherKey(note.number, note.series));
   return block;
 }
 
@@ -169,7 +175,7 @@ async function checkedNote(deps: Deps, input: Parameters<ContingencyBlockSource[
   if (typeof input.subjectId !== "string" || input.subjectId === "") throw new FiscalDocumentError("INVALID_INPUT", "subjectId is required.");
   const note = parseSignedContingencyNote(input.signedXml);
   const profile = await deps.ctx.requireProfile(input.ownerId);
-  if (note.issuerCnpj !== profile.cnpj) refuse("the XML's issuer is not the owner's CNPJ.");
+  if (note.issuerCnpj !== profile.cnpj) refuse(OTHER_ISSUER);
   if (note.environment !== profile.environment) refuse(`the XML was signed for ${note.environment}, the owner issues in ${profile.environment}.`);
   return { note, profile };
 }
@@ -179,11 +185,24 @@ async function insertNote(store: ContingencyBlockStore, document: FiscalDocument
   try {
     return await store.recordSignedDocument(document, signedEvent(document, holder));
   } catch (error) {
-    if (!(error instanceof FiscalDocumentError) || error.code !== "CONFLICT") throw error;
+    if (!(error instanceof FiscalDocumentError)) throw error;
+    // The CNPJ changed since the note was checked.
+    if (error.code === "ISSUER_CHANGED") return refuse(OTHER_ISSUER);
+    if (error.code !== "CONFLICT") throw error;
     const raced = await store.getDocumentByAccessKey(document.ownerId, document.accessKey ?? "");
     if (raced !== null) return replayed(raced, subjectId);
-    return refuse(`number ${document.number} of series ${document.series} is recorded under another key.`);
+    return refuse(underAnotherKey(document.number, document.series));
   }
+}
+
+/**
+ * The sale of a note that passed every check (FUT-7112): the host's value, its
+ * function called here and only here (once), or the `SaleSource`'s answer.
+ */
+async function saleOf(deps: Deps, input: Parameters<ContingencyBlockSource["recordSigned"]>[0]): Promise<SaleDraft> {
+  const { sale } = input;
+  if (typeof sale === "function") return sale();
+  return sale ?? (await deps.config.sales.saleFor({ ownerId: input.ownerId, subjectId: input.subjectId, model: "NFCE" }));
 }
 
 export async function recordSigned(deps: Deps, input: Parameters<ContingencyBlockSource["recordSigned"]>[0]): Promise<FiscalDocument> {
@@ -192,7 +211,7 @@ export async function recordSigned(deps: Deps, input: Parameters<ContingencyBloc
   const existing = await store.getDocumentByAccessKey(input.ownerId, note.accessKey);
   if (existing !== null) return replayed(existing, input.subjectId);
   const block = await blockOf(store, input.ownerId, note, input.holder);
-  const draft = input.sale ?? (await deps.config.sales.saleFor({ ownerId: input.ownerId, subjectId: input.subjectId, model: "NFCE" }));
+  const draft = await saleOf(deps, input);
   assertDraftFits(draft, "NFCE");
   assertMatchesSale(note, draft);
   const xmlKey = xmlKeys.signed(note.accessKey);
@@ -254,4 +273,4 @@ export async function listBlocks(
 }
 
 export { listKnownGaps, listUnknownRanges, voidKnownGaps } from "./contingency-pass";
-export type { GapVoidReport } from "./contingency-pass";
+export type { GapVoidInput, GapVoidReport, KnownGapFilter } from "./contingency-pass";

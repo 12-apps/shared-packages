@@ -1,13 +1,20 @@
 // The NATIVE PARITY LEDGER: which subpaths render on React Native, and what
-// each still owes. `NATIVE.md`'s table is GENERATED between its markers by this
-// script; `--check` fails CI when the table has drifted from the sources it
-// summarises — the same discipline as `sync-exports.mjs`, for the same reason:
-// a hand-maintained list of "what works natively" is a list somebody forgets.
+// each still owes. The table is PRINTED, never committed: a committed count and
+// rows put every open native PR in conflict with the next one that merged.
+// `--check` fails CI on a broken rule, and the list is read from the sources
+// each time, so it cannot drift.
 //
-// What it reads, per subpath in `entries.native.json`:
-//   - the native entry exists and every `index.native.ts` names a `.native`
-//     sibling for each component it exports (a barrel that re-exports the web
-//     file would ship MUI to Metro);
+// The rules:
+//   - a public subpath whose native file exists has a line in
+//     `entries.native.json`, or the port would not ship;
+//   - the subpath is also in `entries.json`, and the native entry file exists;
+//   - no `index.native.ts` re-exports values from a module that has a `.native`
+//     twin (a barrel that re-exports the web file would ship MUI to Metro);
+//   - `entries.native.json` is sorted by key, so two new entries land in two
+//     places instead of both at the end of the file;
+//   - no declaration in `dist/types-native` imports a web-only package.
+//
+// The table also says, per subpath:
 //   - which story files the native Storybook will pick up, and how many stories
 //     in them are tagged `native-skip` (DOM-only assertions the native
 //     test-runner excludes) — so the number of shared tests actually proving
@@ -15,16 +22,14 @@
 //   - the component's `NATIVE-NOTES.md`, if any, for known rendering gaps.
 //
 // Usage:
-//   node scripts/native-parity.mjs           # rewrite the table in NATIVE.md
-//   node scripts/native-parity.mjs --check   # fail if it has drifted (CI)
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+//   node scripts/native-parity.mjs           # print the table
+//   node scripts/native-parity.mjs --check   # the same, as the CI gate: also adds
+//                                            # the table to GITHUB_STEP_SUMMARY
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const LEDGER = join(PACKAGE_ROOT, 'NATIVE.md');
-const START = '<!-- native-parity:start -->';
-const END = '<!-- native-parity:end -->';
 
 const check = process.argv.includes('--check');
 const entries = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'entries.json'), 'utf8'));
@@ -32,17 +37,63 @@ const nativeEntries = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'entries.native
 
 const problems = [];
 
+// Plain code-unit order, the order `sync-exports.mjs` writes.
+const keys = Object.keys(nativeEntries);
+const misplaced = keys.findIndex((key, index) => index > 0 && key < keys[index - 1]);
+if (misplaced > 0) {
+  problems.push(
+    `entries.native.json is not sorted: "${keys[misplaced]}" comes after "${keys[misplaced - 1]}". Run "pnpm exports:sync" and commit the result.`,
+  );
+}
+
+// Read from `entries.json`, so a helper `.native` file is not asked for. The
+// native file sits beside the web one under the same name; a folder's own
+// subpath may also answer from its `index.native.ts` (`tokens` has `scales.ts`).
+for (const [subpath, source] of Object.entries(entries)) {
+  if (subpath in nativeEntries) continue;
+  const candidates = [source.replace(/\.tsx?$/, '.native.ts')];
+  if (dirname(source) === `src/${subpath}`) candidates.push(`src/${subpath}/index.native.ts`);
+  const native = candidates.find((file) => existsSync(join(PACKAGE_ROOT, file)));
+  if (native) {
+    problems.push(
+      `${subpath}: ${native} exists but entries.native.json has no line for it. Add "${subpath}": "${native}" there and run "pnpm exports:sync".`,
+    );
+  }
+}
+
+// A tag list carrying the tag: `tags: [..., 'native-skip', ...]`, in either
+// quote (a folder formatted with double quotes writes "native-skip").
+const NATIVE_SKIP = /tags:\s*\[[^\]]*(['"])native-skip\1/;
+
+/**
+ * The file's meta: from `const meta` (or `export default {`) to its
+ * `export default meta`, or else to the first story export. Storybook gives a
+ * meta's tags to every story in the file, so a tag there skips them all; code
+ * around the meta (helpers, fixtures) is not read.
+ */
+function metaSource(source, firstStory) {
+  const start = source.search(/^(?:const meta\b|export default \{)/m);
+  if (start < 0) return '';
+  const rest = source.slice(start);
+  const exported = rest.search(/^export default meta\b/m);
+  const story = firstStory > start ? firstStory - start : -1;
+  const ends = [exported, story].filter((at) => at > 0);
+  return ends.length > 0 ? rest.slice(0, Math.min(...ends)) : rest;
+}
+
 /** Story exports in a file, and how many carry the `native-skip` tag. */
 function storyCounts(file) {
   const source = readFileSync(file, 'utf8');
   const exported = [...source.matchAll(/^export const (\w+): Story\b/gm)].map((m) => m[1]);
-  // A tag list on a story: `tags: [..., 'native-skip', ...]` inside its object.
-  // Counted per story by slicing the source between consecutive exports.
+  const starts = exported.map((name) => source.indexOf(`export const ${name}:`));
+  if (NATIVE_SKIP.test(metaSource(source, starts.length > 0 ? starts[0] : -1))) {
+    return { total: exported.length, skipped: exported.length };
+  }
+  // Otherwise counted per story by slicing the source between consecutive exports.
   let skipped = 0;
   for (let index = 0; index < exported.length; index += 1) {
-    const from = source.indexOf(`export const ${exported[index]}:`);
-    const to = index + 1 < exported.length ? source.indexOf(`export const ${exported[index + 1]}:`) : source.length;
-    if (/tags:\s*\[[^\]]*'native-skip'/.test(source.slice(from, to))) skipped += 1;
+    const to = index + 1 < exported.length ? starts[index + 1] : source.length;
+    if (NATIVE_SKIP.test(source.slice(starts[index], to))) skipped += 1;
   }
   return { total: exported.length, skipped };
 }
@@ -58,14 +109,14 @@ const rows = Object.entries(nativeEntries).map(([subpath, source]) => {
   // shipped to Metro. Renderer-free modules (metrics, generated paths, the
   // shared resolver) have no twin and pass.
   const barrel = existsSync(abs) ? readFileSync(abs, 'utf8') : '';
-  for (const m of barrel.matchAll(/^export \{[^}]*\} from '([^']+)';/gm)) {
-    const spec = m[1];
+  for (const m of barrel.matchAll(/^export \{[^}]*\} from (['"])([^'"]+)\1;/gm)) {
+    const spec = m[2];
     if (/\.native$/.test(spec)) continue;
     const twin = ['.ts', '.tsx'].some((ext) => existsSync(join(dir, `${spec}.native${ext}`)));
     if (twin) problems.push(`${subpath}: ${source} re-exports values from "${spec}" although "${spec}.native" exists — that ships the web renderer to Metro`);
   }
 
-  const stories = readdirSync(dir).filter((f) => /\.stories\.tsx?$/.test(f) && !/\.server\./.test(f));
+  const stories = (existsSync(dir) ? readdirSync(dir) : []).filter((f) => /\.stories\.tsx?$/.test(f) && !/\.server\./.test(f));
   const counts = stories.map((f) => storyCounts(join(dir, f))).reduce(
     (acc, c) => ({ total: acc.total + c.total, skipped: acc.skipped + c.skipped }),
     { total: 0, skipped: 0 },
@@ -92,7 +143,7 @@ const header = `Ported: **${ported} of ${total}** public subpaths carry a \`reac
 const body = rows
   .map((r) => `| \`@12-apps/ui/${r.subpath}\` | ${r.shared} | ${r.skipped} | ${r.notes.length ? r.notes.join('; ') : '—'} |`)
   .join('\n');
-const table = `${START}\n${header}${body}\n${END}`;
+const table = `${header}${body}`;
 
 // The declarations Metro's TypeScript reads must not import a web-only package:
 // a native consumer has no `@mui/material` to resolve one against. Checked
@@ -116,22 +167,11 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-const ledger = readFileSync(LEDGER, 'utf8');
-const start = ledger.indexOf(START);
-const end = ledger.indexOf(END);
-if (start === -1 || end === -1) {
-  console.error(`ui native parity: NATIVE.md is missing the ${START} / ${END} markers.`);
-  process.exit(1);
-}
-const next = ledger.slice(0, start) + table + ledger.slice(end + END.length);
+console.log(table);
 
 if (check) {
-  if (next !== ledger) {
-    console.error('ui native parity: DRIFT — NATIVE.md does not match entries.native.json and the stories.\nRun "pnpm native:ledger" and commit the result.');
-    process.exit(1);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Native parity\n\n${table}\n`);
   }
-  console.log(`ui native parity: clean — ${ported}/${total} subpaths, ${rows.reduce((n, r) => n + r.shared, 0)} shared stories run natively.`);
-} else {
-  writeFileSync(LEDGER, next);
-  console.log(`ui native parity: wrote ${ported} rows to NATIVE.md.`);
+  console.log(`\nui native parity: clean — ${ported}/${total} subpaths, ${rows.reduce((n, r) => n + r.shared, 0)} shared stories run natively.`);
 }

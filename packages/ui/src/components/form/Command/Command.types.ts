@@ -1,117 +1,39 @@
-import type { ColorValue, SizeValue } from '../../../tokens/scales';
-import type { CSSProperties,ReactNode } from 'react';
+import type React from 'react';
 
-export interface CommandItem {
-  id: string;
-  label: string;
-  description?: string;
-  icon?: ReactNode;
-  shortcut?: string;
-  disabled?: boolean;
-  action?: () => void;
-  category?: string;
-  keywords?: string[];
+import type {
+  CommandBaseProps,
+  CommandEmptyBaseProps,
+  CommandGroupBaseProps,
+  CommandInputBaseProps,
+  CommandItemBaseProps,
+  CommandListBaseProps,
+  CommandLoadingBaseProps,
+} from './Command.base';
+
+export type { CommandItem } from './Command.base';
+
+/** What every web part takes on top of the shared contract. */
+interface WebStyleProps {
+  className?: string;
+  style?: React.CSSProperties;
 }
 
-export interface CommandProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  items?: CommandItem[];
-  placeholder?: string;
-  value?: string;
-  onValueChange?: (value: string) => void;
-  onSelect?: (item: CommandItem) => void;
-  variant?: 'default' | 'glass' | 'gradient' | 'minimal' | 'elevated';
-  size?: SizeValue;
-  color?: ColorValue;
-  glow?: boolean;
-  pulse?: boolean;
-  loading?: boolean;
-  disabled?: boolean;
-  className?: string;
-  style?: CSSProperties;
+export interface CommandProps extends CommandBaseProps, WebStyleProps {
   maxHeight?: number | string;
-  emptyMessage?: string;
-  showCategories?: boolean;
-  showShortcuts?: boolean;
-  showDescriptions?: boolean;
-  autoFocus?: boolean;
-  closeOnSelect?: boolean;
-  searchKeys?: string[];
-  customFilter?: (item: CommandItem, search: string) => boolean;
-  onFocus?: () => void;
-  onBlur?: () => void;
-  onClick?: () => void;
-  children?: ReactNode;
-  dataTestId?: string;
 }
 
-export interface CommandInputProps {
-  placeholder?: string;
-  value?: string;
-  onChange?: (value: string) => void;
-  onFocus?: () => void;
-  onBlur?: () => void;
+export interface CommandInputProps extends CommandInputBaseProps, WebStyleProps {
   onKeyDown?: (e: React.KeyboardEvent) => void;
-  disabled?: boolean;
-  autoFocus?: boolean;
-  className?: string;
-  style?: CSSProperties;
-  dataTestId?: string;
 }
 
-export interface CommandListProps {
-  items?: CommandItem[];
-  value?: string;
-  onSelect?: (item: CommandItem) => void;
-  selectedId?: string;
-  emptyMessage?: string;
-  showCategories?: boolean;
-  showShortcuts?: boolean;
-  showDescriptions?: boolean;
-  loading?: boolean;
-  className?: string;
-  style?: CSSProperties;
-  dataTestId?: string;
-}
+export interface CommandListProps extends CommandListBaseProps, WebStyleProps {}
 
-export interface CommandGroupProps {
-  heading?: string;
-  items?: CommandItem[];
-  onSelect?: (item: CommandItem) => void;
-  selectedId?: string;
-  showShortcuts?: boolean;
-  showDescriptions?: boolean;
-  className?: string;
-  style?: CSSProperties;
-  dataTestId?: string;
-}
+export interface CommandGroupProps extends CommandGroupBaseProps, WebStyleProps {}
 
-export interface CommandItemProps extends CommandItem {
-  selected?: boolean;
-  onSelect?: () => void;
-  showShortcut?: boolean;
-  showDescription?: boolean;
-  className?: string;
-  style?: CSSProperties;
-  dataTestId?: string;
-}
+export interface CommandItemProps extends CommandItemBaseProps, WebStyleProps {}
 
-export interface CommandEmptyProps {
-  message?: string;
-  className?: string;
-  style?: CSSProperties;
-  dataTestId?: string;
-}
+export interface CommandEmptyProps extends CommandEmptyBaseProps, WebStyleProps {}
 
-export interface CommandLoadingProps {
-  message?: string;
-  className?: string;
-  style?: CSSProperties;
-  dataTestId?: string;
-}
+export interface CommandLoadingProps extends CommandLoadingBaseProps, WebStyleProps {}
 
-export interface CommandSeparatorProps {
-  className?: string;
-  style?: CSSProperties;
-}
+export type CommandSeparatorProps = WebStyleProps;

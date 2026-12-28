@@ -1,5 +1,5 @@
 import { checkBreakdown, isWhole } from "./breakdown";
-import { BillingConfigError, BillingUsageError } from "./errors";
+import { BillingBreakdownError, BillingConfigError, BillingUsageError } from "./errors";
 import type {
   BilledOverage,
   ComposeBase,
@@ -44,8 +44,7 @@ export function createUsagePricing(policy: UsagePricingPolicy): UsagePricing {
         .map((meter) => meter.meter);
       if (waitingFor.length > 0) return { ready: false, waitingFor };
 
-      const lines: CycleChargeLine[] = [];
-      if (input.base) lines.push({ kind: "BASE", amountCents: input.base.amountCents, period: input.base.period });
+      const lines: CycleChargeLine[] = baseLines(input.base);
       for (const meter of meters) {
         const line = overageLine(meter, readings.get(meter.meter) as UsageReading, input);
         if (line) lines.push(line);
@@ -55,11 +54,34 @@ export function createUsagePricing(policy: UsagePricingPolicy): UsagePricing {
         throw new BillingUsageError(`a charge of ${amountCents} leaves safe integers`);
       }
       if (amountCents === 0) return { ready: true, charge: null };
-      const charge = { amountCents, currency, lines };
+      const units = unitsOf(input.base);
+      const charge = units === undefined ? { amountCents, currency, lines } : { amountCents, currency, lines, units };
       checkBreakdown(charge);
       return { ready: true, charge };
     },
   };
+}
+
+/**
+ * The base as breakdown lines: its per-unit lines when it has them (FUT-8321),
+ * which must explain its amount exactly, else one BASE line.
+ */
+function baseLines(base: ComposeBase | null): CycleChargeLine[] {
+  if (!base) return [];
+  if (!base.lines) return [{ kind: "BASE", amountCents: base.amountCents, period: base.period }];
+  const sum = base.lines.reduce((total, line) => total + line.amountCents, 0);
+  if (sum !== base.amountCents) {
+    throw new BillingBreakdownError(`the base's unit lines sum to ${sum}, not to its ${base.amountCents}`);
+  }
+  const elsewhere = base.lines.find((line) => !samePeriod(line.period, base.period));
+  if (elsewhere) throw new BillingUsageError(`a ${elsewhere.kind} line of the base pays for another period`);
+  return [...base.lines];
+}
+
+/** The units a per-unit base covers, kept on the charge; none for a flat base. */
+function unitsOf(base: ComposeBase | null): number | undefined {
+  if (!base?.lines) return undefined;
+  return base.lines.reduce((total, line) => total + line.quantity, 0);
 }
 
 function assertPolicy(policy: UsagePricingPolicy): string {

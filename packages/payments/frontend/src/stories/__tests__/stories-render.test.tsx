@@ -132,7 +132,9 @@ it("MODULES covers every story module on disk", () => {
   // Compared by basename: the glob reaches ALL of src/ (as `.storybook/main.ts`
   // does), and Vite normalizes the keys' relative prefixes.
   const files = Object.keys(import.meta.glob("../../**/*.stories.@(ts|tsx)"));
-  const onDisk = files.map((file) => file.split("/").pop() ?? file).sort();
+  // The native stories render in the native lane, never here (`*.native.stories.tsx`).
+  const web = files.filter((file) => !file.includes(".native."));
+  const onDisk = web.map((file) => file.split("/").pop() ?? file).sort();
   const listed = moduleNames().map((name) => `${name}.stories.tsx`).sort();
   expect(onDisk).toEqual(listed);
 });

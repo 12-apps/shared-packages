@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useServerDataViews } from '@12-apps/app-shell/react';
@@ -12,6 +12,7 @@ import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import type { RbacApiClient } from './api';
 import { useCan } from './context';
 import type { RbacWebCopy } from './copy';
+import { editableRoles } from './held-roles';
 import type { RbacLabels } from './labels';
 import {
   buildTeamRowActions,
@@ -20,6 +21,8 @@ import {
   teamSyncState,
   type TeamRow,
 } from './team-grid-config';
+import type { StoreChainOptions } from './store-chain/options';
+import { useStoreTeam } from './store-chain/use-store-team';
 import { InviteDialog, type InviteRoleOptions, type TeamInviteOptions } from './team-invite-dialog';
 import { RoleEditDialog } from './team-role-dialog';
 import type { TeamExtraColumn } from './team-grid-config';
@@ -31,6 +34,7 @@ import {
   useTeamActions,
 } from './use-team-actions';
 import { useTeamData } from './use-team-data';
+import type { NetworkErrorReporter } from './network-team/types';
 
 /**
  * Equipe — the staff roster, on the shared server-driven grid: the URL params
@@ -45,6 +49,11 @@ import { useTeamData } from './use-team-data';
 
 export interface TeamScreenProps {
   api: RbacApiClient;
+  /**
+   * The host's reporter for an unexpected error (ADR 0440): a failed read
+   * reaches it after the screen has worded it. Absent, nothing is reported.
+   */
+  onError?: NetworkErrorReporter | undefined;
   labels: RbacLabels;
   /** Columns this package cannot build. See {@link TeamExtraColumn}. */
   extraColumns?: readonly TeamExtraColumn[];
@@ -100,6 +109,8 @@ export interface TeamScreenProps {
    * {@link RefusalAction}.
    */
   refusalAction?: RefusalAction;
+  /** A store in a network: "Da rede" under the roster, with one search over both. */
+  storeChain?: StoreChainOptions;
 }
 
 /**
@@ -157,7 +168,11 @@ function useRosterControls(
   // time one of those functions is recreated.
   const rowActions = buildTeamRowActions(
     {
-      openRoleEdit: editor.open,
+      openRoleEdit: (row) =>
+        editor.open({
+          ...row,
+          roles: editableRoles(row, data.context?.customRoleNames),
+        }),
       toggleActive: (row) => void actions.toggleActive(row),
       remove: (row) => removeConfirm.request([row]),
       cancelInvite: (row) => cancelInviteConfirm.request([row]),
@@ -186,13 +201,15 @@ function useRosterControls(
 }
 
 /** What the screen renders INSTEAD of the roster, or null when it is ready. */
-function rosterGate(data: ReturnType<typeof useTeamData>, copy: RbacWebCopy): JSX.Element | null {
+function rosterGate(
+  data: ReturnType<typeof useTeamData>,
+  copy: RbacWebCopy,
+): JSX.Element | null {
   if (data.loading) return <LoadingState dataTestId="team-loading" />;
   if (data.error !== null) {
     return (
       <ErrorState
-        title={copy.teamScreen.loadFailed}
-        message={data.error}
+        message={copy.teamScreen.loadFailed}
         retryLabel={copy.teamScreen.retryAction}
         onRetry={data.refresh}
       />
@@ -221,12 +238,38 @@ function useTeamGridSync(
   return { syncState, server };
 }
 
+/** The row's "Editar": the member's roles, in the dialog. */
+function MemberRoles(props: {
+  screen: TeamScreenProps;
+  editor: ReturnType<typeof useRosterControls>['editor'];
+  customRoles: ReturnType<typeof useRosterControls>['customRoles'];
+  note: ReactNode;
+}): JSX.Element {
+  const { screen, editor } = props;
+  return (
+    <RoleEditDialog
+      member={editor.editing}
+      systemRoles={screen.systemRoles}
+      availableCustomRoles={props.customRoles}
+      labels={screen.labels}
+      copy={screen.copy.teamRoleDialog}
+      busy={editor.busy}
+      refusal={editor.refusal}
+      refusalTitle={screen.copy.teamScreen.errorTitle}
+      refusalAction={screen.refusalAction}
+      note={props.note}
+      onClose={editor.close}
+      onSave={(roleNames) => void editor.save(roleNames)}
+    />
+  );
+}
+
 export function TeamScreen(props: TeamScreenProps): JSX.Element {
   const { api, labels, copy } = props;
   const canManage = useCan()(props.managePermission);
   const [searchParams] = useSearchParams();
   const search = teamSearch(searchParams);
-  const data = useTeamData(api, search, copy.teamScreen.loadFailed);
+  const data = useTeamData(api, search, copy.teamScreen.loadFailed, props.onError);
   const actions = useTeamActions(api, copy, data.refresh);
   useInviteRequest(props, canManage, actions);
   const [visibleRows, setVisibleRows] = useState<TeamRow[]>([]);
@@ -235,6 +278,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
     useRosterControls(props, data, actions);
 
   const { syncState, server } = useTeamGridSync(searchParams, data.pagination);
+  const chain = useStoreTeam(props.storeChain);
 
   const blocked = rosterGate(data, copy);
   if (blocked) return blocked;
@@ -242,7 +286,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
   return (
     // The grid, its toolbar and its saved-view dialogs read their words from
     // here: `@12-apps/ui` ships none and throws rather than falling back.
-    <DataViewsCopyProvider copy={copy.dataViews}>
+    <DataViewsCopyProvider copy={chain.gridCopy(copy.dataViews)}>
       <Dashboard testIdPrefix="team-dashboard">
         {props.breadcrumb && <Dashboard.Breadcrumb items={[...props.breadcrumb]} />}
         <Dashboard.Header title={copy.teamScreen.title}>
@@ -251,6 +295,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
             labels={labels}
             copy={copy}
             canManage={canManage}
+            pending={chain.pending}
             onInvite={actions.toggleForm}
           />
         </Dashboard.Header>
@@ -262,39 +307,38 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
             roles={inviteRoles}
             options={props.inviteOptions}
             refusalAction={props.refusalAction}
+            note={chain.inviteNote}
           />
         )}
         <Dashboard.Body>
           <TeamBanners actions={actions} copy={copy} onOpenMember={props.onOpenMember} />
-          <TeamBody
-            rows={data.rows}
-            labels={labels}
-            copy={copy}
-            systemRoles={props.systemRoles}
-            customRoles={customRoles}
-            canManage={canManage}
-            rowActions={rowActions}
-            server={server}
-            syncState={syncState}
-            onVisibleRowsChange={setVisibleRows}
-            onOpenMember={props.onOpenMember}
-            extraColumns={props.extraColumns}
-          />
+          {chain.before}
+          {!chain.pending && (
+            <TeamBody
+              rows={data.rows}
+              labels={labels}
+              copy={copy}
+              systemRoles={props.systemRoles}
+              customRoles={customRoles}
+              canManage={canManage}
+              rowActions={rowActions}
+              server={server}
+              syncState={syncState}
+              onVisibleRowsChange={setVisibleRows}
+              onOpenMember={props.onOpenMember}
+              extraColumns={props.extraColumns}
+              hideSearch={chain.ownsSearch}
+            />
+          )}
+          {chain.after}
         </Dashboard.Body>
         {removeConfirm.dialog}
         {cancelInviteConfirm.dialog}
-        <RoleEditDialog
-          member={editor.editing}
-          systemRoles={props.systemRoles}
-          availableCustomRoles={customRoles}
-          labels={labels}
-          copy={copy.teamRoleDialog}
-          busy={editor.busy}
-          refusal={editor.refusal}
-          refusalTitle={copy.teamScreen.errorTitle}
-          refusalAction={props.refusalAction}
-          onClose={editor.close}
-          onSave={(roleNames) => void editor.save(roleNames)}
+        <MemberRoles
+          screen={props}
+          editor={editor}
+          customRoles={customRoles}
+          note={chain.editNote(editor.editing?.userId)}
         />
       </Dashboard>
     </DataViewsCopyProvider>

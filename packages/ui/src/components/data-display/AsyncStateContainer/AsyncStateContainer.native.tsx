@@ -8,6 +8,7 @@ import { inText } from '../../typography/Text/in-text.native';
 import { EmptyState } from '../EmptyState/EmptyState.native';
 import { ErrorState } from '../ErrorState/ErrorState.native';
 import { LoadingState } from '../LoadingState/LoadingState.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * `data-state`, as something JSX can spread onto a react-native element.
@@ -89,3 +90,4 @@ export const AsyncStateContainer: React.FC<AsyncStateContainerProps> = React.mem
 });
 
 AsyncStateContainer.displayName = 'AsyncStateContainer';
+(AsyncStateContainer as InlineLevel).inlineLevel = false;

@@ -1,18 +1,20 @@
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { resolveLabels } from '../../../utils/resolve-labels';
+import { rowReactKey } from '../../../utils/row-identity';
 import type React from 'react';
 import { useCallback, useMemo } from 'react';
 
+import { rowKeyOf } from './Table.model';
 import { TableDataRow } from './TableParts';
 import type { TableBodyProps } from './Table.types';
 
 // Row identity, selection and the row element itself. Split out of
 // EnhancedTableBody so that component is just the virtualised/plain choice.
-// A row's identity: the caller's extractor, else its id, else its position.
+// A row's identity: the caller's extractor, else its id, else `\u0000row-<index>`.
 const useRowKey = (rowKeyExtractor: TableBodyProps['rowKeyExtractor']) =>
   useCallback(
     (rowData: Record<string, unknown>, index: number): string | number =>
-      rowKeyExtractor ? rowKeyExtractor(rowData, index) : (rowData.id as string | number) || index,
+      rowKeyOf(rowData, index, rowKeyExtractor),
     [rowKeyExtractor],
   );
 
@@ -84,7 +86,7 @@ export const useTableRowRenderer = ({
 
       return (
         <TableDataRow
-          key={rowKey}
+          key={rowReactKey(rowKey)}
           rowData={rowData}
           rowKey={rowKey}
           index={index}

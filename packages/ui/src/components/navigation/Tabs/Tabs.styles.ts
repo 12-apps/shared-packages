@@ -1,24 +1,25 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
+import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
 
 const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
     ...(size === 'sm' && {
-      minHeight: rem(theme, 32),
+      minHeight: rem(theme, TAB_SIZES.sm.minHeight),
       '& .MuiTab-root': {
-        fontSize: rem(theme, 14),
-        minHeight: rem(theme, 32),
-        padding: theme.spacing(0.5, 1.5),
+        fontSize: rem(theme, TAB_SIZES.sm.fontSize),
+        minHeight: rem(theme, TAB_SIZES.sm.minHeight),
+        padding: theme.spacing(TAB_SIZES.sm.py, TAB_SIZES.sm.px),
       },
     }),
 
     ...(size === 'lg' && {
-      minHeight: rem(theme, 56),
+      minHeight: rem(theme, TAB_SIZES.lg.minHeight),
       '& .MuiTab-root': {
-        fontSize: rem(theme, 18),
-        minHeight: rem(theme, 56),
-        padding: theme.spacing(1.5, 3),
+        fontSize: rem(theme, TAB_SIZES.lg.fontSize),
+        minHeight: rem(theme, TAB_SIZES.lg.minHeight),
+        padding: theme.spacing(TAB_SIZES.lg.py, TAB_SIZES.lg.px),
       },
     }),
 
@@ -27,8 +28,8 @@ const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
 const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
     ...(customVariant === 'default' && {
       '& .MuiTabs-indicator': {
-        height: rem(theme, 3),
-        borderRadius: rems(theme, 3, 3, 0, 0),
+        height: rem(theme, TAB_INDICATOR.default.height),
+        borderRadius: rems(theme, TAB_INDICATOR.default.radius, TAB_INDICATOR.default.radius, 0, 0),
         background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
       },
     }),
@@ -39,18 +40,18 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
         display: 'none',
       },
       '& .MuiTab-root': {
-        borderRadius: theme.spacing(3),
-        margin: theme.spacing(0, 0.5),
+        borderRadius: theme.spacing(PILL_TAB.radius),
+        margin: theme.spacing(0, PILL_TAB.mx),
         minWidth: 'auto',
         transition: 'all 0.3s ease',
         '&:hover': {
-          backgroundColor: alpha(theme.palette.primary.main, 0.08),
+          backgroundColor: alpha(theme.palette.primary.main, PILL_TAB.hoverWash),
           transform: `translateY(${rem(theme, -1)})`,
         },
         '&.Mui-selected': {
           backgroundColor: theme.palette.primary.main,
           color: theme.palette.primary.contrastText,
-          boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(theme.palette.primary.main, 0.3)}`,
+          boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(theme.palette.primary.main, PILL_TAB.shadow.opacity)}`,
           '&:hover': {
             backgroundColor: theme.palette.primary.dark,
           },
@@ -64,24 +65,24 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
 const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
     ...(customVariant === 'underline' && {
       '& .MuiTabs-flexContainer': {
-        gap: theme.spacing(2),
+        gap: theme.spacing(UNDERLINE_TAB.gap),
       },
       '& .MuiTabs-indicator': {
-        height: rem(theme, 2),
+        height: rem(theme, TAB_INDICATOR.underline.height),
         backgroundColor: theme.palette.primary.main,
-        borderRadius: rem(theme, 1),
+        borderRadius: rem(theme, TAB_INDICATOR.underline.radius),
       },
       '& .MuiTab-root': {
         textTransform: 'none',
-        fontWeight: 500,
-        padding: theme.spacing(1, 0),
+        fontWeight: UNDERLINE_TAB.fontWeight,
+        padding: theme.spacing(UNDERLINE_TAB.py, UNDERLINE_TAB.px),
         minWidth: 'auto',
         '&:hover': {
           color: theme.palette.primary.main,
         },
         '&.Mui-selected': {
           color: theme.palette.primary.main,
-          fontWeight: 600,
+          fontWeight: UNDERLINE_TAB.selectedWeight,
         },
       },
     }),
@@ -97,13 +98,13 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
       '& .MuiTab-root': {
         border: `1px solid ${theme.palette.divider}`,
         borderBottom: 'none',
-        borderRadius: `${theme.spacing(1)} ${theme.spacing(1)} 0 0`,
-        margin: theme.spacing(0, 0.5),
+        borderRadius: `${theme.spacing(ENCLOSED_TAB.radius)} ${theme.spacing(ENCLOSED_TAB.radius)} 0 0`,
+        margin: theme.spacing(0, ENCLOSED_TAB.mx),
         // Overlap the list's own hairline so the selected tab reads as open.
         marginBottom: `-${FIELD_BORDER_WIDTH}px`,
-        backgroundColor: alpha(theme.palette.action.hover, 0.5),
+        backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.ground),
         '&:hover': {
-          backgroundColor: alpha(theme.palette.action.hover, 0.8),
+          backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.hoverGround),
         },
         '&.Mui-selected': {
           backgroundColor: theme.palette.background.paper,
@@ -130,9 +131,24 @@ const dividerStyles = (
     customVariant !== 'enclosed' &&
     customVariant !== 'pills' && {
       '& .MuiTab-root:not(:last-child)': {
-        borderRight: `1px solid ${alpha(theme.palette.divider, 0.5)}`,
+        borderRight: `1px solid ${alpha(theme.palette.divider, TAB_DIVIDER_ALPHA)}`,
       },
     }),
+});
+
+// The compact strip (`TabsBaseProps.density`). The doubled class is the point:
+// the blocks below are spread into one object, so a second `& .MuiTab-root` key
+// would REPLACE the variant's look instead of adding to it, and its weight wins
+// over the size's floor and the variant's own vertical padding.
+const densityStyles = (theme: Theme, density?: string): CSSObject => ({
+  ...(density === 'compact' && {
+    minHeight: 0,
+    '& .MuiTab-root.MuiTab-root': {
+      minHeight: rem(theme, COMPACT_TAB.minHeight),
+      paddingTop: theme.spacing(COMPACT_TAB.py),
+      paddingBottom: theme.spacing(COMPACT_TAB.py),
+    },
+  }),
 });
 
 // The root Tabs styling, kept out of Tabs.tsx so the styled() call stays small.
@@ -143,11 +159,13 @@ export const tabsRootStyles = ({
   customVariant,
   size,
   showDividers,
+  density,
 }: {
   theme: Theme;
   customVariant?: string;
   size?: string;
   showDividers?: boolean;
+  density?: string;
 }): CSSObject => ({
     position: 'relative',
 
@@ -163,4 +181,5 @@ export const tabsRootStyles = ({
   ...sizeStyles(theme, size),
   ...variantStyles(theme, customVariant),
   ...dividerStyles(theme, customVariant, showDividers),
+  ...densityStyles(theme, density),
 });

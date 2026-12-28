@@ -22,7 +22,7 @@ import {
 } from "../core/payload-read";
 import { readIfoodCourierEvent } from "./courier";
 import { readIfoodDispute } from "./disputes";
-import { readIfoodShippingEvent } from "./shipping-events";
+import { readIfoodShippingEvent, statesOffPlatform } from "./shipping-events";
 import { readIfoodAdditionalFees, readIfoodBuyerDocument, readIfoodOptions, readIfoodPayments } from "./order-details";
 
 /**
@@ -205,16 +205,9 @@ function readDiscounts(order: unknown): NormalizedOrderDiscount[] | undefined {
   });
 }
 
-/**
- * iFood's `salesChannel` tells a sale made on the platform (`IFOOD`) from an
- * order placed off it (`POS`): the integrator's own Shipping order, which
- * iFood serves as `orderType: "OFF_PLATFORM"` (measured, PAL-51, FUT-6944).
- * Either field is enough. Read off the order and off the event alike.
- */
+/** The flag of an order placed off the platform (FUT-6944), read off the order and off the event alike. */
 function readOffPlatform(source: unknown): { offPlatform?: boolean } {
-  const channel = firstString(source, [["salesChannel"]])?.toUpperCase();
-  const type = firstString(source, [["orderType"]])?.toUpperCase();
-  return channel === "POS" || type === "OFF_PLATFORM" ? { offPlatform: true } : {};
+  return statesOffPlatform(source) ? { offPlatform: true } : {};
 }
 
 /**

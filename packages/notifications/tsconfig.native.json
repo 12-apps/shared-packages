@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": ["react-native"]
+  },
+  "include": ["src/email/previews/react/**/*", "src/**/*.native.test.tsx"],
+  "exclude": ["node_modules", "dist"]
+}

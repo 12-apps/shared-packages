@@ -10,10 +10,11 @@ import React from 'react';
 import type { CalendarLabels } from '../../../copy/labels';
 import { sxRem } from '../../../tokens/relative';
 
+import { TOUCH_TARGET } from './Calendar.metrics';
 import type { CalendarView } from './Calendar.views';
 
 /** Every control in the caption is a touch target at any width (44 design px). */
-const TARGET_SIZE = sxRem(44);
+const TARGET_SIZE = sxRem(TOUCH_TARGET);
 
 /**
  * The shown month over every month name, hidden: the button keeps the width of

@@ -55,7 +55,7 @@ type PickupCodeOutcome =
 interface PickupCodeDeps {
   attempt: { attempt: number; maxAttempts: number };
   ref: OutboundOrderRef;
-  retryError: (message: string) => Error;
+  retryError: (message: string, retryAfterMs?: number) => Error;
 }
 
 /** Hand the verdict to the host. Its throw is logged: the job never re-asks the marketplace for it. */
@@ -127,7 +127,7 @@ export async function runPickupCode(
   }
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && deps.attempt.attempt < deps.attempt.maxAttempts) {
-    throw deps.retryError(`validatePickupCode for order ${row.orderId}: ${reason}`);
+    throw deps.retryError(`validatePickupCode for order ${row.orderId}: ${reason}`, result.retryAfterMs);
   }
   ctx.ports.logger.error(`marketplace.outbound: validatePickupCode for order ${row.orderId} failed: ${reason}`);
   await tellPickupCode(ctx, payload, "UNVERIFIED");

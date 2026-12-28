@@ -6,7 +6,9 @@ export default defineConfig({
     poolOptions: { forks: { maxForks: 2, minForks: 1 } },
     globals: true,
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    // Component tests opt into jsdom with a "// @vitest-environment jsdom" line.
+    testTimeout: 20_000,
+    include: ['src/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

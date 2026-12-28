@@ -177,6 +177,8 @@ const GridItemRenderer = ({
 
 // Basic Interaction Tests
 export const BasicInteraction: Story = {
+  // Native: FlatList keeps its first rows and moves its window a batch after the scroll (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const items = generateItems(100);
 
@@ -223,6 +225,8 @@ export const BasicInteraction: Story = {
 };
 
 export const GridInteraction: Story = {
+  // Native: FlatList keeps its first rows and moves its window a batch after the scroll (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const items = generateItems(100);
 
@@ -299,6 +303,8 @@ const ScrollInteractionDemo: React.FC = () => {
 };
 
 export const ScrollInteraction: Story = {
+  // Native: FlatList keeps its first rows and moves its window a batch after the scroll (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => <ScrollInteractionDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -337,6 +343,8 @@ export const ScrollInteraction: Story = {
 
 // Keyboard Navigation Tests
 export const KeyboardNavigation: Story = {
+  // Native: FlatList keeps its first rows and moves its window a batch after the scroll (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const items = generateItems(100);
 
@@ -839,6 +847,8 @@ export const VisualStates: Story = {
 
 // Performance Tests
 export const Performance: Story = {
+  // Native: FlatList keeps its first rows and moves its window a batch after the scroll (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const largeDataset = generateItems(10000);
 
@@ -922,6 +932,8 @@ export const Performance: Story = {
 
 // Edge Cases Tests
 export const EdgeCases: Story = {
+  // Native: FlatList keeps its first rows and moves its window a batch after the scroll (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const singleItem = generateItems(1);
     const variableItems = generateVariableItems(20);
@@ -1036,6 +1048,8 @@ export const EdgeCases: Story = {
 
 // Integration Tests
 export const Integration: Story = {
+  // Native: FlatList keeps its first rows and moves its window a batch after the scroll (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: () => {
     const items = generateItems(100);
     const gridItems = generateItems(50);

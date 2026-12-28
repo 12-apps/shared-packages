@@ -1,24 +1,16 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { ReactNode } from 'react';
 
+import type { CollapsibleBaseProps, CollapsibleContentBaseProps } from './Collapsible.base';
+
 export type CollapsibleVariant = 'default' | 'smooth' | 'spring';
 
-export interface CollapsibleProps {
-  children: ReactNode;
-  open: boolean;
+export interface CollapsibleProps extends CollapsibleBaseProps {
   variant?: CollapsibleVariant;
-  duration?: number;
   easing?: string;
-  onToggle?: (open: boolean) => void;
-  disabled?: boolean;
-  keepMounted?: boolean;
-  /** Maximum height constraint - useful when child has scrollable content */
-  maxHeight?: number;
   sx?: SxProps<Theme>;
   className?: string;
   dataTestId?: string;
-  /** `id` of the region element, so a toggle outside it can point `aria-controls` at it. */
-  id?: string;
 }
 
 export interface CollapsibleTriggerProps {
@@ -30,8 +22,7 @@ export interface CollapsibleTriggerProps {
   dataTestId?: string;
 }
 
-export interface CollapsibleContentProps {
-  children: ReactNode;
+export interface CollapsibleContentProps extends CollapsibleContentBaseProps {
   className?: string;
   dataTestId?: string;
 }

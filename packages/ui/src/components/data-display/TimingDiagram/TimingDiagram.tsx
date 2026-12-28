@@ -5,10 +5,10 @@ import { alpha, styled } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 
-import type { TimingDiagramCopy } from '../../../copy';
-
-import type { TimingData, TimingDiagramProps } from './TimingDiagram.types';
-import type { Phase, PhaseKey, TimingViewProps } from './TimingDiagram.views';
+import { phaseShares, recordedPhases } from './timing-diagram-model';
+import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
+import type { TimingDiagramProps } from './TimingDiagram.types';
+import type { TimingViewProps } from './TimingDiagram.views';
 import {
   HorizontalView,
   phaseColors,
@@ -19,12 +19,12 @@ import { rem } from '../../../tokens/relative';
 
 // Styled components
 const DiagramContainer = styled(Paper)(({ theme }) => ({
-  padding: theme.spacing(3),
-  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, 0.9)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
+  padding: theme.spacing(M.frame.paddingUnits),
+  background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, M.frame.paperAlpha)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-  border: `1px solid ${alpha(theme.palette.divider, 0.18)}`,
-  borderRadius: theme.shape.borderRadius * 2,
+  border: `1px solid ${alpha(theme.palette.divider, M.frame.borderAlpha)}`,
+  borderRadius: theme.shape.borderRadius * M.frame.radiusFactor,
 }));
 
 const Legend = styled(Box)(({ theme }) => ({
@@ -33,7 +33,7 @@ const Legend = styled(Box)(({ theme }) => ({
   gap: theme.spacing(2),
   marginTop: theme.spacing(2),
   paddingTop: theme.spacing(2),
-  borderTop: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+  borderTop: `1px solid ${alpha(theme.palette.divider, M.rule.alpha)}`,
 }));
 
 const LegendItem = styled(Box)(({ theme }) => ({
@@ -41,38 +41,15 @@ const LegendItem = styled(Box)(({ theme }) => ({
   alignItems: 'center',
   gap: theme.spacing(1),
   '& .color': {
-    width: rem(theme, 12),
-    height: rem(theme, 12),
-    borderRadius: rem(theme, 2),
+    width: rem(theme, M.legend.swatch),
+    height: rem(theme, M.legend.swatch),
+    borderRadius: rem(theme, M.legend.swatchRadius),
   },
   '& .label': {
-    fontSize: rem(theme, 12.8),
+    fontSize: rem(theme, M.legend.fontSize),
     color: theme.palette.text.secondary,
   },
 }));
-
-// Helper functions
-const calculatePercentages = (data: TimingData): Record<string, number> => {
-  const total = data.total || 1;
-  return {
-    dns: ((data.dns || 0) / total) * 100,
-    connect: ((data.connect || 0) / total) * 100,
-    ssl: ((data.ssl || 0) / total) * 100,
-    request: ((data.request || 0) / total) * 100,
-    response: ((data.response || 0) / total) * 100,
-  };
-};
-
-// A phase with no recorded time never happened — an HTTP request has no SSL
-// handshake, for instance — so it gets no bar and no legend entry.
-const phasesOf = (data: TimingData, copy: TimingDiagramCopy): Phase[] =>
-  [
-    { key: 'dns', label: copy.dns, value: data.dns },
-    { key: 'connect', label: copy.connect, value: data.connect },
-    { key: 'ssl', label: copy.ssl, value: data.ssl },
-    { key: 'request', label: copy.request, value: data.request },
-    { key: 'response', label: copy.response, value: data.response },
-  ].filter((phase) => phase.value !== undefined && phase.value > 0);
 
 const VIEWS: Record<string, FC<TimingViewProps>> = {
   waterfall: WaterfallView,
@@ -90,8 +67,10 @@ export const TimingDiagram: FC<TimingDiagramProps> = ({
   showTooltips = true,
   variant = 'waterfall',
 }) => {
-  const percentages = useMemo(() => calculatePercentages(data), [data]);
-  const phases = phasesOf(data, copy);
+  const percentages = useMemo(() => phaseShares(data), [data]);
+  // A phase with no recorded time never happened — an HTTP request has no SSL
+  // handshake, for instance — so it gets no bar and no legend entry.
+  const phases = recordedPhases(data, copy);
   const View = VIEWS[variant];
 
   return (
@@ -109,8 +88,7 @@ export const TimingDiagram: FC<TimingDiagramProps> = ({
           animated={animated}
           showLabels={showLabels}
           showTooltips={showTooltips}
-          // The waterfall's plot height, 40 design px unless the caller says otherwise.
-          plotHeightPx={height ?? 40}
+          plotHeightPx={height ?? M.waterfall.plotHeight}
         />
       )}
 
@@ -120,7 +98,7 @@ export const TimingDiagram: FC<TimingDiagramProps> = ({
             <LegendItem key={phase.key}>
               <Box
                 className="color"
-                sx={(theme) => ({ backgroundColor: phaseColors(theme)[phase.key as PhaseKey] })}
+                sx={(theme) => ({ backgroundColor: phaseColors(theme)[phase.key] })}
               />
               <Typography className="label">{phase.label}</Typography>
             </LegendItem>

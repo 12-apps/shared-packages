@@ -1,12 +1,3 @@
-import Archive from '@mui/icons-material/Archive';
-import ContentCopy from '@mui/icons-material/ContentCopy';
-import ContentCut from '@mui/icons-material/ContentCut';
-import ContentPaste from '@mui/icons-material/ContentPaste';
-import Delete from '@mui/icons-material/Delete';
-import Edit from '@mui/icons-material/Edit';
-import Settings from '@mui/icons-material/Settings';
-import Share from '@mui/icons-material/Share';
-import Star from '@mui/icons-material/Star';
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
 import Typography from '@mui/material/Typography/index.js';
@@ -17,6 +8,16 @@ import { must } from '../../../test-utils/must';
 
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuItem } from './ContextMenu.types';
+import { Icon } from '../../../icons/Icon';
+import Archive from '../../../icons/glyphs/Archive';
+import ContentCopy from '../../../icons/glyphs/ContentCopy';
+import ContentCut from '../../../icons/glyphs/ContentCut';
+import ContentPaste from '../../../icons/glyphs/ContentPaste';
+import Delete from '../../../icons/glyphs/Delete';
+import Edit from '../../../icons/glyphs/Edit';
+import Settings from '../../../icons/glyphs/Settings';
+import Share from '../../../icons/glyphs/Share';
+import Star from '../../../icons/glyphs/Star';
 
 const meta: Meta<typeof ContextMenu> = {
   title: 'Navigation/ContextMenu/Tests',
@@ -45,21 +46,21 @@ const testMenuItems: ContextMenuItem[] = [
   {
     id: 'copy',
     label: 'Copy',
-    icon: <ContentCopy />,
+    icon: <Icon glyph={ContentCopy} />,
     shortcut: 'Ctrl+C',
     onClick: fn(),
   },
   {
     id: 'paste',
     label: 'Paste',
-    icon: <ContentPaste />,
+    icon: <Icon glyph={ContentPaste} />,
     shortcut: 'Ctrl+V',
     onClick: fn(),
   },
   {
     id: 'cut',
     label: 'Cut',
-    icon: <ContentCut />,
+    icon: <Icon glyph={ContentCut} />,
     shortcut: 'Ctrl+X',
     onClick: fn(),
   },
@@ -75,7 +76,7 @@ const complexMenuItems: ContextMenuItem[] = [
   {
     id: 'edit',
     label: 'Edit',
-    icon: <Edit />,
+    icon: <Icon glyph={Edit} />,
     shortcut: 'F2',
     color: 'primary',
     onClick: fn(),
@@ -83,7 +84,7 @@ const complexMenuItems: ContextMenuItem[] = [
   {
     id: 'share',
     label: 'Share',
-    icon: <Share />,
+    icon: <Icon glyph={Share} />,
     color: 'info',
     onClick: fn(),
   },
@@ -100,14 +101,14 @@ const complexMenuItems: ContextMenuItem[] = [
   {
     id: 'archive',
     label: 'Archive',
-    icon: <Archive />,
+    icon: <Icon glyph={Archive} />,
     color: 'warning',
     onClick: fn(),
   },
   {
     id: 'delete',
     label: 'Delete',
-    icon: <Delete />,
+    icon: <Icon glyph={Delete} />,
     dangerous: true,
     onClick: fn(),
   },
@@ -118,13 +119,13 @@ const mixedMenuItems: ContextMenuItem[] = [
   {
     id: 'enabled',
     label: 'Enabled Item',
-    icon: <Star />,
+    icon: <Icon glyph={Star} />,
     onClick: fn(),
   },
   {
     id: 'disabled',
     label: 'Disabled Item',
-    icon: <Settings />,
+    icon: <Icon glyph={Settings} />,
     disabled: true,
     onClick: fn(),
   },
@@ -677,7 +678,7 @@ export const EdgeCases: Story = {
             {
               id: 'long-text',
               label: 'This is a very long menu item text that should handle overflow properly',
-              icon: <Edit />,
+              icon: <Icon glyph={Edit} />,
               shortcut: 'Ctrl+Shift+Alt+Super+L',
               onClick: fn(),
             },
@@ -707,7 +708,7 @@ export const EdgeCases: Story = {
             {
               id: 'special-chars',
               label: 'Special chars: àáâãäåæçèéêë ñòóôõö ùúûüý',
-              icon: <Settings />,
+              icon: <Icon glyph={Settings} />,
               onClick: fn(),
             },
           ]}

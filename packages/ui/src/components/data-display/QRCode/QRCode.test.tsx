@@ -1,3 +1,4 @@
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import jsQR from 'jsqr';
 import * as React from 'react';
@@ -5,6 +6,19 @@ import { describe, expect, it } from 'vitest';
 
 import { QRCode } from './QRCode';
 import { QR_DARK, QR_LIGHT, qrMatrix, utf8Bytes } from './QRCode.matrix';
+
+/** Compiled, never rendered: `pnpm check-types` fails when a marked line starts to compile. */
+export function typed(): React.ReactElement {
+  return (
+    <>
+      <QRCode value="a" size="px(200)" />
+      {/* @ts-expect-error not a number */}
+      <QRCode value="a" size="px(wide)" />
+      {/* @ts-expect-error the side is a length, never a share of the parent */}
+      <QRCode value="a" size="50%" />
+    </>
+  );
+}
 
 /** The path's dark modules back as a grid: what a scanner would see, before any renderer. */
 function gridOf(side: number, d: string): boolean[][] {
@@ -76,5 +90,17 @@ describe('QRCode (web)', () => {
   it('defaults to 128 px and the qr-code test id', () => {
     render(<QRCode value="a" />);
     expect(screen.getByTestId('qr-code').style.height).toBe('8rem');
+  });
+
+  it('writes px(N) as that very px under any type scale, while a plain number follows it', () => {
+    render(
+      <ThemeProvider theme={createTheme({ typography: { fontSize: 28 } })}>
+        <QRCode value="a" size="px(200)" dataTestId="px" />
+        <QRCode value="a" size={200} dataTestId="design" />
+      </ThemeProvider>,
+    );
+    const { width, height, flexShrink } = screen.getByTestId('px').style;
+    expect([width, height, flexShrink]).toEqual(['200px', '200px', '0']);
+    expect(screen.getByTestId('design').style.width).toBe('25rem');
   });
 });

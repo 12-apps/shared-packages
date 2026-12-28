@@ -9,7 +9,9 @@ import { rem, sxRem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
 import { CARD_RADIUS_UNITS } from '../../layout/Card/Card.metrics';
 
-import { framedMonthsWidth } from './DateRangePicker.layout';
+import { FILL_FIELDS_WIDTH, FILL_ROW_MIN, framedMonthsWidth } from './DateRangePicker.metrics';
+
+export { FILL_COLUMN_MIN } from './DateRangePicker.metrics';
 
 export const CALENDAR_CLASS = 'date-range-picker__calendar';
 
@@ -67,9 +69,8 @@ const BELOW_FRAME_SX = {
  * (FUT-4156, round 3: at 320 wide the columns were 36). `100%` is the row's
  * width — padding percentages read the containing block.
  */
-export const FILL_COLUMN_MIN = 40;
 const sidePadding = (theme: Theme): string =>
-  `clamp(0px, calc((100% - ${rem(theme, 7 * FILL_COLUMN_MIN + 2)}) / 2), ${theme.spacing(2)})`;
+  `clamp(0px, calc((100% - ${rem(theme, FILL_ROW_MIN)}) / 2), ${theme.spacing(2)})`;
 const FILL_BELOW_FRAME_SX = { ...BESIDE_FRAME_SX, alignSelf: 'stretch', px: sidePadding } as const;
 // Never narrower than its months at their full size: the fields' column gives
 // way first, down to the room `besideLayout` chose this placement with.
@@ -80,7 +81,7 @@ const fillBesideFrameSx = (months: number) =>
  * The fields' column beside a filling frame stops at 320 design px: at 1920
  * wide it ran to 694 for a ten-character date, with the room under it blank.
  */
-const FILL_FIELDS_COLUMN = { flex: '0 1 auto', width: sxRem(320), minWidth: 0 } as const;
+const FILL_FIELDS_COLUMN = { flex: '0 1 auto', width: sxRem(FILL_FIELDS_WIDTH), minWidth: 0 } as const;
 
 export const frameSx = (sideBySide: boolean, fill: boolean, months: number) => {
   if (fill) return sideBySide ? fillBesideFrameSx(months) : FILL_BELOW_FRAME_SX;

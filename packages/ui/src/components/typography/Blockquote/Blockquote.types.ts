@@ -1,12 +1,10 @@
-import type { ColorValue } from '../../../tokens/scales';
 import type React from 'react';
 
-export type BlockquoteVariant = 'default' | 'bordered' | 'citation';
+import type { BlockquoteBaseProps } from './Blockquote.base';
 
-export interface BlockquoteProps extends React.HTMLAttributes<HTMLElement> {
-  variant?: BlockquoteVariant;
-  author?: string;
-  source?: string;
-  color?: ColorValue;
-  children: React.ReactNode;
-}
+export type { BlockquoteBaseProps, BlockquoteVariant } from './Blockquote.base';
+
+/** The web `Blockquote`: the shared contract, plus everything a `<blockquote>` accepts. */
+export interface BlockquoteProps
+  extends BlockquoteBaseProps,
+    Omit<React.HTMLAttributes<HTMLElement>, 'color' | 'children'> {}

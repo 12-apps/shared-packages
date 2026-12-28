@@ -54,6 +54,17 @@ describe('the kebab', () => {
     expect(screen.getByRole('button', { name: 'Square' })).toHaveStyle({ width: '2.5rem', height: '2.5rem', minWidth: '0', padding: '0px' });
     expect(screen.getByRole('button', { name: 'Plain' })).not.toHaveStyle({ width: '2.5rem' });
   });
+
+  it('K2c: with tapSize the glyph keeps the sm size own 14px, the plain kebab\'s', () => {
+    render(
+      <>
+        <CardKebab menuLabel="Square" tapSize={40} items={[]} />
+        <CardKebab menuLabel="Plain" items={[]} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Square' })).toHaveStyle({ fontSize: '0.875rem' });
+    expect(screen.getByRole('button', { name: 'Plain' })).toHaveStyle({ fontSize: '0.875rem' });
+  });
 });
 
 describe('one action list, two surfaces', () => {

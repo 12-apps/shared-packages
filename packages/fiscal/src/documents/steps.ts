@@ -58,8 +58,13 @@ async function accept(ctx: FiscalContext, document: FiscalDocument, answer: Issu
   return ctx.advance(document, { kind: answer.status === "AUTHORIZED" ? "AUTHORIZE" : "DENY", answer, xmlKey });
 }
 
-function canGoOffline(document: FiscalDocument, point: IssuingPoint): boolean {
+export function canGoOffline(document: FiscalDocument, point: IssuingPoint): boolean {
   return document.model === "NFCE" && document.seriesKind === "ONLINE" && point.contingencySeries !== null;
+}
+
+/** No answer yet, and not known to SEFAZ (a protocol a lookup found is kept). */
+export function isWaiting(document: FiscalDocument): boolean {
+  return (document.status === "PENDING" || document.status === "SUBMITTED") && document.protocol === null;
 }
 
 /** An online NFC-e whose `dhEmi` SEFAZ would now refuse as late. */
@@ -101,19 +106,18 @@ export async function signPending(
 }
 
 /**
- * Move the sale offline: number a second document on the contingency series
- * AND replace this one, in ONE transaction, before anything is signed — so a
- * crash can never leave the online document to be sent again beside its twin.
- * Signing follows; if it fails, the new document waits PENDING for the sweep.
+ * Number a second document on the contingency series AND replace this one, in
+ * ONE transaction, before anything is signed — so a crash can never leave the
+ * online document to be sent again beside its twin. A document that moved
+ * since it was read is a `CONFLICT`, and no number is drawn.
  */
-async function goOffline(
+export async function replaceOffline(
   ctx: FiscalContext,
   document: FiscalDocument,
   profile: EmitterProfile,
   point: IssuingPoint,
-  signing: SigningMaterial,
 ): Promise<FiscalDocument> {
-  const offline = await ctx.createNumbered({
+  return ctx.createNumbered({
     profile,
     point,
     subjectId: document.subjectId,
@@ -122,7 +126,17 @@ async function goOffline(
     draft: draftOf(document.sale),
     replacing: document,
   });
-  return signPending(ctx, offline, profile, signing);
+}
+
+/** Move the sale offline: replace, then sign. If signing fails, the new document waits PENDING for the sweep. */
+async function goOffline(
+  ctx: FiscalContext,
+  document: FiscalDocument,
+  profile: EmitterProfile,
+  point: IssuingPoint,
+  signing: SigningMaterial,
+): Promise<FiscalDocument> {
+  return signPending(ctx, await replaceOffline(ctx, document, profile, point), profile, signing);
 }
 
 /**
@@ -233,9 +247,8 @@ async function offlineIfOverdue(
   signing: SigningMaterial,
   onlineDeadlineMs: number,
 ): Promise<FiscalDocument> {
-  const waiting = document.status === "PENDING" || document.status === "SUBMITTED";
   const overdue = ctx.config.now().getTime() - Date.parse(document.createdAt) >= onlineDeadlineMs;
-  if (!waiting || !overdue || document.protocol !== null || !canGoOffline(document, point)) return document;
+  if (!overdue || !isWaiting(document) || !canGoOffline(document, point)) return document;
   return goOffline(ctx, document, profile, point, signing);
 }
 

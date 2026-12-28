@@ -4,9 +4,14 @@ import React from 'react';
 
 import { rem } from '../../../tokens/relative';
 
-import { METRES_PER_DEGREE, type PlaneBox, type PlanePoint, type Projection } from './RegionMap.helpers';
+import type { PlaneBox, PlanePoint, Projection } from './RegionMap.helpers';
 import type { RegionMapModel } from './RegionMap.hooks';
+import { PIN_HOLE, PIN_PATH, PIN_VIEW_BOX, REGION_MAP_METRICS as M } from './RegionMap.metrics';
+import { ARROWS, fractionOf, latLngAt, nudged, pointWithin, scaleMetres, type Moving } from './RegionMap.pin';
 import type { RegionMapCenter, RegionMapCopy, RegionMapDot, RegionMapGhost, RegionMapPin } from './RegionMap.types';
+
+export { latLngAt, scaleMetres } from './RegionMap.pin';
+export type { Moving } from './RegionMap.pin';
 
 /**
  * The movable centre of a `RegionMap` (`pin`, `ghost`, `dots`): a pin the
@@ -20,15 +25,6 @@ import type { RegionMapCenter, RegionMapCopy, RegionMapDot, RegionMapGhost, Regi
  * move it with them. Its moves are reported, never applied: the host passes
  * the new point back.
  */
-
-/** The movable centre and what is drawn with it, as the drawing receives it. */
-export interface Moving {
-  center: RegionMapCenter;
-  pin?: RegionMapPin;
-  ghost?: RegionMapGhost;
-  dots?: readonly RegionMapDot[];
-  copy: RegionMapCopy;
-}
 
 type DrawnModel = Pick<RegionMapModel, 'projection' | 'radii'> & { view: PlaneBox };
 
@@ -72,32 +68,6 @@ export function PinOverlay({
   );
 }
 
-/** The flat projection's inverse around `center` — it is linear. */
-export function latLngAt(center: RegionMapCenter, point: PlanePoint): RegionMapCenter {
-  const kx = METRES_PER_DEGREE * Math.cos((center.latitude * Math.PI) / 180);
-  return { latitude: center.latitude - point.y / METRES_PER_DEGREE, longitude: center.longitude + point.x / kx };
-}
-
-/** A point of the plane as fractions of the view (0..1 across, 0..1 down). */
-function fractionOf(view: PlaneBox, point: PlanePoint): { x: number; y: number } {
-  return { x: (point.x - view.minX) / view.spanX, y: (point.y - view.minY) / view.spanY };
-}
-
-/** Keep a fraction inside the view, a hair in from its edge (the mock's clamp). */
-const clampFraction = (value: number): number => Math.min(0.995, Math.max(0.005, value));
-
-/** A plane point kept inside the view by the same clamp a drag gets. */
-function clampToView(view: PlaneBox, point: PlanePoint): PlanePoint {
-  const at = fractionOf(view, point);
-  return { x: view.minX + clampFraction(at.x) * view.spanX, y: view.minY + clampFraction(at.y) * view.spanY };
-}
-
-/** Arrow keys, as metres east and north per press. */
-const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
-
-/** One arrow key: 50 m unless the host says otherwise. */
-const DEFAULT_STEP_METRES = 50;
-
 interface PinLayerProps {
   pin: RegionMapPin;
   center: RegionMapCenter;
@@ -120,9 +90,7 @@ export function PinMarker({ pin, center, projection, view, svgRef, testId, theme
     const arrow = ARROWS[event.key];
     if (!arrow || pin.disabled) return;
     event.preventDefault();
-    const step = pin.stepMetres ?? DEFAULT_STEP_METRES;
-    const plane = projection.project([pin.at.latitude, pin.at.longitude]);
-    const next = latLngAt(center, clampToView(view, { x: plane.x + arrow[0] * step, y: plane.y - arrow[1] * step }));
+    const next = nudged({ pin, center, projection, view }, arrow);
     pin.onMove?.(next);
     pin.onDrop(next);
   };
@@ -140,8 +108,8 @@ export function PinMarker({ pin, center, projection, view, svgRef, testId, theme
       sx={{
         position: 'absolute',
         transform: 'translate(-50%, -100%)',
-        width: rem(theme, 44),
-        height: rem(theme, 48),
+        width: rem(theme, M.pin.width),
+        height: rem(theme, M.pin.height),
         display: 'flex',
         alignItems: 'flex-end',
         justifyContent: 'center',
@@ -149,24 +117,24 @@ export function PinMarker({ pin, center, projection, view, svgRef, testId, theme
         touchAction: 'none',
         zIndex: 2,
         borderRadius: 1,
-        '&:focus-visible': { outline: `${rem(theme, 2)} solid`, outlineColor: 'primary.main', outlineOffset: rem(theme, 2) },
+        '&:focus-visible': { outline: `${rem(theme, M.pin.ring)} solid`, outlineColor: 'primary.main', outlineOffset: rem(theme, M.pin.ring) },
       }}
     >
-      <Box component="svg" viewBox="0 0 32 42" aria-hidden="true" sx={{ width: rem(theme, 32), height: rem(theme, 42) }}>
+      <Box component="svg" viewBox={PIN_VIEW_BOX} aria-hidden="true" sx={{ width: rem(theme, M.pin.markWidth), height: rem(theme, M.pin.markHeight) }}>
         <path
-          d="M16 41C16 41 3 25 3 15.5A13 13 0 1 1 29 15.5C29 25 16 41 16 41Z"
+          d={PIN_PATH}
           fill={theme.palette.primary.main}
           stroke={theme.palette.background.paper}
-          strokeWidth={2}
+          strokeWidth={M.pin.stroke}
         />
-        <circle cx="16" cy="15.5" r="5" fill={theme.palette.background.paper} />
+        <circle {...PIN_HOLE} r={M.pin.hole} fill={theme.palette.background.paper} />
       </Box>
       <Box
         component="span"
         aria-hidden
         sx={{
           position: 'absolute',
-          left: '88%',
+          left: `${M.pin.chipLeft * 100}%`,
           top: 0,
           px: 0.75,
           borderRadius: 0.5,
@@ -174,7 +142,7 @@ export function PinMarker({ pin, center, projection, view, svgRef, testId, theme
           borderColor: 'divider',
           bgcolor: 'background.paper',
           color: 'text.primary',
-          fontSize: rem(theme, 12),
+          fontSize: rem(theme, M.pin.chipFontSize),
           fontWeight: 600,
           whiteSpace: 'nowrap',
           pointerEvents: 'none',
@@ -208,9 +176,8 @@ function usePinDrag(
       if (!box || box.width === 0 || box.height === 0) return null;
       const { view, center } = live.current;
       if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return null;
-      const fx = clampFraction((event.clientX - box.left) / box.width);
-      const fy = clampFraction((event.clientY - box.top) / box.height);
-      return latLngAt(center, { x: view.minX + fx * view.spanX, y: view.minY + fy * view.spanY });
+      const at = { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
+      return latLngAt(center, pointWithin(view, at));
     };
     const down = (event: PointerEvent): void => {
       event.stopPropagation();
@@ -262,9 +229,9 @@ export function PinCircles({ at, radii, theme }: { at: PlanePoint; radii: readon
           cx={at.x}
           cy={at.y}
           r={radius}
-          fill={alpha(theme.palette.primary.main, 0.06)}
+          fill={alpha(theme.palette.primary.main, M.pinCircle.fillAlpha)}
           stroke={theme.palette.primary.main}
-          strokeWidth={2.25}
+          strokeWidth={M.pinCircle.stroke}
           vectorEffect="non-scaling-stroke"
           pointerEvents="none"
         />
@@ -294,9 +261,9 @@ export function GhostShapes({
   const common = { fill: 'none', stroke, vectorEffect: 'non-scaling-stroke', pointerEvents: 'none' } as const;
   return (
     <g data-testid={`${testId}-ghost`}>
-      <circle cx={at.x} cy={at.y} r={ghost.radiusMetres} strokeWidth={1.5} strokeDasharray="6 5" {...common} />
-      <line x1={at.x} y1={at.y} x2={pinAt.x} y2={pinAt.y} strokeWidth={1.5} strokeDasharray="4 4" {...common} />
-      <circle cx={at.x} cy={at.y} r={view.spanX / 110} strokeWidth={2} strokeDasharray="3 2" {...common} fill={alpha(theme.palette.background.paper, 0.7)} />
+      <circle cx={at.x} cy={at.y} r={ghost.radiusMetres} strokeWidth={M.ghost.stroke} strokeDasharray={M.ghost.ringDash} {...common} />
+      <line x1={at.x} y1={at.y} x2={pinAt.x} y2={pinAt.y} strokeWidth={M.ghost.stroke} strokeDasharray={M.ghost.lineDash} {...common} />
+      <circle cx={at.x} cy={at.y} r={view.spanX * M.ghost.dotShare} strokeWidth={M.ghost.dotStroke} strokeDasharray={M.ghost.dotDash} {...common} fill={alpha(theme.palette.background.paper, M.ghost.dotAlpha)} />
     </g>
   );
 }
@@ -312,10 +279,10 @@ export function Dots({ dots, projection, view, testId, theme }: { dots: readonly
             key={dot.id}
             cx={at.x}
             cy={at.y}
-            r={view.spanX / 150}
+            r={view.spanX * M.dot.share}
             fill={dot.filled ? theme.palette.text.primary : theme.palette.background.paper}
             stroke={theme.palette.text.primary}
-            strokeWidth={2}
+            strokeWidth={M.dot.stroke}
             vectorEffect="non-scaling-stroke"
             pointerEvents="none"
             data-filled={dot.filled ? 'true' : 'false'}
@@ -324,15 +291,6 @@ export function Dots({ dots, projection, view, testId, theme }: { dots: readonly
       })}
     </g>
   );
-}
-
-/** Nice lengths a scale bar may take, in metres. */
-const SCALE_STEPS = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
-
-/** The longest nice length that fits in a quarter of the drawing's width. */
-export function scaleMetres(view: PlaneBox): number {
-  const quarter = view.spanX / 4;
-  return SCALE_STEPS.filter((step) => step <= quarter).at(-1) ?? SCALE_STEPS[0]!;
 }
 
 /**
@@ -374,14 +332,14 @@ export function ScaleBar({
     <Box
       data-testid={`${testId}-scale`}
       aria-hidden
-      sx={{ position: 'absolute', left: 0, right: 0, bottom: rem(theme, 10), pointerEvents: 'none', zIndex: 1 }}
+      sx={{ position: 'absolute', left: 0, right: 0, bottom: rem(theme, M.scale.inset), pointerEvents: 'none', zIndex: 1 }}
     >
-      <Box component="span" sx={{ display: 'block', ml: rem(theme, 10), fontSize: rem(theme, 12), color: 'text.secondary' }}>
+      <Box component="span" sx={{ display: 'block', ml: rem(theme, M.scale.inset), fontSize: rem(theme, M.scale.fontSize), color: 'text.secondary' }}>
         {copy.scale(metres)}
       </Box>
       <Box
         component="span"
-        sx={{ display: 'block', height: rem(theme, 4), ml: rem(theme, 10), width: `${(share * 100).toFixed(2)}%`, borderStyle: 'solid', borderWidth: `0 ${rem(theme, 1.5)} ${rem(theme, 1.5)}`, borderColor: 'text.secondary' }}
+        sx={{ display: 'block', height: rem(theme, M.scale.bar), ml: rem(theme, M.scale.inset), width: `${(share * 100).toFixed(2)}%`, borderStyle: 'solid', borderWidth: `0 ${rem(theme, M.scale.border)} ${rem(theme, M.scale.border)}`, borderColor: 'text.secondary' }}
       />
     </Box>
   );

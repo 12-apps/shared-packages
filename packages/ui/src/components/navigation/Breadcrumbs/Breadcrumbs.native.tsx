@@ -15,6 +15,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 type SeparatorType = NonNullable<BreadcrumbsProps['separatorType']>;
 
@@ -116,3 +117,4 @@ export const Breadcrumbs = React.forwardRef<View, BreadcrumbsProps>(function Bre
 });
 
 Breadcrumbs.displayName = 'Breadcrumbs';
+(Breadcrumbs as InlineLevel).inlineLevel = false;

@@ -1,3 +1,4 @@
+import { dropAnnounced, isHeld } from "./held-steps";
 import { deferInboxEvent, settleInboxEvent } from "./inbox";
 import type { IngestSettings } from "./ingest";
 import type { DeliveryOutcome } from "./pipeline";
@@ -22,7 +23,8 @@ import type { MarketplaceDeliveredBy, MarketplaceLifecycle, NormalizedEvent } fr
  * 4. an event that answers a step WE informed (a STORE row for DISPATCHED, or
  *    for HANDED_OVER when the event is COLLECTED or CONCLUDED) is an echo: the failure case
  *    of forward-only alone is the store's undo, where the echo would
- *    dispatch a card again with no courier.
+ *    dispatch a card again with no courier. A step still held for the confirm
+ *    was never sent, so nothing can be its echo (`./held-steps.ts`).
  *
  * What the host owns (`onLifecycle`): whether the order can move, to where,
  * and how. Whatever it answers, the step is NOTED as the marketplace's, so our
@@ -135,7 +137,7 @@ export async function followLifecycle(
   if (stopped) return ignored(ctx, inboxId, stopped);
 
   const echo = ECHO_OF[lifecycle];
-  const ours = (await readStatusRows(table, held.orderId, [echo])).some((row) => row.source === "STORE");
+  const ours = (await readStatusRows(table, held.orderId, [echo])).some((row) => row.source === "STORE" && !isHeld(row.claimKey));
   if (ours) return ignored(ctx, inboxId, `echo of our ${echo}`);
 
   // Two statements, not one: the echo was read above and the marketplace's word is noted below. A
@@ -144,7 +146,9 @@ export async function followLifecycle(
   // FAILED and logged): the marketplace's state and ours already agree, and a stricter ordering
   // would put a write before the host's answer on every event.
   const answer = await hook.call(ctx.ports.order, clientId, held.orderId, event, { deliveredBy: deliveredByOf(held) });
-  await noteMarketplaceStep(ctx, { clientId, orderId: held.orderId, provider: event.provider, step: NOTED_AS[lifecycle] });
+  const order = { clientId, orderId: held.orderId, provider: event.provider };
+  await dropAnnounced(ctx, table, order, lifecycle);
+  await noteMarketplaceStep(ctx, { ...order, step: NOTED_AS[lifecycle] });
   if (answer === "moved") {
     await settleInboxEvent(ctx, inboxId, "PROCESSED");
     ctx.ports.publishChanged(clientId);

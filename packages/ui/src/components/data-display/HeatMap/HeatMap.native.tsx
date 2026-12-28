@@ -13,6 +13,7 @@ import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The native `HeatMap`: the web's table as rows of equal columns, at the same
@@ -98,3 +99,5 @@ export function HeatMap({
     </View>
   );
 }
+
+(HeatMap as InlineLevel).inlineLevel = false;

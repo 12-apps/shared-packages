@@ -809,6 +809,9 @@ export const EdgeCases: Story = {
 
 // 11. Test IDs Verification Test
 export const TestIdsVerification: Story = {
+  // Queries MUI's `.MuiSlider-track` and `.MuiSlider-thumb` class names, which only
+  // the MUI renderer emits; `Slider.native.test.tsx` pins the native test ids.
+  tags: ['native-skip'],
   name: '🏷️ Test IDs Verification',
   render: () => {
     const TestIdsComponent = () => {

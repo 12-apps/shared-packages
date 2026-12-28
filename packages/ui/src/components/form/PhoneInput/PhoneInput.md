@@ -22,6 +22,7 @@ An international phone number input component with country selection, automatic 
 | disabled     | boolean                           | false                | Disabled state                                  |
 | required     | boolean                           | false                | Required field indicator                        |
 | fullWidth    | boolean                           | true                 | Full width styling                              |
+| formatAsYouType | boolean                        | false                | Web only: apply the country mask while typing, keeping the caret beside the same digit; the number is then not written out again on blur |
 
 ## Usage Examples
 

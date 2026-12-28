@@ -14,6 +14,7 @@ import { DENSITY_ROW_PADDING } from "./data-views-layout-context";
 import { RAIL_COUNT, RAIL_GAP, railsTemplateFor, useListRails } from "./list-card-rails";
 import { COMPACT_BREAK, STACK_BREAK } from "./base-list-card-slots";
 import type { BaseListCardProps } from "./base-list-card";
+import { dragIdFor, metaShape, type StackPlacement } from "./base-list-card.base";
 import { rem } from "../../../tokens/relative";
 
 /**
@@ -78,23 +79,6 @@ interface RowSxOptions {
   draggable: boolean;
   /** What the two-line layout below `STACK_BREAK` has to place by name. */
   stack: StackPlacement;
-}
-
-/**
- * The slots the stacked row places that the named-slot rules cannot know about.
- *
- * For a CONFIGURED row, `firstCell` is the cell that takes the title's place and
- * `valueCell` the one that takes the value's (null for a named-slot row, or for
- * a one-cell row with no value to show). `expandable` decides whether the
- * disclosure button gets a place or, when it is only a reserved empty gutter,
- * none at all.
- */
-export interface StackPlacement {
-  firstCell: string | null;
-  valueCell: string | null;
-  /** The cell a config opted in with `keepWhenStacked`, placed beside the value. */
-  keptCell?: string | null;
-  expandable: boolean;
 }
 
 /** A `[data-slot="cell-<id>"]` child selector, quoted so any id is safe. */
@@ -244,31 +228,6 @@ export const rowSx = (theme: Theme, opts: RowSxOptions): Record<string, unknown>
  *
  * A SHELL, like {@link BaseCard}. Domain rows live in the app and compose it.
  */
-/**
- * The id this row drags under, or nothing.
- *
- * `undefined` is the inert answer: `useDragItem` treats a missing id as "no
- * drag", which is how the card's own veto (`draggable={false}`) and an
- * unactionable record both switch dragging off without the card knowing
- * anything about the container above it.
- */
-function dragIdFor(
-  props: BaseListCardProps,
-  actionable: boolean,
-): string | number | undefined {
-  return props.draggable === false || !actionable ? undefined : props.dragId;
-}
-
-/**
- * What the meta cluster amounts to — asked once, used three times: to size the
- * rail, to close the cluster with a rule, and to decide whether the value has
- * anything to be divided FROM.
- */
-export function metaShape(props: BaseListCardProps): { columns: number; present: boolean } {
-  const columns = props.meta?.length ?? 0;
-  return { columns, present: columns > 0 || props.metaSlot != null };
-}
-
 /**
  * Everything the row derives before it can render — extracted so the component
  * stays inside the size budget.

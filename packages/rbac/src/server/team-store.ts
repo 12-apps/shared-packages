@@ -21,10 +21,13 @@ import {
   lockTenantOwnership,
   readOwnership,
 } from './owner-guard';
+import { chainDepsOf, type ChainDeps } from './role-chain';
 import type { RbacRoleGrantCheckOption } from './role-grant-check';
 import { grantCustomRoleToMember, revokeCustomRoleFromMember } from './team-links';
 import {
   extraRolesOf,
+  readMemberExtraRoles,
+  type MemberExtraRoles,
   getTenantMemberDetail,
   listTeamPage,
   type TeamListQuery,
@@ -55,6 +58,11 @@ export interface TeamStoreCtx {
   directory: RbacUserDirectory;
   /** The host's own condition on a grant (`./role-grant-check`), if any. */
   roleGrantCheck: RbacRoleGrantCheckOption['roleGrantCheck'];
+  /**
+   * The chain the linked role resolves along (R2-2), or null when the host
+   * bound no `levels` port: then a store's link names its own role only.
+   */
+  chain: ChainDeps | null;
 }
 
 /**
@@ -86,6 +94,8 @@ export interface TeamStore {
   getTenantMemberDetail(tenantId: string, userId: string): Promise<TeamMemberDetail | null>;
   /** Every member's ADDITIONAL role names (beyond their primary), by userId. */
   listTenantMemberExtraRoles(tenantId: string): Promise<Map<string, string[]>>;
+  /** The same read, with whether a name missing from it means "not held". */
+  readTenantMemberExtraRoles(tenantId: string): Promise<MemberExtraRoles>;
   /** The actor's own base role at the tenant, or null (not a member). */
   getMemberRole(tenantId: string, userId: string): Promise<string | null>;
   grantCustomRoleToMember(
@@ -232,6 +242,9 @@ type TeamStoreConfig<P extends string> = Pick<
   | 'ownerRoles'
   | 'customerRole'
   | 'roleGrantCheck'
+  | 'levels'
+  | 'scopeParent'
+  | 'warmScope'
 >;
 
 export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): TeamStore {
@@ -242,6 +255,7 @@ export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): T
     customerRole: config.customerRole,
     directory: config.directory,
     roleGrantCheck: config.roleGrantCheck,
+    chain: chainDepsOf(config),
   };
   /**
    * The context for ONE call, with that caller's words already chosen.
@@ -261,6 +275,7 @@ export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): T
     listTeamPage: (tenantId, query) => listTeamPage(ctx, tenantId, query),
     getTenantMemberDetail: (tenantId, userId) => getTenantMemberDetail(ctx, tenantId, userId),
     listTenantMemberExtraRoles: async (tenantId) => extraRolesOf(await ctx.db(), tenantId),
+    readTenantMemberExtraRoles: async (tenantId) => readMemberExtraRoles(await ctx.db(), tenantId),
     getMemberRole: async (tenantId, userId) => {
       const row = await membershipOf(await ctx.db(), tenantId, userId);
       // The TIER reader: a soft-disabled membership grants NOTHING —

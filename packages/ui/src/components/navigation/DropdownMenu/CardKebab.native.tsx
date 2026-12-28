@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import { DropdownMenu } from './DropdownMenu.native';
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
 import { Button } from '../../form/Button/Button.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The native "⋮" trigger: the same `CardKebab` the web draws, over the native menu. */
 export function CardKebab({
@@ -27,9 +28,7 @@ export function CardKebab({
           size="sm"
           aria-label={menuLabel}
           dataTestId={dataTestId}
-          {...(tapSize === undefined
-            ? {}
-            : { style: { width: tapSize, height: tapSize, minWidth: 0, minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 } })}
+          tapSize={tapSize}
         >
           ⋮
         </Button>
@@ -37,3 +36,5 @@ export function CardKebab({
     />
   );
 }
+
+(CardKebab as InlineLevel).inlineLevel = true;

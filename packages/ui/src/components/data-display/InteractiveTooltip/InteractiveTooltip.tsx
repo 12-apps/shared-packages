@@ -7,6 +7,7 @@ import {
   useHoverOpen,
   usePinnedTooltip,
 } from "./InteractiveTooltip.hooks";
+import { RADIUS_UNITS } from "./InteractiveTooltip.metrics";
 import {
   arrowColor,
   emphasisStyles,
@@ -15,6 +16,7 @@ import {
   variantStyles,
 } from "./InteractiveTooltip.styles";
 import type { InteractiveTooltipProps } from "./InteractiveTooltip.types";
+import { TOOLTIP_WEIGHT } from "../Tooltip/Tooltip.metrics";
 
 /**
  * The bubble's own look, applied to the BUBBLE (FUT-3093) — see `Tooltip`'s
@@ -32,10 +34,10 @@ const bubbleSx =
   (theme: Theme): CSSObject => {
     const sizeStyles = getSizeStyles(size);
     return {
-      borderRadius: theme.spacing(1),
+      borderRadius: theme.spacing(RADIUS_UNITS),
       fontSize: sizeStyles.fontSize(theme),
       padding: sizeStyles.padding(theme),
-      fontWeight: 500,
+      fontWeight: TOOLTIP_WEIGHT,
       transition: "all 0.3s ease",
       position: "relative",
       maxWidth: tooltipCap(maxWidth)(theme),

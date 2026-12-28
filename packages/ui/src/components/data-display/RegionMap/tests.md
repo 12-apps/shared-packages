@@ -20,6 +20,10 @@
       `regionMapView` says with one, the overlay inside the SVG in a
       `pointer-events: none` group with the map's view and projection, a tap
       still reaching the area beneath, no group without an overlay)
+- [x] `RegionMap.native.test.tsx` — the native build: paint order, holes, hatch,
+      overlay, view, `maxHeight`, legend and list
+- [x] `RegionMap.finger.native.test.tsx` — the native build under a finger, a
+      keyboard and a screen reader: taps, the pin and its hosts, names and scale
 
 ## Storybook Tests Status
 

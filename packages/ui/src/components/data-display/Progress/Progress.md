@@ -120,6 +120,26 @@ what the value represents. The value/role semantics remain unchanged.
 />
 ```
 
+## Circular track and round cap
+
+`track` draws the unfilled ring behind the arc of a circular dial: `true` is the
+theme's `divider`, and a colour name (`"info"`, `"neutral"`) draws it in that
+colour. `roundCap` rounds the ends of the arc. Both are optional and
+independent, both work while indeterminate, and without them the dial is drawn
+as before. At `value={0}` there is no arc, so no cap is drawn: only the track
+shows. Other variants ignore both.
+
+```tsx
+<Progress variant="circular" value={40} color="info" track roundCap aria-label="Time spent" />
+<Progress variant="circular" value={40} color="danger" track="neutral" aria-label="Quota used" />
+```
+
+`glow` and `pulse` apply to the arc and leave the track still. With `track`,
+`className`, `style`, `sx` and the `classes` MUI puts on the root style the
+whole dial (track, arc and centre together); the arc's colour comes from `color`.
+A theme's `MuiCircularProgress` margin, padding, border, offset and background are
+not applied to that arc, which stays on its track.
+
 ## Props
 
 | Prop           | Type                                                                         | Default     | Description                            |
@@ -136,6 +156,8 @@ what the value represents. The value/role semantics remain unchanged.
 | `segments`     | `number`                                                                     | `8`         | Number of segments (segmented variant) |
 | `thickness`    | `number`                                                                     | -           | Circle thickness (circular variant)    |
 | `circularSize` | `number`                                                                     | -           | Circle size (circular variant)         |
+| `track`        | `boolean \| 'divider' \| ColorValue`                                         | `false`     | Ring behind the arc (circular variant); `true` is `divider` |
+| `roundCap`     | `boolean`                                                                    | `false`     | Round the arc's ends (circular variant) |
 
 ## Accessibility
 
@@ -208,6 +230,8 @@ The component uses a hierarchical test ID structure:
 | Container | `{dataTestId}` | Main progress container (default: `progress`) |
 | Linear Progress | `{dataTestId}-linear` | Linear progress bar element |
 | Circular Progress | `{dataTestId}-circular` | Circular progress indicator |
+| Circular Track | `{dataTestId}-track` | Ring behind the arc, when `track` is set |
+| Circular Dial | `{dataTestId}-dial` | Box of track, arc and centre, when `track` is set (web) |
 | Segments Container | `{dataTestId}-segments-container` | Container for segmented progress |
 | Individual Segment | `{dataTestId}-segment-{index}` | Each segment in segmented variant (0-indexed) |
 | Label | `{dataTestId}-label` | Progress label/percentage text |

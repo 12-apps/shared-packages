@@ -218,10 +218,12 @@ const pane = (width: number) => [
 ];
 
 /** A 390px pane: no sliver, the words show, the days scroll. */
-export const PhonePane390: Story = { decorators: pane(390), play: async ({ canvasElement }) => phonePane(canvasElement) };
+// Reads the names pinned by CSS `sticky` inside the scroller. The native names stand beside it; `harness/native/tests/schedule-grid.spec.ts` checks them at every scroll and at 390 and 320.
+export const PhonePane390: Story = { tags: ['native-skip'], decorators: pane(390), play: async ({ canvasElement }) => phonePane(canvasElement) };
 
 /** A 320px pane: the same. */
-export const PhonePane320: Story = { decorators: pane(320), play: async ({ canvasElement }) => phonePane(canvasElement) };
+// Reads the names pinned by CSS `sticky` inside the scroller. The native names stand beside it; `harness/native/tests/schedule-grid.spec.ts` checks them at every scroll and at 390 and 320.
+export const PhonePane320: Story = { tags: ['native-skip'], decorators: pane(320), play: async ({ canvasElement }) => phonePane(canvasElement) };
 
 /** Every note a turno carries in the prototype and the FUT-3881 slots, the longest included. */
 const TABLET_CELLS: Record<string, ScheduleGridCell> = {
@@ -296,11 +298,16 @@ async function laptopPane(canvasElement: HTMLElement, scrolls: boolean): Promise
 }
 
 /** R4-1: the real 1280 admin with an always-visible 17px scrollbar on <main> leaves 923px. */
-export const LaptopPane923: Story = { args: tabletArgs, decorators: laptop(923), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-export const LaptopPane930: Story = { args: tabletArgs, decorators: laptop(930), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-export const LaptopPane960: Story = { args: tabletArgs, decorators: laptop(960), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-export const LaptopPane990: Story = { args: tabletArgs, decorators: laptop(990), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
-export const LaptopPane1030: Story = { args: tabletArgs, decorators: laptop(1030), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
+export const LaptopPane923: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(923), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
+export const LaptopPane930: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(930), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
+export const LaptopPane960: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(960), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
+export const LaptopPane990: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(990), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
+// Needs a header stuck to the page: React Native has no `position: sticky`. Its whole hours are checked at this width range, in Inter, by `harness/native/tests/schedule-grid.spec.ts`; its grips by `ScrolledPaneKeepsGrips`.
+export const LaptopPane1030: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(1030), play: async ({ canvasElement }) => laptopPane(canvasElement, false) };
 
 /** In the scrolled range (a 900px pane) edge copy is still there. */
 export const ScrolledPaneKeepsGrips: Story = {
@@ -348,13 +355,17 @@ async function scrolledHeader(canvasElement: HTMLElement): Promise<void> {
   await headerSticksToThePage(canvasElement);
 }
 
-export const StickyHeaderWhileScrolling836: Story = { args: tabletArgs, decorators: laptop(836), play: async ({ canvasElement }) => scrolledHeader(canvasElement) };
-export const StickyHeaderWhileScrolling704: Story = { args: tabletArgs, decorators: laptop(704), play: async ({ canvasElement }) => scrolledHeader(canvasElement) };
+// Needs a header stuck to the page while it scrolls: React Native has no `position: sticky`, and `stickyTop` is not a native prop (NATIVE-NOTES.md).
+export const StickyHeaderWhileScrolling836: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(836), play: async ({ canvasElement }) => scrolledHeader(canvasElement) };
+// Needs a header stuck to the page while it scrolls: React Native has no `position: sticky`, and `stickyTop` is not a native prop (NATIVE-NOTES.md).
+export const StickyHeaderWhileScrolling704: Story = { tags: ['native-skip'], args: tabletArgs, decorators: laptop(704), play: async ({ canvasElement }) => scrolledHeader(canvasElement) };
 
 const FORTNIGHT = Array.from({ length: 14 }, (_, day) => ({ label: `Dia ${day + 1}`, today: day === 0 }));
 
 /** B2: fourteen days in a 1216px container scroll inside the grid; the page never scrolls sideways. */
 export const FourteenDays: Story = {
+  // Needs a header stuck to the page while it scrolls: React Native has no `position: sticky`, and `stickyTop` is not a native prop (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   args: { columns: FORTNIGHT, ...tabletArgs },
   decorators: laptop(1216),
   play: async ({ canvasElement }) => {
@@ -395,8 +406,10 @@ async function keyboardWalksLeft(canvasElement: HTMLElement): Promise<void> {
   }
 }
 
-export const KeyboardClearsTheNames704: Story = { args: tabletArgs, decorators: pane(704), play: async ({ canvasElement }) => keyboardWalksLeft(canvasElement) };
-export const KeyboardClearsTheNames836: Story = { args: tabletArgs, decorators: pane(836), play: async ({ canvasElement }) => keyboardWalksLeft(canvasElement) };
+// Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller and the names stand beside it; `harness/native/tests/schedule-grid.spec.ts` walks the days with the arrows.
+export const KeyboardClearsTheNames704: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(704), play: async ({ canvasElement }) => keyboardWalksLeft(canvasElement) };
+// Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller and the names stand beside it; `harness/native/tests/schedule-grid.spec.ts` walks the days with the arrows.
+export const KeyboardClearsTheNames836: Story = { tags: ['native-skip'], args: tabletArgs, decorators: pane(836), play: async ({ canvasElement }) => keyboardWalksLeft(canvasElement) };
 
 /** Scrolls `element` sideways by a write and resolves once its scroll event has been handled. */
 const scrollTo = async (element: HTMLElement, left: number): Promise<void> => {
@@ -407,6 +420,8 @@ const scrollTo = async (element: HTMLElement, left: number): Promise<void> => {
 
 /** A press on a day half under the pinned names lands where it was aimed: no scroll mid-press. */
 export const PressOnHalfHiddenDayKeepsTheScroll: Story = {
+  // Finds the pressed day through a `rowheader` inside its row. The native name is in the pane beside; `harness/native/tests/schedule-grid.spec.ts` presses a half-hidden day.
+  tags: ['native-skip'],
   args: { ...tabletArgs, onCreate: fn() },
   decorators: pane(704),
   play: async ({ canvasElement, args }) => {
@@ -435,6 +450,8 @@ export const PressOnHalfHiddenDayKeepsTheScroll: Story = {
 
 /** The header and the days stay in step when their sideways reach differs (a host's vertical scrollbar on one of them). */
 export const MismatchedReachStaysInStep: Story = {
+  // Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller; `harness/native/tests/schedule-grid.spec.ts` checks that both move together and where `scrollToDay` opens.
+  tags: ['native-skip'],
   args: tabletArgs,
   decorators: pane(736),
   play: async ({ canvasElement }) => {
@@ -484,6 +501,8 @@ export const NothingCutAt1216: Story = { args: u1Args, decorators: laptop(1216),
 
 /** U2: the header only follows; it is no scroller (so no tab stop), and a sideways wheel over it scrolls the days. */
 export const HeaderIsNoScrollerOfItsOwn: Story = {
+  // Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller; `harness/native/tests/schedule-grid.spec.ts` checks that both move together and where `scrollToDay` opens.
+  tags: ['native-skip'],
   args: tabletArgs,
   decorators: pane(704),
   play: async ({ canvasElement }) => {
@@ -552,8 +571,10 @@ async function keyboardClearsTheHeader(canvasElement: HTMLElement): Promise<void
   // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is the page scrolling under a sticky header
   window.scrollTo(0, 0);
 }
-export const KeyboardClearsTheStickyHeader704: Story = { args: sixArgs, decorators: laptop(704), play: async ({ canvasElement }) => keyboardClearsTheHeader(canvasElement) };
-export const KeyboardClearsTheStickyHeader1216: Story = { args: sixArgs, decorators: laptop(1216), play: async ({ canvasElement }) => keyboardClearsTheHeader(canvasElement) };
+// Needs a header stuck to the page while it scrolls: React Native has no `position: sticky`, and `stickyTop` is not a native prop (NATIVE-NOTES.md).
+export const KeyboardClearsTheStickyHeader704: Story = { tags: ['native-skip'], args: sixArgs, decorators: laptop(704), play: async ({ canvasElement }) => keyboardClearsTheHeader(canvasElement) };
+// Needs a header stuck to the page while it scrolls: React Native has no `position: sticky`, and `stickyTop` is not a native prop (NATIVE-NOTES.md).
+export const KeyboardClearsTheStickyHeader1216: Story = { tags: ['native-skip'], args: sixArgs, decorators: laptop(1216), play: async ({ canvasElement }) => keyboardClearsTheHeader(canvasElement) };
 
 /** A host that places a turno where the grid asks for one. */
 function CreatingHost(props: React.ComponentProps<typeof ScheduleGrid>): React.JSX.Element {
@@ -716,6 +737,8 @@ export const MoveAndCopyOutOfAClosedDay: Story = {
 
 /** A gone day draws no fill (only the divider border), its header reads in the secondary ink, and its words are for a screen reader only. */
 export const ClosedDayLooksQuietAndIsNamedForScreenReaders: Story = {
+  // Reads a header's ink off its box and the hidden words' CSS `clip`. Native ink is on the `Text`; `ScheduleGrid.native.test.tsx` checks both inks, the empty fill and the hidden words.
+  tags: ['native-skip'],
   args: closedArgs,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -809,12 +832,16 @@ async function scrollToDay(canvasElement: HTMLElement): Promise<void> {
 }
 
 export const ScrollToDay836: Story = {
+  // Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller; `harness/native/tests/schedule-grid.spec.ts` checks that both move together and where `scrollToDay` opens.
+  tags: ['native-skip'],
   args: tabletArgs,
   decorators: pane(836),
   render: (args) => <ScrollToDayHost {...args} />,
   play: async ({ canvasElement }) => scrollToDay(canvasElement),
 };
 export const ScrollToDay704: Story = {
+  // Reads `sg-head`, the web header's own scroller. The native header scrolls inside the days' one scroller; `harness/native/tests/schedule-grid.spec.ts` checks that both move together and where `scrollToDay` opens.
+  tags: ['native-skip'],
   args: tabletArgs,
   decorators: pane(704),
   render: (args) => <ScrollToDayHost {...args} />,
@@ -849,8 +876,11 @@ const kitchenArgs = {
   groups: [{ title: 'Cozinha', rows: [{ id: 'ana', label: 'Ana Lima', total: '8h' }, { id: 'bia', label: 'Bia Souza', total: '—' }] }],
 };
 
-export const GroupTitleStaysPinned836: Story = { args: kitchenArgs, decorators: pane(836), play: async ({ canvasElement }) => groupTitleStays(canvasElement) };
+// Compares the title with the scroller's left edge. The native names and titles stand beside the scroller; `harness/native/tests/schedule-grid.spec.ts` checks the title at every scroll.
+export const GroupTitleStaysPinned836: Story = { tags: ['native-skip'], args: kitchenArgs, decorators: pane(836), play: async ({ canvasElement }) => groupTitleStays(canvasElement) };
 export const GroupTitleStaysPinnedFourteenDays: Story = {
+  // Compares the title with the scroller's left edge. The native names and titles stand beside the scroller; `harness/native/tests/schedule-grid.spec.ts` checks the title at every scroll.
+  tags: ['native-skip'],
   args: { ...kitchenArgs, columns: FORTNIGHT },
   decorators: laptop(1216),
   play: async ({ canvasElement }) => groupTitleStays(canvasElement),

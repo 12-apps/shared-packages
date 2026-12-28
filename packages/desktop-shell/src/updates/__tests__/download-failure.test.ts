@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
+import { settleDownload } from "../index";
 import { createUpdateManager, type UpdateManager, type UpdateState, type UpdaterPort } from "../manager";
 
 /**
@@ -182,5 +183,22 @@ describe("a check with no failed download", () => {
 
     expect(run.api.state).toEqual({ kind: "downloading", version: VERSION, percent: null });
     expect(finish).not.toHaveBeenCalled();
+  });
+});
+
+describe("a host that asks the updater itself", () => {
+  it("ends a lost connection there", async () => {
+    settleDownload({ downloadPromise: Promise.reject(new Error("net::ERR_CONNECTION_RESET")) });
+    await drained();
+
+    expect(unhandled).toEqual([]);
+  });
+
+  it("throws a wrong checksum on, once", async () => {
+    const error = Object.assign(new Error("sha512 checksum mismatch"), { code: "ERR_CHECKSUM_MISMATCH" });
+    settleDownload({ downloadPromise: Promise.reject(error) });
+    await drained();
+
+    expect(unhandled).toEqual([error]);
   });
 });

@@ -8,6 +8,7 @@ import type { ColorValue } from '@12-apps/ui/tokens';
 import type { RowAction } from '@12-apps/ui/data-display/DataViews';
 
 import type { TeamTableCopy } from './copy';
+import { heldRoleLabels } from './held-roles';
 import type { RbacLabels } from './labels';
 import { TeamActionsMenu } from './team-actions-menu';
 import type { MemberRowStatus, TeamRow } from './team-grid-config';
@@ -87,7 +88,8 @@ export function TeamCard({
       state={row.status === 'DISABLED' ? 'disabled' : 'default'}
       testId={`team-card-${row.userId}`}
       title={row.name ?? row.email}
-      subtitle={labels.roleLabel(row.role)}
+      // Every role held, in the words and the order of the table's cell.
+      subtitle={heldRoleLabels(row, labels).join(', ')}
       imageFallback={<MemberAvatar row={row} />}
       menu={<TeamActionsMenu row={row} rowActions={rowActions} menuLabel={menuLabel} />}
     >

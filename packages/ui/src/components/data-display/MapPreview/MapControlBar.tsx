@@ -12,8 +12,10 @@ import React from 'react';
 
 import { MAX_ZOOM, MIN_ZOOM } from './MapPreview.constants';
 import { resolveMapCopy } from './MapPreview.helpers';
+import { SHORT_MAP } from './MapPreview.metrics';
 import type { MapType } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy';
+import { heldFocusRing } from '../../form/Button/Button.held';
 import { rem } from '../../../tokens/relative';
 
 // Kept module-local: the inferred type of a styled() component cannot be named
@@ -26,6 +28,11 @@ const MapControls = styled(Box)(({ theme }) => ({
   display: 'flex',
   flexDirection: 'column',
   gap: theme.spacing(1),
+  [`@container map-preview (height < ${rem(theme, SHORT_MAP.height)})`]: {
+    top: rem(theme, SHORT_MAP.edge),
+    right: rem(theme, SHORT_MAP.edge),
+    gap: rem(theme, SHORT_MAP.gap),
+  },
 }));
 
 const ControlButton = styled(IconButton)(({ theme }) => ({
@@ -40,11 +47,19 @@ const ControlButton = styled(IconButton)(({ theme }) => ({
     background: theme.palette.background.paper,
     transform: 'scale(1.05)',
   },
-  '&:disabled': {
+  '&.Mui-disabled': {
     opacity: 0.5,
     pointerEvents: 'auto',
+    ...heldFocusRing(theme),
   },
 }));
+
+/**
+ * A zoom button at its limit: named unavailable and drawn so by MUI's class, but
+ * not `disabled`, because a browser takes the focus from a disabled button.
+ */
+const zoomProps = (atLimit: boolean, onClick: () => void) =>
+  atLimit ? { 'aria-disabled': true, disableRipple: true, className: 'Mui-disabled' } : { onClick };
 
 export interface MapControlBarProps {
   /**
@@ -78,10 +93,9 @@ export const MapControlBar: FC<MapControlBarProps> = ({
     <Tooltip title={copy.zoomIn} placement="left">
       <ControlButton
         size="small"
-        onClick={onZoomIn}
+        {...zoomProps(zoom >= MAX_ZOOM, onZoomIn)}
         aria-label={copy.zoomIn}
         data-testid="zoom-in-button"
-        disabled={zoom >= MAX_ZOOM}
       >
         <ZoomInIcon fontSize="small" />
       </ControlButton>
@@ -89,10 +103,9 @@ export const MapControlBar: FC<MapControlBarProps> = ({
     <Tooltip title={copy.zoomOut} placement="left">
       <ControlButton
         size="small"
-        onClick={onZoomOut}
+        {...zoomProps(zoom <= MIN_ZOOM, onZoomOut)}
         aria-label={copy.zoomOut}
         data-testid="zoom-out-button"
-        disabled={zoom <= MIN_ZOOM}
       >
         <ZoomOutIcon fontSize="small" />
       </ControlButton>

@@ -1,3 +1,4 @@
+import { PWA_INSTALL_AVAILABLE_EVENT, PWA_INSTALL_STASH_KEY } from './InstallPrompt.base';
 import type { BeforeInstallPromptEvent, PwaInstallStash } from './InstallPrompt.types';
 
 /**
@@ -34,11 +35,7 @@ import type { BeforeInstallPromptEvent, PwaInstallStash } from './InstallPrompt.
  * Both write the same shape, so the hook does not care which was used.
  */
 
-/** Property on `window` holding the captured event. Shared with the inline snippet. */
-export const PWA_INSTALL_STASH_KEY = '__pwaInstall';
-
-/** Fired after a capture, so an app already running can adopt the event. */
-export const PWA_INSTALL_AVAILABLE_EVENT = 'pwa-install-available';
+export { PWA_INSTALL_AVAILABLE_EVENT, PWA_INSTALL_STASH_KEY };
 
 type StashHost = Window & { [PWA_INSTALL_STASH_KEY]?: PwaInstallStash };
 

@@ -30,7 +30,10 @@ The Input component provides a flexible text input field with comprehensive vali
 ### State Props
 - `disabled`: Disables the input
 - `readOnly`: Makes input read-only. On the web it reaches the `<input>` itself (not the field's root `<div>`); an `inputProps.readOnly` wins over it. Natively it makes the `TextInput` non-editable
+- `maxLength`: The most characters the field takes; typing past it is refused, on the web and natively. On the web it reaches the `<input>` itself; an `inputProps.maxLength` wins over it
 - `required`: Marks input as required
+- `focusOnMount`: Focuses the field once when it mounts. On the web it asks frame after frame (up to 30, about half a second) until the field has the focus, so it holds while a sheet or a popover slides in; natively it asks the `TextInput` once, as it mounts on a page, or once its `Modal` is shown when it sits in a `Dialog`, `Drawer` or `Sheet` (on Android a moment after `onShow`, as `useFocusOnShow` does), and never blurs the field to ask again. It never takes the focus back once given
+- `onSubmit`: The person's Enter. On the web it fires on a bare Enter keydown in the field's own input, after the caller's own `onKeyDown`. Shift, Ctrl, Alt or Meta+Enter is not a submit, and neither is an Enter the caller prevented, one an input method is still composing (`isComposing`, or keyCode 229), or one on an adornment's button, which stays that button's. A multiline field never submits, so its Enter is a new line, and a read-only, disabled or loading field never submits, on either platform. The Enter that submits is prevented so a form around the field does not submit it again. Natively it fires on the keyboard's return key (`onSubmitEditing`, after the caller's own), and the field keeps the focus. With `type="search"` a device labels that key "search".
 - `error`: Error state flag
 - `tone`: `'error' | 'warning'`. `'warning'` paints the border, the label and the helper text in the theme's warning colour (light and dark) for a value that is in doubt but still accepted. It is not announced as invalid: no `aria-invalid`. `error` is unchanged and wins when both are set. Web (every variant that draws an error edge) and native
 - `helperText`: Helper or error text displayed below input
@@ -42,6 +45,13 @@ The Input component provides a flexible text input field with comprehensive vali
 - `floating`: Enables floating label animation
 - `glow`: Adds glow effect on focus
 - `pulse`: Adds pulse animation
+- `align`: Where the value sits across the field, `'start' | 'center' | 'end'`. The same prop `Text` has. Unset is the platform's start side
+- `weight`: How heavy the value is drawn, `'light' | 'normal' | 'medium' | 'semibold' | 'bold' | 'extrabold' | 'black'`. The same prop `Text` has. Unset is the field's regular type
+- `tabularNums`: Draws every digit of the value the same width, so an amount does not jitter as it is typed. The same prop `Text` has
+
+`align`, `weight` and `tabularNums` reach the typed value and the placeholder, never the label or the helper text, on the web and natively.
+
+A heavy `weight` (`semibold` and up) can make a field with `fullWidth={false}` a little wider, because its width follows its font. A full-width field keeps its width.
 
 ### Adornment Props
 - `startAdornment`: Content to display at the start of the input
@@ -66,6 +76,19 @@ The Input component provides a flexible text input field with comprehensive vali
   error={!isValidEmail}
   helperText={!isValidEmail ? "Please enter a valid email" : ""}
   required
+/>
+```
+
+### An Amount of Money
+```tsx
+<Input
+  variant="underline"
+  aria-label="Amount in cash"
+  inputMode="decimal"
+  startAdornment="$"
+  align="end"
+  weight="medium"
+  tabularNums
 />
 ```
 
@@ -190,6 +213,7 @@ import { Input } from '@12-apps/ui/form/Input/outlined';
 - Mobile browsers (iOS Safari, Chrome Mobile)
 - Responsive design for all screen sizes
 - Touch-friendly interaction areas
+- The browser's own controls inside the field (the `type="search"` clear ×, date and number pickers) are drawn for the theme's mode: the web input declares `color-scheme` from `palette.mode`, so a dark theme gets the light × (18.7:1 on the dark field, where the light-scheme × read 3.7:1, FUT-9251). The native renderer draws no ×: TextInput shows none without `clearButtonMode`, and react-native-web's reset hides the browser's.
 
 ## Testing
 

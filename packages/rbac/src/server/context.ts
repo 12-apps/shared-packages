@@ -2,12 +2,15 @@ import type { RbacCatalog } from '../core/compose';
 import { resolveRbacCopy, type RbacCopySource } from '../core/copy';
 import type { AuthzContext, OwnershipPredicate } from '../core/types';
 
+import type { RbacAuditBatchSink, RbacAuditSink } from './audit';
 import type { RbacDbProvider } from './db';
 import type { RbacGrantsOption } from './grants';
 import type { RbacInvitesPort } from './invites';
+import type { RbacLevelsPort } from './levels';
+import type { RbacNetworkPort } from './network-team-port';
 import type { RbacNotifyPort } from './notifications';
 import type { InputProblem } from './problems';
-import type { RbacRoleGrantCheckOption } from './role-grant-check';
+import type { RbacRoleGrantCheckOption, RbacRoleGrantsCheckOption } from './role-grant-check';
 
 /**
  * What every route in this surface shares (12-13): the actor, the request, the
@@ -76,55 +79,8 @@ export interface RbacRoute {
   handle(request: RbacRequest): Promise<RbacResponse>;
 }
 
-/**
- * An audit event this surface emits through the host's sink. `team.role_set`
- * is no longer one: the `PATCH /team/:userId` swap that wrote it went in
- * FUT-2440, so a host that still labels it does so for its historic rows.
- */
-export interface RbacAuditEntry {
-  clientId: string;
-  action:
-    | 'governance.reject'
-    | 'role.create'
-    | 'role.update'
-    | 'role.delete'
-    | 'team.role_grant'
-    | 'team.role_revoke'
-    | 'team.member_remove'
-    | 'team.member_status'
-    | 'team.invite'
-    | 'team.invite_cancel'
-    | 'team.invite_resend';
-  resourceType: 'role' | 'membership' | 'governance';
-  resourceId: string;
-  before?: Record<string, unknown>;
-  after?: Record<string, unknown>;
-}
-
-/** Host audit sink. The package FENCES every call ({@link fencedAudit}), so a
- * failing sink can never turn the write it reports — or a governance DENIAL —
- * into a 500; the entry is simply lost, which is why a host wanting a
- * complete trail should also persist inside its own transaction (the
- * @12-apps/audit ticket owns that seam). */
-export type RbacAuditSink = (entry: RbacAuditEntry) => Promise<void> | void;
-
-/**
- * The fence around the host's sink: every store/governance call site reports
- * through this wrapper, so an audit failure is swallowed rather than escaping
- * AFTER the guarded write already committed (a 500 for a write that
- * succeeded, with no entry to show for it — the worst of both).
- */
-export function fencedAudit(sink: RbacAuditSink | undefined): RbacAuditSink | undefined {
-  if (!sink) return undefined;
-  return async (entry) => {
-    try {
-      await sink(entry);
-    } catch {
-      // Deliberately silent: the security outcome (the write, or the denial)
-      // stands; the host owns its sink's health.
-    }
-  };
-}
+/** The audit seam lives in `./audit`; re-exported so its import path is unchanged. */
+export { fencedAudit, type RbacAuditBatchSink, type RbacAuditEntry, type RbacAuditSink } from './audit';
 
 /** A member's identity, resolved by the host's user directory. */
 export interface RbacUserIdentity {
@@ -214,7 +170,7 @@ export const GLOBAL_SCOPE = 'GLOBAL' as const;
 export interface RbacServerConfig<
   P extends string = string,
   E extends Record<string, unknown> = Record<string, unknown>,
-> extends RbacGrantsOption, RbacRoleGrantCheckOption {
+> extends RbacGrantsOption, RbacRoleGrantCheckOption, RbacRoleGrantsCheckOption {
   /** Prisma-shaped client for the five owned models, through the seam. */
   db: RbacDbProvider;
   /**
@@ -263,8 +219,24 @@ export interface RbacServerConfig<
    * for writes); the membership tier is only READ, for the owner rules.
    */
   customerRole: string | null;
+  /**
+   * Role names no tenant may give a role of its own, beside the ones the
+   * package already reserves: the template names and `customerRole`.
+   *
+   * State here every value the host writes in `memberships.role` that is not a
+   * template, such as a tier for a member who holds only custom roles. A
+   * custom role with that name reads as the tier. Creating one, or renaming a
+   * role to one, is the `reservedRoleName` 409. A role that already has the
+   * name keeps it and stays editable.
+   */
+  reservedRoleNames?: readonly string[];
   /** Optional audit sink; every write and governance denial reports here. */
   audit?: RbacAuditSink;
+  /**
+   * Optional bulk audit write inside the write's transaction (see
+   * {@link RbacAuditBatchSink}); the network save uses it instead of `audit`.
+   */
+  auditBatch?: RbacAuditBatchSink;
   /** Optional invites seam — see {@link RbacInvitesPort}. */
   invites?: RbacInvitesPort;
   /**
@@ -278,8 +250,25 @@ export interface RbacServerConfig<
   notify?: RbacNotifyPort;
   /** Walk a scope to its parent (`org:` chains). Default: flat scopes. */
   scopeParent?: (scope: string) => string | null;
+  /**
+   * Is this scope KNOWN to have no parent? Read from the same warmed edges as
+   * `scopeParent`; an edge not read answers `false`. Only a known root confers
+   * a `rootGrantOnly` permission (FUT-8612). See the core `RbacConfig`.
+   */
+  scopeIsRoot?: (scope: string) => boolean;
   /** Awaited before a scoped decision, caching an async parent edge for `scopeParent`. */
   warmScope?: (scope: string) => Promise<void>;
+  /**
+   * OPTIONAL role levels over the `org:` chain (FUT-8301) — see
+   * {@link RbacLevelsPort}. Unbound, grants and role writes behave as before.
+   */
+  levels?: RbacLevelsPort;
+  /**
+   * OPTIONAL network team (FUT-8305) — see {@link RbacNetworkPort}. Bound with
+   * `levels`, the routes `GET /network-team` and `POST /network-team/accesses`
+   * mount; unbound, they do not exist.
+   */
+  network?: RbacNetworkPort;
   /** Entity-gate ownership map for INSTANCE permissions. Default: none. */
   ownership?: (subject: string, resourceType: string) => OwnershipPredicate | null;
   /**

@@ -12,9 +12,9 @@
  * IS the behaviour under test, and a memory router leaves it untouched — so the
  * whole suite would pass against a hook that had lost the live read.
  */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useEffect, type JSX } from 'react';
-import { BrowserRouter, useLocation } from 'react-router-dom';
+import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { DataViewQuery } from '@12-apps/ui/data-display/DataViews';
@@ -142,6 +142,77 @@ describe('when it commits', () => {
       });
       expect(live()).toContain('view=row-7');
       expect(live()).toContain('q=abc');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+/** A harness whose button is ANOTHER writer of the URL, as a search box of the host's own is. */
+function HarnessWithWriter({ emit, writeTo }: { emit: readonly DataViewQuery[]; writeTo: string }): JSX.Element {
+  const navigate = useNavigate();
+  return (
+    <>
+      <Harness
+        emit={emit}
+        toParams={(value) => ({ q: value.search || undefined, status: value.pills['status']?.[0] })}
+      />
+      <button type="button" onClick={() => void navigate(writeTo, { replace: true })}>
+        write
+      </button>
+    </>
+  );
+}
+
+describe('a held search never overwrites a newer URL', () => {
+  it('S9: a held search timer does not overwrite a newer URL search', async () => {
+    // The grid's search is still `zzz` (it does not echo the host's box), so a
+    // filter picked now looks like a search change and is held on the timer.
+    // The box writes `q=NOVA` while it is held: the timer must keep NOVA and add
+    // only what the grid changed.
+    vi.useFakeTimers();
+    try {
+      window.history.replaceState(null, '', '/list?q=zzz');
+      render(
+        <BrowserRouter>
+          <HarnessWithWriter
+            emit={[query({ search: 'zzz', pills: { status: ['ENABLED'] } })]}
+            writeTo="/list?q=NOVA"
+          />
+        </BrowserRouter>,
+      );
+      expect(shown()).toBe('/list?q=zzz');
+      fireEvent.click(screen.getByRole('button', { name: 'write' }));
+      expect(shown()).toBe('/list?q=NOVA');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30);
+      });
+      expect(shown()).toBe('/list?q=NOVA&status=ENABLED');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('a real search is written whole', () => {
+  it('S10: a held NEW search lands on page 1, even if another writer moved the URL to page 3', async () => {
+    // A new search resets the page, so its query carries no `page`. With no
+    // `page` in the URL when it was typed, `page` looks unchanged by the query;
+    // a back/forward onto `?page=3` during the hold must not keep that page.
+    vi.useFakeTimers();
+    try {
+      renderAt('/list', {
+        emit: [query({ search: 'a' })],
+        toParams: (value) => ({ q: value.search || undefined, page: value.page > 1 ? String(value.page) : undefined }),
+      });
+      act(() => {
+        window.history.pushState(null, '', '/list?q=old&page=3');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30);
+      });
+      expect(live()).toBe('/list?q=a');
     } finally {
       vi.useRealTimers();
     }

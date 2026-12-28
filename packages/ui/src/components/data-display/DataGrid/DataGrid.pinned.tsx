@@ -26,10 +26,14 @@ import type React from 'react';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { rem } from '../../../tokens/relative';
 
-/** The light-mode fill's opacity at rest. */
-export const PINNED_FILL_OPACITY = 0.05;
-/** The light-mode fill's opacity under the pointer — `error.main` text still passes on it. */
-export const PINNED_HOVER_OPACITY = 0.06;
+import {
+  GRID_PINNED_ACCENT_WIDTH,
+  PINNED_FILL_OPACITY,
+  PINNED_HOVER_OPACITY,
+} from './DataGrid.metrics';
+
+// The fill's opacities live with the grid's other numbers, shared with native.
+export { PINNED_FILL_OPACITY, PINNED_HOVER_OPACITY };
 
 /** The pinned row's background: a faint primary wash in light mode, none in dark. */
 export function pinnedRowTint(theme: Theme): string {
@@ -47,7 +51,7 @@ export function pinnedRowHoverTint(theme: Theme): string {
  * not a border, so it takes no width and nothing beside it moves.
  */
 export function pinnedRowAccent(theme: Theme): string {
-  return `inset ${rem(theme, 3)} 0 0 ${theme.palette.primary.main}`;
+  return `inset ${rem(theme, GRID_PINNED_ACCENT_WIDTH)} 0 0 ${theme.palette.primary.main}`;
 }
 
 /**

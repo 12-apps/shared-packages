@@ -66,8 +66,27 @@ export interface TeamMemberWire {
 }
 
 export interface TeamContextWire {
-  customRolesByMember: { userId: string; roles: string[] }[];
+  customRolesByMember: {
+    userId: string;
+    roles: string[];
+    /**
+     * Which of `roles` are the tenant's own, archived ones included, as the
+     * member detail states them. Optional on the wire: a server that never
+     * sends it leaves the roster on the assignable names below.
+     */
+    customRoleNames?: string[];
+  }[];
   assignableRoles: string[];
+  /**
+   * The assignable roles that are the tenant's OWN, by name. Stating it also
+   * says that `customRolesByMember` is complete: a role named here and missing
+   * there is NOT held, even by a member whose tier has the same name.
+   *
+   * Optional on the wire: an older server, or a database binding that does not
+   * answer a member role's `kind`, never sends it, and the role dialog then
+   * reads a tier's name as held.
+   */
+  customRoleNames?: string[];
   pendingInvites: { id: string; email: string; role: string }[];
   invitesEnabled: boolean;
   /**
@@ -91,6 +110,11 @@ export interface MemberDetailWire {
   image: string | null;
   role: string;
   customRoles: string[];
+  /**
+   * Which of `customRoles` are the tenant's own. Optional on the wire: an older
+   * server, or one that cannot tell, never sends it.
+   */
+  customRoleNames?: string[];
   memberSince: string;
   lastLoginAt: string | null;
 }

@@ -40,6 +40,20 @@ export const InAList: Story = {
   ),
 };
 
+/** No `aria-label`: the row is named by its content, every word inside it in order (FUT-7256). */
+export const NamedByContent: Story = {
+  render: () => (
+    <Box width={360} bordered radius="md" bg="paper">
+      {[['Mesa 4', 'Livre'], ['Varanda 2', 'Ocupada']].map(([name, state], index) => (
+        <RowButton key={name} onClick={fn()} direction="row" justify="between" gap={1} px={2} py={1.25} bordered={index === 0 ? undefined : 'top'} dataTestId={`table-${index}`}>
+          <Text weight="semibold">{name}</Text>
+          <Text size="sm" color="secondary">{state}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  ),
+};
+
 /** `pressed` and `plain`: cards that toggle and keep their own radius and ground, ringed 2px when on and 3px under the keyboard. */
 export const ToggleCards: Story = {
   render: () => <ToggleCardsDemo />,
@@ -73,3 +87,50 @@ function ToggleCardsDemo() {
   );
 }
 
+
+function CurrentRowDemo() {
+  const [open, setOpen] = React.useState('Welcome');
+  return (
+    <Box width={260} bordered radius="md" bg="paper">
+      {['Welcome', 'Receipt', 'Password reset'].map((name, index) => (
+        <RowButton key={name} aria-label={`Open ${name}`} current={open === name} onClick={() => setOpen(name)}
+          bg={open === name ? 'selected' : undefined} bordered={index === 0 ? undefined : 'top'} px={2} py={1.25} dataTestId={`mail-${index}`}>
+          <Text weight={open === name ? 'bold' : 'normal'}>{name}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  );
+}
+
+/** `current`: the row whose detail is open beside the list, told to a screen reader; the ground is the caller's. */
+export const CurrentRow: Story = { render: () => <CurrentRowDemo /> };
+
+function RadioRowsDemo() {
+  const [chosen, setChosen] = React.useState('Medium');
+  return (
+    <Box role="radiogroup" aria-label="Size" width={280} gap={1}>
+      {['Small', 'Medium', 'Large'].map((name) => (
+        <RowButton key={name} role="radio" checked={chosen === name} onClick={() => setChosen(name)} plain bg="paper" bordered radius={14} p={2}
+          outline={chosen === name ? { width: 2 } : undefined} focusRing={{ width: 3 }} dataTestId={`size-${name}`}>
+          <Text weight={chosen === name ? 'bold' : 'normal'}>{name}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  );
+}
+
+/** `role="radio"` with `checked`: one choice of a named group; the ring is the caller's. */
+export const RadioRows: Story = { render: () => <RadioRowsDemo /> };
+
+/** `shadow`: a card that is one button, lifted off the page, beside one with none. */
+export const LiftedCards: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={2} p={2}>
+      {(['md', undefined] as const).map((shadow) => (
+        <RowButton key={shadow ?? 'none'} shadow={shadow} plain bg="paper" radius="md" p={2} width={160} onClick={() => undefined} dataTestId={`lifted-${shadow ?? 'none'}`}>
+          <Text>{shadow === undefined ? 'Flat' : 'Lifted'}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  ),
+};

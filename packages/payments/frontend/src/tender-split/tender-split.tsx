@@ -2,19 +2,16 @@
 
 import { Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 import type { TenderSplitCopy } from './copy';
-import {
-  readTenderSplit,
-  withPicked,
-  withTyped,
-  withoutPicked,
-  type TenderPick,
-  type TenderSplitAnswer,
-  type TenderSplitState,
-} from './math';
-import { PickedTender, TenderChoice, type TenderOption } from './tender-card';
+import type { TenderSplitState } from './math';
+import { PickedTender, TenderChoice } from './tender-card';
+import { confirmText, HEADING_STACKS_BELOW, launchedPercent, type MoneyFormats, type TenderSplitProps } from './tender-split.base';
+import { usePinnedFoot, type PinnedFootRoom } from './use-pinned-foot';
+import { useTenderSplit } from './use-tender-split';
+
+export type { TenderSplitProps };
 
 /**
  * "How was it paid?" for money taken in person — one screen whatever the mix.
@@ -32,26 +29,6 @@ import { PickedTender, TenderChoice, type TenderOption } from './tender-card';
  * currency every amount is formatted in. It renders no dialog chrome either —
  * a host puts it inside its own dialog, sheet or page.
  */
-export interface TenderSplitProps<T extends string> {
-  readonly tenders: readonly TenderOption<T>[];
-  /**
-   * The bill, in whole cents of `currency` — its FULL price when tenders
-   * carry their own (`TenderOption.priceCents`): each share is then priced
-   * pro rata, and the bar and the confirm name the bill at the picks' prices.
-   */
-  readonly totalCents: number;
-  readonly copy: TenderSplitCopy;
-  /** BCP 47 tag every amount is formatted in, e.g. `pt-BR`. */
-  readonly locale: string;
-  /** ISO 4217 code, e.g. `BRL`. */
-  readonly currency: string;
-  readonly onConfirm: (answer: TenderSplitAnswer<T>) => void;
-  /** Omit to render no cancel control. */
-  readonly onCancel?: () => void;
-  /** Prefix of every test id — `<id>-option-<tender>`, `<id>-confirm`, … */
-  readonly dataTestId?: string;
-}
-
 export function TenderSplit<T extends string>({
   tenders,
   totalCents,
@@ -60,88 +37,66 @@ export function TenderSplit<T extends string>({
   currency,
   onConfirm,
   onCancel,
+  pinActions = false,
+  picks,
+  onPicks,
+  beforeActions,
+  headingStacksBelow = HEADING_STACKS_BELOW,
+  initialPick,
   dataTestId = 'tender-split',
 }: TenderSplitProps<T>) {
-  const [picks, setPicks] = useState<TenderPick<T>[]>([]);
-  // The tender whose card was just removed: its choice takes the focus back,
-  // so a keyboard never falls to the top of the dialog.
-  const [removed, setRemoved] = useState<T | null>(null);
-  const money = useMemo(() => moneyFormats(locale, currency), [locale, currency]);
-  const changing = useMemo(
-    () => new Set(tenders.filter((tender) => tender.givesChange).map((t) => t.id)),
-    [tenders],
-  );
-  // A pick the host no longer offers (its list refetched mid-question) is not
-  // on screen, so it is not sent either.
-  const offered = picks.filter((pick) => tenders.some((tender) => tender.id === pick.tender));
-  const priceOf = usePriceOf(tenders);
-  const state = readTenderSplit(offered, totalCents, (tender) => changing.has(tender), priceOf);
-  const lastPicked = offered[offered.length - 1]?.tender;
+  const { state, money, cards, focusConfirm, onConfirmFocused } = useTenderSplit({ tenders, totalCents, locale, currency, picks, onPicks, initialPick });
+  const { foot, room } = usePinnedFoot(pinActions);
   return (
-    <Stack spacing={2} data-testid={dataTestId}>
-      <Progress state={state} totalCents={state.dueCents} copy={copy} money={money} testId={dataTestId} />
+    <Stack spacing={2} data-testid={dataTestId} sx={pinActions ? clearOfFootSx(room) : undefined}>
+      <Progress state={state} copy={copy} money={money} testId={dataTestId} />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
-        {tenders.map((tender) => {
-          const pick = offered.find((candidate) => candidate.tender === tender.id);
-          const shown = money.amount(state.amounts.get(tender.id) ?? 0);
-          return pick === undefined ? (
-            <TenderChoice
-              key={tender.id}
-              tender={tender}
-              price={pricedCents(tender) === null ? null : money.full(pricedCents(tender)!)}
-              testId={`${dataTestId}-option-${tender.id}`}
-              autoFocus={tender.id === removed}
-              onPick={() => setPicks((current) => withPicked(current, tender.id))}
-            />
-          ) : (
+        {cards.map((card) =>
+          card.picked ? (
             <PickedTender
-              key={tender.id}
-              tender={tender}
-              value={pick.typed ?? shown}
-              shared={pick.typed === null}
+              key={card.tender.id}
+              tender={card.tender}
+              headingStacksBelow={headingStacksBelow}
+              value={card.value}
+              shared={card.shared}
               currencySign={money.sign}
               copy={copy}
-              testId={`${dataTestId}-picked-${tender.id}`}
-              autoFocus={tender.id === lastPicked}
-              onType={(typed) => setPicks((current) => withTyped(current, tender.id, typed, shown))}
-              onRemove={() => {
-                setRemoved(tender.id);
-                setPicks((current) => withoutPicked(current, tender.id));
-              }}
+              testId={`${dataTestId}-picked-${card.tender.id}`}
+              autoFocus={card.autoFocus}
+              onType={card.onType}
+              onRemove={card.onRemove}
             />
-          );
-        })}
+          ) : (
+            <TenderChoice
+              key={card.tender.id}
+              tender={card.tender}
+              headingStacksBelow={headingStacksBelow}
+              price={card.price}
+              testId={`${dataTestId}-option-${card.tender.id}`}
+              autoFocus={card.autoFocus}
+              onPick={card.onPick}
+            />
+          ),
+        )}
       </Box>
       {state.changeCents > 0 ? (
         <ChangeLine cents={state.changeCents} copy={copy} money={money} testId={dataTestId} />
       ) : null}
+      {beforeActions}
       <Actions
         label={confirmText(state, state.dueCents, copy, money)}
         onConfirm={state.answer === null ? null : () => onConfirm(state.answer!)}
         onCancel={onCancel}
         copy={copy}
+        pinned={pinActions}
+        foot={foot}
+        room={room}
+        focusConfirm={focusConfirm}
+        onConfirmFocused={onConfirmFocused}
         testId={dataTestId}
       />
     </Stack>
   );
-}
-
-/** A tender's usable price — a positive whole number of cents — or `null`. */
-function pricedCents<T extends string>(tender: TenderOption<T>): number | null {
-  const cents = tender.priceCents;
-  return cents !== undefined && Number.isInteger(cents) && cents > 0 ? cents : null;
-}
-
-/**
- * The tenders' prices for the arithmetic (FUT-4416) — `undefined` when no
- * tender carries one, so an unpriced split answers in its old shape.
- */
-function usePriceOf<T extends string>(tenders: readonly TenderOption<T>[]): ((tender: T) => number) | undefined {
-  return useMemo(() => {
-    if (!tenders.some((tender) => pricedCents(tender) !== null)) return undefined;
-    const prices = new Map(tenders.map((tender) => [tender.id, pricedCents(tender) ?? Number.NaN]));
-    return (tender: T) => prices.get(tender) ?? Number.NaN;
-  }, [tenders]);
 }
 
 function ChangeLine({
@@ -176,22 +131,100 @@ function ChangeLine({
   );
 }
 
+/**
+ * The foot that holds pinned actions. It is its own inline-size container
+ * because a host may flatten the panel's root (`display: contents`), and a
+ * container cannot query itself, so the row that restacks sits inside it.
+ *
+ * `zIndex` is 2, the lowest that wins over a control scrolled under the foot:
+ * MUI puts a radio's or a checkbox's invisible input at 1, and at an equal
+ * z-index the later in the DOM takes the tap. Dialogs, menus and tooltips sit
+ * at 1000 and up, so the foot stays under them.
+ */
+const PINNED_FOOT_SX = {
+  position: 'sticky',
+  bottom: 0,
+  zIndex: 2,
+  bgcolor: 'background.paper',
+  py: 1,
+  container: 'tender-actions / inline-size',
+} as const;
+
+/**
+ * The foot also covers the scroller's bottom padding under it, where a cut
+ * strip of the content would show. The cover is a part of the foot, so it takes
+ * the tap too: a shadow would hide a card and still let a tap reach it. Out of
+ * the flow, it changes neither the foot's height nor what there is to scroll.
+ */
+const pinnedFootSx = ({ cover }: PinnedFootRoom) => ({
+  ...PINNED_FOOT_SX,
+  '&::after': { content: '""', position: 'absolute', top: '100%', left: 0, right: 0, height: `${cover}px`, bgcolor: 'inherit' },
+});
+
+/**
+ * What a pinned foot asks of the content it covers: a control that takes the
+ * keyboard focus is scrolled clear of the foot. The foot itself, the last
+ * child, asks for nothing. The host's own controls after the panel count too:
+ * in a flattened panel they scroll under the same foot.
+ *
+ * The vertical clip ends the foot's cover where the panel ends, so it never
+ * hides what a host draws after the panel, nor takes its taps. `clip` makes no
+ * scroller, so the foot still sticks to the host's. A flattened panel has no box
+ * to clip: there the cover ends at the next thing the host draws after the foot
+ * (`./use-pinned-foot`).
+ */
+const clearOfFootSx = ({ height, below }: PinnedFootRoom) => ({
+  overflowY: 'clip',
+  '& > :not(:last-child), & > :not(:last-child) *, & ~ *, & ~ * *': { scrollMarginBottom: `${height + below}px` },
+});
+
+/** Under 400px of foot: one action per row, the confirm drawn on top. */
+const STACKED_WHEN_NARROW_SX = {
+  '@container tender-actions (max-width: 399.98px)': { flexDirection: 'column-reverse', alignItems: 'stretch' },
+} as const;
+
 /** Cancel (when the host handles it) and the confirm that names the figure. */
 function Actions({
   label,
   onConfirm,
   onCancel,
   copy,
+  pinned,
+  foot,
+  room,
+  focusConfirm,
+  onConfirmFocused,
   testId,
 }: {
   label: string;
   onConfirm: (() => void) | null;
   onCancel: (() => void) | undefined;
   copy: TenderSplitCopy;
+  pinned: boolean;
+  foot: RefObject<HTMLDivElement | null>;
+  room: PinnedFootRoom;
+  /** The confirm takes the focus now, when it can be pressed. */
+  focusConfirm: boolean;
+  onConfirmFocused: () => void;
   testId: string;
 }) {
-  return (
-    <Box sx={{ display: 'flex', justifyContent: onCancel ? 'space-between' : 'flex-end', gap: 1 }}>
+  const confirm = useRef<HTMLButtonElement>(null);
+  const ready = onConfirm !== null;
+  useEffect(() => {
+    if (!focusConfirm) return;
+    // One try, right after the pick: a confirm that only opens later takes no focus from what is being typed.
+    if (ready) confirm.current?.focus();
+    onConfirmFocused();
+  }, [focusConfirm, ready, onConfirmFocused]);
+  const row = (
+    <Box
+      sx={{
+        display: 'flex',
+        justifyContent: onCancel ? 'space-between' : 'flex-end',
+        gap: 1,
+        ...(pinned ? STACKED_WHEN_NARROW_SX : {}),
+      }}
+    >
       {onCancel ? (
         <Button
           variant="text"
@@ -204,6 +237,7 @@ function Actions({
         </Button>
       ) : null}
       <Button
+        ref={confirm}
         variant="contained"
         disabled={onConfirm === null}
         onClick={onConfirm ?? undefined}
@@ -216,48 +250,32 @@ function Actions({
       </Button>
     </Box>
   );
-}
-
-interface MoneyFormats {
-  /** An amount with its currency sign — "R$ 82,00". */
-  full: (cents: number) => string;
-  /** An amount as it sits in a field — "82,00". */
-  amount: (cents: number) => string;
-  /** The currency sign alone — "R$". */
-  sign: string;
-}
-
-function moneyFormats(locale: string, currency: string): MoneyFormats {
-  const full = new Intl.NumberFormat(locale, { style: 'currency', currency });
-  const amount = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const sign = full.formatToParts(0).find((part) => part.type === 'currency')?.value ?? currency;
-  return {
-    full: (cents) => full.format(cents / 100),
-    amount: (cents) => amount.format(cents / 100),
-    sign,
-  };
+  return pinned ? (
+    <Box ref={foot} sx={pinnedFootSx(room)}>
+      {row}
+    </Box>
+  ) : (
+    row
+  );
 }
 
 function Progress<T extends string>({
   state,
-  totalCents,
   copy,
   money,
   testId,
 }: {
   state: TenderSplitState<T>;
-  totalCents: number;
   copy: TenderSplitCopy;
   money: MoneyFormats;
   testId: string;
 }) {
   const covered = state.outcome === 'READY';
-  const percent = totalCents > 0 ? Math.min(100, (state.launchedCents / totalCents) * 100) : 0;
   return (
     <Stack spacing={0.75}>
       <LinearProgress
         variant="determinate"
-        value={percent}
+        value={launchedPercent(state)}
         color={covered ? 'success' : 'primary'}
         aria-label={copy.progressLabel}
         sx={{ height: 8, borderRadius: 1 }}
@@ -303,24 +321,4 @@ function RestLabel<T extends string>({
       {copy.missingLabel} <b>{money.full(state.restCents)}</b>
     </Typography>
   );
-}
-
-function confirmText<T extends string>(
-  state: TenderSplitState<T>,
-  totalCents: number,
-  copy: TenderSplitCopy,
-  money: MoneyFormats,
-): string {
-  switch (state.outcome) {
-    case 'EMPTY':
-      return copy.pickFirst;
-    case 'INVALID':
-      return copy.invalid;
-    case 'SHORT':
-      return copy.missing(money.full(state.restCents));
-    case 'OVER':
-      return copy.over(money.full(-state.restCents));
-    case 'READY':
-      return copy.confirm(money.full(totalCents));
-  }
 }

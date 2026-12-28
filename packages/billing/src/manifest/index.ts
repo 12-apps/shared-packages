@@ -41,4 +41,5 @@ export const billingManifest = {
    */
   observability: { namespace: "billing" },
   server: ["http"],
+  web: ["surface"],
 } as const satisfies PackageManifest;

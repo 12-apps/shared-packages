@@ -260,7 +260,11 @@ otherwise answer with whatever was imported first). A source reports its own
 strip rather than pretending to be complete. Nothing can be sent from it: it
 holds no driver, no transport and no address.
 
-See **[ADOPTING.md](./ADOPTING.md)** for the mount, the gate and the sources.
+The screen is one page for the web and React Native. A device app installs
+`react-native-webview` and `react-native-svg` for it.
+
+See **[ADOPTING.md](./ADOPTING.md)** for the mount, the gate, the sources and
+what a React Native host supplies.
 
 ## Live activities — the centre's second kind of entry
 

@@ -182,6 +182,7 @@ export type {
   NormalizedDisputeSettled,
 } from "./core/dispute-port";
 export type { LinkTargetOrderPort, MarketplaceLinkTarget } from "./core/link-target-port";
+export type { LinksChangedPorts, MarketplaceLinkKey } from "./core/links-changed-port";
 export {
   MARKETPLACE_DISPUTE_ANSWER_JOB,
   disputeView,
@@ -192,11 +193,7 @@ export {
 } from "./core/dispute-store";
 export type { AnswerDisputeResult, DisputeAnswerInput, DisputeRefusalCode } from "./core/disputes";
 export type { MarketplaceDisputeEngine } from "./core/dispute-engine";
-export {
-  DisputeAnswerRetryError,
-  type DisputeAnswerJobPayload,
-  type DisputeAnswerOutcome,
-} from "./core/dispute-job";
+export { DisputeAnswerRetryError, type DisputeAnswerJobPayload, type DisputeAnswerOutcome } from "./core/dispute-job";
 export {
   FetchOrderRetryError,
   MARKETPLACE_FETCH_ORDER_JOB,
@@ -322,6 +319,7 @@ export { MARKETPLACE_LINK_CHECK_JOB, ATTEMPT_MINUTES as LINK_ATTEMPT_MINUTES, CH
 export type { LinkFailure, LinkFinished, LinkPendingView, LinkRefusalCode } from "./core/linking";
 export type { MarketplaceAuthMode } from "./core/link-store";
 export type { MarketplaceDeliveryCodeEngine, VerifyDeliveryCodeInput } from "./core/delivery-code";
+export { MARKETPLACE_AFTER_LINK_JOB, AfterLinkRetryError, type AfterLinkJobPayload, type AfterLinkOutcome } from "./core/after-link";
 export {
   MARKETPLACE_OPENING_HOURS_JOB,
   OpeningHoursRetryError,
@@ -335,6 +333,12 @@ export {
   type ReadOpeningHoursResult,
   type SendOpeningHoursResult,
 } from "./core/opening-hours";
+export { MARKETPLACE_CATEGORIES_JOB, CategorySyncRetryError } from "./core/category-sync";
+export type { CategorySyncAskOutcome, CategorySyncFailureCode, CategorySyncJobPayload, CategorySyncRunOutcome } from "./core/category-sync";
+export type { CategorySyncState, CategorySyncView, MarketplaceCategorySyncEngine, SyncCategoriesResult } from "./core/category-sync";
+export type { CategoryCallContext, CategoryPositionsResult, CategoryUpdateResult, CategoryUpdates } from "./core/category-sync-port";
+export type { HostCategory, HostCategoryPlace, ListedCategory, MarketplaceCategoriesPort, MarketplaceCategorySyncDelegate } from "./core/category-sync-port";
+export type * from "./core/category-removal-port";
 export {
   WEEKDAYS,
   clockOf,

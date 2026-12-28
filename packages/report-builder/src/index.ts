@@ -33,6 +33,7 @@ export {
   REPORT_SCREENS_COPY,
   REPORT_SERVER_MESSAGES,
 } from './locales';
+export type { ReportChartSpec, ReportChartType } from './chart-spec';
 export {
   defineCatalog,
   listCatalogFields,

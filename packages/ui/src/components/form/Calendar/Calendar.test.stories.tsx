@@ -5,6 +5,7 @@ import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
 
 import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
 import { must } from '../../../test-utils/must';
+import { Dialog } from '../../feedback/Dialog/Dialog';
 
 import { Calendar } from './Calendar';
 import type { DateRange } from './Calendar.types';
@@ -109,6 +110,10 @@ export const BasicInteraction: Story = {
 };
 
 export const RangeInteractionTest: Story = {
+  // Its day filter reads the web's `aria-disabled="false"` as disabled, so on the
+  // web it clicks nothing. React Native Web omits the attribute: the clicks then
+  // run, and a host with no `onIntermediateRangeChange` never keeps the start.
+  tags: ['native-skip'],
   render: () => <TestWrapper selectionMode="range" onRangeChangeCallback={fn()} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -361,6 +366,10 @@ export const PerformanceTest: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Its day filter reads the web's `aria-disabled="false"` as disabled, so on the
+  // web it clicks nothing. React Native Web omits the attribute: the clicks then
+  // run, and a host with no `onIntermediateRangeChange` never keeps the start.
+  tags: ['native-skip'],
   render: () => (
     <TestWrapper
       minRangeLength={3}
@@ -430,6 +439,10 @@ const IntegrationTestComponent = () => {
 };
 
 export const IntegrationTest: Story = {
+  // Its day filter reads the web's `aria-disabled="false"` as disabled, so on the
+  // web it clicks nothing. React Native Web omits the attribute: the clicks then
+  // run, and a host with no `onIntermediateRangeChange` never keeps the start.
+  tags: ['native-skip'],
   render: () => <IntegrationTestComponent />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -623,5 +636,62 @@ export const SelectorsHoldStill: Story = {
       await userEvent.keyboard('{Escape}');
     }
     await ripplesSettled();
+  },
+};
+
+/**
+ * A month with less room than its arrows and its name ask for: the name breaks
+ * at its spaces and never inside a word. The box is a 119 px month and the
+ * calendar's own padding.
+ */
+export const SqueezedTitleBreaksBetweenWords: Story = {
+  render: () => (
+    <div style={{ width: 167 }}>
+      <Calendar
+        ariaLabel={CALENDAR_ARIA_LABEL}
+        locale="en-US"
+        value={new Date(2026, 7, 14)}
+        onChange={fn()}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByRole('heading', { level: 2 });
+    await expect(title).toHaveTextContent('August 2026');
+    const text = must(document.createTreeWalker(title, NodeFilter.SHOW_TEXT).nextNode());
+    const linesOf = (from: number, to: number): number => {
+      const range = document.createRange();
+      range.setStart(text, from);
+      range.setEnd(text, to);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    };
+    await expect(linesOf(0, 'August'.length)).toBe(1);
+    await expect(linesOf('August '.length, 'August 2026'.length)).toBe(1);
+  },
+};
+
+const onDialogClose = fn();
+
+/** Escape in an open grid goes back to the days and leaves the dialog around alone; the next one closes the dialog. */
+export const SelectorsEscapeInADialog: Story = {
+  render: () => (
+    <Dialog open onClose={onDialogClose} title="Nascimento">
+      <BirthDateCalendar />
+    </Dialog>
+  ),
+  play: async () => {
+    onDialogClose.mockClear();
+    const page = within(document.body);
+    for (const view of ['month', 'year']) {
+      const button = await page.findByTestId(`calendar-${view}-select`);
+      await userEvent.click(button);
+      await waitFor(() => expect(within(page.getByTestId(`calendar-${view}s`)).getAllByRole('button')).toContain(document.activeElement));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(button).toHaveFocus());
+      await waitFor(() => expect(page.queryByTestId(`calendar-${view}s`)).not.toBeInTheDocument());
+      await expect(onDialogClose).not.toHaveBeenCalled();
+    }
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(onDialogClose).toHaveBeenCalledTimes(1));
   },
 };

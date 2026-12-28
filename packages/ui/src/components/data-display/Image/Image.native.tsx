@@ -4,6 +4,7 @@ import { Image as RNImage } from 'react-native';
 import { IMAGE_DEFAULT_FIT, IMAGE_RADIUS, IMAGE_TEST_ID, isDecorative, NATIVE_RESIZE_MODE } from './Image.metrics';
 import type { ImageProps } from './Image.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * A picture on `react-native`'s `Image`. A device image has no natural size
@@ -45,3 +46,5 @@ export function Image({
     />
   );
 }
+
+(Image as InlineLevel).inlineLevel = false;

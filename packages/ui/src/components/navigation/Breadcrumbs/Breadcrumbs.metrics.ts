@@ -57,4 +57,4 @@ export const ACTIVE_CRUMB = { weight: 600 } as const;
 export const CRUMB_GLASS = { from: 0.1, to: 0.05, border: 0.2 } as const;
 
 /** A finger's target on a device: the press area reaches this round a shorter crumb. */
-export const CRUMB_TAP_FLOOR_PX = 40;
+export { TAP_FLOOR_PX as CRUMB_TAP_FLOOR_PX } from '../../../platform/tap-reach';

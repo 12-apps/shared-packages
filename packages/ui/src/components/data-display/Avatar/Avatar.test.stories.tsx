@@ -168,6 +168,12 @@ export const KeyboardNavigation: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
+    // The avatars fade in, and until the browser draws the first frame of that
+    // fade they are still hidden: no role, and nothing a user could click.
+    await waitFor(() => {
+      expect(canvas.getAllByRole('button')).toHaveLength(3);
+    });
+
     await step('Tab navigation verification', async () => {
       const firstAvatar = canvas.getByTestId('first-avatar');
       const secondAvatar = canvas.getByTestId('second-avatar');
@@ -205,9 +211,9 @@ export const KeyboardNavigation: Story = {
       await userEvent.tab();
       await userEvent.tab({ shift: true }); // Go back
 
-      // Verify tab navigation works at basic level
-      const allButtons = canvas.getAllByRole('button');
-      await expect(allButtons.length).toBeGreaterThanOrEqual(3);
+      // Verify tab navigation works at basic level. The avatars fade in, and an
+      // avatar is not accessible until its transition has drawn a frame.
+      await waitFor(() => expect(canvas.getAllByRole('button').length).toBeGreaterThanOrEqual(3));
     });
   },
 };
@@ -567,10 +573,14 @@ export const AnimationTest: Story = {
       await expect(avatar200).toBeInTheDocument();
       await expect(avatar400).toBeInTheDocument();
 
-      // Check they have proper fade-in applied
+      // The wrapper's own opacity, not a painted frame (FUT-8541). On the web, Fade writes its
+      // target (1) inline as soon as the delay passes, and the computed value only follows when
+      // the browser paints, which a loaded runner can withhold past waitFor's second. On native
+      // (react-native-web), Animated writes the fading value inline, with no CSS transition.
       await waitFor(() => {
-        const opacity0 = window.getComputedStyle(avatar0.parentElement!).opacity;
-        expect(parseFloat(opacity0)).toBeGreaterThan(0);
+        const wrapper = avatar0.parentElement!;
+        expect(parseFloat(wrapper.style.opacity)).toBeGreaterThan(0);
+        expect(wrapper.style.visibility).not.toBe('hidden');
       });
     });
   },

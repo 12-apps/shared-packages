@@ -1,4 +1,5 @@
 import type { CheckoutBasketIdentity } from "./basket";
+import { openedWith } from "./hosted-page";
 import {
   belongsHere,
   forgetHostedOrder,
@@ -80,9 +81,7 @@ const RETURN_MARKERS = [
 
 /** Whether the current URL looks like a buyer coming back from a hosted page. */
 function isReturnTrip(): boolean {
-  if (typeof window === "undefined") return false;
-  const params = new URLSearchParams(window.location.search);
-  return RETURN_MARKERS.some((marker) => params.has(marker));
+  return RETURN_MARKERS.some(openedWith);
 }
 
 /**

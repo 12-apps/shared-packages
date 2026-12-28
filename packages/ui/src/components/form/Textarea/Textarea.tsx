@@ -6,6 +6,7 @@ import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React, { lazy, Suspense, useState } from 'react';
 
+import { TEXTAREA_MIN_ROWS, TEXTAREA_SIZES } from './Textarea.metrics';
 import {
   getColorFromTheme,
   textareaEmphasisStyles } from './Textarea.styles';
@@ -34,6 +35,7 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH, fieldBorder } from '../../../tokens/field-height';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import type { SizeValue } from '../../../tokens/vocabulary';
 
 // Interface for styled component props
 interface StyledTextareaProps {
@@ -46,6 +48,14 @@ interface StyledTextareaProps {
   error?: boolean;
   theme?: Theme;
 }
+
+// A size outside the scale adds nothing, so the box keeps its own defaults.
+const sizeStyles = (theme: Theme, size: string) => {
+  const step = TEXTAREA_SIZES[size as SizeValue];
+  return step && {
+    padding: rems(theme, step.vertical, step.horizontal),
+    fontSize: rem(theme, step.fontSize) };
+};
 
 // Glow animation for enhanced visual effects
 const StyledTextarea = styled(TextareaAutosize, {
@@ -70,13 +80,6 @@ const StyledTextarea = styled(TextareaAutosize, {
   // `TextareaAutosize` measures one row on a hidden copy carrying this same
   // class, so a "row" came out as the whole floor and `minRows={2}` drew about
   // 200px (FUT-3504, FUT-3534).
-  const sizeMap = {
-    xs: { padding: rems(theme, 6, 8), fontSize: rem(theme, 12) },
-    sm: { padding: rems(theme, 8, 10), fontSize: rem(theme, 14) },
-    md: { padding: rems(theme, 10, 12), fontSize: rem(theme, 16) },
-    lg: { padding: rems(theme, 12, 14), fontSize: rem(theme, 18) },
-    xl: { padding: rems(theme, 14, 16), fontSize: rem(theme, 20) } };
-
   const baseStyles = {
     width: '100%',
     fontFamily: theme.typography.fontFamily,
@@ -87,7 +90,7 @@ const StyledTextarea = styled(TextareaAutosize, {
     transition: 'all 0.3s ease',
     resize: customVariant === 'resizable' ? 'vertical' : 'none',
     outline: 'none',
-    ...sizeMap[customSize as keyof typeof sizeMap],
+    ...sizeStyles(theme, customSize),
 
     '&::placeholder': {
       color: theme.palette.text.secondary,
@@ -150,7 +153,7 @@ const TEXTAREA_DEFAULTS = {
   iconPosition: 'start',
   // Four lines of its own text, whatever the variant or size (FUT-3534); a
   // screen that wants another height passes `minRows`.
-  minRows: 4 } satisfies Partial<TextareaProps>;
+  minRows: TEXTAREA_MIN_ROWS } satisfies Partial<TextareaProps>;
 
 // Strips explicitly-undefined props before the merge, so `prop={undefined}`
 // still falls back to the default as a destructuring default would.

@@ -7,13 +7,14 @@ import React from 'react';
 
 import { rem, sxRem } from '../../../tokens/relative';
 
+import { HOVER_CARD } from './HoverCard.metrics';
 import type { HoverCardProps } from './HoverCard.types';
 
 const LoadingContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  minHeight: rem(theme, 80),
+  minHeight: rem(theme, HOVER_CARD.loadingMinHeight),
   color: theme.palette.text.secondary,
 }));
 
@@ -41,12 +42,12 @@ const CardAvatar: React.FC<{ avatar: HoverCardProps['avatar'] }> = ({ avatar }) 
   if (!avatar) return null;
 
   if (typeof avatar === 'string') {
-    return <Avatar src={avatar} sx={{ width: sxRem(48), height: sxRem(48), mr: 2 }} />;
+    return <Avatar src={avatar} sx={{ width: sxRem(HOVER_CARD.avatar), height: sxRem(HOVER_CARD.avatar), mr: 2 }} />;
   }
 
   const element = avatar as React.ReactElement<{ sx?: object }>;
   return React.cloneElement(element, {
-    sx: { width: sxRem(48), height: sxRem(48), mr: 2, ...element.props.sx },
+    sx: { width: sxRem(HOVER_CARD.avatar), height: sxRem(HOVER_CARD.avatar), mr: 2, ...element.props.sx },
   });
 };
 
@@ -133,7 +134,7 @@ export const HoverCardContent: React.FC<HoverCardContentProps> = (props) => {
       <LoadingContainer>
         {loadingComponent || (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <CircularProgress size={rem(theme, 20)} />
+            <CircularProgress size={rem(theme, HOVER_CARD.spinner)} />
             <Typography variant="body2">{loadingText}</Typography>
           </Box>
         )}

@@ -44,6 +44,36 @@ export function hexToRgb(color: string): string {
   return `rgb${channels.length === 4 ? 'a' : ''}(${parts.join(', ')})`;
 }
 
+/**
+ * `shade`, calculated from `typed`, written the way `typed` is: an opaque `rgb()` out of a hex colour is `#rrggbb`
+ * again. What a theme publishes goes through here, for its readers parse the form the host typed.
+ */
+export function inFormOf(typed: string, shade: string): string {
+  if (!typed.startsWith('#') || !shade.startsWith('rgb(') || !isReadable(shade)) return shade;
+  const pairs = decomposeColor(shade).values.map((value) => Math.round(value).toString(16).padStart(2, '0'));
+  return `#${pairs.join('')}`;
+}
+
+const NUMBER = String.raw`\s*([-+]?\d*\.?\d+)\s*`;
+const HEX = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
+const RGB = new RegExp(`^rgba?\\(${NUMBER},${NUMBER},${NUMBER}(?:,${NUMBER})?\\)$`);
+const HSL = new RegExp(`^hsla?\\(${NUMBER},${NUMBER}%?\\s*,${NUMBER}%?\\s*(?:,${NUMBER})?\\)$`);
+
+/**
+ * Whether {@link decomposeColor} reads `color` for what it is: `#` and 3, 4, 6 or 8 digits, or three channels in their
+ * range with commas between, and an alpha from 0 to 1. It misreads the rest without a word: `rgb(255 255 255)` is one
+ * channel to it, `rgb(100%, 0%, 0%)` a dark red.
+ */
+export function isReadable(color: string): boolean {
+  if (HEX.test(color)) return true;
+  const [rgb, hsl] = [RGB.exec(color), HSL.exec(color)];
+  const [first, ...rest] = (rgb ?? hsl ?? []).slice(1).map((value) => (value === undefined ? 1 : Number(value)));
+  if (first === undefined) return false;
+  const opacity = rest.pop() ?? 1;
+  const [channels, most] = rgb ? [[first, ...rest], 255] : [rest, 100];
+  return opacity >= 0 && opacity <= 1 && channels.every((value) => value >= 0 && value <= most);
+}
+
 /** Any supported colour string to its type and numeric channels. */
 export function decomposeColor(color: string): DecomposedColor {
   if (color.charAt(0) === '#') {
@@ -92,26 +122,36 @@ export function hslToRgb(color: string): string {
   return recomposeColor({ type: 'rgb', values: rgb });
 }
 
+/** A colour's red, green, blue and (when given) alpha; an `hsl()` is converted first. */
+export const rgbValues = (color: string): number[] =>
+  decomposeColor(color.startsWith('hsl') ? hslToRgb(color) : color).values;
+
+/** One sRGB channel (0-255) as linear light, 0 to 1. */
+const linearLight = (channel: number): number => {
+  const c = channel / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+/** r, g, b (0-255) as linear light. */
+export const linearRgb = ([r = 0, g = 0, b = 0]: readonly number[]): [number, number, number] => [linearLight(r), linearLight(g), linearLight(b)];
+
+/** WCAG 2.1 relative luminance of r, g, b (0-255), unrounded: {@link getLuminance} rounds to 3 decimals. */
+export function exactLuminance(rgb: readonly number[]): number {
+  const [r, g, b] = linearRgb(rgb);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /** Relative luminance (WCAG 2.0), to three decimals like MUI. */
 export function getLuminance(color: string): number {
-  const decomposed = decomposeColor(color);
-  const channels = decomposed.type.startsWith('hsl')
-    ? decomposeColor(hslToRgb(color)).values
-    : decomposed.values;
-
-  const [r, g, b] = channels.slice(0, 3).map((value) => {
-    const c = value / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-
-  return Number((0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0)).toFixed(3));
+  return Number(exactLuminance(rgbValues(color)).toFixed(3));
 }
+
+/** The WCAG ratio of two luminances. */
+export const ratioOf = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /** WCAG contrast ratio between two colours, 1 to 21. */
 export function getContrastRatio(foreground: string, background: string): number {
-  const lumA = getLuminance(foreground);
-  const lumB = getLuminance(background);
-  return (Math.max(lumA, lumB) + 0.05) / (Math.min(lumA, lumB) + 0.05);
+  return ratioOf(getLuminance(foreground), getLuminance(background));
 }
 
 /** The colour with its alpha channel set to `value` (0 to 1). */
@@ -168,10 +208,8 @@ export function lighten(color: string, coefficient: number): string {
  * blue. Any alpha on either input is ignored, as in MUI.
  */
 export function blend(background: string, overlay: string, opacity: number): string {
-  const rgbOf = (color: string): number[] =>
-    decomposeColor(color.startsWith('hsl') ? hslToRgb(color) : color).values;
-  const base = rgbOf(background);
-  const top = rgbOf(overlay);
+  const base = rgbValues(background);
+  const top = rgbValues(overlay);
   const amount = clamp(opacity);
   const channel = (index: number): number =>
     Math.round((base[index] ?? 0) * (1 - amount) + (top[index] ?? 0) * amount);
@@ -190,8 +228,8 @@ export function blend(background: string, overlay: string, opacity: number): str
  */
 export function mix(a: string, b: string, t: number): string {
   const rgbaOf = (color: string): number[] => {
-    const { values } = decomposeColor(color.startsWith('hsl') ? hslToRgb(color) : color);
-    return [values[0] ?? 0, values[1] ?? 0, values[2] ?? 0, values[3] ?? 1];
+    const [red = 0, green = 0, blue = 0, opacity = 1] = rgbValues(color);
+    return [red, green, blue, opacity];
   };
   const from = rgbaOf(a);
   const to = rgbaOf(b);

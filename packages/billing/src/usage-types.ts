@@ -76,12 +76,64 @@ export interface OverageLine {
   amountCents: number;
 }
 
-export type CycleChargeLine = BaseLine | OverageLine;
+export type CycleChargeLine = BaseLine | OverageLine | UnitLine | ProratedLine;
+
+/**
+ * Units charged at one price for one period (FUT-8321): `quantity` units at
+ * `unitPriceCents` each. A line exists only when `quantity` is above 0.
+ */
+export interface UnitsLine {
+  kind: "UNITS";
+  /** The period these units pay for (the new cycle). */
+  period: UsagePeriod;
+  quantity: number;
+  unitPriceCents: number;
+  /** `quantity * unitPriceCents`, exact. */
+  amountCents: number;
+}
+
+/**
+ * The ONE unit a promotion covers (FUT-8321): always `quantity: 1`, at the
+ * promoted price, beside a `UNITS` line for the others at the unit price.
+ */
+export interface PromotedUnitLine {
+  kind: "PROMOTED_UNIT";
+  period: UsagePeriod;
+  /** Always 1; typed wide so a breakdown read back can be checked for it. */
+  quantity: number;
+  unitPriceCents: number;
+  amountCents: number;
+}
+
+/** The lines a per-unit cycle is made of. */
+export type UnitLine = UnitsLine | PromotedUnitLine;
+
+/**
+ * One unit's share of a year already paid (FUT-8321), charged when it
+ * enters mid-period: `min(yearPriceCents, roundHalfUp(yearPriceCents *
+ * daysLeft / 365))`. The period runs from the entry to the renewal.
+ */
+export interface ProratedLine {
+  kind: "PRORATED";
+  /** The host's own id of the unit that entered. Opaque to the package. */
+  unitId: string;
+  period: UsagePeriod;
+  /** Whole calendar days, entry inclusive, renewal exclusive. */
+  daysLeft: number;
+  /** The regular per-unit year price, never a promoted one. */
+  yearPriceCents: number;
+  amountCents: number;
+}
 
 export interface CycleCharge {
   amountCents: number;
   currency: string;
   lines: readonly CycleChargeLine[];
+  /**
+   * The units this charge covered, as charged (FUT-8321). Set on a per-unit
+   * charge and kept: a later join or leave never recounts a past charge.
+   */
+  units?: number;
 }
 
 export type CycleChargeResult =
@@ -95,6 +147,13 @@ export interface ComposeBase {
   amountCents: number;
   currency: string;
   period: UsagePeriod;
+  /**
+   * The per-unit lines this price is made of (FUT-8321), from
+   * `createUnitPricing().base`. Given, they stand in the breakdown for the
+   * single BASE line, must sum to `amountCents`, and the charge keeps their
+   * unit count. Absent, the base is one BASE line, as before.
+   */
+  lines?: readonly UnitLine[];
 }
 
 /** One period's overage of one meter, already carried by a cycle. */

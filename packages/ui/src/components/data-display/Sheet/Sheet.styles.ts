@@ -3,6 +3,13 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import { glowAnimation, pulseAnimation, shimmerAnimation } from './Sheet.animations';
+import {
+  SHEET_MAX_HEIGHT,
+  SHEET_MAX_WIDTH,
+  SHEET_RADIUS_UNITS,
+  SHEET_SIDE_MAX_VW,
+  SHEET_SIDE_WIDTH,
+} from './Sheet.metrics';
 import type { SheetProps } from './Sheet.types';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { shadowInk, sheen } from '../../../tokens/ink';
@@ -23,13 +30,11 @@ const isHorizontalPosition = (position: Position) => position === 'left' || posi
  * of the viewport), and the outer `min(92vw, …)` guarantees the panel never
  * overflows a small screen.
  */
-const HORIZONTAL_SIZES: Record<Size, (theme: Theme) => string> = {
-  xs: (theme) => `min(92vw, ${rem(theme, 240)})`,
-  sm: (theme) => `min(92vw, ${rem(theme, 320)})`,
-  md: (theme) => `min(92vw, ${rem(theme, 400)})`,
-  lg: (theme) => `min(92vw, max(${rem(theme, 560)}, 32vw))`,
-  xl: (theme) => `min(92vw, max(${rem(theme, 720)}, 40vw))`,
-  full: () => '100%',
+const sideWidth = (theme: Theme, size: Size): string => {
+  if (size === 'full') return '100%';
+  const { floor, vw } = SHEET_SIDE_WIDTH[size] ?? SHEET_SIDE_WIDTH.md;
+  const least = rem(theme, floor);
+  return `min(${SHEET_SIDE_MAX_VW}vw, ${vw === undefined ? least : `max(${least}, ${vw}vw)`})`;
 };
 
 /**
@@ -45,13 +50,8 @@ const HORIZONTAL_SIZES: Record<Size, (theme: Theme) => string> = {
  * `full` is absent on purpose: it is not a ceiling, it is the whole viewport,
  * and `sizeStyles` answers it before it gets here.
  */
-const VERTICAL_SIZES: Record<Exclude<Size, 'full'>, (theme: Theme) => string> = {
-  xs: (theme) => `min(${rem(theme, 200)}, 100%)`,
-  sm: (theme) => `min(${rem(theme, 300)}, 100%)`,
-  md: (theme) => `min(${rem(theme, 400)}, 100%)`,
-  lg: (theme) => `min(${rem(theme, 500)}, 100%)`,
-  xl: (theme) => `min(${rem(theme, 600)}, 100%)`,
-};
+const verticalCeiling = (theme: Theme, size: Exclude<Size, 'full'>): string =>
+  `min(${rem(theme, SHEET_MAX_HEIGHT[size] ?? SHEET_MAX_HEIGHT.md)}, 100%)`;
 
 /**
  * How wide a top/bottom sheet is allowed to get — its CROSS axis, so it is one
@@ -67,7 +67,7 @@ const VERTICAL_SIZES: Record<Exclude<Size, 'full'>, (theme: Theme) => string> = 
  * this axis — and it becomes meaningful here for the first time: it used to
  * name the behaviour every bottom sheet already had.
  */
-const verticalMaxWidth = (theme: Theme): string => `min(100%, ${rem(theme, 640)})`;
+const verticalMaxWidth = (theme: Theme): string => `min(100%, ${rem(theme, SHEET_MAX_WIDTH)})`;
 
 interface SizeStyleInput {
   theme: Theme;
@@ -85,7 +85,7 @@ const sizeStyles = ({
   currentHeight,
 }: SizeStyleInput) => {
   if (isHorizontalPosition(position)) {
-    return { width: (HORIZONTAL_SIZES[size] ?? HORIZONTAL_SIZES.md)(theme) };
+    return { width: sideWidth(theme, size) };
   }
 
   // `full` is not a size on the scale — it is THE WHOLE VIEWPORT, on both axes,
@@ -109,11 +109,11 @@ const sizeStyles = ({
 
   return {
     ...cross,
-    // A CEILING, not a height — see `VERTICAL_SIZES`. `height: auto` is stated
+    // A CEILING, not a height — see `verticalCeiling`. `height: auto` is stated
     // rather than left off so the rule survives a caller who set a height on a
     // previous render, and it is what lets the panel hug what it holds.
     height: 'auto',
-    maxHeight: (VERTICAL_SIZES[size] ?? VERTICAL_SIZES.md)(theme),
+    maxHeight: verticalCeiling(theme, size),
   };
 };
 
@@ -127,7 +127,7 @@ const toRgbTriplet = (hexColor: string) => {
 };
 
 const roundedStyles = (theme: Theme, position: Position) => {
-  const radius = theme.spacing(2);
+  const radius = theme.spacing(SHEET_RADIUS_UNITS);
   const byPosition: Record<Position, string> = {
     top: `0 0 ${radius} ${radius}`,
     bottom: `${radius} ${radius} 0 0`,

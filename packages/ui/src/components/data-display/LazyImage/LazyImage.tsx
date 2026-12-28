@@ -3,6 +3,14 @@ import CircularProgress from '@mui/material/CircularProgress/index.js';
 import { styled, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 import { Skeleton } from '../../layout/Skeleton';
+import {
+  emptyToUnset,
+  isFraction,
+  orDefault,
+  placeholderAxis,
+  type LazyImageLength as Length,
+  type ResolvedAxes,
+} from './LazyImage.base';
 import { imgPassThrough, resolveLazyImageProps, useLazyImage, type ResolvedLazyImageProps } from './LazyImage.hooks';
 import type { LazyImageProps } from './LazyImage.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -54,18 +62,9 @@ const FallbackContainer = styled(Box)(({ theme }) => ({
   left: 0,
 }));
 
-type Length = number | string | undefined;
-
 /** A length prop as React `style` and MUI's `Skeleton` read it: a number is design px. */
 const styleLength = (theme: Theme, value: Length): string | undefined =>
   typeof value === 'number' ? rem(theme, value) : value;
-
-/**
- * A width or height above 0 and up to 1 is a fraction of the container's parent, as in `sx`.
- * A negative number is no fraction: it stays a (negative, so invalid) length.
- */
-const isFraction = (value: Length): value is number =>
-  typeof value === 'number' && value > 0 && value <= 1;
 
 /**
  * A length prop as `sx` reads it on a width or height: a number of 1 or less is
@@ -82,74 +81,19 @@ const sxLength = (theme: Theme, value: Length): string | undefined =>
 const innerLength = (theme: Theme, value: Length): string | undefined =>
   isFraction(value) ? '100%' : styleLength(theme, value);
 
-/**
- * A width or height with its default. Only an unset or empty size takes it: `0`
- * is a size, which `||` read as unset (FUT-2669), and `sx` reads `''` as `0%`.
- */
-const orDefault = (value: Length, fallback: number | string): number | string =>
-  value === undefined || value === '' ? fallback : value;
-
-/**
- * A width/height as `metrics` and the `ReactNode` `ErrorFallback` read it
- * (FUT-2774 #4): an explicit empty string is normalized to "as if unset"
- * rather than mapped to a component-wide default. Unlike `SkeletonIndicator`
- * (a content-less box with nothing else to size by, hence its own deliberate
- * `'100%'`/`'auto'` fallback), these draw the real image or a `ReactNode`
- * fallback — both have their own intrinsic size, so leaving an unset width
- * unset lets it size naturally (`brand-link.tsx`'s logo relies on exactly
- * this: an unset width capped by its own `sx.maxWidth`).
- */
-const emptyToUnset = (value: Length): Length => (value === '' ? undefined : value);
-
 /** A length, already resolved to CSS — {@link innerLength} or {@link sxLength}. */
 type LengthResolver = (theme: Theme, value: Length) => string | undefined;
 
-// A number + `%`, a (small/large/dynamic) viewport unit, or a container-query
-// unit, anywhere in a string, even nested in `calc()`/`min()`/`max()`/`clamp()`.
-const RELATIVE_LENGTH_UNIT = /[\d.]+(?:%|[dsl]?v(?:w|h|i|b|min|max)|cq(?:w|h|i|b|min|max))(?![a-zA-Z])/;
-// RELATIVE: {@link isFraction}, or that unit anywhere — borrowing it onto the
-// OTHER axis re-creates this collapse (all these units square, `LazyImage.md`).
-const isRelativeLength = (value: Length): boolean =>
-  isFraction(value) || (typeof value === 'string' && RELATIVE_LENGTH_UNIT.test(value));
+/** A resolved axis pair, as CSS. */
+type AxisPair = ResolvedAxes<string | undefined>;
 
-/** A resolved axis pair; `aspectRatio` is set when the OTHER axis comes from CSS, not a length. */
-type AxisPair = { width: string | undefined; height: string | undefined; aspectRatio?: string };
-
-/**
- * The unset-axis DEFAULT for a PLACEHOLDER only (skeleton, `ReactNode`
- * fallback) — never the real image/`metrics` (an unset width sizes it
- * naturally; `brand-link.tsx`'s logo relies on that). Decision (FUT-2805): an
- * unset axis borrows the set one (a square); neither set, both take the
- * theme's field height; both set stays unchanged. `resolve` is `innerLength`
- * (skeleton) or `sxLength` (the container). A RELATIVE single axis
- * ({@link isRelativeLength}) cannot borrow the same way: it keeps its value
- * and squares up via `aspectRatio: '1 / 1'`, the other axis explicitly
- * `'auto'` (never `undefined` — `Skeleton`'s own default, a fixed `40`,
- * would silently win otherwise).
- */
-const placeholderAxis = (theme: Theme, width: Length, height: Length, resolve: LengthResolver): AxisPair => {
-  const w = emptyToUnset(width);
-  // `height` always arrives defaulted to the literal `'auto'` when unset
-  // (`LAZY_IMAGE_DEFAULTS`) — indistinguishable from an explicit `"auto"`,
-  // and no distinction is needed: both mean "no fixed height requested".
-  const h = height === 'auto' ? undefined : emptyToUnset(height);
-
-  if (w === undefined && h === undefined) {
-    const field = fieldHeight(theme);
-    return { width: field, height: field };
-  }
-  if (h === undefined) {
-    if (isRelativeLength(w)) return { width: resolve(theme, w), height: 'auto', aspectRatio: '1 / 1' };
-    const resolved = resolve(theme, w);
-    return { width: resolved, height: resolved };
-  }
-  if (w === undefined) {
-    if (isRelativeLength(h)) return { width: 'auto', height: resolve(theme, h), aspectRatio: '1 / 1' };
-    const resolved = resolve(theme, h);
-    return { width: resolved, height: resolved };
-  }
-  return { width: resolve(theme, w), height: resolve(theme, h) };
-};
+/** {@link placeholderAxis} in CSS: the theme's field height, and `'auto'` for the axis CSS derives. */
+const cssPlaceholderAxis = (theme: Theme, width: Length, height: Length, resolve: LengthResolver): AxisPair =>
+  placeholderAxis(width, height, {
+    resolve: (value) => resolve(theme, value),
+    field: fieldHeight(theme),
+    auto: 'auto',
+  });
 
 /**
  * `ImageContainer`'s own axis: the ordinary `orDefault(...,'auto')` in every
@@ -161,7 +105,7 @@ const containerAxisFor = (theme: Theme, props: ResolvedLazyImageProps, hasError:
   const { width, height, fallback } = props;
   const needsPlaceholderSize = hasError && Boolean(fallback) && typeof fallback !== 'string';
   return needsPlaceholderSize
-    ? placeholderAxis(theme, width, height, sxLength)
+    ? cssPlaceholderAxis(theme, width, height, sxLength)
     : { width: sxLength(theme, orDefault(width, 'auto')), height: sxLength(theme, orDefault(height, 'auto')) };
 };
 
@@ -184,7 +128,7 @@ const SkeletonIndicator: React.FC<IndicatorProps> = ({ props }) => {
   // FUT-2805: replaces the old literal `'100%'`/`'auto'` fallbacks, which
   // collapsed to 0 in a shrink-to-fit `ImageContainer` with nothing to
   // resolve against.
-  const { width, height, aspectRatio } = placeholderAxis(theme, props.width, props.height, innerLength);
+  const { width, height, aspectRatio } = cssPlaceholderAxis(theme, props.width, props.height, innerLength);
   return (
     <Skeleton
       // FUT-2774 #5: `skeletonProps.variant` was typed but never read — the

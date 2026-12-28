@@ -107,8 +107,9 @@ export const KeyboardNavigation: Story = {
   ),
   play: async ({ step }) => {
     await step('Verify modal accessibility', async () => {
-      const modal = within(document.body).getByRole('dialog');
-      await expect(modal).toBeInTheDocument();
+      // The native build is a dialog once react-native-web has shown it, a
+      // commit after mount; the web one is at once.
+      const modal = await within(document.body).findByRole('dialog');
       await expect(modal).toHaveAttribute('aria-labelledby', 'keyboard-modal-title');
     });
 

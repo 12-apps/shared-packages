@@ -10,6 +10,7 @@ import React from 'react';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { useCarouselNavigation, useItemClick } from './Carousel.hooks';
+import { CAROUSEL_DEFAULTS, TRANSITION_MS } from './Carousel.metrics';
 import { useCarouselInteraction } from './Carousel.swipe';
 import { CarouselChrome } from './Carousel.chrome';
 import { CarouselBelow } from './Carousel.below';
@@ -22,30 +23,7 @@ import { muiColor } from '../../../tokens/scales';
 
 export { CarouselArrows, CarouselIndicators, CarouselThumbnails } from './Carousel.parts';
 
-const DEFAULTS = {
-  variant: 'default',
-  size: 'md',
-  color: 'primary',
-  autoPlay: false,
-  autoPlayInterval: 3000,
-  loop: true,
-  showIndicators: true,
-  showArrows: true,
-  showThumbnails: false,
-  glow: false,
-  pulse: false,
-  glass: false,
-  gradient: false,
-  loading: false,
-  disabled: false,
-  width: '100%',
-  pauseOnHover: true,
-  indicatorPosition: 'bottom',
-  arrowPosition: 'overlay',
-  animation: 'slide',
-} satisfies Partial<CarouselProps>;
-
-type ResolvedCarouselProps = CarouselProps & Required<Pick<CarouselProps, keyof typeof DEFAULTS>>;
+type ResolvedCarouselProps = CarouselProps & Required<Pick<CarouselProps, keyof typeof CAROUSEL_DEFAULTS>>;
 
 /**
  * `flip` reuses Slide with a fixed direction — MUI has no flip transition, and a
@@ -82,7 +60,7 @@ const frameA11y = (copy: CarouselCopy, focusable: boolean) => ({
 });
 
 export const Carousel: React.FC<CarouselProps> = (props) => {
-  const resolved = withDefaults(props, DEFAULTS) as ResolvedCarouselProps;
+  const resolved = withDefaults(props, CAROUSEL_DEFAULTS) as ResolvedCarouselProps;
   const {
     items, variant, size, color, loading, disabled, className, style, height, width, onClick,
     onFocus, onBlur, animation, glow, pulse, glass, gradient, copy,
@@ -130,7 +108,7 @@ export const Carousel: React.FC<CarouselProps> = (props) => {
           variant={variant}
           animation={animation}
           transition={TRANSITIONS[animation] ?? Slide}
-          timeout={reducedMotion ? 0 : 600}
+          timeout={reducedMotion ? 0 : TRANSITION_MS}
           live={nav.rotating ? 'off' : 'polite'}
           slideLabel={copy.slideLabel}
           slideRoleDescription={copy.slideRoleDescription}

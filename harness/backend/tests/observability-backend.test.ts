@@ -188,6 +188,22 @@ describe('the reporter a host installs', () => {
     expect(body).not.toContain(address);
   });
 
+  it('redacts a secret sent in the query of an outgoing call', async () => {
+    observability.reset();
+    // Only a consumer can see this one work: the redactor comes from a package
+    // that ships raw TypeScript, so it has to be INSIDE the tarball's `dist`.
+    const secret = ['made', 'up', 'secret'].join('-');
+    const logger = loggerWithTransport();
+
+    await fetch(`http://127.0.0.1:${listening.port}/lamps?lamp_id=7&auth_token=${secret}`);
+    logger.warn('the lamp supplier refused the call', { feature: 'lamps' });
+
+    const body = JSON.stringify(await deliveredEvents());
+
+    expect(body).toMatch(/"http\.query":"\?lamp_id=7&auth_token=\[redacted/);
+    expect(body).not.toContain(secret);
+  });
+
   it('ships the SOURCE around each frame — a caveat a host must know', async () => {
     observability.reset();
     loggerWithTransport().error('a lamp failed', { feature: 'lamps', cause: new Error('wet') });

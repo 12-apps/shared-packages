@@ -1,20 +1,22 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
   ACCIDENTAL_MAJOR,
+  BRANCH_MOVED,
   BROKEN_CONFIG,
   CHANGED_BUT_SILENT,
   DELIBERATE_MINOR,
   NOTHING,
   RELEASED,
+  RELEASED_QUOTING_SKIP,
   STALE_REF,
   TLS_BLIP,
 } from "./release-tags-selftest-fixtures.mjs";
+import { REMOTE_HEAD, releaseTags } from "./release-tags-selftest-harness.mjs";
+import { branchMoved } from "./lib/branch-moved.mjs";
 import { declaredDirs } from "./lib/release-state.mjs";
 
 /**
@@ -40,8 +42,8 @@ import { declaredDirs } from "./lib/release-state.mjs";
  * that simply had less to do. Neither shows up as anything a reader would
  * question, which is why they get a test rather than a code review.
  *
- * The `pnpm` on PATH is a shim that plays a scripted plan and RECORDS every call
- * with its arguments — which is what lets a case assert the things a log cannot
+ * The harness (./release-tags-selftest-harness.mjs) puts a `pnpm` on PATH: a
+ * shim that plays a scripted plan and RECORDS every call with its arguments — which is what lets a case assert the things a log cannot
  * show: how many times a package was attempted, in what order, and how
  * semantic-release was asked to run.
  *
@@ -51,94 +53,6 @@ import { declaredDirs } from "./lib/release-state.mjs";
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const RELEASE_TAGS = join(HERE, "release-tags.mjs");
-
-// ── The scripted pnpm ───────────────────────────────────────────────────────
-
-/**
- * The `pnpm` the script under test will find on PATH.
- *
- * CommonJS and extensionless on purpose: it has to be spawnable as the bare word
- * `pnpm`, which is how release-tags.mjs invokes it. It identifies the package
- * from the directory it was run IN (release-tags.mjs runs each release inside
- * the package directory), appends that to a call log, and replays the plan entry
- * for this attempt — the LAST entry repeats, so a plan of one failing step keeps
- * failing however often it is retried. That is what makes "was it retried?"
- * answerable.
- */
-const FAKE_PNPM = `#!/usr/bin/env node
-const { appendFileSync, readFileSync, writeSync } = require("node:fs");
-const { basename } = require("node:path");
-const plan = JSON.parse(readFileSync(process.env.FAKE_PNPM_PLAN, "utf8"));
-const log = process.env.FAKE_PNPM_CALLS;
-const pkg = basename(process.cwd());
-const before = readFileSync(log, "utf8").split("\\n").filter((line) => line === pkg).length;
-appendFileSync(log, pkg + "\\n");
-appendFileSync(process.env.FAKE_PNPM_ARGV, pkg + " :: " + process.argv.slice(2).join(" ") + "\\n");
-const steps = plan[pkg] || [{ status: 0, out: "no plan" }];
-const step = steps[Math.min(before, steps.length - 1)];
-writeSync(1, step.out + "\\n");
-process.exit(step.status);
-`;
-
-function workspace(packages) {
-  const root = mkdtempSync(join(tmpdir(), "release-tags-selftest-"));
-  const bin = join(root, "bin");
-  mkdirSync(bin);
-  // Pins the shim to CommonJS whatever the surrounding tree says.
-  writeFileSync(join(bin, "package.json"), '{"type":"commonjs"}\n');
-  writeFileSync(join(bin, "pnpm"), FAKE_PNPM);
-  chmodSync(join(bin, "pnpm"), 0o755);
-
-  // The DIRECTORY name is the package identity here, exactly as in the release
-  // job: `--tag-format "$(basename $dir)-v..."`, because payments ships nested.
-  const dirs = packages.map((pkg) => {
-    const dir = join(root, pkg);
-    mkdirSync(dir);
-    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: `@selftest/${pkg}`, version: "1.0.0" }));
-    return dir;
-  });
-  return { root, bin, dirs };
-}
-
-/** Runs the real scripts/release-tags.mjs over a scripted semantic-release. */
-function releaseTags(packages, plan) {
-  const { root, bin, dirs } = workspace(packages);
-  const calls = join(root, "calls.log");
-  const planFile = join(root, "plan.json");
-  const summary = join(root, "summary.md");
-  const argv = join(root, "argv.log");
-  // The runner's step-to-step channel: release-tags.mjs writes the packages it
-  // could not tag here, and the alert step reads them.
-  const handoff = join(root, "github.env");
-  for (const file of [calls, summary, argv, handoff]) writeFileSync(file, "");
-  writeFileSync(planFile, JSON.stringify(plan));
-
-  const result = spawnSync(process.execPath, [RELEASE_TAGS], {
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: `${bin}:${process.env.PATH}`,
-      PUBLISH_DIRS: dirs.join(" "),
-      FAKE_PNPM_PLAN: planFile,
-      FAKE_PNPM_CALLS: calls,
-      FAKE_PNPM_ARGV: argv,
-      GITHUB_STEP_SUMMARY: summary,
-      GITHUB_ENV: handoff,
-    },
-  });
-
-  const logged = readFileSync(calls, "utf8").split("\n").filter(Boolean);
-  return {
-    status: result.status,
-    output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
-    summary: readFileSync(summary, "utf8"),
-    handoff: readFileSync(handoff, "utf8"),
-    argv: readFileSync(argv, "utf8").split("\n").filter(Boolean),
-    order: logged,
-    attempts: (pkg) => logged.filter((line) => line === pkg).length,
-  };
-}
 
 const failures = [];
 
@@ -311,6 +225,73 @@ check(
   "and none of it fails the run",
   quiet.status === 0,
   `expected exit 0: a docs or test commit legitimately releases nothing, so this is\n    a warning. Got ${quiet.status}`,
+);
+
+// ── main moved during the release: a skip, not a success (PROT-82) ─────────
+//
+// semantic-release exits 0 when the checked-out main is behind the remote, so
+// runs 51031223416, 51032915374 and 49459229323 went green with `0 published`.
+check(
+  "the branch-moved line flags the package",
+  branchMoved(BRANCH_MOVED) === true,
+  `branchMoved() did not recognise semantic-release's own line:\n    ${BRANCH_MOVED}`,
+);
+check(
+  "a normal no-relevant-changes output is not read as main moving",
+  branchMoved(NOTHING) === false && branchMoved(RELEASED) === false,
+  "a package with nothing to release is the normal state; flagging it would fail every run",
+);
+check(
+  "a released package whose commit body quotes the skip line is not read as moved",
+  branchMoved(RELEASED_QUOTING_SKIP) === false,
+  `only semantic-release's own log line is the skip; a quoted commit body is not:\n    ${RELEASED_QUOTING_SKIP}`,
+);
+const quoting = releaseTags(["ui"], { ui: [{ status: 0, out: RELEASED_QUOTING_SKIP }] });
+check(
+  "and that release stays green, counted as tagged",
+  quoting.status === 0 &&
+    /1 of 1 package\(s\) versioned and tagged/.test(quoting.summary) &&
+    !quoting.handoff.includes("RELEASE_BRANCH_MOVED"),
+  `exit ${quoting.status}.\n    Summary: ${quoting.summary}\n    Handoff: ${JSON.stringify(quoting.handoff)}`,
+);
+
+const moved = releaseTags(["auth", "ui", "prisma"], {
+  auth: [{ status: 0, out: RELEASED }],
+  ui: [{ status: 0, out: BRANCH_MOVED }],
+  prisma: [{ status: 0, out: NOTHING }],
+});
+
+check(
+  "a release skipped because main moved fails the run",
+  moved.status === 1,
+  `expected exit 1, got ${moved.status}: a green run with a package left unreleased is\n    the state verify-released.mjs cannot see, because nothing was tagged`,
+);
+check(
+  "a mix reports only the packages main moved under",
+  /skipped: main moved during the release\*\*: ui —/.test(moved.summary) &&
+    !/skipped: main moved during the release\*\*: [^\n]*\b(auth|prisma)\b/.test(moved.summary) &&
+    /^RELEASE_BRANCH_MOVED=ui$/m.test(moved.handoff),
+  `Summary: ${moved.summary}\n    Handoff: ${JSON.stringify(moved.handoff)}`,
+);
+check(
+  "the summary names the main commit whose CD run releases them",
+  moved.summary.includes(`The CD run of main at ${REMOTE_HEAD.slice(0, 12)} releases them`),
+  `a reader must know the skip resolves itself, and on which run to check it. Summary:\n    ${moved.summary}`,
+);
+
+const unreadable = releaseTags(
+  ["auth", "ui"],
+  { auth: [{ status: 0, out: RELEASED }], ui: [{ status: 0, out: BRANCH_MOVED }] },
+  { FAKE_GIT_STATUS: "128" },
+);
+check(
+  "a remote that cannot be read changes only the sentence, never the outcome",
+  unreadable.status === 1 &&
+    /skipped: main moved during the release\*\*: ui —/.test(unreadable.summary) &&
+    unreadable.summary.includes("The next CD run releases them") &&
+    /^RELEASE_BRANCH_MOVED=ui$/m.test(unreadable.handoff),
+  `git ls-remote exited 128. Exit ${unreadable.status}.\n    Summary: ${unreadable.summary}\n    ` +
+    `Handoff: ${JSON.stringify(unreadable.handoff)}`,
 );
 
 // ── The two copies of the package list must be the same list ───────────────

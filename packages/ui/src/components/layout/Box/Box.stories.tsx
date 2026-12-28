@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Box } from './Box';
+import { QRCode } from '../../data-display/QRCode/QRCode';
+import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
+import { Stack } from '../Stack/Stack';
 
 const meta: Meta<typeof Box> = {
   title: 'Layout/Box',
@@ -25,7 +28,7 @@ const meta: Meta<typeof Box> = {
     justify: { control: { type: 'select' }, options: ['start', 'center', 'end', 'between', 'around', 'evenly'] },
     bg: {
       control: { type: 'select' },
-      options: ['default', 'paper', 'transparent', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
+      options: ['default', 'paper', 'transparent', 'white', 'always-light', 'soft-success', 'soft-warning', 'soft-danger', 'soft-info', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
     },
     radius: { control: { type: 'select' }, options: ['sm', 'md', 'lg', 'xl', 'full'] },
     bordered: { control: 'boolean' },
@@ -100,6 +103,33 @@ export const Radii: Story = {
   ),
 };
 
+/** Corners a px number cannot say: a multiple of the theme radius, a percentage, and one that follows the type scale. */
+export const Corners: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="end">
+      {(['0.75x', '1.5x', '3x', '50%', 'rem(12)'] as const).map((radius) => (
+        <Box key={radius} bg="primary" radius={radius} width={48} height={40} dataTestId={`corner-${radius}`} />
+      ))}
+    </Box>
+  ),
+};
+
+/** `component`: the box as another element, with that element's own attributes. */
+export const Elements: Story = {
+  render: () => (
+    <Box component="section" gap={1}>
+      <Box component="h2" m={0}>
+        <Text weight="bold">Resumo do pedido</Text>
+      </Box>
+      <Stack component="ul" m={0} p={0} gap={1}>
+        <Box component="li" direction="row" bg="paper" bordered radius="1.5x" p={1}>
+          <Text>Item</Text>
+        </Box>
+      </Stack>
+    </Box>
+  ),
+};
+
 /**
  * A column that does not fit: the message takes the room and never shrinks
  * below its content; the band gives way first, down to its floor.
@@ -114,6 +144,27 @@ export const FlexItems: Story = {
         <Text>Comanda</Text>
       </Box>
     </Box>
+  ),
+};
+
+/**
+ * `minWidth="min-content"`: a wrapping label that may shrink stops at its
+ * longest word. In the first narrow row the word runs under its sibling; in
+ * the second the word is whole and the sibling gives way (FUT-7256). Web only:
+ * native draws the box as with no `minWidth`.
+ */
+export const MinContentFloor: Story = {
+  render: () => (
+    <Stack gap={2}>
+      {([0, 'min-content'] as const).map((floor) => (
+        <Box key={floor} direction="row" gap={1} width={240} p={1} bordered overflowX="hidden" dataTestId={`row-${floor}`}>
+          <Box shrink={1} minWidth={floor} maxWidth="100%" dataTestId={`label-${floor}`}>
+            <Text>Varanda extraordinariamente grande</Text>
+          </Box>
+          <Box shrink={1} width={200} height={72} bg="primary" radius="md" dataTestId={`sibling-${floor}`} />
+        </Box>
+      ))}
+    </Stack>
   ),
 };
 
@@ -433,6 +484,57 @@ export const Grayscale: Story = {
   ),
 };
 
+function FadedDemo() {
+  const [locked, setLocked] = React.useState(true);
+  return (
+    <Box gap={2} width={260} align="start">
+      <Box grayscale={locked ? 'faded' : undefined} inert={locked} transition="filter" bg="primary" radius="md" p={2} dataTestId="faded">
+        <Text color="primary" ink="onFill" weight="bold">Sobremesas</Text>
+      </Box>
+      <Button onClick={() => setLocked(!locked)}>{locked ? 'Liberar' : 'Bloquear'}</Button>
+    </Box>
+  );
+}
+
+/** `grayscale="faded"` with `transition="filter"`: a part out of reach until an earlier one is done. */
+export const GrayscaleFaded: Story = { render: () => <FadedDemo /> };
+
+/** `shadow`: every step, and a box with none. */
+export const Shadows: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={3} p={2}>
+      {([undefined, 'xs', 'sm', 'md-faint', 'md-soft', 'md', 'md-strong'] as const).map((shadow) => (
+        <Box key={shadow ?? 'none'} shadow={shadow} bg="paper" radius="md" p={2} width={120} dataTestId={`shadow-${shadow ?? 'none'}`}>
+          <Text>{shadow ?? 'none'}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `bgFade`: the words at the foot of a picture, on a ground that fades in; beside it the same ground solid, as native draws both. */
+export const FadingGround: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={2}>
+      {[true, false].map((bgFade) => (
+        <Box key={String(bgFade)} position="relative" bg="primary" radius="md" overflow="hidden" width={220} height={220}>
+          <Box position="absolute" bottom={0} left={0} right={0} bg="paper" bgFade={bgFade} gap={0.5} px={2} pt={5} pb={2} dataTestId={`fade-${bgFade}`}>
+            <Text weight="bold">Bolo de cenoura</Text>
+            <Text>Com cobertura de chocolate</Text>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `cursor="zoom-in"`: a picture a click enlarges. */
+export const ZoomInCursor: Story = {
+  render: () => (
+    <Box cursor="zoom-in" bg="sunken" bordered radius="md" p={3} width={200} dataTestId="zoom-in"><Text>Passe o ponteiro</Text></Box>
+  ),
+};
+
 
 /** `bg="selected"` and `bg="hover"`: the theme's own `action.selected` and `action.hover` grounds; `role="status"` on an offline band. */
 export const ActionGrounds: Story = {
@@ -446,3 +548,250 @@ export const ActionGrounds: Story = {
     </Box>
   ),
 };
+
+function KeptEndLog() {
+  const [lines, setLines] = React.useState(8);
+  return (
+    <Box gap={1} width={300}>
+      <Box scroll="end" height={160} p={1} gap={1} bordered dataTestId="log">
+        {Array.from({ length: lines }, (_, index) => (
+          <Box key={index} p={1} bg="paper" radius="sm" bordered>
+            <Text>{`Linha ${index + 1}`}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box direction="row" gap={1}>
+        <Button onClick={() => setLines((count) => count + 1)} dataTestId="log-add">
+          Nova linha
+        </Button>
+        <Button variant="outline" onClick={() => setLines((count) => Math.max(1, count - 4))} dataTestId="log-clear">
+          Apagar quatro
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+/** `scroll="end"`: the scroller stays at its end while the content grows and after it shrinks (FUT-7072). */
+export const KeptEnd: Story = {
+  render: () => <KeptEndLog />,
+};
+
+/**
+ * `bg="inverse"` is the theme's ink as written, which may be translucent: a band on the page.
+ * `bg="inverse-opaque"` is that ink flattened on the paper, for a layer floating over content (FUT-7072).
+ */
+export const OpaqueInverseGround: Story = {
+  render: () => (
+    <Box position="relative" width={320} gap={1} p={1} bg="paper">
+      <Box bg="inverse" radius="md" p={1.5} dataTestId="ground-inverse">
+        <Text ink="inverse">inverse: a band on the page</Text>
+      </Box>
+      <Text>Texto da página por baixo da camada flutuante.</Text>
+      <Text>Segunda linha do conteúdo coberto.</Text>
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={2} bg="inverse-opaque" radius="md" p={1.5} dataTestId="ground-inverse-opaque">
+        <Text ink="inverse">inverse-opaque: nada aparece por trás</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `androidElevation` adds Android's `elevation` to a layered box that asks for it (FUT-7072).
+ * Only an Android device draws it; the web and iOS show the `zIndex` order alone.
+ */
+export const AndroidElevation: Story = {
+  render: () => (
+    <Box position="relative" width={320} height={120} bg="default" bordered dataTestId="elevation-pane">
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={1.5} dataTestId="elevation-toast">
+        <Text ink="inverse">Entrega confirmada</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * A rounded scroller whose rows paint their own ground, plain and `scroll="end"` (FUT-8111):
+ * the rows stop at the corner and leave the border round, on the web and on native alike.
+ */
+export const RoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" gap={2} p={1} bg="default">
+      {([true, 'end'] as const).map((scroll) => (
+        <Box key={String(scroll)} scroll={scroll} height={160} width={150} radius={24} bordered bg="paper" dataTestId={scroll === 'end' ? 'rounded-end' : 'rounded'}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <Box key={index} p={1} bg="inverse-opaque" bordered="bottom">
+              <Text ink="inverse">{`Linha ${index + 1}`}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A rounded scroller padded by `style` (FUT-8111): the padding goes with the content and the scroller
+ * clips at its border, so the first letter is whole on both renderers.
+ */
+export const PaddedRoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingInline: 16 }, { paddingInline: 8 }, { padding: 4 }, { padding: 8 }].map((style, index) => (
+        <Box key={index} scroll direction="column" height={80} width={150} radius={24} bordered bg="paper" style={style} dataTestId={`padded-${index}`}>
+          <Text>Hello</Text>
+          <Text>{JSON.stringify(style)}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A scroller with `p`, its sides set again by `style` (FUT-8210): the `style` wins on the sides it
+ * covers. `paddingHorizontal` is a native name, not a CSS one, so on the web the first box keeps `p`.
+ */
+export const StylePaddingOverProps: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingHorizontal: 24 }, { paddingBlock: 24 }, { padding: 24, paddingLeft: 4 }, { paddingInlineStart: 32 }].map((style, index) => (
+        <Box key={index} scroll direction="column" p={1} height={96} width={240} radius={24} bordered bg="paper" style={style} dataTestId={`over-${index}`}>
+          <Text>Hello</Text>
+          <Text>{Object.keys(style).join(' + ')}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A list pane beside a long page (FUT-8178): `position="sticky"` keeps it in view and
+ * `maxHeight={{ viewportMinus }}` keeps its last row above the bottom edge. On native it is drawn in place.
+ */
+export const StickyListPane: Story = {
+  render: () => (
+    <Box direction="row" align="start" gap={2} p={2} bg="default" height={1600}>
+      <Box position="sticky" top={16} scroll maxHeight={{ viewportMinus: 32 }} width={200} bordered radius="md" bg="paper">
+        {Array.from({ length: 30 }, (_, index) => (
+          <Box key={index} p={1} bordered="bottom"><Text>{`Row ${index + 1}`}</Text></Box>
+        ))}
+      </Box>
+      <Text>The page scrolls; the list stays.</Text>
+    </Box>
+  ),
+};
+
+/**
+ * `bg="white"` stays white by night, for the tile behind a code a phone scans. A card tinted with its
+ * reading's colour takes that colour's border at an alpha (`borderAlpha`); `text-secondary` is the
+ * secondary ink, for a state with no clock (FUT-9133).
+ */
+export const WhiteGroundAndAlphaBorders: Story = {
+  render: () => (
+    <Box gap={2} p={2} bg="paper" width={320} dataTestId="grounds">
+      <Box bg="white" p={2} radius="lg" alignSelf="start" dataTestId="white-tile">
+        <QRCode value="https://example.com/mesa/12" size={160} title="QR code da mesa 12" />
+      </Box>
+      {(['info', 'warning'] as const).map((color) => (
+        <Box key={color} tint={{ color, alpha: 0.08 }} bordered borderColor={color} borderAlpha={0.25} radius="md" p={1.5} dataTestId={`card-${color}`}>
+          <Text color="secondary" ink="onTint">{`${color}: fundo a 8%, borda a 25%`}</Text>
+        </Box>
+      ))}
+      <Box tint={{ color: 'text-secondary', alpha: 0.08 }} bordered borderColor="text-secondary" borderAlpha={0.25} radius="md" p={1.5} dataTestId="card-text-secondary">
+        <Text color="secondary" ink="onTint">text-secondary: fundo a 8%, borda a 25%</Text>
+      </Box>
+      <Box bordered borderColor="info" borderStep="light" borderAlpha={0.3} radius="md" p={1.5} dataTestId="card-info-light">
+        <Text>info light a 30%</Text>
+      </Box>
+      <Box bordered borderColor="text-secondary" radius="md" p={1.5} dataTestId="card-secondary-border">
+        <Text>Borda na tinta secundária, sem alpha</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+const SOFT_GROUNDS = [
+  { signal: 'success', label: 'Mesa livre', ink: true },
+  // `onTint` measures 3.47:1 on this ground by day: the body ink alone, or the host's own scoped ink.
+  { signal: 'warning', label: 'Conta pedida', ink: false },
+  { signal: 'danger', label: 'Pagamento recusado', ink: true },
+  { signal: 'info', label: 'Reservada às 20h', ink: true },
+] as const;
+
+/**
+ * `bg="soft-<signal>"`: the host's soft ground for a signal (`softSignal`, the paper blended 8%
+ * toward the signal unless the host states one) (FUT-9157). Text on it is `Text color="<signal>"
+ * ink="onTint"` or `color="neutral"`; on `soft-warning`, `neutral` alone.
+ *
+ * Measured in the default theme, light / dark (4.5:1 is the floor for text):
+ * - neutral: success 14.80 / 16.67, warning 14.80 / 16.41, danger 14.50 / 17.50, info 14.83 / 16.67
+ * - `onTint`: success 7.12 / 8.29, danger 4.96 / 5.87, info 6.68 / 8.32; warning 3.47 / 9.48, so not shown
+ * - not shown, the signal's `main` ink: success 4.62 / 7.05, warning 2.85 / 8.44, danger 4.40 / 4.75, info 3.49 / 7.24
+ * - not shown, `color="secondary"`: success 5.57 / 8.73, warning 5.59 / 8.66, danger 5.56 / 9.00, info 5.58 / 8.73
+ * - not shown, `ink="onWash"`: success 5.26 / 9.35, warning 5.56 / 9.08, danger 5.04 / 9.60, info 5.13 / 9.32
+ * - the `success` and `primary` colours an outline `Button` takes, on `soft-success`: success `main`
+ *   4.62 / 7.05 (label, and over the 3:1 an edge needs), primary `main` 4.03 / 5.59 (under 4.5:1 for
+ *   a label by day, over 3:1 for the edge): a host that puts such a button here states its ink.
+ */
+export const SoftGrounds: Story = {
+  render: () => (
+    <Box gap={1.5} p={2} bg="paper" width={320} dataTestId="soft-grounds">
+      {SOFT_GROUNDS.map(({ signal, label, ink }) => (
+        <Box key={signal} bg={`soft-${signal}`} radius="md" p={1.5} gap={0.5} dataTestId={`soft-${signal}`}>
+          {ink ? <Text color={signal} ink="onTint" weight="semibold">{label}</Text> : null}
+          <Text color="neutral">{ink ? `soft-${signal}: tinta onTint e neutra` : `${label} (soft-${signal}: só a tinta neutra)`}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * `borderColor="on-sunken"` is the edge of a raised card on the sunken ground (the host's
+ * `uiSurfaces.borderOnSunken`, the divider when it states none, and on native); `text-disabled` is
+ * the disabled ink, for a card that is switched off (FUT-9157).
+ *
+ * Measured in the default theme, light / dark: the `on-sunken` edge against `sunken` 1.32 / 1.38,
+ * a decorative edge for which 3:1 is not claimed; the `text-disabled` edge against the page
+ * 2.68 / 5.36, an inactive component's edge, which WCAG 1.4.11 exempts from 3:1.
+ */
+export const EdgeRoles: Story = {
+  render: () => (
+    <Box bg="sunken" p={2} gap={1.5} width={320} dataTestId="edge-roles">
+      <Box bg="raised" bordered borderColor="on-sunken" radius="md" p={1.5} dataTestId="edge-on-sunken">
+        <Text>Cartão elevado, borda on-sunken</Text>
+      </Box>
+      <Box bordered borderStyle="dashed" borderColor="text-disabled" radius="md" p={1.5} dataTestId="edge-text-disabled">
+        <Text>Mesa desligada, borda text-disabled</Text>
+      </Box>
+      <Box bordered borderColor="text-disabled" borderAlpha={0.5} radius="md" p={1.5} dataTestId="edge-text-disabled-half">
+        <Text>text-disabled a 50%</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+function TransitionDemo() {
+  const [on, setOn] = React.useState(false);
+  return (
+    <Box gap={1.5} width={320}>
+      <Box transition="colors" bg={on ? 'soft-success' : 'paper'} bordered borderColor={on ? 'success' : 'divider'} radius="md" p={1.5} dataTestId="transition-colors">
+        <Text>{on ? 'colors: livre' : 'colors: em repouso'}</Text>
+      </Box>
+      <Box transition="spacing" bg="paper" bordered radius="md" py={1.5} pr={1.5} pl={on ? 4 : 1.5} dataTestId="transition-spacing">
+        <Text>{on ? 'spacing: recuado' : 'spacing: em repouso'}</Text>
+      </Box>
+      <Box direction="row">
+        <Button variant="outline" onClick={() => setOn((value) => !value)} dataTestId="transition-toggle">
+          Alternar
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * `transition`: one named 200ms change. `colors` eases the border and the ground, `spacing` the
+ * padding; none for a person who asked for less motion, and native draws the end state at once (FUT-9157).
+ */
+export const Transition: Story = { render: () => <TransitionDemo /> };

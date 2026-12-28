@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * "Only the LATEST read may write."
@@ -14,6 +14,10 @@ import { useRef } from 'react';
  * The fix is three lines each time, which is exactly why it does not belong in
  * two places: a loader that lost the guard would look completely normal, pass
  * every test that does not race, and be wrong only under a fast typist.
+ *
+ * Unmounting ends every read too: a read still in flight when the screen goes
+ * away is no longer current, so it neither writes state nor reports its
+ * failure to a host that has moved on.
  */
 export interface LatestRead {
   /** Stamp a read as it starts. Call once, synchronously, before the fetch. */
@@ -24,6 +28,12 @@ export interface LatestRead {
 
 export function useLatestRead(): LatestRead {
   const latest = useRef(0);
+  useEffect(
+    () => () => {
+      latest.current += 1;
+    },
+    [],
+  );
   return {
     claim: () => ++latest.current,
     isCurrent: (ticket) => ticket === latest.current,

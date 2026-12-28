@@ -283,6 +283,62 @@ export interface TenantEntitlementState<F extends string> {
   settings?: SettingsMap<F>;
   /** Defaults to `'active'` when the host does not track lifecycle. */
   status?: LifecycleStatus;
+  /**
+   * The plan layer of the tenant's ROOT, for a tenant that sits below another
+   * one in a tree (a unit of a network, a workspace of an organization). The
+   * host's `load` reads it in the SAME statement as the tenant's own row: the
+   * package never calls `load` a second time for the root.
+   *
+   * - present — it REPLACES `plan`, `planKey` and `status`; the tenant's own
+   *   `overrides` and `settings` still apply over it. The tenant's own plan is
+   *   never read.
+   * - absent (`undefined`) — exactly the standalone path: the tenant's own
+   *   plan. The host leaves it absent for a standalone tenant, a root, and any
+   *   tenant it decides still answers from its own plan.
+   * - `null`, explicitly — the host marks the tenant as one that inherits but
+   *   found no root plan. That is an error ({@link InheritedPlanMissingError}),
+   *   never a silent fall back to an empty or default plan.
+   *
+   * Which layer applies is the HOST's decision; the package only applies it.
+   */
+  inheritedPlan?: InheritedPlan<F> | null;
+}
+
+/** The root's plan layer, as carried by {@link TenantEntitlementState.inheritedPlan}. */
+export interface InheritedPlan<F extends string> {
+  /** The root's plan map. Replaces the tenant's own `plan`. */
+  plan: EntitlementMap<F>;
+  /** The root's plan key. Replaces the tenant's own `planKey`. */
+  planKey?: string | null;
+  /** The root's lifecycle status. Replaces the tenant's own; defaults to `'active'`. */
+  status?: LifecycleStatus;
+}
+
+/**
+ * Port: the host's tenant tree, as the engine needs it. The package never
+ * reads the host's tenant table; the host answers this one question, in the
+ * caller's transaction when it has one.
+ *
+ * A host on `@12-apps/tenant` adapts its tree service:
+ * `descendantsOf: async (id) => (await tree.descendantsOf(id)).map((n) => n.id)`.
+ */
+export interface EntitlementsTreePort {
+  /**
+   * Every tenant below `rootId`, at any depth. Never `rootId` itself.
+   */
+  descendantsOf(rootId: string): Promise<string[]>;
+}
+
+/** What {@link EntitlementsEngine.invalidateSubtree} answers. */
+export interface SubtreeInvalidation {
+  /** Tenants whose cached state was dropped (the root first). */
+  dropped: string[];
+  /**
+   * Tenants whose drop failed, with the cache's error. Every other key was
+   * still attempted; the host reports these and never fails the write that
+   * caused the drop. Their entries self-heal at the cache TTL.
+   */
+  failed: Array<{ tenantId: string; error: unknown }>;
 }
 
 /**
@@ -312,7 +368,8 @@ export interface UsageCounter<F extends string> {
 /**
  * Port: an optional read-through cache. String-valued so Redis drops straight
  * in. The host must invalidate on any plan / override / settings / status
- * write — {@link EntitlementsEngine.invalidate} is the hook.
+ * write — {@link EntitlementsEngine.invalidate} is the hook, and
+ * {@link EntitlementsEngine.invalidateSubtree} for a write to a root's plan.
  */
 export interface EntitlementCache {
   get(key: string): Promise<string | null>;

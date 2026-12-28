@@ -1,4 +1,4 @@
-import type { SettingsNavGroup, SettingsNavItem } from './SettingsLayout.types';
+import type { SettingsNavGroup, SettingsNavItem } from './SettingsLayout.base';
 
 /** Case-insensitive filter over item label + keywords; drops emptied groups. */
 export function filterGroups(groups: SettingsNavGroup[], query: string): SettingsNavGroup[] {

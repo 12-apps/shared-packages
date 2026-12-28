@@ -8,6 +8,7 @@ import { heldButtonStyle } from '../../form/Button/Button.held';
 import { FormHoldScope, useFormHoldRoot } from '../../form/FormHold/FormHold';
 
 import { useSettingCard } from './SettingCard.hooks';
+import { SETTING_SPACE } from './SettingCard.metrics';
 import { LearnMore, PendingSpinner, SaveError, SettingHeader, partTestId } from './SettingCard.parts';
 import { SETTING_CARD_OPEN_ATTR, actionsStyles, surfaceStyles, withCallerSx } from './SettingCard.styles';
 import { useSummaryInfo } from './SettingCard.summary';
@@ -69,7 +70,7 @@ const OpenBody: React.FC<OpenBodyProps> = ({
       role="group"
       aria-labelledby={titleId}
       onKeyDown={onKeyDown}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1 }}
+      sx={{ display: 'flex', flexDirection: 'column', gap: SETTING_SPACE.bodyGap, flex: 1 }}
       data-testid={partTestId(dataTestId, 'body')}
     >
       <FormHoldScope value={hold}>

@@ -7,34 +7,10 @@ import { Avatar } from '../components/data-display/Avatar';
 import { Button } from '../components/form/Button';
 import { Text } from '../components/typography/Text';
 import { Card } from '../components/layout/Card';
-import type { UserAvatarCopy } from '../copy';
 import { EN_US_USER_AVATAR_COPY } from '../en-US.utility';
+import { getInitials, type UserAvatarBaseProps, type UserMenuBaseProps } from './user-avatar.base';
 
-/**
- * Generate initials from a name
- */
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) {
-    return parts[0]?.substring(0, 2).toUpperCase() ?? "";
-  }
-  return (
-    (parts[0]?.charAt(0) ?? "") + (parts[parts.length - 1]?.charAt(0) ?? "")
-  ).toUpperCase();
-}
-
-export interface UserAvatarProps {
-  src?: string | null;
-  name?: string | null;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  onClick?: () => void;
-  interactive?: boolean;
-  /**
-   * `avatarAlt` names the image when there is no `name`. Optional: English
-   * when omitted; a host passes `USER_AVATAR_COPY[locale]`.
-   */
-  copy?: Partial<UserAvatarCopy>;
-}
+export type UserAvatarProps = UserAvatarBaseProps;
 
 /**
  * User avatar using UI package Avatar component
@@ -63,19 +39,7 @@ export function UserAvatar({
   );
 }
 
-export interface UserMenuProps {
-  user: {
-    name?: string | null;
-    email?: string | null;
-    image?: string | null;
-  };
-  onSignOut: () => void;
-  /**
-   * The card's one action. REQUIRED: this package ships no default copy, and
-   * the button is the only thing on this card a host does not already supply.
-   */
-  copy: UserAvatarCopy;
-}
+export type UserMenuProps = UserMenuBaseProps;
 
 /**
  * User menu with avatar, info, and sign out button

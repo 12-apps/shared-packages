@@ -85,6 +85,7 @@ function redirectProvider(): { adapter: PaymentProviderAdapter; created: string[
       amount: { amountCents: 459, currency: 'BRL' },
       method: 'PIX',
       hostedCheckoutUrl: `https://pay.example/${id}`,
+      returnedAtLeast: { cents: 100 },
     }),
     webhook: { verify: async () => true, parse: async () => [] },
     clientConfig: () => ({ provider: 'redirect', tokenization: 'NONE' }),
@@ -199,5 +200,7 @@ describe('a ledger row naming a charge that belongs to another attempt', () => {
     expect(stored.snapshot.providerChargeId).toBe(ORDER);
     expect(stored.idempotencyKey).toBe(`${ORDER}:0`);
     expect(w.created).toEqual([]);
+    // What a read says on the side is not the charge's: it is never stored (FUT-8477).
+    expect(stored.snapshot).not.toHaveProperty('returnedAtLeast');
   });
 });

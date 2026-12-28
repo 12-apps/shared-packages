@@ -1,27 +1,16 @@
 import AttachFileOutlined from '@mui/icons-material/AttachFileOutlined';
 import CloudUploadOutlined from '@mui/icons-material/CloudUploadOutlined';
 import Box from '@mui/material/Box/index.js';
-import Button from '@mui/material/Button/index.js';
 import LinearProgress from '@mui/material/LinearProgress/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import type { DragHandlers } from './UploadButton.hooks';
-
-/*
- * The tints the dropzone and the ghost button have always drawn — 0x0A, 0x05
- * and 0x08 out of 0xFF — as `alpha()` opacities. They were hex-alpha suffixes
- * glued onto `palette.primary.main`, which only works while the palette colour
- * is a six-digit hex: an `rgb(…)` primary produced an invalid colour and no
- * tint at all.
- */
-const DRAG_OVER_TINT = 0x0a / 0xff;
-const HOVER_TINT = 0x05 / 0xff;
-const GHOST_HOVER_TINT = 0x08 / 0xff;
+import { UPLOAD_BUTTON_VARIANT, UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonCopy } from '../../../copy';
-import type { UploadButtonProps } from './UploadButton.types';
 import { rem, sxRem } from '../../../tokens/relative';
+import { Button } from '../Button/Button';
 
 /** Shared shape for the two trigger variants. */
 export interface TriggerProps {
@@ -55,20 +44,19 @@ export function UploadDropzone({
       {...drag}
       onClick={onOpen}
       sx={{
-        border: `${rem(theme, 2)} dashed ${isDragOver ? theme.palette.primary.main : theme.palette.divider}`,
-        borderRadius: 2,
-        padding: 3,
+        border: `${rem(theme, UPLOAD_DROPZONE.borderWidth)} dashed ${isDragOver ? theme.palette.primary.main : theme.palette.divider}`,
+        borderRadius: UPLOAD_DROPZONE.radiusFactor,
+        padding: UPLOAD_DROPZONE.paddingUnits,
         textAlign: 'center',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        backgroundColor: isDragOver ? alpha(theme.palette.primary.main, DRAG_OVER_TINT) : 'transparent',
+        backgroundColor: isDragOver ? alpha(theme.palette.primary.main, UPLOAD_TINT.dragOver) : 'transparent',
         transition: 'all 0.2s ease-in-out',
         ...(!disabled && {
           '&:hover': {
             borderColor: theme.palette.primary.main,
-            backgroundColor: alpha(theme.palette.primary.main, HOVER_TINT),
+            backgroundColor: alpha(theme.palette.primary.main, UPLOAD_TINT.hover),
           },
         }),
-        opacity: disabled ? 0.6 : 1,
       }}
       className={className}
       data-testid={dataTestId}
@@ -82,10 +70,14 @@ export function UploadDropzone({
       aria-describedby={describedBy}
       aria-label={copy.dropzoneRole(label)}
     >
-      <Box sx={{ mb: 2 }}>
-        {icon || <CloudUploadOutlined sx={{ fontSize: sxRem(48), color: 'text.secondary' }} />}
+      <Box sx={{ mb: UPLOAD_DROPZONE.iconGapUnits, opacity: disabled ? UPLOAD_DROPZONE.disabledOpacity : 1 }}>
+        {icon || <CloudUploadOutlined sx={{ fontSize: sxRem(UPLOAD_DROPZONE.iconSize), color: 'text.secondary' }} />}
       </Box>
-      <Typography variant="body1" sx={{ mb: 1 }}>
+      <Typography
+        variant="body1"
+        color={disabled ? 'text.secondary' : undefined}
+        sx={{ mb: UPLOAD_DROPZONE.labelGapUnits }}
+      >
         {label}
       </Typography>
       <Typography variant="body2" color="text.secondary">
@@ -95,10 +87,7 @@ export function UploadDropzone({
   );
 }
 
-/** MUI variant for each non-dropzone appearance. */
-const MUI_VARIANT = { outline: 'outlined', ghost: 'text' } as const;
-
-/** The plain-button trigger. */
+/** The plain-button trigger: the library's own Button, so every state and theme follows it. */
 export function UploadTrigger({
   copy,
   label,
@@ -111,24 +100,18 @@ export function UploadTrigger({
   variant,
   isUploading,
 }: TriggerProps & {
-  variant: NonNullable<UploadButtonProps['variant']>;
+  variant: keyof typeof UPLOAD_BUTTON_VARIANT;
   isUploading: boolean;
 }): React.ReactElement {
-  const theme = useTheme();
   return (
     <Button
-      variant={MUI_VARIANT[variant as keyof typeof MUI_VARIANT] ?? 'contained'}
+      variant={UPLOAD_BUTTON_VARIANT[variant]}
       disabled={disabled || isUploading}
       onClick={onOpen}
-      startIcon={icon || <AttachFileOutlined />}
+      icon={icon || <AttachFileOutlined fontSize="inherit" />}
       className={className}
       data-testid={dataTestId}
       aria-describedby={describedBy}
-      sx={{
-        ...(variant === 'ghost' && {
-          '&:hover': { backgroundColor: alpha(theme.palette.primary.main, GHOST_HOVER_TINT) },
-        }),
-      }}
     >
       {isUploading ? copy.uploading : label}
     </Button>
@@ -193,9 +176,9 @@ export function UploadFeedback({
   return (
     <>
       {isUploading && progress > 0 && (
-        <Box sx={{ mt: 1 }}>
+        <Box sx={{ mt: UPLOAD_FEEDBACK.barGapUnits }}>
           <LinearProgress variant="determinate" value={progress} sx={{ borderRadius: 1 }} />
-          <Typography variant="caption" sx={{ mt: 0.5, display: 'block' }}>
+          <Typography variant="caption" sx={{ mt: UPLOAD_FEEDBACK.textGapUnits, display: 'block' }}>
             {copy.percentUploaded(Math.round(progress))}
           </Typography>
         </Box>
@@ -206,7 +189,7 @@ export function UploadFeedback({
           id={helperId}
           variant="caption"
           color="text.secondary"
-          sx={{ display: 'block', mt: 0.5 }}
+          sx={{ display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
         >
           {helperText}
         </Typography>
@@ -217,7 +200,7 @@ export function UploadFeedback({
           id={errorId}
           variant="caption"
           color="error"
-          sx={{ display: 'block', mt: 0.5 }}
+          sx={{ display: 'block', mt: UPLOAD_FEEDBACK.textGapUnits }}
           role="alert"
         >
           {error}

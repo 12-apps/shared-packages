@@ -17,11 +17,15 @@ import {
   stepAriaLabel,
   stepIsClickable,
 } from './Stepper.metrics';
+import { circlePaint } from './Stepper.paint';
 import type { Step, StepItemProps, StepperProps } from './Stepper.types';
-import { neutralTones } from '../../../tokens/ink';
+import { inkPair } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/scales';
-
+import { stepDisabledInk, stepFills } from '../../../tokens/step-tones';
+import { focusRingStyles, focusRippleFor } from '../../form/Button/Button.focus';
+import { pressRippleStyles } from '../../form/Button/Button.ripple';
+import { rippleUnderLabelStyles } from '../../form/Button/Button.styles';
 
 
 const StepperRoot = styled(Box, {
@@ -58,40 +62,45 @@ const StepItem = styled(Box, {
 
 const StepButton = styled(Button, {
   shouldForwardProp: (prop) =>
-    !['isActive', 'isCompleted', 'clickable', 'stepSize'].includes(prop as string),
-})<{ isActive: boolean; isCompleted: boolean; clickable: boolean; stepSize: SizeValue }>(
-  ({ theme, isActive, isCompleted, clickable, stepSize }) => ({
-    minWidth: rem(theme, CIRCLE_SIZE[stepSize]),
-    width: rem(theme, CIRCLE_SIZE[stepSize]),
-    height: rem(theme, CIRCLE_SIZE[stepSize]),
-    borderRadius: '50%',
-    padding: 0,
-    backgroundColor: isCompleted
-      ? theme.palette.primary.main
-      : isActive
-      ? theme.palette.primary.main
-      : neutralTones(theme).track,
-    color: isCompleted || isActive ? theme.palette.primary.contrastText : theme.palette.text.primary,
-    cursor: clickable ? 'pointer' : 'default',
-    pointerEvents: clickable ? 'auto' : 'none',
-    transition: theme.transitions.create(['background-color', 'transform'], {
-      duration: theme.transitions.duration.short,
-    }),
-    '&:hover': clickable
-      ? {
-          backgroundColor: isCompleted
-            ? theme.palette.primary.dark
-            : isActive
-            ? theme.palette.primary.dark
-            : neutralTones(theme).subtle,
-          transform: 'scale(1.05)',
-        }
-      : {},
-    '&:disabled': {
-      backgroundColor: neutralTones(theme).track,
-      color: theme.palette.text.disabled,
-    },
-  }),
+    !['isActive', 'isCompleted', 'clickable', 'stepSize', 'orientation'].includes(prop as string),
+})<{
+  isActive: boolean;
+  isCompleted: boolean;
+  clickable: boolean;
+  stepSize: SizeValue;
+  orientation: 'horizontal' | 'vertical';
+}>(
+  ({ theme, isActive, isCompleted, clickable, stepSize, orientation }) => {
+    const paint = circlePaint(theme, isActive || isCompleted);
+    // A filled circle, so it takes the filled Button's focus and press (FUT-7124): a ring
+    // instead of the pulsate, and a ripple under the digit that moves the fill away from it.
+    const press = ({ color, backgroundColor }: typeof paint.rest) =>
+      pressRippleStyles(theme, 'solid', color, backgroundColor);
+    return {
+      minWidth: rem(theme, CIRCLE_SIZE[stepSize]),
+      width: rem(theme, CIRCLE_SIZE[stepSize]),
+      height: rem(theme, CIRCLE_SIZE[stepSize]),
+      borderRadius: '50%',
+      padding: 0,
+      ...paint.rest,
+      // `&&&`: a host theme may write the text Button's ink at `&&`, hover included (FUT-8133).
+      '&&&': { color: paint.rest.color },
+      ...rippleUnderLabelStyles(),
+      ...press(paint.rest),
+      ...focusRingStyles(theme, 'solid'),
+      // Vertical: a focused circle keeps its ring close and does not grow, off the label.
+      ...(orientation === 'vertical' ? { '&&&.Mui-focusVisible, &&&:focus-visible': { outlineOffset: 0, transform: 'none' } } : {}),
+      cursor: clickable ? 'pointer' : 'default',
+      pointerEvents: clickable ? 'auto' : 'none',
+      transition: theme.transitions.create(['background-color', 'transform'], {
+        duration: theme.transitions.duration.short,
+      }),
+      '&:hover': clickable ? { ...paint.hover, ...press(paint.hover), transform: 'scale(1.05)' } : {},
+      '&&&:hover': clickable ? { color: paint.hover.color } : {},
+      '&:disabled': { backgroundColor: stepFills(theme).disabled },
+      '&&&:disabled': { color: stepDisabledInk(theme, inkPair(theme)) },
+    };
+  },
 );
 
 const StepConnector = styled(Box, {
@@ -99,7 +108,7 @@ const StepConnector = styled(Box, {
     !['orientation', 'isCompleted', 'size'].includes(prop as string),
 })<{ orientation: 'horizontal' | 'vertical'; isCompleted: boolean; size: SizeValue }>(
   ({ theme, orientation, isCompleted, size }) => ({
-    backgroundColor: isCompleted ? theme.palette.primary.main : neutralTones(theme).track,
+    backgroundColor: isCompleted ? theme.palette.primary.main : stepFills(theme).idle,
     transition: theme.transitions.create('background-color', {
       duration: theme.transitions.duration.short,
     }),
@@ -133,6 +142,8 @@ const StepLabel = styled(Box, {
   marginTop: orientation === 'horizontal' ? rem(theme, 8) : 0,
   // Last resort only: a single word wider than the whole row may break.
   overflowWrap: orientation === 'horizontal' ? 'break-word' : undefined,
+  // Positioned, a vertical label paints over the focus ring's halo (FUT-7124); nothing moves.
+  position: orientation === 'vertical' ? 'relative' : undefined,
 }));
 
 type StepSize = SizeValue;
@@ -177,19 +188,26 @@ interface StepPartProps {
 
 /** The step circle: a check when completed, otherwise the 1-based index. */
 const StepCircle: React.FC<
-  StepPartProps & { isCompleted: boolean; isClickable: boolean; onClick: () => void }
-> = ({ step, index, isActive, isCompleted, isClickable, size, labelVariant, onClick, labels }) => {
+  StepPartProps & {
+    isCompleted: boolean;
+    isClickable: boolean;
+    orientation: 'horizontal' | 'vertical';
+    onClick: () => void;
+  }
+> = ({ step, index, isActive, isCompleted, isClickable, orientation, size, labelVariant, onClick, labels }) => {
   return (
     <StepButton
       isActive={isActive}
       isCompleted={isCompleted}
       clickable={isClickable}
       stepSize={size}
+      orientation={orientation}
       onClick={onClick}
       disabled={step.disabled}
       aria-current={isActive ? 'step' : undefined}
       aria-label={stepAriaLabel(labels, index, step, isActive, isCompleted)}
       data-testid={`stepper-step-icon-${index}`}
+      focusRipple={focusRippleFor('solid')}
     >
       {isCompleted ? (
         <CheckCircle sx={{ fontSize: sxRem(STEP_ICON_SIZE[size]) }} />
@@ -288,6 +306,7 @@ const StepperItem: React.FC<StepItemProps> = ({
           isActive={isActive}
           isCompleted={isCompleted}
           isClickable={isClickable}
+          orientation={orientation}
           size={size}
           labelVariant={labelVariant}
           labels={labels}

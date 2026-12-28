@@ -18,10 +18,13 @@
  * entry in that list off disk, and refuses a word belonging to the application
  * this package was extracted from.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import { describe, expect, it } from 'vitest';
 
@@ -40,15 +43,38 @@ const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
  * What `npm publish` would upload, straight from npm rather than from a
  * reimplementation of the `files` field — a second copy of those globs would
  * rot in the direction of not looking.
+ *
+ * npm packs a COPY without `node_modules`. Before it lists a file, npm reads
+ * every dependency reachable from there, thousands under pnpm, only to find
+ * bundled ones: that was nearly all of the call's time, and close to a minute
+ * on a loaded runner. This package bundles none, and a manifest that
+ * starts to is refused below, because the copy could not show it.
+ *
+ * Awaited, never `execFileSync`: a blocked worker cannot answer vitest's RPC,
+ * which then fails the run with `Timeout calling "onTaskUpdate"`.
  */
-function readPackedFiles(): readonly string[] {
-  const raw = execFileSync('npm', ['pack', '--dry-run', '--json'], {
-    cwd: PACKAGE_ROOT,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  const [tarball] = JSON.parse(raw) as [{ files: { path: string }[] }];
-  return tarball.files.map((file) => file.path);
+async function readPackedFiles(): Promise<readonly string[]> {
+  const copy = await mkdtemp(join(tmpdir(), 'packed-artifact-'));
+  try {
+    await cp(PACKAGE_ROOT, copy, {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: (source) => basename(source) !== 'node_modules',
+    });
+    const manifest = JSON.parse(readFileSync(join(copy, 'package.json'), 'utf8')) as object;
+    expect(
+      Object.keys(manifest).filter((key) => /^bundled?Dependencies$/.test(key)),
+      'this copy has no node_modules, so a bundled dependency would go unseen: pack the real tree',
+    ).toEqual([]);
+    const { stdout } = await promisify(execFile)('npm', ['pack', '--dry-run', '--json'], {
+      cwd: copy,
+      encoding: 'utf8',
+    });
+    const [tarball] = JSON.parse(stdout) as [{ files: { path: string }[] }];
+    return tarball.files.map((file) => file.path);
+  } finally {
+    await rm(copy, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -64,7 +90,7 @@ function readPackedFiles(): readonly string[] {
  * and a module-level `let` trips `no-global-state-mutation`. Write-once, over a
  * pure read of the working tree — one call is as true as three.
  */
-const packCache: { entries?: readonly string[] } = {};
+const packCache: { entries?: Promise<readonly string[]> } = {};
 
 /**
  * The budget for a case that shells out to npm.
@@ -77,7 +103,7 @@ const packCache: { entries?: readonly string[] } = {};
  * global one: a genuinely hanging test should still fail fast.
  */
 const PACK_TIMEOUT_MS = 120_000;
-function packedFiles(): readonly string[] {
+function packedFiles(): Promise<readonly string[]> {
   packCache.entries ??= readPackedFiles();
   return packCache.entries;
 }
@@ -102,10 +128,10 @@ export function offencesIn(
   return found;
 }
 
-function sweep(bans: readonly ForeignPattern[]): string[] {
+async function sweep(bans: readonly ForeignPattern[]): Promise<string[]> {
   const exemptions = frozenMigrationExemptions();
   const offences: string[] = [];
-  for (const entry of packedFiles()) {
+  for (const entry of await packedFiles()) {
     if (!isText(entry)) continue;
     const full = join(PACKAGE_ROOT, entry);
     if (!statSync(full, { throwIfNoEntry: false })?.isFile()) continue;
@@ -117,21 +143,21 @@ function sweep(bans: readonly ForeignPattern[]): string[] {
 }
 
 describe('the published tarball', () => {
-  it('never ships this ban list, which is what lets it name every banned string', () => {
+  it('never ships this ban list, which is what lets it name every banned string', async () => {
     // `files` excludes `**/__tests__/**`. If that stopped holding, every file in
     // this folder would become its own first offence.
-    expect(packedFiles().filter((entry) => entry.includes('__tests__'))).toEqual([]);
+    expect((await packedFiles()).filter((entry) => entry.includes('__tests__'))).toEqual([]);
   }, PACK_TIMEOUT_MS);
 
-  it('carries no word belonging to the application it was extracted from', () => {
-    expect(sweep(foreignPatterns())).toEqual([]);
+  it('carries no word belonging to the application it was extracted from', async () => {
+    expect(await sweep(foreignPatterns())).toEqual([]);
   }, PACK_TIMEOUT_MS);
 
-  it('carries no identifier of the vocabulary that was removed', () => {
+  it('carries no identifier of the vocabulary that was removed', async () => {
     // `SHIFT_KINDS`, `ShiftKind` and the two resource-type constants were
     // exported runtime values. A leftover mention in a doc or a comment is how
     // a removed export gets reintroduced by the next reader.
-    expect(sweep(removedVocabularyPatterns())).toEqual([]);
+    expect(await sweep(removedVocabularyPatterns())).toEqual([]);
   }, PACK_TIMEOUT_MS);
 });
 

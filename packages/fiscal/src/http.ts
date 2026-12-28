@@ -76,6 +76,9 @@ export const FISCAL_ERROR_STATUS = {
   RETURN_ON_NFCE: 422,
   RETURN_OF_NFCE_ONLY: 422,
   CONTINGENCY_XML_REFUSED: 422,
+  ISSUER_CHANGE_PENDING: 409,
+  ISSUER_CHANGED: 409,
+  SERIES_TAKEN: 409,
 } as const satisfies Record<FiscalDocumentErrorCode, number>;
 
 /**
@@ -92,7 +95,8 @@ async function answering(run: () => Promise<FiscalHttpResponse>): Promise<Fiscal
     return await run();
   } catch (error) {
     if (error instanceof FiscalDocumentError) {
-      return { status: FISCAL_ERROR_STATUS[error.code], body: { error: error.code, message: error.message } };
+      const pending = error.pending === undefined ? {} : { pending: error.pending };
+      return { status: FISCAL_ERROR_STATUS[error.code], body: { error: error.code, message: error.message, ...pending } };
     }
     throw error;
   }

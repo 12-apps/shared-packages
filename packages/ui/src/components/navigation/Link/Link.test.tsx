@@ -34,7 +34,8 @@ describe('navigation hooks (web)', () => {
       key: 'default',
     });
     expect(renderHook(() => useParams(), { wrapper }).result.current).toEqual({ tenantSlug: 'a' });
-    expect(renderHook(() => useNavigate(), { wrapper }).result.current).toBe(navigate);
+    renderHook(() => useNavigate(), { wrapper }).result.current('/x', { replace: true });
+    expect(navigate.mock.lastCall).toEqual(['/x', { replace: true }]);
     expect(renderHook(() => useHref('/x'), { wrapper }).result.current).toBe('/admin/x');
   });
 

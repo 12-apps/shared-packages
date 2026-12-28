@@ -53,3 +53,12 @@ export function defineVideoLimits(limits: VideoLimits): Readonly<VideoLimits> {
     maxPerScope: limits.maxPerScope,
   });
 }
+
+/**
+ * Is a reading of `seconds` past `maxSeconds`? In whole seconds, as a person reads
+ * the clock: a 60 s clip re-encoded to AAC comes out at 60.02-60.07 s and must
+ * still pass a 60 s limit. A NaN or infinite reading counts as past it.
+ */
+export function isTooLong(seconds: number, maxSeconds: number): boolean {
+  return !(Number.isFinite(seconds) && Math.floor(seconds) <= maxSeconds);
+}

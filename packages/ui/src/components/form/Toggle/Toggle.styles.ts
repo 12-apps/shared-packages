@@ -1,6 +1,13 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
+import {
+  TOGGLE_FONT_WEIGHT,
+  TOGGLE_OUTLINE_BORDER_PX,
+  TOGGLE_SELECTED_SHADOW,
+  TOGGLE_SIZES,
+  TOGGLE_SOFT_WASH,
+} from './Toggle.metrics';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
@@ -57,21 +64,9 @@ export const getColorFromTheme = (theme: Theme, color: string): TogglePalette =>
   };
 };
 
-/**
- * Each size's padding (vertical, horizontal) and type, in design px, read
- * through the type scale.
- */
-const SIZE_MAP: Record<string, { paddingPx: readonly [number, number]; fontPx: number }> = {
-  xs: { paddingPx: [4, 8], fontPx: 12 },
-  sm: { paddingPx: [6, 12], fontPx: 14 },
-  md: { paddingPx: [8, 16], fontPx: 16 },
-  lg: { paddingPx: [10, 20], fontPx: 18 },
-  xl: { paddingPx: [12, 24], fontPx: 20 },
-};
-
 const sizeStyles = (theme: Theme, customSize: string): CSSObject => {
-  const size = SIZE_MAP[customSize];
-  return size ? { padding: rems(theme, ...size.paddingPx), fontSize: rem(theme, size.fontPx) } : {};
+  const size = TOGGLE_SIZES[asFieldSize(customSize)];
+  return { padding: rems(theme, ...size.paddingPx), fontSize: rem(theme, size.fontPx) };
 };
 
 export const baseStyles = (
@@ -80,7 +75,7 @@ export const baseStyles = (
   customSize: string,
 ): CSSObject => ({
   textTransform: 'none',
-  fontWeight: 500,
+  fontWeight: TOGGLE_FONT_WEIGHT,
   borderRadius: fieldRadius(theme),
   transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
   border: fieldBorder(theme),
@@ -124,7 +119,7 @@ export const baseStyles = (
     backgroundColor: colorPalette.main,
     color: colorPalette.contrastText || absoluteInk(theme).white,
     borderColor: colorPalette.main,
-    boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(colorPalette.main, 0.3)}`,
+    boxShadow: `0 ${rems(theme, TOGGLE_SELECTED_SHADOW.y, TOGGLE_SELECTED_SHADOW.blur)} ${alpha(colorPalette.main, TOGGLE_SELECTED_SHADOW.alpha)}`,
 
     '&::after': {
       content: '""',
@@ -161,7 +156,7 @@ export const variantStyles = (
     case 'outline':
       return {
         backgroundColor: 'transparent',
-        border: `${rem(theme, 2)} solid ${colorPalette.main}`,
+        border: `${rem(theme, TOGGLE_OUTLINE_BORDER_PX)} solid ${colorPalette.main}`,
         color: colorPalette.main,
 
         '&.Mui-selected': {
@@ -171,12 +166,12 @@ export const variantStyles = (
       };
     case 'soft':
       return {
-        backgroundColor: alpha(colorPalette.main, 0.1),
+        backgroundColor: alpha(colorPalette.main, TOGGLE_SOFT_WASH.rest),
         border: 'none',
         color: colorPalette.main,
 
         '&.Mui-selected': {
-          backgroundColor: alpha(colorPalette.main, 0.2),
+          backgroundColor: alpha(colorPalette.main, TOGGLE_SOFT_WASH.selected),
           color: colorPalette.main,
         },
       };

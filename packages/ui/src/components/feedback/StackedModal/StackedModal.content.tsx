@@ -73,6 +73,13 @@ export const modalAriaIds = (
   descId: ariaDescribedBy || `modal-desc-${modalId}`,
 });
 
+/**
+ * With no header, the title the panel is labelled by is content, which the skeleton
+ * replaces: the dialog that holds the focus is then named by the wait itself.
+ */
+export const waitingName = (unnamed: boolean, loadingText?: string) =>
+  unnamed ? { 'aria-label': loadingText } : undefined;
+
 const DEFAULTS: Partial<StackedModalProps> = {
   open: false,
   glass: false,

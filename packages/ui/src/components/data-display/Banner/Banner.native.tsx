@@ -29,6 +29,8 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
+import type { InlineLevel } from '../../../platform/inline-level';
+import { renderTextChildren } from '../../../platform/text-children';
 
 const VARIANT_ICON: Record<BannerVariant, IconName> = {
   info: 'Info',
@@ -119,7 +121,7 @@ function BannerText({ title, description, children, ink, testId }: TextProps): R
           {description}
         </RNText>
       ) : null}
-      {typeof children === 'string' ? <RNText style={messageStyle(ink)}>{children}</RNText> : children}
+      {renderTextChildren(children, messageStyle(ink))}
     </View>
   );
 }
@@ -214,7 +216,7 @@ export function Banner({
     >
       <View style={styles.main}>
         <View aria-hidden testID={bannerTestId(testId, 'icon')} style={styles.icon}>
-          {icon ?? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} />}
+          {icon == null ? <Icon name={VARIANT_ICON[variant]} size={BANNER_ICON_SIZE} color={hue.main} /> : renderTextChildren(icon, { color: hue.main })}
         </View>
         <BannerText title={title} description={description} ink={ink} testId={testId}>
           {children}
@@ -235,6 +237,8 @@ export function Banner({
     </View>
   );
 }
+
+(Banner as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   main: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, flexGrow: 1, flexShrink: 1, minWidth: 0 },

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, Text as RNText, type TextStyle } from 'react-native';
+import { StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 
 import {
   CAPTION_FONT_SIZE,
@@ -10,6 +10,9 @@ import {
   CODE_FONT_SIZE,
   CODE_PADDING,
   CODE_RADIUS_FACTOR,
+  FIGURE_DEFAULT_WEIGHT,
+  FIGURE_FONT_SIZE,
+  FIGURE_LINE_HEIGHT,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
   NATIVE_TEXT_ALIGN,
@@ -20,8 +23,13 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { TextAlign, TextBelow, TextFamily, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import { useBelowHolds } from '../../layout/Box/box-container.native';
+import type { RowReadable } from '../../layout/Box/row-fill.native';
+import type { InlineLevel } from '../../../platform/inline-level';
+import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
@@ -30,7 +38,7 @@ import type { UiTheme } from '../../../tokens/theme';
 /** Same mapping as the web `getColorFromTheme`, through the same `inkOf`: the step is `Text.ink.ts`'s. */
 const inkFor = (theme: UiTheme, color: ColorValue, ink: TextInk = 'main'): string => {
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[color];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role, washes: [theme.palette.action.hover, theme.palette.action.selected] });
 };
 
 /** React Native wants the weight as a string. */
@@ -51,6 +59,8 @@ interface TextStyleArgs {
   color: ColorValue;
   size: TextSize;
   weight: TextWeight;
+  /** Unset keeps the variant's own font. */
+  family?: TextFamily;
   /** A ratio of the drawn size; replaces the step's own. */
   lineHeight?: number;
   italic: boolean;
@@ -65,9 +75,6 @@ interface TextStyleArgs {
   tracking?: number;
 }
 
-const monospace = (theme: UiTheme): string | undefined =>
-  theme.typography.monospaceFontFamily ?? Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
-
 /**
  * The style the web `Text` computes, in absolute numbers. `lineHeight` and
  * `letterSpacing` are multiplied out here because React Native has no ratio
@@ -75,6 +82,7 @@ const monospace = (theme: UiTheme): string | undefined =>
  */
 export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const style = variantStyle(theme, a);
+  if (a.family === 'mono') style.fontFamily = monoFamily(theme);
   if (a.align) style.textAlign = NATIVE_TEXT_ALIGN[a.align];
   if (a.tabularNums) style.fontVariant = ['tabular-nums'];
   // em has no unit here: multiplied out against the size the variant drew.
@@ -83,6 +91,10 @@ export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   if (a.lineHeight !== undefined) style.lineHeight = a.lineHeight * (style.fontSize ?? textStepOf(a.size).fontSize);
   return style;
 }
+
+/** A variant's own weight, until the caller asks for another. */
+const weightOver = (weight: TextStyleArgs['weight'], atDefault: number): TextStyle['fontWeight'] =>
+  weightOf(weight === 'normal' ? atDefault : TEXT_WEIGHTS[weight]);
 
 function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const step = textStepOf(a.size);
@@ -100,7 +112,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
     case 'heading':
       return {
         ...base,
-        fontWeight: weightOf(a.weight === 'normal' ? HEADING_DEFAULT_WEIGHT : TEXT_WEIGHTS[a.weight]),
+        fontWeight: weightOver(a.weight, HEADING_DEFAULT_WEIGHT),
         letterSpacing: HEADING_LETTER_SPACING_EM * step.fontSize,
       };
     case 'caption': {
@@ -119,16 +131,25 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         ...base,
         fontSize,
         lineHeight: fontSize * step.lineHeight,
-        fontWeight: weightOf(a.weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : TEXT_WEIGHTS[a.weight]),
+        fontWeight: weightOver(a.weight, OVERLINE_DEFAULT_WEIGHT),
         textTransform: 'uppercase',
         letterSpacing: OVERLINE_LETTER_SPACING_EM * fontSize,
+      };
+    }
+    case 'figure': {
+      const fontSize = sizeOverride(a.size, FIGURE_FONT_SIZE);
+      return {
+        ...base,
+        fontSize,
+        lineHeight: fontSize * FIGURE_LINE_HEIGHT,
+        fontWeight: weightOver(a.weight, FIGURE_DEFAULT_WEIGHT),
       };
     }
     case 'code': {
       const fontSize = sizeOverride(a.size, CODE_FONT_SIZE);
       return {
         ...base,
-        fontFamily: monospace(theme),
+        fontFamily: monoFamily(theme),
         fontSize,
         lineHeight: fontSize * step.lineHeight,
         backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
@@ -160,13 +181,26 @@ function lineLimit(
   return noWrap ? { numberOfLines: 1 } : {};
 }
 
+/** The font size a text is written at: the caller's `style` first, then its own, then its step's. */
+function writtenSize(style: TextProps['style'], own: TextStyle, size: TextSize): number {
+  return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
+}
+
+/** `below`: the size it names while the container measures under its width, the text's own otherwise. */
+function useSizeBelow(own: TextSize, below: TextBelow | undefined): TextSize {
+  const narrow = useBelowHolds(below);
+  return below !== undefined && narrow ? below.size : own;
+}
+
 export const Text = React.forwardRef<RNText, TextProps>(
   (
     {
       variant = 'body',
       color = 'neutral',
-      size = 'md',
+      size: ownSize = 'md',
+      below,
       weight = 'normal',
+      family,
       italic = false,
       underline = false,
       strikethrough = false,
@@ -176,6 +210,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       noWrap,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
+      // React Native always keeps a text's line breaks and indentation: accepted, never forwarded.
+      preserveLines: _preserveLines,
       tabularNums,
       tracking,
       lineHeight,
@@ -183,6 +219,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       lines,
       // React Native balances no lines: accepted, never forwarded.
       balance: _balance,
+      // React Native fades no change: accepted, never forwarded.
+      transition: _transition,
       children,
       style,
       ...others
@@ -191,24 +229,37 @@ export const Text = React.forwardRef<RNText, TextProps>(
   ) => {
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
+    const size = useSizeBelow(ownSize, below);
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
+      () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
+      [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
+    const drawnSize = useTextDrawnSize(writtenSize(style, resolved, size), rest.allowFontScaling, rest.maxFontSizeMultiplier);
 
     return (
-      <RNText
-        ref={ref}
-        style={[resolved, style]}
-        testID={resolveTestId(others)}
-        role={variant === 'heading' ? 'heading' : undefined}
-        {...lineLimit(noWrap, truncate, lines)}
-        {...rest}
-      >
-        {children}
-      </RNText>
+      <TextSizeContext.Provider value={drawnSize}>
+        <RNText
+          ref={ref}
+          style={[resolved, style]}
+          testID={resolveTestId(others)}
+          role={variant === 'heading' ? 'heading' : undefined}
+          {...lineLimit(noWrap, truncate, lines)}
+          {...rest}
+        >
+          {children}
+        </RNText>
+      </TextSizeContext.Provider>
     );
   },
 );
 
 Text.displayName = 'Text';
+(Text as RowReadable).rowReadable = true;
+/** The tags the web's `as` draws as a block. The native `Text` has no `as`; a screen shared with the web may pass one. */
+const BLOCK_TAG = /^(address|article|aside|blockquote|d[dlt]|div|fig(caption|ure)|footer|h[1-6r]|header|li|main|nav|ol|p|pre|section|ul)$/;
+
+// An inline `<span>` on the web, but for the props that make it a block there.
+(Text as InlineLevel).inlineLevel = ({ as, display, align, truncate, lines, balance, noWrap }) => {
+  const clamped = lineLimit(false, false, lines as number | undefined).numberOfLines !== undefined;
+  return !(BLOCK_TAG.test(String(as)) || display === 'block' || align || truncate || clamped || (balance && !noWrap));
+};

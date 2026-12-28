@@ -8,6 +8,7 @@ import React from 'react';
 
 import { MARKER_PIXELS_PER_DEGREE } from './MapPreview.constants';
 import { resolveMapCopy } from './MapPreview.helpers';
+import { MARKER } from './MapPreview.metrics';
 import type { LatLng, MapMarker } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy';
 import { bounceKeyframes } from './mapSurface';
@@ -17,16 +18,13 @@ import { rem, rems } from '../../../tokens/relative';
 // Kept module-local: styled() components cannot be exported across a module
 // boundary here without tripping TS2742.
 const CoordinatesDisplay = styled(Box)(({ theme }) => ({
-  position: 'absolute',
-  bottom: theme.spacing(2),
-  left: theme.spacing(2),
+  pointerEvents: 'auto',
   padding: theme.spacing(1, 1.5),
   background: alpha(theme.palette.background.paper, 0.95),
   backdropFilter: `blur(${rem(theme, 10)})`,
   WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
   border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
   borderRadius: theme.shape.borderRadius,
-  zIndex: 1,
 }));
 
 export interface MapMarkersProps {
@@ -63,7 +61,7 @@ export const MapMarkers: FC<MapMarkersProps> = ({ markers, centre, animated }) =
           <Tooltip title={markerItem.description || markerItem.title || ''}>
             <LocationIcon
               sx={{
-                fontSize: rem(theme, 32),
+                fontSize: rem(theme, MARKER.size),
                 color: theme.palette.error.main,
                 filter: `drop-shadow(${rems(theme, 0, 2, 4)} ${shadowInk(theme, 0.3)})`,
                 animation: animated ? 'bounce 2s infinite' : 'none',

@@ -110,6 +110,13 @@
         "playwright-bdd"
       ]
     },
+    "packages/card-terminal": {
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
+      ]
+    },
     "packages/chat": {
       "entry": [
         "src/index.ts",
@@ -146,6 +153,23 @@
         "// side effect, the same shape as impersonation above.",
         "src/e2e/index.ts",
         "src/e2e/steps/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "playwright-bdd"
+      ]
+    },
+    "packages/tenant": {
+      "entry": [
+        "src/index.ts",
+        "// The published subpaths, each reached by a CONSUMER import.",
+        "src/*/index.ts",
+        "src/network/react.tsx",
+        "src/manifest/*.ts",
+        "// `./e2e` named as SOURCE (its `exports` target is built output); the",
+        "// steps are reached by playwright-bdd's glob, never by an import.",
+        "src/e2e/steps/**/*.ts",
+        "// The device lane's config, run by the `test` script with --config.",
+        "vitest.native.config.ts"
       ],
       "ignoreDependencies": [
         "playwright-bdd"
@@ -237,6 +261,23 @@
         "src/manifest/web.ts"
       ]
     },
+    "packages/media-player": {
+      "entry": [
+        "src/index.ts",
+        "// The published React entry, reached only by a host's import.",
+        "src/react/index.ts"
+      ]
+    },
+    "packages/br-lookup": {
+      "entry": [
+        "src/index.ts"
+      ]
+    },
+    "packages/device-copy": {
+      "entry": [
+        "src/index.ts"
+      ]
+    },
     "packages/video-upload": {
       "entry": [
         "src/index.ts",
@@ -267,6 +308,20 @@
         "src/drivers/inline.ts"
       ]
     },
+    "packages/marketplace": {
+      "entry": [
+        "src/index.ts",
+        "// The native twin of `src/react/platform.tsx`, read only by the resolver of",
+        "// tsup.native.config.ts and by the extensions of vitest.native.config.ts.",
+        "src/react/platform.native.tsx",
+        "vitest.native.config.ts"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import.",
+        "react-native-web"
+      ]
+    },
     "packages/notifications": {
       "entry": [
         "src/index.ts",
@@ -279,6 +334,7 @@
         "src/hono/index.ts",
         "src/react/index.ts",
         "src/web-push/index.ts",
+        "vitest.native.config.ts",
         "scripts/*.mjs"
       ]
     },
@@ -317,10 +373,19 @@
         "// Stories are reached by .storybook/main.ts’s glob, not by any",
         "// import — same shape as packages/ui’s entry list.",
         "src/**/*.stories.{ts,tsx}",
-        ".storybook/*.{ts,tsx}"
+        ".storybook/*.{ts,tsx}",
+        ".storybook-native/*.{ts,tsx}",
+        "// The `react-native` side of `./tender-split`: an `exports` condition.",
+        "src/tender-split/index.native.ts",
+        "vitest.native.config.ts"
       ],
       "ignoreDependencies": [
-        "@storybook/builder-vite"
+        "@storybook/builder-vite",
+        "// Reached only through resolve.alias in vitest.native.config.ts and",
+        "// .storybook-native/main.ts, which knip does not read as an import.",
+        "react-native-web",
+        "react-native-svg",
+        "react-native-safe-area-context"
       ]
     },
     "packages/prisma": {

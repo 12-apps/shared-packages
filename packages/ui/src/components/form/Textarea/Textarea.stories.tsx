@@ -1,11 +1,13 @@
-import Box from '@mui/material/Box/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Edit3, FileText, MessageCircle, Star } from 'lucide-react';
 
 import { Textarea } from './Textarea';
 import { PT_BR_RICH_EDITOR_TOOLBAR_COPY } from '../../../pt-BR';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
+import { Box } from '../../layout/Box/Box';
+import { Columns } from '../../layout/Columns/Columns';
+import { Stack } from '../../layout/Stack/Stack';
+import { Heading } from '../../typography/Heading/Heading';
 
 const meta = {
   title: 'Form/Textarea',
@@ -55,38 +57,32 @@ export const WithLabel: Story = {
 };
 
 export const Variants: Story = {
+  // `rich` is a DOM editor and `resizable` a mouse drag: the native types have neither.
+  tags: ['native-skip'],
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Default
-        </Typography>
+    <Stack gap={3}>
+      <Stack gap={1}>
+        <Heading level="h6">Default</Heading>
         <Textarea placeholder="Default textarea..." />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Autosize
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Autosize</Heading>
         <Textarea
           variant="autosize"
           placeholder="This textarea will grow as you type..."
           minRows={2}
           maxRows={6}
         />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Resizable
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Resizable</Heading>
         <Textarea variant="resizable" placeholder="You can manually resize this textarea..." />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Rich Text Editor
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Rich Text Editor</Heading>
         <Textarea
           variant="rich"
           richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY}
@@ -94,12 +90,10 @@ export const Variants: Story = {
           label="Rich Text Editor"
           helperText="Format your content with bold, italic, lists, and more"
         />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Rich Text with Glass Effect
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Rich Text with Glass Effect</Heading>
         <Textarea
           variant="rich"
           richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY}
@@ -107,41 +101,41 @@ export const Variants: Story = {
           placeholder="Rich textarea with glass effect..."
           label="Glass Rich Editor"
         />
-      </Box>
-    </Box>
+      </Stack>
+    </Stack>
   ),
 };
 
 export const Colors: Story = {
   render: () => (
-    <Box
-      sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 2 }}
-    >
+    <Columns columns={[1, 1]} from={620} gap={2}>
       <Textarea color="primary" placeholder="Primary color" label="Primary" />
       <Textarea color="secondary" placeholder="Secondary color" label="Secondary" />
       <Textarea color="success" placeholder="Success color" label="Success" />
       <Textarea color="warning" placeholder="Warning color" label="Warning" />
       <Textarea color="danger" placeholder="Danger color" label="Danger" />
       <Textarea color="neutral" placeholder="Neutral color" label="Neutral" />
-    </Box>
+    </Columns>
   ),
 };
 
 export const Sizes: Story = {
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Stack gap={2}>
       <Textarea size="xs" placeholder="Extra small textarea" label="Extra Small (xs)" />
       <Textarea size="sm" placeholder="Small textarea" label="Small (sm)" />
       <Textarea size="md" placeholder="Medium textarea" label="Medium (md)" />
       <Textarea size="lg" placeholder="Large textarea" label="Large (lg)" />
       <Textarea size="xl" placeholder="Extra large textarea" label="Extra Large (xl)" />
-    </Box>
+    </Stack>
   ),
 };
 
 export const WithIcons: Story = {
+  // `icon` is absent from the native types, and these are DOM `<svg>`s.
+  tags: ['native-skip'],
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Stack gap={3}>
       <Textarea
         icon={<MessageCircle size={20} />}
         placeholder="Message with start icon..."
@@ -161,49 +155,41 @@ export const WithIcons: Story = {
         placeholder="Glass effect with icon..."
         label="Glass + Icon"
       />
-    </Box>
+    </Stack>
   ),
 };
 
 export const SpecialEffects: Story = {
+  // `glass`, `gradient`, `glow` and `glassLabel` are absent from the native types.
+  tags: ['native-skip'],
   render: () => (
-    <Box
-      sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 3 }}
-    >
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Glass Morphism
-        </Typography>
+    <Columns columns={[1, 1]} from={620} gap={3}>
+      <Stack gap={1}>
+        <Heading level="h6">Glass Morphism</Heading>
         <Textarea glass placeholder="Glass morphism effect..." icon={<Star size={20} />} />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Gradient Border
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Gradient Border</Heading>
         <Textarea gradient placeholder="Gradient border effect..." color="secondary" />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Glow Effect
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Glow Effect</Heading>
         <Textarea glow placeholder="Glowing textarea..." color="success" />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Glass Label
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Glass Label</Heading>
         <Textarea glassLabel label="Glass Label" placeholder="Textarea with glass label..." />
-      </Box>
-    </Box>
+      </Stack>
+    </Columns>
   ),
 };
 
 export const ErrorStates: Story = {
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Stack gap={3}>
       <Textarea
         error
         label="Error State"
@@ -219,17 +205,17 @@ export const ErrorStates: Story = {
         helperText="Please fix this error"
         icon={<MessageCircle size={20} />}
       />
-    </Box>
+    </Stack>
   ),
 };
 
 export const RichTextShowcase: Story = {
+  // `rich` is a DOM editor, absent from the native types.
+  tags: ['native-skip'],
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Rich Text Editor - Primary
-        </Typography>
+    <Stack gap={3}>
+      <Stack gap={1}>
+        <Heading level="h6">Rich Text Editor - Primary</Heading>
         <Textarea
           variant="rich"
           richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY}
@@ -238,12 +224,10 @@ export const RichTextShowcase: Story = {
           label="Content Editor"
           helperText="Use the toolbar to format your text"
         />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Rich Text with Character Limit
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Rich Text with Character Limit</Heading>
         <Textarea
           variant="rich"
           richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY}
@@ -253,12 +237,10 @@ export const RichTextShowcase: Story = {
           maxLength={500}
           helperText="Maximum 500 characters"
         />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Glass Rich Editor
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Glass Rich Editor</Heading>
         <Textarea
           variant="rich"
           richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY}
@@ -268,8 +250,8 @@ export const RichTextShowcase: Story = {
           placeholder="Beautiful glass effect editor..."
           label="Premium Editor"
         />
-      </Box>
-    </Box>
+      </Stack>
+    </Stack>
   ),
 };
 
@@ -292,38 +274,32 @@ export const Playground: Story = {
 
 // Required story exports for validation
 export const AllVariants: Story = {
+  // `rich` is a DOM editor and `resizable` a mouse drag: the native types have neither.
+  tags: ['native-skip'],
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Default
-        </Typography>
+    <Stack gap={3}>
+      <Stack gap={1}>
+        <Heading level="h6">Default</Heading>
         <Textarea placeholder="Default textarea..." />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Autosize
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Autosize</Heading>
         <Textarea
           variant="autosize"
           placeholder="This textarea will grow as you type..."
           minRows={2}
           maxRows={6}
         />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Resizable
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Resizable</Heading>
         <Textarea variant="resizable" placeholder="You can manually resize this textarea..." />
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Rich Text Editor
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Rich Text Editor</Heading>
         <Textarea
           variant="rich"
           richEditorCopy={PT_BR_RICH_EDITOR_TOOLBAR_COPY}
@@ -331,26 +307,26 @@ export const AllVariants: Story = {
           label="Rich Text Editor"
           helperText="Format your content with bold, italic, lists, and more"
         />
-      </Box>
-    </Box>
+      </Stack>
+    </Stack>
   ),
 };
 
 export const AllSizes: Story = {
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Stack gap={2}>
       <Textarea size="xs" placeholder="Extra small textarea" label="Extra Small (xs)" />
       <Textarea size="sm" placeholder="Small textarea" label="Small (sm)" />
       <Textarea size="md" placeholder="Medium textarea" label="Medium (md)" />
       <Textarea size="lg" placeholder="Large textarea" label="Large (lg)" />
       <Textarea size="xl" placeholder="Extra large textarea" label="Extra Large (xl)" />
-    </Box>
+    </Stack>
   ),
 };
 
 export const AllStates: Story = {
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Stack gap={3}>
       <Textarea
         label="Normal State"
         placeholder="Normal state textarea..."
@@ -384,13 +360,13 @@ export const AllStates: Story = {
         placeholder="This field is required..."
         helperText="Please fill this field"
       />
-    </Box>
+    </Stack>
   ),
 };
 
 export const InteractiveStates: Story = {
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Stack gap={3}>
       <Textarea
         label="Hover State"
         placeholder="Hover over this textarea..."
@@ -416,18 +392,16 @@ export const InteractiveStates: Story = {
         placeholder="Glass effect with interactions..."
         helperText="Glass morphism with hover effects"
       />
-    </Box>
+    </Stack>
   ),
 };
 
 export const Responsive: Story = {
   render: () => (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Mobile (xs)
-        </Typography>
-        <Box sx={{ maxWidth: 320 }}>
+    <Stack gap={3}>
+      <Stack gap={1}>
+        <Heading level="h6">Mobile (xs)</Heading>
+        <Box maxWidth={320}>
           <Textarea
             size="sm"
             placeholder="Mobile optimized textarea..."
@@ -435,13 +409,11 @@ export const Responsive: Story = {
             helperText="Optimized for mobile devices"
           />
         </Box>
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Tablet (md)
-        </Typography>
-        <Box sx={{ maxWidth: 768 }}>
+      <Stack gap={1}>
+        <Heading level="h6">Tablet (md)</Heading>
+        <Box maxWidth={768}>
           <Textarea
             size="md"
             placeholder="Tablet optimized textarea..."
@@ -449,13 +421,11 @@ export const Responsive: Story = {
             helperText="Optimized for tablet devices"
           />
         </Box>
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Desktop (lg)
-        </Typography>
-        <Box sx={{ maxWidth: 1024 }}>
+      <Stack gap={1}>
+        <Heading level="h6">Desktop (lg)</Heading>
+        <Box maxWidth={1024}>
           <Textarea
             size="lg"
             placeholder="Desktop optimized textarea..."
@@ -463,20 +433,44 @@ export const Responsive: Story = {
             helperText="Optimized for desktop devices"
           />
         </Box>
-      </Box>
+      </Stack>
 
-      <Box>
-        <Typography variant="h6" gutterBottom>
-          Full Width Responsive
-        </Typography>
+      <Stack gap={1}>
+        <Heading level="h6">Full Width Responsive</Heading>
         <Textarea
           variant="autosize"
           placeholder="This textarea adapts to container width..."
           label="Responsive Textarea"
           helperText="Adapts to container width and content height"
-          style={{ width: '100%' }}
         />
-      </Box>
-    </Box>
+      </Stack>
+    </Stack>
+  ),
+};
+
+const OBSERVATION =
+  'Sem cebola e sem coentro, por favor. O portão da garagem está quebrado: entregue na portaria do bloco B e avise pelo interfone, porque a campainha do apartamento não funciona depois das 22h.';
+const numbered = (count: number): string =>
+  Array.from({ length: count }, (_, index) => `${index + 1}. Item do pedido`).join('\n');
+
+/** The box is as tall as its own lines, down to `minRows`; only `autosize` stops at `maxRows`. */
+export const Rows: Story = {
+  render: () => (
+    <Stack gap={3}>
+      <Textarea label="Uma linha" minRows={1} defaultValue="Sem cebola" />
+      <Textarea
+        label="Observações do pedido para a cozinha e para o entregador"
+        defaultValue={`${OBSERVATION} ${OBSERVATION}`}
+        helperText="Este texto aparece na comanda da cozinha e no aplicativo do entregador."
+      />
+      <Textarea label="Oito linhas, sem limite" defaultValue={numbered(8)} />
+      <Textarea
+        label="Oito linhas, limite de cinco"
+        variant="autosize"
+        minRows={2}
+        maxRows={5}
+        defaultValue={numbered(8)}
+      />
+    </Stack>
   ),
 };

@@ -13,6 +13,7 @@ import type {
 } from './types';
 import type { CredentialStore } from './ports';
 import type { PaymentProviderAdapter } from './provider';
+import { markNoticeTold, recordNoticedRefund } from './refund-parts';
 import { CredentialsError, WebhookVerificationError } from './errors';
 
 /**
@@ -125,7 +126,11 @@ export async function ingestWebhookEvents(
       const charge = event.charge
         ? await deps.charges.upsertByProviderChargeId(merchant, event.charge)
         : null;
-      await deps.onWebhookEvent?.(event, charge, merchant);
+      // Before the reaction: whether a refund is a part or the whole is a fact
+      // about the ROW, and the reaction is decided by it (FUT-8477).
+      const noticed = await recordNoticedRefund(deps.charges, merchant, event);
+      await deps.onWebhookEvent?.(noticed, charge, merchant);
+      await markNoticeTold(deps.charges, merchant, noticed);
       await deps.webhooks.markProcessed(id);
       processed.push(event);
     } catch (error) {

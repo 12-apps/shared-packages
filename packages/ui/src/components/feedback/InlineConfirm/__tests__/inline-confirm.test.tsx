@@ -167,6 +167,8 @@ describe('InlineConfirm', () => {
     fireEvent.click(confirmButton());
 
     expect(await screen.findByTestId('inline-confirm-error')).toHaveTextContent('Esse cliente já saiu da fila.');
+    // The error is drawn a render before the buttons are live again, and a press in between is ignored.
+    await waitFor(() => expect(cancelButton()).not.toHaveAttribute('aria-disabled'));
     fireEvent.click(confirmButton());
     await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(2));
   });

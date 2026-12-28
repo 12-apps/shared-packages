@@ -5,13 +5,13 @@
    reads the name as shared. */
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { JSX, ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { DataViewsCopyProvider } from '@12-apps/ui/data-display/DataViews';
 import { EN_US_DATA_VIEWS_COPY } from '@12-apps/ui/en-US';
 
-import type { AuditLogPageWire, AuditLogWire } from '../../core/types';
+import type { AuditLogFilters, AuditLogPageWire, AuditLogWire } from '../../core/types';
 import { defineAuditVocabulary } from '../../core/vocabulary';
 import { createWebAudit } from '../create-web-audit';
 import type { AuditTransport } from '../transport';
@@ -346,19 +346,46 @@ describe('the filters', () => {
     await waitFor(() => expect(lastPath(h)).toContain('action_in=lamp.extinguish'));
   });
 
+  /**
+   * Starts with the pill already ON, the way a host that mirrors the filters
+   * into its URL hands them back on a reload, instead of switching it on first.
+   *
+   * Switching it on is its twin's whole case. Repeating it here cost this case
+   * a third synchronous render of the full grid: under an 8x CPU load
+   * (8 copies on one core) it measured 5.4-5.9 s against the 5 s default, the
+   * same red as CI's Unit Tests job (run 51792807160), while a 150-300 ms slower
+   * transport stayed green. So the budget was spent on rendering, not on a race.
+   */
   it('toggles that same action pill back off', async () => {
     const h = harness();
+    const { page: Page } = createWebAudit({
+      apiBase: '/api/admin/beacon-authority',
+      vocabulary: VOCABULARY,
+      transport: h.transport,
+    });
+    const UrlHost = (): JSX.Element => {
+      const [filters, setFilters] = useState<AuditLogFilters>({ actionIn: ['lamp.extinguish'] });
+      return <Page filters={filters} onFiltersChange={setFilters} />;
+    };
+    render(
+      <Host>
+        <UrlHost />
+      </Host>,
+    );
 
-    mount(h);
+    // The trail's reads only: the roster read lands after the first page, and a
+    // last path that is the roster's would pass the final check with no toggle.
+    const reads = (): string[] => h.paths.filter((path) => !path.includes('/actors'));
 
     await settledGrid();
-    await pickOption('action', 'Lamp extinguished');
-    await waitFor(() => expect(lastPath(h)).toContain('action_in=lamp.extinguish'));
-
-    // The menu stays open on a multi-select, so the same item is the toggle.
+    expect(reads()).toHaveLength(1);
+    expect(reads()[0]).toContain('action_in=lamp.extinguish');
+    fireEvent.click(screen.getByTestId('audit-log-filter-action'));
+    // The menu stays open on a multi-select, so the ticked item is the toggle.
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Lamp extinguished' }));
 
-    await waitFor(() => expect(lastPath(h)).not.toContain('action_in'));
+    await waitFor(() => expect(reads()).toHaveLength(2));
+    expect(reads()[1]).not.toContain('action_in');
   });
 
   it('offers every action the vocabulary declares, not the ones the page happens to hold', async () => {

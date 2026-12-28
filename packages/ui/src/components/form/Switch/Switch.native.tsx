@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { resolveSwitchProps, withoutSwitchProps, type ResolvedSwitchProps } from './Switch.helpers';
+import { SwitchInternalsContext, restingTrackPaint } from './Switch.internal.native';
 import {
   descriptionTextStyle,
   helperTextStyle,
@@ -24,9 +25,9 @@ import {
   type SwitchPaint,
   type SwitchState,
 } from './Switch.look.native';
+import { SwitchIcon } from './Switch.icon.native';
 import {
   LABEL_GAP_UNITS,
-  SWITCH_ICON,
   SWITCH_ICON_SIZES,
   SWITCH_PULSE,
   SWITCH_SPINNER,
@@ -39,13 +40,23 @@ import {
   type SwitchGeometry,
 } from './Switch.metrics';
 import type { SwitchProps } from './Switch.types.native';
+import { nodeHolds } from '../../../platform/node-holds.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { useControlPressOn, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
+import type { HintRuled } from '../../../platform/own-hint';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
+import { type TooltipHoldRuled } from '../../../platform/tooltip-press';
 
 const nativeDriver = Platform.OS !== 'web';
+
+/** The props that turn the switch off. */
+const switchTakesNoPress = ({ loading, disabled }: Pick<SwitchProps, 'loading' | 'disabled'>): boolean =>
+  Boolean(loading || disabled);
 
 /** A 0→1 value that follows `on`, over MUI's 300ms curve unless animation is off. */
 function useProgress(on: boolean, animated: boolean): Animated.Value {
@@ -114,49 +125,7 @@ function TrackLabels({
   );
 }
 
-/**
- * One of the two icons overlaid on the track.
- *
- * The web centres a hidden icon on the track and pins a shown one to `left: 4`
- * (or `right: 4`) with a `translate(∓50%)` — which puts half of it outside the
- * track. Same arithmetic here, in px.
- */
-function SwitchIcon({
-  icon,
-  shown,
-  animated,
-  size,
-  side,
-  width,
-}: {
-  icon: React.ReactNode;
-  shown: boolean;
-  animated: boolean;
-  size: number;
-  side: 'on' | 'off';
-  width: number;
-}): React.JSX.Element {
-  const half = size / 2;
-  const offset = shown ? SWITCH_ICON.inset - half : width / 2 - half;
-  return (
-    <View
-      style={[
-        styles.icon,
-        side === 'on' ? { left: offset } : { right: offset },
-        {
-          width: size,
-          height: size,
-          opacity: shown ? 1 : 0,
-          transform: [{ translateY: -half }, { scale: shown && animated ? 1 : SWITCH_ICON.hiddenScale }],
-        },
-      ]}
-    >
-      {icon}
-    </View>
-  );
-}
-
-interface ControlProps {
+interface ControlProps extends TakesControlPress {
   props: ResolvedSwitchProps<SwitchProps>;
   theme: UiTheme;
   checked: boolean;
@@ -176,8 +145,10 @@ interface ControlProps {
  * here. A caller's own `aria-label` wins, because a caller that wrote one meant
  * it to differ from the visible words.
  */
-function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID }: ControlProps): React.JSX.Element {
+function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress, rest, testID }: ControlProps): React.JSX.Element {
   const { variant, color, size, animated, loading, onIcon, offIcon, onText, offText } = props;
+  const { restingTrack, controlStyle, controlRef } = React.useContext(SwitchInternalsContext);
+  const pressedRef = useControlPressOn(controlRef, controlPress, onToggle);
   const geometry: SwitchGeometry = geometryOf(size, props.trackWidth, props.trackHeight);
   const look = lookOf(variant);
   const palette = switchPalette(theme, color);
@@ -190,6 +161,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
 
   return (
     <Pressable
+      ref={pressedRef}
       testID={testID}
       role="checkbox"
       aria-label={(rest['aria-label'] as string | undefined) ?? props.label}
@@ -200,10 +172,15 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
       {...webKeyDown((event) => {
         if (event.key === ' ' || event.key === 'Spacebar') onToggle();
       })}
-      style={{ width: geometry.width, height: geometry.height }}
+      style={[{ width: geometry.width, height: geometry.height }, controlStyle]}
       {...rest}
     >
-      <View style={trackStyle(theme, paint, palette, geometry, look, state)} />
+      <View
+        style={[
+          trackStyle(theme, paint, palette, geometry, look, state),
+          restingTrackPaint(restingTrack, checked),
+        ]}
+      />
       {showsTrackLabels(variant, onText, offText) ? (
         <TrackLabels
           theme={theme}
@@ -213,21 +190,19 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
         />
       ) : null}
       {onIcon == null ? null : (
-        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} />
+        <SwitchIcon icon={onIcon} shown={checked} animated={animated} size={iconSize} side="on" width={geometry.width} ink={checkedInk(paint, palette)} />
       )}
       {offIcon == null ? null : (
-        <SwitchIcon icon={offIcon} shown={!checked} animated={animated} size={iconSize} side="off" width={geometry.width} />
+        <SwitchIcon icon={offIcon} shown={!checked} animated={animated} size={iconSize} side="off" width={geometry.width} ink={theme.palette.text.secondary} />
       )}
       <Animated.View
         style={[
           thumbStyle(theme, paint, palette, geometry, look, state),
           { top: geometry.padding, left: restX, opacity: pulse.opacity },
-          {
-            transform: [
-              { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) },
-              ...(pulse.scale === undefined ? [] : [{ scale: pulse.scale }]),
-            ],
-          },
+          { transform: [
+            { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, travel] }) },
+            ...(pulse.scale === undefined ? [] : [{ scale: pulse.scale }]),
+          ] },
         ]}
       >
         {loading ? (
@@ -292,13 +267,13 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   const props = resolveSwitchProps(rawProps);
   const {
     label, description, labelPosition, error, helperText, loading, loadingLabel: _loadingLabel, disabled,
-    checked, defaultChecked, onChange, onClick, onPress, style, ...others
-  } = props;
+    checked, defaultChecked, onChange, onClick, onPress, style, controlPress, ...others
+  } = props as typeof props & TakesControlPress;
 
   const theme = useUiTheme();
   const [own, setOwn] = React.useState(defaultChecked ?? false);
   const current = checked ?? own;
-  const inactive = loading || disabled;
+  const inactive = switchTakesNoPress({ loading, disabled });
   const rest = withoutSwitchProps(others);
 
   // A keyboard toggle has no gesture behind it, so `onClick`/`onPress` — which
@@ -319,6 +294,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
       checked={current}
       inactive={inactive}
       onToggle={toggle}
+      controlPress={controlPress}
       rest={rest}
       testID={resolveTestId(others, 'switch') ?? 'switch'}
     />
@@ -350,25 +326,25 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   );
 });
 
+(Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
+(Switch as PressOperated).changesByPress = true;
+(Switch as TooltipHoldRuled).takesTooltipHold = true;
+/** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
+(Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
+/** The description is drawn only under a label. */
+(Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
+  [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
+(Switch as NoPressRuled<SwitchProps>).visibleTextWith = ({ label, checked, variant, onText, offText, onIcon, offIcon }) => checked === undefined || showsTrackLabels(variant, onText, offText) || nodeHolds([onIcon, offIcon]).words !== '' ? undefined : label;
+(Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
-  labelBlock: {
-    flex: 1,
-  },
+  labelBlock: { flex: 1 },
   trackLabels: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    pointerEvents: 'none',
-  },
-  icon: {
-    position: 'absolute',
-    top: '50%',
-    zIndex: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
     pointerEvents: 'none',
   },
 });

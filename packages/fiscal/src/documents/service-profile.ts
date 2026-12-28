@@ -1,7 +1,8 @@
 /**
  * The profile half of the document service: the emitter profile, the
  * certificate upload and the issuing points. A secret is encrypted through the
- * host's cipher the moment it arrives, and only its ciphertext is stored.
+ * host's cipher the moment it arrives, and only its ciphertext is stored. The
+ * reads every step of the service starts with are here too.
  */
 
 import type { FiscalContext, FiscalDocumentsConfig } from "./context";
@@ -9,6 +10,7 @@ import { FiscalDocumentError } from "./errors";
 import type { Cipher } from "./ports";
 import type { CertificateUpload, EmitterProfileInput, IssuingPointInput } from "./profile-input";
 import type { EmitterProfile, IssuingPoint } from "./profile";
+import type { FiscalDocument } from "./types";
 
 /** What the host learns from an A1 without this package parsing PKCS#12. */
 export interface CertificateFacts {
@@ -32,37 +34,65 @@ export interface Deps {
   readonly config: FiscalDocumentsServiceConfig;
 }
 
-/**
- * The CSC's ciphertext a save leaves: the CSC id and token are one secret, so
- * a new id needs its token, a token needs an id, and no id clears both.
- */
-async function cscCiphertextFor(
-  config: FiscalDocumentsServiceConfig,
-  stored: EmitterProfile | null,
-  input: Pick<EmitterProfileInput, "cscId" | "cscToken">,
-): Promise<string | null> {
-  if (input.cscToken !== null) {
-    if (input.cscId === null) throw new FiscalDocumentError("INVALID_INPUT", "cscId is required with cscToken.");
-    return config.cipher.encrypt(input.cscToken);
+/** The profile of an owner that issues its documents here; any other policy is refused. */
+export async function issuingProfile({ ctx }: Deps, ownerId: string) {
+  const profile = await ctx.requireProfile(ownerId);
+  if (profile.documentPolicy !== "ISSUED_HERE") {
+    throw new FiscalDocumentError("NOT_ISSUABLE", `owner ${ownerId}'s documentPolicy is ${profile.documentPolicy}.`);
   }
-  if (input.cscId === null) return null;
-  if (input.cscId !== stored?.cscId) throw new FiscalDocumentError("INVALID_INPUT", "cscToken is required with a new cscId.");
-  return stored.cscCiphertext;
+  return profile;
 }
 
+export async function requireDocument({ config }: Deps, ownerId: string, documentId: string): Promise<FiscalDocument> {
+  const document = await config.store.getDocument(ownerId, documentId);
+  if (document === null) throw new FiscalDocumentError("NOT_FOUND", `owner ${ownerId} has no document ${documentId}.`);
+  return document;
+}
+
+type Csc = Pick<EmitterProfile, "cscId" | "cscCiphertext">;
+
+/**
+ * The CSC a save leaves: its id and token are one secret, so a new id needs
+ * its token, a token needs an id, and no id clears both. A CSC belongs to a
+ * CNPJ: when that changes, the stored one is dropped and only one sent whole
+ * stays.
+ */
+async function cscFor(
+  config: FiscalDocumentsServiceConfig,
+  stored: EmitterProfile | null,
+  input: Pick<EmitterProfileInput, "cnpj" | "cscId" | "cscToken">,
+): Promise<Csc> {
+  const { cscId, cscToken } = input;
+  if (cscToken !== null) {
+    if (cscId === null) throw new FiscalDocumentError("INVALID_INPUT", "cscId is required with cscToken.");
+    return { cscId, cscCiphertext: await config.cipher.encrypt(cscToken) };
+  }
+  if (cscId === null) return { cscId: null, cscCiphertext: null };
+  if (cscId !== stored?.cscId) throw new FiscalDocumentError("INVALID_INPUT", "cscToken is required with a new cscId.");
+  return stored.cnpj === input.cnpj ? { cscId, cscCiphertext: stored.cscCiphertext } : { cscId: null, cscCiphertext: null };
+}
+
+type Certificate = Pick<EmitterProfile, "certificateCiphertext" | "certificatePasswordCiphertext" | "certificateExpiresAt">;
+
+/** The certificate a save leaves: the stored one, or none under another CNPJ. */
+function certificateFor(stored: EmitterProfile | null, cnpj: string): Certificate {
+  if (stored?.cnpj !== cnpj) return { certificateCiphertext: null, certificatePasswordCiphertext: null, certificateExpiresAt: null };
+  const { certificateCiphertext, certificatePasswordCiphertext, certificateExpiresAt } = stored;
+  return { certificateCiphertext, certificatePasswordCiphertext, certificateExpiresAt };
+}
+
+/** Save the profile. A new CNPJ starts with no certificate: the old one's signs nothing for it. */
 export async function saveProfile({ ctx, config }: Deps, ownerId: string, input: EmitterProfileInput): Promise<EmitterProfile> {
   const stored = await config.store.getProfile(ownerId);
   const fields = Object.fromEntries(Object.entries(input).filter(([key]) => key !== "cscToken")) as Omit<EmitterProfileInput, "cscToken">;
   const profile: EmitterProfile = {
     ...fields,
     ownerId,
-    certificateCiphertext: stored?.certificateCiphertext ?? null,
-    certificatePasswordCiphertext: stored?.certificatePasswordCiphertext ?? null,
-    certificateExpiresAt: stored?.certificateExpiresAt ?? null,
-    cscCiphertext: await cscCiphertextFor(config, stored, input),
+    ...certificateFor(stored, input.cnpj),
+    ...(await cscFor(config, stored, input)),
     updatedAt: ctx.nowIso(),
   };
-  await config.store.saveProfile(profile);
+  await config.store.saveProfile(profile, { cnpj: stored?.cnpj ?? null });
   return profile;
 }
 
@@ -82,7 +112,8 @@ export async function uploadCertificate({ ctx, config }: Deps, ownerId: string, 
     certificateExpiresAt: facts.expiresAt,
     updatedAt: ctx.nowIso(),
   };
-  await config.store.saveProfile(profile);
+  // The CNPJ may have changed while the file was read: this certificate was for the one before.
+  await config.store.saveProfile(profile, { cnpj: stored.cnpj });
   return profile;
 }
 

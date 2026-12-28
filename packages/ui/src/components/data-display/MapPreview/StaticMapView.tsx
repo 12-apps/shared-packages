@@ -11,7 +11,6 @@ import {
   MapCompass,
   MapDecorativePins,
   MapRoads,
-  MapScaleBar,
 } from './MapDecorations';
 import { MapTiles } from './MapTiles';
 
@@ -57,7 +56,6 @@ export const StaticMapView: FC<StaticMapViewProps> = ({
       <MapRoads />
       {marker && <MapCentreMarker />}
       <MapDecorativePins />
-      <MapScaleBar zoom={zoom} />
       <MapCompass />
     </Box>
   );

@@ -7,7 +7,21 @@
 export * from './vocabulary';
 export * from './theme';
 export * from './breakpoints';
-export * from './color';
+export {
+  alpha,
+  blend,
+  darken,
+  decomposeColor,
+  emphasize,
+  getContrastRatio,
+  getLuminance,
+  hexToRgb,
+  hslToRgb,
+  lighten,
+  mix,
+  recomposeColor,
+} from './color';
+export type { ColorFormat, DecomposedColor } from './color';
 export { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 export {
   DEFAULT_FIELD_HEIGHT,

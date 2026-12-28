@@ -90,4 +90,13 @@ export interface SelectBaseProps {
    * no message.
    */
   noOptionsText?: string;
+  /**
+   * Wrap an option longer than the field whole, over as many lines as it
+   * needs, inside the field's width. Unset, an option stays on one line and the
+   * menu grows past the field to hold it. The closed field keeps one line and
+   * its ellipsis either way. Not for MUI's `autoWidth`, which drops the
+   * field's width from the menu.
+   * @default false
+   */
+  wrapOptions?: boolean;
 }

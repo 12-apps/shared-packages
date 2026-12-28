@@ -127,6 +127,7 @@ export function createApiEntitlements<F extends string, K extends string>(
     source: config.source,
     usage: usage ?? undefined,
     cache: config.cache ?? null,
+    tree: config.tree ?? null,
     ...(config.cacheTtlSeconds === undefined ? {} : { cacheTtlSeconds: config.cacheTtlSeconds }),
   });
 

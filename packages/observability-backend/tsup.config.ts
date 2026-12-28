@@ -31,4 +31,9 @@ export default defineConfig({
   // The consumer's, both of them: the SDK must be the one instance the host
   // process initialises, and the transport base class the one Winston knows.
   external: ["@sentry/node", "winston-transport"],
+  // Bundled, and a devDependency: it ships raw TypeScript, which Node refuses
+  // under `node_modules` (consequence 1 above). A runtime dependency on it
+  // would fail in the consumer. `src` is not published for the same reason: it
+  // imports a package that the manifest cannot promise to the consumer.
+  noExternal: ["@12-apps/integration-log"],
 });

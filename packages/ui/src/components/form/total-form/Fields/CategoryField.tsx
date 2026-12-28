@@ -1,28 +1,13 @@
 'use client';
 
-import type { CategorySelectCopy } from "../../../../copy";
 import React from 'react';
 
 import { CategorySelect } from '../../CategorySelect';
-import type { CategorySelectOption } from '../../CategorySelect';
 import { useFormBusy } from '../../FormHold/FormHold';
 import { useFormContext } from '../FormContext';
+import type { CategoryFieldProps } from './Fields.base';
 
-/** Props for the `total-form` {@link CategoryField}. */
-export interface CategoryFieldProps {
-  /** The picker\'s words. REQUIRED — this package ships no default copy. */
-  copy: CategorySelectCopy;
-  /** Field name; also the key into the form's values/errors. */
-  name: string;
-  /** The categories to choose from, flat, each carrying its `parentId`. */
-  options: CategorySelectOption[];
-  /** Optional visible label rendered above the control. */
-  label?: string;
-  /** Placeholder shown while nothing is chosen. */
-  placeholder?: string;
-  /** Lets a top-level category be chosen in its own right (default: `true`). */
-  allowParentSelection?: boolean;
-}
+export type { CategoryFieldProps } from './Fields.base';
 
 /**
  * Category picker bound to {@link useFormContext}.

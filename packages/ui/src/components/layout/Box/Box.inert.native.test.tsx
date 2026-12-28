@@ -43,3 +43,32 @@ describe('Box inert (native) and the screen reader', () => {
     expect(props?.accessibilityElementsHidden).toBeUndefined();
   });
 });
+
+/** The style the outer `View` draws with, flattened as React Native would. */
+function drawnStyle(element: React.ReactElement, testID: string): ReactNative.ViewStyle {
+  return ReactNative.StyleSheet.flatten(outerViewProps(element, testID)?.style) ?? {};
+}
+
+/**
+ * An inert box with an `opacity` of its own draws that one, not the dim: a
+ * reserved row at `opacity={0}` holds its room and draws nothing (FUT-9055).
+ */
+describe('Box inert (native) and its own opacity', () => {
+  it('dims a box that sets no opacity to the disabled step', () => {
+    expect(drawnStyle(<Box inert dataTestId="dim" />, 'dim').opacity).toBe(0.38);
+    expect(drawnStyle(<Box inert scroll dataTestId="dim-scroll" />, 'dim-scroll').opacity).toBe(0.38);
+  });
+
+  it('draws the opacity the box sets, still out of reach', () => {
+    const style = drawnStyle(<Box inert opacity={0} dataTestId="reserved" />, 'reserved');
+    expect(style.opacity).toBe(0);
+    expect(style.pointerEvents).toBe('none');
+    expect(drawnStyle(<Box inert opacity={0} scroll dataTestId="reserved-scroll" />, 'reserved-scroll').opacity).toBe(0);
+    expect(drawnStyle(<Box inert opacity={0.6} dataTestId="faint" />, 'faint').opacity).toBe(0.6);
+  });
+
+  it('hides the subtree on react-native-web, which reads aria-hidden only', () => {
+    expect(outerViewProps(<Box inert dataTestId="web" />, 'web')?.['aria-hidden']).toBe(true);
+    expect(outerViewProps(<Box dataTestId="shown" />, 'shown')?.['aria-hidden']).toBeUndefined();
+  });
+});

@@ -1,0 +1,80 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import React from 'react';
+
+import type { SelectOption, SelectValue } from './Select.base';
+import { MenuSelect } from './Select.menu';
+
+const DAYS: SelectOption[] = [
+  { value: 'seg', label: 'Segunda-feira' },
+  { value: 'ter', label: 'Terça-feira' },
+  { value: 'qua', label: 'Quarta-feira (fechado)', disabled: true },
+  { value: 'qui', label: 'Quinta-feira' },
+];
+
+const LONG: SelectOption[] = [
+  { value: 'retirada', label: 'Retirada no balcão da loja da Avenida Presidente Juscelino Kubitschek' },
+  { value: 'entrega', label: 'Entrega em domicílio, com taxa calculada pela distância até o endereço' },
+];
+
+interface DemoProps {
+  options: SelectOption[];
+  initial?: SelectValue;
+  label?: string;
+  'aria-label'?: string;
+  helperText?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  error?: boolean;
+}
+
+/** The value held by the caller, as both renderers read it. */
+function MenuSelectDemo({ initial = '', ...props }: DemoProps): React.JSX.Element {
+  const [value, setValue] = React.useState<SelectValue>(initial);
+  return (
+    <MenuSelect
+      {...props}
+      dataTestId="menu-select"
+      value={value}
+      onChange={(event) => setValue(event.target.value as SelectValue)}
+    />
+  );
+}
+
+const meta: Meta<typeof MenuSelectDemo> = {
+  title: 'Form/MenuSelect',
+  component: MenuSelectDemo,
+  parameters: { layout: 'padded' },
+  tags: ['autodocs', 'component:MenuSelect'],
+};
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  args: { options: DAYS, label: 'Dia', placeholder: 'Escolha um dia', helperText: 'Dia da entrega' },
+};
+
+/** No visible label: the `aria-label` is the control's whole name. */
+export const NamedByAriaLabel: Story = {
+  args: { options: DAYS, initial: 'ter', 'aria-label': 'Dia da entrega' },
+};
+
+export const Disabled: Story = {
+  args: { options: DAYS, label: 'Dia', initial: 'seg', disabled: true },
+};
+
+export const ErrorState: Story = {
+  args: { options: DAYS, label: 'Dia', placeholder: 'Escolha um dia', error: true, helperText: 'Escolha um dia' },
+};
+
+export const OneOption: Story = {
+  args: { options: DAYS.slice(0, 1), label: 'Dia', initial: 'seg' },
+};
+
+export const NoOptions: Story = {
+  args: { options: [], label: 'Dia', placeholder: 'Nenhum dia disponível' },
+};
+
+export const LongOption: Story = {
+  args: { options: LONG, label: 'Como você quer receber', initial: 'retirada' },
+};

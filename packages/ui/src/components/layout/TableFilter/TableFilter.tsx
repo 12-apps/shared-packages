@@ -14,6 +14,8 @@ import Typography from '@mui/material/Typography/index.js';
 import React, { useRef, useState } from 'react';
 
 import { TableFilterContext, useTableFilterContext } from './TableFilterContext';
+import { TABLE_FILTER } from './TableFilter.metrics';
+import { isRangeInverted, parseBound } from './TableFilter.range';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type {
   TableFilterCheckboxFieldProps,
@@ -29,7 +31,7 @@ import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
 
 /** The open panel's width, 280 design px through the type scale. */
-const PANEL_WIDTH = sxRem(280);
+const PANEL_WIDTH = sxRem(TABLE_FILTER.panelWidth);
 
 /**
  * Compound filter-panel system, MUI port of the reference `TableFilter`. Provides
@@ -117,7 +119,7 @@ const TableFilterPanel = ({
         width: open ? PANEL_WIDTH : 0,
         borderLeft: open ? 1 : 0,
         borderColor: 'divider',
-        transition: 'width 300ms ease-in-out',
+        transition: `width ${TABLE_FILTER.slideMs}ms ease-in-out`,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}
     >
@@ -132,7 +134,7 @@ const TableFilterPanel = ({
           visibility: open ? 'visible' : 'hidden',
           opacity: open ? 1 : 0,
           pointerEvents: open ? 'auto' : 'none',
-          transition: 'opacity 200ms ease-out',
+          transition: `opacity ${TABLE_FILTER.fadeMs}ms ease-out`,
         }}
       >
         <Box sx={{ boxSizing: 'border-box', display: 'flex', width: '100%', minWidth: 0, flexDirection: 'column', gap: 2.5, p: 2 }}>
@@ -143,7 +145,7 @@ const TableFilterPanel = ({
               underline="hover"
               data-testid={clearTestId}
               onClick={onClearAll}
-              sx={{ fontSize: sxRem(12), color: 'text.secondary' }}
+              sx={{ fontSize: sxRem(TABLE_FILTER.labelFont), color: 'text.secondary' }}
             >
               {copy.clearAllFilters}
             </Link>
@@ -181,7 +183,7 @@ const TableFilterKeyword = ({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Typography component="label" sx={{ fontSize: sxRem(12), fontWeight: 500, color: 'text.secondary' }}>
+      <Typography component="label" sx={{ fontSize: sxRem(TABLE_FILTER.labelFont), fontWeight: 500, color: 'text.secondary' }}>
         {label}
       </Typography>
       <TextField
@@ -201,7 +203,7 @@ const TableFilterKeyword = ({
         InputProps={{
           startAdornment: (
             <InputAdornment position="start">
-              <SearchIcon sx={{ fontSize: sxRem(16), color: 'text.secondary' }} />
+              <SearchIcon sx={{ fontSize: sxRem(TABLE_FILTER.iconSize), color: 'text.secondary' }} />
             </InputAdornment>
           ),
           endAdornment:
@@ -214,7 +216,7 @@ const TableFilterKeyword = ({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={clearKeyword}
                 >
-                  <CloseIcon sx={{ fontSize: sxRem(16) }} />
+                  <CloseIcon sx={{ fontSize: sxRem(TABLE_FILTER.iconSize) }} />
                 </IconButton>
               </InputAdornment>
             ) : null,
@@ -229,7 +231,7 @@ const TableFilterSection = ({ title, children }: TableFilterSectionProps): React
   <Box>
     <Divider sx={{ mb: 2.5 }} />
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Typography component="h2" sx={{ fontSize: sxRem(14), fontWeight: 600, color: 'text.primary' }}>
+      <Typography component="h2" sx={{ fontSize: sxRem(TABLE_FILTER.titleFont), fontWeight: 600, color: 'text.primary' }}>
         {title}
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{children}</Box>
@@ -247,7 +249,7 @@ function TableFilterCheckboxField<TValue extends string = string>({
 }: TableFilterCheckboxFieldProps<TValue>): React.JSX.Element {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} data-testid={testId}>
-      <Typography sx={{ fontSize: sxRem(12), fontWeight: 500, color: 'text.secondary' }}>{label}</Typography>
+      <Typography sx={{ fontSize: sxRem(TABLE_FILTER.labelFont), fontWeight: 500, color: 'text.secondary' }}>{label}</Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column' }}>
         {options.map((option) => {
           const checked = selected.has(option.value);
@@ -264,7 +266,7 @@ function TableFilterCheckboxField<TValue extends string = string>({
                 />
               }
               label={
-                <Box component="span" sx={{ fontSize: sxRem(14) }}>
+                <Box component="span" sx={{ fontSize: sxRem(TABLE_FILTER.optionFont) }}>
                   {option.label}
                   {option.count != null && (
                     <Box component="span" sx={{ color: 'text.secondary' }}>
@@ -283,12 +285,6 @@ function TableFilterCheckboxField<TValue extends string = string>({
   );
 }
 TableFilterCheckboxField.displayName = 'TableFilter.CheckboxField';
-
-function parseBound(text: string): number | undefined {
-  if (text.trim() === '') return undefined;
-  const parsed = Number(text);
-  return Number.isNaN(parsed) ? undefined : parsed;
-}
 
 /** One numeric bound input (min or max) for {@link TableFilterRangeField}. */
 function RangeBound({
@@ -322,10 +318,6 @@ function RangeBound({
   );
 }
 
-/** Inverted range: both ends set and max < min (surfaced to the user as an error). */
-const isRangeInverted = (value: { min?: number; max?: number }): boolean =>
-  value.min != null && value.max != null && value.max < value.min;
-
 const TableFilterRangeField = ({
   label,
   value,
@@ -346,7 +338,7 @@ const TableFilterRangeField = ({
   const invalidText = invalidLabel ?? copy.invalidRange;
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} data-testid={testId}>
-      <Typography sx={{ fontSize: sxRem(12), fontWeight: 500, color: 'text.secondary' }}>
+      <Typography sx={{ fontSize: sxRem(TABLE_FILTER.labelFont), fontWeight: 500, color: 'text.secondary' }}>
         {label}
         {unit ? ` (${unit})` : ''}
       </Typography>
@@ -377,7 +369,7 @@ const TableFilterRangeField = ({
         <Typography
           role="alert"
           data-testid={testId ? `${testId}-error` : undefined}
-          sx={{ fontSize: sxRem(11.2), color: 'error.main' }}
+          sx={{ fontSize: sxRem(TABLE_FILTER.errorFont), color: 'error.main' }}
         >
           {invalidText}
         </Typography>

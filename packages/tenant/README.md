@@ -21,6 +21,15 @@ This first release ships the **contract** every later behaviour extends:
   `moveSubtree(move, tx)`); `parentOf`, `rootOf`, `ancestorsOf`, `descendantsOf`
   (one port call each) and a subtree `move` that refuses a cycle. A host that
   passes no `tree` gets no `tenant.tree`;
+- **inheritance down the tree**, OPT-IN on top of the tree
+  (`@12-apps/tenant/inherit`): a value set at a place holds at every place
+  below it, each field followed or overridden per place, and a place can go
+  back to following; switches (yes/no rules) take exceptions by place, and the
+  nearest place wins; a place's own value is kept, never deleted, when it stops
+  applying (its switch turned off, the field locked, the item taken from the
+  place) and comes back when it applies again; and an impact preview says which
+  places a change reaches, with counts, writing nothing. The host keeps every
+  value and switch in its own tables, through `TenantInheritancePort`;
 - `createApiTenant` and `createWebTenant`, which validate all of it at startup
   and keep a deep-frozen copy of the data;
 - the package's own tables, `tenant_closings` and `tenant_data_exports`, as a
@@ -36,14 +45,21 @@ sweep that reminds and purges, and the admin and public gates) is opt-in:
 | Import | What | Needs |
 |---|---|---|
 | `@12-apps/tenant` | config types, the lifecycle's pure readings (`isTenantGone`, `sameTenantName`, `purgeAtFor`, `reminderDue`), `TenantPort`, `TenantConfigError`, the validators, the tree (`createTenantTree`, the path helpers, `TenantTreeError`), slug resolution (`createKeptMemory`, `createSlugResolver`, `createKeptSlugs`, `createTenantSlugs`, `TenantSlugPort`), custom domains' server half (`createTenantDomains`, `createDnsChecks`, `createTlsAsk`, `TenantDomainPort`, `TenantDomainQuota`) | nothing |
-| `@12-apps/tenant/server` | `createApiTenant` (with `tenant.tree` when a `tree` port is given, `tenant.slugs` when `slugs` is, `tenant.lifecycle` when `lifecycle` is, `tenant.domains` when `domains` is), `createTenantLifecycle`, `createTenantGates`, `TenantLifecycleRefusal`, and the slug resolution and custom domain exports | nothing |
+| `@12-apps/tenant/server` | `createApiTenant` (with `tenant.tree` when a `tree` port is given, `tenant.slugs` when `slugs` is, `tenant.lifecycle` when `lifecycle` is, `tenant.domains` when `domains` is, `tenant.inheritance` when `inheritance` is, with `tree`), `createTenantLifecycle`, `createTenantGates`, `TenantLifecycleRefusal`, and the slug resolution and custom domain exports | nothing |
 | `@12-apps/tenant/domains` | custom domains' pure half, browser-safe: `hostnameOrNull`, `createDomainDns` (the records under your TXT prefix), the zone helpers, `domainsOf` and the record types, `canonicalHostOf`, `pairRedirectOf`, the planner | nothing |
 | `@12-apps/tenant/domains/react` | `createDomainsScreen` (the domains card, every word your pack, your confirm button and segmented control injected), the records parts | `react`, `@12-apps/ui`, `@mui/icons-material` |
 | `@12-apps/tenant/lifecycle/react` | `createClosingScreens` (the owner's close page with its dialog, the closing banner, the gone screen, the refusal readers) and `createPlatformArchive` (the platform's archive panel and card): every word your pack, every code, path, widget and data hook yours | `react`, `@12-apps/ui`, `@mui/icons-material` |
 | `@12-apps/tenant/export` | `createTenantExport` (the data export: request, download, the build and sweep handlers, the purge's `beforeErase`), `TenantExportRefusal`, the ZIP64 writer and CSV helpers; server-only (`node:zlib`, a temp file) | nothing |
 | `@12-apps/tenant/hono` | `mountTenant(app, tenant)`, `mountTenantGates(app, gates)`, `tenantAdminGate`, `tenantPublicGate` | `hono` |
 | `@12-apps/tenant/react` | `createWebTenant` | nothing yet |
-| `@12-apps/tenant/manifest` | the wiring manifest (`db`) | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/inherit` | inheritance down the tree: `createTenantInheritance` (`resolve`, `switchesOf`, `set`, `follow`, `preview`), `TenantInheritancePort`, `validateInheritance`, `TenantInheritanceError`, and the pure half (`resolveItem`, `resolveSwitches`, `previewChange`, `applyChange`); also re-exported from `@12-apps/tenant` | nothing |
+| `@12-apps/tenant/network` | the network's server half (skeleton): `createApiTenantNetwork`, the permission ids `TENANT_NETWORK_READ` and `TENANT_NETWORK_MANAGE`, `TENANT_NETWORK_PERMISSIONS` | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/network/react` | `createWebTenantNetwork` (the network screen behind your flag: the tree, new group, edit group with its confirmed delete, edit network, and with `units` add a unit and edit a unit, over your client; with `switcher` also `Switcher`, the top bar's place switcher, and `rememberPlace`) | `react`, `@12-apps/ui` |
+| `@12-apps/tenant/e2e` | the network screen's packaged journeys, their steps, the globs and the world port (`defineTenantNetworkWorld`) | `@playwright/test`, `playwright-bdd` |
+| `@12-apps/tenant/manifest` | the wiring manifest (`db`, `permissions`, `observability`, `server: ['http']`, `web: ['surface']`, `e2e`) | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/manifest/server` | the server manifest: `http` builds the network routes | `@12-apps/wiring` (types) |
+| `@12-apps/tenant/manifest/web` | the web manifest: `surface` builds the network screen | `react`, `@12-apps/ui` |
+| `@12-apps/tenant/network/overview` | `createWebTenantOverview` (a network's overview frame behind your flag: the figures row, the table of the open place and the notices needing attention, over the data you pass) | `react`, `@12-apps/ui` |
 
 ## Rules the package keeps
 

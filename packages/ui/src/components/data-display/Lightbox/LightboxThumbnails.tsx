@@ -5,28 +5,26 @@ import type { FC } from 'react';
 import React from 'react';
 
 import { thumbnailStripSx } from './Lightbox.constants';
+import { EDGE, SHEEN_ALPHA, THUMBNAIL } from './Lightbox.metrics';
 import { useLightboxCopy } from './lightbox-copy-context';
 import type { LightboxItem } from './Lightbox.types';
 import { onMedia, sheen } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
-/** One filmstrip frame, in design px. */
-const THUMB = { widthPx: 60, heightPx: 40 } as const;
-
-const frame = (theme: Theme, color: string): string => `${rem(theme, 2)} solid ${color}`;
+const frame = (theme: Theme, color: string): string => `${rem(theme, THUMBNAIL.border)} solid ${color}`;
 
 const VideoThumbnail: FC = () => (
   <Box
     sx={{
       width: '100%',
       height: '100%',
-      background: (theme: Theme) => sheen(theme, 0.1),
+      background: (theme: Theme) => sheen(theme, SHEEN_ALPHA.videoThumbnail),
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
     }}
   >
-    <PlayIcon sx={{ color: onMedia, fontSize: sxRem(16) }} />
+    <PlayIcon sx={{ color: onMedia, fontSize: sxRem(THUMBNAIL.glyph) }} />
   </Box>
 );
 
@@ -49,7 +47,7 @@ export const LightboxThumbnails: FC<LightboxThumbnailsProps> = ({
     sx={{
       ...thumbnailStripSx,
       position: 'absolute',
-      bottom: sxRem(16),
+      bottom: sxRem(EDGE),
       left: '50%',
       transform: 'translateX(-50%)',
       display: 'flex',
@@ -65,8 +63,8 @@ export const LightboxThumbnails: FC<LightboxThumbnailsProps> = ({
         key={`${item.src}-${index}`}
         onClick={() => onSelect(index)}
         sx={{
-          width: sxRem(THUMB.widthPx),
-          height: sxRem(THUMB.heightPx),
+          width: sxRem(THUMBNAIL.width),
+          height: sxRem(THUMBNAIL.height),
           cursor: 'pointer',
           border: (theme: Theme) => frame(theme, currentIndex === index ? onMedia(theme) : 'transparent'),
           borderRadius: 0.5,

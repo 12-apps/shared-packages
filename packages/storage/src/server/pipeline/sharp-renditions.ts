@@ -121,6 +121,21 @@ function exceedsPixelBudget(metadata: SharpMetadata, maxPixels: number): boolean
 }
 
 /**
+ * The source as it is meant to be SEEN. An orientation tag above 1 means the
+ * stored pixels are turned or mirrored, so they are turned back once, here,
+ * losslessly: the backdrop probe, the trim and every crop read the result. An
+ * upright source is handed back untouched, sparing it a full re-encode.
+ */
+async function uprightSource(
+  sharp: SharpModule,
+  bytes: Uint8Array,
+  orientation = 1,
+): Promise<Uint8Array> {
+  if (orientation <= 1) return bytes;
+  return sharp(bytes).rotate().png().toBuffer();
+}
+
+/**
  * The photo's backdrop colour, read from its top-left pixel — the same pixel
  * sharp's `trim` measures against, so the padding put back is by construction
  * the colour that was taken away.
@@ -219,8 +234,9 @@ export async function cutRenditions(
     // empty list is the documented answer for "this source yields no crops", and
     // `process` refuses the same source with the status the caller sees.
     if (exceedsPixelBudget(metadata, maxPixels)) return [];
-    backdrop = await backdropColor(sharp, bytes);
-    source = await trimToSubject(sharp, bytes, backdrop);
+    const upright = await uprightSource(sharp, bytes, metadata.orientation);
+    backdrop = await backdropColor(sharp, upright);
+    source = await trimToSubject(sharp, upright, backdrop);
   } catch {
     return [];
   }

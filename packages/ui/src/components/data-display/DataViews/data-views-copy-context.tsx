@@ -1,5 +1,7 @@
 import { createContext, useContext, type JSX, type ReactNode } from "react";
 
+import { seenThrough, type InlineLevel } from "../../../platform/inline-level";
+
 import type { DataViewsCopy } from "./data-views-copy";
 
 /**
@@ -21,6 +23,9 @@ export function DataViewsCopyProvider({
 }): JSX.Element {
   return <DataViewsCopyContext.Provider value={copy}>{children}</DataViewsCopyContext.Provider>;
 }
+
+// Draws nothing: an inline Form sees through it to the children it holds.
+(DataViewsCopyProvider as InlineLevel).inlineLevel = seenThrough;
 
 /**
  * The copy in scope.

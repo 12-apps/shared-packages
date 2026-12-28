@@ -1,7 +1,7 @@
 import type { AcceptanceStatus, CancellationStatus } from "./acceptance";
 import type { CancellationReason } from "./adapter";
 import type { CancellationFailureReason, EngineContext } from "./ports";
-import { reasonsForOrder, storedReasons } from "./registry";
+import { ownReasonsOf } from "./registry";
 import type { MarketplaceProvider } from "./types";
 
 /**
@@ -24,8 +24,9 @@ export interface MarketplaceOrderState {
   /** The adapter's app link, or null when no adapter is registered for it. */
   appUrl: string | null;
   /**
-   * This order's own reasons, read from the marketplace (FUT-5984); null while
-   * or when they were not read: the adapter's static `reasons(provider)` then.
+   * This order's own reasons: read from the marketplace (FUT-5984), or the ones
+   * that go with who delivers it (`reasonApplies`, FUT-7708). Null when neither
+   * says: the adapter's static `reasons(provider)` then.
    */
   cancellationReasons: readonly CancellationReason[] | null;
 }
@@ -42,6 +43,7 @@ interface StateRow {
   cancellationReasonCode: string | null;
   cancellationFailureReason: string | null;
   cancellationReasons: unknown;
+  deliveredBy: string | null;
 }
 
 /** The state of each of these orders that is a marketplace order, keyed by id. */
@@ -66,6 +68,7 @@ export async function readOrderStates(
       cancellationReasonCode: true,
       cancellationFailureReason: true,
       cancellationReasons: true,
+      deliveredBy: true,
     },
   })) as StateRow[];
   return new Map(
@@ -83,7 +86,7 @@ export async function readOrderStates(
         cancellationReasonCode: row.cancellationReasonCode,
         cancellationFailure: row.cancellationFailureReason as CancellationFailureReason | null,
         appUrl: adapter ? adapter.appLink(row) : null,
-        cancellationReasons: adapter && storedReasons(row.cancellationReasons) !== null ? reasonsForOrder(adapter, row.cancellationReasons) : null,
+        cancellationReasons: adapter ? ownReasonsOf(adapter, row.cancellationReasons, row.deliveredBy) : null,
       };
       return [row.orderId, state];
     }),

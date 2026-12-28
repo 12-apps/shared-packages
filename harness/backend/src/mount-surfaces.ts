@@ -4,6 +4,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { Hosts } from './app';
 import { CHAT_MOUNT_PATH } from './chat-host';
 import { ROUTING_MOUNT_PATH } from './routing-host';
+import { TENANT_NETWORK_MOUNT_PATH } from './tenant-network-host';
 import { DISCOUNTS_MOUNT_PATH } from './discounts-host';
 import { FISCAL_MOUNT_PATH } from './fiscal-host';
 import { MARKETPLACE_MOUNT_PATH } from './marketplace-host';
@@ -126,6 +127,10 @@ function mountTenantSurfaces(app: Hono, hosts: Hosts, pg: PGlite): void {
   // @12-apps/routing: one route, `POST …/routing/route`, under a literal no
   // mount above declares.
   app.route(ROUTING_MOUNT_PATH, hosts.routing.router);
+  // @12-apps/tenant: the network routes, `…/network/tree` and
+  // `…/network/places/bulk`, under the store prefix; the `network` literal is
+  // declared by no mount above.
+  app.route(TENANT_NETWORK_MOUNT_PATH, hosts.tenantNetwork.router);
 
 }
 

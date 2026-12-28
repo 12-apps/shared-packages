@@ -38,7 +38,8 @@ record(attempt) ──▶ validate ─▶ sample ─▶ REDACT ─▶ cap ─▶
   (`idempotency-key`, `publishable_key`, `bypass`). OAuth's `code` is a
   secret in a query string, a form, or a JSON body with OAuth siblings
   (`grant_type`, `redirect_uri`, `code_verifier`); elsewhere `code` is an
-  error code and stays. A card number is found inside a longer digit run
+  error code and stays. `sign` and `didi-header-sign`, 99Food's request
+  and webhook signatures, are secrets everywhere. A card number is found inside a longer digit run
   and in printed groups, and the short groups after it (CVV, expiry) go
   with it. Provider object ids (`pi_…`, `ch_…`, `evt_…`) are ids and stay;
   client secrets (`…_secret_…`) and secret keys do not. Values become typed

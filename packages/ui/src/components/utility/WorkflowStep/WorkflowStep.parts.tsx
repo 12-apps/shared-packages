@@ -4,14 +4,14 @@ import { styled } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorSizeFor, pendingFill, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorContent } from './WorkflowStep.logic';
 import type {
   StepConnectorProps,
   StepContentProps,
   StepIndicatorProps,
   WorkflowStepProps,
 } from './WorkflowStep.types';
-import { neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
 // `outlined` shows the surface through a coloured rim; the other three fill it and
@@ -171,7 +171,7 @@ const StepConnector = styled(Box, {
   variant: WorkflowStepProps['variant'];
   animated: boolean;
 }>(({ theme, orientation, isCompleted, color, variant, animated }) => {
-  const connectorColor = isCompleted ? stepPalette(theme, color).main : neutralTones(theme).track;
+  const connectorColor = isCompleted ? stepPalette(theme, color).main : pendingFill(theme);
 
   return {
     flex: 1,
@@ -247,21 +247,8 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
     }
   }, [interactive, isDisabled, onClick, index, step]);
 
-  const renderIndicatorContent = () => {
-    if (isError && errorIcon) {
-      return errorIcon;
-    }
-    if (isCompleted && completedIcon) {
-      return completedIcon;
-    }
-    if (showIcons && step.icon) {
-      return step.icon;
-    }
-    if (showNumbers) {
-      return index + 1;
-    }
-    return null;
-  };
+  const content = indicatorContent({ isError, isCompleted, showIcons, showNumbers, errorIcon, completedIcon }, step, index);
+  const shown = content === null ? null : 'icon' in content ? content.icon : content.number;
 
   return (
     <StepIndicator
@@ -284,7 +271,7 @@ const StepIndicatorComponent = forwardRef<HTMLDivElement, StepIndicatorProps>(({
       aria-disabled={interactive && isDisabled ? true : undefined}
       data-testid={dataTestId}
     >
-      {renderIndicatorContent()}
+      {shown}
     </StepIndicator>
   );
 });

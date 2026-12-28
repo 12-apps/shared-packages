@@ -22,11 +22,28 @@ export function sealLink(ctx: EngineContext, refreshToken: string): string {
   return ctx.ports.secrets.seal(JSON.stringify({ clientId: "", clientSecret: "", webhookSecret: null, refreshToken }));
 }
 
+/** A stored blob that cannot be used: it does not open, or holds nothing of ours. No retry helps; new credentials do. */
+export class CredentialsUnopenedError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "CredentialsUnopenedError";
+  }
+}
+
+/** What a sealed blob holds. Throws {@link CredentialsUnopenedError}, in the original's words, when it does not open. */
+export function openBlob(ctx: EngineContext, sealed: string): unknown {
+  try {
+    return JSON.parse(ctx.ports.secrets.open(sealed));
+  } catch (error) {
+    throw new CredentialsUnopenedError(error instanceof Error ? error.message : String(error), { cause: error });
+  }
+}
+
 /** The refresh token a linked connection's blob holds. Throws when it holds none, or will not open. */
 export function openLinkRefreshToken(ctx: EngineContext, sealed: string): string {
-  const parsed: unknown = JSON.parse(ctx.ports.secrets.open(sealed));
+  const parsed = openBlob(ctx, sealed);
   const token = typeof parsed === "object" && parsed !== null ? (parsed as { refreshToken?: unknown }).refreshToken : null;
-  if (typeof token !== "string" || token === "") throw new Error("The linked connection holds no refresh token.");
+  if (typeof token !== "string" || token === "") throw new CredentialsUnopenedError("The linked connection holds no refresh token.");
   return token;
 }
 

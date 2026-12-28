@@ -9,6 +9,8 @@ import React from 'react';
 import { rem } from '../../../tokens/relative';
 import { SR_ONLY_SX } from '../../form/Label/Label.styles';
 
+import { REGION_MAP_METRICS } from './RegionMap.metrics';
+import { listedRegions, rowState } from './RegionMap.rows';
 import type {
   RegionMapCopy,
   RegionMapListMode,
@@ -17,14 +19,9 @@ import type {
   RegionMapRegion,
 } from './RegionMap.types';
 
-/** The areas with a row: `listed`, defaulting to "not outside". */
-export function listedRegions(
-  regions: readonly RegionMapRegion[],
-  sort: RegionMapListSort,
-): RegionMapRegion[] {
-  const listed = regions.filter((region) => region.listed ?? region.outside !== true);
-  return sort === 'name' ? [...listed].sort((a, b) => a.name.localeCompare(b.name)) : listed;
-}
+export { listedRegions } from './RegionMap.rows';
+
+const M = REGION_MAP_METRICS.row;
 
 /**
  * Every listed area as a toggle button — the keyboard's and the screen
@@ -94,7 +91,7 @@ export function RegionMapList({
 
 /** The focus ring every row shows from the keyboard, pressed or not. */
 function focusRing(theme: Theme): { outline: string; outlineOffset: string } {
-  return { outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, 2) };
+  return { outline: `${rem(theme, M.ring)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, M.ring) };
 }
 
 /** A row's look: inverted when pressed, holding under hover and focus. */
@@ -110,12 +107,6 @@ function rowSx(pressed: boolean, outside: boolean, theme: Theme): SxProps<Theme>
     '&:hover': inverted,
     '&.Mui-focusVisible': { ...inverted, ...ring },
   };
-}
-
-/** The state a screen reader hears after the name, if any. */
-function rowState(pressed: boolean, outside: boolean, states: RegionMapCopy['rowState']): string | null {
-  if (pressed) return states.excluded;
-  return outside ? states.outside : null;
 }
 
 /**
@@ -146,7 +137,7 @@ function RegionRow({
         <Box component="span" sx={{ display: 'inline-flex', gap: 0.75, alignItems: 'baseline' }}>
           <span>{region.name}</span>
           {region.detail && (
-            <Box component="span" sx={{ fontSize: rem(theme, 11), opacity: 0.75 }}>
+            <Box component="span" sx={{ fontSize: rem(theme, M.detailFontSize), opacity: M.detailOpacity }}>
               {region.detail}
             </Box>
           )}

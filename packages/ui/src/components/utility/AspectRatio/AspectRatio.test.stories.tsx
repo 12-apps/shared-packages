@@ -457,6 +457,8 @@ export const ThemeVariations: Story = {
 
 // 8. Visual States Test
 export const VisualStates: Story = {
+  // native-skip: `sx` hover rules toggled by a DOM class: `sx` is web-only (NATIVE-NOTES).
+  tags: ['native-skip'],
   name: '👁️ Visual States Test',
   args: {
     variant: '4:3',

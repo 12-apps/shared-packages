@@ -3,6 +3,7 @@
 import Checkbox from "@mui/material/Checkbox/index.js";
 
 import { useDataViewsCopy } from "./data-views-copy-context";
+import { pageSelection } from "./data-views-select-all";
 import { Button } from "../../form/Button";
 import { Box } from "../../../mui/Box";
 import { Text } from "../../typography/Text";
@@ -41,25 +42,8 @@ export function SelectAllStrip<T>({
 }): React.JSX.Element | null {
   const copy = useDataViewsCopy();
   if (rows.length === 0) return null;
-  const pageIds = rows.map(getRowId);
-  const selectedHere = pageIds.filter((id) => selectedIds.has(id)).length;
-  const all = selectedHere === pageIds.length;
-  // INDETERMINATE, not just checked/unchecked: with 3 of 25 selected, an
-  // unchecked box says "nothing is selected" and a checked one says
-  // "everything is". Both are wrong, and the third state is the honest one.
-  const some = selectedHere > 0 && !all;
-
-  const toggle = (): void => {
-    if (all) {
-      // Clear only THIS page's ids — a selection made on another page is not
-      // this control's to discard.
-      const next = new Set(selectedIds);
-      pageIds.forEach((id) => next.delete(id));
-      onChange(next);
-      return;
-    }
-    onChange(new Set([...selectedIds, ...pageIds]));
-  };
+  const { all, some, toggled } = pageSelection(rows, getRowId, selectedIds);
+  const toggle = (): void => onChange(toggled());
 
   return (
     <Box

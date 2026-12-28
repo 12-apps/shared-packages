@@ -164,6 +164,9 @@ describe('InlineConfirm (native)', () => {
     render(<Row onConfirm={() => Promise.reject(new Error('Falhou.'))} />);
     fireEvent.click(screen.getByTestId('ic-confirm'));
     await waitFor(() => expect(screen.getByTestId('ic-error')).toBeInTheDocument());
+    // The error is drawn a render before the buttons are live again. The verb takes the focus in the effects of
+    // the render that enables them, after react-native-web's press responder has read it, so the cancel hears the press.
+    await waitFor(() => expect(screen.getByTestId('ic-confirm')).toHaveFocus());
     fireEvent.click(screen.getByTestId('ic-cancel'));
     fireEvent.click(screen.getByTestId('trigger'));
     await waitFor(() => expect(screen.getByTestId('ic')).toBeInTheDocument());
@@ -215,7 +218,7 @@ describe('InlineConfirm (native)', () => {
   });
 
   it('keeps the dialog around it open on Escape while the write is out, and stays itself', async () => {
-    // The pressed verb is natively disabled while loading; the row holds the focus, so the keyup starts inside it.
+    // The row takes the focus from the pressed verb while the write is out, so the keyup starts inside it.
     const onCancel = vi.fn();
     const onClose = vi.fn();
     render(

@@ -41,6 +41,12 @@ describe("Command (REUSE — form/Command primitive)", () => {
     expect(fileGroup).toHaveTextContent("Open File");
   });
 
+  it.each(["constructor", "toString", "__proto__"])("draws a group named %s like any other", (category) => {
+    renderCommand({ showCategories: true, items: [...items, { id: "odd", label: "Odd", category }] });
+    expect(screen.getByTestId(`command-group-${category}`)).toHaveTextContent("Odd");
+    expect(screen.getByTestId("command-group-File")).toHaveTextContent("New File");
+  });
+
   it("moves the visible highlight down with ArrowDown", () => {
     renderCommand();
     const input = screen.getByTestId("command-input");

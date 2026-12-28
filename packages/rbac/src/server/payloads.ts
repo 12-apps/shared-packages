@@ -79,6 +79,12 @@ export interface MemberDetailPayload {
   role: string;
   /** The member's additive custom-role grants, by name. */
   customRoles: string[];
+  /**
+   * Which of `customRoles` are the tenant's own, by name: such a role reads by
+   * the name it was given, whatever tier has the same name. Absent when the
+   * server cannot tell.
+   */
+  customRoleNames?: string[];
   /** ISO timestamp of when the user joined this store's roster. */
   memberSince: string;
   /** ISO timestamp of the last successful sign-in, or null if never recorded. */

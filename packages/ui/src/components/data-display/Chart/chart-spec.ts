@@ -26,6 +26,16 @@ export const CHART_SEMANTIC_COLORS: readonly ChartSemanticColor[] = [
   'info',
 ];
 
+/** The colour token of a spec's series: its own, else the next of the spec's scheme. */
+export function specColorToken(
+  spec: Pick<ChartSpec, 'colorScheme'>,
+  token: ChartSemanticColor | undefined,
+  index: number,
+): ChartSemanticColor {
+  const scheme = spec.colorScheme?.length ? spec.colorScheme : CHART_SEMANTIC_COLORS;
+  return token ?? scheme[index % scheme.length] ?? 'primary';
+}
+
 const NUMBER_FORMATS = ['brl', 'percent', 'compact', 'integer', 'decimal'];
 
 /** Error thrown when an unknown/invalid spec is parsed. Message is written to
@@ -87,6 +97,21 @@ function assertFieldType(
   }
 }
 
+function parseCenterLabel(value: unknown): ChartSpec['centerLabel'] {
+  if (value === undefined || typeof value === 'string') return value;
+  if (!isRecord(value)) {
+    throw new ChartSpecError('"centerLabel" must be a string or a { label?, value? } object when provided.');
+  }
+  const { label, value: total } = value;
+  if (label !== undefined && typeof label !== 'string') {
+    throw new ChartSpecError('"centerLabel.label" must be a string when provided.');
+  }
+  if (total !== undefined && typeof total !== 'string' && typeof total !== 'number') {
+    throw new ChartSpecError('"centerLabel.value" must be a string or a number when provided.');
+  }
+  return value;
+}
+
 function parseColorScheme(value: unknown): ChartSemanticColor[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value) || value.length === 0) {
@@ -139,14 +164,13 @@ export function parseChartSpec(input: unknown): ChartSpec {
   if (yAxis !== undefined && (!isRecord(yAxis) || (yAxis.label !== undefined && typeof yAxis.label !== 'string'))) {
     throw new ChartSpecError('"yAxis" must be an object with an optional string "label" when provided.');
   }
-  const centerLabel = input.centerLabel;
   return {
     ...parseOptionalFields(input),
     type: type as ChartSpec['type'],
     xAxis: parseAxis(input.xAxis),
     yAxis: yAxis as ChartSpec['yAxis'],
     series: parseSeries(input.series),
-    centerLabel: centerLabel as ChartSpec['centerLabel'],
+    centerLabel: parseCenterLabel(input.centerLabel),
   };
 }
 

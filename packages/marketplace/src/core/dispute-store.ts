@@ -160,7 +160,7 @@ export function disputeView(row: DisputeRow): MarketplaceDisputeView {
     openedAt: row.openedAt,
     timeoutAction: row.timeoutAction,
     alternatives: alternativesOf(row.alternatives),
-    rejectReasons: reasonsOf(row.rejectReasons),
+    rejectReasons: reasonsOf(row.rejectReasons).map(({ code, description }) => ({ code, description })),
     answer: answerOf(row),
     failure: row.answerFailure as DisputeFailureCode | null,
     settlement: settlementOf(row),

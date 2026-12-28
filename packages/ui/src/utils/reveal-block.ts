@@ -21,30 +21,21 @@
  * written to `scrollBy`, so they are not theme sizes.
  */
 
-/** The breathing room kept between the revealed block and the inset edge, in px. */
-export const REVEAL_GAP = 12;
+import {
+  REVEAL_SETTLE_MS,
+  revealDelta,
+  type RevealInset,
+  type RevealOptions,
+} from './reveal-block.core';
 
-/** How long {@link followBlock} keeps following a block that is still settling, in ms. */
-export const REVEAL_SETTLE_MS = 2000;
-
-/** A vertical edge in viewport coordinates. */
-export interface RevealBox {
-  top: number;
-  bottom: number;
-}
-
-/** An inset in px: a number, or a function read at every reveal (a bar whose height changes). */
-export type RevealInset = number | (() => number);
-
-/** What {@link revealBlock} and {@link followBlock} take. */
-export interface RevealOptions {
-  /** Px a sticky header covers at the top of the scroller. Default 0. */
-  topInset?: RevealInset;
-  /** Px a sticky action bar covers at the bottom of the scroller. Default 0. */
-  bottomInset?: RevealInset;
-  /** Px kept between the block and the inset edge. Default {@link REVEAL_GAP}. */
-  gap?: number;
-}
+export {
+  REVEAL_GAP,
+  REVEAL_SETTLE_MS,
+  revealDelta,
+  type RevealBox,
+  type RevealInset,
+  type RevealOptions,
+} from './reveal-block.core';
 
 /** What {@link followBlock} adds. */
 export interface FollowOptions extends RevealOptions {
@@ -71,19 +62,6 @@ function scroller(el: HTMLElement): HTMLElement | null {
     }
   }
   return null;
-}
-
-/**
- * How far to scroll so `box` reads whole inside `view`: `0` when it already
- * does, the distance that puts its end `gap` above the view's end when it fits,
- * and the distance that puts its top `gap` under the view's top when it is
- * taller than the view. Positive scrolls down. Pure, so the three outcomes are
- * asserted without a browser.
- */
-export function revealDelta(box: RevealBox, view: RevealBox, gap: number = REVEAL_GAP): number {
-  if (box.top >= view.top && box.bottom <= view.bottom) return 0;
-  const fits = box.bottom - box.top + 2 * gap <= view.bottom - view.top;
-  return fits ? box.bottom - (view.bottom - gap) : box.top - (view.top + gap);
 }
 
 /** Whether the visitor asked the system for less motion. */

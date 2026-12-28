@@ -13,6 +13,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { blend } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The palette slot of a signal: the native theme names `error` `danger`. */
 function slot(theme: UiTheme, tone: StatusMarkTone): string | undefined {
@@ -74,3 +75,5 @@ export const StatusMark: React.FC<StatusMarkProps> = ({ tone, glyph, label, size
     </View>
   );
 };
+
+(StatusMark as InlineLevel).inlineLevel = false;

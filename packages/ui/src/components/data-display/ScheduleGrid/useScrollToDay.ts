@@ -1,6 +1,8 @@
 import type * as React from 'react';
 import { useLayoutEffect, useRef } from 'react';
 
+import { isColumn, sameAnchor, type DayAnchor } from './schedule-grid-model';
+
 /**
  * How far the days must scroll sideways for `day` to be the first column after
  * the pinned names, measured on the header row — or `null` when the header is
@@ -35,16 +37,6 @@ function anchor(head: HTMLElement, body: HTMLElement, day: number, follow: () =>
   return true;
 }
 
-/** Whether `day` names one of the `dayCount` columns. */
-function isColumn(day: number | undefined, dayCount: number): day is number {
-  return day !== undefined && Number.isInteger(day) && day >= 0 && day < dayCount;
-}
-
-/** Whether this value was already anchored (a re-render, a refetch): the person's scroll stays. */
-function sameAnchor(done: { day: number; dayCount: number } | null, day: number, dayCount: number): boolean {
-  return done !== null && done.day === day && done.dayCount === dayCount;
-}
-
 interface Anchoring {
   day: number | undefined;
   dayCount: number;
@@ -74,7 +66,7 @@ export function useScrollToDay(
   { day, dayCount, drawn }: Anchoring,
   follow: () => void,
 ): void {
-  const done = useRef<{ day: number; dayCount: number } | null>(null);
+  const done = useRef<DayAnchor | null>(null);
   const followRef = useRef(follow);
   useLayoutEffect(() => {
     followRef.current = follow;

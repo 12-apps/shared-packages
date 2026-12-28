@@ -35,8 +35,11 @@ export const EN_US_LIGHTBOX_COPY: LightboxCopy = {
   thumbnailFallback: (index) => `Thumbnail ${index}`,
 };
 
-export const EN_US_DATA_GRID_COPY: DataGridCopy = {
+export const EN_US_DATA_GRID_COPY: Required<DataGridCopy> = {
   sortBy: (header) => `Sort by ${header}`,
+  sortedAscending: "sorted ascending",
+  sortedDescending: "sorted descending",
+  notSorted: "not sorted",
   selectRow: (rowNumber) => `Select row ${rowNumber}`,
   selectAllRows: "Select all rows",
   expandRow: "Expand row",
@@ -184,6 +187,7 @@ export const EN_US_DATA_VIEWS_COPY: DataViewsCopy = {
     fieldHeading: "Field",
     formatHeading: "Format",
     cardZoom: "Card size",
+    counter: (matchedCount, totalCount) => `${matchedCount} of ${totalCount}`,
   },
   export: {
     formats: {
@@ -198,6 +202,7 @@ export const EN_US_DATA_VIEWS_COPY: DataViewsCopy = {
     visibleColumns: (columnCount) => `${columnCount} visible columns, in their current order`,
     trigger: "Export",
     triggerLabel: "Export",
+    failed: "The export failed. Try again.",
   },
   tableFilter: EN_US_TABLE_FILTER_COPY,
   grid: {

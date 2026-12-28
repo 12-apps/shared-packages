@@ -1,4 +1,5 @@
 import { NO_STANDING_REQUEST } from "./cancellation";
+import { settleHeldSteps } from "./held-steps";
 import { deferInboxEvent, settleInboxEvent } from "./inbox";
 import type { DeliveryOutcome } from "./pipeline";
 import type { EngineContext, MarketplaceAdmissionResult, MarketplaceDb } from "./ports";
@@ -130,7 +131,7 @@ export async function applyMarketplaceConfirmation(
     await deferInboxEvent(ctx, inboxId, CONFIRMED_BEFORE_ORDER);
     return { kind: "ignored", reason: CONFIRMED_BEFORE_ORDER };
   }
-  if (held.status === "ACCEPTED") return confirmAccepted(ctx, inboxId, clientId, held.orderId);
+  if (held.status === "ACCEPTED") return confirmAccepted(ctx, inboxId, { clientId, orderId: held.orderId, provider: event.provider });
   if (held.status !== "AWAITING") {
     const reason = `the order is ${held.status}, not AWAITING`;
     await settleInboxEvent(ctx, inboxId, "IGNORED", reason);
@@ -149,7 +150,12 @@ export async function applyMarketplaceConfirmation(
  * is confirmed, so the status steps go out and the host stops showing "não
  * confirmou". Only an already stamped confirm (our own echo) is IGNORED.
  */
-async function confirmAccepted(ctx: EngineContext, inboxId: string, clientId: string, orderId: string): Promise<DeliveryOutcome> {
+async function confirmAccepted(
+  ctx: EngineContext,
+  inboxId: string,
+  order: { clientId: string; orderId: string; provider: string },
+): Promise<DeliveryOutcome> {
+  const { clientId, orderId } = order;
   const db = await ctx.ports.db();
   const stamped = await db.marketplaceAcceptance.updateMany({
     where: { orderId, clientId, status: "ACCEPTED", confirmedAt: null },
@@ -160,6 +166,8 @@ async function confirmAccepted(ctx: EngineContext, inboxId: string, clientId: st
     await settleInboxEvent(ctx, inboxId, "IGNORED", reason);
     return { kind: "ignored", reason };
   }
+  // The steps that waited for this confirm (FUT-7708).
+  await settleHeldSteps(ctx, order);
   await settleInboxEvent(ctx, inboxId, "PROCESSED", "accepted here first; the marketplace took the acceptance");
   ctx.ports.publishChanged(clientId);
   return { kind: "confirmedByMarketplace", orderId, accepted: true };

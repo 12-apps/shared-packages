@@ -2,8 +2,11 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import Box from '@mui/material/Box/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
+import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 import type { FC } from 'react';
 import React from 'react';
+import { withToggled } from './timeline-model';
+import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import { TimelineRow } from './TimelineRow';
 import type { TimelineProps } from './Timeline.types';
 import { rem } from '../../../tokens/relative';
@@ -15,12 +18,12 @@ const TimelineContainer = styled(Box)<{ orientation: 'vertical' | 'horizontal' }
   ({ theme, orientation }) => ({
     display: 'flex',
     flexDirection: orientation === 'vertical' ? 'column' : 'row',
-    gap: theme.spacing(2),
+    gap: theme.spacing(M.gapUnits),
     position: 'relative',
     width: '100%',
     ...(orientation === 'horizontal' && {
       overflowX: 'auto',
-      paddingBottom: theme.spacing(2),
+      paddingBottom: theme.spacing(M.gapUnits),
       '&::-webkit-scrollbar': {
         height: rem(theme, 8) },
       '&::-webkit-scrollbar-track': {
@@ -47,19 +50,12 @@ export const Timeline: FC<TimelineProps> = ({
   onItemClick,
   labels: labelOverrides }) => {
   const labels = resolveLabels(EN_US_UI_LABELS.timeline, labelOverrides);
-  const [expandedItems, setExpandedItems] = React.useState<Set<string>>(new Set());
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [expandedItems, setExpandedItems] = React.useState<ReadonlySet<string>>(new Set());
 
   const handleExpandClick = (itemId: string, event: React.MouseEvent) => {
     event.stopPropagation();
-    setExpandedItems((prev) => {
-      const newSet = new Set(prev);
-      if (newSet.has(itemId)) {
-        newSet.delete(itemId);
-      } else {
-        newSet.add(itemId);
-      }
-      return newSet;
-    });
+    setExpandedItems((prev) => withToggled(prev, itemId));
   };
 
   return (
@@ -76,7 +72,8 @@ export const Timeline: FC<TimelineProps> = ({
           variant={variant}
           orientation={orientation}
           showConnector={showConnector}
-          animated={animated}
+          animated={animated && !reduced}
+          reduced={reduced}
           alternating={alternating}
           isExpanded={expandedItems.has(item.id)}
           onItemClick={onItemClick}

@@ -1,4 +1,4 @@
-import type { ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { DialogBorderRadius, DialogShape, DialogSize } from './Dialog.base';
 import {
@@ -56,6 +56,13 @@ export interface DialogLookArgs {
   glass: boolean;
   glow: boolean;
   pulse: boolean;
+  /** The window is below `sm`, where `bottom-sheet` is flush (FUT-4807). */
+  phone?: boolean;
+  /**
+   * The bottom safe area a flush `bottom-sheet` pads inside its paper, in dp.
+   * Undefined names no padding at all, which leaves the caller's own.
+   */
+  safeBottom?: number;
 }
 
 export interface DialogLook {
@@ -64,6 +71,8 @@ export interface DialogLook {
   paper: ViewStyle;
   /** The paper's corner radius, for the pulse ring to follow. */
   radius: number;
+  /** The paper's bottom corners are square, and so are the ring's. */
+  squareFoot: boolean;
 }
 
 /** The centred paper of `default` and `glass`, before the variant paints over it. */
@@ -76,6 +85,37 @@ function centredOverlay(theme: UiTheme): ViewStyle {
     // overlay is the same gap and leaves the paper free to be `100%` wide.
     padding: theme.spacing(DIALOG_MARGIN_UNITS),
   };
+}
+
+/**
+ * Edge to edge at the foot of the screen, rounded at the top only. No top
+ * corner is named: a named one would beat a caller's `borderRadius` shorthand,
+ * so the top takes the base `borderRadius`.
+ */
+const FLUSH_PAPER: ViewStyle = {
+  borderBottomLeftRadius: 0,
+  borderBottomRightRadius: 0,
+  width: '100%',
+  maxWidth: undefined,
+  maxHeight: '100%',
+};
+
+/** Every style key that pads a view's bottom edge. */
+const BOTTOM_PADDING_KEYS = ['padding', 'paddingVertical', 'paddingBottom', 'paddingBlock', 'paddingBlockEnd'] as const;
+
+/** Whether the caller's style pads the bottom itself, so no safe area is added, as on the web. */
+export function padsBottom(style: StyleProp<ViewStyle>): boolean {
+  const flat: ViewStyle = StyleSheet.flatten(style) ?? {};
+  return BOTTOM_PADDING_KEYS.some((key) => flat[key] !== undefined);
+}
+
+/** Whether this shape stands on the screen's foot with square bottom corners. */
+function hasSquareFoot(variant: DialogShape, phone: boolean): boolean {
+  return variant === 'sheet' || isFlushBottomSheet(variant, phone);
+}
+
+function isFlushBottomSheet(variant: DialogShape, phone: boolean): boolean {
+  return variant === 'bottom-sheet' && phone;
 }
 
 function variantPaper(theme: UiTheme, a: DialogLookArgs, radius: number): ViewStyle {
@@ -111,27 +151,27 @@ function variantPaper(theme: UiTheme, a: DialogLookArgs, radius: number): ViewSt
         maxHeight: undefined,
       };
     case 'sheet':
-      // Edge to edge, rounded at the top only; the overlay keeps the gap above.
-      return {
-        borderTopLeftRadius: radius,
-        borderTopRightRadius: radius,
-        borderBottomLeftRadius: 0,
-        borderBottomRightRadius: 0,
-        width: '100%',
-        maxWidth: undefined,
-        maxHeight: '100%',
-      };
-    default:
-      return a.glass ? { ...glassSurface(theme), borderRadius: radius } : {};
+      // The overlay keeps the gap above.
+      return FLUSH_PAPER;
+    default: {
+      const glass = a.glass ? { ...glassSurface(theme), borderRadius: radius } : {};
+      return isFlushBottomSheet(a.variant, a.phone ?? false)
+        ? { ...glass, ...FLUSH_PAPER, ...(a.safeBottom === undefined ? null : { paddingBottom: a.safeBottom }) }
+        : glass;
+    }
   }
 }
 
 /** `fullscreen` and `drawer` fill the screen, so neither is inset or centred. */
-function overlayFor(theme: UiTheme, variant: DialogShape): ViewStyle {
+function overlayFor(theme: UiTheme, variant: DialogShape, phone: boolean): ViewStyle {
   if (variant === 'fullscreen') return { flex: 1 };
   if (variant === 'drawer') return { flex: 1, alignItems: 'flex-end' };
   // `side-panel` below 900px: at the bottom, edge to edge, a gap above it.
   if (variant === 'sheet') return { flex: 1, justifyContent: 'flex-end', paddingTop: theme.spacing(DIALOG_SHEET.topGapUnits) };
+  // Flush on a phone: only the gap above stays.
+  if (isFlushBottomSheet(variant, phone)) {
+    return { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingTop: theme.spacing(DIALOG_MARGIN_UNITS) };
+  }
   if (variant === 'bottom-sheet') return { ...centredOverlay(theme), justifyContent: 'flex-end' };
   return centredOverlay(theme);
 }
@@ -147,9 +187,15 @@ function overlayFor(theme: UiTheme, variant: DialogShape): ViewStyle {
  * is left, and a body taller than that scrolls inside `DialogContent` with the
  * actions still on screen.
  */
-export function dialogKeyboardLift(theme: UiTheme, variant: DialogShape, overlap: number): ViewStyle | null {
+export function dialogKeyboardLift(
+  theme: UiTheme,
+  variant: DialogShape,
+  overlap: number,
+  phone = false,
+): ViewStyle | null {
   if (overlap <= 0) return null;
-  const flush = variant === 'fullscreen' || variant === 'drawer' || variant === 'sheet';
+  const flush =
+    variant === 'fullscreen' || variant === 'drawer' || variant === 'sheet' || isFlushBottomSheet(variant, phone);
   const margin = flush ? 0 : theme.spacing(DIALOG_MARGIN_UNITS);
   return { paddingBottom: margin + overlap };
 }
@@ -181,7 +227,8 @@ export function dialogLook(theme: UiTheme, a: DialogLookArgs): DialogLook {
 
   return {
     radius,
-    overlay: overlayFor(theme, a.variant),
+    squareFoot: hasSquareFoot(a.variant, a.phone ?? false),
+    overlay: overlayFor(theme, a.variant, a.phone ?? false),
     paper: {
       ...base,
       ...(a.glow

@@ -40,7 +40,7 @@ export type LinkRefusalCode =
 /** A linking call that did nothing: refused for good, or worth trying again. */
 export type LinkFailure =
   | { kind: "refused"; code: LinkRefusalCode; status: number | null; message: string | null }
-  | { kind: "retry"; reason: string };
+  | { kind: "retry"; reason: string; retryAfterMs?: number };
 
 /** A linking in progress, as a person sees it: never the verifier. */
 export interface LinkPendingView {

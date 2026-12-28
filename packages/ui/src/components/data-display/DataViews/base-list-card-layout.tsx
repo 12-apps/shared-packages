@@ -4,7 +4,8 @@ import { type ReactNode } from "react";
 
 import { Box } from "../../../mui/Box";
 import type { BaseListCardProps } from "./base-list-card";
-import { rowGutters, type StackPlacement, type useRowShell } from "./base-list-card-geometry";
+import { rowGutters, type useRowShell } from "./base-list-card-geometry";
+import { rowOpens, stackPlacement, type StackPlacement } from "./base-list-card.base";
 import { cellRailsTemplate } from "./list-card-rails";
 import { cellTracks, compactCellTracks, useCellConfig, type ListCardCellConfig } from "./list-card-cells";
 
@@ -44,47 +45,6 @@ function useResolvedCells(
   return { cells, configured, cellTemplate, compactTemplate };
 }
 
-/**
- * Whether the row ends in the "this opens" chevron: it is live and leads
- * somewhere it can actually go — a click handler, or a link the row renders.
- * Only a named-slot row with a title renders an anchor for `href` (the caption
- * wraps the title), so an `href` alone does not count elsewhere: a chevron on
- * a row that cannot open is the promise the disclosure chevron's docblock
- * warns about. Not when the row expands either:
- * the disclosure chevron already speaks, and a second arrow meaning something
- * else beside it would contradict it.
- */
-function rowOpens(
-  props: BaseListCardProps,
-  shell: ReturnType<typeof useRowShell>,
-  configured: boolean,
-  expandable: boolean,
-): boolean {
-  if (expandable) return false;
-  // The named-slot caption renders its anchor only around a title.
-  return shell.acts || (shell.actionable && props.href != null && props.title != null && !configured);
-}
-
-/**
- * The cell that takes the VALUE's place when the row stacks: the one the config
- * marks `strong` ("the figure the row is really about"), else the last — as
- * long as it is not the first cell, which already holds the title's place.
- */
-function valueCellId(cells: readonly ListCardCellConfig<never>[]): string | null {
-  const first = cells[0];
-  const candidate = cells.find((cell) => cell.strong === true && cell !== first) ?? cells[cells.length - 1];
-  return candidate != null && candidate !== first ? candidate.id : null;
-}
-
-/**
- * The cell a list opted in to keep when the row stacks (`keepWhenStacked`):
- * the first one that is neither the title's cell nor the value's.
- */
-function keptCellId(cells: readonly ListCardCellConfig<never>[], valueCell: string | null): string | null {
-  const first = cells[0];
-  return cells.find((cell) => cell.keepWhenStacked === true && cell !== first && cell.id !== valueCell)?.id ?? null;
-}
-
 /** Everything the row's shape depends on, resolved once. */
 export function useRowLayout(
   props: BaseListCardProps,
@@ -92,17 +52,10 @@ export function useRowLayout(
   expandable: boolean,
 ): ReturnType<typeof useResolvedCells> & { opens: boolean; stack: StackPlacement } {
   const resolved = useResolvedCells(props, shell.group != null, rowGutters(props, shell));
-  const cells = resolved.configured ? resolved.cells : null;
-  const valueCell = cells == null ? null : valueCellId(cells);
   return {
     ...resolved,
     opens: rowOpens(props, shell, resolved.configured, expandable),
-    stack: {
-      firstCell: cells?.[0]?.id ?? null,
-      valueCell,
-      keptCell: cells == null ? null : keptCellId(cells, valueCell),
-      expandable,
-    },
+    stack: stackPlacement(resolved.configured ? resolved.cells : null, expandable),
   };
 }
 

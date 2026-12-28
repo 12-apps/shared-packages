@@ -9,6 +9,7 @@ import React from 'react';
 import { Text } from './Text';
 import { TEXT_ALIGN_VALUES } from './Text.base';
 import { Box as LayoutBox } from '../../layout/Box/Box';
+import { RowButton } from '../../layout/RowButton/RowButton';
 import { COLOR_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Text> = {
@@ -27,7 +28,7 @@ const meta: Meta<typeof Text> = {
   argTypes: {
     variant: {
       control: { type: 'select' },
-      options: ['body', 'heading', 'caption', 'overline', 'code'],
+      options: ['body', 'heading', 'caption', 'overline', 'figure', 'code'],
       description: 'Text variant',
     },
     color: {
@@ -39,6 +40,11 @@ const meta: Meta<typeof Text> = {
       control: { type: 'select' },
       options: ['light', 'normal', 'medium', 'semibold', 'bold'],
       description: 'Font weight',
+    },
+    family: {
+      control: { type: 'select' },
+      options: [undefined, 'mono'],
+      description: 'Monospace font on any variant',
     },
     italic: {
       control: 'boolean',
@@ -63,6 +69,8 @@ const meta: Meta<typeof Text> = {
     },
   },
 };
+
+const PAYLOAD = JSON.stringify({ event: 'order.paid', id: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0', items: [1, 2] }, null, 2);
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -91,6 +99,7 @@ export const AllVariants: Story = {
       </Text>
       <Text variant="caption">Caption - Small descriptive text</Text>
       <Text variant="overline">Overline - A section title over its fields</Text>
+      <Text variant="figure">12</Text>
     </Stack>
   ),
 };
@@ -185,6 +194,19 @@ export const Balance: Story = {
     </div>
   ),
 };
+
+/** `transition="none"`: press the row, and the first line changes colour at once where the second fades over 0.2s. */
+function TransitionRow() {
+  const [on, setOn] = React.useState(false);
+  return (
+    <RowButton onClick={() => setOn(!on)} direction="column" gap={1} p={2} radius="md" bordered>
+      <Text transition="none" color={on ? 'danger' : 'success'} dataTestId="transition-none">Muda na hora</Text>
+      <Text color={on ? 'danger' : 'success'} dataTestId="transition-unset">Muda em 0,2 s</Text>
+    </RowButton>
+  );
+}
+
+export const Transition: Story = { render: () => <TransitionRow /> };
 
 /**
  * A caption fades its ink by default; `fade={false}` keeps a secondary caption
@@ -483,6 +505,18 @@ export const CodeDigits: Story = {
   ),
 };
 
+/** `family="mono"`: a monospace font on any variant, without the `code` variant's ground, border and padding. */
+export const MonoFamily: Story = {
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text variant="figure" family="mono" tracking={0.12}>7K4P9Q</Text>
+      <Text family="mono">7K4P9Q</Text>
+      <Text variant="caption" family="mono">7K4P9Q</Text>
+      <Text variant="code">7K4P9Q</Text>
+    </LayoutBox>
+  ),
+};
+
 /** A size in px past the scale's 20px top, for a screen read from afar, with its line height and the heavy weights. */
 export const DisplaySizes: Story = {
   render: () => (
@@ -555,6 +589,41 @@ export const InkSteps: Story = {
           <Text color="danger" ink={ink} weight="bold">danger · {ink}</Text>
         </LayoutBox>
       ))}
+    </LayoutBox>
+  ),
+};
+
+/** `preserveLines`: a payload with its own lines and indentation; the long line still wraps inside its box. */
+export const PreserveLines: Story = {
+  render: () => (
+    <LayoutBox width={280} p={2} bordered radius="md">
+      <Text family="mono" size="sm" preserveLines wrapAnywhere>{PAYLOAD}</Text>
+    </LayoutBox>
+  ),
+};
+
+/** One card, offered a width: its container is the one the text's `below` names. */
+function MesaCard({ width }: { width: number }) {
+  return (
+    <LayoutBox container="mesa-card" width={width} p={1} bordered radius="md" bg="paper" dataTestId={`below-card-${width}`}>
+      <Text size={14} weight="bold" below={{ width: 148, container: 'mesa-card', size: 12 }} dataTestId={`below-text-${width}`}>
+        Fechar conta
+      </Text>
+    </LayoutBox>
+  );
+}
+
+/**
+ * `below` (FUT-9156): the size the text takes while the container it names is
+ * narrower than a width. The 180px card draws 14px; the 132px card, under the
+ * 148px line, draws 12px at that size's own line height. 12px is the floor the
+ * consumer's narrow card already ships: `below` is not for going under it.
+ */
+export const BelowContainer: Story = {
+  render: () => (
+    <LayoutBox direction="row" gap={2} align="start" dataTestId="story-below">
+      <MesaCard width={180} />
+      <MesaCard width={132} />
     </LayoutBox>
   ),
 };

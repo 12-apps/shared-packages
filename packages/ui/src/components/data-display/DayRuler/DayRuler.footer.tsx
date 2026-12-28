@@ -5,38 +5,10 @@ import { SR_ONLY_SX } from '../ScheduleGrid/ScheduleGrid.styles';
 import type { RulerScale } from './DayRuler.keyboard';
 import { coverageLabelSx, coverageSx, lineSx } from './DayRuler.styles';
 import { footerCellSx, footerNoteSx, trendSx } from './DayRuler.footer.styles';
-import type { DayRulerFooterCell, DayRulerFooterRow, RulerHour } from './DayRuler.types';
-import { formatHour } from './day-ruler-model';
+import type { DayRulerFooterCell, DayRulerFooterRow } from './DayRuler.types';
+import { hourWords, markedWords, trendPoints, trendWords, type FooterContext } from './day-ruler-view';
 
-/** The points of a trend over the hours' centres, in a 100 × 40 box: the highest value near the top, `null` breaks nothing (it is skipped). */
-export function trendPoints(values: readonly (number | null)[], hours: number): string {
-  const present = values.slice(0, hours).filter((value): value is number => value !== null);
-  const max = Math.max(0, ...present);
-  return values
-    .slice(0, hours)
-    .flatMap((value, index) => {
-      if (value === null) return [];
-      const x = ((index + 0.5) * 100) / hours;
-      const y = max > 0 ? 38 - (value / max) * 34 : 38;
-      return [`${x.toFixed(2)},${y.toFixed(2)}`];
-    })
-    .join(' ');
-}
-
-/** One hour's default words: "20:00 · 4"; just the hour when it says nothing. */
-const hourWords = (hour: RulerHour, text: string): string => (text ? `${formatHour(hour)} · ${text}` : formatHour(hour));
-
-/** What a reader hears for a marked hour: the host's `title`, else the hour, its count and that it is short. */
-function markedWords(cell: DayRulerFooterCell, hour: RulerHour, marked: string): string {
-  return cell.title ?? `${hourWords(hour, cell.text)} · ${marked}`;
-}
-
-interface FooterContext {
-  hours: number;
-  from: RulerHour;
-  /** `labels.footerMarked`. */
-  marked: string;
-}
+export { trendPoints } from './day-ruler-view';
 
 function FooterCells({ cells, ctx }: { cells: readonly DayRulerFooterCell[]; ctx: FooterContext }): React.JSX.Element {
   return (
@@ -68,14 +40,6 @@ function FooterCells({ cells, ctx }: { cells: readonly DayRulerFooterCell[]; ctx
       })}
     </Box>
   );
-}
-
-/** A trend's figures in words, for the reader the drawn line does not reach: "11:00 4 · 12:00 6". */
-function trendWords(values: readonly (number | null)[], ctx: FooterContext): string {
-  return values
-    .slice(0, ctx.hours)
-    .flatMap((value, index) => (value === null ? [] : [`${formatHour(ctx.from + index)} ${Math.round(value * 10) / 10}`]))
-    .join(' · ');
 }
 
 function FooterFigures({ row, ctx }: { row: DayRulerFooterRow; ctx: FooterContext }): React.JSX.Element {

@@ -17,6 +17,17 @@ import { neutralTones } from '../../../tokens/ink';
 import { accentFor, muiSize, rem } from '../../../tokens/scales';
 
 import { focusRing, indicatorAttrs, pillRowOnPhoto, surfaceArrowSx } from './Carousel.look';
+import {
+  ARROW_ALPHA,
+  ARROW_OFFSET,
+  ARROWS_DEFAULTS,
+  DOT,
+  INDICATORS_DEFAULTS,
+  LINE,
+  NUMBER,
+  THUMBNAIL,
+  thumbnailSide,
+} from './Carousel.metrics';
 import { PillIndicator } from './Carousel.pills';
 import type {
   CarouselArrowsProps,
@@ -75,11 +86,11 @@ const LineIndicator: React.FC<IndicatorProps> = ({ index, label, isActive, color
       tabIndex={0}
       {...indicatorAttrs(index, isActive, label)}
       sx={{
-        width: rem(theme, isActive ? 30 : 20),
-        height: rem(theme, 3),
+        width: rem(theme, isActive ? LINE.activeWidth : LINE.width),
+        height: rem(theme, LINE.height),
         backgroundColor: isActive
           ? accentFor(theme, color).main
-          : alpha(accentFor(theme, color).main, 0.3),
+          : alpha(accentFor(theme, color).main, LINE.idleAlpha),
         borderRadius: 1.5,
         transition: theme.transitions.create(['width', 'background-color']),
         cursor: 'pointer',
@@ -99,8 +110,8 @@ const NumberIndicator: React.FC<IndicatorProps> = ({ index, label, isActive, col
       tabIndex={0}
       {...indicatorAttrs(index, isActive, label)}
       sx={{
-        width: rem(theme, 24),
-        height: rem(theme, 24),
+        width: rem(theme, NUMBER.side),
+        height: rem(theme, NUMBER.side),
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -108,7 +119,7 @@ const NumberIndicator: React.FC<IndicatorProps> = ({ index, label, isActive, col
         backgroundColor: isActive ? accentFor(theme, color).main : 'transparent',
         color: isActive ? accentFor(theme, color).contrastText : accentFor(theme, color).main,
         border: `1px solid ${accentFor(theme, color).main}`,
-        fontSize: rem(theme, 12),
+        fontSize: rem(theme, NUMBER.fontSize),
         fontWeight: isActive ? 'bold' : 'normal',
         cursor: 'pointer',
         transition: theme.transitions.create(['all']),
@@ -131,8 +142,8 @@ const DotIndicator: React.FC<IndicatorProps> = ({ index, label, isActive, color,
       onClick={onSelect}
       sx={{
         p: 0.5,
-        color: isActive ? accentFor(theme, color).main : alpha(accentFor(theme, color).main, 0.3),
-        transform: isActive ? 'scale(1.2)' : 'scale(1)',
+        color: isActive ? accentFor(theme, color).main : alpha(accentFor(theme, color).main, DOT.idleAlpha),
+        transform: `scale(${isActive ? DOT.activeScale : 1})`,
         transition: theme.transitions.create(['transform', 'color']),
       }}
     >
@@ -147,12 +158,6 @@ const INDICATORS: Record<IndicatorVariant, React.FC<IndicatorProps>> = {
   dots: DotIndicator,
   pills: PillIndicator,
 };
-
-const INDICATORS_DEFAULTS = {
-  position: 'bottom',
-  color: 'primary',
-  variant: 'dots',
-} satisfies Partial<CarouselIndicatorsProps>;
 
 export const CarouselIndicators: React.FC<CarouselIndicatorsProps> = (props) => {
   const { count, activeIndex, onSelect, position, color, variant, className, style, copy } = withDefaults(
@@ -194,15 +199,6 @@ export const CarouselIndicators: React.FC<CarouselIndicatorsProps> = (props) => 
   );
 };
 
-const ARROWS_DEFAULTS = {
-  position: 'overlay',
-  disabled: false,
-  disablePrev: false,
-  disableNext: false,
-  color: 'primary',
-  size: 'md',
-} satisfies Partial<CarouselArrowsProps>;
-
 /**
  * All three positions place the arrow the same way; only `overlay` fades it back
  * until hovered, and only `outside` sits it clear of the frame.
@@ -213,13 +209,13 @@ const arrowSx = (theme: Theme, color: Color, isOverlay: boolean, hideOnTouch: bo
   top: '50%',
   transform: 'translateY(-50%)',
   zIndex: 3,
-  backgroundColor: alpha(theme.palette.background.paper, 0.8),
+  backgroundColor: alpha(theme.palette.background.paper, ARROW_ALPHA.ground),
   color: accentFor(theme, color).main,
-  '&:disabled': { opacity: 0.3 },
+  '&:disabled': { opacity: ARROW_ALPHA.disabled },
   ...(hideOnTouch && { '@media (hover: none) and (pointer: coarse)': { display: 'none' } }),
   ...(isOverlay
     ? {
-        opacity: 0.7,
+        opacity: ARROW_ALPHA.overlay,
         '&:hover': { backgroundColor: theme.palette.background.paper, opacity: 1 },
       }
     : { '&:hover': { backgroundColor: theme.palette.background.paper } }),
@@ -235,7 +231,7 @@ export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
   const theme = useTheme();
   const surface = variant === 'surface';
   const sx = { ...arrowSx(theme, color, position === 'overlay', Boolean(hideOnTouch)), ...(surface && surfaceArrowSx(theme)) };
-  const offset = rem(theme, position === 'outside' ? -40 : surface ? 16 : 8);
+  const offset = rem(theme, position === 'outside' ? ARROW_OFFSET.outside : ARROW_OFFSET[surface ? 'surface' : 'default']);
 
   return (
     <Box data-testid="carousel-navigation">
@@ -266,11 +262,6 @@ export const CarouselArrows: React.FC<CarouselArrowsProps> = (props) => {
   );
 };
 
-const THUMBNAIL_SIZES = { xs: 40, sm: 60, md: 80, lg: 100, xl: 120 } as const;
-/** A thumbnail's side in design px — 60 for a size the table does not know. */
-const thumbnailSidePx = (size: string): number =>
-  THUMBNAIL_SIZES[size as keyof typeof THUMBNAIL_SIZES] ?? 60;
-
 const Thumbnail: React.FC<{
   item: CarouselItem;
   index: number;
@@ -288,11 +279,11 @@ const Thumbnail: React.FC<{
       sx={{
         width: rem(theme, side),
         height: rem(theme, side),
-        border: `${rem(theme, 2)} solid ${isActive ? theme.palette.primary.main : 'transparent'}`,
+        border: `${rem(theme, THUMBNAIL.border)} solid ${isActive ? theme.palette.primary.main : 'transparent'}`,
         borderRadius: 1,
         overflow: 'hidden',
         cursor: 'pointer',
-        opacity: isActive ? 1 : 0.6,
+        opacity: isActive ? 1 : THUMBNAIL.idleOpacity,
         transition: theme.transitions.create(['opacity', 'border-color']),
         '&:hover': { opacity: 1 },
       }}
@@ -332,7 +323,7 @@ export const CarouselThumbnails: React.FC<CarouselThumbnailsProps> = ({
   style,
 }) => {
   const theme = useTheme();
-  const side = thumbnailSidePx(size);
+  const side = thumbnailSide(size);
 
   return (
     <Box
@@ -341,13 +332,13 @@ export const CarouselThumbnails: React.FC<CarouselThumbnailsProps> = ({
       sx={{
         position: 'absolute',
         // Hung below the frame, clear of its own height plus a gap.
-        bottom: rem(theme, -side - 16),
+        bottom: rem(theme, -side - THUMBNAIL.gapBelowFrame),
         left: '50%',
         transform: 'translateX(-50%)',
         display: 'flex',
         gap: 1,
         p: 1,
-        backgroundColor: alpha(theme.palette.background.paper, 0.9),
+        backgroundColor: alpha(theme.palette.background.paper, THUMBNAIL.groundAlpha),
         borderRadius: 1,
         ...style,
       }}

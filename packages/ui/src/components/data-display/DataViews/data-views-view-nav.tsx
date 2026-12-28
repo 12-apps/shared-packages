@@ -30,23 +30,11 @@ import { Button } from "../../form/Button";
 import { Box } from "../../../mui/Box";
 import { Text } from "../../typography/Text";
 
-import type { DisplayPanelView } from "./data-views-display-panel";
+import type { DisplayPanelView, ViewNavHandlers } from "./data-views-display-panel.types";
 import type { SavedViewSummary } from "./data-views-types";
 import { sxRem } from "../../../tokens/relative";
 
-/** What the panel needs to drive the views without owning any of them. */
-export interface ViewNavHandlers {
-  views: SavedViewSummary[];
-  activeViewId?: string | null;
-  /** `null` selects the built-in view named by `copy.nav.mainView`. */
-  onSelectView: (id: string | null) => void;
-  onEditView: (view: SavedViewSummary) => void;
-  onPatchView: (
-    view: SavedViewSummary,
-    changes: Partial<Pick<SavedViewSummary, "isDefault" | "pinned" | "shared">>,
-  ) => void;
-  onDeleteView: (view: SavedViewSummary) => void;
-}
+export type { ViewNavHandlers } from "./data-views-display-panel.types";
 
 const rowSx = {
   display: "flex",

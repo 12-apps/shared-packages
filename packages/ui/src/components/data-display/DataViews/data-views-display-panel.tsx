@@ -1,6 +1,5 @@
 "use client";
 
-import type { DataViewsCopy } from "./data-views-copy";
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 // Says "display settings" rather than the generic tune sliders it used to
 // share with the "Mais" FILTER trigger — see the note there.
@@ -14,13 +13,9 @@ import { Button } from "../../form/Button";
 import { Box } from "../../../mui/Box";
 
 import { ColumnsTab } from "./data-views-columns-tab";
-import {
-  ViewActions,
-  ViewFooter,
-  ViewHeader,
-  ViewsList,
-  type ViewNavHandlers,
-} from "./data-views-view-nav";
+import { displayTabs, type DisplayTabKey } from "./data-views-display.core";
+import type { DisplayPanelView, ViewNavHandlers } from "./data-views-display-panel.types";
+import { ViewActions, ViewFooter, ViewHeader, ViewsList } from "./data-views-view-nav";
 import type { SavedViewSummary } from "./data-views-types";
 import { DisplayTab, SortTab } from "./data-views-display-tabs";
 import type { DataViewsController } from "./use-data-views-state";
@@ -40,37 +35,7 @@ import { rem, sxRem } from "../../../tokens/relative";
  * about whether there are unsaved changes.
  */
 
-/** Which tab is showing. `columns` first: it is what an operator opens this for. */
-type DisplayTabKey = "sort" | "columns" | "display";
-
-function displayTabs(copy: DataViewsCopy): { key: DisplayTabKey; label: string }[] {
-  return [
-    { key: "sort", label: copy.display.sortTab },
-    { key: "columns", label: copy.display.columnsTab },
-    { key: "display", label: copy.display.panelTab },
-  ];
-}
-
-/** The saved-view chrome the panel brackets its tabs with, when a host supplies it. */
-export interface DisplayPanelView {
-  /** The applied view's name, or undefined for the built-in "Visão principal". */
-  activeViewName?: string;
-  /** True when the live state differs from the applied view (or from pristine). */
-  dirty: boolean;
-  /** Restore the applied view (or the pristine default) — discards local changes. */
-  onReset: () => void;
-  /** Persist the live state over the applied view. Absent ⇒ no update affordance. */
-  onUpdate?: () => void;
-  /** Persist the live state as a NEW view. */
-  onSaveAs: () => void;
-  /**
-   * The saved views themselves, rendered INLINE in this panel's body when the
-   * VISÃO header is opened — not as a dropdown of their own. The panel stays
-   * data-free: the host owns the views and every mutation, this only decides
-   * where they appear.
-   */
-  nav?: ViewNavHandlers;
-}
+export type { DisplayPanelView } from "./data-views-display-panel.types";
 
 interface DisplayPanelProps<T extends Record<string, unknown>> {
   c: DataViewsController<T>;

@@ -1,81 +1,100 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import {
+  DEFAULT_ITEM_RADIUS,
+  DOT_ALPHA,
+  DOT_SELECTED_SCALE,
+  DOT_SIDE,
+  MINIMAL_ITEM_PADDING,
+  MINIMAL_ITEM_RADIUS,
+  MINIMAL_SELECTED,
+  PAGINATION_ITEM_SIZE,
+  PAGINATION_WEIGHT,
+  paginationGap,
+  POINTER_WASH,
+  ROUNDED_SIDE,
+  scaleFor,
+  SELECTED_LIFT,
+  type PaginationItemSize,
+  type SelectedLift,
+} from './Pagination.metrics';
 import { rem, rems } from '../../../tokens/relative';
 
+const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
+  fontSize: rem(theme, fontSize),
+  minWidth: rem(theme, side),
+  height: rem(theme, side),
+  padding: theme.spacing(padding.y, padding.x) });
+
 const ITEM_SIZE_STYLES: Record<string, (theme: Theme) => CSSObject> = {
-  sm: (theme) => ({
-      fontSize: rem(theme, 14),
-      minWidth: rem(theme, 28),
-      height: rem(theme, 28),
-      padding: theme.spacing(0.25, 0.5) }),
-  lg: (theme) => ({
-      fontSize: rem(theme, 18),
-      minWidth: rem(theme, 44),
-      height: rem(theme, 44),
-      padding: theme.spacing(1, 1.5) }) };
+  sm: itemSize(PAGINATION_ITEM_SIZE.sm),
+  lg: itemSize(PAGINATION_ITEM_SIZE.lg) };
+
+const selectedShadow = (theme: Theme, { offsetY, blur, alpha: strength }: SelectedLift): string =>
+  `0 ${rems(theme, offsetY, blur)} ${alpha(theme.palette.primary.main, strength)}`;
 
 // One variant applies at a time, so a lookup replaces the mutually exclusive
 // spreads.
 const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSObject> = {
   default: (theme, _customSize) => ({
-      borderRadius: theme.spacing(1),
+      borderRadius: theme.spacing(DEFAULT_ITEM_RADIUS),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.08),
+        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.default),
         transform: `translateY(${rem(theme, -1)})`,
         boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(theme.palette.primary.main, 0.15)}` },
       '&.Mui-selected': {
         backgroundColor: theme.palette.primary.main,
         color: theme.palette.primary.contrastText,
-        boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(theme.palette.primary.main, 0.3)}`,
+        boxShadow: selectedShadow(theme, SELECTED_LIFT.default),
         '&:hover': {
           backgroundColor: theme.palette.primary.dark,
           transform: `translateY(${rem(theme, -2)})` } } }),
   rounded: (theme, customSize) => ({
       borderRadius: '50%',
-      minWidth: rem(theme, customSize === 'sm' ? 28 : customSize === 'lg' ? 44 : 36),
-      width: rem(theme, customSize === 'sm' ? 28 : customSize === 'lg' ? 44 : 36),
+      minWidth: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
+      width: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.08),
+        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.rounded),
         transform: 'scale(1.1)',
         boxShadow: `0 ${rems(theme, 4, 16)} ${alpha(theme.palette.primary.main, 0.2)}` },
       '&.Mui-selected': {
         backgroundColor: theme.palette.primary.main,
         color: theme.palette.primary.contrastText,
-        transform: 'scale(1.05)',
-        boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(theme.palette.primary.main, 0.3)}`,
+        transform: `scale(${SELECTED_LIFT.rounded.scale})`,
+        boxShadow: selectedShadow(theme, SELECTED_LIFT.rounded),
         '&:hover': {
           backgroundColor: theme.palette.primary.dark,
           transform: 'scale(1.15)' } } }),
   dots: (theme, customSize) => ({
       borderRadius: '50%',
-      minWidth: rem(theme, customSize === 'sm' ? 8 : customSize === 'lg' ? 12 : 10),
-      width: rem(theme, customSize === 'sm' ? 8 : customSize === 'lg' ? 12 : 10),
-      height: rem(theme, customSize === 'sm' ? 8 : customSize === 'lg' ? 12 : 10),
+      minWidth: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
+      width: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
+      height: rem(theme, scaleFor(customSize ?? '', DOT_SIDE)),
       fontSize: 0,
-      backgroundColor: alpha(theme.palette.text.secondary, 0.3),
+      backgroundColor: alpha(theme.palette.text.secondary, DOT_ALPHA),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.5),
+        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.dots),
         transform: 'scale(1.3)' },
       '&.Mui-selected': {
         backgroundColor: theme.palette.primary.main,
-        transform: 'scale(1.2)',
+        transform: `scale(${DOT_SELECTED_SCALE})`,
         '&:hover': {
           backgroundColor: theme.palette.primary.dark,
           transform: 'scale(1.4)' } },
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),
   minimal: (theme, _customSize) => ({
-      borderRadius: theme.spacing(0.5),
+      borderRadius: theme.spacing(MINIMAL_ITEM_RADIUS),
       backgroundColor: 'transparent',
       color: theme.palette.text.secondary,
-      padding: theme.spacing(0.5, 1),
+      padding: theme.spacing(MINIMAL_ITEM_PADDING.y, MINIMAL_ITEM_PADDING.x),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, 0.04),
+        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.minimal),
         color: theme.palette.primary.main },
       '&.Mui-selected': {
         backgroundColor: 'transparent',
         color: theme.palette.primary.main,
-        fontWeight: 600,
+        fontWeight: MINIMAL_SELECTED.weight,
         position: 'relative',
         '&::after': {
           content: '""',
@@ -83,10 +102,10 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
           bottom: 0,
           left: '50%',
           transform: 'translateX(-50%)',
-          width: '60%',
-          height: rem(theme, 2),
+          width: MINIMAL_SELECTED.line.width,
+          height: rem(theme, MINIMAL_SELECTED.line.height),
           backgroundColor: theme.palette.primary.main,
-          borderRadius: rem(theme, 1) } } }) };
+          borderRadius: rem(theme, MINIMAL_SELECTED.line.radius) } } }) };
 
 const itemSizeStyles = (theme: Theme, customSize?: string): CSSObject =>
   customSize ? (ITEM_SIZE_STYLES[customSize]?.(theme) ?? {}) : {};
@@ -105,29 +124,13 @@ export const paginationStyles = ({
   customSize?: string;
 }): CSSObject => ({
   '& .MuiPagination-ul': {
-    gap: customVariant === 'minimal' ? theme.spacing(0.5) : theme.spacing(1) },
+    gap: theme.spacing(paginationGap(customVariant)) },
 
   '& .MuiPaginationItem-root': {
     ...itemSizeStyles(theme, customSize),
     ...itemVariantStyles(theme, customVariant, customSize),
     transition: 'all 0.2s ease',
-    fontWeight: 500,
-
-
-
-
-
-    // Default variant (flat design)
-
-
-    // Rounded variant
-
-
-    // Dots variant (minimal circular dots)
-
-
-    // Minimal variant (text-only)
-
+    fontWeight: PAGINATION_WEIGHT,
   },
 
   // Hide ellipsis for dots variant

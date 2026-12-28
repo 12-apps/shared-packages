@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { blend } from './color';
+import { SOFT_SIGNAL_OPACITY } from './surfaces.core';
 
 /**
  * THE SURFACE AND SOFT-SIGNAL ROLES (FUT-3098, under FUT-2585).
@@ -35,12 +36,8 @@ export type SoftSignal = 'success' | 'warning' | 'error' | 'info';
 /** Every signal {@link softSignal} answers for, in a stable order. */
 export const SOFT_SIGNALS: readonly SoftSignal[] = ['success', 'warning', 'error', 'info'];
 
-/**
- * How much of a signal's `main` its soft background carries by default, over
- * `background.paper` — the value the most careful of the hand tints already
- * used (`PasswordStrength`'s success wash).
- */
-export const SOFT_SIGNAL_OPACITY = 0.08;
+// Kept in a file with no import, so the native Box reads the same number (FUT-9157).
+export { SOFT_SIGNAL_OPACITY };
 
 /**
  * The three surface roles.

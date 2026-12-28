@@ -1,12 +1,13 @@
 'use client';
 
-import { Alert, AlertTitle, Paper } from '@mui/material';
-import { useEffect, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { ActConfirm } from './act-confirm';
 import { ActionButton, ChoiceRow } from './choice-actions';
 import type { ConfirmedActAnswer } from './confirmed-act';
 import type { ActConfirmCopy, OverCaptureCopy, ReceivedTwiceCopy } from './copy';
+import { Notice } from './notice';
 
 /**
  * The two decisions about money the terminal took that does not fit the sale,
@@ -21,17 +22,17 @@ import type { ActConfirmCopy, OverCaptureCopy, ReceivedTwiceCopy } from './copy'
  *
  * The host sends each act through its own permission and PIN gate.
  *
- * The warning is the theme's warning `Alert` (amber, never red: nothing
+ * The warning is the theme's warning notice (amber, never red: nothing
  * failed), and the choices sit under it on the paper, where every rank of
  * button reads at the theme's own contrast — never on the warning's fill.
  */
 
 /** The question in a warning, and its answers on the paper below it. */
-function Band({ dataTestId, band, children }: { dataTestId: string; band: RefObject<HTMLDivElement | null>; children: ReactNode }): JSX.Element {
+function Band({ dataTestId, children }: { dataTestId: string; children: ReactNode }): JSX.Element {
   return (
-    <Paper ref={band} variant="outlined" data-testid={dataTestId} sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5, borderColor: 'warning.main' }}>
+    <Box direction="column" gap={1.5} p={2} bg="paper" radius="md" bordered borderColor="warning" dataTestId={dataTestId}>
       {children}
-    </Paper>
+    </Box>
   );
 }
 
@@ -40,29 +41,20 @@ function Band({ dataTestId, band, children }: { dataTestId: string; band: RefObj
  * (its reason field), and "back" returns it to the button that was chosen, so
  * a keyboard never starts again from the top of the page.
  */
-function useChoice<A extends string>(dataTestId: string) {
+function useChoice<A extends string>() {
   const [chosen, setChosen] = useState<A | null>(null);
   const returnTo = useRef<A | null>(null);
-  const band = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (chosen !== null || returnTo.current === null) return;
-    band.current?.querySelector<HTMLElement>(`[data-testid="${dataTestId}-${returnTo.current}"]`)?.focus();
-    returnTo.current = null;
-  }, [chosen, dataTestId]);
   const back = (): void => {
     returnTo.current = chosen;
     setChosen(null);
   };
-  return { chosen, choose: setChosen, back, band };
-}
-
-function Question({ title, lede }: { title: string; lede: string }): JSX.Element {
-  return (
-    <Alert severity="warning">
-      <AlertTitle>{title}</AlertTitle>
-      {lede}
-    </Alert>
-  );
+  /** The button that chooses `act`: it takes the focus when it comes back after "back". */
+  const buttonOf = (act: A) => (button: { focus(): void } | null): void => {
+    if (button === null || returnTo.current !== act) return;
+    returnTo.current = null;
+    button.focus();
+  };
+  return { chosen, choose: setChosen, back, buttonOf };
 }
 
 export type ReceivedTwiceAct = 'give-back' | 'refund-card';
@@ -79,18 +71,18 @@ export interface ReceivedTwiceBandProps {
 }
 
 export function ReceivedTwiceBand({ money, copy, confirmCopy, onAct, onDone, dataTestId = 'terminal-received-twice' }: ReceivedTwiceBandProps): JSX.Element {
-  const { chosen, choose: setChosen, back, band } = useChoice<ReceivedTwiceAct>(dataTestId);
+  const { chosen, choose, back, buttonOf } = useChoice<ReceivedTwiceAct>();
   const titleOf = (act: ReceivedTwiceAct): string => (act === 'give-back' ? copy.giveBack(money) : copy.refundCard);
   return (
-    <Band dataTestId={dataTestId} band={band}>
+    <Band dataTestId={dataTestId}>
       {chosen === null ? (
         <>
-          <Question title={copy.title(money)} lede={copy.lede} />
+          <Notice variant="warning" title={copy.title(money)}>{copy.lede}</Notice>
           <ChoiceRow label={copy.title(money)}>
-            <ActionButton rank="primary" onClick={() => setChosen('give-back')} data-testid={`${dataTestId}-give-back`}>
+            <ActionButton rank="primary" buttonRef={buttonOf('give-back')} onClick={() => choose('give-back')} dataTestId={`${dataTestId}-give-back`}>
               {copy.giveBack(money)}
             </ActionButton>
-            <ActionButton rank="secondary" onClick={() => setChosen('refund-card')} data-testid={`${dataTestId}-refund-card`}>
+            <ActionButton rank="secondary" buttonRef={buttonOf('refund-card')} onClick={() => choose('refund-card')} dataTestId={`${dataTestId}-refund-card`}>
               {copy.refundCard}
             </ActionButton>
           </ChoiceRow>
@@ -127,7 +119,7 @@ export interface OverCaptureChoiceProps {
 
 export function OverCaptureChoice(props: OverCaptureChoiceProps): JSX.Element {
   const { excess, refund, charge, buyer, copy, confirmCopy, onAct, onDone, dataTestId = 'terminal-over-capture' } = props;
-  const { chosen, choose: setChosen, back, band } = useChoice<OverCaptureAct>(dataTestId);
+  const { chosen, choose, back, buttonOf } = useChoice<OverCaptureAct>();
   const labels: Record<OverCaptureAct, string> = {
     change: copy.change(excess),
     credit: buyer === null ? '' : copy.credit(excess, buyer),
@@ -135,7 +127,7 @@ export function OverCaptureChoice(props: OverCaptureChoiceProps): JSX.Element {
   };
   if (chosen !== null) {
     return (
-      <Band dataTestId={dataTestId} band={band}>
+      <Band dataTestId={dataTestId}>
         <ActConfirm
           title={labels[chosen]}
           copy={confirmCopy}
@@ -148,18 +140,18 @@ export function OverCaptureChoice(props: OverCaptureChoiceProps): JSX.Element {
     );
   }
   return (
-    <Band dataTestId={dataTestId} band={band}>
-      <Question title={copy.title(excess)} lede={copy.lede} />
+    <Band dataTestId={dataTestId}>
+      <Notice variant="warning" title={copy.title(excess)}>{copy.lede}</Notice>
       <ChoiceRow label={copy.title(excess)}>
-        <ActionButton rank="primary" onClick={() => setChosen('change')} data-testid={`${dataTestId}-change`}>
+        <ActionButton rank="primary" buttonRef={buttonOf('change')} onClick={() => choose('change')} dataTestId={`${dataTestId}-change`}>
           {labels.change}
         </ActionButton>
         {buyer === null ? null : (
-          <ActionButton rank="secondary" onClick={() => setChosen('credit')} data-testid={`${dataTestId}-credit`}>
+          <ActionButton rank="secondary" buttonRef={buttonOf('credit')} onClick={() => choose('credit')} dataTestId={`${dataTestId}-credit`}>
             {labels.credit}
           </ActionButton>
         )}
-        <ActionButton rank="tertiary" onClick={() => setChosen('refund-and-charge')} data-testid={`${dataTestId}-refund-and-charge`}>
+        <ActionButton rank="tertiary" buttonRef={buttonOf('refund-and-charge')} onClick={() => choose('refund-and-charge')} dataTestId={`${dataTestId}-refund-and-charge`}>
           {labels['refund-and-charge']}
         </ActionButton>
       </ChoiceRow>

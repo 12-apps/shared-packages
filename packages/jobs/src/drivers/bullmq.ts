@@ -51,6 +51,7 @@ import {
   workerStallOptions,
 } from "./bullmq-policy";
 import { reportFailure, reportStall } from "./bullmq-reporting";
+import { waitAsAsked } from "./bullmq-retry-after";
 import { parseRedisUrl, type RedisConnectionOptions } from "./redis-url";
 
 /** The one ioredis command this driver reads outside BullMQ's own surface. */
@@ -237,7 +238,12 @@ function startWorker(
         maxAttempts: definition.attempts ?? 1,
         logger: state.logger,
       };
-      await definition.handle(job.data as never, context);
+      try {
+        await definition.handle(job.data as never, context);
+      } catch (error) {
+        waitAsAsked(job, error);
+        throw error;
+      }
       state.emit((events) =>
         events.onJobCompleted?.({
           name: job.name,

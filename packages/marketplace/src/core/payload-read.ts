@@ -42,6 +42,11 @@ export function firstString(source: unknown, paths: string[][]): string | null {
   return null;
 }
 
+/** The https addresses in a list; anything else in it is dropped. Empty for what is not a list. */
+export function httpsUrls(values: unknown): string[] {
+  return (Array.isArray(values) ? values : []).filter((url): url is string => typeof url === "string" && url.startsWith("https://"));
+}
+
 /**
  * Money stated in DECIMAL units (`12.9`) → integer cents.
  *

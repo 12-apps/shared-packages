@@ -14,6 +14,7 @@ import React from 'react';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { rem } from '../../../tokens/relative';
 import { safeAreaBottom } from '../../../utils/viewport';
+import { PANEL_DISMISS_ATTRIBUTE } from '../Dialog/Dialog.focus';
 import {
   loadingOverlayStyles,
   modalContentStyles,
@@ -115,6 +116,7 @@ const HeaderLeadingButton: FC<
         size="small"
         sx={{ transform: rtl ? 'rotate(180deg)' : 'none' }}
         data-testid={testId(dataTestId, 'back-button')}
+        {...{ [PANEL_DISMISS_ATTRIBUTE]: true }}
       >
         <ChevronLeftIcon />
       </IconButton>
@@ -129,6 +131,7 @@ const HeaderLeadingButton: FC<
       aria-label={closeLabel}
       size="small"
       data-testid={testId(dataTestId, 'close-button')}
+      {...{ [PANEL_DISMISS_ATTRIBUTE]: true }}
     >
       <CloseIcon />
     </IconButton>

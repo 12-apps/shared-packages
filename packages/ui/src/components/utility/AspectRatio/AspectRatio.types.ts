@@ -1,13 +1,9 @@
 import type { BoxProps } from '@mui/material/Box/index.js';
-import type { ReactNode } from 'react';
 
-export type AspectRatioVariant = '16:9' | '4:3' | '1:1' | '3:2' | '21:9' | 'custom';
+import type { AspectRatioBaseProps } from './AspectRatio.base';
 
-export interface AspectRatioProps extends Omit<BoxProps, 'children'> {
-  children: ReactNode;
-  variant?: AspectRatioVariant;
-  ratio?: number; // For custom ratios (width / height)
-  maxWidth?: number | string;
-  maxHeight?: number | string;
-  dataTestId?: string;
-}
+export type { AspectRatioBaseProps, AspectRatioVariant } from './AspectRatio.base';
+
+export interface AspectRatioProps
+  extends Omit<BoxProps, keyof AspectRatioBaseProps>,
+    AspectRatioBaseProps {}

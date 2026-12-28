@@ -1,8 +1,10 @@
 import type { MarketplaceAdapter, OutboundOrderRef, OutboundResult, StatusStep } from "./adapter";
+import { CONFIRM_OWED, confirmGate, holdStep, type ConfirmGate } from "./held-steps";
 import { readOutboundConnection, type OutboundConnection } from "./integration";
 import { MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import { insertStatusRow, readStatusRows, settleStatusRow, statusTable, type StatusRow } from "./status-store";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 import type { MarketplaceDeliveredBy } from "./types";
 
 // The Logistics job (FUT-6166) is dispatched beside this one by the outbound job.
@@ -17,8 +19,9 @@ export { failLogisticsJob, runLogistics } from "./logistics";
  * 1. the acceptance is ACCEPTED and no cancellation request stands, and the
  *    marketplace took the store's confirm (`confirmedAt`, FUT-5673), for a
  *    marketplace that states `statusAfterConfirm` (iFood): while the confirm
- *    is still owed the job is retried, and once it failed (`confirmFailedAt`)
- *    or on the last attempt it is skipped; any other marketplace never waits;
+ *    is still owed the job is retried, on the last attempt the step is held
+ *    for it (`./held-steps.ts`), and once it failed (`confirmFailedAt`) the
+ *    job is skipped; any other marketplace never waits;
  * 2. the adapter states the step and takes it for this kind of order;
  * 3. the host says the order still holds the step (a dispatch undone inside
  *    the board's undo window sends nothing);
@@ -59,7 +62,7 @@ type StatusJobOutcome =
 interface StatusJobDeps {
   attempt: { attempt: number; maxAttempts: number };
   ref: OutboundOrderRef;
-  retryError: (message: string) => Error;
+  retryError: (message: string, retryAfterMs?: number) => Error;
 }
 
 function deliveredByOf(row: StatusJobRow): MarketplaceDeliveredBy | null {
@@ -73,20 +76,6 @@ function acceptanceSkip(row: StatusJobRow): string | null {
   if (row.status !== "ACCEPTED") return `the order is ${row.status}, not ACCEPTED`;
   const standing = row.cancellationStatus !== null && row.cancellationStatus !== "FAILED";
   return standing ? `a cancellation request is ${row.cancellationStatus}` : null;
-}
-
-/**
- * Rule 1's second half (FUT-5673): why the confirm stops the job, or null once
- * the marketplace took it. Still owed and attempts left: retried.
- */
-function confirmSkip(row: StatusJobRow, adapter: MarketplaceAdapter, deps: StatusJobDeps): string | null {
-  // Only a marketplace that states it (iFood, FUT-5673): every other one tells its steps as before.
-  if (!adapter.capabilities.statusAfterConfirm || row.confirmedAt) return null;
-  if (row.confirmFailedAt) return "the marketplace never took the store's confirm";
-  if (deps.attempt.attempt < deps.attempt.maxAttempts) {
-    throw deps.retryError(`status for order ${row.orderId}: the store's confirm has not reached the marketplace yet`);
-  }
-  return "the store's confirm has not reached the marketplace";
 }
 
 /** Why rules 2 and 3 stop the job, or null. Rule 3 asks the host, so it comes last. */
@@ -105,6 +94,23 @@ async function adapterAndHostSkip(
   const holds = ctx.ports.order.statusHolds;
   if (!holds) return "the host binds no statusHolds, so it cannot say the order still holds the step";
   return (await holds.call(ctx.ports.order, payload.clientId, row.orderId, step)) ? null : `the order no longer holds ${step}`;
+}
+
+/** Rules 1 to 3: whether the step is sent now, held for the confirm, or stopped. */
+async function rulesOneToThree(
+  ctx: EngineContext,
+  payload: OutboundJobPayload,
+  step: StatusStep,
+  row: StatusJobRow,
+  adapter: MarketplaceAdapter,
+  deps: StatusJobDeps,
+): Promise<ConfirmGate> {
+  const ended = acceptanceSkip(row);
+  if (ended) return { stop: ended };
+  const gate = confirmGate(row, adapter, deps, "status");
+  if (typeof gate === "object") return gate;
+  const stopped = await adapterAndHostSkip(ctx, payload, step, row, adapter);
+  return stopped ? { stop: stopped } : gate;
 }
 
 /** The opened connection, or why the store has none (disconnected, no secrets, secrets that do not open). */
@@ -132,11 +138,12 @@ function callAdapter(
   });
 }
 
-/** Stamp the answer; a retry throws until the last attempt. */
+/** Stamp the answer; a retry throws until the last attempt. `claimedAt` is the claim's date, as the sweep reads it. */
 async function settle(
   ctx: EngineContext,
   db: MarketplaceDb,
   where: { orderId: string; step: StatusStep; claimKey: string },
+  claimedAt: Date,
   result: OutboundResult | { kind: "unsupported" },
   deps: StatusJobDeps,
 ): Promise<StatusJobOutcome> {
@@ -152,7 +159,8 @@ async function settle(
         ? result.reason
         : "the adapter answered unsupported after the claim";
   if (result.kind === "retry" && deps.attempt.attempt < deps.attempt.maxAttempts) {
-    throw deps.retryError(`status ${where.step} for order ${where.orderId}: ${reason}`);
+    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.outbound, askedAt: claimedAt }, deps.attempt);
+    throw deps.retryError(`status ${where.step} for order ${where.orderId}: ${reason}`, wait);
   }
   await settleStatusRow(table, where, "FAILED");
   ctx.ports.logger.error(`${MARKETPLACE_OUTBOUND_JOB}: status ${where.step} for order ${where.orderId} failed: ${reason}`);
@@ -166,15 +174,16 @@ function ownsClaim(found: StatusRow, key: string): boolean {
 
 /**
  * Rules 4 and 5: why the step is not ours to send (a row stands, or the
- * marketplace concluded, or the claim was lost), or null once the row is ours.
+ * marketplace concluded, or the claim was lost), or the claim's date once the row is ours.
  */
 async function claim(
+  ctx: EngineContext,
   table: NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>,
   payload: OutboundJobPayload,
   row: StatusJobRow,
   step: StatusStep,
   key: string,
-): Promise<string | null> {
+): Promise<string | Date> {
   const rows = await readStatusRows(table, row.orderId, [step, "CONCLUDED"]);
   if (rows.some((found) => found.step === "CONCLUDED" && found.source === "MARKETPLACE")) {
     return "the marketplace concluded this order";
@@ -182,7 +191,7 @@ async function claim(
   const own = rows.find((found) => found.step === step);
   // A SENDING row under THIS job's key is its own retry (or the sweep's re-claim of it): it
   // calls again. Under any other key another move's job holds it, and sends nothing.
-  if (own) return ownsClaim(own, key) ? null : `${step} is already ${own.state}${own.state === "SENDING" ? ", held by another run" : ""}`;
+  if (own) return ownsClaim(own, key) ? own.updatedAt : `${step} is already ${own.state}${own.state === "SENDING" ? ", held by another run" : ""}`;
   const claimed = await insertStatusRow(table, {
     clientId: payload.clientId,
     orderId: row.orderId,
@@ -192,7 +201,7 @@ async function claim(
     state: "SENDING",
     claimKey: key,
   });
-  return claimed ? null : `another run holds the claim on ${step}`;
+  return claimed ? ctx.ports.clock.now() : `another run holds the claim on ${step}`;
 }
 
 /** Run one status job. `row` is the acceptance the outbound job already read. */
@@ -205,8 +214,8 @@ export async function runStatus(
 ): Promise<StatusJobOutcome> {
   const step = payload.step;
   if (!step) return skipped("a status call names no step");
-  const stopped = acceptanceSkip(row) ?? confirmSkip(row, adapter, deps) ?? (await adapterAndHostSkip(ctx, payload, step, row, adapter));
-  if (stopped) return skipped(stopped);
+  const gate = await rulesOneToThree(ctx, payload, step, row, adapter, deps);
+  if (typeof gate === "object") return skipped(gate.stop);
   const db = await ctx.ports.db();
   const table = statusTable(db);
   if (!table) return skipped("the host has not composed the status model");
@@ -220,12 +229,16 @@ export async function runStatus(
     return skipped(connection);
   }
   const key = payload.claimKey ?? "";
-  const unclaimed = await claim(table, payload, row, step, key);
-  if (unclaimed) return skipped(unclaimed);
-  const before = await sendPrerequisite(ctx, { table, payload, row, step, key, connection, adapter }, deps);
+  if (gate === "hold") {
+    await holdStep(ctx, table, { clientId: payload.clientId, orderId: row.orderId, provider: row.provider }, step, key);
+    return skipped(CONFIRM_OWED);
+  }
+  const claimed = await claim(ctx, table, payload, row, step, key);
+  if (typeof claimed === "string") return skipped(claimed);
+  const before = await sendPrerequisite(ctx, { table, payload, row, step, key, claimedAt: claimed, connection, adapter }, deps);
   if (before) return before;
   const result = await callAdapter(ctx, connection, adapter, row, step, deps.ref);
-  return settle(ctx, db, { orderId: row.orderId, step, claimKey: key }, result, deps);
+  return settle(ctx, db, { orderId: row.orderId, step, claimKey: key }, claimed, result, deps);
 }
 
 /** What rule 6 needs: the claimed step's run, and the connection it calls with. */
@@ -235,6 +248,8 @@ interface PrerequisiteRun {
   row: StatusJobRow;
   step: StatusStep;
   key: string;
+  /** The claim's date. The prerequisite's own row is never older, so this one is what the sweep reaches first. */
+  claimedAt: Date;
   connection: OutboundConnection;
   adapter: MarketplaceAdapter;
 }
@@ -279,7 +294,7 @@ async function sendPrerequisite(ctx: EngineContext, run: PrerequisiteRun, deps: 
     if (!claimed) return sendPrerequisite(ctx, run, deps);
   }
   const result = await callAdapter(ctx, run.connection, run.adapter, run.row, first, deps.ref);
-  const outcome = await settle(ctx, await ctx.ports.db(), { orderId: run.row.orderId, step: first, claimKey: key }, result, deps);
+  const outcome = await settle(ctx, await ctx.ports.db(), { orderId: run.row.orderId, step: first, claimKey: key }, run.claimedAt, result, deps);
   return outcome.kind === "skipped" ? outcome : null;
 }
 

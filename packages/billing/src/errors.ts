@@ -40,3 +40,46 @@ export class BillingBreakdownError extends Error {
     this.name = "BillingBreakdownError";
   }
 }
+
+/**
+ * A per-unit charge the host asked for wrongly (FUT-8321): a unit count, a
+ * price or a day count that is not a whole number, a total past safe
+ * integers, an entry outside the period it enters, or a time zone the runtime
+ * cannot read. Raised before any amount exists — nothing is charged.
+ */
+export class BillingUnitError extends Error {
+  constructor(message: string) {
+    super(`@12-apps/billing: ${message}`);
+    this.name = "BillingUnitError";
+  }
+}
+
+/**
+ * A change at the next charge that cannot be made or undone (FUT-8321): an
+ * undo once that charge was made, or terms with no next charge date to land
+ * on. The terms the host holds are left as they were.
+ */
+export class BillingScheduleError extends Error {
+  constructor(message: string) {
+    super(`@12-apps/billing: ${message}`);
+    this.name = "BillingScheduleError";
+  }
+}
+
+/**
+ * A subscribe or a switch on a tenant the host says is not a root
+ * (FUT-8321). Only a root holds a subscription; its units are covered by it.
+ * A host check that throws is NOT turned into this error: its own error
+ * surfaces, so a lost answer is never read as either a root or a refusal.
+ */
+export class BillingNotRootError extends Error {
+  readonly tenantId: string;
+  readonly act: "subscribe" | "switch";
+
+  constructor(tenantId: string, act: "subscribe" | "switch") {
+    super(`@12-apps/billing: tenant "${tenantId}" is not a root, so it cannot ${act} a subscription`);
+    this.name = "BillingNotRootError";
+    this.tenantId = tenantId;
+    this.act = act;
+  }
+}

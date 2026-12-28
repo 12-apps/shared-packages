@@ -27,12 +27,37 @@ export interface RbacTransport {
   send<T>(path: string, method: string, body?: unknown): Promise<RbacResult<T>>;
 }
 
+/**
+ * A read the server refused. Still an `Error` with the message it always had;
+ * the `status` lets a host recognise an answer it acts on (a plan denial, 402,
+ * it offers its upgrade for, FUT-8315).
+ */
+export class RbacHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number, path: string) {
+    super(`HTTP ${status} for ${path}`);
+    this.name = 'RbacHttpError';
+    this.status = status;
+  }
+}
+
+/**
+ * The HTTP status a refused read carries, from this package's
+ * {@link RbacHttpError} or a host transport's own error alike (admin's
+ * `ApiError`): any rejection with a numeric `status`. `undefined` otherwise.
+ */
+export function httpStatusOf(error: unknown): number | undefined {
+  if (error === null || typeof error !== 'object' || !('status' in error)) return undefined;
+  return typeof error.status === 'number' ? error.status : undefined;
+}
+
 async function readJson<T>(path: string): Promise<T> {
   const response = await fetch(path, {
     credentials: 'same-origin',
     headers: { Accept: 'application/json' },
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${path}`);
+  if (!response.ok) throw new RbacHttpError(response.status, path);
   return (await response.json()) as T;
 }
 

@@ -40,8 +40,10 @@ export {
 } from './core/engine';
 export {
   EntitlementRequiredError,
+  InheritedPlanMissingError,
   QuotaExceededError,
 } from './core/errors';
+export { applyInheritedPlan } from './core/tree';
 
 export type {
   EntitlementCache,
@@ -54,6 +56,7 @@ export type {
   FeatureDef,
   FeatureKind,
   FeatureRegistry,
+  InheritedPlan,
   LifecycleStatus,
   PlanCatalog,
   PlanDef,
@@ -63,7 +66,9 @@ export type {
   ResolvedPlan,
   RevokePolicy,
   SettingsMap,
+  SubtreeInvalidation,
   TenantEntitlementState,
+  EntitlementsTreePort,
   UsageCounter,
 } from './core/types';
 

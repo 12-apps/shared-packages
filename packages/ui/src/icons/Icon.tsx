@@ -2,8 +2,9 @@ import SvgIcon from '@mui/material/SvgIcon/index.js';
 import * as React from 'react';
 
 import { iconFill } from './icon-color';
-import { iconGlyph } from './icon-glyph';
-import { iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { ICON_LINE, iconGlyph, iconStrokeWidth } from './icon-glyph';
+import { ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { parsePx, pxAsDp } from '../components/layout/Box/box-px';
 import { resolveTestId } from '../platform/test-id';
 import { sxRem } from '../tokens/relative';
 import { useUiTheme } from '../provider/use-ui-theme';
@@ -19,6 +20,13 @@ export interface IconGlyphProps extends IconGlyphBaseProps, IconWebProps {}
 
 type NamedProps = IconByName<IconProps>;
 type AnyIconProps = NamedProps | IconGlyphProps;
+/** `text` stays in em, so the browser follows the text; `px(N)` is that px; every other size is its px, in rem. */
+const sizeSx = (size: AnyIconProps['size']) => {
+  if (size === 'text') return { fontSize: `${ICON_TEXT_SCALE}em`, verticalAlign: `-${ICON_TEXT_DROP}em` };
+  const fixed = parsePx(size);
+  return { fontSize: fixed === null ? sxRem(iconSize(pxAsDp(size))) : `${fixed}px` };
+};
+
 type IconRef = React.RefAttributes<SVGSVGElement>;
 type IconStatics = React.ForwardRefExoticComponent<AnyIconProps & IconRef>;
 
@@ -38,10 +46,12 @@ interface IconComponent extends Pick<IconStatics, keyof IconStatics> {
  * the native `Icon` draws from the same path data.
  */
 export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>(
-  ({ size, color, label, className, style, ...rest }, ref) => {
+  ({ size, color, ink, label, className, style, ...rest }, ref) => {
     const theme = useUiTheme();
-    const fill = iconFill(theme, color, 'currentColor');
-    const { name, paths } = iconGlyph(rest);
+    const fill = iconFill(theme, color, 'currentColor', ink);
+    const glyph = iconGlyph(rest);
+    const { name, paths } = glyph;
+    const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);
     const testId = resolveTestId(rest, `icon-${name}`);
 
     return (
@@ -50,14 +60,14 @@ export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>
         viewBox="0 0 24 24"
         className={className}
         style={style}
-        sx={{ fontSize: sxRem(iconSize(size)), color: fill }}
+        sx={{ ...sizeSx(size), color: fill }}
         titleAccess={label}
         aria-hidden={label ? undefined : true}
         data-testid={testId}
         data-icon={name}
       >
         {paths.map((d) => (
-          <path key={d} d={d} />
+          <path key={d} d={d} {...(strokeWidth === undefined ? {} : { ...ICON_LINE, stroke: 'currentColor' })} strokeWidth={strokeWidth} />
         ))}
       </SvgIcon>
     );

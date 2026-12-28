@@ -7,7 +7,7 @@
 import type React from 'react';
 
 import type { CalendarLabels } from '../../../copy/labels';
-import type { CalendarTodayIndicator, DateRange } from '../Calendar';
+import type { CalendarTodayIndicator, DateRange } from '../Calendar/Calendar.types';
 
 /** One inclusive calendar day as `AAAA-MM-DD`. Sorts lexicographically. */
 export type DayString = string;

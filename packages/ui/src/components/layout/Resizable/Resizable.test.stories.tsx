@@ -48,6 +48,8 @@ const TestContent: React.FC<TestContentProps> = ({
 
 export const BasicInteraction: Story = {
   name: '🧪 Basic Interaction Test',
+  // Hovers, and counts the handles by their CSS class.
+  tags: ['native-skip'],
   args: {
     variant: 'both',
     width: 300,

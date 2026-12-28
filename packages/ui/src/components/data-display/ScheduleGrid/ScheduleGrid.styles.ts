@@ -2,6 +2,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { CSSObject } from '@mui/material/styles/index.js';
 
 import { rem, sxRem } from '../../../tokens/relative';
+import { layoutBounds, trackCount } from './schedule-grid-layout';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import { blockToneStyles, breakHatch } from './schedule-tones';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
@@ -11,20 +12,6 @@ import type { ScheduleBlockTone } from './ScheduleGrid.types';
  * queries, never media queries — the grid may sit in a narrow pane).
  */
 export const rootSx: SxProps<Theme> = { containerType: 'inline-size', minWidth: 0, width: '100%' };
-
-/** The columns a row has: the name, the days, the total (when there is one). */
-function trackCount(dayCount: number, hasTotal: boolean): number {
-  return 1 + dayCount + (hasTotal ? 1 : 0);
-}
-
-/**
- * The narrowest container a layout fits in, in px: its name column, its days
- * at their minimum, its total, and the gaps between them — for THIS grid's
- * day count, so a fortnight scrolls where a week still fits.
- */
-function fitsFrom(dayCount: number, hasTotal: boolean, name: number, day: number, total: number): number {
-  return name + dayCount * day + (hasTotal ? total : 0) + (trackCount(dayCount, hasTotal) - 1) * M.gap;
-}
 
 /** `@container (width < px)`: every bound is "from px up" (ranges are exclusive below, inclusive above). */
 function below(theme: Theme, px: number): string {
@@ -47,8 +34,7 @@ export function frameSx(dayCount: number, hasTotal: boolean): SxProps<Theme> {
   return (theme: Theme) => {
     const terms = ['var(--sg-name)', `${dayCount} * var(--sg-day)`, `${trackCount(dayCount, hasTotal) - 1} * ${rem(theme, M.gap)}`];
     if (hasTotal) terms.push('var(--sg-total)');
-    const wide = fitsFrom(dayCount, hasTotal, M.nameColumn.wide, M.dayMin.wide, M.totalColumn.wide);
-    const compact = fitsFrom(dayCount, hasTotal, M.nameColumn.compact, M.dayMin.compact, M.totalColumn.compact);
+    const { wide, compact } = layoutBounds(dayCount, hasTotal);
     return {
       '--sg-name': rem(theme, M.nameColumn.wide),
       '--sg-total': rem(theme, M.totalColumn.wide),

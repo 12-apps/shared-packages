@@ -1,13 +1,3 @@
-import AddIcon from '@mui/icons-material/Add';
-import DeleteIcon from '@mui/icons-material/Delete';
-import EditIcon from '@mui/icons-material/Edit';
-import FileOpenIcon from '@mui/icons-material/FileOpen';
-import FolderIcon from '@mui/icons-material/Folder';
-import HomeIcon from '@mui/icons-material/Home';
-import PersonIcon from '@mui/icons-material/Person';
-import SaveIcon from '@mui/icons-material/Save';
-import SearchIcon from '@mui/icons-material/Search';
-import SettingsIcon from '@mui/icons-material/Settings';
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import Typography from '@mui/material/Typography/index.js';
@@ -18,6 +8,18 @@ import { Command } from './Command';
 import type { CommandItem,CommandProps } from './Command.types';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 import type { ColorValue } from '../../../tokens/scales';
+import { Icon } from '../../../icons/Icon';
+import AddIcon from '../../../icons/glyphs/Add';
+import DeleteIcon from '../../../icons/glyphs/Delete';
+import EditIcon from '../../../icons/glyphs/Edit';
+import FileOpenIcon from '../../../icons/glyphs/FileOpen';
+import FolderIcon from '../../../icons/glyphs/Folder';
+import HomeIcon from '../../../icons/glyphs/Home';
+import PersonIcon from '../../../icons/glyphs/Person';
+import SaveIcon from '../../../icons/glyphs/Save';
+import SearchIcon from '../../../icons/glyphs/Search';
+import SettingsIcon from '../../../icons/glyphs/Settings';
+import { useUiTheme } from '../../../provider/use-ui-theme';
 
 // MUI's own `Button.color` never adopted this package's colour vocabulary —
 // it has no `danger` or `neutral`, only `error` and `inherit`. The demo
@@ -57,7 +59,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '1',
     label: 'Home',
-    icon: <HomeIcon />,
+    icon: <Icon glyph={HomeIcon} />,
     shortcut: '⌘H',
     category: 'Navigation',
     action: () => {
@@ -68,7 +70,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '2',
     label: 'Settings',
-    icon: <SettingsIcon />,
+    icon: <Icon glyph={SettingsIcon} />,
     shortcut: '⌘,',
     category: 'Navigation',
     action: () => {
@@ -79,7 +81,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '3',
     label: 'Profile',
-    icon: <PersonIcon />,
+    icon: <Icon glyph={PersonIcon} />,
     shortcut: '⌘P',
     category: 'Navigation',
     action: () => {
@@ -92,7 +94,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '4',
     label: 'Search',
-    icon: <SearchIcon />,
+    icon: <Icon glyph={SearchIcon} />,
     shortcut: '⌘K',
     category: 'Actions',
     action: () => {
@@ -103,7 +105,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '5',
     label: 'Add New Item',
-    icon: <AddIcon />,
+    icon: <Icon glyph={AddIcon} />,
     shortcut: '⌘N',
     category: 'Actions',
     action: () => {
@@ -114,7 +116,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '6',
     label: 'Edit',
-    icon: <EditIcon />,
+    icon: <Icon glyph={EditIcon} />,
     shortcut: '⌘E',
     category: 'Actions',
     action: () => {
@@ -125,7 +127,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '7',
     label: 'Delete',
-    icon: <DeleteIcon />,
+    icon: <Icon glyph={DeleteIcon} />,
     shortcut: '⌘⌫',
     category: 'Actions',
     action: () => {
@@ -139,7 +141,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '8',
     label: 'Save',
-    icon: <SaveIcon />,
+    icon: <Icon glyph={SaveIcon} />,
     shortcut: '⌘S',
     category: 'File',
     action: () => {
@@ -150,7 +152,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '9',
     label: 'Open File',
-    icon: <FileOpenIcon />,
+    icon: <Icon glyph={FileOpenIcon} />,
     shortcut: '⌘O',
     category: 'File',
     action: () => {
@@ -161,7 +163,7 @@ const sampleItems: CommandItem[] = [
   {
     id: '10',
     label: 'New Folder',
-    icon: <FolderIcon />,
+    icon: <Icon glyph={FolderIcon} />,
     shortcut: '⇧⌘N',
     category: 'File',
     action: () => {
@@ -174,13 +176,24 @@ const sampleItems: CommandItem[] = [
   {
     id: '11',
     label: 'Disabled Action',
-    icon: <EditIcon />,
+    icon: <Icon glyph={EditIcon} />,
     shortcut: '⌘D',
     category: 'Actions',
     disabled: true,
     description: 'This action is currently disabled',
   },
 ];
+
+/** The palette of a story: a device has no `currentColor`, so on a `gradient` each row's icon names the surface's ink. */
+const InkedCommand = (props: CommandProps) => {
+  const { variant, color = 'primary', items } = props;
+  const ink = useUiTheme().palette[color].contrastText;
+  const inked = items?.map((item) => ({
+    ...item,
+    icon: React.isValidElement<{ color?: string }>(item.icon) ? React.cloneElement(item.icon, { color: ink }) : item.icon,
+  }));
+  return <Command {...props} items={variant === 'gradient' ? inked : items} />;
+};
 
 const CommandWrapper: React.FC<CommandProps> = (props) => {
   const [open, setOpen] = useState(false);
@@ -190,7 +203,7 @@ const CommandWrapper: React.FC<CommandProps> = (props) => {
       <Button variant="contained" onClick={() => setOpen(true)}>
         Open Command Palette
       </Button>
-      <Command {...props} open={open} onOpenChange={setOpen} />
+      <InkedCommand {...props} open={open} onOpenChange={setOpen} />
     </>
   );
 };
@@ -400,7 +413,7 @@ export const LongText: Story = {
           'This is an extremely long description that tests how the component handles text overflow and wrapping in the description area. It should be truncated or wrapped appropriately.',
         shortcut: '⌘⇧⌥⌃L',
         category: 'Long Text Examples',
-        icon: <EditIcon />,
+        icon: <Icon glyph={EditIcon} />,
       },
       {
         id: '2',
@@ -408,7 +421,7 @@ export const LongText: Story = {
         description: 'Short desc',
         shortcut: '⌘L',
         category: 'Very Long Category Name That Tests Overflow',
-        icon: <SaveIcon />,
+        icon: <Icon glyph={SaveIcon} />,
       },
     ];
 
@@ -428,7 +441,7 @@ export const ManyItems: Story = {
       description: `Description for command ${i + 1}`,
       shortcut: `⌘${i + 1}`,
       category: `Category ${Math.floor(i / 10) + 1}`,
-      icon: <SearchIcon />,
+      icon: <Icon glyph={SearchIcon} />,
       action: () => {
         /* Command action */
       },
@@ -528,7 +541,7 @@ export const AllVariants: Story = {
             <Button variant="outlined" onClick={() => setOpenVariant(variant)}>
               Variant: {variant}
             </Button>
-            <Command
+            <InkedCommand
               open={openVariant === variant}
               onOpenChange={(open) => !open && setOpenVariant(null)}
               items={sampleItems}

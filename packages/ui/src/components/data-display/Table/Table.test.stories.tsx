@@ -163,6 +163,8 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReader: Story = {
+  // Native: the table's views carry no table roles and no `aria-label` (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: function ScreenReaderTable() {
     return (
       <Box width={600}>
@@ -267,6 +269,8 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // Native: the loading state's id hangs off the table's own, `<id>-loading` (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: function VisualStatesTable() {
     return (
       <Box>
@@ -425,6 +429,8 @@ const stickyRows = Array.from({ length: 60 }, (_, i) => ({
 }));
 
 export const StickyHeaderSticks: Story = {
+  // Native: no `<table>` or `<thead>` to measure; the header is a view (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: function StickyHeaderSticksTable() {
     return (
       <Box height={300} width={400} data-testid="sticky-header-sticks">
@@ -447,6 +453,8 @@ export const StickyHeaderSticks: Story = {
 };
 
 export const AllFeaturesCombinedSticks: Story = {
+  // Native: no `<table>` or `<thead>` to measure; the header is a view (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: function AllFeaturesCombinedSticksTable() {
     return (
       <Box height={400} width={500} data-testid="all-features-sticks">
@@ -474,6 +482,8 @@ export const AllFeaturesCombinedSticks: Story = {
 };
 
 export const VirtualStickyHeaderSticks: Story = {
+  // Native: no `<table>` or `<thead>` to measure; a virtual table's header sits above its list (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: function VirtualStickyHeaderSticksTable() {
     const virtualData = Array.from({ length: 200 }, (_, i) => ({
       id: i,
@@ -530,6 +540,8 @@ export const VirtualStickyHeaderSticks: Story = {
  * not on matching it to a value taken at a different scroll offset.
  */
 export const HeaderResizeRepaints: Story = {
+  // Native: no `<thead>` for a stylesheet to grow (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   render: function HeaderResizeRepaintsTable() {
     const rows = Array.from({ length: 200 }, (_, i) => ({ id: i, name: `Row ${i}` }));
     const [tall, setTall] = useState(false);
@@ -639,6 +651,8 @@ const oneColumn: ColumnConfig[] = [{ key: 'name', label: 'Nome' }];
 const oneRow = [{ id: 1, name: 'Ana' }];
 
 export const ThemeDensityScalesRowHeightOnce: Story = {
+  // Native: no `cell` role to measure a row by (NATIVE-NOTES.md).
+  tags: ['native-skip'],
   name: 'Test: A theme density scales row height once',
   render: function ThemeDensityScalesRowHeightOnceTable() {
     return (

@@ -5,11 +5,18 @@ import MuiSelect from '@mui/material/Select/index.js';
 import React from 'react';
 
 import { joinIds } from './Select.aria';
-import { formControlSize, SelectFieldControl } from './Select.styles';
+import { formControlSize, SelectFieldControl, WRAPPED_OPTION } from './Select.styles';
 import type { MenuSelectProps, SelectProps } from './Select.types';
 
 import { splitTestId } from '../../../platform/test-id';
 import { asFieldSize } from '../../../tokens/field-height';
+
+/**
+ * `wrapOptions` on a menu row. MUI gives the menu the field's width as its
+ * minimum and grows it to the longest row; a row that asks for no width of its
+ * own, and fills what it gets, leaves the menu at the field's.
+ */
+const WRAPPED_ROW = { ...WRAPPED_OPTION, width: 0, minWidth: '100%' } as const;
 
 /**
  * Build the placeholder item plus one MenuItem per option. Returns a flat ARRAY
@@ -20,7 +27,9 @@ function renderMenuItems(
   options: SelectProps['options'],
   placeholder: string | undefined,
   dataTestId: string | undefined,
+  wrapOptions: boolean | undefined,
 ): React.ReactNode[] {
+  const sx = wrapOptions ? WRAPPED_ROW : undefined;
   const optionTestId = (value: string | number): string =>
     dataTestId ? `${dataTestId}-option-${value}` : `option-${value}`;
   const items = options.map((option) => (
@@ -28,6 +37,7 @@ function renderMenuItems(
       key={option.value}
       value={option.value}
       disabled={option.disabled}
+      sx={sx}
       data-testid={optionTestId(option.value)}
     >
       {option.label}
@@ -35,12 +45,29 @@ function renderMenuItems(
   ));
   if (placeholder) {
     items.unshift(
-      <MenuItem key="__placeholder__" value="" disabled>
+      <MenuItem key="__placeholder__" value="" disabled sx={sx}>
         {placeholder}
       </MenuItem>,
     );
   }
   return items;
+}
+
+/**
+ * `role="combobox"` sits on MUI's display DIV, not on the hidden
+ * native input that `{...props}` reaches — so an `aria-label` passed
+ * to this component never landed on the element carrying the role,
+ * and MUI's `aria-labelledby` then fell back to that div's OWN id.
+ * The control announced as its current value: a filter's field
+ * select read "Status" instead of "Filtro 1 — campo".
+ *
+ * Forwarding it here names the right element. The explicit
+ * `undefined` clears that self-referential `aria-labelledby`, which
+ * would otherwise win — a labelledby always beats a label in the
+ * accessible-name computation.
+ */
+function displayNaming(ariaLabel: string | undefined): SelectProps['SelectDisplayProps'] {
+  return ariaLabel === undefined ? undefined : { 'aria-label': ariaLabel, 'aria-labelledby': undefined };
 }
 
 const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
@@ -61,6 +88,7 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
       pulse,
       value,
       'aria-label': ariaLabel,
+      wrapOptions,
       ...rest
     },
     ref,
@@ -95,26 +123,9 @@ const MenuField = React.forwardRef<HTMLDivElement, SelectProps>(
           value={value ?? ''}
           {...props}
           aria-describedby={joinIds(helperText ? helperTextId : undefined, props['aria-describedby'])}
-          /*
-           * `role="combobox"` sits on MUI's display DIV, not on the hidden
-           * native input that `{...props}` reaches — so an `aria-label` passed
-           * to this component never landed on the element carrying the role,
-           * and MUI's `aria-labelledby` then fell back to that div's OWN id.
-           * The control announced as its current value: a filter's field
-           * select read "Status" instead of "Filtro 1 — campo".
-           *
-           * Forwarding it here names the right element. The explicit
-           * `undefined` clears that self-referential `aria-labelledby`, which
-           * would otherwise win — a labelledby always beats a label in the
-           * accessible-name computation.
-           */
-          SelectDisplayProps={
-            ariaLabel === undefined
-              ? undefined
-              : { 'aria-label': ariaLabel, 'aria-labelledby': undefined }
-          }
+          SelectDisplayProps={displayNaming(ariaLabel)}
         >
-          {renderMenuItems(options, placeholder, dataTestId)}
+          {renderMenuItems(options, placeholder, dataTestId, wrapOptions)}
         </MuiSelect>
         {helperText && (
           <FormHelperText id={helperTextId} error={error}>

@@ -1,12 +1,13 @@
 import Box from '@mui/material/Box/index.js';
 import type * as React from 'react';
-import { Fragment, isValidElement, useRef } from 'react';
+import { useRef } from 'react';
 
 import { ScheduleNameCell } from '../ScheduleGrid/ScheduleNameCell';
 import type { RulerAbilities, RulerScale } from './DayRuler.keyboard';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import { useTextFit } from './useTextFits';
-import { formatHour, formatRange, hitBoundsOf, percentOf, ticksOf, type BlockTextFit } from './day-ruler-model';
+import { formatHour, percentOf, ticksOf, type BlockTextFit } from './day-ruler-model';
+import { breakShare, drawnBars, fallbackFit, hasContent, shortcutsOf, spanOf, type DrawnBar } from './day-ruler-view';
 import {
   actionsSx,
   actualLabelSx,
@@ -23,16 +24,11 @@ import {
   rowSx,
   trackSx,
   whoSx,
-  type HitBounds,
-  type Span,
 } from './DayRuler.styles';
 import type { DayRulerBlock, DayRulerRow, RulerHour } from './DayRuler.types';
 import type { RulerDrag, RulerDragApi } from './useRulerDrag';
 
-export const spanOf = (start: RulerHour, end: RulerHour, scale: RulerScale): Span => {
-  const at = percentOf(start, scale.from, scale.to);
-  return { at, share: Math.max(0, percentOf(end, scale.from, scale.to) - at) };
-};
+export { hasContent } from './day-ruler-view';
 
 /** What every row of one ruler shares. */
 export interface RowContext {
@@ -48,58 +44,22 @@ export interface RowContext {
   testId: string;
 }
 
-/** The keys a block answers to, for `aria-keyshortcuts`. */
-function shortcutsOf(movable: boolean, resizable: boolean): string | undefined {
-  const keys = [
-    movable ? 'Alt+ArrowLeft Alt+ArrowRight' : '',
-    resizable ? 'Shift+ArrowLeft Shift+ArrowRight Shift+Alt+ArrowLeft Shift+Alt+ArrowRight' : '',
-  ];
-  return keys.filter(Boolean).join(' ') || undefined;
-}
-
 function Handle({ side, onPointerDown, testId }: { side: 'l' | 'r'; onPointerDown: (event: React.PointerEvent<HTMLElement>) => void; testId: string }) {
   return <Box component="span" aria-hidden sx={handleSx(side)} data-testid={testId} onPointerDown={onPointerDown} />;
 }
 
 interface BlockProps {
   row: DayRulerRow;
-  block: DayRulerBlock;
-  /** Where it is drawn: its own hours, or where a drag has it now. */
-  span: Span;
-  /** The hours it is drawn at (its own, or a drag's). */
-  at: { start: RulerHour; end: RulerHour };
-  /** How far its hit band may reach on a narrow ruler, in % of the track (the midpoints to its neighbours). */
-  hit: HitBounds;
-  text: string;
+  bar: DrawnBar;
   ctx: RowContext;
   testId: string;
 }
 
-/**
- * The block's break, where it falls inside the block as drawn: it moves with a
- * dragged block (same offset from its start) and is cut to the block's ends.
- */
-function breakShare(block: DayRulerBlock, start: RulerHour, end: RulerHour): Span | null {
-  const span = block.breakSpan;
-  const length = end - start;
-  if (!span || !(length > 0)) return null;
-  const shift = Math.abs(length - (block.end - block.start)) < 1e-6 ? start - block.start : 0;
-  const a = Math.max(start, span.start + shift);
-  const b = Math.min(end, span.end + shift);
-  if (!(b > a)) return null;
-  return { at: ((a - start) / length) * 100, share: ((b - a) / length) * 100 };
-}
-
 /** The block's break as a hatched band, when it falls inside the block as drawn. */
-function BreakBand({ block, at, testId }: { block: DayRulerBlock; at: BlockProps['at']; testId: string }): React.JSX.Element | null {
+function BreakBand({ block, at, testId }: { block: DayRulerBlock; at: Pick<DrawnBar, 'start' | 'end'>; testId: string }): React.JSX.Element | null {
   const gap = breakShare(block, at.start, at.end);
   if (!gap) return null;
   return <Box component="span" aria-hidden sx={breakSx(gap)} data-dr-break="" data-testid={testId} />;
-}
-
-/** Where nothing can be measured, a block shorter than the prototype's 30% of the ruler says its start. */
-function fallbackFit(block: DayRulerBlock, scale: RulerScale): BlockTextFit {
-  return (block.end - block.start) / (scale.to - scale.from) >= M.narrowShare ? 'full' : 'short';
 }
 
 /**
@@ -111,7 +71,8 @@ function fitProps(fit: BlockTextFit, text: string): { 'aria-label'?: string; 'da
   return fit === 'full' ? {} : { 'aria-label': text, 'data-fit': fit };
 }
 
-function RulerBlock({ row, block, span, at, hit, text, ctx, testId }: BlockProps): React.JSX.Element {
+function RulerBlock({ row, bar, ctx, testId }: BlockProps): React.JSX.Element {
+  const { block, span, hit, text } = bar;
   const { can, dragApi, scale } = ctx;
   const movable = can.move && Boolean(block.movable);
   const resizable = can.resize && Boolean(block.resizable);
@@ -138,7 +99,7 @@ function RulerBlock({ row, block, span, at, hit, text, ctx, testId }: BlockProps
       }}
       onKeyDown={(event: React.KeyboardEvent) => ctx.onBlockKey(event, block)}
     >
-      <BreakBand block={block} at={at} testId={`${ctx.testId}-break-${block.id}`} />
+      <BreakBand block={block} at={bar} testId={`${ctx.testId}-break-${block.id}`} />
       {resizable ? <Handle side="l" onPointerDown={press('start')} testId={`${ctx.testId}-handle-l-${block.id}`} /> : null}
       <span data-dr-text="full" title={text}>
         {text}
@@ -151,58 +112,16 @@ function RulerBlock({ row, block, span, at, hit, text, ctx, testId }: BlockProps
   );
 }
 
-/** A row's blocks, each where a drag has it now (with its live hours) or where it is. */
+/** A row's blocks, and the one a create drag is drawing, with its live hours. */
 function Blocks({ row, ctx }: { row: DayRulerRow; ctx: RowContext }): React.JSX.Element {
-  const mine = ctx.drag && ctx.drag.rowId === row.id ? ctx.drag : null;
-  const drawn = row.blocks.map((block) => {
-    const live = mine?.blockId === block.id ? mine : null;
-    const start = live ? live.start : block.start;
-    const end = live ? live.end : block.end;
-    return { block, live, start, end, span: spanOf(start, end, ctx.scale) };
-  });
-  const preview = mine && mine.mode === 'create' ? previewSpan(mine, ctx.scale) : null;
-  // Every bar drawn on the row, the create's preview included, bounds its neighbours' hit bands.
-  const hits = hitBoundsOf([...drawn.map((d) => d.span), ...(preview ? [preview] : [])]);
+  const { bars, preview } = drawnBars(row, ctx.drag, ctx.scale);
   return (
     <>
-      {drawn.map(({ block, live, start, end, span }, index) => (
-        <RulerBlock
-          key={block.id}
-          row={row}
-          block={block}
-          span={span}
-          at={{ start, end }}
-          hit={hits[index]!}
-          text={live?.moved ? formatRange(start, end) : block.label}
-          ctx={ctx}
-          testId={`${ctx.testId}-block-${block.id}`}
-        />
+      {bars.map((bar) => (
+        <RulerBlock key={bar.block.id} row={row} bar={bar} ctx={ctx} testId={`${ctx.testId}-block-${bar.block.id}`} />
       ))}
-      {mine && preview ? <CreatePreview row={row} drag={mine} span={preview} hit={hits[drawn.length]!} ctx={ctx} /> : null}
+      {preview ? <RulerBlock row={row} bar={preview} ctx={ctx} testId={`${ctx.testId}-preview`} /> : null}
     </>
-  );
-}
-
-/** Where a create drag's preview is drawn: at least one snap long. */
-function previewSpan(drag: RulerDrag, scale: RulerScale): Span {
-  return spanOf(drag.start, Math.max(drag.end, drag.start + scale.snap), scale);
-}
-
-/** The block a create drag is drawing, with its live hours. */
-function CreatePreview(props: { row: DayRulerRow; drag: RulerDrag; span: Span; hit: HitBounds; ctx: RowContext }): React.JSX.Element {
-  const { row, drag, span, hit, ctx } = props;
-  const range = formatRange(drag.start, drag.end);
-  return (
-    <RulerBlock
-      row={row}
-      block={{ id: '\u0000new', start: drag.start, end: drag.end, label: range, tone: 'plan' }}
-      span={span}
-      at={{ start: drag.start, end: drag.end }}
-      hit={hit}
-      text={range}
-      ctx={ctx}
-      testId={`${ctx.testId}-preview`}
-    />
   );
 }
 
@@ -247,18 +166,6 @@ function Track({ row, ctx }: { row: DayRulerRow; ctx: RowContext }): React.JSX.E
       <Blocks row={row} ctx={ctx} />
     </Box>
   );
-}
-
-/**
- * Whether a node draws anything: nothing, a boolean, an empty string, an empty
- * array and an empty fragment do not — the actions slot (and its 8px above)
- * is rendered only for content.
- */
-export function hasContent(node: React.ReactNode): boolean {
-  if (node === null || node === undefined || typeof node === 'boolean' || node === '') return false;
-  if (Array.isArray(node)) return node.some((child) => hasContent(child as React.ReactNode));
-  if (isValidElement<{ children?: React.ReactNode }>(node) && node.type === Fragment) return hasContent(node.props.children);
-  return true;
 }
 
 /**

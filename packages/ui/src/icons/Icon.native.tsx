@@ -3,9 +3,12 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { iconFill } from './icon-color';
-import { iconGlyph } from './icon-glyph';
-import { iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { ICON_LINE, iconGlyph, iconStrokeWidth } from './icon-glyph';
+import { ICON_TEXT_DROP, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { pxAsDp } from '../components/layout/Box/box-px';
+import type { InlineLevel } from '../platform/inline-level';
 import { resolveTestId } from '../platform/test-id';
+import { useTextIconSize } from '../platform/text-size.native';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 
 interface IconNativeProps {
@@ -29,11 +32,15 @@ type AnyIconProps = NamedProps | IconGlyphProps;
  */
 export function Icon(props: AnyIconProps): React.JSX.Element;
 export function Icon(props: NamedProps): React.JSX.Element;
-export function Icon({ size, color, label, style, ...rest }: AnyIconProps): React.JSX.Element {
+export function Icon({ size, color, ink, label, style, ...rest }: AnyIconProps): React.JSX.Element {
   const theme = useUiTheme();
-  const px = iconSize(size);
-  const fill = iconFill(theme, color, theme.palette.text.primary);
-  const { name, paths } = iconGlyph(rest);
+  const text = useTextIconSize();
+  const px = size === 'text' ? text.px : iconSize(pxAsDp(size));
+  const onTheLine = size === 'text' && text.inText ? { transform: [{ translateY: px * ICON_TEXT_DROP }] } : null;
+  const fill = iconFill(theme, color, theme.palette.text.primary, ink);
+  const glyph = iconGlyph(rest);
+  const { name, paths } = glyph;
+  const strokeWidth = iconStrokeWidth(glyph, rest.strokeWidth);
   const testId = resolveTestId(rest, `icon-${name}`);
 
   return (
@@ -42,17 +49,18 @@ export function Icon({ size, color, label, style, ...rest }: AnyIconProps): Reac
       height={px}
       viewBox="0 0 24 24"
       fill={fill}
-      style={style}
+      style={onTheLine ? [onTheLine, style] : style}
       testID={testId}
       role="img"
       aria-label={label}
       aria-hidden={!label}
     >
       {paths.map((d) => (
-        <Path key={d} d={d} fill={fill} />
+        <Path key={d} d={d} {...(strokeWidth === undefined ? { fill } : { ...ICON_LINE, stroke: fill })} strokeWidth={strokeWidth} />
       ))}
     </Svg>
   );
 }
 
 Icon.displayName = 'Icon';
+(Icon as InlineLevel).inlineLevel = true;

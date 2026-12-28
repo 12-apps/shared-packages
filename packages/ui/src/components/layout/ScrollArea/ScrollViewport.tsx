@@ -6,6 +6,7 @@ import React from 'react';
 import { rem } from '../../../tokens/relative';
 
 import { getOverflowStyle, getVariantStyles, sizeCss } from './ScrollArea.styles';
+import { SCROLL_AREA } from './ScrollArea.metrics';
 import type { ResolvedScrollAreaProps } from './ScrollArea.helpers';
 
 export interface ScrollViewportProps
@@ -67,14 +68,14 @@ export const ScrollViewport: FC<ScrollViewportProps> = ({
         // Use an explicit maxHeight when height is 'auto', else inherit.
         maxHeight: height === 'auto' && maxHeight ? sizeCss(theme, maxHeight) : '100%',
         padding: contentPadding,
-        opacity: loading ? 0.5 : 1,
+        opacity: loading ? SCROLL_AREA.loadingOpacity : 1,
         pointerEvents: disabled || loading ? 'none' : 'auto',
         transition: 'opacity 0.3s ease',
         '&:focus': {
           outline: 'none',
           '&:focus-visible': {
-            outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
-            outlineOffset: rem(theme, -2),
+            outline: `${rem(theme, SCROLL_AREA.focusRing.width)} solid ${theme.palette.primary.main}`,
+            outlineOffset: rem(theme, SCROLL_AREA.focusRing.offset),
           },
         },
         ...getOverflowStyle({ disabled, orientation }),

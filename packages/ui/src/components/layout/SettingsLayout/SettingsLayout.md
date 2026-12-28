@@ -46,7 +46,10 @@ Pass `atIndex` from the router, `indexHref` for the back link, and
 `sectionChips` with the sibling sections the strip should carry (usually the
 open item's own group).
 
-### Why the width decision is CSS, never a JS media query
+### Why the web's width decision is CSS, never a JS media query
+
+This is the web build. React Native has no media query, so native draws the one
+form the window's width calls for: see [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 Both navigation forms — the rail and the chip strip — are mounted at every
 width, and only `display` moves between them.
@@ -216,10 +219,10 @@ does not ask.
 | searchPlaceholder | string                                                 | `'Search settings'` | Placeholder for the search field                                   |
 | emptySearchLabel  | ReactNode                                              | generic string      | Shown when the search matches no items                             |
 | emptySearchAction | `{ label: ReactNode; onClear?: () => void }`            | -                   | The way out, rendered inside the empty-search state                |
-| linkComponent     | ElementType                                            | -                   | Element used to render items that have an `href` (e.g. Next `Link`)|
+| linkComponent     | ElementType                                            | -                   | Web only: element used to render items that have an `href` (e.g. Next `Link`) |
 | children          | ReactNode                                              | -                   | Central panel content (the selected screen)                        |
 | testIdPrefix      | string                                                 | `'settings'`        | Prefix for `data-testid` attributes                                |
-| railBreakpoint    | `'sm' \| 'md' \| 'lg' \| 'xl'`                          | `'md'`              | Width at which the rail takes its own column                       |
+| railBreakpoint    | `'sm' \| 'md' \| 'lg' \| 'xl' \| number`                 | `'md'`              | Width at which the rail takes its own column; a number is in pixels |
 | fillHeight        | boolean                                                | `false`             | Rail and panel each scroll themselves (needs a definite height)     |
 | navVariant        | `'switcher' \| 'drilldown'`                            | `'switcher'`        | Narrow-width navigation shape                                      |
 | searchable        | boolean                                                | `true`              | Whether the rail carries its search field                          |
@@ -227,6 +230,8 @@ does not ask.
 | atIndex           | boolean                                                | `false`             | `drilldown`: the router is at the area's index, not in a section    |
 | indexHref         | string                                                 | -                   | `drilldown`: where the back link goes                              |
 | backLabel         | string                                                 | `'Back'`            | Label on the back control                                          |
+| sectionTitle      | string                                                 | -                   | `drilldown`: the open section's name, beside a square way back     |
+| sectionDescription | string                                                | -                   | `drilldown`: one line under `sectionTitle`                         |
 | navigationLabel   | string                                                 | `'Settings'`        | The navigation's accessible name while `title` is not plain text   |
 | sectionChips      | SettingsNavItem[]                                      | -                   | Sections carried by the narrow-width chip strip                    |
 
@@ -268,6 +273,12 @@ does not ask.
   breakpoint, including the back link and the chips.
 - The chip strip honours `prefers-reduced-motion`: with it set, the scroll to
   the open section is a jump rather than an animation.
+
+## React Native
+
+The same import works in a React Native app, with every prop but `linkComponent`:
+an item's `href` goes through the navigator bound to `NavigationProvider`. What
+differs from the web is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 ## Best Practices
 

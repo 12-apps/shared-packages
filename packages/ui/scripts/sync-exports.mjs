@@ -20,8 +20,11 @@
 // tsup is entry-keyed and `tsc --emitDeclarationOnly` mirrors the source tree;
 // see `tsup.config.ts` for why declarations are tsc's job here at all.
 //
+// It also sorts `entries.native.json` by key, which `native:check` requires: two
+// PRs that each add an entry then edit two places, not both the last line.
+//
 // Usage:
-//   node scripts/sync-exports.mjs           # write package.json#exports
+//   node scripts/sync-exports.mjs           # write package.json#exports, sort entries.native.json
 //   node scripts/sync-exports.mjs --check   # fail if it has drifted (CI)
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -118,6 +121,8 @@ if (check) {
   }
   console.log(`ui exports: clean — ${Object.keys(entries).length} entries and ${glyphNames.length} glyphs, every target built.`);
 } else {
+  const sorted = Object.fromEntries(Object.keys(nativeEntries).sort().map((key) => [key, nativeEntries[key]]));
+  writeFileSync('entries.native.json', `${JSON.stringify(sorted, null, 2)}\n`);
   pkg.exports = expected;
   writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
   console.log(`ui exports: wrote ${Object.keys(entries).length} entries to package.json.`);

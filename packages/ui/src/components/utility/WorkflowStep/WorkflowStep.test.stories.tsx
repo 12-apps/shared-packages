@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { must } from '../../../test-utils/must';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 
 import { WorkflowStep } from './WorkflowStep';
 import { StepIndicatorComponent } from './WorkflowStep.parts';
@@ -372,6 +373,9 @@ const perStepDisabledSteps: [WorkflowStepItem, WorkflowStepItem] = [
 ];
 
 export const PerStepDisabledClickTest: Story = {
+  // react-native-web draws a disabled indicator as a disabled <button>, which a browser neither clicks
+  // nor focuses; WorkflowStep.native.test.tsx and the native harness prove a disabled step takes no press.
+  tags: ['native-skip'],
   // `WorkflowStep`'s own `handleStepClick` (`WorkflowStep.tsx`) has always
   // re-checked `step.disabled` itself, so driving the full component here
   // could not observe the defect this ticket fixes — that outer re-check
@@ -480,5 +484,27 @@ export const ContentCursorTest: Story = {
 
     const indicator = canvas.getByTestId('workflow-indicator-0');
     expect(getComputedStyle(indicator).cursor).toBe('pointer');
+  },
+};
+
+/** FUT-8133: a pending step's number reads on its circle at night. */
+export const DarkPendingContrast: Story = {
+  // Reads the digit's ink off the indicator's own CSS colour; native draws the digit in a Text child,
+  // and WorkflowStep.native.test.tsx holds the same 4.5:1 there.
+  tags: ['native-skip'],
+  globals: { theme: 'dark' },
+  args: {
+    steps: testSteps,
+    currentStep: 1,
+    'data-testid': 'workflow',
+  },
+  play: async ({ canvasElement }) => {
+    const style = getComputedStyle(within(canvasElement).getByTestId('workflow-indicator-2'));
+    const [fill, ink] = [style.backgroundColor, style.color];
+    const seen = blend(fill, ink, decomposeColor(ink).values[3] ?? 1);
+    await expect(getContrastRatio(seen, fill)).toBeGreaterThanOrEqual(4.5);
+    // The line to a pending step is that step's own grey, never light mode's.
+    const connector = within(canvasElement).getByTestId('workflow-connector-2');
+    await expect(getComputedStyle(connector).backgroundColor).toBe(fill);
   },
 };

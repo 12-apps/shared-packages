@@ -24,6 +24,7 @@ import {
   SHIMMER,
   SPINNER,
   STATUS_DOT,
+  avatarErrorPaint,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
@@ -60,6 +61,9 @@ const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
 // Read from the shared metrics, not restated: the native `Avatar` reads the
 // same table, so the two renderers cannot disagree on a box. Design px; every
 // read below draws it through the type scale.
+/** The failed portrait's fill and ink, held at AA (see `avatarErrorPaint`). */
+const errorPaint = (theme: Theme) => avatarErrorPaint(theme.palette.error.main, theme.palette.error.contrastText);
+
 const boxPx = (size: AvatarSize): number => (AVATAR_SIZES[size] || AVATAR_SIZES.md).box;
 
 /** The square box, as rem through the theme. */
@@ -210,8 +214,8 @@ const StyledAvatar = styled(MuiAvatar, {
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: interactive ? 'pointer' : 'default',
-      backgroundColor: hasError ? theme.palette.error.main : palette.main,
-      color: hasError ? theme.palette.error.contrastText : (palette.contrastText ?? absoluteInk(theme).white),
+      backgroundColor: hasError ? errorPaint(theme).fill : palette.main,
+      color: hasError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white),
       ...interactiveStyles(theme, interactive, palette.main),
       ...loadingStyles(isLoading, palette.main),
       ...variantRadius(customVariant, theme),

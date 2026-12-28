@@ -8,10 +8,12 @@ import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
-import { expect, userEvent, waitFor,within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Tooltip } from './Tooltip';
 
+// Web only (`native-skip`): every play drives hover, Tab or mouse-leave, which a phone has none of.
+// The native behaviour is covered by Tooltip.native.stories.tsx and Tooltip.native.test.tsx.
 const meta: Meta<typeof Tooltip> = {
   title: 'Overlays/Tooltip/Tests',
   component: Tooltip,
@@ -19,7 +21,10 @@ const meta: Meta<typeof Tooltip> = {
     layout: 'centered',
     chromatic: { disableSnapshot: false },
   },
-  tags: ['autodocs', 'test', 'component:Tooltip'],
+  tags: ['autodocs', 'test', 'component:Tooltip', 'native-skip'],
+  // Explicit spies: onOpen and onClose are declared on TooltipBaseProps, so the
+  // actions regex would otherwise make them implicit action args the plays trip on.
+  args: { onOpen: fn(), onClose: fn() },
 };
 
 export default meta;

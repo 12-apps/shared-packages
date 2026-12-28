@@ -58,11 +58,15 @@ export {
 export { VIDEO_UPLOAD_PATHS, videoStatusPath } from './paths';
 
 export {
+  VIDEO_FAILURE_CAUSES,
   VIDEO_FAILURE_REASONS,
   VIDEO_UPLOAD_PROBLEMS,
   VIDEO_UPLOAD_PROBLEM_STATUS,
   VideoUploadProblemError,
   isVideoUploadProblem,
+  type VideoFailureCause,
+  type VideoFailureCauseMessagePack,
+  type VideoFailureCauseMessages,
   type VideoFailureReason,
   type VideoUploadMessageContext,
   type VideoUploadMessagePack,
@@ -70,6 +74,6 @@ export {
   type VideoUploadProblem,
 } from './problems';
 
-export { PT_BR_VIDEO_UPLOAD_MESSAGES } from './pt-BR';
-export { EN_US_VIDEO_UPLOAD_MESSAGES } from './en-US';
-export { VIDEO_UPLOAD_MESSAGES } from './locales';
+export { PT_BR_VIDEO_FAILURE_CAUSE_MESSAGES, PT_BR_VIDEO_UPLOAD_MESSAGES } from './pt-BR';
+export { EN_US_VIDEO_FAILURE_CAUSE_MESSAGES, EN_US_VIDEO_UPLOAD_MESSAGES } from './en-US';
+export { VIDEO_FAILURE_CAUSE_MESSAGES, VIDEO_UPLOAD_MESSAGES } from './locales';

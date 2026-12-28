@@ -46,6 +46,7 @@ export {
 } from './api';
 export {
   httpRbacTransport,
+  RbacHttpError,
   type RbacRefusal,
   type RbacResult,
   type RbacTransport,
@@ -111,3 +112,8 @@ export { composeTeamRows, matchingInvites } from './use-team-data';
 export { useRoleWrite, type RoleWrite } from './use-role-write';
 export { useLatestRead, type LatestRead } from './use-latest-read';
 export { type RoleMenuContext } from './role-actions-menu';
+
+// Equipe da rede (FUT-8311): the network's team, the Pessoas tab and the
+// access panel, over a host port; the Papéis tab is the host's slot.
+export * from './network-team';
+export * from './store-chain';

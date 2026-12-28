@@ -1,7 +1,8 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { ThemeScope } from './ThemeScope.native';
 import { useBreakpointDown, useBreakpointUp } from './use-breakpoint.native';
 import { UiProvider } from './UiProvider.native';
 import { BREAKPOINTS } from '../tokens/breakpoints';
@@ -52,5 +53,21 @@ describe('useBreakpointDown / useBreakpointUp (native)', () => {
     );
     const { result } = renderHook(() => useBreakpointDown('sm'), { wrapper });
     expect(result.current).toBe(false);
+  });
+
+  it("follows a change of the provider's breakpoints, and the innermost scope's", () => {
+    setWindow(700);
+    const Readout = () => <span data-testid="sm">{String(useBreakpointDown('sm'))}</span>;
+    const drawn = (page: number, scope?: number) => (
+      <UiProvider theme={{ breakpoints: { sm: page } }}>
+        {scope === undefined ? <Readout /> : <ThemeScope theme={{ breakpoints: { sm: scope } }}><Readout /></ThemeScope>}
+      </UiProvider>
+    );
+    const { rerender } = render(drawn(768));
+    expect(screen.getByTestId('sm')).toHaveTextContent('true');
+    rerender(drawn(640));
+    expect(screen.getByTestId('sm')).toHaveTextContent('false');
+    rerender(drawn(640, 800));
+    expect(screen.getByTestId('sm')).toHaveTextContent('true');
   });
 });

@@ -1,5 +1,6 @@
 import { isGranted, toWireLimit } from './quota';
 import { vetoByStatus } from './status';
+import { applyInheritedPlan } from './tree';
 import type {
   EntitlementDecision,
   EntitlementMap,
@@ -20,7 +21,8 @@ import type {
  * A feature is usable only when every layer says yes, evaluated in this order:
  *
  *   1. **code**   — the build declares it (`FeatureRegistry`)
- *   2. **plan**   — the tenant is entitled (`plan` ∪ `overrides`)
+ *   2. **plan**   — the tenant is entitled (`plan` ∪ `overrides`; `plan` is
+ *                   the root's when the state carries `inheritedPlan`)
  *   3. **status** — the account is not restricted/suspended
  *   4. **tenant** — the tenant has not switched it off (`settings`)
  *
@@ -101,11 +103,14 @@ function tenantEnabled<F extends string>(
 export function resolveEntitlement<F extends string>(
   feature: F,
   registry: FeatureRegistry<F>,
-  state: TenantEntitlementState<F>,
+  source: TenantEntitlementState<F>,
   plans?: PlanCatalog<F, string> | null,
 ): EntitlementDecision<F> {
   if (!registry.has(feature)) return notSupported(feature);
 
+  // A tenant below a root resolves from the root's plan layer; a no-op for a
+  // state the engine already folded, and for a standalone tenant.
+  const state = applyInheritedPlan(source);
   const def = registry.def(feature);
   const granted = grantedValue(feature, state);
   const limit = toWireLimit(granted, def.kind === 'quota');
@@ -155,8 +160,9 @@ export function resolveAll<F extends string>(
   plans?: PlanCatalog<F, string> | null,
 ): Record<F, EntitlementDecision<F>> {
   const out = {} as Record<F, EntitlementDecision<F>>;
+  const layered = applyInheritedPlan(state);
   for (const feature of registry.list) {
-    out[feature] = resolveEntitlement(feature, registry, state, plans);
+    out[feature] = resolveEntitlement(feature, registry, layered, plans);
   }
   return out;
 }

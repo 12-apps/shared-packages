@@ -1,4 +1,4 @@
-import type { ColorValue, SizeValue } from '../../../tokens/scales';
+import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { CSSProperties } from 'react';
 
 export type ChartType = 'line' | 'bar' | 'area' | 'pie' | 'radar' | 'scatter' | 'composed';
@@ -61,7 +61,8 @@ export interface ChartProps {
   showValues?: boolean;
   responsive?: boolean;
   innerRadius?: number;
-  centerLabel?: string | { label: string; value: string | number };
+  /** The words in a donut's hole; a pair may hold only one of its halves. */
+  centerLabel?: string | { label?: string; value?: string | number };
   /** Formats numeric tooltip values and y-axis ticks (e.g. centavos → BRL). */
   valueFormatter?: (value: number) => string;
   /**

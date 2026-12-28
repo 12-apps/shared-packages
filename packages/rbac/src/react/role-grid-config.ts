@@ -141,12 +141,19 @@ export function roleFields(copy: RolesTableCopy): FilterFieldConfig<RoleRow>[] {
  */
 export function roleColumns(copy: RolesTableCopy): DataViewColumn<RoleRow>[] {
   return [
-    { id: 'name', header: copy.headers.name, accessor: (row) => row.displayName, searchable: true },
+    {
+      id: 'name',
+      header: copy.headers.name,
+      accessor: (row) => row.displayName,
+      searchable: true,
+      minWidth: 160, // with `description` floored, a two-word name would stack instead
+    },
     {
       id: 'description',
       header: copy.headers.description,
       accessor: (row) => row.displayDescription ?? copy.emptyValue,
       searchable: true,
+      minWidth: 260, // at 390 a sentence stacked one or two words per line (ADR 0074 U1)
     },
     {
       id: 'kind',

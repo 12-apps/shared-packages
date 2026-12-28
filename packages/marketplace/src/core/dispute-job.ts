@@ -1,8 +1,10 @@
 import type { DisputeAnswer, DisputeAnswerResult, DisputeFailureCode, MarketplaceDisputeDelegate } from "./dispute-port";
-import { MARKETPLACE_DISPUTE_ANSWER_JOB, alternativesOf, disputeTable, findDispute, type DisputeRow } from "./dispute-store";
+import { answerDeadline, closeDispute, endsHere, httpUntil, isPast, outcomeOfAnswer } from "./dispute-close";
+import { MARKETPLACE_DISPUTE_ANSWER_JOB, alternativesOf, disputeTable, findDispute, reasonsOf, type DisputeRow } from "./dispute-store";
 import { enqueueDisputeAnswer } from "./disputes";
 import { readOutboundConnection } from "./integration";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * The `marketplace.dispute-answer` job (FUT-6099): sends one claimed answer
@@ -24,16 +26,24 @@ export type DisputeAnswerOutcome =
 
 /** Thrown so the queue retries. */
 export class DisputeAnswerRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "DisputeAnswerRetryError";
   }
 }
 
+/** A refusal with its reason, and the marketplace's own text for it when the dispute kept one. */
+function refusalToSend(row: DisputeRow): DisputeAnswer | null {
+  const reasonCode = row.answerReasonCode;
+  if (!reasonCode) return null;
+  const text = reasonsOf(row.rejectReasons).find((reason) => reason.code === reasonCode)?.text;
+  return { kind: "REJECT", reasonCode, ...(text === undefined ? {} : { reasonText: text }) };
+}
+
 /** The kept answer, as the adapter sends it; null when the row no longer holds one it can send. */
 function answerToSend(row: DisputeRow): DisputeAnswer | null {
   if (row.answer === "ACCEPT") return { kind: "ACCEPT", reasonCode: row.answerReasonCode };
-  if (row.answer === "REJECT") return row.answerReasonCode ? { kind: "REJECT", reasonCode: row.answerReasonCode } : null;
+  if (row.answer === "REJECT") return refusalToSend(row);
   const alternative = alternativesOf(row.alternatives).find((entry) => entry.id === row.answerAlternativeId);
   if (row.answer !== "ALTERNATIVE" || !alternative) return null;
   return { kind: "ALTERNATIVE", alternative, amountCents: row.answerAmountCents, minutes: row.answerMinutes };
@@ -47,7 +57,8 @@ async function giveBack(
   code: DisputeFailureCode,
 ): Promise<DisputeAnswerOutcome> {
   await table.updateMany({
-    where: { id: row.id, status: "SENDING" },
+    // `answeredAt` too: an answer given after this row was read is another answer.
+    where: { id: row.id, status: "SENDING", answeredAt: row.answeredAt },
     data: {
       status: "OPEN",
       answerFailure: code,
@@ -64,16 +75,30 @@ async function giveBack(
   return { kind: "failed", code };
 }
 
-/** The marketplace took the answer, or someone else's answer stands: ANSWERED either way. */
+/**
+ * The marketplace took the answer, or someone else's answer stands: ANSWERED
+ * either way, until the marketplace says how it ended. One that never says so
+ * is over now.
+ */
 async function stampAnswered(
   ctx: EngineContext,
   table: MarketplaceDisputeDelegate,
   row: DisputeRow,
   failure: DisputeFailureCode | null,
 ): Promise<DisputeAnswerOutcome> {
-  await table.updateMany({ where: { id: row.id, status: "SENDING" }, data: { status: "ANSWERED", answerFailure: failure } });
+  if (endsHere(ctx, row.provider)) {
+    await closeDispute(ctx, table, row, failure === null ? outcomeOfAnswer(row) : "OTHER");
+    return { kind: "answered" };
+  }
+  await table.updateMany({ where: { id: row.id, status: "SENDING", answeredAt: row.answeredAt }, data: { status: "ANSWERED", answerFailure: failure } });
   ctx.ports.publishChanged(row.clientId);
   return { kind: "answered" };
+}
+
+/** How long the answer was worth sending when it was given; null when no deadline of ours stands. */
+function answerWindow(ctx: EngineContext, row: DisputeRow): number | null {
+  const deadline = answerDeadline(ctx, row);
+  return deadline && row.answeredAt ? deadline.getTime() - row.answeredAt.getTime() : null;
 }
 
 /** What the marketplace's answer makes of the row. */
@@ -88,7 +113,11 @@ async function settleSend(
   if (result.kind === "refused") {
     return result.code === "ALREADY_ANSWERED" ? stampAnswered(ctx, table, row, "ALREADY_ANSWERED") : giveBack(ctx, table, row, result.code);
   }
-  if (attempt.attempt < attempt.maxAttempts) throw new DisputeAnswerRetryError(`dispute ${row.disputeId}: ${result.reason}`);
+  if (attempt.attempt < attempt.maxAttempts) {
+    const room = { job: SWEPT_JOBS.disputeAnswer, askedAt: row.answeredAt, windowMs: answerWindow(ctx, row) };
+    const wait = waitThatFits(ctx, result.retryAfterMs, room, attempt);
+    throw new DisputeAnswerRetryError(`dispute ${row.disputeId}: ${result.reason}`, wait);
+  }
   return giveBack(ctx, table, row, "UNREACHABLE");
 }
 
@@ -101,12 +130,17 @@ export async function runDisputeAnswer(
   const table = await disputeTable(ctx);
   const row = table ? await findDispute(table, payload.clientId, payload.disputeId) : null;
   if (!table || !row || row.status !== "SENDING") return { kind: "skipped", reason: "no answer to send" };
+  const deadline = answerDeadline(ctx, row);
+  if (isPast(ctx, deadline)) {
+    await closeDispute(ctx, table, row, "EXPIRED");
+    return { kind: "skipped", reason: "its deadline passed" };
+  }
   const api = ctx.registry.get(row.provider)?.disputes;
   const answer = answerToSend(row);
   if (!api || !answer) return giveBack(ctx, table, row, "UNSUPPORTED");
   const connection = await readOutboundConnection(ctx, row.clientId, row.provider).catch(() => null);
   if (!connection) return giveBack(ctx, table, row, "NOT_CONNECTED");
-  const call = { http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection };
+  const call = { http: httpUntil(ctx, deadline), tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection };
   const result = await api.answer(call, { externalOrderId: row.externalOrderId, disputeId: row.disputeId }, answer);
   return settleSend(ctx, table, row, result, attempt);
 }
@@ -115,7 +149,7 @@ export async function runDisputeAnswer(
 const SWEEP_BATCH = 100;
 
 /** An answer still SENDING past this is owed: the job's three attempts are long over. */
-const DISPUTE_STALE_MS = 10 * 60_000;
+const DISPUTE_STALE_MS = SWEPT_JOBS.disputeAnswer.sweepAgeMs;
 /** Past this the marketplace has long settled it on its own clock: given back OPEN, UNREACHABLE. */
 const DISPUTE_GIVE_UP_MS = 24 * 60 * 60_000;
 

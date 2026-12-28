@@ -5,10 +5,10 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { List } from '@12-apps/ui/layout/List';
 import { CardKebab, type DropdownMenuItem } from '@12-apps/ui/navigation/DropdownMenu';
-import { Text } from '@12-apps/ui/typography/Text';
 
 import type { MarketplaceConnectionsCopy } from './copy';
 import { awaitsMerchant, credentialsRefused, isLive, seenDay } from './connection-state';
+import { CopyAddress, Line } from './platform';
 import { ProviderMark } from './provider-mark';
 import type { MarketplaceConnectionView, MarketplaceProviderState, MarketplaceWebConfig } from './web-config';
 
@@ -50,9 +50,9 @@ export function BoundConnectionsCard({
   // With nothing connected, the first Conectar that can work is the screen's one solid step.
   const firstReady = config.providers.find((provider) => configured(provider.id))?.id;
   const lede = none ? (
-    <Text variant="body" size="sm" color="secondary" as="p">
+    <Line variant="body" size="sm" color="secondary" as="p">
       {copy.noneConnected}
-    </Text>
+    </Line>
   ) : null;
   return (
     <Frame titleId="marketplace-connections-title" title={copy.title} lede={lede} dataTestId="marketplace-connections">
@@ -76,9 +76,9 @@ export function BoundConnectionsCard({
       </List>
       {none ? null : (
         <Box mt={1.5}>
-          <Text variant="caption" fade={false} color="secondary" as="p" dataTestId="marketplace-connections-permission">
+          <Line variant="caption" fade={false} color="secondary" as="p" dataTestId="marketplace-connections-permission">
             {copy.permission}
-          </Text>
+          </Line>
         </Box>
       )}
     </Frame>
@@ -133,9 +133,9 @@ function ConnectionRow({
       <ProviderMark name={provider.name} />
       <Box direction="column" gap={0.25} flex={1} minWidth={0}>
         <Box direction="row" gap={1} align="center" wrap>
-          <Text variant="body" weight="semibold" as="span">
+          <Line variant="body" weight="semibold" as="span">
             {provider.name}
-          </Text>
+          </Line>
           <StateChip row={row} configured={configured} />
         </Box>
         {credentialsRefused(connection) ? <RefusedSentence row={row} /> : null}
@@ -161,9 +161,9 @@ function AwaitsMerchant({ row }: { row: RowContext }): JSX.Element {
   return (
     // The action sits under its sentence, so the sentence keeps the row's width at 320.
     <Box direction="column" gap={1} align="start">
-      <Text variant="caption" as="span" dataTestId={`${row.testId}-awaits-merchant`}>
+      <Line variant="caption" as="span" dataTestId={`${row.testId}-awaits-merchant`}>
         {row.copy.awaitsMerchant(row.name)}
-      </Text>
+      </Line>
       <Button variant="solid" color="primary" size="sm" onClick={row.onConnect} dataTestId={`${row.testId}-choose-merchant`}>
         {row.copy.chooseMerchant}
       </Button>
@@ -197,9 +197,9 @@ function StateChip({ row, configured }: { row: RowContext; configured: boolean }
 function RefusedSentence({ row }: { row: RowContext }): JSX.Element {
   const action = row.connection?.authMode === 'LINKED' ? row.copy.reconnect : row.copy.edit;
   return (
-    <Text variant="caption" fade={false} color="danger" as="span" dataTestId={`${row.testId}-refused`}>
+    <Line variant="caption" fade={false} color="danger" as="span" dataTestId={`${row.testId}-refused`}>
       {row.copy.credentialsRefused(row.name, action)}
-    </Text>
+    </Line>
   );
 }
 
@@ -265,40 +265,21 @@ function ConnectionMeta({
   const { copy } = row;
   if (live === undefined) {
     return (
-      <Text variant="caption" fade={false} color="secondary" as="span">
+      <Line variant="caption" fade={false} color="secondary" as="span">
         {copy.notConnected}
-      </Text>
+      </Line>
     );
   }
   const meta = copy.meta(live.externalMerchantId, live.lastEventAt === null ? null : lastEvent(live.lastEventAt));
   // A linked store has no address of its own to paste anywhere: the app's one webhook serves it.
   if (live.authMode === 'LINKED') {
     return (
-      <Text variant="caption" fade={false} color="secondary" as="span">
+      <Line variant="caption" fade={false} color="secondary" as="span">
         {meta}
-      </Text>
+      </Line>
     );
   }
   return (
-    <Text variant="caption" fade={false} color="secondary" as="span">
-      {meta}
-      {/* On a phone or a touch screen the action takes a line of its own, 40 px tall, and the
-          separator leaves; elsewhere the action follows the meta inline as a line of text. */}
-      {meta === '' ? null : (
-        <Box component="span" below={{ phoneOrTouch: true, hidden: true }}>
-          {' · '}
-        </Box>
-      )}
-      <Button
-        variant="text"
-        size="sm"
-        inline
-        underline
-        onClick={() => void navigator.clipboard?.writeText(webhookUrl()).then(onCopied)}
-        dataTestId={`${row.testId}-copy`}
-      >
-        {copy.copyWebhook}
-      </Button>
-    </Text>
+    <CopyAddress meta={meta} label={copy.copyWebhook} address={webhookUrl} onCopied={onCopied} testId={`${row.testId}-copy`} />
   );
 }

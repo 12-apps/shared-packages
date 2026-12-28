@@ -18,7 +18,7 @@ import { sheen, uiInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const BreadcrumbLink = styled(Link, {
-  shouldForwardProp: (prop) => prop !== 'size' && prop !== 'active' && prop !== 'visualStyle' })<{ size?: string; active?: boolean; visualStyle?: string }>(
+  shouldForwardProp: (prop) => prop !== 'size' && prop !== 'active' && prop !== 'visualStyle' })<{ component?: React.ElementType; size?: string; active?: boolean; visualStyle?: string }>(
   ({ theme, size, active, visualStyle }) => ({
     ...breadcrumbLinkStyles({ theme, size, active, visualStyle }) }),
 );
@@ -129,6 +129,8 @@ const CollapsedMenu = ({
     <>
       <Tooltip title={copy.showMore} arrow>
         <BreadcrumbLink
+          component="button"
+          type="button"
           onClick={handleClick}
           size={size}
           visualStyle={visualStyle}

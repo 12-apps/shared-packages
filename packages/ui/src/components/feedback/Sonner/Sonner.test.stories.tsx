@@ -796,6 +796,8 @@ export const Performance: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Web only: it finds the toasts by MUI's Collapse class. `Sonner.native.test.tsx` holds these cases on native.
+  tags: ['native-skip'],
   render: () => (
     <TestWrapper>
       <EdgeCasesTest />

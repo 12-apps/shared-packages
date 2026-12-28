@@ -2,72 +2,10 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import { rem, remPx } from '../../../tokens/relative';
 
-import type { ResizableProps, ResizableVariant, ResizeHandle } from './Resizable.types';
-
-/** One axis's clamp, in the px a drag runs in. */
-export interface Axis {
-  min: number;
-  max: number;
-}
-
-export interface Bounds {
-  width: Axis;
-  height: Axis;
-}
-
-export const defaultHandles = (variant: ResizableVariant): ResizeHandle[] => {
-  switch (variant) {
-    case 'horizontal':
-      return ['right'];
-    case 'vertical':
-      return ['bottom'];
-    default:
-      return ['right', 'bottom', 'bottomRight'];
-  }
-};
-
-const HORIZONTAL_GROW: readonly ResizeHandle[] = ['right', 'topRight', 'bottomRight'];
-const HORIZONTAL_SHRINK: readonly ResizeHandle[] = ['left', 'topLeft', 'bottomLeft'];
-const VERTICAL_GROW: readonly ResizeHandle[] = ['bottom', 'bottomLeft', 'bottomRight'];
-const VERTICAL_SHRINK: readonly ResizeHandle[] = ['top', 'topLeft', 'topRight'];
-
-const clamp = (value: number, { min, max }: Axis): number =>
-  Math.max(min, Math.min(max, value));
-
-/**
- * A handle on the right or bottom edge grows the box by the drag distance; one on
- * the left or top shrinks it by the same amount, because the opposite edge is
- * what stays put. A handle on neither edge of this axis leaves it alone.
- */
-const alongAxis = (
-  handle: ResizeHandle,
-  grow: readonly ResizeHandle[],
-  shrink: readonly ResizeHandle[],
-  start: number,
-  delta: number,
-  bounds: Axis,
-): number => {
-  if (grow.includes(handle)) return clamp(start + delta, bounds);
-  if (shrink.includes(handle)) return clamp(start - delta, bounds);
-  return start;
-};
-
-export const resizedTo = (
-  handle: ResizeHandle,
-  delta: { x: number; y: number },
-  start: { width: number; height: number },
-  bounds: Bounds,
-) => ({
-  width: alongAxis(handle, HORIZONTAL_GROW, HORIZONTAL_SHRINK, start.width, delta.x, bounds.width),
-  height: alongAxis(
-    handle,
-    VERTICAL_GROW,
-    VERTICAL_SHRINK,
-    start.height,
-    delta.y,
-    bounds.height,
-  ),
-});
+import type { ResizeHandle } from './Resizable.base';
+import type { Axis } from './Resizable.geometry';
+import { DEFAULT_BOX_PX, RESIZABLE } from './Resizable.metrics';
+import type { ResizableProps } from './Resizable.types';
 
 export const handleStyle = (theme: Theme, handle: ResizeHandle, active: boolean) => {
   const baseStyle = {
@@ -76,9 +14,9 @@ export const handleStyle = (theme: Theme, handle: ResizeHandle, active: boolean)
     opacity: 0,
     transition: theme.transitions.create('opacity'),
     '&:hover': {
-      opacity: 0.3,
+      opacity: RESIZABLE.hoverOpacity,
     },
-    ...(active ? { opacity: 0.5 } : {}),
+    ...(active ? { opacity: RESIZABLE.activeOpacity } : {}),
   };
 
   switch (handle) {
@@ -87,7 +25,7 @@ export const handleStyle = (theme: Theme, handle: ResizeHandle, active: boolean)
         ...baseStyle,
         top: 0,
         right: rem(theme, -2),
-        width: rem(theme, 4),
+        width: rem(theme, RESIZABLE.bar),
         height: '100%',
         cursor: 'ew-resize',
       };
@@ -97,7 +35,7 @@ export const handleStyle = (theme: Theme, handle: ResizeHandle, active: boolean)
         bottom: rem(theme, -2),
         left: 0,
         width: '100%',
-        height: rem(theme, 4),
+        height: rem(theme, RESIZABLE.bar),
         cursor: 'ns-resize',
       };
     case 'bottomRight':
@@ -105,8 +43,8 @@ export const handleStyle = (theme: Theme, handle: ResizeHandle, active: boolean)
         ...baseStyle,
         bottom: rem(theme, -2),
         right: rem(theme, -2),
-        width: rem(theme, 8),
-        height: rem(theme, 8),
+        width: rem(theme, RESIZABLE.dot),
+        height: rem(theme, RESIZABLE.dot),
         cursor: 'nw-resize',
         borderRadius: '50%',
       };
@@ -124,9 +62,6 @@ const RESIZABLE_DEFAULTS: Pick<ResizableProps, ResizableDefaultedKeys> = {
   variant: 'both',
   disabled: false,
 };
-
-/** The box's own defaults, in design px: where it starts, and its clamp. */
-const DEFAULT_BOX_PX = { start: 200, min: 50, max: 1000 } as const;
 
 /**
  * Where the box starts, in the px a drag runs in. The consumer's sizes are

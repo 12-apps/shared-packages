@@ -2,7 +2,8 @@
 
 import type { CategorySelectCopy } from "../../../copy";
 import Box from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CaretGlyph } from './CategoryIcons';
 import {
@@ -40,6 +41,39 @@ interface CategoryTriggerProps {
  * find Clear, apply. Its click is stopped from reaching the trigger, which would
  * otherwise open the panel on the way out.
  */
+/** The label's box: cut with an ellipsis, capped unless the trigger is full width. */
+function triggerLabelSx(fullWidth: boolean): SxProps<Theme> {
+  return {
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    maxWidth: fullWidth ? 'none' : sxRem(190),
+    flex: fullWidth ? 1 : '0 1 auto',
+    textAlign: 'left',
+  };
+}
+
+/**
+ * Whether the label is cut by its ellipsis, measured after it is drawn and
+ * again when the pointer reaches it (the row may have changed width since).
+ * Only a cut label carries a title: one that fits would repeat itself in a
+ * tooltip (FUT-8315).
+ */
+function useLabelCut(label: string): {
+  ref: React.RefObject<HTMLSpanElement | null>;
+  cut: boolean;
+  measure: () => void;
+} {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [cut, setCut] = useState(false);
+  const measure = useCallback(() => {
+    const node = ref.current;
+    setCut(node !== null && node.scrollWidth > node.clientWidth);
+  }, []);
+  useEffect(measure, [label, measure]);
+  return { ref, cut, measure };
+}
+
 export function CategoryTrigger({
   placeholder,
   selectionLabel,
@@ -55,6 +89,8 @@ export function CategoryTrigger({
 }: CategoryTriggerProps): React.JSX.Element {
   const theme = useTheme();
   const hasSelection = Boolean(selectionLabel) || (count ?? 0) > 0;
+  const label = selectionLabel ?? placeholder;
+  const labelCut = useLabelCut(label);
   return (
     <Box
       component="button"
@@ -70,18 +106,17 @@ export function CategoryTrigger({
         width: fullWidth ? '100%' : 'auto',
       })}
     >
+      {/* A cut label's title holds it whole (a long "Pai › Filha › Neta"
+          path, FUT-8311); one that fits has none. A full-width trigger takes
+          its width instead of stopping at the compact cap. */}
       <Box
         component="span"
-        sx={{
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          maxWidth: sxRem(190),
-          flex: fullWidth ? 1 : '0 1 auto',
-          textAlign: 'left',
-        }}
+        ref={labelCut.ref}
+        title={labelCut.cut ? label : undefined}
+        onMouseEnter={labelCut.measure}
+        sx={triggerLabelSx(fullWidth)}
       >
-        {selectionLabel ?? placeholder}
+        {label}
       </Box>
       {count !== undefined && count > 0 && (
         <Box component="span" sx={triggerCountSx} data-testid={`${dataTestId}-count`}>

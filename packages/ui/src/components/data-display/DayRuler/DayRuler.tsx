@@ -6,40 +6,15 @@ import type React from 'react';
 import { resolveLabels } from '../../../utils/resolve-labels';
 import { SR_ONLY_SX } from '../ScheduleGrid/ScheduleGrid.styles';
 import { useAnnouncer } from '../ScheduleGrid/useAnnouncer';
-import { handleBlockKey, keyCreateSpan, type RulerAbilities, type RulerScale } from './DayRuler.keyboard';
+import { handleBlockKey, keyCreateSpan } from './DayRuler.keyboard';
 import { EN_US_DAY_RULER_LABELS } from './DayRuler.en-US';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import { GroupFooter } from './DayRuler.footer';
 import { Axis, Coverage, RulerRow, type RowContext } from './DayRuler.parts';
 import { groupTitleSx, rootSx, rowSx, skeletonNameSx, skeletonTrackSx } from './DayRuler.styles';
-import type { DayRulerProps, DayRulerRow } from './DayRuler.types';
+import type { DayRulerProps } from './DayRuler.types';
+import { abilitiesOf, grouped, reportersOf, scaleOf, standsOn } from './day-ruler-view';
 import { useRulerDrag } from './useRulerDrag';
-
-/** The rows, grouped under a heading each time `row.group` changes. */
-function grouped(rows: readonly DayRulerRow[]): { title?: string; rows: DayRulerRow[] }[] {
-  const out: { title?: string; rows: DayRulerRow[] }[] = [];
-  for (const row of rows) {
-    const last = out[out.length - 1];
-    if (last && last.title === row.group) last.rows.push(row);
-    else out.push({ title: row.group, rows: [row] });
-  }
-  return out;
-}
-
-function scaleOf(props: DayRulerProps): RulerScale {
-  return {
-    from: props.from ?? 6,
-    to: props.to ?? 26,
-    snap: (props.snapMinutes ?? 15) / 60,
-    createHours: props.createHours ?? 4,
-    tickHours: props.tickHours ?? 4,
-  };
-}
-
-function abilitiesOf(props: DayRulerProps): RulerAbilities {
-  const open = !props.readOnly && !props.loading;
-  return { create: open && Boolean(props.onCreate), move: open && Boolean(props.onMove), resize: open && Boolean(props.onResize) };
-}
 
 /** A group's lines under its rows, when the host gives any (`groupFooter`). */
 function FooterOf({ props, group, ctx }: { props: DayRulerProps; group: string | undefined; ctx: RowContext }): React.JSX.Element | null {
@@ -99,7 +74,7 @@ export function DayRuler(props: DayRulerProps): React.JSX.Element {
   const labels = resolveLabels(EN_US_DAY_RULER_LABELS, props.labels);
   const scale = scaleOf(props);
   const can = abilitiesOf(props);
-  const dragApi = useRulerDrag(scale, { onCreate, onMove, onResize });
+  const dragApi = useRulerDrag(scale, reportersOf(props), (drag) => standsOn(props.rows, drag));
   const { text: announcement, say } = useAnnouncer();
 
   const ctx: RowContext = {

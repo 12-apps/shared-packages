@@ -1,27 +1,14 @@
-import type { SizeValue } from '../../../tokens/scales';
 import type { ModalProps as MuiModalProps } from '@mui/material/Modal/index.js';
-import type { ReactNode } from 'react';
 
-export type ModalVariant = 'center' | 'top' | 'bottom' | 'glass';
-export type ModalSize = SizeValue;
+import type { ModalBaseProps, ModalContentBaseProps } from './Modal.base';
 
-export interface ModalProps extends Omit<MuiModalProps, 'children'> {
-  children: ReactNode;
-  variant?: ModalVariant;
-  size?: ModalSize;
-  backdrop?: boolean;
-  persistent?: boolean;
-  glass?: boolean;
-  gradient?: boolean;
-  glow?: boolean;
-  pulse?: boolean;
-  borderRadius?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
-  onClose?: () => void;
-  dataTestId?: string;
-}
+export type { ModalBorderRadius, ModalSize, ModalVariant } from './Modal.base';
 
-export interface ModalContentProps {
-  children: ReactNode;
-  padding?: number | string;
-  dataTestId?: string;
-}
+/**
+ * The web `Modal`: the shared contract over MUI's `Modal` props. The contract
+ * wins every name it shares with MUI (`open`, `children`, `onClose`), which is
+ * how `onClose` stays a no-argument callback.
+ */
+export interface ModalProps extends Omit<MuiModalProps, 'children' | keyof ModalBaseProps>, ModalBaseProps {}
+
+export type ModalContentProps = ModalContentBaseProps;

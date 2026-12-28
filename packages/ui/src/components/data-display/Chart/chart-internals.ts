@@ -1,9 +1,10 @@
 import { alpha, type Theme } from '@mui/material/styles/index.js';
 import type { CSSProperties } from 'react';
 
-import type { ChartProps, ChartSeries } from './Chart.types';
+import { plotHeightPx, presetOf } from './Chart.metrics';
+import type { ChartProps } from './Chart.types';
 import { uiInk } from '../../../tokens/ink';
-import { accentFor, rem, remPx, sxRem } from '../../../tokens/scales';
+import { accentFor, rem, remPx } from '../../../tokens/scales';
 
 /**
  * Non-JSX internals of the prop-driven Chart: size/variant styling, palette
@@ -28,32 +29,11 @@ export interface SizeStyles {
   tickMargin: number;
 }
 
-/** One size step, in design px: the plot's height, its type size and its tick margin. */
-interface SizePreset {
-  heightPx: number;
-  fontSize: (theme: Theme) => string;
-  tickMarginPx: number;
-}
-
-const SIZE_PRESETS: Record<NonNullable<ChartProps['size']>, SizePreset> = {
-  xs: { heightPx: 200, fontSize: sxRem(12), tickMarginPx: 10 },
-  sm: { heightPx: 300, fontSize: sxRem(14), tickMarginPx: 12 },
-  md: { heightPx: 400, fontSize: sxRem(16), tickMarginPx: 14 },
-  lg: { heightPx: 500, fontSize: sxRem(18), tickMarginPx: 16 },
-  xl: { heightPx: 600, fontSize: sxRem(20), tickMarginPx: 18 },
-};
-
-const presetOf = (size: ChartProps['size']): SizePreset => SIZE_PRESETS[size ?? 'md'] ?? SIZE_PRESETS.md;
-
-/** The plot's height in design px: the explicit `height`, else the size's preset. */
-export const plotHeightPx = (size: ChartProps['size'], height?: number): number =>
-  height ?? presetOf(size).heightPx;
-
 export function getSizeStyles(theme: Theme, size: ChartProps['size'], height?: number): SizeStyles {
   const preset = presetOf(size);
   return {
     height: remPx(theme, plotHeightPx(size, height)),
-    fontSize: preset.fontSize(theme),
+    fontSize: rem(theme, preset.fontPx),
     tickMargin: remPx(theme, preset.tickMarginPx),
   };
 }
@@ -143,24 +123,6 @@ export function getVariantStyles(theme: Theme, options: VariantOptions): SxStyle
     ...effectStyles(theme, options),
     ...variantSurface(theme, options),
   };
-}
-
-/** Explicit series, or one series per non-axis key found in the first row. */
-export function resolveSeries(
-  data: ChartProps['data'],
-  series: ChartSeries[] | undefined,
-  xAxisKey: string,
-  palette: string[],
-): ChartSeries[] {
-  if (series) return series;
-  if (data.length === 0) return [];
-  return Object.keys(data[0] ?? {})
-    .filter((key) => key !== xAxisKey)
-    .map((key, index) => ({
-      dataKey: key,
-      name: key,
-      color: palette[index % palette.length],
-    }));
 }
 
 interface AxisTextStyles {

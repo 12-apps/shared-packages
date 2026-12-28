@@ -10,7 +10,7 @@ import type { RbacApiClient, RoleListRowWire } from '../api';
 import { RbacProvider } from '../context';
 import { createRbacLabels } from '../labels';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
-import { toRoleRow } from '../role-grid-config';
+import { roleColumns, toRoleRow } from '../role-grid-config';
 import { RolesScreen } from '../roles-screen';
 
 /**
@@ -173,5 +173,14 @@ describe('the words the roles grid shows', () => {
 
     expect(((await screen.findByTestId('role-name')) as HTMLInputElement).value).toBe('Voluntário');
     expect((screen.getByTestId('role-description') as HTMLInputElement).value).toBe('Ajuda no acervo');
+  });
+});
+
+describe('the word columns on a phone', () => {
+  it('keep a width floor, so the table scrolls instead of stacking the words', () => {
+    const columns = roleColumns(PT_BR_RBAC_WEB_COPY.rolesTable);
+    const floor = (id: string) => columns.find((column) => column.id === id)?.minWidth;
+    // ADR 0074 U1: at 390 a description wrapped one or two words per line.
+    expect([floor('name'), floor('description')]).toEqual([160, 260]);
   });
 });

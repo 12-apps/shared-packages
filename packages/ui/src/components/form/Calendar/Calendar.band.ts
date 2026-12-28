@@ -1,5 +1,3 @@
-import type { Theme } from '@mui/material/styles/index.js';
-
 import { alpha, blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
 
 import { isSameDay } from './Calendar.dates';
@@ -57,13 +55,18 @@ export const bandFor = ({
   return endpointBand(args.date, range.start, other);
 };
 
+/** The two colours the band and its ends are drawn from; the MUI theme and the native one both have them. */
+export interface BandTheme {
+  palette: { primary: { main: string; contrastText: string } };
+}
+
 /**
  * The band: the brand at a quarter strength, so it reads as the brand's tint on
  * any ground (on white it is the brand three quarters of the way to white).
  */
 export const BAND_OPACITY = 0.25;
 
-export const bandColor = (theme: Theme): string => alpha(theme.palette.primary.main, BAND_OPACITY);
+export const bandColor = (theme: BandTheme): string => alpha(theme.palette.primary.main, BAND_OPACITY);
 
 /**
  * WCAG AA for body text, plus a margin: `getLuminance` rounds to three
@@ -94,7 +97,7 @@ const awayFromInk = (ink: string): ((color: string, coefficient: number) => stri
  * ink. A brand that already passes is returned unchanged; the default indigo
  * moves by one percent, which no one can see.
  */
-export const endpointFill = (theme: Theme): string => {
+export const endpointFill = (theme: BandTheme): string => {
   const { main, contrastText } = theme.palette.primary;
   try {
     if (readsAt(contrastText, main) >= ENDPOINT_MIN_CONTRAST) return main;
@@ -111,7 +114,7 @@ export const endpointFill = (theme: Theme): string => {
 };
 
 /** A hovered endpoint: one more step the same way, so it only gains contrast. */
-export const endpointHoverFill = (theme: Theme): string => {
+export const endpointHoverFill = (theme: BandTheme): string => {
   const fill = endpointFill(theme);
   try {
     return awayFromInk(theme.palette.primary.contrastText)(fill, 0.15);

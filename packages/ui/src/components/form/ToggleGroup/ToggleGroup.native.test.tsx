@@ -84,4 +84,21 @@ describe('ToggleGroup (native)', () => {
       expect(getContrastRatio(pair.chosenInk, pair.chosenGround)).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it('says its error state and its description on the group alone, as on the web', () => {
+    render(<ToggleGroup value="unit" options={OPTIONS} aria-invalid aria-describedby="sale-error" />);
+    const group = screen.getByRole('group');
+    expect(group).toHaveAttribute('aria-invalid', 'true');
+    expect(group).toHaveAttribute('aria-describedby', 'sale-error');
+    for (const option of screen.getAllByRole('button')) {
+      expect(option).not.toHaveAttribute('aria-invalid');
+      expect(option).not.toHaveAttribute('aria-describedby');
+    }
+  });
+
+  it('writes neither attribute when the caller gives none', () => {
+    render(<ToggleGroup value="unit" options={OPTIONS} />);
+    expect(screen.getByRole('group')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByRole('group')).not.toHaveAttribute('aria-describedby');
+  });
 });

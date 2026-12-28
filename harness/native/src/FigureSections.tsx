@@ -1,3 +1,4 @@
+import { Drawing } from '@12-apps/ui/data-display/Drawing';
 import { HeatMap, type HeatMapCell } from '@12-apps/ui/data-display/HeatMap';
 import { StatCard } from '@12-apps/ui/data-display/StatCard';
 import { Icon } from '@12-apps/ui/icons';
@@ -38,6 +39,11 @@ const LABELS = {
   unmeasured: 'sem custo na hora',
 };
 const percent = (value: number): string => `${value}%`;
+/** A hand-written document: no `xmlns`, and characters a URL would mangle. */
+const PLAN = `<svg viewBox="0 0 20 10">
+  <rect width="20" height="10" fill="#2f6f4e"/>
+  <text x="1" y="7" font-size="4" fill="#ffffff">100% #7 "pão"</text>
+</svg>`;
 
 export function HeatMapSection(): React.JSX.Element {
   return (
@@ -97,6 +103,16 @@ export function StatCardSection(): React.JSX.Element {
       <Box width={160} testID="stat-card-narrow-box">
         <StatCard label="Faturamento acumulado" value="R$ 1.234.567.890,00" dataTestId="stat-card-narrow" />
       </Box>
+    </Section>
+  );
+}
+
+export function DrawingSection(): React.JSX.Element {
+  return (
+    <Section title="Drawing" testID="section-drawing">
+      <Drawing svg={PLAN} width={200} height={100} label="Planta" dataTestId="drawing-named" />
+      <Drawing svg={PLAN} width={80} height={40} dataTestId="drawing-decorative" />
+      <Drawing svg="<svg><rect" width={80} height={40} dataTestId="drawing-broken" />
     </Section>
   );
 }

@@ -23,6 +23,13 @@ import { cutRenditions, isAnimatedSource, sharpFormatFor } from './sharp-renditi
  *   - **Flatten an animation.** Animated sources are resized WITH their frames
  *     and re-encoded in their own container rather than becoming a still WebP.
  *
+ * WHICH WAY IS UP. A phone stores a portrait shot as landscape pixels plus an
+ * EXIF orientation tag, and the re-encode drops the tag — so every still is
+ * turned upright first, or it is served sideways for good. A still whose tag
+ * turns it is therefore stored re-encoded even when that gains bytes: the
+ * original would be upright only for a reader that honours the tag, and the
+ * crops are cut upright. An animation is left as it arrived.
+ *
  * It deliberately does NOT crop the uncropped object. Aspect ratio is preserved
  * on every path (`fit: 'inside'`), because that object is the one a ZOOM shows:
  * the whole photograph, margins and all. The crops are a separate set.
@@ -90,7 +97,8 @@ export function createSharpImagePipeline(config: SharpPipelineConfig): ImagePipe
     declaredContentType: string,
   ): Promise<Uint8Array | null> {
     try {
-      const pipeline = sharp(bytes, animated ? { animated: true } : {}).resize({
+      const source = animated ? sharp(bytes, { animated: true }) : sharp(bytes).rotate();
+      const pipeline = source.resize({
         width: maxEdge,
         height: maxEdge,
         fit: 'inside',
@@ -120,8 +128,10 @@ export function createSharpImagePipeline(config: SharpPipelineConfig): ImagePipe
       if (!encoded) return { ok: false, problem: 'image_unreadable' };
 
       // A re-encode that gained bytes is not an optimization. `>=` and not `>` so
-      // a tie keeps the known-good original.
-      if (encoded.byteLength >= bytes.byteLength) {
+      // a tie keeps the known-good original — unless that original is only
+      // upright through its orientation tag.
+      const turned = !animated && (metadata.orientation ?? 1) > 1;
+      if (!turned && encoded.byteLength >= bytes.byteLength) {
         return { ok: true, image: { bytes, contentType: declaredContentType } };
       }
       // An animation keeps its own container; everything else becomes WebP, which

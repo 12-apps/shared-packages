@@ -5,7 +5,8 @@ import Button from '@mui/material/Button/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 
 import type { CategorySelectCopy } from '../../../copy';
-import { footerSx, METRICS } from './CategorySelect.styles';
+import { METRICS } from './CategorySelect.metrics';
+import { footerSx } from './CategorySelect.styles';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { rems, sxRem } from '../../../tokens/relative';
 

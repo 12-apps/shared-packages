@@ -5,31 +5,18 @@ import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useRef, type RefObject } from 'react';
 
 import { physicalScrollLeft, toRawScrollLeft, watchVisitorScroll } from './SettingsSectionChips.scroll';
-import { SettingsStatusMarker, SettingsStatusWord, visibleStatusWord } from './SettingsStatusMarker';
-import { TOUCH_TARGET } from './SettingsLayout.styles';
+import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker';
+import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsSectionChipsBaseProps } from './SettingsLayout.base';
+import { CHIP, CHIP_HEIGHT, CHIP_TONE, SCROLL_AIM_SLACK, STRIP, TOUCH_TARGET } from './SettingsLayout.metrics';
+import type { SettingsLayoutProps, SettingsNavItem } from './SettingsLayout.types';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
-/**
- * The chip's drawn height, against `TOUCH_TARGET`'s 44 for the tappable one.
- *
- * The strip sits between a section's header and its first field on the width
- * with the least room for either, so the pill is sized to its text rather than
- * to the thumb — and the thumb is served by the hit area instead.
- */
-const CHIP_HEIGHT = sxRem(34);
-import type { SettingsLayoutProps, SettingsNavItem } from './SettingsLayout.types';
+/** The chip's drawn height, against `TOUCH_TARGET`'s 44 for the tappable one. */
+const PILL_HEIGHT = sxRem(CHIP_HEIGHT);
 
-export interface SettingsSectionChipsProps {
-  /** The sibling sections to offer — usually the open item's own group. */
-  items: SettingsNavItem[];
-  /** Which one is open. */
-  activeItemId?: string;
-  /** Accessible name of the strip, in the host's language. */
-  ariaLabel: string;
+export interface SettingsSectionChipsProps extends SettingsSectionChipsBaseProps {
   linkComponent?: SettingsLayoutProps['linkComponent'];
-  onSelectItem?: (id: string) => void;
-  testIdPrefix: string;
 }
 
 /** True when the visitor asked the OS for less movement. Re-read per scroll. */
@@ -104,12 +91,6 @@ function findChip(strip: HTMLElement, id: string): HTMLElement | undefined {
  * `itemsKey` rather than `items`: a host almost always rebuilds that array per
  * render (`groups.flatMap(...)`), and depending on it would re-run this on every
  * render and reset the visitor's latch with it.
- *
- * The key joins on NUL — as the ESCAPE `'\u0000'`, which it must stay. A
- * literal NUL byte works identically at runtime and makes git classify this file
- * as BINARY: `git diff` prints "Binary file not shown" and the GitHub review UI
- * shows nothing at all. This file shipped that way once, and the cost was not
- * the byte — it was a whole change nobody could read.
  */
 function useCentreActiveChip(
   stripRef: RefObject<HTMLDivElement | null>,
@@ -139,7 +120,7 @@ function useCentreActiveChip(
       // Only when the target MOVED: a resize that leaves it where it was must not
       // restart a smooth scroll that is already on its way there. The aim is a
       // runtime-computed scroll offset, like the exempt `left` below — not a size.
-      if (Math.abs(left - visitor.aimedAt()) < 0.5) return;
+      if (Math.abs(left - visitor.aimedAt()) < SCROLL_AIM_SLACK) return;
       visitor.beforeOwnScroll(left);
       strip.scrollTo({ left: toRawScrollLeft(strip, left), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     };
@@ -165,14 +146,14 @@ function useCentreActiveChip(
 function chipTone(theme: Theme, active: boolean, attention: boolean): Record<string, string> {
   if (active) {
     return {
-      bgcolor: alpha(theme.palette.primary.main, 0.12),
-      border: `1px solid ${alpha(theme.palette.primary.main, 0.4)}`,
+      bgcolor: alpha(theme.palette.primary.main, CHIP_TONE.activeFill),
+      border: `1px solid ${alpha(theme.palette.primary.main, CHIP_TONE.activeBorder)}`,
     };
   }
   if (attention) {
     return {
       bgcolor: softSignal(theme, 'warning'),
-      border: `1px solid ${alpha(theme.palette.warning.main, 0.5)}`,
+      border: `1px solid ${alpha(theme.palette.warning.main, CHIP_TONE.attentionBorder)}`,
     };
   }
   return { bgcolor: 'transparent', border: `1px solid ${theme.palette.divider}` };
@@ -209,7 +190,7 @@ function SectionChip({
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 0.75,
+        gap: CHIP.gap,
         flex: '0 0 auto',
         position: 'relative',
         // The chip LOOKS this tall; it is still tapped at `TOUCH_TARGET`.
@@ -219,13 +200,13 @@ function SectionChip({
         // and the input is a thumb. The `::after` below keeps the tappable
         // region at the full target while the pill itself takes less room, so
         // this is a visual change and not an accessibility trade.
-        minHeight: CHIP_HEIGHT,
-        px: 1.5,
-        borderRadius: 999,
+        minHeight: PILL_HEIGHT,
+        px: CHIP.paddingX,
+        borderRadius: CHIP.radius,
         cursor: 'pointer',
         font: 'inherit',
-        fontSize: rem(theme, 13),
-        fontWeight: active ? 700 : 500,
+        fontSize: rem(theme, CHIP.fontSize),
+        fontWeight: active ? CHIP.activeWeight : CHIP.weight,
         textDecoration: 'none',
         whiteSpace: 'nowrap',
         // The open chip's ink is the primary's darker step in light mode and its lighter step at night: `primary.main`
@@ -248,7 +229,7 @@ function SectionChip({
       {item.status ? (
         <SettingsStatusMarker
           status={item.status}
-          label={item.statusLabel ?? word}
+          label={statusMeaning(item)}
           testId={`${testIdPrefix}-chip-status-${item.id}`}
         />
       ) : null}
@@ -278,7 +259,7 @@ export function SettingsSectionChips({
 }: SettingsSectionChipsProps): React.JSX.Element {
   const theme = useTheme();
   const stripRef = useRef<HTMLDivElement | null>(null);
-  useCentreActiveChip(stripRef, activeItemId, items.map((item) => item.id).join('\u0000'));
+  useCentreActiveChip(stripRef, activeItemId, chipIdsKey(items));
 
   return (
     <Box
@@ -289,7 +270,7 @@ export function SettingsSectionChips({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 0.75,
+        gap: STRIP.gap,
         // The start side keeps its old, symmetric 0.25 — nothing sits flush
         // against it once scrolled. The END side is where a scrolled-to-end
         // chip's own border used to sit almost against the clip boundary
@@ -297,9 +278,9 @@ export function SettingsSectionChips({
         // than invented fresh, so the last chip clears the edge by the same
         // margin any two chips clear each other. Logical, not `pr`: the side
         // that gets clipped is the strip's END, whichever edge that is.
-        paddingInlineStart: 0.25,
-        paddingInlineEnd: 0.75,
-        py: 0.25,
+        paddingInlineStart: STRIP.paddingStart,
+        paddingInlineEnd: STRIP.paddingEnd,
+        py: STRIP.paddingY,
         overflowX: 'auto',
         overflowY: 'hidden',
         scrollbarWidth: 'none',

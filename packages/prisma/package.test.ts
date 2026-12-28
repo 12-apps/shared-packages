@@ -199,9 +199,7 @@ describe('prisma host — migrations are visible to Prisma', () => {
     // so this record is the only way a later sync can tell that a plugin
     // renamed or deleted one. Drift here means either an unrecorded copy or a
     // stale directory Prisma would still apply.
-    const claimed = discoverMigrationSources()
-      .flatMap((dir: string) => migrationNamesIn(dir))
-      .sort();
+    const claimed = migrationOwners.flatMap(({ dir }) => migrationNamesIn(dir)).sort();
     expect(readManifest()).toEqual(claimed);
   });
 

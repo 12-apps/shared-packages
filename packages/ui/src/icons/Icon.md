@@ -17,9 +17,10 @@ import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
 - **`glyph`** draws an imported one. `@12-apps/ui/icons/glyphs/<Name>` is a
   module per glyph, where `<Name>` is the `@mui/icons-material` name; a screen
   loads only the ones it imports. The file is plain data and is the same on web
-  and native, so Metro, which does not tree-shake, loads only those too. All 320
-  glyphs can be imported, the 84 included. `Restaurant` is left out on purpose:
-  the vocabulary gate refuses its name in shipped source.
+  and native, so Metro, which does not tree-shake, loads only those too. All 356
+  glyphs can be imported, the 84 included. One name is not MUI's: `ForkKnife` is
+  the drawing of `@mui/icons-material/Restaurant`, whose name the vocabulary gate
+  refuses in shipped source.
 
 Coming from `@mui/icons-material`, the import changes its path and keeps its
 local name, and the element becomes an `Icon`:
@@ -41,14 +42,41 @@ exist only as `glyphs/<Name>.ts`. **A new glyph is one line in
 when a generated file drifts, and `pnpm icons:bundle` when, in the built
 package, one glyph brings another or `Icon` brings any of them.
 
+## A line glyph
+
+A glyph whose data has a `strokeWidth` is a line drawing: its paths are stroked
+that wide, with round caps and joins and no fill, on both renderers. The width is
+in units of the 24 box, so it grows with `size`. `<Icon strokeWidth>` draws the
+same glyph thinner or heavier; on a filled glyph it does nothing.
+
+```tsx
+import { Icon, type IconGlyph } from '@12-apps/ui/icons';
+
+const LINE_CHECK: IconGlyph = { name: 'LineCheck', paths: ['M5 12l5 5 9-10'], strokeWidth: 2 };
+
+<Icon glyph={LINE_CHECK} />
+<Icon glyph={LINE_CHECK} strokeWidth={3} />
+```
+
+## Props
+
 | prop | type | notes |
 |---|---|---|
 | `name` | `IconName` | one of `glyphs.json`; this or `glyph`, never both |
 | `glyph` | `IconGlyph` | the default export of `@12-apps/ui/icons/glyphs/<Name>` |
-| `size` | `xs` `sm` `md` `lg` `xl` or a px number | 16, 20, 24 (MUI's default), 32, 40 |
+| `strokeWidth` | `number` | only with a line `glyph` (below): its stroke, in units of the 24 box; omit for the glyph's own |
+| `size` | `xs` `sm` `md` `lg` `xl`, a px number, `px(N)`, or `text` | 16, 20, 24 (MUI's default), 32, 40; steps and numbers grow with the reader's text size on the web, `size="px(20)"` stays 20 px (a glyph in a ring of a fixed size) and is 20 dp on a device; `text` is a glyph inside a sentence: 1.1 times the size of the text around it, sitting on its line; on a device, only inside a ui `Text` (below) |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
+| `ink` | `main` `onWash` | `main` (the default) draws a house colour's `main`. `onWash` holds that `main` at 3:1, the non-text floor (WCAG 1.4.11), on the page, the paper and a popover's raised paper, bare and under the hover, selected and pressed washes, through `Text ink="onWash"`'s solver: the glyph of a checked chip or a pressed row. `neutral`, `inherit` and a CSS colour are drawn as they are. The same fill on both renderers |
 | `label` | `string` | the accessible name; omit for a decorative glyph, which is then `aria-hidden` on both sides |
 | `testID` / `dataTestId` | `string` | defaults to `icon-<name>`, the glyph's own name when it is imported |
+
+A device has no inherited font size to read, so `size="text"` follows the nearest
+ui `Text` there, the reader's text scale included. Outside a `Text` (a `Heading`,
+a `Paragraph`, a bare `Box`) it takes the `md` body size and is not lowered to
+the line, so in a sentence it rides a little high, and in a large heading it is
+smaller than the words. For a glyph in a sentence on a device, write the sentence
+in a ui `Text`. The web has no such limit.
 
 `IconProps` types the `name` form and `IconGlyphProps` the `glyph` form; both can
 be extended. `ComponentProps<typeof Icon>` is the `name` form, so its `name` is a

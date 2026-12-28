@@ -1,64 +1,14 @@
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { geocode } from './mapProjection';
-import {
-  CITY_ZOOM,
-  CLICK_JITTER_DEGREES,
-  DRAG_DEGREES_PER_PIXEL,
-  MAP_TYPES,
-  MAX_ZOOM,
-  MIN_ZOOM,
-} from './MapPreview.constants';
 import type { LatLng, MapType } from './MapPreview.types';
+import { clickedNear, dragFrom, isSlide, useAddressSearch, useMapViewControls } from './mapState';
 
-const ORIGIN = { x: 0, y: 0 };
-
-export const useMapView = ({
-  coordinates,
-  initialZoom,
-  initialMapType,
-}: {
-  coordinates: LatLng;
-  initialZoom: number;
-  initialMapType: MapType;
-}) => {
-  const [zoom, setZoom] = useState(initialZoom);
-  const [mapType, setMapType] = useState<MapType>(initialMapType);
-  const [markerPosition, setMarkerPosition] = useState(coordinates);
-  const [panOffset, setPanOffset] = useState(ORIGIN);
-
-  useEffect(() => {
-    setMarkerPosition(coordinates);
-  }, [coordinates]);
-
-  // Panning is relative to the tile grid, so a zoom change invalidates it.
-  const zoomTo = useCallback((next: number) => {
-    setZoom(next);
-    setPanOffset(ORIGIN);
-  }, []);
-
-  return {
-    zoom,
-    zoomTo,
-    mapType,
-    setMapType,
-    markerPosition,
-    setMarkerPosition,
-    panOffset,
-    setPanOffset,
-  };
-};
+export { useMapView } from './mapState';
 
 export const useMapControls = ({
-  coordinates,
-  zoom,
-  mapType,
-  zoomTo,
-  setMapType,
-  setMarkerPosition,
-  setPanOffset,
   containerRef,
+  ...view
 }: {
   coordinates: LatLng;
   zoom: number;
@@ -71,18 +21,7 @@ export const useMapControls = ({
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const handleZoomIn = useCallback(() => zoomTo(Math.min(zoom + 1, MAX_ZOOM)), [zoom, zoomTo]);
-  const handleZoomOut = useCallback(() => zoomTo(Math.max(zoom - 1, MIN_ZOOM)), [zoom, zoomTo]);
-
-  const handleCenter = useCallback(() => {
-    setMarkerPosition({ ...coordinates });
-    setPanOffset(ORIGIN);
-  }, [coordinates, setMarkerPosition, setPanOffset]);
-
-  const handleToggleMapType = useCallback(() => {
-    const nextIndex = (MAP_TYPES.indexOf(mapType) + 1) % MAP_TYPES.length;
-    setMapType(MAP_TYPES[nextIndex] as MapType);
-  }, [mapType, setMapType]);
+  const viewControls = useMapViewControls(view);
 
   const handleToggleFullscreen = useCallback(() => {
     if (!isFullscreen && containerRef.current) {
@@ -93,14 +32,7 @@ export const useMapControls = ({
     setIsFullscreen((prev) => !prev);
   }, [isFullscreen, containerRef]);
 
-  return {
-    isFullscreen,
-    handleZoomIn,
-    handleZoomOut,
-    handleCenter,
-    handleToggleMapType,
-    handleToggleFullscreen,
-  };
+  return { isFullscreen, ...viewControls, handleToggleFullscreen };
 };
 
 interface DragStart {
@@ -121,15 +53,50 @@ const isOnMapSurface = (target: HTMLElement): boolean =>
   target.dataset.testid === 'static-map-view' ||
   Boolean(target.closest('[data-testid="static-map-view"]'));
 
+/**
+ * Whether an event is the map's own, and not one of the controls or the search
+ * field that stand over it, nor of a tooltip React hands up from outside it. The
+ * map lets these go by instead of the bars stopping them: a listener of the page,
+ * like the one that closes an InteractiveTooltip, still has to hear them.
+ */
+const isOfTheMap = ({ target, currentTarget }: React.MouseEvent<HTMLElement>): boolean =>
+  currentTarget.contains(target as Node) &&
+  !(target as Element).closest('[data-testid="map-controls"], [data-testid="map-search"]');
+
 const panTo = (event: React.MouseEvent, start: PanStart) => ({
   x: start.offsetX + (event.clientX - start.x),
   y: start.offsetY + (event.clientY - start.y),
 });
 
-const dragTo = (event: React.MouseEvent, start: DragStart): LatLng => ({
-  lat: start.lat + (event.clientY - start.y) * DRAG_DEGREES_PER_PIXEL,
-  lng: start.lng + (event.clientX - start.x) * DRAG_DEGREES_PER_PIXEL,
-});
+const dragTo = (event: React.MouseEvent, start: DragStart): LatLng =>
+  dragFrom(start, event.clientX - start.x, event.clientY - start.y);
+
+/** What tells a drag from a click on the map. */
+const usePress = () => {
+  // A browser ends every press with a click: one that dragged or panned, or began
+  // on a control and was let go over the map, is not a click on the map.
+  const notAClick = useRef(false);
+  // Where the press began, kept when the pointer leaves the map: only then can the
+  // place it is let go say how far it went.
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
+
+  // A hand that slips a few px still clicks, and moves nothing. Once past that the
+  // press is a drag until the next one, even back where it began.
+  const hasSlid = useCallback((event: React.MouseEvent): boolean => {
+    const start = pressedAt.current;
+    if (start && isSlide(event.clientX - start.x, event.clientY - start.y)) notAClick.current = true;
+    return notAClick.current;
+  }, []);
+
+  const beginPress = useCallback((event: React.MouseEvent<HTMLElement>, interactive: boolean): boolean => {
+    notAClick.current = !isOfTheMap(event);
+    const begun = interactive && !notAClick.current;
+    pressedAt.current = begun ? { x: event.clientX, y: event.clientY } : null;
+    return begun;
+  }, []);
+
+  return { notAClick, beginPress, hasSlid };
+};
 
 // Shift-drag pans the surface; a plain drag moves the marker.
 export const useMapPointer = ({
@@ -151,10 +118,11 @@ export const useMapPointer = ({
   const [isPanning, setIsPanning] = useState(false);
   const dragStartRef = useRef<DragStart | null>(null);
   const panStartRef = useRef<PanStart | null>(null);
+  const { notAClick, beginPress, hasSlid } = usePress();
 
   const handleMouseDown = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!interactive) return;
+      if (!beginPress(event, interactive)) return;
       const { clientX: x, clientY: y } = event;
 
       if (isOnMapSurface(event.target as HTMLElement) && event.shiftKey) {
@@ -166,11 +134,13 @@ export const useMapPointer = ({
       setIsDragging(true);
       dragStartRef.current = { x, y, lat: markerPosition.lat, lng: markerPosition.lng };
     },
-    [interactive, markerPosition, panOffset],
+    [beginPress, interactive, markerPosition, panOffset],
   );
 
   const handleMouseMove = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
+      if (!hasSlid(event)) return;
+
       const panStart = panStartRef.current;
       if (isPanning && panStart) {
         setPanOffset(panTo(event, panStart));
@@ -184,17 +154,19 @@ export const useMapPointer = ({
       setMarkerPosition(position);
       onMarkerDrag?.(position);
     },
-    [isDragging, isPanning, onMarkerDrag, setMarkerPosition, setPanOffset],
+    [hasSlid, isDragging, isPanning, onMarkerDrag, setMarkerPosition, setPanOffset],
   );
 
-  const handleMouseUp = useCallback(() => {
+  // Also where the pointer leaves the map.
+  const handleMouseUp = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    hasSlid(event);
     setIsDragging(false);
     setIsPanning(false);
     dragStartRef.current = null;
     panStartRef.current = null;
-  }, []);
+  }, [hasSlid]);
 
-  return { isDragging, isPanning, handleMouseDown, handleMouseMove, handleMouseUp };
+  return { isDragging, isPanning, notAClick, handleMouseDown, handleMouseMove, handleMouseUp };
 };
 
 export const useMapSearch = ({
@@ -204,57 +176,39 @@ export const useMapSearch = ({
   zoomTo: (zoom: number) => void;
   setMarkerPosition: (position: LatLng) => void;
 }) => {
-  const [searchValue, setSearchValue] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
+  const { search, ...field } = useAddressSearch({ zoomTo, setMarkerPosition });
 
   const handleSearch = useCallback(
     async (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key !== 'Enter' || !searchValue) return;
-
-      setIsSearching(true);
-      try {
-        const result = await geocode(searchValue);
-        // An unknown place leaves the map where it is; a production build would
-        // surface an error here.
-        if (!result) return;
-
-        setMarkerPosition({ ...result });
-        zoomTo(CITY_ZOOM);
-      } finally {
-        setIsSearching(false);
-      }
+      if (event.key === 'Enter') await search();
     },
-    [searchValue, zoomTo, setMarkerPosition],
+    [search],
   );
 
-  return { searchValue, setSearchValue, isSearching, handleSearch };
+  return { ...field, handleSearch };
 };
 
 export const useMapClick = ({
   coordinates,
   interactive,
-  isPanning,
+  notAClick,
   onMapClick,
   onMarkerDrag,
   setMarkerPosition,
 }: {
   coordinates: LatLng;
   interactive: boolean;
-  isPanning: boolean;
+  notAClick: React.RefObject<boolean>;
   onMapClick?: (lat: number, lng: number) => void;
   onMarkerDrag?: (coords: LatLng) => void;
   setMarkerPosition: (position: LatLng) => void;
 }) =>
-  useCallback(() => {
-    // A pan ends with a click event; that should not also drop a marker.
-    if (isPanning) return;
+  useCallback((event: React.MouseEvent<HTMLElement>) => {
+    const ignored = notAClick.current || !isOfTheMap(event);
+    notAClick.current = false;
+    if (ignored) return;
 
-    // Without a real projection there is nothing to convert a click position
-    // into, so the mock jitters around the centre instead.
-    const coords = {
-      lat: coordinates.lat + (Math.random() - 0.5) * CLICK_JITTER_DEGREES,
-      lng: coordinates.lng + (Math.random() - 0.5) * CLICK_JITTER_DEGREES,
-    };
+    const coords = clickedNear(coordinates);
 
     onMapClick?.(coords.lat, coords.lng);
 
@@ -262,4 +216,4 @@ export const useMapClick = ({
       setMarkerPosition(coords);
       onMarkerDrag(coords);
     }
-  }, [coordinates, interactive, isPanning, onMapClick, onMarkerDrag, setMarkerPosition]);
+  }, [coordinates, interactive, notAClick, onMapClick, onMarkerDrag, setMarkerPosition]);

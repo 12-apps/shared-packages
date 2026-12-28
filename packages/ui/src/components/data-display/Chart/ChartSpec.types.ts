@@ -1,4 +1,4 @@
-import type { ColorValue } from '../../../tokens/scales';
+import type { ColorValue } from '../../../tokens/vocabulary';
 /**
  * JSON-serializable chart specification — the declarative surface of the raw
  * chart library. A `ChartSpec` plus plain data rows fully describes a rendered
@@ -64,6 +64,6 @@ export interface ChartSpec {
   curved?: boolean;
   /** Chart height in px; defaults to the host component's size. */
   height?: number;
-  /** Center label rendered inside a donut chart. */
-  centerLabel?: string | { label: string; value: string | number };
+  /** Center label rendered inside a donut chart; a pair may hold only one of its halves. */
+  centerLabel?: string | { label?: string; value?: string | number };
 }

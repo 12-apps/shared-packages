@@ -1,6 +1,7 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { ARROW_ALPHA, PILL, PILL_ON_PHOTO } from './Carousel.metrics';
 import { onMedia, scrim, sheen } from '../../../tokens/ink';
 import { rem } from '../../../tokens/scales';
 
@@ -29,7 +30,7 @@ export const focusRing = (theme: Theme): CSSObject => ({
  * `arrowVariant="surface"`; the default arrows are untouched.
  */
 export const surfaceArrowSx = (theme: Theme): CSSObject => ({
-  backgroundColor: alpha(theme.palette.background.paper, 0.95),
+  backgroundColor: alpha(theme.palette.background.paper, ARROW_ALPHA.surfaceGround),
   color: theme.palette.text.primary,
   opacity: 1,
   '&:hover': { backgroundColor: theme.palette.background.paper, opacity: 1 },
@@ -37,13 +38,13 @@ export const surfaceArrowSx = (theme: Theme): CSSObject => ({
 
 /** A pill's colours: ink for the current one, a ≥3:1 grey for the rest; light-on-scrim over a photo. */
 export const pillColours = (theme: Theme, isActive: boolean, onPhoto: boolean): string => {
-  if (onPhoto) return isActive ? onMedia(theme) : sheen(theme, 0.7);
-  return isActive ? theme.palette.text.primary : alpha(theme.palette.text.primary, 0.55);
+  if (onPhoto) return isActive ? onMedia(theme) : sheen(theme, PILL_ON_PHOTO.idleAlpha);
+  return isActive ? theme.palette.text.primary : alpha(theme.palette.text.primary, PILL.idleAlpha);
 };
 
 /** Pills drawn over the photo sit on a scrim chip so they hold contrast on any picture. */
 export const pillRowOnPhoto = (theme: Theme): CSSObject => ({
-  backgroundColor: scrim(theme, 0.5),
+  backgroundColor: scrim(theme, PILL_ON_PHOTO.scrimAlpha),
   borderRadius: theme.spacing(2),
   padding: `0 ${theme.spacing(0.5)}`,
 });

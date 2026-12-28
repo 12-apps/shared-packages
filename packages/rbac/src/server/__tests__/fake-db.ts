@@ -20,6 +20,8 @@ import type {
 
 interface RoleRecord extends RoleRow {
   isTemplate: boolean;
+  /** `roles.level` (FUT-8301), only when a write named it; absent reads the column default. */
+  level?: string;
   archivedAt: Date | null;
   createdAt: Date;
   /**
@@ -111,6 +113,8 @@ const WRITES = new Set([
   'membership.update',
   'membership.updateMany',
   'membership.deleteMany',
+  'membership.createMany',
+  'membership.createManyAndReturn',
   'membershipRole.createMany',
   'membershipRole.deleteMany',
   'roleAssignment.deleteMany',
@@ -122,7 +126,39 @@ const WRITES = new Set([
 const counter = { next: 0, tick: 0 };
 const id = (): string => `fake-${(counter.next += 1)}`;
 const BASE_TIME = Date.UTC(2026, 0, 1);
+/** The role columns a write may name, as `refuseLockedChange` compares them. */
+const GUARDED_COLUMNS = ['clientId', 'name', 'description', 'permissions', 'kind', 'level', 'archivedAt', 'locked'] as const;
+
+/**
+ * The host's `roles_locked_guard` trigger, emulated: a store's locked row (its
+ * owner role) refuses any write that changes a column other than `updated_at`,
+ * so a no-op write (`SET kind = kind`, the ownership lock) still passes.
+ * Template rows (no store) are not guarded, as in Postgres.
+ */
+function refuseLockedChange(row: RoleRecord, data: Partial<Record<(typeof GUARDED_COLUMNS)[number], unknown>>): void {
+  if (!row.locked || row.clientId === null) return;
+  const current: Record<(typeof GUARDED_COLUMNS)[number], unknown> = { ...row, level: row.level ?? 'every_store' };
+  const changed = GUARDED_COLUMNS.some((column) => {
+    const next = data[column];
+    if (next === undefined) return false;
+    return JSON.stringify(next) !== JSON.stringify(current[column]);
+  });
+  if (changed) throw new Error(`role ${row.id} is locked and cannot be changed`);
+}
+
 const nextTimestamp = (): Date => new Date(BASE_TIME + (counter.tick += 1) * 1000);
+
+/**
+ * Only the columns the statement selected, as Prisma answers them: a column a
+ * read stops selecting has to go missing here too.
+ */
+function selected<T extends object, K extends keyof T>(
+  row: T,
+  select: Readonly<Record<K, true>>,
+): Pick<T, K> {
+  const columns = Object.keys(select) as K[];
+  return Object.fromEntries(columns.map((column) => [column, row[column]])) as Pick<T, K>;
+}
 
 function matchString(
   value: string | null,
@@ -145,6 +181,10 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
   if (where.kind !== undefined && !where.kind.in.includes(row.kind)) return false;
   if (where.locked !== undefined && row.locked !== where.locked) return false;
   if (where.archivedAt === null && row.archivedAt !== null) return false;
+  if (where.description !== undefined && row.description !== where.description) return false;
+  if (where.permissions !== undefined && row.permissions !== where.permissions) return false;
+  // An unwritten `roles.level` reads the column default, as Postgres answers it.
+  if (where.level !== undefined && (row.level ?? 'every_store') !== where.level) return false;
   if (where.OR) {
     const any = where.OR.some(
       (branch) =>
@@ -158,7 +198,7 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
 }
 
 function matchMembership(row: MembershipRecord, where: MembershipWhere): boolean {
-  if (where.clientId !== undefined && row.clientId !== where.clientId) return false;
+  if (!matchString(row.clientId, where.clientId)) return false;
   if (where.userId !== undefined && !matchString(row.userId, where.userId)) return false;
   if (where.active !== undefined && row.active !== where.active) return false;
   if (where.role !== undefined) {
@@ -196,7 +236,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
     locked: row.locked,
   });
 
-  const membershipRoleMatches = (row: MembershipRoleRecord, where: MembershipRoleWhere) => {
+  const membershipRoleMatches = (row: MembershipRoleRecord, where: MembershipRoleWhere): boolean => {
     if (where.membershipId !== undefined && row.membershipId !== where.membershipId) {
       return false;
     }
@@ -205,25 +245,16 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
     const role = state.roles.find((r) => r.id === row.roleId);
     if (where.membership) {
       if (!membership) return false;
-      if (
-        where.membership.userId !== undefined &&
-        membership.userId !== where.membership.userId
-      ) {
-        return false;
-      }
-      if (
-        where.membership.clientId !== undefined &&
-        membership.clientId !== where.membership.clientId
-      ) {
-        return false;
-      }
+      if (!matchString(membership.userId, where.membership.userId)) return false;
+      if (!matchString(membership.clientId, where.membership.clientId)) return false;
     }
     if (where.role) {
       if (!role) return false;
-      if (role.clientId !== where.role.clientId || role.name !== where.role.name) {
+      if (!matchString(role.clientId, where.role.clientId) || role.name !== where.role.name) {
         return false;
       }
     }
+    if (where.OR && !where.OR.some((branch) => membershipRoleMatches(row, branch))) return false;
     return true;
   };
 
@@ -265,6 +296,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           isTemplate: data.isTemplate,
           kind: data.kind ?? 'CUSTOM',
           locked: data.locked ?? false,
+          ...(data.level === undefined ? {} : { level: data.level }),
           archivedAt: null,
           createdAt: nextTimestamp(),
           updatedAt: nextTimestamp(),
@@ -294,6 +326,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
             isTemplate: item.isTemplate,
             kind: item.kind ?? 'CUSTOM',
             locked: item.locked ?? false,
+            ...(item.level === undefined ? {} : { level: item.level }),
             archivedAt: null,
             createdAt: nextTimestamp(),
             updatedAt: nextTimestamp(),
@@ -309,6 +342,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
             row.name === where.clientId_name.name,
         );
         if (existing) {
+          refuseLockedChange(existing, update);
           if (update.name !== undefined) existing.name = update.name;
           if (update.description !== undefined) existing.description = update.description;
           if (update.permissions !== undefined) existing.permissions = update.permissions;
@@ -320,11 +354,15 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
       },
       async updateMany({ where, data }) {
         const rows = state.roles.filter((row) => matchRole(row, where));
+        // The statement is refused whole, before any row is written, as the trigger's exception aborts it.
+        for (const row of rows) refuseLockedChange(row, data);
         for (const row of rows) {
+          if (data.clientId !== undefined) row.clientId = data.clientId;
           if (data.name !== undefined) row.name = data.name;
           if (data.description !== undefined) row.description = data.description;
           if (data.permissions !== undefined) row.permissions = data.permissions;
           if (data.kind !== undefined) row.kind = data.kind;
+          if (data.level !== undefined) row.level = data.level;
           if (data.archivedAt !== undefined) row.archivedAt = data.archivedAt;
           row.updatedAt = nextTimestamp();
         }
@@ -392,9 +430,41 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
         );
         return { count: doomed.length };
       },
+      async createMany({ data, skipDuplicates }) {
+        const created: string[] = [];
+        for (const item of data) {
+          const duplicate = state.memberships.some(
+            (row) => row.userId === item.userId && row.clientId === item.clientId,
+          );
+          if (duplicate) {
+            if (skipDuplicates) continue;
+            throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+          }
+          const rowId = id();
+          state.memberships.push({ id: rowId, ...item, createdAt: nextTimestamp() });
+          created.push(rowId);
+        }
+        return { count: created.length };
+      },
+      async createManyAndReturn({ data, skipDuplicates }) {
+        const created: MembershipRow[] = [];
+        for (const item of data) {
+          const duplicate = state.memberships.some(
+            (row) => row.userId === item.userId && row.clientId === item.clientId,
+          );
+          if (duplicate) {
+            if (skipDuplicates) continue;
+            throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+          }
+          const row = { id: id(), ...item, createdAt: nextTimestamp() };
+          state.memberships.push(row);
+          created.push({ ...row });
+        }
+        return created;
+      },
     },
     membershipRole: {
-      async findMany({ where }) {
+      async findMany({ where, select }) {
         return state.membershipRoles
           .filter((row) => membershipRoleMatches(row, where))
           .flatMap((row) => {
@@ -408,7 +478,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
                   clientId: membership.clientId,
                   role: membership.role,
                 },
-                role: { id: role.id, name: role.name },
+                role: selected(role, select.role.select),
               },
             ];
           });

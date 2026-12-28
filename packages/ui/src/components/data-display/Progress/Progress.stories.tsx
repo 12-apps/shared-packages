@@ -497,3 +497,35 @@ export const CustomCircularCenter: Story = {
     } />
   ),
 };
+
+/** The deadline-ring geometry: a 3.5 stroke in a 36 box is 4.278 in this one's 44. */
+const RING_THICKNESS = (3.5 / 36) * 44;
+
+export const CircularTrackAndRoundCap: Story = {
+  render: () => (
+    <Stack spacing={3}>
+      {(['info', 'success', 'warning'] as const).map((color) => (
+        <Stack key={color} direction="row" spacing={2}>
+          {[0, 40, 75, 100].map((value) => (
+            <Progress
+              key={value}
+              variant="circular"
+              value={value}
+              color={color}
+              thickness={RING_THICKNESS}
+              track
+              roundCap
+              aria-label={`${color} ${value}%`}
+            />
+          ))}
+        </Stack>
+      ))}
+      <Stack direction="row" spacing={2}>
+        <Progress variant="circular" value={40} track aria-label="Track only" />
+        <Progress variant="circular" value={40} roundCap aria-label="Round cap only" />
+        <Progress variant="circular" value={40} color="danger" track="danger" aria-label="Coloured track" />
+        <Progress variant="circular" track roundCap aria-label="Indeterminate" />
+      </Stack>
+    </Stack>
+  ),
+};

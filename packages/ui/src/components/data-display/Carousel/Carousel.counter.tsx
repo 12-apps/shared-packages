@@ -2,6 +2,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { COUNTER_SCRIM_ALPHA } from './Carousel.metrics';
 import { onMedia, scrim } from '../../../tokens/ink';
 
 /**
@@ -29,7 +30,7 @@ export const CarouselCounter: React.FC<{
         borderRadius: theme.spacing(2),
         fontWeight: 600,
         color: onMedia(theme),
-        backgroundColor: scrim(theme, 0.6),
+        backgroundColor: scrim(theme, COUNTER_SCRIM_ALPHA),
         pointerEvents: 'none',
       }}
     >

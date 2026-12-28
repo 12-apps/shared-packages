@@ -4,7 +4,7 @@ import React from 'react';
 import { Chart } from './Chart';
 import type { ChartDataPoint } from './Chart.types';
 import type { ChartSemanticColor, ChartSpec } from './ChartSpec.types';
-import { CHART_SEMANTIC_COLORS, specToChartProps } from './chart-spec';
+import { specColorToken, specToChartProps } from './chart-spec';
 import { accentFor } from '../../../tokens/scales';
 
 export interface SpecChartProps {
@@ -37,10 +37,8 @@ export const SpecChart: React.FC<SpecChartProps> = ({
 }) => {
   const theme = useTheme();
   const chartProps = React.useMemo(() => {
-    const scheme: readonly ChartSemanticColor[] =
-      spec.colorScheme && spec.colorScheme.length > 0 ? spec.colorScheme : CHART_SEMANTIC_COLORS;
     const resolveColor = (token: ChartSemanticColor | undefined, index: number): string =>
-      accentFor(theme, token ?? scheme[index % scheme.length] ?? 'primary').main;
+      accentFor(theme, specColorToken(spec, token, index)).main;
     return specToChartProps(spec, data, { resolveColor });
   }, [spec, data, theme]);
 

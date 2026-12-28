@@ -7,9 +7,11 @@ export type {
   LinkBaseProps,
   NavigateFunction,
   NavigateOptions,
+  NavigateTarget,
   NavigationBinding,
   NavigationLocation,
   NavigationType,
+  PortNavigateFunction,
 } from './Link.base';
 export type { NavigationProviderProps, SetSearchParams } from './navigation-context';
 export type { SearchParamsInit } from './search-params';

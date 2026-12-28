@@ -1,11 +1,17 @@
 import * as React from 'react';
-import { Pressable, type ViewStyle } from 'react-native';
+import { type ViewStyle } from 'react-native';
 
+import { useUnnamedRowWarning } from './RowButton.name';
+import { rowSelected, rowState } from './RowButton.state';
 import type { RowButtonProps } from './RowButton.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { OptionPressable, OptionSlotContext } from '../ChoiceRow/option-slot.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { TooltipHold } from '../../../platform/tooltip-press';
 
 /** The wash over a row while a finger is down: the web's hover ground, none while disabled or `plain`. */
 export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | undefined, plain: boolean | undefined): ViewStyle | null {
@@ -14,27 +20,46 @@ export function rowPressWash(theme: UiTheme, down: boolean, disabled: boolean | 
 
 /**
  * The native `RowButton`: a `Pressable` laid out with `Box`'s resolver, the
- * hover wash drawn while pressed (a touch screen has no hover).
+ * hover wash drawn while pressed (a touch screen has no hover). With no
+ * `aria-label` the pressable is named by its content, as React Native names
+ * any accessible view.
  */
-export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, pressed, plain, children, 'aria-label': label, ...props }) => {
+export const RowButton: React.FC<RowButtonProps> = ({ onClick, disabled, current, pressed, role, checked, plain, children, 'aria-label': label, ...props }) => {
   const theme = useUiTheme();
+  useUnnamedRowWarning(label, children);
   const { layout } = splitBoxProps(props);
   const resolved = nativeBoxLayout(resolveBoxLayout(layout, theme));
+  const { onPressIn, onLongPress } = props as TooltipHold;
   return (
-    <Pressable
+    <OptionPressable
+      copy={children}
       role="button"
       aria-label={label}
       // React Native reads no `aria-pressed` (react-native-web writes it for the browser): a device
-      // announces the toggle's state from `aria-selected` (accessibilityState.selected).
-      aria-pressed={pressed}
-      aria-selected={pressed}
+      // announces the toggle's state, and the current row, from `aria-selected` (accessibilityState.selected).
+      // A radio takes the role over the button's, and its state is `aria-checked` (accessibilityState.checked).
+      {...rowState({ role, checked, pressed })}
+      aria-selected={rowSelected({ role, current, pressed })}
       aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={onClick}
+      onPressIn={onPressIn}
+      onLongPress={onLongPress}
       testID={resolveTestId(layout)}
       style={({ pressed: down }) => [resolved as ViewStyle, rowPressWash(theme, down, disabled, plain)]}
     >
-      {children}
-    </Pressable>
+      {/* What a row holds is its content, never an option of its own. */}
+      <OptionSlotContext.Provider value={null}>{children}</OptionSlotContext.Provider>
+    </OptionPressable>
   );
 };
+
+/** As the row itself says it: a radio's role and state, the current row, else the toggle's state. */
+(RowButton as NoPressRuled<RowButtonProps>).readsWhenOffAs = ({ role, checked, current, pressed }) => {
+  const selected = rowSelected({ role, current, pressed });
+  return {
+    ...(role === 'radio' ? rowState({ role, checked }) : {}),
+    ...(selected === undefined ? {} : { 'aria-selected': selected }),
+  };
+};
+(RowButton as InlineLevel).inlineLevel = false;

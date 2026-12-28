@@ -48,6 +48,11 @@ export const OVERLINE_FONT_SIZE = CAPTION_FONT_SIZE;
 export const OVERLINE_LETTER_SPACING_EM = 0.04;
 export const OVERLINE_DEFAULT_WEIGHT = 600;
 
+/** The `figure` variant: a tile's number, large and bold on a tight line. */
+export const FIGURE_FONT_SIZE = 28;
+export const FIGURE_LINE_HEIGHT = 1.1;
+export const FIGURE_DEFAULT_WEIGHT = 700;
+
 /** The `code` variant: a step down, on a faint primary wash inside a hairline. */
 export const CODE_FONT_SIZE = 14;
 export const CODE_BACKGROUND_ALPHA = 0.08;

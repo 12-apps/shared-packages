@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { DisputeAnswerRetryError } from "../core/dispute-job";
-import { createNinetyNineFoodAdapter } from "../99food";
-import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../99food/en-US";
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
+import { createKeetaAdapter } from "../keeta";
+import { KEETA_ADAPTER_COPY_EN_US } from "../keeta/en-US";
 import { DISPUTE_ID, ifoodDispute, ifoodSettlement } from "./dispute-fixtures";
 import { TENANT, createHarness, deliverIfood, ifoodPlaced, scriptedHttp, type Harness } from "./harness";
 
@@ -311,15 +311,15 @@ describe("D12–D14: the board's read, other marketplaces, the sweep", () => {
 
   it("D13 a marketplace with no disputes says so; an answer on it is UNSUPPORTED", async () => {
     const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
-    const ninetyNine = createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US });
+    const keeta = createKeetaAdapter({ copy: KEETA_ADAPTER_COPY_EN_US });
     expect(ifood.capabilities.disputes).toBe(true);
-    expect(ninetyNine.capabilities.disputes).toBeUndefined();
-    expect(ninetyNine.disputes).toBeUndefined();
+    expect(keeta.capabilities.disputes).toBeUndefined();
+    expect(keeta.disputes).toBeUndefined();
 
-    const h = createHarness();
+    const h = createHarness({ adapters: [ifood, keeta] });
     await disputed(h);
     const row = disputeRow(h);
-    if (row) row.provider = "NINETY_NINE_FOOD";
+    if (row) row.provider = "KEETA";
     expect(await h.engine.answerDispute({ clientId: TENANT, disputeId: DISPUTE_ID, answer: { kind: "ACCEPT" } })).toEqual({
       kind: "refused",
       code: "UNSUPPORTED",

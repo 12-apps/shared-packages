@@ -141,6 +141,19 @@ describe('Input (native)', () => {
     expect(screen.getByTestId('q')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('hands the TextInput through inputRef, as the web hands its input element', () => {
+    const field = React.createRef<React.ComponentRef<typeof import('react-native').TextInput>>();
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<UiProvider theme={theme}><Input testID="email" inputRef={field} /></UiProvider>);
+
+    expect(field.current).not.toBeNull();
+    expect(typeof field.current?.focus).toBe('function');
+    // inputRef is the field's handle, never a prop the TextInput itself receives.
+    expect(screen.getByTestId('email')).not.toHaveAttribute('inputref');
+    expect(warn.mock.calls.flat().join(' ')).not.toMatch(/inputRef/);
+    warn.mockRestore();
+  });
+
   it('makes the field read-only with readOnly, as the web Input does', () => {
     render(<Input dataTestId="q" readOnly defaultValue="x" />);
     expect(screen.getByTestId('q')).toHaveAttribute('readonly');

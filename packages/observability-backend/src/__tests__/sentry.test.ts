@@ -88,6 +88,61 @@ describe('scrub — what may never leave the process', () => {
     });
   });
 
+  it.each(['http.query', 'url.query', 'query_string'])('redacts a secret parameter in %s, with or without its "?"', (field) => {
+    const redacted = expect.stringMatching(/^order_id=1&auth%5Ftoken=\[redacted[^&]*\]&page=2$/);
+
+    expect(scrub({ [field]: 'order_id=1&auth%5Ftoken=made-up&page=2' })).toEqual({ [field]: redacted });
+    expect(scrub({ [field]: '?order_id=1&auth%5Ftoken=made-up&page=2' })).toEqual({
+      [field]: expect.stringMatching(/^\?order_id=1&auth%5Ftoken=\[redacted[^&]*\]&page=2$/),
+    });
+  });
+
+  it('redacts a query that does not decode whole, and keeps the address it was sent to', () => {
+    // `%ZZ` hides the parameter's name, so nothing says which value is secret.
+    expect(scrub({ 'http.query': 'order_id=1&toke%6E%ZZ=made-up' })).toEqual({ 'http.query': '[redacted]' });
+    expect(scrub({ 'url.full': 'http://127.0.0.1/orders?toke%6E%ZZ=made-up' })).toEqual({
+      'url.full': 'http://127.0.0.1/orders?[redacted]',
+    });
+  });
+
+  it('leaves a query and a URL with no secret as they were', () => {
+    const data = {
+      url: 'http://127.0.0.1/orders/89e40634-1234',
+      'http.query': '?order_id=1&note=a%20b',
+      'http.target': '/orders?page=2',
+      'url.query': '',
+    };
+
+    expect(scrub(data)).toEqual(data);
+  });
+
+  it.each(['Cookie', 'SET-COOKIE', 'Authorization', 'Proxy-Authorization'])('redacts the header %s in any letter case', (header) => {
+    expect(scrub({ [header]: 'made-up', 'User-Agent': 'browser/1' })).toEqual({ [header]: '[redacted]', 'User-Agent': 'browser/1' });
+  });
+
+  it.each(['Referer', 'X-Forwarded-Uri', 'http.request.header.referer'])('redacts the query of the header %s', (header) => {
+    expect(scrub({ [header]: 'http://127.0.0.1/start?page=2&token=made-up' })).toEqual({
+      [header]: 'http://127.0.0.1/start?page=2&token=[redacted:secret:len=7]',
+    });
+  });
+
+  it.each([
+    '?order_id=1&auth_token=made-up&page=2',
+    '?email=a%40example.com&note=%7B%22token%22%3A%22made-up%22%7D',
+    '?card=4242424242424242&toke%6E=made-up',
+    '?order_id=1&toke%6E%ZZ=made-up',
+  ])('says the same after a second pass over %s', (query) => {
+    const once = scrub({ 'http.query': query, url: `http://127.0.0.1/orders${query}` });
+
+    expect(scrub(once)).toEqual(once);
+  });
+
+  it('still redacts a secret that arrives beside a marker', () => {
+    expect(scrub({ 'http.query': '?a=[redacted:secret:len=3]&toke%6E=made-up' })).toEqual({
+      'http.query': '?a=[redacted:secret:len=3]&toke%6E=[redacted:secret:len=7]',
+    });
+  });
+
   it('passes primitives through untouched', () => {
     expect(scrub('order creation failed')).toBe('order creation failed');
     expect(scrub(1290)).toBe(1290);

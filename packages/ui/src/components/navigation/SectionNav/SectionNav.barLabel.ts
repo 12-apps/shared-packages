@@ -2,7 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import { rem } from '../../../tokens/scales';
 
-import { NOT_LIVE_LABEL_WEIGHT } from './SectionNav.parts';
+import { LABEL_LINE_HEIGHT, slotLabelWeight } from './SectionNav.metrics';
 
 /** What a bar slot's label looks like depends on. */
 interface SlotLabelState {
@@ -11,12 +11,6 @@ interface SlotLabelState {
   notLive: boolean;
   compact: boolean;
   animate: boolean;
-}
-
-/** A bar slot's label weight: regular when not live, bold when lit, semibold otherwise. */
-function slotLabelWeight({ lit, notLive }: SlotLabelState): number {
-  if (notLive) return NOT_LIVE_LABEL_WEIGHT;
-  return lit ? 700 : 600;
 }
 
 /**
@@ -43,7 +37,7 @@ export function slotLabelSx(theme: Theme, state: SlotLabelState): Record<string,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
-    lineHeight: 1.3,
+    lineHeight: LABEL_LINE_HEIGHT,
     fontWeight: slotLabelWeight(state),
     color: state.lit ? 'text.primary' : 'inherit',
     ...labelFoldSx(theme, state.compact, state.animate),

@@ -96,6 +96,25 @@ function ScrollToTopExample() {
 }
 ```
 
+## React Native
+
+`@12-apps/ui/layout/ScrollArea` resolves to the native build under Metro.
+
+```tsx
+<ScrollArea regionLabel="Itens do pedido" height={300} scrollToTopButton scrollToTopLabel="Voltar ao início">
+  {items}
+</ScrollArea>
+```
+
+- The system draws the scrollbar, so the props that style it, `className` and
+  `sx` are web-only; `style` places the area.
+- Sizes are dp, `'auto'` or a percentage, and `contentPadding` is a number of
+  spacing steps. With no `height` the area takes the room its parent leaves.
+- `scrollRef` gives the `ScrollView`, and `onScroll` React Native's event. With
+  `orientation="both"` each event carries both positions.
+- A field the soft keyboard would cover is brought above it.
+- The other gaps are in `NATIVE-NOTES.md`.
+
 ## Accessibility
 
 The ScrollArea component includes comprehensive accessibility features:

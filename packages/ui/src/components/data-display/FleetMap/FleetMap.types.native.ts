@@ -7,7 +7,7 @@ import type { FleetMapBaseProps, FleetMapCopyBase } from './FleetMap.base';
  *
  * Everything platform-neutral is re-exported from `FleetMap.base.ts` unchanged.
  * What differs is at both ends of the file: there is no `map` copy and no
- * `mapLabel`, because there is no map — `MapPreview` has no native build, and
+ * `mapLabel`, because there is no map here yet, and
  * the roster is this component's own stated "accessible representation, not a
  * sidebar", which is exactly the half that ports. And `style` stands where the
  * web takes `className`, which is the ordinary `sx`/`style` split.
@@ -22,8 +22,8 @@ export type {
 /**
  * Every word the native board prints.
  *
- * An alias rather than an empty `extends`, so that the day `MapPreview` is
- * ported this becomes an interface with the map's words in it and no consumer
+ * An alias rather than an empty `extends`, so that the day the map is
+ * drawn here this becomes an interface with the map's words in it and no consumer
  * import has to move.
  */
 export type FleetMapCopy = FleetMapCopyBase;

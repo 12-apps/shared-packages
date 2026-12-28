@@ -10,7 +10,6 @@ import {
   checkboxSx,
   chevronButtonSx,
   markSx,
-  METRICS,
   radioSx,
   rowIndent,
   rowMetaSx,
@@ -18,6 +17,7 @@ import {
   rowSx,
   sectionHeadSx,
 } from './CategorySelect.styles';
+import { METRICS } from './CategorySelect.metrics';
 import type { CategorySelectOption } from './CategorySelect.types';
 import { sxRem } from '../../../tokens/relative';
 

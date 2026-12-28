@@ -13,8 +13,10 @@
  * RULE (the sheet steps the title, the message and the children, and nothing
  * else). The rest colours are read from what the browser resolves.
  */
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
 import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { createTheme, ThemeProvider } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
@@ -132,6 +134,13 @@ function measure(variant: BannerVariant, mode: Mode, page: string, state: State,
 
 const rounded = (n: number): number => Number(n.toFixed(2));
 const atLeastFloor = expect.toSatisfy((v: number) => v >= MIN_CONTRAST);
+
+// Vitest only awaits promises between synchronous cases, so its worker reads no
+// RPC reply until the file ends. Past 60 s, on a loaded runner, that fails the
+// run with `Timeout calling "onTaskUpdate"` though every case passed.
+afterEach(async () => {
+  await nextTurn();
+});
 
 describe.each(MODES)('Given a %s-mode Banner on the default palette', (mode) => {
   const ui = createUiTheme({ mode });

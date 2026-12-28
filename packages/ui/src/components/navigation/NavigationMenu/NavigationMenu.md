@@ -375,6 +375,19 @@ function SidebarWithDeepNesting() {
 - **Horizontal variant**: Hover opens dropdown, nested items use click-based expand/collapse within the popover
 - **Visual hierarchy**: Progressive indentation and proper spacing maintained at all depths
 
+## React Native
+
+The same import renders on React Native from the same items. A `vertical` menu is
+as tall as its parent and scrolls inside it, a bar scrolls sideways, and a bar's
+submenu opens by press. Links move through the host's `NavigationProvider`. What
+differs from the web is listed in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
+```tsx
+<View style={{ flex: 1 }}>
+  <NavigationMenu items={[{ id: 'orders', label: 'Pedidos', icon: <Icon name="ShoppingCart" />, href: '/orders', badge: 5 }]} />
+</View>
+```
+
 ## Key Features
 
 ### Smart Badge Alignment

@@ -44,7 +44,14 @@ export default defineConfig({
         // extension order above applies inside them too. Left external, Node
         // loads react-native-svg's native entry, which imports React Native's
         // Flow-typed internals and dies on `import typeof`.
-        inline: [/node_modules\/react-native-web\//, /node_modules\/react-native-svg\//, /node_modules\/react-native-safe-area-context\//],
+        // react-native-webview: `HtmlFrame`'s test asks each link of the
+        // library's own gate, from its source.
+        inline: [
+          /node_modules\/react-native-web\//,
+          /node_modules\/react-native-svg\//,
+          /node_modules\/react-native-safe-area-context\//,
+          /node_modules\/react-native-webview\//,
+        ],
       },
     },
     pool: 'forks',
