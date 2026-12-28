@@ -12,6 +12,7 @@ import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
+import { Card, CardContent } from '@12-apps/ui/layout/Card';
 import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -86,7 +87,7 @@ function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): 
           />
         )}
         <Stack gap={0} grow={1} minWidth={0}>
-          <Text weight={unit ? 'normal' : 'semibold'} wrapAnywhere>
+          <Text weight={unit ? 'medium' : 'semibold'} wrapAnywhere>
             {place.name}
           </Text>
           <Text color="secondary" size="sm" wrapAnywhere>
@@ -291,7 +292,11 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
       {walk(tree).length === 0 ? (
         <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-network-empty" />
       ) : (
-        <List dataTestId="tenant-network-tree">{rows(tree, 0)}</List>
+        <Card variant="outlined" dataTestId="tenant-network-tree-card">
+          <CardContent>
+            <List dataTestId="tenant-network-tree">{rows(tree, 0)}</List>
+          </CardContent>
+        </Card>
       )}
       <TreePanel config={config} tree={tree} createIn={createIn} panel={panel} onClose={() => setPanel(null)} onDone={finish} />
     </Stack>

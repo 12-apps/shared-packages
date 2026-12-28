@@ -36,6 +36,16 @@ describe('the tree', () => {
     expect(within(row('u1')).queryAllByRole('button')).toHaveLength(0);
   });
 
+  it('draws the rows inside one bordered card, a unit name at medium and a group name at semibold (FUT-9277)', async () => {
+    mount();
+    const tree = await screen.findByTestId('tenant-network-tree');
+    expect(screen.getByTestId('tenant-network-tree-card').contains(tree)).toBe(true);
+    const weight = (id: string, name: string): string =>
+      getComputedStyle(within(row(id)).getByText(name)).fontWeight;
+    expect(weight('u1', 'Unit one')).toBe('500');
+    expect(weight('north', 'North')).toBe('600');
+  });
+
   it('closes and opens a group in place, saying which way it is', async () => {
     mount();
     const toggle = await screen.findByRole('button', { name: '«toggle North»' });
