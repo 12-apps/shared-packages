@@ -8,17 +8,13 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { enterSide, type ToastPosition } from './toast-host.base';
-import { HOSTED_TOAST_LAYER, TOAST_LAYER } from './toast-host.layer.native';
 import { TOAST_HOST } from './toast-host.metrics';
-import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
+import { ToastOverlay, type ToastEdges } from './ToastOverlay.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
-import { OverlayScope } from '../../../platform/overlay-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { Portal } from '../../utility/Portal/Portal.native';
-import { CutByModalContext } from '../../utility/Portal/portal-store.native';
+import { CutByModalContext, PortalContext } from '../../utility/Portal/portal-store.native';
 
 /**
  * WHERE RAISED TOASTS ARE DRAWN. Internal: `feedback/Toast` and
@@ -42,8 +38,6 @@ export interface ToastHostProps {
   children?: React.ReactNode;
 }
 
-type Insets = React.ContextType<typeof SafeAreaInsetsContext>;
-
 /** How the stack is aligned: across a phone, on the position's own side where there is room for sides. */
 function alignment(position: ToastPosition, compact: boolean): ViewStyle['alignItems'] {
   if (compact) return 'stretch';
@@ -57,14 +51,14 @@ function alignment(position: ToastPosition, compact: boolean): ViewStyle['alignI
  * keyboard's overlap already contains the home indicator's inset, so the stack
  * clears the larger of the two and never both.
  */
-function stackStyle(position: ToastPosition, compact: boolean, insets: Insets, overlap: number): ViewStyle {
-  const room = (inset: number | undefined): number => TOAST_HOST.padding + (inset ?? 0);
+function stackStyle(position: ToastPosition, compact: boolean, edges: ToastEdges): ViewStyle {
+  const room = (taken: number): number => TOAST_HOST.padding + taken;
   const sides: ViewStyle = {
     alignItems: alignment(position, compact),
-    paddingLeft: room(insets?.left),
-    paddingRight: room(insets?.right),
-    paddingTop: room(insets?.top),
-    paddingBottom: room(Math.max(insets?.bottom ?? 0, overlap)),
+    paddingLeft: room(edges.left),
+    paddingRight: room(edges.right),
+    paddingTop: room(edges.top),
+    paddingBottom: room(Math.max(edges.bottom, edges.keyboard)),
   };
   return position.startsWith('bottom')
     ? { ...sides, bottom: 0, flexDirection: 'column-reverse' }
@@ -78,25 +72,22 @@ const EnterContext = React.createContext<{ from: 'left' | 'right'; still: boolea
 
 export function ToastHost({ position, gap = TOAST_HOST.gap, testID, children }: ToastHostProps): React.JSX.Element {
   const theme = useUiTheme();
-  const insets = React.useContext(SafeAreaInsetsContext);
-  // The root view may start under a header, so the layer is measured in the window.
-  const { overlap, onLayout, ref } = useKeyboardOverlapInWindow();
   const compact = useWindowDimensions().width < theme.breakpoints.sm;
   const still = useReducedMotion();
+  const store = React.useContext(PortalContext);
   const cut = React.useContext(CutByModalContext);
   const from = enterSide(position);
   const enter = React.useMemo(() => ({ from, still }), [from, still]);
 
-  const layer = (
-    <View ref={ref} style={cut ? styles.hosted : styles.layer} onLayout={onLayout}>
-      <View testID={testID} style={[styles.stack, stackStyle(position, compact, insets, overlap), { gap }]}>
-        <OverlayScope>
+  return (
+    <ToastOverlay portal={cut ? store : null}>
+      {(edges) => (
+        <View testID={testID} style={[styles.stack, stackStyle(position, compact, edges), { gap }]}>
           <EnterContext.Provider value={enter}>{children}</EnterContext.Provider>
-        </OverlayScope>
-      </View>
-    </View>
+        </View>
+      )}
+    </ToastOverlay>
   );
-  return cut ? <Portal>{layer}</Portal> : layer;
 }
 
 /** MUI's `easeOut`, the curve its `Slide` enters on. */
@@ -140,8 +131,6 @@ export function ToastHostItem({ testID, children }: { testID?: string; children:
 }
 
 const styles = StyleSheet.create({
-  layer: TOAST_LAYER,
-  hosted: HOSTED_TOAST_LAYER,
   stack: { position: 'absolute', left: 0, right: 0, maxHeight: '100%', pointerEvents: 'box-none' },
   item: { maxWidth: '100%', pointerEvents: 'auto' },
 });
