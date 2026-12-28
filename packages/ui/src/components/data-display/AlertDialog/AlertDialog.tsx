@@ -12,9 +12,9 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { neutralTones } from '../../../tokens/ink';
 import { useStyleAboveHeldSheets } from '../Sheet/use-style-above-held-sheets';
 
+import { dialogCloseInk, dialogWordsInk } from './AlertDialog.look';
 import {
   ALERT_DIALOG_CLOSE,
   ALERT_DIALOG_CONTENT,
@@ -186,14 +186,16 @@ const StyledDialogContent = styled(DialogContent)(({ theme }) => ({
   paddingBottom: theme.spacing(ALERT_DIALOG_CONTENT.bottomUnits),
 }));
 
-const CloseButton = styled(IconButton)(({ theme }) => ({
+const CloseButton = styled(IconButton, {
+  shouldForwardProp: (prop) => prop !== 'dialogVariant',
+})<{ dialogVariant: AlertDialogProps['variant'] }>(({ theme, dialogVariant }) => ({
   position: 'absolute',
   right: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits),
   top: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits),
   // 40px, not the small IconButton's 34: the floor a phone's tap needs (FUT-3269).
   width: rem(theme, ALERT_DIALOG_CLOSE.sizePx),
   height: rem(theme, ALERT_DIALOG_CLOSE.sizePx),
-  color: neutralTones(theme).muted,
+  color: dialogCloseInk(theme, dialogVariant),
 }));
 
 /**
@@ -282,14 +284,19 @@ function AlertDialogHeader({
 }
 
 function AlertDialogQuestion({
+  variant,
   description,
   children,
   dataTestId,
-}: Pick<AlertDialogProps, 'description' | 'children'> & { dataTestId: string }): React.ReactElement {
+}: Pick<AlertDialogProps, 'variant' | 'description' | 'children'> & { dataTestId: string }): React.ReactElement {
   return (
     <StyledDialogContent data-testid={`${dataTestId}-content`}>
       {description && (
-        <DialogContentText id={descriptionId(dataTestId)} data-testid={`${dataTestId}-description`}>
+        <DialogContentText
+          id={descriptionId(dataTestId)}
+          data-testid={`${dataTestId}-description`}
+          sx={{ color: (theme) => dialogWordsInk(theme, variant) }}
+        >
           {description}
         </DialogContentText>
       )}
@@ -343,6 +350,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
       >
         {showCloseButton && (
           <CloseButton
+            dialogVariant={variant}
             aria-label={closeLabel}
             onClick={handleCancel}
             size="small"
@@ -354,7 +362,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
 
         <AlertDialogHeader title={title} icon={icon} variant={variant} withClose={showCloseButton} dataTestId={dataTestId} />
 
-        <AlertDialogQuestion description={description} dataTestId={dataTestId}>
+        <AlertDialogQuestion variant={variant} description={description} dataTestId={dataTestId}>
           {children}
         </AlertDialogQuestion>
 

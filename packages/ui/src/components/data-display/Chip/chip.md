@@ -33,7 +33,7 @@ interface ChipProps {
 
 **Features**
 
-- Filled/Outlined/Soft variants; optional avatar or icon. `soft` is a status chip: the colour's tint for a ground and, for ink, its dark step in light mode (warning's darkened a step further, FUT-4464) and its light step in dark mode.
+- Filled/Outlined/Soft variants; optional avatar or icon. `soft` is a status chip: the colour's tint for a ground and, for ink, its dark step in light mode (warning's darkened a step further, FUT-4464) and its light step in dark mode. That step is held at 4.5:1 on the ground each state paints (rest, hover, focus; pressed on React Native), over the page, the paper and a card, so a host's own palette reads too; a step that already reads is not moved (FUT-7781).
 - Selectable (toggle) and/or deletable (× button).
 - `weight="bold"` sets the label in 700 on both renderers: a chip that names where a sequence stands (a step, a status) rather than one tag among many; `extrabold` sets it in 800, for a label read from across a room.
 - `inline` sets the chip in a running line of text: a pill as tall as its label (`labelSize` grows it), 10px from the word before it and raised 4px off the baseline, 12px of side padding on the pill and none on the label. An OUTLINED inline chip rings its label 2px wide in the label's own ink (the colour's `main`, a `neutral` chip's body ink): a status inside a sentence, `2× Pizza grande (Cancelado)`. Native draws the raise as a 4px shift up (Yoga has no baseline to raise off); put the chip in a row with the text, or nest it in a `Text`.

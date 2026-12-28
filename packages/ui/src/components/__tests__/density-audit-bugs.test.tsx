@@ -132,7 +132,7 @@ describe('UploadButton tints', () => {
     );
     const css = styleText();
     expect(css).not.toMatch(/rgb\(10, 20, 30\)0[0-9A-F]/i);
-    expect(css).toMatch(/rgba\(10, 20, 30, 0\.031/);
+    expect(css).toMatch(/:hover[^{]*\{[^}]*rgba\(10, 20, 30, 0\.1\)/);
   });
 
   it('draws the dropzone hover tint for an rgb() primary', () => {
