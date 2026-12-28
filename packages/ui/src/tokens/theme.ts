@@ -17,6 +17,7 @@ import {
   type ResolvedDensity,
 } from './density.core';
 import { resolveFieldHeight } from './field-height.core';
+import type { DeclaredRole } from './declared-role';
 import { DEFAULT_FIELD_RADIUS } from './field-radius.core';
 import { HEADING_SCALE, type HeadingLevel } from './heading-scale';
 
@@ -61,6 +62,10 @@ export interface UiPaletteColor {
   light: string;
   dark: string;
   contrastText: string;
+  /** The fill of a hovered or pressed solid under `contrastText`; calculated by `./palette-role`. */
+  hover?: string;
+  /** The role as it was typed, where `./palette-role` calculated it from the theme's contrast. */
+  declared?: DeclaredRole;
 }
 
 export type UiGreyStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
