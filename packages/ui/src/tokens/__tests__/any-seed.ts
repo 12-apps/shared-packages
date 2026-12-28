@@ -38,7 +38,7 @@ export interface Setting {
 }
 
 const SETTINGS: readonly Setting[] = (['light', 'dark'] as const).flatMap((mode) =>
-  [3, 4.5, 7].map((text) => ({ mode, ...GROUNDS[mode], contrast: { text, nonText: 3 } })),
+  [3, 4.5, 7].map((text) => ({ mode, ...GROUNDS[mode], contrast: { text, nonText: text === 7 ? 4.5 : 3 } })),
 );
 
 /** One ink as drawn, and every opaque colour under it. */

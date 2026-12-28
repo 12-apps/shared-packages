@@ -74,7 +74,7 @@ describe('RadioGroup cards: the picked description clears AA on the tint', () =>
   }
 
   it('holds it at the number a theme declares', () => {
-    expect(descriptionContrast(Object.assign(createTheme(), { contrast: { text: 7 } }), 'sm').picked).toBeGreaterThanOrEqual(7);
+    expect(descriptionContrast(Object.assign(createTheme(), { contrast: { text: 12 } }), 'sm').picked).toBeGreaterThanOrEqual(12);
   });
 
   it('keeps the picked description quieter than the label: not the body ink', () => {

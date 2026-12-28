@@ -122,7 +122,7 @@ export function familyInkCases({ parts, themed, nested }: Renderer): void {
       const { theme, wrap } = at(mode, asked);
       render(wrap(<>
         <Code variant="inline">pnpm</Code>
-        <Text variant="code">npx</Text>
+        <Text variant="code" color="primary">npx</Text>
         <Blockquote variant="bordered" color="primary" author="Ana" source="Livro">citação</Blockquote>
       </>));
       const washed = (share: number): string[] => groundsOf(mode).map((ground) => over(share, hexOf(theme.palette.primary.main), ground));
