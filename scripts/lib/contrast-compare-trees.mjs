@@ -71,17 +71,17 @@ function platformOptions(platform) {
   };
 }
 
+function uiEntry(tree, platform, entry) {
+  const table = (file) => JSON.parse(readFileSync(join(tree.dir, UI, file), "utf8"));
+  const file = (platform === "native" && table("entries.native.json")[entry]) || table("entries.json")[entry];
+  return file && join(tree.dir, UI, file);
+}
+
 /** Where a tree keeps a workspace package's entry, by the name an import gives it. */
 function sourceEntry(tree, platform, specifier) {
   const [scope, name, ...rest] = specifier.split("/");
   const entry = rest.join("/");
-  if (`${scope}/${name}` === "@12-apps/ui") {
-    const table = platform === "native" ? "entries.native.json" : "entries.json";
-    const own = JSON.parse(readFileSync(join(tree.dir, UI, table), "utf8"));
-    const web = JSON.parse(readFileSync(join(tree.dir, UI, "entries.json"), "utf8"));
-    const file = own[entry || "index"] ?? web[entry || "index"];
-    return file && join(tree.dir, UI, file);
-  }
+  if (`${scope}/${name}` === "@12-apps/ui") return uiEntry(tree, platform, entry || "index");
   const base = BESIDE[`${scope}/${name}`];
   const found = base && [`src/${entry || "index"}.ts`, `src/${entry || "index"}.tsx`, `src/${entry}/index.ts`, `src/${entry}/index.tsx`].find((file) => existsSync(join(tree.dir, base, file)));
   return found && join(tree.dir, base, found);

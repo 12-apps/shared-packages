@@ -26,6 +26,7 @@
  * Exits 1 when a contrast fails, or when something is painted another way or was
  * not read and no `--known` entry says why; 2 when the run itself could not be made.
  * Disabled controls are read where a story shows one. Not read: photos and canvas,
+ * a tap's ripple,
  * what a story's `play` does, typed text, drag, right click, a real device.
  */
 import { fork } from "node:child_process";
@@ -91,6 +92,8 @@ async function serve(out) {
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
 }
 
+const unopened = (platform, file, why) => ({ list: "unread", platform, story: `${file.replace(/\.stories\.tsx$/, "")} › *`, state: "all", why });
+
 /** Bundles both trees and lists the files to read, and those only one tree has. */
 async function build(options, trees, onFinding) {
   const jobs = [];
@@ -98,10 +101,8 @@ async function build(options, trees, onFinding) {
     const lists = trees.map((tree) => storyFiles(tree, platform, options.only));
     await Promise.all(trees.map((tree, i) => bundle(tree, platform, lists[i], { root: ROOT, out: join(options.out, "AB"[i], platform) })));
     const [a, b] = lists.map((list) => new Set(list));
-    for (const file of a.union(b)) {
-      if (a.has(file) && b.has(file)) jobs.push({ platform, file });
-      else onFinding({ list: "unread", platform, story: `${file.replace(/\.stories\.tsx$/, "")} › *`, state: "all", why: `the file is on ${a.has(file) ? "A" : "B"} only` });
-    }
+    jobs.push(...[...a.intersection(b)].map((file) => ({ platform, file })));
+    [...a.symmetricDifference(b)].forEach((file) => onFinding(unopened(platform, file, `the file is on ${a.has(file) ? "A" : "B"} only`)));
   }
   if (jobs.length === 0) throw new Error("no story file matches");
   jobs[0].first = true;
@@ -110,7 +111,7 @@ async function build(options, trees, onFinding) {
 
 /** Hands the files to the browsers; a browser that dies names the file it held. */
 function readAll(jobs, options, url, onFinding) {
-  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, sameControl: 0 };
+  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0 };
   const queue = [...jobs];
   const palettes = [];
   const one = () =>
@@ -134,7 +135,7 @@ function readAll(jobs, options, url, onFinding) {
       child.on("exit", (code) => {
         if (!holding) return done();
         const { platform, file } = holding;
-        onFinding({ list: "unread", platform, story: `${file.replace(/\.stories\.tsx$/, "")} › *`, state: "all", why: `the browser stopped (${code})` });
+        onFinding(unopened(platform, file, `the browser stopped (${code})`));
         return done(one());
       });
     });

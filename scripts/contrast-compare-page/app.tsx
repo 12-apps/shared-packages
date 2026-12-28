@@ -1,6 +1,6 @@
 // The page both trees run in: it mounts one story, changes its theme in place
 // and puts its controls in a state. scripts/contrast-compare.mjs drives it.
-import { clearQueue, realFrame, reseed, tick } from "./clock.js";
+import { clearQueue, quiet, reseed, tick } from "./clock.js";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -43,10 +43,7 @@ function themeOf({ mode, primary, secondary, text }) {
 
 async function settle(ms) {
   await tick(ms);
-  prepare();
-  await realFrame();
-  await tick(50);
-  await realFrame();
+  await quiet(prepare);
 }
 
 export function boot(Frame, files) {

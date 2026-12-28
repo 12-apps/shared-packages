@@ -65,7 +65,7 @@ export function onlyColour(property, a, b) {
 }
 
 /** Pair two lists of elements: by their place in the tree, then by what they are and say. */
-export function pair(listA, listB, keyOf) {
+function pair(listA, listB, keyOf) {
   const place = (one) => `${one.at}|${keyOf(one)}`;
   const byPlace = new Map(listB.map((one) => [place(one), one]));
   const pairs = [];
@@ -103,6 +103,8 @@ export function paintedDifferences(rowsA, rowsB) {
   });
 }
 
+const sameReading = (a, b) => ["problem", "same", "ink", "ground"].every((part) => a[part] === b[part]);
+
 /**
  * The readings of one scene on both sides: the contrast of each word, icon,
  * edge or mark whose colour or ground differs, and what only one side has.
@@ -112,12 +114,11 @@ export function judge(readA, readB, declared) {
   const judged = [];
   const unread = [];
   for (const [a, b] of pairs) {
-    if (a.problem && b.problem && a.problem === b.problem && a.same === b.same) continue;
+    if (sameReading(a, b)) continue;
     if (a.problem || b.problem) {
       unread.push({ kind: b.kind, name: b.name, tag: b.tag, why: `A: ${a.problem ?? "read"}; B: ${b.problem ?? "read"}` });
       continue;
     }
-    if (a.ink === b.ink && a.ground === b.ground) continue;
     const minimum = minimumFor(b, declared);
     judged.push({ kind: b.kind, tag: b.tag, name: b.name, off: b.off, a: side(a), b: side(b), minimum, verdict: verdict(a.ratio, b.ratio, minimum) });
   }

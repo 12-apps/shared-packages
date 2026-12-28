@@ -15,16 +15,19 @@ const propsOf = (el) => {
 
 const listens = (el, pattern) => Object.entries(propsOf(el)).some(([name, value]) => pattern.test(name) && typeof value === "function");
 
+const subjectsOf = (selectors) =>
+  selectors
+    .split(",")
+    .map((one) => /^(.*?):(?:hover|focus|focus-visible|focus-within|active)\b/.exec(one.trim())?.[1])
+    .filter((one) => one && !/[>+~\s]$/.test(one));
+
 /** The subject of each `:hover`, `:focus` or `:active` rule: `.card:hover .icon` gives `.card`. */
 function subjects() {
   const found = new Set();
   const walk = (rules) => {
     for (const rule of rules) {
       if (rule.cssRules?.length) walk(rule.cssRules);
-      for (const one of (rule.selectorText ?? "").split(",")) {
-        const hit = /^(.*?):(?:hover|focus|focus-visible|focus-within|active)\b/.exec(one.trim());
-        if (hit?.[1] && !/[>+~\s]$/.test(hit[1])) found.add(hit[1]);
-      }
+      subjectsOf(rule.selectorText ?? "").forEach((one) => found.add(one));
     }
   };
   for (const sheet of document.styleSheets) walk(sheet.cssRules);
@@ -41,7 +44,7 @@ function all() {
   for (const el of document.body.querySelectorAll("*")) if (listens(el, LISTENS)) found.add(el);
   for (const selector of subjects()) {
     try {
-      for (const el of document.body.querySelectorAll(selector)) found.add(el);
+      document.body.querySelectorAll(selector).forEach((el) => found.add(el));
     } catch {
       // A selector with half of a :not() or :is() names nothing by itself.
     }
@@ -116,7 +119,9 @@ const click = (el) => {
   send(el, MouseEvent, "mousedown", { buttons: 1, detail: 1 });
   send(el, PointerEvent, "pointerup");
   send(el, MouseEvent, "mouseup", { detail: 1 });
-  el.click();
+  // An svg part has no click().
+  if (el.click) el.click();
+  else send(el, MouseEvent, "click", { detail: 1 });
 };
 
 const ACTS = { hover: enter, focus, pressed: press };

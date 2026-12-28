@@ -22,6 +22,7 @@
     "quality:strict-inputs": "node scripts/strict-inputs-selftest.mjs && node scripts/strict-inputs-gate.mjs",
     "quality:locales": "node scripts/locale-coverage-selftest.mjs && node scripts/locale-coverage-gate.mjs",
     "quality:ui-tokens": "node scripts/ui-tokens-selftest.mjs && node scripts/ui-tokens-gate.mjs",
+    "quality:contrast-compare": "node scripts/contrast-compare-selftest.mjs",
     "quality:ui-stories-types": "node scripts/ui-stories-types-selftest.mjs && node scripts/ui-stories-types-gate.mjs",
     "quality:viewport-key": "node scripts/viewport-key-selftest.mjs && node scripts/viewport-key-gate.mjs",
     "quality:ui-stories": "node scripts/ui-stories-selftest.mjs && node scripts/ui-stories-gate.mjs",

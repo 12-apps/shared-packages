@@ -11,7 +11,8 @@ const NO_WORDS = /^(checkbox|radio|range|hidden|color|file)$/;
 const ICON = 64;
 
 const HIDE = `
-*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;caret-color:transparent!important;scroll-behavior:auto!important}
+*,*::before,*::after,::placeholder{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;caret-color:transparent!important;scroll-behavior:auto!important}
+.MuiTouchRipple-root{visibility:hidden!important}
 .cc-words *,.cc-words *::before,.cc-words *::after,.cc-words ::placeholder{-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}
 .cc-words svg text,.cc-words svg tspan{fill:transparent!important;stroke:transparent!important}
 .cc-icons svg,.cc-icons svg *{visibility:hidden!important}
@@ -56,17 +57,18 @@ export function pathOf(el) {
   return steps.reverse().join(".");
 }
 
+const hasBorder = (cs, side) => parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== "none" && seen(cs[`border${side}Color`]);
+const hasOutline = (cs) => cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 && seen(cs.outlineColor);
+
 function boxPaint(cs, out) {
   if (seen(cs.backgroundColor)) out.background = cs.backgroundColor;
   if (cs.backgroundImage !== "none") out.gradient = cs.backgroundImage;
   for (const side of SIDES) {
-    const width = parseFloat(cs[`border${side}Width`]);
-    const style = cs[`border${side}Style`];
-    if (!width || style === "none" || !seen(cs[`border${side}Color`])) continue;
+    if (!hasBorder(cs, side)) continue;
     out[`border${side}`] = cs[`border${side}Color`];
-    out[`border${side}Line`] = `${width}px ${style}`;
+    out[`border${side}Line`] = `${parseFloat(cs[`border${side}Width`])}px ${cs[`border${side}Style`]}`;
   }
-  if (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0 && seen(cs.outlineColor)) {
+  if (hasOutline(cs)) {
     out.outline = cs.outlineColor;
     out.outlineLine = `${cs.outlineWidth} ${cs.outlineStyle} ${cs.outlineOffset}`;
   }
@@ -150,7 +152,7 @@ export function rows() {
       }
     };
     add("", paintOf(el, cs));
-    for (const which of pseudosOf(el)) add(which, pseudoPaint(el, which));
+    pseudosOf(el).forEach((which) => add(which, pseudoPaint(el, which)));
   }
   return out;
 }
@@ -171,8 +173,7 @@ export function digest() {
   const paints = [];
   for (const { el, cs, visible } of drawn()) {
     if (!visible) continue;
-    paints.push(el.localName, JSON.stringify(paintOf(el, cs)));
-    for (const which of pseudosOf(el)) paints.push(JSON.stringify(pseudoPaint(el, which)));
+    paints.push(el.localName, JSON.stringify(paintOf(el, cs)), ...pseudosOf(el).map((which) => JSON.stringify(pseudoPaint(el, which))));
   }
   return { hash: hash(paints.join("|")), painted: paints.length };
 }
@@ -249,25 +250,23 @@ function fieldItem(el) {
   return { ...item, ink: [r, g, b, a * Number(cs.opacity)] };
 }
 
+function shapeItem(shape) {
+  const cs = getComputedStyle(shape);
+  const rect = shape.getBoundingClientRect();
+  if (cs.visibility !== "visible" || cs.display === "none") return [];
+  if (shape.localName === "text" || shape.localName === "tspan") {
+    return ownText(shape) ? [{ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null }) }] : [];
+  }
+  const paint = seen(cs.fill) ? [cs.fill, cs.fillOpacity] : [cs.stroke, cs.strokeOpacity];
+  if (!seen(paint[0])) return [];
+  const [r, g, b, a] = rgba(paint[0]);
+  return [{ el: shape, kind: "shape", rect: rectOf(rect), ink: [r, g, b, a * Number(paint[1])], opacity: groupOf(shape).opacity }];
+}
+
 function svgItems(svg) {
   const box = svg.getBoundingClientRect();
-  const icon = box.width <= ICON && box.height <= ICON;
-  if (icon) return [{ el: svg, kind: "icon", rect: rectOf(box) }];
-  const out = [];
-  for (const shape of svg.querySelectorAll([...SHAPE].join(","))) {
-    const cs = getComputedStyle(shape);
-    const rect = shape.getBoundingClientRect();
-    if (cs.visibility !== "visible" || cs.display === "none") continue;
-    if (shape.localName === "text" || shape.localName === "tspan") {
-      if (ownText(shape)) out.push({ el: shape, ...wordItem(shape, rect, cs, { ink: rgba(cs.fill), reckoned: null }) });
-      continue;
-    }
-    const paint = seen(cs.fill) ? [cs.fill, cs.fillOpacity] : [cs.stroke, cs.strokeOpacity];
-    if (!seen(paint[0])) continue;
-    const [r, g, b, a] = rgba(paint[0]);
-    out.push({ el: shape, kind: "shape", rect: rectOf(rect), ink: [r, g, b, a * Number(paint[1])], opacity: groupOf(shape).opacity });
-  }
-  return out;
+  if (box.width <= ICON && box.height <= ICON) return [{ el: svg, kind: "icon", rect: rectOf(box) }];
+  return [...svg.querySelectorAll([...SHAPE].join(","))].flatMap(shapeItem);
 }
 
 /** A hard ring drawn with a shadow: no blur, some spread. */
@@ -280,15 +279,16 @@ function ringOf(shadow) {
   return 0;
 }
 
+const wholePage = (box) => box.width >= window.innerWidth - 2 && box.height >= window.innerHeight - 2;
+
 function boxItems(cs, box) {
-  if (box.width < 3 || box.height < 1) return [];
-  if (box.width >= window.innerWidth - 2 && box.height >= window.innerHeight - 2) return [];
+  if (box.width < 3 || box.height < 1 || wholePage(box)) return [];
   const rect = rectOf(box);
   const out = [];
-  const sides = SIDES.filter((side) => parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== "none" && seen(cs[`border${side}Color`]));
+  const sides = SIDES.filter((side) => hasBorder(cs, side));
   if (sides.length > 0) out.push({ kind: "edge", rect, sides, width: parseFloat(cs[`border${sides[0]}Width`]) });
-  const line = parseFloat(cs.outlineWidth);
-  if (cs.outlineStyle !== "none" && line > 0 && seen(cs.outlineColor)) {
+  if (hasOutline(cs)) {
+    const line = parseFloat(cs.outlineWidth);
     out.push({ kind: "outline", rect, sides: SIDES, width: line, offset: parseFloat(cs.outlineOffset) + line });
   }
   const ring = cs.boxShadow === "none" ? 0 : ringOf(cs.boxShadow);
@@ -314,10 +314,8 @@ export function items() {
   const out = [];
   for (const { el, cs, visible } of drawn()) {
     if (!visible || cs.opacity === "0") continue;
-    for (const { el: owner, ...item } of itemsOf(el, cs)) {
-      if (item.rect[2] < 1 && item.rect[3] < 1) continue;
-      out.push({ at: pathOf(owner), tag: owner.localName, name: nameOf(owner), off: off(owner), ...item });
-    }
+    const seenItems = itemsOf(el, cs).filter(({ rect }) => rect[2] >= 1 || rect[3] >= 1);
+    out.push(...seenItems.map(({ el: owner, ...item }) => ({ at: pathOf(owner), tag: owner.localName, name: nameOf(owner), off: off(owner), ...item })));
   }
   return out;
 }

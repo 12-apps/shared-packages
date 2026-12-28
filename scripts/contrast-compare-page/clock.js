@@ -60,7 +60,7 @@ function due(limit) {
 }
 
 /** One real frame of the browser: layout, observers and paint happen here. */
-export const realFrame = () => new Promise((resolve) => real.frame(() => resolve()));
+const realFrame = () => new Promise((resolve) => real.frame(() => resolve()));
 
 /** Move the clock, running what falls due in order. */
 export async function tick(ms) {
@@ -78,4 +78,45 @@ export async function tick(ms) {
     await Promise.resolve();
   }
   now = end;
+}
+
+/** Pictures still on their way, those no element shows included. */
+const coming = new Set();
+window.Image = class extends window.Image {
+  constructor(...size) {
+    super(...size);
+    coming.add(this);
+  }
+};
+
+function waiting() {
+  for (const image of coming) if (image.complete) coming.delete(image);
+  return coming.size > 0 || [...document.images].some((image) => !image.complete && image.loading !== "lazy") || document.fonts.status === "loading";
+}
+
+let changes = 0;
+new MutationObserver((list) => void (changes += list.length)).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+
+const ROUNDS = 30;
+const PATIENCE = 2000;
+
+/**
+ * Real frames until nothing changes in two of them: a size observer or a picture
+ * answers in the browser's time, not the clock's. The clock moves the same
+ * distance however many frames that took.
+ */
+export async function quiet(prepare) {
+  const end = now + ROUNDS * FRAME;
+  const limit = real.Date.now() + PATIENCE;
+  let still = 0;
+  while (still < 2 && (now < end || waiting()) && real.Date.now() < limit) {
+    const before = changes;
+    prepare();
+    await realFrame();
+    if (now < end) await tick(FRAME);
+    still = changes === before && !waiting() ? still + 1 : 0;
+  }
+  if (now < end) await tick(end - now);
+  prepare();
+  await realFrame();
 }

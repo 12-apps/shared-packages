@@ -13,7 +13,7 @@ const send = (kind, value) => process.send({ kind, value });
 const browser = await chromium.launch({
   executablePath: options.browser || undefined,
   // Nothing a story asks the network for is there on either side.
-  args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "--force-color-profile=srgb", "--disable-lcd-text"],
+  args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "--force-color-profile=srgb", "--disable-lcd-text", "--disable-gpu-vsync", "--disable-frame-rate-limit"],
 });
 
 /** The palette of every theme on both sides, read once a run. */
@@ -27,7 +27,7 @@ const palettes = (sides) =>
 
 async function readFile(job) {
   const { platform, file } = job;
-  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, sameControl: 0 };
+  const count = { stories: 0, scenes: 0, painted: 0, pictured: 0, late: 0, sameControl: 0 };
   const label = ({ scene, ...finding }) => send("finding", { platform, story: `${file.replace(/\.stories\.tsx$/, "")} › ${scene}`, ...finding });
   const sink = {
     scene: (_, painted) => {
@@ -35,6 +35,7 @@ async function readFile(job) {
       count.painted += painted;
     },
     pictured: () => void (count.pictured += 1),
+    late: () => void (count.late += 1),
     sameControl: () => void (count.sameControl += 1),
     unread: (finding) => label({ list: "unread", ...finding }),
     painted: (finding) => label({ list: "painted", ...finding }),

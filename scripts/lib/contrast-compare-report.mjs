@@ -29,7 +29,7 @@ const rgb = (colour) => {
   const short = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(colour)?.[1];
   if (short) return [0, 1, 2].map((i) => Number.parseInt(short.length === 3 ? short[i].repeat(2) : short.slice(i * 2, i * 2 + 2), 16));
   const parts = /^rgba?\(([^)]+)\)$/.exec(colour)?.[1].split(/[ ,/]+/).map(Number);
-  return parts && [parts[0], parts[1], parts[2], parts[3] ?? 1];
+  return parts && (parts[3] ?? 1) < 1 ? parts : parts?.slice(0, 3);
 };
 
 const onto = (colour, ground) => ground.map((part, i) => (colour[3] ?? 1) * colour[i] + (1 - (colour[3] ?? 1)) * part);
@@ -43,10 +43,12 @@ function roleContrast(palette, role) {
   return colour ? ratio(onto(colour, under), under).toFixed(2) : "none";
 }
 
-/** Each default colour that moves: role, scheme, old to new, contrast before to after. */
+const sameColour = (a, b) => a === b || String(rgb(a ?? "")) === String(rgb(b ?? ""));
+
+/** Each colour of the theme that moves: role, scheme, old to new, contrast before to after. A role only B has moves nothing. */
 export function movedColours(paletteA, paletteB, where) {
-  return [...new Set([...Object.keys(paletteA), ...Object.keys(paletteB)])]
-    .filter((role) => paletteA[role] !== paletteB[role])
+  return Object.keys(paletteA)
+    .filter((role) => !sameColour(paletteA[role], paletteB[role]))
     .map((role) => `  ${where} ${role}: ${paletteA[role] ?? "none"} to ${paletteB[role] ?? "none"}, contrast ${roleContrast(paletteA, role)} to ${roleContrast(paletteB, role)}`);
 }
 
@@ -85,7 +87,7 @@ export function report({ findings, moved, known, count }) {
     ...sections.flatMap(([, title, ...rest]) => ["", title, ...rest]),
     "",
     ...stated.unused().map((entry) => `known entry not met: ${JSON.stringify(entry)}`),
-    `Read ${count.stories} stories, ${count.scenes} scenes, ${count.painted} painted parts; ${count.pictured} scenes differ and were pictured; ${tally.judged} contrasts judged; ${tally.colour} other colour changes; ${tally.stated} findings have a stated reason; ${count.sameControl} controls not clicked, each the twin of one that was.`,
+    `Read ${count.stories} stories, ${count.scenes} scenes, ${count.painted} painted parts; ${count.pictured} scenes differ and were pictured; ${count.late} were the same once settled; ${tally.judged} contrasts judged; ${tally.colour} other colour changes; ${tally.stated} findings have a stated reason; ${count.sameControl} controls not clicked, each the twin of one that was.`,
     failed ? "FAIL" : "PASS",
   ];
   return { lines, failed, lists };

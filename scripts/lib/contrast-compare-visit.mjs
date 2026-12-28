@@ -113,8 +113,11 @@ export class Visit {
     const [a, b] = await this.both(readScene);
     const minimum = await this.sides[1].call("minimum");
     const place = { ...this.scene, state, theme: theme.name };
+    const differences = paintedDifferences(a.rows, b.rows);
+    // Two paintings a moment ago, one now: a side was still on its way. Counted, so it is never in silence.
+    if (differences.length === 0) return void this.sink.late();
     this.sink.pictured();
-    for (const one of paintedDifferences(a.rows, b.rows)) this.sink.painted({ ...place, ...one });
+    for (const one of differences) this.sink.painted({ ...place, ...one });
     const { judged, unread, oneSided } = judge(a.read, b.read, minimum ?? { text: theme.text ?? 4.5 });
     for (const one of judged) this.sink.contrast({ ...place, ...one });
     for (const { why, kind, name, tag } of unread) this.sink.unread({ ...place, why, what: `${kind} <${tag}> "${name}"` });
