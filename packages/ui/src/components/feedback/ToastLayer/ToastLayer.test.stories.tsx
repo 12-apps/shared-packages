@@ -118,23 +118,17 @@ export const ButtonsStayInTheCardAtAnyTextSize: Story = {
   },
 };
 
-/** `text`: the browser's text size. A device's own is not the page's, so the last screen is short at any. */
-const SHORT_SCREENS = [
-  { text: 200, width: 320, height: 480 },
-  { text: 200, width: 640, height: 320 },
-  { text: 100, width: 320, height: 200 },
-];
 const SENTENCE = 'Não foi possível enviar o pedido para a cozinha porque a internet caiu. Confira a sua conexão e tente de novo em alguns instantes, viu?';
 const PARAGRAPH = `${SENTENCE} ${SENTENCE} Se continuar, chame o gerente da loja.`.slice(0, 300);
 const LABELS = ['Tentar novamente', 'Abrir o pedido'];
-const TALL_CASES = (['top', 'bottom'] as const).flatMap((edge) =>
+const CASES = (['top', 'bottom'] as const).flatMap((edge) =>
   [SENTENCE, PARAGRAPH].flatMap((message) => [0, 1, 2].map((count) => ({ edge, message, count }))),
 );
 
 /** One case at a time, each a new toast; the button moves to the next. */
 function OneByOne(): React.JSX.Element {
   const [at, setAt] = React.useState(0);
-  const { edge, message, count } = TALL_CASES[at % TALL_CASES.length] as (typeof TALL_CASES)[number];
+  const { edge, message, count } = CASES[at % CASES.length] as (typeof CASES)[number];
   return (
     <Box dataTestId="screen">
       <Button onClick={() => setAt(at + 1)}>Próximo</Button>
@@ -149,161 +143,64 @@ function OneByOne(): React.JSX.Element {
   );
 }
 
-/**
- * Makes `<body>` the screen the web layer is fixed to, and the story's own box
- * the one the native layer fills; gives back how to undo it.
- */
-const screenOf = (body: HTMLElement): { set: (size: { width: number; height: number }) => void; undo: () => void } => {
-  const before = body.getAttribute('style') ?? '';
-  return {
-    set: ({ width, height }) => {
-      body.setAttribute('style', `margin:0;padding:0;box-sizing:border-box;transform:translateZ(0);width:${width}px;height:${height}px`);
-      within(body).getByTestId('screen').style.height = `${height}px`;
-    },
-    undo: () => body.setAttribute('style', before),
-  };
-};
-
 /** What holds a card's text and scrolls: the text's own box, or on native the `ScrollView` some views above it. */
 const wordsOf = (text: HTMLElement): HTMLElement =>
   text.closest<HTMLElement>('[data-testid$="-words"]') ?? (text.parentElement as HTMLElement);
 
 /** The buttons of `card` a finger cannot press: outside the screen, or under something. */
-const outOfReach = (card: HTMLElement): string[] => {
-  const { body } = card.ownerDocument;
-  const frame = body.getBoundingClientRect();
-  return within(card).getAllByRole('button').filter((button) => {
+const outOfReach = (card: HTMLElement): string[] =>
+  within(card).getAllByRole('button').filter((button) => {
     const { left, right, top, bottom } = button.getBoundingClientRect();
-    const inside = left >= frame.left && right <= frame.right && top >= frame.top && bottom <= frame.bottom;
-    const hit = card.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2);
-    return !inside || !button.contains(hit);
+    const inside = left >= 0 && right <= window.innerWidth && top >= 0 && bottom <= window.innerHeight;
+    return !inside || !button.contains(card.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2));
   }).map((button) => button.textContent || (button.getAttribute('aria-label') as string));
-};
 
-/** On a screen too short for the card, at twice the text, the sentence scrolls and every button is pressed where it stands. */
-export const ButtonsStayOnAShortScreen: Story = {
+/** A screen of `width` x `height`, read at `text` percent; `scrolls`: whether the messages are too tall for it. */
+const shortScreen = (width: number, height: number, text: number, scrolls: boolean): Story => ({
+  // Only the web's text follows the page's text size.
+  tags: text === 100 ? [] : ['native-skip'],
+  parameters: { realWindow: { width, height }, viewport: { options: { short: { name: 'Short', styles: { width: `${width}px`, height: `${height}px` } } } } },
+  globals: { viewport: { value: 'short' } },
   render: () => <OneByOne />,
   play: async ({ canvas, canvasElement }) => {
     const { body, documentElement: root } = canvasElement.ownerDocument;
-    const page = within(body);
     const before = root.style.fontSize;
-    const screen = screenOf(body);
+    await expect({ width: window.innerWidth, height: window.innerHeight }).toEqual({ width, height });
+    // The native layer fills the box it is written in, the web one the window.
+    canvas.getByTestId('screen').style.height = `${height}px`;
     try {
-      for (const size of SHORT_SCREENS) {
-        await readAt(root, size.text);
-        screen.set(size);
-        let scrolled = 0;
-        for (const { edge, message, count } of TALL_CASES) {
-          const names = { size, edge, length: message.length, count };
-          const card = page.getByTestId('toast');
-          await expect(within(card).getAllByRole('button')).toHaveLength(count + 1);
-          await waitFor(() => expect({ ...names, out: outOfReach(card) }).toEqual({ ...names, out: [] }));
-          // A device measures the card after its first frame, so the screen is held once it settles.
-          await waitFor(() => {
-            const { top, bottom } = card.getBoundingClientRect();
-            expect({ ...names, above: Math.min(top, 0), below: Math.max(bottom - size.height, 0) }).toEqual({ ...names, above: 0, below: 0 });
-          });
-          const text = within(card).getByTestId('toast-message');
-          const words = wordsOf(text);
-          await waitFor(() => expect(words.hasAttribute('tabindex')).toBe(text.offsetHeight > (words.parentElement as HTMLElement).clientHeight));
-          if (words.hasAttribute('tabindex')) {
-            await expect(words).toBe(within(card).getByRole('group', { name: message }));
-            scrolled += 1;
-            words.scrollTop = words.scrollHeight;
-            const end = text.getBoundingClientRect().bottom;
-            await expect(Math.round(end - words.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1);
-          }
-          canvas.getByRole('button', { name: 'Próximo' }).click();
-          await waitFor(() => expect(card.isConnected).toBe(false));
-        }
-        // A screen no card is too tall for would prove nothing.
-        if (size.height === 200) await expect(scrolled).toBeGreaterThan(5);
+      await readAt(root, text);
+      for (const { edge, message, count } of CASES) {
+        const names = { edge, length: message.length, count };
+        const card = within(body).getByTestId('toast');
+        await expect(within(card).getAllByRole('button')).toHaveLength(count + 1);
+        await waitFor(() => expect({ ...names, out: outOfReach(card) }).toEqual({ ...names, out: [] }));
+        const { top, bottom } = card.getBoundingClientRect();
+        await expect({ ...names, above: Math.min(top, 0), below: Math.max(bottom - height, 0) }).toEqual({ ...names, above: 0, below: 0 });
+        const words = wordsOf(within(card).getByTestId('toast-message'));
+        await expect({ ...names, scrolls: words.scrollHeight > words.clientHeight }).toEqual({ ...names, scrolls });
+        await waitFor(() => expect(words.hasAttribute('tabindex')).toBe(scrolls));
+        await expect(within(card).queryByRole('group', { name: message })).toBe(scrolls ? words : null);
+        canvas.getByRole('button', { name: 'Próximo' }).click();
+        await waitFor(() => expect(card.isConnected).toBe(false));
       }
     } finally {
-      screen.undo();
       root.style.fontSize = before;
     }
   },
-};
+});
 
-/** The screen gets shorter under a toast and grows back: the sentence is a stop of the keyboard only in between. */
-export const SentenceScrollsOnlyWhileTheScreenIsShort: Story = {
-  render: () => <OneByOne />,
-  play: async ({ canvasElement }) => {
-    const { body } = canvasElement.ownerDocument;
-    const page = within(body);
-    const screen = screenOf(body);
-    const card = page.getByTestId('toast');
-    const words = wordsOf(page.getByTestId('toast-message'));
-    try {
-      screen.set({ width: 320, height: 800 });
-      const whole = card.getBoundingClientRect().height;
-      await expect(words).not.toHaveAttribute('tabindex');
+/** On a screen too short for the card, at twice the text, the sentence scrolls and every button is pressed where it stands. */
+export const ButtonsStayOnAShortScreen: Story = shortScreen(320, 480, 200, true);
 
-      screen.set({ width: 320, height: 120 });
-      await waitFor(() => expect(words).toHaveAttribute('tabindex', '0'));
-      await expect(card.getBoundingClientRect().bottom).toBeLessThanOrEqual(120);
-      await expect(within(card).getByRole('group', { name: SENTENCE })).toBe(words);
-      await userEvent.tab();
-      await userEvent.tab();
-      await expect(words).toHaveFocus();
-      await expect(getComputedStyle(words).outlineStyle).not.toBe('none');
+/** The same on a phone on its side. */
+export const ButtonsStayOnALowScreen: Story = shortScreen(640, 320, 200, true);
 
-      screen.set({ width: 320, height: 800 });
-      await waitFor(() => expect(words).not.toHaveAttribute('tabindex'));
-      await expect(card.getBoundingClientRect().height).toBeCloseTo(whole, 2);
-    } finally {
-      screen.undo();
-    }
-  },
-};
+/** A screen shorter still, at the ordinary text size: the native card is held to the same rule. */
+export const ButtonsStayOnATinyScreen: Story = shortScreen(320, 180, 100, true);
 
-const STACK = [PARAGRAPH, SENTENCE, PARAGRAPH];
-
-/** Three toasts share a short screen: the sentences give way and no card loses a button, at either edge. */
-export const StackedToastsKeepTheirButtons: Story = {
-  render: () => (
-    <Box dataTestId="screen">
-      {(['top', 'bottom'] as const).map((edge) => (
-        <ToastLayer key={edge} edge={edge} testId={edge}>
-          <ToastLane>
-            {STACK.map((message, index) => (
-              <ToastFrame key={index} onPause={noop} onResume={noop}>
-                <ToastCard testId={`${edge}-${index}`} message={message} severity="error" actions={[{ label: 'Desfazer' }]} dismissible dismissLabel="Fechar aviso" onAction={onAction} onClose={onClose} />
-              </ToastFrame>
-            ))}
-          </ToastLane>
-        </ToastLayer>
-      ))}
-    </Box>
-  ),
-  play: async ({ canvasElement }) => {
-    const { body, documentElement: root } = canvasElement.ownerDocument;
-    const page = within(body);
-    const before = root.style.fontSize;
-    const screen = screenOf(body);
-    const show = (edge: 'top' | 'bottom') => {
-      (['top', 'bottom'] as const).forEach((other) => { page.getByTestId(other).style.display = other === edge ? '' : 'none'; });
-      return STACK.map((_, index) => page.getByTestId(`${edge}-${index}`));
-    };
-    try {
-      screen.set({ width: 320, height: 480 });
-      for (const edge of ['top', 'bottom'] as const) {
-        const cards = show(edge);
-        await waitFor(() => expect({ edge, out: cards.map(outOfReach) }).toEqual({ edge, out: [[], [], []] }));
-      }
-      // At twice the text three floors are taller than the screen: the newest, nearest its edge, stays whole.
-      await readAt(root, 200);
-      for (const [edge, newest] of [['top', 0], ['bottom', 2]] as const) {
-        const card = show(edge)[newest] as HTMLElement;
-        await waitFor(() => expect({ edge, out: outOfReach(card) }).toEqual({ edge, out: [] }));
-      }
-    } finally {
-      screen.undo();
-      root.style.fontSize = before;
-    }
-  },
-};
+/** With room for it, a message is drawn whole and is no stop of the keyboard. */
+export const AMessageThatFitsDoesNotScroll: Story = shortScreen(390, 800, 100, false);
 
 /** Over the button's own colour: its edge is the card's ink, and so is the ring the keyboard's focus draws. */
 export const AButtonIsEdgedAndRingedInTheInk: Story = {

@@ -7,10 +7,10 @@ See ToastLayer.md for every prop and tests.md for what is covered.
 ESLint on the component's files and all three check-types programs pass.
 
 ## Testing Scenarios
-Web: density, the button floor, a screen too short for the card, an open
-keyboard and what is drawn. Native: placement and safe
+Web: density, the button floor, a long message on a short screen
+and what is drawn. Native: placement and safe
 area, keyboard, touches that pass, the host it is drawn by, the slot, the
-pauses, a screen too short for the card, live regions and iOS announcements, the card's buttons at each density,
+pauses, a long message on a short screen, live regions and iOS announcements, the card's buttons at each density,
 the entrance with and without reduced motion, and the contrast of every
 unfilled button on the inverse ground. No device QA is claimed.
 

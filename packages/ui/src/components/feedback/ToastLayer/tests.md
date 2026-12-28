@@ -5,7 +5,7 @@
 - [x] `ToastLayer.test.stories.tsx` created
 - [x] `ToastLayer.test.tsx` (Vitest, web renderer)
 - [x] `ToastLayer.native.test.tsx` (Vitest, native renderer on react-native-web)
-- [x] `ToastLayer.room.test.tsx`, `ToastLayer.room.native.test.tsx`, `toast-room.core.test.ts`: a card on a screen too short for it
+- [x] `ToastLayer.room.test.tsx`, `ToastLayer.room.native.test.tsx`: a long message on a short screen
 
 ## Storybook Tests Status
 
@@ -15,9 +15,9 @@
 | Page under it is pressed  | PASS    | Pass      | a button under the empty part of the layer still answers |
 | Buttons stay in the card  | PASS    | Pass      | 320 to 412 px wide, browser text at 100 to 200%; web only |
 | A button's edge and ring  | PASS    | Pass      | in the card's ink, on a real `Button`, by keyboard; web only |
-| Buttons on a short screen | PASS    | Pass      | 320 x 480 and 640 x 320 at 200% text, 0 to 2 actions, both edges |
-| Sentence scrolls when short | PASS  | Pass      | only while the screen is short, and by keyboard          |
-| Stacked toasts            | PASS    | Pass      | three toasts, every button on the screen                 |
+| Buttons on a short screen | PASS    | Pass      | 320 x 480 and 640 x 320 at 200% text, 0 to 2 actions, both edges; web only |
+| Buttons on a tiny screen  | PASS    | Pass      | 320 x 180 at 100% text, the same cases, in both Storybooks |
+| A message that fits       | PASS    | Pass      | 390 x 800: no scroll, no group, no stop of the keyboard  |
 
 Legend: Pending | Running | PASS | FAIL
 

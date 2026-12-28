@@ -1,17 +1,19 @@
 import * as React from 'react';
-import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { InverseTheme } from './toast-inverse.native';
 import { inverseColors, signalMark } from './toast-inverse.core';
-import { cardRoom, useCardFloor, type CardRoom } from './toast-room.core';
 import {
   TOAST_BUTTON_MIN,
+  TOAST_BUTTON_ROOM,
+  TOAST_CARD_REST,
   TOAST_GLYPH_SIZE,
   TOAST_SENTENCE_BASIS,
+  TOAST_SENTENCE_FLOOR,
   TOAST_SPINNER,
   TOAST_SURFACE,
 } from './ToastLayer.metrics';
-import { AnnounceLevelContext } from './ToastLayer.native';
+import { AnnounceLevelContext, LayerClearContext } from './ToastLayer.native';
 import type {
   ToastCardAction,
   ToastCardProps,
@@ -30,7 +32,6 @@ import { alpha } from '../../../tokens/color';
 import { BLACK, drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
-import { useMeasure, type UseMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Text } from '../../typography/Text/Text.native';
 
 const ICONS = {
@@ -121,26 +122,23 @@ export function ToastNote({ children, testId }: ToastNoteProps): React.JSX.Eleme
 
 (ToastNote as InlineLevel).inlineLevel = false;
 
-const hasButtons = ({ actions, dismissible }: Pick<ToastCardProps, 'actions' | 'dismissible'>): boolean => actions.length > 0 || dismissible;
-
 type CardButtonsProps<A extends ToastCardAction> = Pick<
   ToastCardProps<A>,
   'actions' | 'dismissible' | 'dismissLabel' | 'onAction' | 'onClose'
-> & { testId: string; measured: UseMeasure };
+> & { testId: string };
 
 function CardButtons<A extends ToastCardAction>({
   actions,
   dismissible,
   dismissLabel,
   testId,
-  measured,
   onAction,
   onClose,
 }: CardButtonsProps<A>): React.JSX.Element | null {
   const theme = useUiTheme();
-  if (!hasButtons({ actions, dismissible })) return null;
+  if (actions.length === 0 && !dismissible) return null;
   return (
-    <View {...measured.measureProps} style={[styles.actions, { gap: theme.spacing(0.5) }]}>
+    <View style={[styles.actions, { gap: theme.spacing(0.5) }]}>
       {actions.map((action) => (
         <Button
           key={action.label}
@@ -176,14 +174,15 @@ function CardButtons<A extends ToastCardAction>({
 const spoken = (title: string | undefined, message: React.ReactNode): string =>
   title === undefined ? nodeText(message) : `${title}. ${nodeText(message)}`;
 
-/** The buttons under the sentence, beside it, or, unmeasured, wherever the row wraps them. */
-const rowLook = (stacked: CardRoom['stacked']): ViewStyle =>
-  stacked === true ? styles.stacked : stacked === false ? styles.beside : styles.wrapping;
+/** How tall the sentence can be before it scrolls, `buttons` staying on the screen under it: the web card's own sum. */
+function useSentenceRoom(buttons: number): number {
+  const theme = useUiTheme();
+  const { height, fontScale } = useWindowDimensions();
+  const left = height - React.useContext(LayerClearContext) - dp(theme, TOAST_CARD_REST + buttons * TOAST_BUTTON_ROOM * fontScale);
+  return Math.max(left, dp(theme, TOAST_SENTENCE_FLOOR) * fontScale);
+}
 
-/**
- * The words, once they are taller than their room: named, and reached by a
- * keyboard. React Native's `ScrollView` does not translate `aria-*` on a device.
- */
+/** A sentence that scrolls: named, and a stop of the keyboard. React Native's `ScrollView` reads no `aria-*` on a device. */
 const scrollerA11y = (label: string) => ({
   role: 'group' as const,
   tabIndex: 0 as const,
@@ -192,8 +191,7 @@ const scrollerA11y = (label: string) => ({
 
 /**
  * One toast as drawn. The sentence takes the row and the buttons drop under it
- * when both do not fit; on a screen too short for the card the sentence scrolls
- * and the buttons stay.
+ * when both do not fit; on a screen too short for the card the sentence scrolls.
  */
 export function ToastCard<A extends ToastCardAction>({
   message,
@@ -204,45 +202,38 @@ export function ToastCard<A extends ToastCardAction>({
 }: ToastCardProps<A>): React.JSX.Element {
   const theme = useUiTheme();
   useAnnouncement(spoken(title, message), React.useContext(AnnounceLevelContext));
-  const row = useMeasure();
-  const sentence = useMeasure();
-  const text = useMeasure();
-  const buttonsBox = useMeasure();
-  const { stacked, scrolls, floor } = cardRoom(
-    { row, sentence, text, buttons: hasButtons(buttons) ? buttonsBox : null },
-    { space: theme.spacing(1), px: dp(theme, 1) },
-  );
-  useCardFloor(floor);
-  const rowGaps: ViewStyle = { columnGap: theme.spacing(1.5), rowGap: theme.spacing(0.5) };
-  const sentenceBox: ViewStyle = {
-    ...(stacked === true ? { flexGrow: 0, flexBasis: 'auto' } : { flexGrow: 1, flexBasis: dp(theme, TOAST_SENTENCE_BASIS) }),
+  const maxHeight = useSentenceRoom(buttons.actions.length + Number(buttons.dismissible));
+  const [textHeight, setTextHeight] = React.useState(0);
+  const scrolls = textHeight > maxHeight;
+  const row: ViewStyle = { columnGap: theme.spacing(1.5), rowGap: theme.spacing(0.5) };
+  const sentence: ViewStyle = {
+    flexBasis: dp(theme, TOAST_SENTENCE_BASIS),
     gap: theme.spacing(1.25),
     paddingVertical: theme.spacing(0.5),
   };
   return (
-    <Surface testId={testId} style={[styles.gives, { paddingHorizontal: theme.spacing(1.5), paddingVertical: theme.spacing(1) }]}>
-      <View {...row.measureProps} style={[styles.gives, rowLook(stacked), rowGaps]}>
-        <View {...sentence.measureProps} style={[styles.sentence, sentenceBox]}>
+    <Surface testId={testId} style={{ paddingHorizontal: theme.spacing(1.5), paddingVertical: theme.spacing(1) }}>
+      <View style={[styles.row, row]}>
+        <View style={[styles.sentence, sentence]}>
           <SeverityMark severity={severity} />
           <ScrollView
-            {...(scrolls ? scrollerA11y(spoken(title, message)) : null)}
+            {...(scrolls && scrollerA11y(spoken(title, message)))}
             testID={`${testId}-words`}
             scrollEnabled={scrolls}
             nestedScrollEnabled
             keyboardShouldPersistTaps="always"
-            style={[styles.words, scrolls && styles.scrolling]}
+            onContentSizeChange={(_, height) => setTextHeight(height)}
+            style={[styles.words, { maxHeight }]}
           >
-            <View {...text.measureProps}>
-              <Text variant="body" size="sm" dataTestId={`${testId}-message`}>
-                {title !== undefined && (
-                  <Text variant="body" size="sm" weight="bold">{`${title} · `}</Text>
-                )}
-                {message}
-              </Text>
-            </View>
+            <Text variant="body" size="sm" dataTestId={`${testId}-message`}>
+              {title !== undefined && (
+                <Text variant="body" size="sm" weight="bold">{`${title} · `}</Text>
+              )}
+              {message}
+            </Text>
           </ScrollView>
         </View>
-        <CardButtons {...buttons} testId={testId} measured={buttonsBox} />
+        <CardButtons {...buttons} testId={testId} />
       </View>
     </Surface>
   );
@@ -253,15 +244,11 @@ export function ToastCard<A extends ToastCardAction>({
 const styles = StyleSheet.create({
   surface: { pointerEvents: 'auto' },
   note: { alignSelf: 'center', pointerEvents: 'box-none' },
-  gives: { flexShrink: 1, minHeight: 0 },
-  wrapping: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  beside: { flexDirection: 'row', alignItems: 'center' },
-  stacked: { flexDirection: 'column' },
-  sentence: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', flexShrink: 1, minWidth: 0, minHeight: 0 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  sentence: { flexDirection: 'row', alignItems: 'center', flexGrow: 1, flexShrink: 1, minWidth: 0 },
   mark: { flexShrink: 0 },
   // A scroller fills its row where a text does not: as wide as its words, like the web's.
   words: { flexGrow: 0, flexShrink: 1, minWidth: 0 },
-  scrolling: { alignSelf: 'stretch' },
   // A device has no `nowrap` row to overflow into: more buttons than the card is wide wrap.
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flexShrink: 0, maxWidth: '100%' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', marginLeft: 'auto', flexShrink: 1, maxWidth: '100%' },
 });

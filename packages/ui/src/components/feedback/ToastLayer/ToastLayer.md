@@ -52,12 +52,12 @@ import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastNote } from '@12-app
 
 - **Buttons stay 40 high** at every density: a finger does not shrink with the
   text. The glyph, the corner and the paddings do follow it.
-- **A card is never taller than the screen.** The layer keeps to the room between
-  the safe areas, the bar and an open keyboard, and a card too tall for it
-  scrolls its sentence, the buttons in place. While it scrolls, and only then,
-  the sentence is a named group and a stop of the keyboard. Of several toasts
-  each keeps its buttons; with no room even for that, the newest one does. The
-  card has to be inside a `ToastFrame`.
+- **A long message on a short screen scrolls in the card**, and the buttons stay
+  on the screen under it. The sentence is given what the window has left once the
+  safe areas, the bar, the paddings and one line per button are taken out, and
+  never less than two lines. While it scrolls, and only then, it is a named group
+  and a stop of the keyboard. The limit is of one card: several toasts together
+  can still be taller than the screen.
 - **Inside the card every unfilled button is written in the card's ink**, by the
   theme (`InverseTheme`), whatever its `color`.
 - **Reduced motion**: the card stands in place from its first frame.

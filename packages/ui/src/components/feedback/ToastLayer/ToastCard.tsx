@@ -4,8 +4,7 @@
  *
  * Wraps rather than squeezes: the sentence takes the row and the buttons drop
  * under it when the card is too narrow for both, so a long server message never
- * pushes a button out of reach and no word is stood up one per line. On a
- * screen too short for the card the sentence scrolls and the buttons stay.
+ * pushes a button out of reach and no word is stood up one per line.
  */
 import Box from '@mui/material/Box/index.js';
 import { keyframes, useTheme, type Theme } from '@mui/material/styles/index.js';
@@ -14,8 +13,16 @@ import * as React from 'react';
 import { ToastGlyph, type ToastGlyphName } from './toast-glyphs';
 import { InverseTheme, toastSurfaceSx } from './toast-inverse';
 import { signalMark } from './toast-inverse.core';
-import { CardFloorContext, cardRoom, useBeforePaint, type CardBoxes, type CardRoom } from './toast-room.core';
-import { TOAST_BUTTON_MIN, TOAST_SENTENCE_BASIS, TOAST_SPINNER, TOAST_SURFACE } from './ToastLayer.metrics';
+import {
+  TOAST_BUTTON_MIN,
+  TOAST_BUTTON_ROOM,
+  TOAST_CARD_REST,
+  TOAST_LAYER_EDGE_GAP,
+  TOAST_SENTENCE_BASIS,
+  TOAST_SENTENCE_FLOOR,
+  TOAST_SPINNER,
+  TOAST_SURFACE,
+} from './ToastLayer.metrics';
 import type {
   ToastCardAction,
   ToastCardProps,
@@ -121,38 +128,25 @@ export function ToastNote({ children, testId }: ToastNoteProps): React.JSX.Eleme
 }
 
 /**
- * How the card shares its room, read from its own boxes before each paint that
- * could change it, and told to the frame around it. One observer for the four
- * of them, not a `useMeasure` each: this is on every page that can toast.
+ * How tall the sentence can be before it scrolls: what the screen has left once
+ * the safe areas, a bar under the layer, the card's own spaces and each button
+ * on a line of its own are taken out. The buttons stay on the screen without
+ * anything being measured.
  */
-function useCardRoom(hasButtons: boolean): [React.RefObject<HTMLDivElement | null>, Omit<CardRoom, 'floor'>] {
-  const theme = useTheme();
-  const hold = React.useContext(CardFloorContext);
-  const ref = React.useRef<HTMLDivElement>(null);
-  const [room, setRoom] = React.useState<Omit<CardRoom, 'floor'>>({ stacked: null, scrolls: false });
-  useBeforePaint(() => {
-    const row = ref.current as HTMLDivElement;
-    const parts = [row, row.firstElementChild, row.querySelector('p'), row.children[1]].filter((part) => part != null);
-    const read = (): void => {
-      const [box, sentence, text, buttons = null] = parts.map((part) => part.getBoundingClientRect());
-      // A design px follows the theme's density and the root's text size.
-      const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const next = cardRoom(
-        { row: box, sentence, text, buttons } as CardBoxes,
-        { space: parseFloat(theme.spacing(1)), px: parseFloat(rem(theme, 1)) * root },
-      );
-      setRoom(next);
-      hold?.(next.floor);
-    };
-    read();
-    const observer = 'ResizeObserver' in globalThis ? new ResizeObserver(read) : null;
-    parts.forEach((part) => observer?.observe(part));
-    return () => {
-      observer?.disconnect();
-      hold?.(0);
-    };
-  }, [hold, theme, hasButtons]);
-  return [ref, room];
+const sentenceRoom = (theme: Theme, screen: string, buttons: number): string =>
+  `max(${rem(theme, TOAST_SENTENCE_FLOOR)}, calc(${screen} - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - var(--toast-offset, 0px) - ${rem(theme, 2 * TOAST_LAYER_EDGE_GAP + TOAST_CARD_REST + buttons * TOAST_BUTTON_ROOM)}))`;
+
+/** Whether `ref`'s box is too short for the text in it. */
+function useScrolls(ref: React.RefObject<HTMLDivElement | null>): boolean {
+  const [scrolls, setScrolls] = React.useState(false);
+  React.useEffect(() => {
+    const box = ref.current;
+    if (!box || !('ResizeObserver' in globalThis)) return undefined;
+    const observer = new ResizeObserver(() => setScrolls(box.scrollHeight > box.clientHeight));
+    [box, ...box.children].forEach((part) => observer.observe(part));
+    return () => observer.disconnect();
+  }, [ref]);
+  return scrolls;
 }
 
 export function ToastCard<A extends ToastCardAction>({
@@ -167,48 +161,28 @@ export function ToastCard<A extends ToastCardAction>({
   onClose,
 }: ToastCardProps<A>): React.JSX.Element {
   const textId = React.useId();
-  const hasButtons = actions.length > 0 || dismissible;
-  const [row, { stacked, scrolls }] = useCardRoom(hasButtons);
+  const words = React.useRef<HTMLDivElement>(null);
+  const scrolls = useScrolls(words);
+  const buttons = actions.length + Number(dismissible);
   return (
-    <ToastSurface testId={testId} sx={{ px: 1.5, py: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+    <ToastSurface testId={testId} sx={{ px: 1.5, py: 1 }}>
       <Box
-        ref={row}
         data-severity={severity}
-        sx={{
-          display: 'flex',
-          // Unmeasured, the buttons stand wherever the row wraps them.
-          flexWrap: stacked === null ? 'wrap' : 'nowrap',
-          flexDirection: stacked ? 'column' : 'row',
-          alignItems: 'center',
-          columnGap: 1.5,
-          rowGap: 0.5,
-          minHeight: 0,
-        }}
+        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5 }}
       >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            alignSelf: 'stretch',
-            gap: 1.25,
-            flex: stacked ? '0 1 auto' : (t) => `1 1 ${rem(t, TOAST_SENTENCE_BASIS)}`,
-            minWidth: 0,
-            minHeight: 0,
-            py: 0.5,
-          }}
-        >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flex: (t) => `1 1 ${rem(t, TOAST_SENTENCE_BASIS)}`, minWidth: 0, py: 0.5 }}>
           <SeverityMark severity={severity} />
-          {/* Taller than its room, it is a scroller a keyboard and a screen reader can reach. */}
+          {/* A scroller has to be a stop of the keyboard with a name; a sentence that fits is neither. */}
           <Box
+            ref={words}
             {...(scrolls && { role: 'group', 'aria-labelledby': textId, tabIndex: 0 })}
             sx={{
               minWidth: 0,
               overflowWrap: 'anywhere',
-              ...(scrolls && {
-                alignSelf: 'stretch',
-                overflowY: 'auto',
-                '&:focus-visible': { outline: (t: Theme) => `${rem(t, TOAST_SURFACE.focusRing.width)} solid` },
-              }),
+              overflowY: 'auto',
+              maxHeight: (t) => sentenceRoom(t, '100vh', buttons),
+              '@supports (height: 1dvh)': { maxHeight: (t: Theme) => sentenceRoom(t, '100dvh', buttons) },
+              '&:focus-visible': { outline: (t: Theme) => `${rem(t, TOAST_SURFACE.focusRing.width)} solid` },
             }}
           >
             <Text id={textId} variant="body" size="sm" as="p" data-testid={`${testId}-message`}>
@@ -219,8 +193,8 @@ export function ToastCard<A extends ToastCardAction>({
             </Text>
           </Box>
         </Box>
-        {hasButtons && (
-          // Wraps, a label too, when alone on its line: at a large text size the buttons are wider than the card.
+        {buttons > 0 && (
+          // Gives way and wraps, a label too, when alone on its line: at a large text size the buttons are wider than the card.
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5, ml: 'auto', maxWidth: '100%' }}>
             {actions.map((action) => (
               <Button

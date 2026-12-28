@@ -1,13 +1,14 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Platform, type ScrollViewProps } from 'react-native';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ToastCard, ToastFrame, ToastLane, ToastLayer, ToastSlot, ToastSlotContent } from './index.native';
-import type { ToastSlotHandle } from './ToastLayer.types.native';
+import { ToastCard, ToastLayer } from './index.native';
 
-/** Recorded: react-native-web has no keyboard for `keyboardShouldPersistTaps` to act on. */
-const scrollView = vi.hoisted(() => vi.fn());
+/** Recorded: react-native-web lays nothing out in jsdom, and has no keyboard for `keyboardShouldPersistTaps` to act on. */
+const scrollView = vi.hoisted(() => vi.fn<(props: ScrollViewProps) => void>());
+const window = vi.hoisted(() => ({ width: 320, height: 480, scale: 1, fontScale: 1 }));
 vi.mock('react-native', async (load) => {
   const real = await load<typeof import('react-native')>();
   const ReactActual = await import('react');
@@ -15,129 +16,77 @@ vi.mock('react-native', async (load) => {
     scrollView(props);
     return ReactActual.createElement(real.ScrollView, props);
   };
-  return { ...real, ScrollView };
+  return { ...real, ScrollView, useWindowDimensions: () => window };
 });
 
 const noop = (): void => undefined;
-const styleOf = (element: Element): CSSStyleDeclaration => window.getComputedStyle(element);
-
-/** `onLayout` under react-native-web is one shared observer and the element's offset box; jsdom lays nothing out. */
-const layout: { notify?: ResizeObserverCallback } = {};
-class LayoutObserver {
-  constructor(notify: ResizeObserverCallback) {
-    layout.notify = notify;
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-}
-
-function layOut(element: Element, width: number, height: number): void {
-  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
-  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
-  act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
-}
-
-/** Lays card `at` out: 288 wide, a text 300 tall, and `sentence` px left for it. */
-function layCard(at: number, sentence: number): HTMLElement {
-  const words = screen.getAllByTestId('toast-words')[at] as HTMLElement;
-  const [box, text] = [words.parentElement as HTMLElement, screen.getAllByTestId('toast-message')[at] as HTMLElement];
-  const buttons = screen.getAllByTestId('toast-close')[at]?.parentElement as HTMLElement;
-  layOut(box.parentElement as HTMLElement, 288, 200);
-  layOut(buttons, 84, 40);
-  layOut(text.parentElement as HTMLElement, 250, 300);
-  layOut(box, 288, sentence);
-  return words;
-}
-
-const framed = (at: number): React.JSX.Element => (
-  <ToastFrame key={at} role="status" onPause={noop} onResume={noop}>
-    <ToastCard title="Erro" message="Sem internet" severity="error" actions={[]} dismissible dismissLabel="Fechar" onAction={noop} onClose={noop} />
-  </ToastFrame>
+const card = (actions: string[] = [], dismissible = true): React.JSX.Element => (
+  <ToastCard title="Erro" message="Sem internet" severity="error" actions={actions.map((label) => ({ label }))} dismissible={dismissible} dismissLabel="Fechar" onAction={noop} onClose={noop} />
 );
-const toasts = (count: number): React.JSX.Element => <ToastLane>{Array.from({ length: count }, (_, at) => framed(at))}</ToastLane>;
-
-/** `count` toasts declared by screens, in the slot. */
-function Declared({ count }: { count: number }): React.JSX.Element {
-  const [slot, setSlot] = React.useState<ToastSlotHandle | null>(null);
-  return (
-    <>
-      <ToastSlot onReady={setSlot} />
-      {slot && Array.from({ length: count }, (_, at) => <ToastSlotContent key={at} into={slot}>{framed(at)}</ToastSlotContent>)}
-    </>
-  );
-}
+const words = (): HTMLElement => screen.getByTestId('toast-words');
+const room = (): string => getComputedStyle(words()).maxHeight;
+const textOf = (height: number): void => act(() => scrollView.mock.lastCall?.[0].onContentSizeChange?.(250, height));
 
 describe('a card on a screen too short for it (native)', () => {
-  beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
-  afterAll(() => vi.unstubAllGlobals());
-  afterEach(() => vi.restoreAllMocks());
-
-  it('has its words named, scrolled and reached by a keyboard only while they do not fit', async () => {
-    render(toasts(1));
-    const words = screen.getByTestId('toast-words');
-    expect(styleOf(words).overflowY).toBe('hidden');
-    expect(words).not.toHaveAttribute('tabindex');
-
-    layCard(0, 120);
-    await waitFor(() => expect(words).toHaveAttribute('tabindex', '0'));
-    expect(screen.getByRole('group', { name: 'Erro. Sem internet' })).toBe(words);
-    expect(styleOf(words).overflowY).toBe('auto');
-
-    layCard(0, 308);
-    await waitFor(() => expect(words).not.toHaveAttribute('tabindex'));
-    expect(screen.queryByRole('group')).toBeNull();
-    expect(styleOf(words).overflowY).toBe('hidden');
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Object.assign(window, { height: 480, fontScale: 1 });
   });
 
-  // 16 of the card and 48 of the sentence, taller than the buttons beside it.
-  it('gives way down to its buttons beside others, and all the way alone', async () => {
-    const { rerender } = render(toasts(2));
-    const looks = () => screen.getAllByRole('status').map((frame) => [styleOf(frame).flexShrink, styleOf(frame).minHeight]);
-    expect(looks().map(([shrink]) => shrink)).toEqual(['0', '0']);
-    layCard(0, 120);
-    layCard(1, 120);
-    await waitFor(() => expect(looks()).toEqual([['1', '64px'], ['1', '64px']]));
-    rerender(toasts(1));
-    expect(looks()).toEqual([['1', '0px']]);
+  // 24 of the layer's gaps, 28 of the card's, and 48 for each button; two lines are 40.
+  it.each([
+    [480, 1, [], false, 428],
+    [480, 1, [], true, 380],
+    [480, 1, ['Desfazer', 'Abrir'], true, 284],
+    [480, 2, ['Desfazer', 'Abrir'], true, 140],
+    [180, 2, ['Desfazer', 'Abrir'], true, 80],
+  ])('in %i at text x%i with %j and a close: %s, its sentence has %i', (height, fontScale, actions, dismissible, left) => {
+    Object.assign(window, { height, fontScale });
+    render(card(actions, dismissible));
+    expect(room()).toBe(`${left}px`);
   });
 
-  it('gives its frame back when it leaves it', async () => {
-    const { rerender } = render(<ToastLane>{framed(0)}</ToastLane>);
-    layCard(0, 120);
-    const shrink = () => styleOf(screen.getByRole('status')).flexShrink;
-    await waitFor(() => expect(shrink()).toBe('1'));
-    rerender(<ToastLane><ToastFrame key={0} role="status" onPause={noop} onResume={noop}>{null}</ToastFrame></ToastLane>);
-    expect(shrink()).toBe('0');
+  it('counts out the bar the layer clears at the bottom, and nothing at the top', () => {
+    const { unmount } = render(<ToastLayer edge="bottom" offset={56}>{card()}</ToastLayer>);
+    expect(room()).toBe('324px');
+    unmount();
+    render(<ToastLayer offset={56}>{card()}</ToastLayer>);
+    expect(room()).toBe('380px');
   });
 
-  it('is named on a device too, where a scroller reads no aria prop, and never keeps a tap', async () => {
-    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
-    render(toasts(1));
-    layCard(0, 120);
-    await waitFor(() =>
-      expect(scrollView).toHaveBeenLastCalledWith(
-        expect.objectContaining({ accessibilityLabel: 'Erro. Sem internet', keyboardShouldPersistTaps: 'always' }),
-      ),
+  it('counts out the notch and the home bar', () => {
+    render(
+      <SafeAreaInsetsContext.Provider value={{ top: 47, right: 0, bottom: 34, left: 0 }}>
+        <ToastLayer>{card()}</ToastLayer>
+      </SafeAreaInsetsContext.Provider>,
     );
+    expect(room()).toBe('299px');
   });
 
-  it('keeps its floor beside another in the slot too', async () => {
-    const { rerender } = render(<Declared count={2} />);
-    layCard(0, 120);
-    layCard(1, 120);
-    const floors = () => screen.getAllByRole('status').map((frame) => styleOf(frame).minHeight);
-    await waitFor(() => expect(floors()).toEqual(['64px', '64px']));
-    rerender(<Declared count={1} />);
-    await waitFor(() => expect(floors()).toEqual(['0px']));
+  it('has its sentence as wide as its words, scrolled in a page that scrolls too', () => {
+    render(card());
+    expect(getComputedStyle(words()).flexGrow).toBe('0');
+    expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ nestedScrollEnabled: true }));
   });
 
-  it('is in a lane over the bar no taller than the screen, whose oldest toasts leave first', () => {
-    render(<ToastLayer edge="bottom" testId="lane">{toasts(2)}</ToastLayer>);
-    const lane = screen.getByTestId('lane');
-    expect(styleOf(lane.parentElement as HTMLElement).maxHeight).toBe('100%');
-    expect(styleOf(lane.firstElementChild as HTMLElement).justifyContent).toBe('flex-end');
-    render(<ToastLayer testId="top">{toasts(2)}</ToastLayer>);
-    expect(styleOf(screen.getByTestId('top').firstElementChild as HTMLElement).justifyContent).not.toBe('flex-end');
+  it('has its sentence named, scrolled and reached by a keyboard only while it does not fit', () => {
+    render(card());
+    textOf(380);
+    expect(words()).not.toHaveAttribute('tabindex');
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ scrollEnabled: false }));
+    textOf(381);
+    expect(screen.getByRole('group', { name: 'Erro. Sem internet' })).toBe(words());
+    expect(words()).toHaveAttribute('tabindex', '0');
+    expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ scrollEnabled: true }));
+  });
+
+  it('is named on a device too, where a scroller reads no aria prop, and never keeps a tap', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    render(card());
+    textOf(381);
+    expect(scrollView).toHaveBeenLastCalledWith(
+      expect.objectContaining({ accessibilityLabel: 'Erro. Sem internet', keyboardShouldPersistTaps: 'always' }),
+    );
   });
 });

@@ -1,8 +1,7 @@
 import * as React from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { CardFloorContext } from './toast-room.core';
-import { TOAST_LAYER_EDGE_GAP, TOAST_SLOT_SHRINK } from './ToastLayer.metrics';
+import { TOAST_LAYER_EDGE_GAP } from './ToastLayer.metrics';
 import type {
   ToastFrameProps,
   ToastLaneProps,
@@ -25,11 +24,8 @@ import { ToastOverlay, type ToastEdges } from '../toast-host/ToastOverlay.native
 const bottomRoom = (edges: ToastEdges, offset: number): number =>
   TOAST_LAYER_EDGE_GAP + Math.max(edges.bottom + offset, edges.keyboard);
 
-/** In the lane over the bar the newest toast is the last one: with no room for all, the others leave at the top. */
-const NewestLastContext = React.createContext(false);
-
-/** A toast with the screen to itself gives way as far as it has to; beside others, down to its card's floor. */
-const AloneContext = React.createContext(true);
+/** What the layer keeps clear over and under its toasts, for a card to count out of the window's height. */
+export const LayerClearContext = React.createContext(2 * TOAST_LAYER_EDGE_GAP);
 
 /**
  * Where toasts are drawn, over the page: centred, as wide as a phone and no
@@ -46,10 +42,9 @@ export function ToastLayer({ edge = 'top', offset = 0, testId, children }: Toast
     paddingLeft: TOAST_LAYER_EDGE_GAP + edges.left,
     paddingRight: TOAST_LAYER_EDGE_GAP + edges.right,
     paddingBottom: bottomRoom(edges, top ? 0 : offset),
-    paddingTop: TOAST_LAYER_EDGE_GAP + edges.top,
-    // The lane is as tall as its content, and never taller than the screen.
-    ...(top ? { top: 0 } : { maxHeight: '100%' }),
+    ...(top ? { top: 0, paddingTop: TOAST_LAYER_EDGE_GAP + edges.top } : null),
   });
+  const clear = (edges: ToastEdges): number => TOAST_LAYER_EDGE_GAP + edges.top + bottomRoom(edges, top ? 0 : offset);
   return (
     <ToastOverlay portal={portal}>
       {(edges) => (
@@ -58,7 +53,7 @@ export function ToastLayer({ edge = 'top', offset = 0, testId, children }: Toast
             testID={testId}
             style={[styles.column, top && styles.filling, { maxWidth: theme.breakpoints.sm, gap: theme.spacing(1) }]}
           >
-            <NewestLastContext.Provider value={!top}>{children}</NewestLastContext.Provider>
+            <LayerClearContext.Provider value={clear(edges)}>{children}</LayerClearContext.Provider>
           </View>
         </View>
       )}
@@ -71,8 +66,7 @@ export function ToastLayer({ edge = 'top', offset = 0, testId, children }: Toast
 /**
  * The part of the top column that others draw into. It fills what the queue
  * leaves of the column, so a body with its own scroller gets a definite height
- * to scroll in; on a short screen it gives way first, all of it, before the
- * queue. What is drawn in it reads the contexts of the slot, and the
+ * to scroll in. What is drawn in it reads the contexts of the slot, and the
  * theme of where it is written.
  */
 export function ToastSlot({ onReady, testId }: ToastSlotProps): React.JSX.Element {
@@ -85,13 +79,11 @@ export function ToastSlot({ onReady, testId }: ToastSlotProps): React.JSX.Elemen
   }, [store, onReady]);
   return (
     <View testID={testId} style={[styles.slot, { gap: theme.spacing(1) }]}>
-      <AloneContext.Provider value={entries.length < 2}>
-        {entries.map(([key, entry]) => (
-          <UiThemeContext.Provider key={key} value={entry.theme}>
-            {entry.node}
-          </UiThemeContext.Provider>
-        ))}
-      </AloneContext.Provider>
+      {entries.map(([key, entry]) => (
+        <UiThemeContext.Provider key={key} value={entry.theme}>
+          {entry.node}
+        </UiThemeContext.Provider>
+      ))}
     </View>
   );
 }
@@ -112,12 +104,7 @@ export function ToastSlotContent({ into, children }: ToastSlotContentProps): Rea
 /** One queue's toasts. Each `ToastFrame` in it announces itself: a device reads a new view by its own live region. */
 export function ToastLane({ children }: ToastLaneProps): React.JSX.Element {
   const theme = useUiTheme();
-  const newestLast = React.useContext(NewestLastContext);
-  return (
-    <View style={[styles.lane, newestLast && styles.newestLast, { gap: theme.spacing(1) }]}>
-      <AloneContext.Provider value={React.Children.toArray(children).length < 2}>{children}</AloneContext.Provider>
-    </View>
-  );
+  return <View style={[styles.lane, { gap: theme.spacing(1) }]}>{children}</View>;
 }
 
 (ToastLane as InlineLevel).inlineLevel = false;
@@ -127,8 +114,6 @@ export const AnnounceLevelContext = React.createContext<AnnounceLevel>('polite')
 
 /** One toast in the layer: its role, its announcement, and the pauses a finger, a pointer or the focus on it asks for. */
 export function ToastFrame({ role, live, onPause, onResume, children }: ToastFrameProps): React.JSX.Element {
-  const [floor, setFloor] = React.useState(0);
-  const alone = React.useContext(AloneContext);
   const level = live ?? (role === 'alert' ? 'assertive' : 'polite');
   return (
     <View
@@ -141,11 +126,9 @@ export function ToastFrame({ role, live, onPause, onResume, children }: ToastFra
       onPointerLeave={onResume}
       onFocus={onPause}
       onBlur={onResume}
-      style={[styles.frame, floor > 0 && { flexShrink: 1, minHeight: alone ? 0 : floor }]}
+      style={styles.frame}
     >
-      <CardFloorContext.Provider value={setFloor}>
-        <AnnounceLevelContext.Provider value={level}>{children}</AnnounceLevelContext.Provider>
-      </CardFloorContext.Provider>
+      <AnnounceLevelContext.Provider value={level}>{children}</AnnounceLevelContext.Provider>
     </View>
   );
 }
@@ -154,11 +137,10 @@ export function ToastFrame({ role, live, onPause, onResume, children }: ToastFra
 
 const styles = StyleSheet.create({
   edges: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', pointerEvents: 'box-none' },
-  column: { width: '100%', flexShrink: 1, minHeight: 0, pointerEvents: 'box-none' },
+  column: { width: '100%', pointerEvents: 'box-none' },
   // A definite height, so the slot has a height to give.
   filling: { flex: 1 },
-  slot: { flexGrow: 1, flexShrink: TOAST_SLOT_SHRINK, minHeight: 0, pointerEvents: 'box-none' },
-  lane: { flexShrink: 1, minHeight: 0, pointerEvents: 'box-none' },
-  newestLast: { justifyContent: 'flex-end' },
+  slot: { flexGrow: 1, flexShrink: 1, minHeight: 0, pointerEvents: 'box-none' },
+  lane: { flexShrink: 0, pointerEvents: 'box-none' },
   frame: { flexShrink: 0, pointerEvents: 'box-none' },
 });

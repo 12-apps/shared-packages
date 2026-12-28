@@ -4,6 +4,6 @@
 - With no `PortalHost` the layer is drawn where it is written: write it last in the root view. The web always draws it over the page.
 - What is drawn through `ToastSlotContent` reads the theme of where it is written, and every other context of the slot. A React portal on the web keeps them all.
 - Each `ToastFrame` is its own live region, and iOS, which has none, is told by an announcement when a card or a note mounts. The web announces through the lane.
-- The card learns its sizes from `onLayout`, a frame after it is drawn: on a screen too short for it the sentence starts to scroll in that second frame. The web measures before the paint.
+- The room of a long sentence is the web's own sum, on the window's height. The keyboard the layer already clears is out of it too; the web counts no on-screen keyboard.
 - The spinner is the platform's `ActivityIndicator`, in the platform's own size on iOS, and it keeps turning under reduced motion.
 - The keyboard focus ring of the card's buttons is the native `Button`'s, not the card's.
