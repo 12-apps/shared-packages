@@ -19,9 +19,8 @@ const WORDS = { dismissLabel: 'Close it', moreLabel: (n: number) => `${n} more w
 
 function mount(props: Partial<ToastHostProps> = {}) {
   const store = createToastStore();
-  const toaster = createToaster(store);
   const view = render(<UiProvider><ToastHost {...WORDS} store={store} {...props} /></UiProvider>);
-  return { ...view, toaster, store };
+  return { ...view, toaster: createToaster(store), store };
 }
 
 const raise = (work: () => void): void => {
@@ -59,7 +58,7 @@ describe('ToastHost on a device: the queue', () => {
   it('draws as many as it is told, and no line when none waits', () => {
     const { toaster } = mount({ max: 1 });
     raise(() => void toaster('A', { id: 'a' }));
-    expect(screen.queryByTestId('toast-more')).toBeNull();
+    expect(screen.queryAllByTestId('toast-more')).toHaveLength(0);
     raise(() => void toaster('B', { id: 'b' }));
     expect(sentences()).toEqual(['B']);
     raise(() => toaster.dismiss('b'));
@@ -132,7 +131,7 @@ describe('ToastHost on a device: the queue', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close it' }));
     expect(onDismiss).toHaveBeenCalledWith('close');
     raise(() => void toaster.loading('Sending', { dismissible: false }));
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByTestId('toast-spinner')).toBeTruthy();
   });
 
@@ -194,7 +193,7 @@ describe('Toast and ToastPortal on a device', () => {
     const { rerender } = render(page(false));
     expect(sentences('toast-viewport-standalone')).toEqual(['Table called']);
     rerender(page(true));
-    expect(screen.queryByTestId('toast-viewport-standalone')).toBeNull();
+    expect(screen.queryAllByTestId('toast-viewport-standalone')).toHaveLength(0);
     expect(slot().getByTestId('toast-message')).toBeTruthy();
     rerender(page(false));
     expect(sentences('toast-viewport-standalone')).toEqual(['Table called']);
@@ -229,7 +228,7 @@ describe('Toast and ToastPortal on a device', () => {
     pass(300);
     expect(onClose).toHaveBeenLastCalledWith('timeout');
     rerender(page(false, false));
-    expect(screen.queryByTestId('toast')).toBeNull();
+    expect(screen.queryAllByTestId('toast')).toHaveLength(0);
   });
 
   it('draws a body of the host own, whose buttons answer', () => {

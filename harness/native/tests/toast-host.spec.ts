@@ -31,7 +31,7 @@ for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as 
     await expect(top.getByRole('alert')).toContainText('Não foi possível enviar o pedido');
     await expect(top.getByTestId(/-message$/)).toHaveText([/Pedido salvo/, /Estoque baixo/, /Não foi possível/]);
     // A long sentence takes its width from the row, never from the mark beside it.
-    const mark = (await top.getByRole('alert').locator('svg').first().boundingBox())!;
+    const mark = (await top.getByRole('alert').getByTestId('icon-ErrorOutline').boundingBox())!;
     expect([mark.width, mark.height]).toEqual([20, 20]);
     for (const button of await page.getByTestId('portal-host-layer').getByRole('button').all()) {
       await expect(button).toBeInViewport({ ratio: 1 });

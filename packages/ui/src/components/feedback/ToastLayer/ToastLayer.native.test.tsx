@@ -262,7 +262,7 @@ describe('ToastCard (native)', () => {
 
   it('has no button when there is nothing to press', () => {
     render(card({ dismissible: false }));
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
   it.each(['compact', 'normal', 'comfortable'] as const)('keeps its buttons 40 dp at %s: a finger does not shrink with the text', (density) => {
@@ -275,7 +275,7 @@ describe('ToastCard (native)', () => {
     const { rerender, container } = render(card({ severity: 'loading', dismissible: false }));
     expect(byId('toast-spinner')).toBeTruthy();
     rerender(card({ severity: 'error', dismissible: false }));
-    expect(screen.queryByTestId('toast-spinner')).toBeNull();
+    expect(screen.queryAllByTestId('toast-spinner')).toHaveLength(0);
     expect(container.querySelectorAll('path').length).toBeGreaterThan(0);
     // A long sentence does not squeeze the glyph.
     expect(styleOf(container.querySelector('svg')?.parentElement as HTMLElement).flexShrink).toBe('0');
