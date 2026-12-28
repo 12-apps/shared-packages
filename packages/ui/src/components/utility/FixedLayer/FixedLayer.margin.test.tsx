@@ -123,7 +123,8 @@ describe('the safe-area inset changing while the layer shows (web)', () => {
     );
     const ruler = screen.getByTestId('card').querySelector('[data-fixed-layer-ruler]');
     const onRuler = observers.filter(({ watched }) => ruler !== null && watched.includes(ruler));
-    expect(onRuler).toHaveLength(1);
+    // The layer too: its content can grow with no render of its own.
+    expect(onRuler.map(({ watched }) => watched)).toEqual([[screen.getByTestId('card'), ruler]]);
     const renders = drawn.mock.calls.length;
 
     onRuler[0]?.notify();
