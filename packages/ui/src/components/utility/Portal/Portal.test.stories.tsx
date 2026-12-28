@@ -301,7 +301,6 @@ export const StateChange: Story = {
     await waitFor(() => {
       expect(canvas.queryByTestId('portal-state-content')).toHaveTextContent('Mode: disabled');
     });
-    content = canvas.queryByTestId('portal-state-content');
 
     // Switch to custom container mode
     await userEvent.click(canvas.getByTestId('mode-custom'));

@@ -71,4 +71,15 @@ describe('the video requests', () => {
   it('builds the status url from the status path, with no doubled slash', () => {
     expect(statusUrl('/api/', 'videos/s/u/video.mp4')).toMatch(/^\/api\/uploads\/video\//);
   });
+
+  it('appends `query` to both urls, each key and value encoded, and nothing when it is absent or empty', () => {
+    const status = '/api/uploads/video/v%2Fvideo.mp4/status';
+    const query = { tenant: 'my store', next: 'a&b=c' };
+    expect(uploadUrl('/api/', query)).toBe('/api/uploads/video?tenant=my%20store&next=a%26b%3Dc');
+    expect(statusUrl('/api/', 'v/video.mp4', query)).toBe(`${status}?tenant=my%20store&next=a%26b%3Dc`);
+    for (const none of [undefined, {}]) {
+      expect(uploadUrl('/api/', none)).toBe('/api/uploads/video');
+      expect(statusUrl('/api/', 'v/video.mp4', none)).toBe(status);
+    }
+  });
 });

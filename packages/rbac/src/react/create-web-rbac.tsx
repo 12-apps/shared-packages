@@ -162,7 +162,9 @@ function WithPermissions({
         if (!cancelled) setPermissions(list);
       })
       .catch((failure: unknown) => {
-        if (!cancelled) setError(parts.copy.permissionsLoadFailed);
+        // A read the effect moved past (StrictMode's first run) is no failure it shows, nor one it reports.
+        if (cancelled) return;
+        setError(parts.copy.permissionsLoadFailed);
         reportError(parts.config.onError, failure, 'permissions-load');
       });
     return () => {
