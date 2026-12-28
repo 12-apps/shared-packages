@@ -14,6 +14,8 @@ export const handedDown = <P extends object>(handed: P, page: object): P => {
 interface PaintedGrounds {
   grounds: readonly string[];
   typedOn: readonly string[];
+  /** What the `Box` around painted, which only an ink named for a fill is calculated on. */
+  fill?: string;
 }
 
 export interface Surfaced {

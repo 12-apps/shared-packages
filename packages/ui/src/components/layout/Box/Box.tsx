@@ -220,7 +220,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const testId = resolveTestId(layout);
     // Mounted whatever the ground is: a box that turns `inverse` keeps its content's state.
     const outer = React.useContext(ThemeContext);
-    const contents = contentTheme(muiTheme, layout);
+    const contents = contentTheme(muiTheme, layout, boxLayout.backgroundColor);
     const inside = contents === muiTheme ? outer : contents;
     const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [

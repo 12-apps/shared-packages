@@ -41,8 +41,9 @@ import type { ColorValue } from '../../../tokens/vocabulary';
  * role (`bg="primary"`), which a light brand colour (a yellow, a gold) needs
  * dark where `inverse` would draw it near-white (FUT-7441). `onSolid` is the
  * same ink on what `Box`'s `bgStep="solid"` paints, a fill stepped to hold it
- * (FUT-9036). Where `contrastText` does not read on its fill, the
- * other of the product's two inks takes its place.
+ * (FUT-9036). Inside a filled `Box` both are calculated on the fill it really
+ * paints, whichever of the two is named. Where `contrastText` does not read
+ * there, the other of the product's two inks takes its place.
  *
  * `onPage` is a role's `main` on the plain surfaces, by the name that says so.
  *
@@ -114,9 +115,11 @@ interface InkPlan {
   on?: readonly InkLayer[];
 }
 
-/** A role's own ink on `fill`, else the product's other ink where the role's does not read there. */
-function onFillPlan({ contrastText }: InkRole, fill: string, source: InkSource): InkPlan {
-  const reads = inkFor(themeOf(source), { ink: contrastText, on: [fill] }) === contrastText;
+/** A role's own ink on the fill the `Box` around paints (`named` where none does), else the product's other ink where the role's does not read there. */
+function onFillPlan({ contrastText }: InkRole, named: string, source: InkSource): InkPlan {
+  const theme = themeOf(source);
+  const fill = (isAsTyped(theme) ? theme.paintedOn?.fill : undefined) ?? named;
+  const reads = inkFor(theme, { ink: contrastText, on: [fill] }) === contrastText;
   return { ink: reads ? contrastText : inkOver([fill], contrastText), on: [fill] };
 }
 

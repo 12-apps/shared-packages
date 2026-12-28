@@ -59,6 +59,9 @@ describe('the theme a Box hands to its content (FUT-8230)', () => {
 
   it('is one theme per page however deep, states no ground, and is no longer as typed on a Card\'s', () => {
     expect([wordsAsTyped(page), wordsAsTyped(typed)].every((theme) => theme === typed)).toBe(true);
+    expect(wordsAsTyped(typed, '#102030')).toBe(wordsAsTyped(page, '#102030'));
+    expect(contentTheme(page, { bg: 'primary' }, '#102030')).toBe(wordsAsTyped(page, '#102030'));
+    expect(wordsAsTyped(page, '#102030')).toHaveProperty('paintedOn', { grounds: [], typedOn: [], fill: '#102030' });
     expect(surfaceAround(typed)).toBeUndefined();
     expect([isAsTyped(typed), isAsTyped({ ...typed, grounds: ['#ffffff'] })]).toEqual([true, false]);
   });

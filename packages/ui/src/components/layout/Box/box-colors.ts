@@ -45,20 +45,22 @@ const INVERSE_OPAQUE_STRENGTH = 0.9;
 /** `always-light` is `white` by its role, for a screen that may not name a colour. */
 const isWhite = (bg: string): bg is 'white' | 'always-light' => bg === 'white' || bg === 'always-light';
 
-const typedThemes = new WeakMap<object, object>();
+const typedThemes = new WeakMap<object, Map<string | undefined, object>>();
 
 /**
  * `theme` for what stands on a Box that is no page (`bg="inverse"`, a role's fill, a `white` tile by night): an ink
  * moved to read on the page can move the wrong way there, so a word or an icon keeps the one the theme typed.
  * It states no ground to calculate on, for a paper inside that is drawn by anything but a Box (a Card, a menu, a
  * host's own dialog) reads the same theme, and an ink moved for the band would be lost on it.
+ * `fill` is what the Box paints, step and all: a word that asks for the ink on a fill is calculated on it.
  */
-export const wordsAsTyped = <T extends Surfaced & { pageTheme?: Surfaced }>(theme: T): T => {
+export const wordsAsTyped = <T extends Surfaced & { pageTheme?: Surfaced }>(theme: T, fill?: string): T => {
   const page = (pageAround(theme) ?? theme) as T;
-  const known = typedThemes.get(page) as T | undefined;
+  const perFill = typedThemes.get(page) ?? new Map<string | undefined, object>();
+  const known = perFill.get(fill) as T | undefined;
   if (known) return known;
-  const typed = { ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [] } };
-  typedThemes.set(page, typed);
+  const typed = { ...page, palette: handedDown({ ...page.palette }, page.palette), pageTheme: page, paintedOn: { grounds: [], typedOn: [], fill } };
+  typedThemes.set(page, perFill.set(fill, typed));
   return typed;
 };
 
@@ -76,11 +78,12 @@ const leavesThePage = (bg: string, { palette }: Handing): boolean =>
 
 /**
  * The theme a Box's content reads: on a ground that is no page its words keep the inks the theme typed
- * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page.
+ * ({@link wordsAsTyped}), and a Box that paints the page's paper inside it is back on the page. `painted` is the
+ * colour the Box draws under them.
  */
-export function contentTheme<T extends Handing>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>): T {
+export function contentTheme<T extends Handing>(theme: T, { bg, tint }: Pick<BoxBaseProps, 'bg' | 'tint'>, painted?: string): T {
   if (bg === undefined || tint !== undefined || SEE_THROUGH.includes(bg)) return theme;
-  if (leavesThePage(bg, theme)) return wordsAsTyped(theme);
+  if (leavesThePage(bg, theme)) return wordsAsTyped(theme, painted);
   return isAsTyped(theme) ? (pageAround(theme) as T) : theme;
 }
 

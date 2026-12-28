@@ -70,7 +70,8 @@ export interface TextBelow {
  *   checked chip, a pressed action).
  * - `onSolid`: the ink on a `Box` with `bgStep="solid"`, the pair a native
  *   solid `Button` draws at rest: a fill stepped to hold the role's own ink,
- *   where `onFill` on `main` may have to draw the other one.
+ *   where `onFill` on `main` may have to draw the other one. Inside a filled
+ *   `Box` both read the fill it paints, so naming the other one still holds.
  *
  *   The text inks (`neutral`, `secondary`) draw as `main` for both.
  */

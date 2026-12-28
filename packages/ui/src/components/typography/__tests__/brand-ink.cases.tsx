@@ -18,6 +18,9 @@ const BRANDS: Record<string, Brand> = {
   dark: { primary: '#1c2b4a', secondary: '#40210f' },
   mid: { primary: '#c96f4a', secondary: '#4a9b6f' },
 };
+/** Every role a `Text` takes, on both fills a `Box` paints with it, under either ink named for a fill. */
+const FILLS = (['primary', 'success', 'warning', 'danger', 'info'] as const).flatMap((role) =>
+  (['main', 'solid'] as const).flatMap((step) => (['onFill', 'onSolid'] as const).map((ink) => [role, step, ink] as const)));
 const CASES = Object.keys(BRANDS).flatMap((name) => (['light', 'dark'] as const).map((mode) => [name, mode] as const));
 
 /** The hue of a colour in degrees, and how strong it is, written out here. */
@@ -106,6 +109,7 @@ export function brandInkCases({ parts, themed }: Renderer): void {
       const { theme, wrap } = seeded(seed, setting);
       const { flat, washed } = groundsOf(theme);
       const { primary } = theme.palette;
+      const fills = FILLS.map(([role, step, ink]) => ({ role, step, ink, what: `${role} ${ink} on ${step}` }));
       const view = render(wrap(<NavigationProvider binding={HERE}>
         <Text color="primary">text</Text>
         <Text color="primary" variant="caption">caption</Text>
@@ -114,10 +118,10 @@ export function brandInkCases({ parts, themed }: Renderer): void {
         <Link to="/a" color="primary">link</Link>
         <Code variant="inline">code</Code>
         <Blockquote color="primary">quote</Blockquote>
-        <Box bg="primary"><Text color="primary" ink="onFill">on fill</Text></Box>
+        {fills.map(({ role, step, ink, what }) => <Box key={what} dataTestId={what} bg={role} bgStep={step}><Text color={role} ink={ink}>{what}</Text></Box>)}
       </NavigationProvider>));
-      const on: Record<string, string[]> = { code: washed(primary.main, 0.08), quote: washed(primary.main, 0.05), 'on fill': [primary.main] };
-      const drawn = ['text', 'caption', 'paragraph', 'heading', 'link', 'code', 'quote', 'on fill'].map((what) => ({ what, ink: inkOfText(what), on: on[what] ?? flat }));
+      const on: Record<string, string[]> = { code: washed(primary.main, 0.08), quote: washed(primary.main, 0.05), ...Object.fromEntries(fills.map(({ what }) => [what, [String(style(what).backgroundColor)]])) };
+      const drawn = ['text', 'caption', 'paragraph', 'heading', 'link', 'code', 'quote', ...fills.map(({ what }) => what)].map((what) => ({ what, ink: inkOfText(what), on: on[what] ?? flat }));
       view.unmount();
       return drawn;
     },

@@ -366,11 +366,12 @@ describe("DataViewsDisplayPanel (native)", () => {
     it("never fades a hint or a hidden column's label", async () => {
       await openPanel(controller(), undefined, false, "dark");
       const chain = (el: HTMLElement | null): HTMLElement[] => (el ? [el, ...chain(el.parentElement)] : []);
-      const opacityOf = (label: HTMLElement): number =>
-        chain(label).reduce((product, el) => product * Number(getComputedStyle(el).opacity || 1), 1);
-      expect(opacityOf(textIn("lista-column-row-status", "Situação"))).toBe(1);
+      // A faded word is one under an opacity, or in the quieter ink a caption fades to.
+      const drawn = (label: HTMLElement): [string, number] =>
+        [getComputedStyle(label).color, chain(label).reduce((product, el) => product * Number(getComputedStyle(el).opacity || 1), 1)];
+      expect(drawn(textIn("lista-column-row-status", "Situação"))).toEqual([css(dark.text.secondary), 1]);
       fireEvent.click(screen.getByTestId("lista-display-tab-display"));
-      expect(opacityOf(screen.getByText(copy.display.boardUnavailable))).toBe(1);
+      expect(drawn(screen.getByText(copy.display.boardUnavailable))).toEqual([css(dark.text.secondary), 1]);
     });
   });
 
