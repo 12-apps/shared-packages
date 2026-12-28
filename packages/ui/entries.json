@@ -78,6 +78,7 @@
   "feedback/SequenceResolver": "src/components/feedback/SequenceResolver/index.ts",
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.ts",
   "feedback/Toast": "src/components/feedback/Toast/index.ts",
+  "feedback/ToastLayer": "src/components/feedback/ToastLayer/index.ts",
   "feedback/TutorialOverlay": "src/components/feedback/TutorialOverlay/index.ts",
   "feedback/UploadProgress": "src/components/feedback/UploadProgress/index.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.ts",

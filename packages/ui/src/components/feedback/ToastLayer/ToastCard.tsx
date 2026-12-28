@@ -6,41 +6,44 @@
  * under it when the card is too narrow for both, so a long server message never
  * pushes a button out of reach and no word is stood up one per line.
  */
-import { type JSX, type ReactNode } from 'react';
+import Box from '@mui/material/Box/index.js';
+import { keyframes, useTheme, type Theme } from '@mui/material/styles/index.js';
+import * as React from 'react';
 
-import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
-import { keyframes, useTheme, type Theme } from '@12-apps/ui/mui/styles';
-import { Text } from '@12-apps/ui/typography/Text';
+import { ToastGlyph, type ToastGlyphName } from './toast-glyphs';
+import { InverseTheme, toastSurfaceSx } from './toast-inverse';
+import { TOAST_BUTTON_MIN, TOAST_SPINNER_SIZE, TOAST_SURFACE } from './ToastLayer.metrics';
+import type {
+  ToastCardAction,
+  ToastCardProps,
+  ToastCardSeverity,
+  ToastCardSignal,
+  ToastNoteProps,
+  ToastSurfaceProps,
+} from './ToastLayer.types';
+import { Button } from '../../form/Button/Button';
+import { Text } from '../../typography/Text/Text';
 
-import type { ToastAction, ToastSeverity } from '../core';
-
-import { ToastGlyph, type ToastGlyphName } from './glyphs';
-
-import { InverseTheme, toastSurfaceSx } from './inverse';
-
-const ICONS: Partial<Record<ToastSeverity, ToastGlyphName>> = {
+const ICONS: Partial<Record<ToastCardSeverity, ToastGlyphName>> = {
   success: 'CheckCircle',
   info: 'Info',
   warning: 'WarningAmber',
   error: 'ErrorOutline',
 };
 
-const PALETTE_KEY = { success: 'success', info: 'info', warning: 'warning', error: 'error' } as const;
-
 /**
  * A signal's colour that reads on the card: the light step on a dark card, the
  * dark one on a light card. `theme` is the card's own (inverse) theme, so its
  * mode IS the card's ground.
  */
-export function signalOnInverse(theme: Theme, severity: keyof typeof PALETTE_KEY): string {
-  const colour = theme.palette[PALETTE_KEY[severity]];
+export function signalOnInverse(theme: Theme, severity: ToastCardSignal): string {
+  const colour = theme.palette[severity];
   return theme.palette.mode === 'dark' ? colour.light : colour.dark;
 }
 
 const spin = keyframes({ to: { transform: 'rotate(360deg)' } });
 
-function SeverityMark({ severity }: { severity: ToastSeverity }): JSX.Element | null {
+function SeverityMark({ severity }: { severity: ToastCardSeverity }): React.JSX.Element | null {
   const theme = useTheme();
   if (severity === 'loading') {
     return (
@@ -48,8 +51,8 @@ function SeverityMark({ severity }: { severity: ToastSeverity }): JSX.Element | 
         aria-hidden="true"
         data-testid="toast-spinner"
         sx={{
-          width: 18,
-          height: 18,
+          width: TOAST_SPINNER_SIZE,
+          height: TOAST_SPINNER_SIZE,
           flexShrink: 0,
           borderRadius: '50%',
           border: 2,
@@ -70,7 +73,7 @@ function SeverityMark({ severity }: { severity: ToastSeverity }): JSX.Element | 
   );
 }
 
-const enter = keyframes({ from: { opacity: 0, transform: 'translateY(-8px)' }, to: { opacity: 1, transform: 'none' } });
+const enter = keyframes({ from: { opacity: 0, transform: `translateY(${TOAST_SURFACE.enterFromY}px)` }, to: { opacity: 1, transform: 'none' } });
 
 /**
  * The inverse frame alone, for a host that draws its own body inside it (a
@@ -81,11 +84,7 @@ export function ToastSurface({
   children,
   testId,
   sx,
-}: {
-  children: ReactNode;
-  testId?: string;
-  sx?: Record<string, unknown>;
-}): JSX.Element {
+}: ToastSurfaceProps): React.JSX.Element {
   const theme = useTheme();
   return (
     <Box
@@ -94,7 +93,7 @@ export function ToastSurface({
       data-ui-overlay=""
       sx={{
         ...toastSurfaceSx(theme),
-        animation: `${enter} 160ms ease-out`,
+        animation: `${enter} ${TOAST_SURFACE.enterMs}ms ease-out`,
         '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         ...sx,
       }}
@@ -104,19 +103,18 @@ export function ToastSurface({
   );
 }
 
-export interface ToastCardProps {
-  message: ReactNode;
-  severity: ToastSeverity;
-  title?: string;
-  actions: readonly ToastAction[];
-  dismissible: boolean;
-  dismissLabel: string;
-  testId?: string;
-  onAction: (action: ToastAction) => void;
-  onClose: () => void;
+/** The quiet line under a queue, on the same surface. */
+export function ToastNote({ children, testId }: ToastNoteProps): React.JSX.Element {
+  return (
+    <ToastSurface testId={testId} sx={{ alignSelf: 'center', px: 1.5, py: 0.25 }}>
+      <Text variant="caption" as="p">
+        {children}
+      </Text>
+    </ToastSurface>
+  );
 }
 
-export function ToastCard({
+export function ToastCard<A extends ToastCardAction>({
   message,
   severity,
   title,
@@ -126,7 +124,7 @@ export function ToastCard({
   testId = 'toast',
   onAction,
   onClose,
-}: ToastCardProps): JSX.Element {
+}: ToastCardProps<A>): React.JSX.Element {
   return (
     <ToastSurface testId={testId} sx={{ px: 1.5, py: 1 }}>
       <Box
@@ -155,7 +153,7 @@ export function ToastCard({
                 disabled={action.disabled}
                 onClick={() => onAction(action)}
                 dataTestId={action.testId ?? `${testId}-action`}
-                sx={{ fontWeight: 'bold', whiteSpace: 'nowrap', minHeight: 40 }}
+                sx={{ fontWeight: 'bold', whiteSpace: 'nowrap', minHeight: TOAST_BUTTON_MIN }}
               >
                 {action.label}
               </Button>
@@ -168,7 +166,7 @@ export function ToastCard({
                 aria-label={dismissLabel}
                 onClick={onClose}
                 dataTestId={`${testId}-close`}
-                sx={{ minWidth: 40, minHeight: 40, px: 1 }}
+                sx={{ minWidth: TOAST_BUTTON_MIN, minHeight: TOAST_BUTTON_MIN, px: 1 }}
               >
                 <ToastGlyph name="Close" />
               </Button>

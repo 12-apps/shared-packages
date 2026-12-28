@@ -572,6 +572,10 @@
       "types": "./dist/types/components/feedback/Toast/index.d.ts",
       "default": "./dist/feedback/Toast.js"
     },
+    "./feedback/ToastLayer": {
+      "types": "./dist/types/components/feedback/ToastLayer/index.d.ts",
+      "default": "./dist/feedback/ToastLayer.js"
+    },
     "./feedback/TutorialOverlay": {
       "react-native": {
         "types": "./dist/types-native/components/feedback/TutorialOverlay/index.native.d.ts",

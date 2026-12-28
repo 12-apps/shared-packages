@@ -1,16 +1,16 @@
 /**
  * The five glyphs a toast draws, as inline paths.
  *
- * Not `@12-apps/ui/icons`: its `Icon` brings the whole glyph table and the
- * native-renderer bridge with it (~15 KiB raw), and a host mounts the toast
- * column on its CRITICAL path — the storefront's entry chunk went over its
- * byte ceiling with it. The paths are the library's own
- * (`@12-apps/ui/src/icons/paths.generated.ts`, from `@mui/icons-material`), so
- * the glyphs are identical; `SvgIcon` is MUI's, already on every page.
+ * Not `src/icons`: its `Icon` brings the whole glyph table with it (~16 KB
+ * raw), a large part of what the first toast on a page would then load. The
+ * paths are the library's own (`src/icons/paths.generated.ts`), so the glyphs
+ * are identical; `SvgIcon` is MUI's, already on every page. Native draws the
+ * same five through `Icon`, by name.
  */
-import { type JSX } from 'react';
+import SvgIcon from '@mui/material/SvgIcon/index.js';
+import * as React from 'react';
 
-import { SvgIcon } from '@12-apps/ui/mui/SvgIcon';
+import { TOAST_GLYPH_SIZE } from './ToastLayer.metrics';
 
 const PATHS = {
   CheckCircle: ['M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8z'],
@@ -24,10 +24,10 @@ const PATHS = {
 
 export type ToastGlyphName = keyof typeof PATHS;
 
-/** One glyph, 20px, in `color` (a CSS colour or `inherit`). Decorative: the words say it. */
-export function ToastGlyph({ name, color = 'inherit' }: { name: ToastGlyphName; color?: string }): JSX.Element {
+/** One glyph in `color` (a CSS colour or `inherit`). Decorative: the words say it. */
+export function ToastGlyph({ name, color = 'inherit' }: { name: ToastGlyphName; color?: string }): React.JSX.Element {
   return (
-    <SvgIcon aria-hidden="true" sx={{ fontSize: 20, color }}>
+    <SvgIcon aria-hidden="true" sx={{ fontSize: TOAST_GLYPH_SIZE, color }}>
       {PATHS[name].map((d) => (
         <path key={d} d={d} />
       ))}
