@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { brandFillCases, type Painted } from './brand-fill.cases';
 import { exactSeen } from './measure';
@@ -12,6 +12,7 @@ import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { brandPaint } from '../brand-fill';
 import { brandRole } from '../brand-role';
 import { paletteRole, solidGround, solidOnFill, solidRole } from '../palette-role';
+import { darken, lighten } from '../color';
 import { createUiTheme } from '../theme';
 
 type Rule = Record<string, unknown> & { '&:hover'?: Record<string, unknown> };
@@ -102,11 +103,67 @@ describe('a role the theme resolved is not moved again (FUT-8028)', () => {
   });
 });
 
+describe('a resolved brand is read off its role (FUT-8028)', () => {
+  const contrast = { text: 4.5, brand: 3 };
+  const { primary } = createUiTheme({ palette: { primary: MID }, contrast }).palette;
+  /** Another page and another black: a calculation would read them. */
+  const unread = () => {
+    const palette = vi.fn(() => PAGE.palette);
+    return { theme: Object.defineProperty({ contrast }, 'palette', { get: palette }) as typeof PAGE & { contrast: typeof contrast }, palette };
+  };
+
+  it('nothing is calculated for its fill, its ink and its hover, nor for the role itself', () => {
+    const { theme, palette } = unread();
+    expect(brandPaint(theme, primary)).toEqual({ fill: primary.main, ink: primary.contrastText, hover: primary.hover });
+    expect(brandRole(theme, primary)).toBe(primary);
+    expect(solidRole(theme, primary)).toBe(primary);
+    expect(palette).not.toHaveBeenCalled();
+  });
+
+  it('the MUI theme made of it, and the one read back, carry it resolved', () => {
+    const mui = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary: MID }, contrast })));
+    for (const role of [mui.palette.primary, uiThemeFromMui(mui).palette.primary]) expect(brandRole(unread().theme, role)).toBe(role);
+  });
+
+  it.each(['main', 'contrastText', 'light', 'dark', 'hover'] as const)('one whose `%s` a host re-stated is calculated', (key) => {
+    const { theme, palette } = unread();
+    brandPaint(theme, { ...primary, [key]: '#0f3d2e' });
+    expect(palette).toHaveBeenCalled();
+  });
+
+  it('it is calculated at any number but the one it was resolved at', () => {
+    const { theme, palette } = unread();
+    brandPaint(theme, primary, 'text');
+    expect(palette).toHaveBeenCalled();
+    expect(brandPaint({ ...PAGE, contrast: { brand: 7 } }, primary).ink).toBe('#000');
+  });
+
+  it('a see-through one is calculated on the page it is drawn on', () => {
+    const seen = createUiTheme({ palette: { primary: 'rgba(59, 130, 246, 0.2)' } }).palette.primary;
+    const night = { palette: { background: { default: '#000000', paper: '#000000' } } };
+    expect([brandPaint(PAGE, seen).ink, brandPaint(night, seen).ink]).toEqual(['rgba(0, 0, 0, 0.87)', '#fff']);
+  });
+
+  it('a held role keeps the `dark` step it was typed with', () => {
+    const typed = { main: '#1d4ed8', contrastText: '#ffffff', dark: '#5b21b6' };
+    const held = { main: '#1a46c2', contrastText: '#ffffff', dark: '#4c1d95', declared: { ...typed, inkStated: true, to: { main: '#1a46c2', contrastText: '#ffffff', dark: '#4c1d95' } } };
+    expect(brandPaint(PAGE, held)).toEqual({ fill: '#1d4ed8', ink: '#ffffff', hover: '#5b21b6' });
+  });
+});
+
 describe('a host that corrects `main` and keeps the typed one beside it (FUT-8028)', () => {
   it('is painted in the typed colour, and its other readers keep the corrected one', () => {
     const corrected = { main: '#8a7a00', contrastText: '#fff', light: '#f5e663', dark: '#605500', declared: { main: '#f5e663', inkStated: false, to: { main: '#8a7a00' } } };
     const { fill, ink } = brandPaint(PAGE, corrected);
     expect([fill, ink]).toEqual(['#f5e663', 'rgba(0, 0, 0, 0.87)']);
     expect(corrected.main).toBe('#8a7a00');
+  });
+
+  it.each([
+    ['its own `dark`', '#f5e663', darken('#f5e663', 0.3)],
+    ['its own `light` where the ink leaves no darker step', MID, lighten(MID, 0.2)],
+  ])('hovers on %s, not on a step of the corrected colour', (_what, typed, hover) => {
+    const corrected = { main: '#1a46c2', contrastText: '#fff', light: '#c4b5fd', dark: '#fbcfe8', declared: { main: typed, inkStated: false, to: { main: '#1a46c2' } } };
+    expect(brandPaint(PAGE, corrected).hover).toBe(hover);
   });
 });

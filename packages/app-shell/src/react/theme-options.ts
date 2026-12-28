@@ -54,6 +54,16 @@ export interface PaletteOverride {
   secondary?: string | null;
 }
 
+/**
+ * One palette role: the tone every reader of `main` gets, and beside it the hex as
+ * the tenant typed it, in the shape `@12-apps/ui` keeps a declared role in.
+ */
+export interface BrandRole {
+  main: string;
+  light?: string;
+  declared?: { main: string; inkStated: boolean; to: { main: string } };
+}
+
 /** The four meanings, as a host may state them. Any subset. */
 export type SemanticTokens = Partial<Record<'success' | 'warning' | 'error' | 'info', string>>;
 

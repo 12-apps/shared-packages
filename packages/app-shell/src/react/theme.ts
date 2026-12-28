@@ -65,16 +65,6 @@ type MergeableComponents = Parameters<typeof mergeMuiComponents>[number];
 export { DEFAULT_SURFACES } from '../core/brand-palette';
 
 /**
- * One palette role: the tone every reader of `main` gets, and beside it the hex as
- * the tenant typed it, in the shape `@12-apps/ui` keeps a declared role in.
- */
-type BrandRole = {
-  main: string;
-  light?: string;
-  declared?: { main: string; inkStated: boolean; to: { main: string } };
-};
-
-/**
  * One palette role, from a tenant seed or the platform token.
  *
  * `main` is the seed CORRECTED to a legible tone, and that choice is what makes

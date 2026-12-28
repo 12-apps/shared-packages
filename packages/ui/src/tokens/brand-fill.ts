@@ -91,14 +91,25 @@ const hoverUnder = ({ main, contrastText: incumbent, light, dark, hover }: Typed
   return ink !== incumbent && getContrastRatio(main, walked) < HOVER_SHOWS && reads(light) >= min ? light : walked;
 };
 
+/** The solid the theme resolved `role` to at `min`, while the role still carries every colour of it. */
+export const solvedPaint = (role: FillRole, min: number): SolidPaint | undefined => {
+  const { main, contrastText: ink, hover, declared } = role;
+  if (hover === undefined || declared?.solvedAt !== min) return undefined;
+  const asSolved = (['main', 'contrastText', 'light', 'dark', 'hover'] as const).every((key) => declared.to?.[key] === role[key]);
+  return asSolved ? { fill: main, ink, hover } : undefined;
+};
+
 const paints = remember<SolidPaint>(500);
 
-/** The solid of a brand `role`: its colour as typed, the ink on it held at the theme's number for `as`, and the fill it hovers on. */
-export const brandPaint = ({ palette: { background, common }, contrast }: FillTheme, role: FillRole, as: keyof UiContrast = 'brand'): SolidPaint => {
+/** The solid of a brand `role`: its colour as typed, the ink on it held at the theme's number for `as`, and the fill it hovers on. Read off a role its theme resolved; calculated for any other. */
+export const brandPaint = (theme: FillTheme, role: FillRole, as: keyof UiContrast = 'brand'): SolidPaint => {
+  const min = resolveContrast(theme.contrast)[as];
+  const solved = solvedPaint(role, min);
+  if (solved) return solved;
+  const { background, common } = theme.palette;
   // `var(--brand)` has no ratio to read: it is painted as it is, under its own ink.
   if (!isReadable(declaredPair(role).main)) return { fill: role.main, ink: role.contrastText, hover: role.hover ?? role.dark ?? role.main };
   const typed = typedOf(role);
-  const min = resolveContrast(contrast)[as];
   const over = [background.default, background.paper].filter(isReadable);
   const black = common?.black && isReadable(common.black) ? common.black : ABSOLUTE_INK.black;
   return paints(JSON.stringify([typed, min, over, black]), () => {

@@ -21,6 +21,8 @@ export interface DeclaredRole extends Shades {
   inkStated?: boolean;
   /** A brand's: its `main` is painted as typed on every ground, and only the ink and the hover are calculated (`./brand-fill`). */
   exact?: boolean;
+  /** The number its ink was calculated at, where the answer is the same on every ground: a role still in `to` is then read, and nothing is calculated. */
+  solvedAt?: number;
   to?: Partial<Pair> & Shades & { hover?: string };
 }
 

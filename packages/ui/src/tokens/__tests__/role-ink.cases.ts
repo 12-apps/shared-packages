@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ANY_SEED, FEW_SEEDS, READS_FOR_SURE } from './any-seed';
 import { exactSeen } from './measure';
@@ -9,9 +9,9 @@ const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', '
 
 /** `theme` counting how often its numbers are asked for, which only a calculation does. */
 const counted = <T extends InkTheme>(theme: T): { theme: T; asks: () => number } => {
-  let asks = 0;
   const { contrast } = theme;
-  return { theme: Object.defineProperty({ ...theme }, 'contrast', { get: () => ((asks += 1), contrast) }), asks: () => asks };
+  const asked = vi.fn(() => contrast);
+  return { theme: Object.defineProperty({ ...theme }, 'contrast', { get: asked }), asks: () => asked.mock.calls.length };
 };
 
 /** The words `drawnOf` draws in every role: what the theme carries, each calculated once for a theme. */
@@ -53,6 +53,17 @@ export function roleInkCases<T extends InkTheme>(renderer: string, themeOf: (ui:
       expect(asks()).toBe(once);
     });
 
+    it('a word on the page is read with no key built for it, and one on a fill is not taken for it', () => {
+      const theme = createUiTheme({ palette: { primary: '#fdd835' } });
+      const word = wordOf(theme.palette.primary);
+      const built = vi.spyOn(JSON, 'stringify');
+      const read = [{ ...word }, { ...word, on: [], quiet: undefined }, { ...word, as: 'text' as const }].map((request) => inkFor(theme, request));
+      expect(built).not.toHaveBeenCalled();
+      built.mockRestore();
+      expect(new Set(read)).toEqual(new Set([theme.palette.primary.ink]));
+      for (const other of [{ on: ['#1a237e'] }, { quiet: true }, { as: 'nonText' as const }]) expect(inkFor(theme, { ...word, ...other }), JSON.stringify(other)).not.toBe(theme.palette.primary.ink);
+    });
+
     it('a main written over a theme already made is not answered with the ink of the old one', () => {
       const made = createUiTheme({ palette: { primary: '#fdd835' } });
       const theme = { ...made, palette: { ...made.palette, primary: { ...made.palette.primary, main: '#ff9ecb' } } };
@@ -75,7 +86,8 @@ export function roleInkCases<T extends InkTheme>(renderer: string, themeOf: (ui:
       const elsewhere = { ...theme, heldOn: ['#fffde7'] };
       expect(inkFor(elsewhere, { ink: main, known })).toBe(inkFor(elsewhere, { ink: main }));
       expect(inkFor(theme, { ink: '#111111', known })).toBe('#111111');
-      expect(inkFor(theme, { ink: main, known: '#ffee58' })).toBe(inkFor(theme, { ink: main }));
+      // Each theme object answers for itself, so an ink that does not read is refused on a new one.
+      expect(inkFor({ ...theme }, { ink: main, known: '#ffee58' })).toBe(palette.primary.ink);
     });
   });
 }

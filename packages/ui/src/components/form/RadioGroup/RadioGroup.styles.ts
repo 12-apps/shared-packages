@@ -212,6 +212,7 @@ export const radioCardSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
 /** The pill button's resting surface, before glass/gradient override parts of it. */
 const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSSObject => {
   const { selected, animated, customSize = 'md' } = flags;
+  const onFill = palette.contrastText || absoluteInk(theme).white;
 
   return {
     borderRadius: fieldRadius(theme),
@@ -219,7 +220,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     fontWeight: 500,
     border: `${FIELD_BORDER_WIDTH}px solid ${selected ? palette.main : fieldEdge(theme)}`,
     backgroundColor: selected ? palette.main : 'transparent',
-    color: selected ? palette.contrastText || absoluteInk(theme).white : theme.palette.text.primary,
+    color: selected ? onFill : theme.palette.text.primary,
     position: 'relative' as const,
     overflow: 'hidden' as const,
     ...(animated && selected && { animation: `${scaleAnimation} 0.3s ease-out` }),
@@ -232,7 +233,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
       width: 0,
       height: 0,
       borderRadius: '50%',
-      backgroundColor: alpha(palette.contrastText || absoluteInk(theme).white, 0.3),
+      backgroundColor: alpha(onFill, 0.3),
       transform: 'translate(-50%, -50%)',
       pointerEvents: 'none' as const,
     },

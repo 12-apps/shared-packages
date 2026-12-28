@@ -140,5 +140,7 @@ export function inkFor(theme: InkTheme, request: InkRequest): string {
     if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'production') report(ink);
     return ink;
   }
-  return answers(theme, JSON.stringify(request), () => calculated(theme, request));
+  // A word on the plain surfaces is most of what is asked: its ink alone is the key, and none is built.
+  const plain = !request.on?.length && !request.quiet && (request.as ?? 'text') === 'text';
+  return answers(theme, plain ? ink : JSON.stringify(request), () => calculated(theme, request));
 }

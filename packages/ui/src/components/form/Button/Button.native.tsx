@@ -42,7 +42,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
-import { brandPaint, isBrand } from '../../../tokens/brand-fill';
+import { brandPaint, isBrand, type SolidPaint } from '../../../tokens/brand-fill';
 import { alpha, blend } from '../../../tokens/color';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -79,18 +79,15 @@ function gradientPaint([from, to]: readonly [string, string], palette: UiPalette
   };
 }
 
+const signalPaint = ({ main, dark, contrastText }: UiPaletteColor): SolidPaint => {
+  const { ink, fill } = solidAtRest(main, contrastText || '#fff', ABSOLUTES);
+  return { fill, ink, hover: fillUnderInk(dark, ink, ABSOLUTES) };
+};
+
 /** A solid: a brand's colour as typed, or a signal's fill, whose rest pair is held at AA too (FUT-4894). */
 function solidPaint(theme: UiTheme, color: ColorValue, palette: UiPaletteColor): Paint {
-  if (isBrand(color)) {
-    const { fill, ink, hover } = brandPaint(theme, palette);
-    return { container: { backgroundColor: fill }, pressed: { backgroundColor: hover }, label: { color: ink } };
-  }
-  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTES);
-  return {
-    container: { backgroundColor: fill },
-    pressed: { backgroundColor: fillUnderInk(palette.dark, ink, ABSOLUTES) },
-    label: { color: ink },
-  };
+  const { fill, ink, hover } = isBrand(color) ? brandPaint(theme, palette) : signalPaint(palette);
+  return { container: { backgroundColor: fill }, pressed: { backgroundColor: hover }, label: { color: ink } };
 }
 
 /** A coloured outline: its colour for the border, its label held at AA, washed when pressed. */
