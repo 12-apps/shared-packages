@@ -23,19 +23,23 @@ interface VideoSendHooks {
   onProgress: (loaded: number, total: number) => void;
 }
 
-/** `apiBase` + a path, with no doubled slash. */
-function endpoint(apiBase: string, path: string): string {
-  return `${apiBase.replace(/\/$/, '')}${path}`;
+/** `apiBase` + a path (no doubled slash) + the host's `query`, each key and value URL-encoded. */
+function endpoint(apiBase: string, path: string, query?: Record<string, string>): string {
+  const url = `${apiBase.replace(/\/$/, '')}${path}`;
+  const pairs = Object.entries(query ?? {}).map(
+    ([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+  );
+  return pairs.length > 0 ? `${url}?${pairs.join('&')}` : url;
 }
 
 /** Where the bytes go. */
-export function uploadUrl(apiBase: string): string {
-  return endpoint(apiBase, VIDEO_UPLOAD_PATHS.upload);
+export function uploadUrl(apiBase: string, query?: Record<string, string>): string {
+  return endpoint(apiBase, VIDEO_UPLOAD_PATHS.upload, query);
 }
 
 /** Where one video's status is read. */
-export function statusUrl(apiBase: string, videoKey: string): string {
-  return endpoint(apiBase, videoStatusPath(videoKey));
+export function statusUrl(apiBase: string, videoKey: string, query?: Record<string, string>): string {
+  return endpoint(apiBase, videoStatusPath(videoKey), query);
 }
 
 /** The body of an answer, as JSON, or `null` when it is not (an HTML error page, an empty body). */
