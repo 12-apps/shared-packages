@@ -44,6 +44,16 @@ export function hexToRgb(color: string): string {
   return `rgb${channels.length === 4 ? 'a' : ''}(${parts.join(', ')})`;
 }
 
+/**
+ * `shade`, calculated from `typed`, written the way `typed` is: an opaque `rgb()` out of a hex colour is `#rrggbb`
+ * again. What a theme publishes goes through here, for its readers parse the form the host typed.
+ */
+export function inFormOf(typed: string, shade: string): string {
+  if (!typed.startsWith('#') || !shade.startsWith('rgb(')) return shade;
+  const pairs = decomposeColor(shade).values.map((value) => Math.round(value).toString(16).padStart(2, '0'));
+  return `#${pairs.join('')}`;
+}
+
 /** Any supported colour string to its type and numeric channels. */
 export function decomposeColor(color: string): DecomposedColor {
   if (color.charAt(0) === '#') {

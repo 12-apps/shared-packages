@@ -21,9 +21,10 @@ export const LIGHT_TEXT_PRIMARY = '#fff';
  * MUI's `getContrastText`: white where white reads at 3:1 on the colour, the
  * light mode's dark ink otherwise. (MUI's source spells the white as the DARK
  * palette's `text.primary`, which is what made it easy to read backwards.)
+ * `min` is the ratio white has to make: MUI's own unless the caller states the theme's.
  */
-export function contrastText(background: string): string {
-  return getContrastRatio(background, LIGHT_TEXT_PRIMARY) >= CONTRAST_THRESHOLD
+export function contrastText(background: string, min = CONTRAST_THRESHOLD): string {
+  return getContrastRatio(background, LIGHT_TEXT_PRIMARY) >= min
     ? LIGHT_TEXT_PRIMARY
     : DARK_TEXT_PRIMARY;
 }
