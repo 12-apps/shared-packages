@@ -63,6 +63,7 @@ manifest("app", {
   name: "@selftest/app",
   version: "1.0.0",
   dependencies: { "@selftest/dep": "workspace:*" },
+  peerDependencies: { "@selftest/dep": "workspace:*" },
 });
 git("init", "--quiet", "--initial-branch=main");
 git("add", ".");
@@ -72,7 +73,7 @@ git("branch", "release/app-1.0.x");
 git("commit", "--quiet", "--no-verify", "--allow-empty", "-m", "two");
 git("tag", "dep-v2.0.0");
 
-/** Check out `branch`, run the real script there, and return app's resolved dependency. */
+/** Check out `branch`, run the real script there, and return app's resolved dependency and peer. */
 function resolvedOn(branch) {
   git("checkout", "--quiet", "--force", branch);
   const run = spawnSync(process.execPath, [join(root, "scripts", "prepare-publish.mjs")], {
@@ -80,7 +81,12 @@ function resolvedOn(branch) {
     encoding: "utf8",
   });
   const app = JSON.parse(readFileSync(join(root, "packages", "app", "package.json"), "utf8"));
-  return { status: run.status, output: `${run.stdout}${run.stderr}`, dep: app.dependencies["@selftest/dep"] };
+  return {
+    status: run.status,
+    output: `${run.stdout}${run.stderr}`,
+    dep: app.dependencies["@selftest/dep"],
+    peer: app.peerDependencies["@selftest/dep"],
+  };
 }
 
 const line = resolvedOn("release/app-1.0.x");
@@ -96,6 +102,13 @@ check(
   "main still pins the newest sibling",
   main.status === 0 && main.dep === "^2.0.0",
   `exit ${main.status}, @selftest/dep resolved to ${main.dep} (want ^2.0.0):\n${main.output}`,
+);
+
+// npm cannot resolve a published `workspace:*` peer; @12-apps/pwa has one on @12-apps/ui.
+check(
+  "a workspace peer gets the same range as a dependency",
+  line.peer === "^1.0.0" && main.peer === "^2.0.0",
+  `peer resolved to ${line.peer} on the maintenance branch (want ^1.0.0) and ${main.peer} on main (want ^2.0.0)`,
 );
 
 console.log(
