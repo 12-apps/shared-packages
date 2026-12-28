@@ -2,6 +2,10 @@ import { expect, userEvent, within } from 'storybook/test';
 
 /** The design system's touch target, in px. */
 const TOUCH_TARGET = 40;
+/** The card's border, and the half pixel its rows are tapped at, in px. */
+const EDGE = 2;
+/** What a card with no hint has under the field: its padding, its border and the underline, in px. */
+const UNDER_THE_FIELD = 16;
 
 interface AmountTargetScene {
   /** The panel's width, in px, for the failure message. */
@@ -43,6 +47,7 @@ async function takesAFingertip(at: Find, tender: string, { width, removeReach }:
   const what = `${tender} on a ${width}px panel: the amount takes a tap on ${rows.height}px`;
   await expect(rows.height, `${what}, short of ${TOUCH_TARGET}`).toBeGreaterThanOrEqual(TOUCH_TARGET);
   await expect(rows.last - rows.first + 1, `${what}, with a gap inside`).toBe(rows.height);
+  await expect(card.getBoundingClientRect().bottom - rows.last, `${what}, and none at the card's foot`).toBeLessThanOrEqual(EDGE);
   await expect(rows.first, `${what}, from inside the remove control's reach`).toBeGreaterThanOrEqual(remove.bottom + removeReach);
 
   const amount = field.getBoundingClientRect();
@@ -66,6 +71,8 @@ export async function playAmountTarget(canvasElement: HTMLElement, scene: Amount
   await userEvent.clear(typed);
   await userEvent.type(typed, '200');
   await takesAFingertip(at, 'CASH', scene);
+  const foot = (await at('picked-CASH')).getBoundingClientRect().bottom - typed.getBoundingClientRect().bottom;
+  await expect(foot, `the card grew: ${foot}px under the amount on a ${scene.width}px panel`).toBeLessThanOrEqual(UNDER_THE_FIELD);
 
   await userEvent.click(await at('option-CREDIT'));
   await takesAFingertip(at, 'CASH', scene);
