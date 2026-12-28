@@ -11,6 +11,7 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     'react/index': 'src/react/index.ts',
+    'youtube-url': 'src/youtube-url-entry.ts',
   },
   format: ['esm'],
   target: 'chrome90',
